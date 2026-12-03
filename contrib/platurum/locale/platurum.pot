@@ -207,7 +207,7 @@ msgid ""
 "Are you sure?"
 msgstr ""
 
-#: electrum/gui/messages.py:62 electrum/gui/qml/platurum_messages.py:44
+#: electrum/gui/messages.py:62
 msgid "Channel backups can be imported in another instance of the same wallet."
 msgstr ""
 
@@ -215,11 +215,11 @@ msgstr ""
 msgid "In the Electrum mobile app, use the 'Send' button to scan this QR code."
 msgstr ""
 
-#: electrum/gui/messages.py:65 electrum/gui/qml/platurum_messages.py:47
+#: electrum/gui/messages.py:65
 msgid "Please note that channel backups cannot be used to restore your channels."
 msgstr ""
 
-#: electrum/gui/messages.py:66 electrum/gui/qml/platurum_messages.py:48
+#: electrum/gui/messages.py:66
 msgid "If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, so that your funds will be sent on-chain."
 msgstr ""
 
@@ -398,80 +398,76 @@ msgstr ""
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:40
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#: electrum/gui/qml/platurum_messages.py:43
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:45
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr ""
-
-#: electrum/gui/qml/platurum_messages.py:70
+#: electrum/gui/qml/platurum_messages.py:65
 msgctxt "ChannelState"
 msgid "Negotiating"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:72
+#: electrum/gui/qml/platurum_messages.py:67
 msgctxt "ChannelState"
 msgid "Opening"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:74
+#: electrum/gui/qml/platurum_messages.py:69
 msgctxt "ChannelState"
 msgid "Funding confirmed"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:76
+#: electrum/gui/qml/platurum_messages.py:71
 msgctxt "ChannelState"
 msgid "Open"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:78
+#: electrum/gui/qml/platurum_messages.py:73
 msgctxt "ChannelState"
 msgid "Shutting down"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:80
+#: electrum/gui/qml/platurum_messages.py:75
 msgctxt "ChannelState"
 msgid "Closing"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:82
+#: electrum/gui/qml/platurum_messages.py:77
 msgctxt "ChannelState"
 msgid "Force-closing"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:84
+#: electrum/gui/qml/platurum_messages.py:79
 msgctxt "ChannelState"
 msgid "Force-close requested"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:86
+#: electrum/gui/qml/platurum_messages.py:81
 msgctxt "ChannelState"
 msgid "Outdated state"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:88
+#: electrum/gui/qml/platurum_messages.py:83
 msgctxt "ChannelState"
 msgid "Closed"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:90
+#: electrum/gui/qml/platurum_messages.py:85
 msgctxt "ChannelState"
 msgid "Redeemed"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:92
+#: electrum/gui/qml/platurum_messages.py:87
 msgctxt "ChannelState"
 msgid "No connection"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:94
+#: electrum/gui/qml/platurum_messages.py:89
 msgctxt "ChannelState"
 msgid "Reconnecting"
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:96
+#: electrum/gui/qml/platurum_messages.py:91
 msgctxt "ChannelState"
 msgid "Connection error"
 msgstr ""
@@ -563,429 +559,441 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:141
+#: electrum/gui/qml/qechannelbackup.py:146
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:173
+#: electrum/gui/qml/qechannelbackup.py:168
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:169
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:213
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:176
+#: electrum/gui/qml/qechannelbackup.py:216
 msgctxt "ChannelBackup"
 msgid "Phone memory"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:182
+#: electrum/gui/qml/qechannelbackup.py:222
 msgctxt "ChannelBackup"
 msgid "SD card"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:187
+#: electrum/gui/qml/qechannelbackup.py:227
 msgctxt "ChannelBackup"
 msgid "Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:637
+#: electrum/gui/qml/qechannelbackup.py:677
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:643
+#: electrum/gui/qml/qechannelbackup.py:683
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:652
+#: electrum/gui/qml/qechannelbackup.py:692
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:655
+#: electrum/gui/qml/qechannelbackup.py:695
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} does not answer. New changes are only on this phone for now."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:657
+#: electrum/gui/qml/qechannelbackup.py:697
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: access to the account was withdrawn. New changes are only on this phone."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:659
+#: electrum/gui/qml/qechannelbackup.py:699
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:666
+#: electrum/gui/qml/qechannelbackup.py:706
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:667
+#: electrum/gui/qml/qechannelbackup.py:707
 msgctxt "ChannelBackup"
 msgid "Checking the file…"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:685
+#: electrum/gui/qml/qechannelbackup.py:725
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:686
+#: electrum/gui/qml/qechannelbackup.py:726
 msgctxt "ChannelBackup"
 msgid "It has no private keys. Share the backup after each new channel."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:687
-#: electrum/gui/qml/qechannelbackup.py:781
+#: electrum/gui/qml/qechannelbackup.py:727
+#: electrum/gui/qml/qechannelbackup.py:821
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:692
+#: electrum/gui/qml/qechannelbackup.py:732
 msgctxt "ChannelBackup"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:701
+#: electrum/gui/qml/qechannelbackup.py:741
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel from {} is not protected yet"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:702
+#: electrum/gui/qml/qechannelbackup.py:742
 msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:705
-#: electrum/gui/qml/qechannelgate.py:758
+#: electrum/gui/qml/qechannelbackup.py:745
+#: electrum/gui/qml/qechannelgate.py:769
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:715
-#: electrum/gui/qml/qechannelbackup.py:803
-#: electrum/gui/qml/qechannelbackup.py:837
-#: electrum/gui/qml/qechannelbackup.py:872
+#: electrum/gui/qml/qechannelbackup.py:755
+#: electrum/gui/qml/qechannelbackup.py:843
+#: electrum/gui/qml/qechannelbackup.py:877
+#: electrum/gui/qml/qechannelbackup.py:912
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:722
+#: electrum/gui/qml/qechannelbackup.py:762
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:726
+#: electrum/gui/qml/qechannelbackup.py:766
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:727
-#: electrum/gui/qml/qechannelbackup.py:764
+#: electrum/gui/qml/qechannelbackup.py:767
+#: electrum/gui/qml/qechannelbackup.py:804
 msgctxt "ChannelBackup"
 msgid "View"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:734
+#: electrum/gui/qml/qechannelbackup.py:774
 msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:736
-#: electrum/gui/qml/qechannelbackup.py:810
-#: electrum/gui/qml/qechannelbackup.py:879
+#: electrum/gui/qml/qechannelbackup.py:776
+#: electrum/gui/qml/qechannelbackup.py:850
+#: electrum/gui/qml/qechannelbackup.py:919
 msgctxt "ChannelBackup"
 msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:741
-#: electrum/gui/qml/qechannelbackup.py:815
-#: electrum/gui/qml/qechannelbackup.py:882
+#: electrum/gui/qml/qechannelbackup.py:781
+#: electrum/gui/qml/qechannelbackup.py:855
+#: electrum/gui/qml/qechannelbackup.py:922
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:748
+#: electrum/gui/qml/qechannelbackup.py:788
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:750
+#: electrum/gui/qml/qechannelbackup.py:790
 msgctxt "ChannelBackup"
 msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:753
+#: electrum/gui/qml/qechannelbackup.py:793
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:756
-#: electrum/gui/qml/qechannelbackup.py:907
+#: electrum/gui/qml/qechannelbackup.py:796
+#: electrum/gui/qml/qechannelbackup.py:947
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · last written {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:758
-#: electrum/gui/qml/qechannelbackup.py:791
-#: electrum/gui/qml/qechannelrestore.py:926
+#: electrum/gui/qml/qechannelbackup.py:798
+#: electrum/gui/qml/qechannelbackup.py:831
+#: electrum/gui/qml/qechannelrestore.py:931
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:758
-#: electrum/gui/qml/qechannelbackup.py:900
+#: electrum/gui/qml/qechannelbackup.py:798
+#: electrum/gui/qml/qechannelbackup.py:940
 msgctxt "ChannelBackup"
 msgid "Waiting to be written"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:768
+#: electrum/gui/qml/qechannelbackup.py:808
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:769
+#: electrum/gui/qml/qechannelbackup.py:809
 msgctxt "ChannelBackup"
 msgid "Changes waiting to be saved"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:772
+#: electrum/gui/qml/qechannelbackup.py:812
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:774
+#: electrum/gui/qml/qechannelbackup.py:814
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Sent manually: {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:777
+#: electrum/gui/qml/qechannelbackup.py:817
 msgctxt "ChannelBackup"
 msgid "The new channel has not been sent yet."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:780
+#: electrum/gui/qml/qechannelbackup.py:820
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The file “{}” is only on this phone."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:782
+#: electrum/gui/qml/qechannelbackup.py:822
 msgctxt "ChannelBackup"
 msgid "Protect"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:783
+#: electrum/gui/qml/qechannelbackup.py:823
 msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:790
+#: electrum/gui/qml/qechannelbackup.py:830
 #: electrum/gui/qml/qechannelgate.py:134
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
 msgid_plural "{} and {} more places"
 
-#: electrum/gui/qml/qechannelbackup.py:792
+#: electrum/gui/qml/qechannelbackup.py:832
 msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:801
-#: electrum/gui/qml/qechannelbackup.py:808
-#: electrum/gui/qml/qechannelbackup.py:843
-#: electrum/gui/qml/qechannelbackup.py:846
+#: electrum/gui/qml/qechannelbackup.py:841
+#: electrum/gui/qml/qechannelbackup.py:848
+#: electrum/gui/qml/qechannelbackup.py:883
+#: electrum/gui/qml/qechannelbackup.py:886
 msgctxt "ChannelBackup"
 msgid "Choose a place"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:805
-#: electrum/gui/qml/qechannelbackup.py:839
+#: electrum/gui/qml/qechannelbackup.py:845
+#: electrum/gui/qml/qechannelbackup.py:879
 msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:823
-#: electrum/gui/qml/qechannelbackup.py:825
-#: electrum/gui/qml/qechannelgate.py:757
+#: electrum/gui/qml/qechannelbackup.py:863
+#: electrum/gui/qml/qechannelbackup.py:865
+#: electrum/gui/qml/qechannelgate.py:768
 msgctxt "ChannelBackup"
 msgid "Retry"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:824
+#: electrum/gui/qml/qechannelbackup.py:864
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:829
+#: electrum/gui/qml/qechannelbackup.py:869
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:836
+#: electrum/gui/qml/qechannelbackup.py:876
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:842
-#: electrum/gui/qml/qechannelbackup.py:844
+#: electrum/gui/qml/qechannelbackup.py:882
+#: electrum/gui/qml/qechannelbackup.py:884
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:860
+#: electrum/gui/qml/qechannelbackup.py:900
 msgctxt "ChannelBackup"
 msgid "No access: the file in Google Drive was deleted"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:861
+#: electrum/gui/qml/qechannelbackup.py:901
 msgctxt "ChannelBackup"
 msgid "No access: access to Google Drive was withdrawn"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:864
+#: electrum/gui/qml/qechannelbackup.py:904
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:865
+#: electrum/gui/qml/qechannelbackup.py:905
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Could not write to this file: {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:871
+#: electrum/gui/qml/qechannelbackup.py:911
 msgctxt "ChannelBackup"
 msgid "This file holds the backup of another wallet. Choose another file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:877
+#: electrum/gui/qml/qechannelbackup.py:917
 msgctxt "ChannelBackup"
 msgid "This file belongs to another device with the same seed. Choose another file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:889
+#: electrum/gui/qml/qechannelbackup.py:929
 msgctxt "ChannelBackup"
 msgid "will be written when the first channel opens"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:894
+#: electrum/gui/qml/qechannelbackup.py:934
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "written {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:895
+#: electrum/gui/qml/qechannelbackup.py:935
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:898
+#: electrum/gui/qml/qechannelbackup.py:938
 msgctxt "ChannelBackup"
 msgid "Could not write"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:899
+#: electrum/gui/qml/qechannelbackup.py:939
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:912
+#: electrum/gui/qml/qechannelbackup.py:952
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2164
+#: electrum/gui/qml/qechannelbackup.py:2244
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "In the backup: {} channel"
 msgid_plural "In the backup: {} channels"
 
-#: electrum/gui/qml/qechannelbackup.py:2187
-msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr ""
-
-#: electrum/gui/qml/qechannelbackup.py:2190
+#: electrum/gui/qml/qechannelbackup.py:2270
 msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2192
+#: electrum/gui/qml/qechannelbackup.py:2272
 msgctxt "ChannelBackup"
 msgid "Phone memory only: it does not protect against losing the phone."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2387
-#: electrum/gui/qml/qechannelgate.py:859
+#: electrum/gui/qml/qechannelbackup.py:2467
+#: electrum/gui/qml/qechannelgate.py:870
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2682
-#: electrum/gui/qml/qechannelrestore.py:612
+#: electrum/gui/qml/qechannelbackup.py:2744
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:2776
+#: electrum/gui/qml/qechannelrestore.py:616
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2684
+#: electrum/gui/qml/qechannelbackup.py:2778
 msgctxt "ChannelBackup"
 msgid "Google Drive access was not given. Choose another place or try again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2958
+#: electrum/gui/qml/qechannelbackup.py:3062
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "In the channel backup · {}, {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2963
+#: electrum/gui/qml/qechannelbackup.py:3067
 msgctxt "ChannelBackup"
 msgid "Only on this phone"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2964
+#: electrum/gui/qml/qechannelbackup.py:3068
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2978
+#: electrum/gui/qml/qechannelbackup.py:3082
 msgctxt "ChannelBackup"
 msgid "The saved state of this channel cannot be used to close it yourself"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2980
+#: electrum/gui/qml/qechannelbackup.py:3084
 msgctxt "ChannelBackup"
 msgid "Payment in progress: the state is written when it ends"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2989
+#: electrum/gui/qml/qechannelbackup.py:3093
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "State written · No. {} · {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3001
+#: electrum/gui/qml/qechannelbackup.py:3105
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "State not written since {}"
@@ -1306,7 +1314,7 @@ msgid "{} did not answer. Try again later."
 msgstr ""
 
 #: electrum/gui/qml/qechanneldetails.py:1134
-#: electrum/gui/qml/qechannelrestore.py:1412
+#: electrum/gui/qml/qechannelrestore.py:1435
 msgctxt "ChannelBackup"
 msgid "Close the channel from the saved copy?"
 msgstr ""
@@ -1373,104 +1381,104 @@ msgctxt "ChannelBackup"
 msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 
-#: electrum/gui/qml/qechannelgate.py:726
+#: electrum/gui/qml/qechannelgate.py:737
 msgctxt "ChannelBackup"
 msgid "No access to Google Drive."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:727
+#: electrum/gui/qml/qechannelgate.py:738
 msgctxt "ChannelBackup"
 msgid "No access to the file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:729
-#: electrum/gui/qml/qechannelrestore.py:616
+#: electrum/gui/qml/qechannelgate.py:740
+#: electrum/gui/qml/qechannelrestore.py:620
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} does not answer."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:735
+#: electrum/gui/qml/qechannelgate.py:746
 msgctxt "ChannelBackup"
 msgid "Writing takes too long."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:749
+#: electrum/gui/qml/qechannelgate.py:760
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is ready, but its backup could not be written to {}."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:752
+#: electrum/gui/qml/qechannelgate.py:763
 msgctxt "ChannelBackup"
 msgid "The opening transaction has not been sent yet: your funds have not moved."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:759 electrum/gui/qml/qechannelgate.py:810
+#: electrum/gui/qml/qechannelgate.py:770 electrum/gui/qml/qechannelgate.py:821
 msgctxt "ChannelBackup"
 msgid "Cancel opening"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:762
+#: electrum/gui/qml/qechannelgate.py:773
 msgctxt "ChannelBackup"
 msgid "Yes, open the channel"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:763
+#: electrum/gui/qml/qechannelgate.py:774
 msgctxt "ChannelBackup"
 msgid "No"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:766
+#: electrum/gui/qml/qechannelgate.py:777
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network only after your “Yes”."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:778
+#: electrum/gui/qml/qechannelgate.py:789
 msgctxt "ChannelBackup"
 msgid "Saving the channel backup…"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:779
+#: electrum/gui/qml/qechannelgate.py:790
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:784
+#: electrum/gui/qml/qechannelgate.py:795
 msgctxt "ChannelBackup"
 msgid "Backup not saved"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:787 electrum/gui/qml/qechannelgate.py:806
+#: electrum/gui/qml/qechannelgate.py:798 electrum/gui/qml/qechannelgate.py:817
 msgctxt "ChannelBackup"
 msgid "Did you send the backup?"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:801
+#: electrum/gui/qml/qechannelgate.py:812
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is waiting for its backup"
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:825
+#: electrum/gui/qml/qechannelgate.py:836
 #: electrum/gui/qml/qechannelopener.py:737
 msgctxt "ChannelBackup"
 msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:845
+#: electrum/gui/qml/qechannelgate.py:856
 msgctxt "ChannelBackup"
 msgid "This channel can also be found from your seed. Its backup is written in the background."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:848
+#: electrum/gui/qml/qechannelgate.py:859
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Channel backup written: {}."
 msgstr ""
 
-#: electrum/gui/qml/qechannelgate.py:850
+#: electrum/gui/qml/qechannelgate.py:861
 msgctxt "ChannelBackup"
 msgid "Send the channel backup: it now holds the new channel."
 msgstr ""
@@ -1668,123 +1676,123 @@ msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:614
+#: electrum/gui/qml/qechannelrestore.py:618
 msgctxt "ChannelBackup"
 msgid "Google Drive access was not given. Try again, or open a backup file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:674
+#: electrum/gui/qml/qechannelrestore.py:679
 msgctxt "ChannelBackup"
 msgid "There is no backup of this wallet in Google Drive."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:774
+#: electrum/gui/qml/qechannelrestore.py:779
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:791
+#: electrum/gui/qml/qechannelrestore.py:796
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:919
+#: electrum/gui/qml/qechannelrestore.py:924
 msgctxt "ChannelBackup"
 msgid "Not read yet"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:921
+#: electrum/gui/qml/qechannelrestore.py:926
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Read {date}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:923
+#: electrum/gui/qml/qechannelrestore.py:928
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Could not be read {date}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1011
+#: electrum/gui/qml/qechannelrestore.py:1034
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "State saved {date}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1015
+#: electrum/gui/qml/qechannelrestore.py:1038
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1053
+#: electrum/gui/qml/qechannelrestore.py:1076
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1057
+#: electrum/gui/qml/qechannelrestore.py:1080
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1060
+#: electrum/gui/qml/qechannelrestore.py:1083
 msgctxt "ChannelBackup"
 msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1141
+#: electrum/gui/qml/qechannelrestore.py:1164
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1222
+#: electrum/gui/qml/qechannelrestore.py:1245
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} answers"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1224
+#: electrum/gui/qml/qechannelrestore.py:1247
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The wallet cannot tell whether {node} answers"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1225
+#: electrum/gui/qml/qechannelrestore.py:1248
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} does not answer"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1231
+#: electrum/gui/qml/qechannelrestore.py:1254
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1233
+#: electrum/gui/qml/qechannelrestore.py:1256
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1303
+#: electrum/gui/qml/qechannelrestore.py:1326
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1321
+#: electrum/gui/qml/qechannelrestore.py:1344
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1326
+#: electrum/gui/qml/qechannelrestore.py:1349
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1365
+#: electrum/gui/qml/qechannelrestore.py:1388
 msgctxt "ChannelBackup"
 msgid "Let the wallet close the channel by itself at the deadline?"
 msgstr ""
@@ -10836,9 +10844,9 @@ msgid "Google Drive"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupPage.qml:195
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:387
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:390
 #: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:90
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:113
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:116
 msgctxt "ChannelBackup|"
 msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
 msgstr ""
@@ -10855,125 +10863,125 @@ msgctxt "ChannelBackup|"
 msgid "Connecting Google Drive…"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:202
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:97
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:205
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:100
 msgctxt "ChannelBackup|"
 msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:261
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:151
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:264
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:154
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:290
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:178
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:293
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:181
 msgctxt "ChannelBackup|"
 msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:298
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:187
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:301
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:190
 msgctxt "ChannelBackup|"
 msgid "Yes, it is copied"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:309
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:193
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:312
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:196
 msgctxt "ChannelBackup|"
 msgid "No"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:321
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:324
 msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:343
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:346
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:357
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:360
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:385
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:111
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupPage.qml:388
 #: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:114
 msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:391
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:117
+msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:400
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:220
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:403
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:223
 msgctxt "ChannelBackup|"
 msgid "Add another file"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:410
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:230
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:413
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:233
 msgctxt "ChannelBackup|"
 msgid "Share manually"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:411
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:231
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:414
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:234
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:433
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:436
 msgctxt "ChannelBackup|"
 msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:444
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:447
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:453
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:486
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:456
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:489
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:171
 msgctxt "ChannelBackup|"
 msgid "Share the backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:456
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:459
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code, to any app. Does not count as saved."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:457
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:460
 msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:469
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:472
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:472
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:475
 msgctxt "ChannelBackup|"
 msgid "A file, a string, a QR code or Google Drive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:473
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:476
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:492
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:495
 #: electrum/gui/qml/components_m3/ReceivePage.qml:299
 #: electrum/gui/qml/components_m3/ShareDialog.qml:145
 #: electrum/gui/qml/components_m3/controls/M3SuccessActionBlock.qml:61
@@ -10981,14 +10989,14 @@ msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:497
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:500
 #: electrum/gui/qml/components_m3/ReceivePage.qml:316
 #: electrum/gui/qml/components_m3/ShareDialog.qml:157
 msgctxt "GenericShareDialog|"
 msgid "Share"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:517
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:520
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr ""
@@ -11138,17 +11146,17 @@ msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:244
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:247
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:245
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:248
 msgctxt "ChannelBackup|"
 msgid "You can change this later in Settings."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:264
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:267
 msgctxt "ChannelBackup|"
 msgid "Done"
 msgstr ""
@@ -11164,8 +11172,8 @@ msgid "n/a (connecting)"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:48
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:200
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:216
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:189
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:205
 msgctxt "ChannelDetails|"
 msgid "n/a (frozen)"
 msgstr ""
@@ -11176,9 +11184,9 @@ msgid "n/a (closing)"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:51
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:185
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:199
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:215
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:174
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:188
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:204
 msgctxt "ChannelDetails|"
 msgid "n/a (channel not open)"
 msgstr ""
@@ -11198,182 +11206,176 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:71
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:88
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:77
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:89
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:78
 msgctxt "ChannelDetails|"
 msgid "This will purge associated transactions from your wallet history."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:127
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:116
 msgctxt "ChannelDetails|"
 msgid "Node name"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:132
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:121
 msgctxt "ChannelDetails|"
 msgid "State"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:144
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:133
 msgctxt "ChannelDetails|"
 msgid "Capacity and ratio"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:175
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:164
 msgctxt "ChannelDetails|"
 msgid "Capacity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:182
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:171
 msgctxt "ChannelDetails|"
 msgid "Local balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:193
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:182
 msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:209
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:198
 msgctxt "ChannelDetails|"
 msgid "Can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:230
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:219
 msgctxt "ChannelDetails|"
 msgid "Technical properties"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:237
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:226
 msgctxt "ChannelDetails|"
 msgid "Short channel ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:243
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:232
 msgctxt "ChannelDetails|"
 msgid "Local SCID alias"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:249
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:238
 msgctxt "ChannelDetails|"
 msgid "Remote SCID alias"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:255
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:244
 msgctxt "ChannelDetails|"
 msgid "Initiator"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:260
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:249
 msgctxt "ChannelDetails|"
 msgid "Channel type"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:266
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:255
 msgctxt "ChannelDetails|"
 msgid "Current feerate"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:272
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:261
 msgctxt "ChannelDetails|"
 msgid "Backup type"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:274
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:263
 msgctxt "ChannelDetails|"
 msgid "imported"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:276
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:265
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:286
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:275
 msgctxt "ChannelBackup|"
 msgid "Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:291
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:280
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:295
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:284
 msgctxt "ChannelDetails|"
 msgid "Channel node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:300
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:304
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:289
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:293
 msgctxt "ChannelDetails|"
 msgid "Funding Outpoint"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:307
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:325
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:296
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:314
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:38
 msgctxt "TxDetails|"
 msgid "On-chain Transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:318
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:307
 msgctxt "ChannelDetails|"
 msgid "Closing transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:322
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:311
 msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:358
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:347
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:384
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:373
 #: electrum/gui/qml/components_m3/SavedStateChoiceSheet.qml:227
 msgctxt "ChannelBackup|"
 msgid "Close now"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:390
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:379
 msgctxt "ChannelBackup|"
 msgid "Do not close by itself"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:477
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:466
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:491
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:480
 msgctxt "ChannelDetails|"
 msgid "Close channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:506
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:495
 msgctxt "ChannelDetails|"
 msgid "Delete channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:586
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:575
 msgctxt "ChannelDetails|"
 msgid "Unfreeze"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:587
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:576
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr ""
@@ -15130,7 +15132,7 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:129
+#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:132
 msgctxt "WhatsNew|"
 msgid "Earlier versions"
 msgstr ""

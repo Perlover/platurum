@@ -199,6 +199,9 @@ M3Page {
                         ? qsTranslate('ChannelBackup', 'Connecting Google Drive…')
                         : (root.backup.cloudErrorText || '') !== ''
                         ? root.backup.cloudErrorText
+                        // BR-368 (track drive-account, plan v2 D5): after the untick, until the visit ends or Drive is ticked again
+                        : (root.backup.cloudLeftText || '') !== ''
+                        ? root.backup.cloudLeftText
                         : qsTranslate('ChannelBackup', 'Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments.')
                     checked: false
                     onToggled: {

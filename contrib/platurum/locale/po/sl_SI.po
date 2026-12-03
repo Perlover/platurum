@@ -320,11 +320,8 @@ msgstr "Platurum bo ostal pri strežniku, ki ste ga izbrali. Opozoril vas bo, č
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum bo ostal pri strežniku, ki ste ga izbrali, in se ne bo povezoval z dodatnimi vozlišči. S tem bo zaznavanje razcepov izklopljeno. Ta način je namenjen le povezovanju z vašim lastnim, popolnoma zaupanja vrednim strežnikom. Uporaba te možnosti z javnim strežnikom je varnostno tveganje in je odsvetovana."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum uporablja statične varnostne kopije kanalov. Če izgubite datoteko denarnice, boste morali za povrnitev sredstev od oddaljenega soležnika zahtevati prisilno zaprtje kanala. To predpostavlja, da je oddaljeni soležnik dosegljiv in ni izgubil svojih podatkov."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "V aplikaciji Platurum za skeniranje te kode QR uporabite gumb „Pošlji“."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Vaši kanali se varnostno kopirajo na mesta, ki jih označite v Nastavitvah → „Varnostna kopija kanalov“: varnostna kopija vaših kanalov in njihovega zadnjega stanja, ki jo denarnica posodablja sama. Varnostna kopija novega kanala se zapiše tja, ko ga odprete: odpiranje počaka, dokler se varnostna kopija ne zapiše ali dokler ne potrdite, da ste jo shranili sami, razen če je ta kanal mogoče najti iz samih besed semena. Če je označeno samo „Deli ročno“, vas denarnica prosi, da varnostno kopijo pošljete takoj po odprtju. Če izgubite ta telefon, vam besede semena in varnostna kopija na mestu, ki ste ga označili, vrnejo sredstva Lightning: kanal lahko zaprete sami, tudi če vozlišče soležnika ne odgovori, pod pogojem, da je ta varnostna kopija posodobljena. Varnostna kopija, ki jo pošljete sami, vam omogoča le, da vozlišče soležnika prosite, naj zapre kanal."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -451,6 +448,15 @@ msgstr "Nepodprta vrsta denarnice"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · skrita mapa aplikacije"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -730,10 +736,6 @@ msgstr[2] "V varnostni kopiji: {} kanali"
 msgstr[3] "V varnostni kopiji: {} kanalov"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · skrita mapa aplikacije"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Pomnilnik telefona · kopira Syncthing ali druga aplikacija"
 
@@ -744,6 +746,11 @@ msgstr "Samo pomnilnik telefona: ne ščiti pred izgubo telefona."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Deli varnostno kopijo"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Varnostna kopija ostane tukaj: {}. Ne posodablja se več."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8488,11 +8495,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Več možnosti"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Varnostna kopija kanala za %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr "Ali ste prepričani?"
@@ -12489,6 +12491,19 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+#~ msgstr "Vaši kanali se varnostno kopirajo na mesta, ki jih označite v Nastavitvah → „Varnostna kopija kanalov“: varnostna kopija vaših kanalov in njihovega zadnjega stanja, ki jo denarnica posodablja sama. Ko označite mesto, odpiranje kanala, ki ga začnete vi, počaka, dokler se varnostna kopija ne zapiše tja ali dokler ne potrdite, da ste jo shranili sami; če je označeno samo „Deli ročno“, vas denarnica prosi, da varnostno kopijo pošljete takoj po odprtju. Če izgubite ta telefon, vam besede semena in varnostna kopija na mestu, ki ste ga označili, vrnejo sredstva Lightning: kanal lahko zaprete sami, tudi če vozlišče soležnika ne odgovori, pod pogojem, da je ta varnostna kopija posodobljena. Varnostna kopija, ki jo pošljete sami, vam omogoča le, da vozlišče soležnika prosite, naj zapre kanal."
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum uporablja statične varnostne kopije kanalov. Če izgubite datoteko denarnice, boste morali za povrnitev sredstev od oddaljenega soležnika zahtevati prisilno zaprtje kanala. To predpostavlja, da je oddaljeni soležnik dosegljiv in ni izgubil svojih podatkov."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "V aplikaciji Platurum za skeniranje te kode QR uporabite gumb „Pošlji“."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Varnostna kopija kanala za %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

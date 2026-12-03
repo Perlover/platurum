@@ -8,7 +8,21 @@ Threads (the contract of qecloud.py):
   CALL_TIMEOUT (then cancelled); a 401 drops the token and asks again on the worker, ONCE.
 - connect(cb): on the GUI thread; its answer reaches cb on the GUI thread. The consent window is opened only for this connect's own
   silent request that asked for it.
-- available(), describe(), persist(), release(), forget(), thread_done(): no I/O.
+- available(), describe(), persist(), release(), forget(), bind(), account_of(), thread_done(): no I/O.
+
+BR-368 (track drive-account, plan v2 D2′/D3′/D4′/D8 + edits E1, E2, B2 of its check): the account.
+- connect() opens Android's account chooser first (REQUEST_CODE_ACCOUNT); its answer, read on Android's UI thread, is posted to the GUI
+  thread, which starts the silent request FOR THAT ACCOUNT on a worker; a resolution opens the consent window for it. Phases (GUI thread
+  only): idle → chooser → silent → (consent) → idle. A connect() in `silent` joins; in `chooser` or `consent` it means the earlier
+  window's answer was lost (a window covers the app): the earlier waiters get 'io' and a new chooser opens. An answer outside its own
+  phase is dropped. The callback gets the account as a second argument when the code is 'ok'.
+- Every document belongs to one account: `_accounts` (file id → account) is filled by bind(), by ensure_file() and list_backups()
+  (which name their account), and by learning: after a 2xx answer for a document never bound, the account the token named. A document
+  never bound is asked for with no account (Play services' own choice — the places of 1.0.1).
+- Fail closed: a token naming an account other than the one asked for (`requested and learned and learned.casefold() !=
+  requested.casefold()`) is refused — DocumentNoAccess, no request sent (logged `mismatch`); ensure_file() and list_backups() without an
+  account are refused with no call to Java.
+- An address is never logged and never put into an exception's text.
 
 Every failure reaches the caller as one of qesaf's three exceptions (table D7 of the plan); no other exception leaves a public method.
 Nothing is logged of a token, a header or a request.
@@ -30,7 +44,8 @@ from . import drive
 _logger = get_logger(__name__)
 
 DRIVE_URL = 'https://www.googleapis.com'
-REQUEST_CODE = 24620     # the consent window's activity request (qebiometrics 24553, qesaf 24617/24618)
+REQUEST_CODE = 24620     # the consent window's activity request (qebiometrics 24553, qesaf 24617/24618/24619)
+REQUEST_CODE_ACCOUNT = 24621  # BR-368: Android's account chooser
 REQUEST_TIMEOUT = 30     # s, aiohttp's total per request
 CALL_TIMEOUT = 45        # s, the worker's wait for one request (> REQUEST_TIMEOUT: aiohttp's fires first)
 MAX_PAGES = 50           # listing pages before the listing is given up as an error
@@ -81,6 +96,19 @@ def kind_of(raw) -> Tuple[str, str]:
     return 'io', ''
 
 
+def learned_of(raw) -> str:
+    """the account a raw token answer names ('' when it names none)"""
+    try:
+        return str(raw[2]) if len(raw) > 2 and raw[2] else ''
+    except Exception:
+        return ''
+
+
+def mismatch(requested: str, learned: str) -> bool:
+    """BR-368 (plan v2 D8 rule (1) + edit E1): a token for an account other than the one asked for"""
+    return bool(requested and learned and learned.casefold() != requested.casefold())
+
+
 def _on_app_thread() -> bool:
     """the Qt application's thread (False in a process without a QCoreApplication)"""
     try:
@@ -121,8 +149,10 @@ class PlayCloud(CloudDocuments):
         self._proxy = proxy or _network_proxy
         self._lock = threading.Lock()
         self._names = {}  # type: Dict[str, str]   # file id -> name, learned by this process
-        self._waiters = []  # type: List[Callable[[str], None]]
-        self._connecting = False
+        self._accounts = {}  # type: Dict[str, str]   # BR-368: file id -> the account it belongs to (bound or learned)
+        self._waiters = []  # type: List[Callable[..., None]]
+        self._phase = 'idle'  # GUI thread only: 'idle' | 'chooser' | 'silent' | 'consent'
+        self._account = ''    # GUI thread only: the account chosen in this connect
         self._bridge = None
 
     # --- no I/O ---
@@ -151,6 +181,24 @@ class PlayCloud(CloudDocuments):
         with self._lock:
             self._names.clear()
 
+    def bind(self, uri, account):
+        if not account:
+            return
+        try:
+            file_id = cloud_id(uri)
+        except DocumentError:
+            return
+        with self._lock:
+            self._accounts[file_id] = str(account)
+
+    def account_of(self, uri):
+        try:
+            file_id = cloud_id(uri)
+        except DocumentError:
+            return ''
+        with self._lock:
+            return self._accounts.get(file_id, '')
+
     def thread_done(self):
         try:
             self._glue.thread_done()
@@ -160,24 +208,84 @@ class PlayCloud(CloudDocuments):
     # --- connect (GUI thread) ---
 
     def connect(self, on_result):
-        self._waiters.append(on_result)
-        if self._connecting:
-            return
-        self._connecting = True
         if self._bridge is None:
             from ..qesaf import _ResultBridge
             self._bridge = _ResultBridge()  # made on the GUI thread
-        threading.Thread(target=self._connect_silent, name='cloud-connect', daemon=True).start()
+        if self._phase == 'silent':
+            self._waiters.append(on_result)  # a second tap while the silent request runs: one request, both answered
+            return
+        if self._phase in ('chooser', 'consent'):  # the window's answer was lost: its waiters are told, a new chooser opens
+            _logger.info(f'cloud: connect: a new chooser over a lost {self._phase} answer')
+            stale, self._waiters = self._waiters, []
+            self._answer(stale, 'io', '')
+        self._waiters.append(on_result)
+        self._phase = 'chooser'
+        self._account = ''
+        try:
+            self._glue.bind_activity_result(self._on_activity_result)
+            started = bool(self._glue.choose_account(REQUEST_CODE_ACCOUNT))
+        except Exception as e:
+            _logger.info(f'cloud: connect: the account chooser failed: {type(e).__name__}')
+            started = False
+        if not started:
+            self._finish('io')
 
-    def _connect_silent(self):
+    def _on_activity_result(self, request_code, result_code, intent):  # Android's UI thread: read the answer, post it
+        if request_code == REQUEST_CODE_ACCOUNT:
+            read = self._glue.account_from_intent
+        elif request_code == REQUEST_CODE:
+            read = self._glue.token_from_intent
+        else:
+            return  # another window's result
+        try:
+            raw = [str(x) for x in read(result_code, intent)]
+        except Exception as e:
+            _logger.info(f'cloud: connect: the window answer failed: {type(e).__name__}')
+            raw = ['exception', type(e).__name__]
+        self._bridge.result.emit(self._on_window_answer, (int(request_code), raw))
+
+    def _on_window_answer(self, answer) -> None:  # GUI thread
+        request_code, raw = answer
+        if request_code == REQUEST_CODE_ACCOUNT:
+            if self._phase != 'chooser':
+                _logger.info(f'cloud: connect: dropped {request_code}')
+                return
+            tag = raw[0] if raw else ''
+            _logger.info(f'cloud: connect: chooser answer {tag}')
+            if tag == 'account' and len(raw) > 1 and raw[1]:
+                self._account = raw[1]
+                self._phase = 'silent'
+                account = self._account
+                threading.Thread(target=self._connect_silent, args=(account,), name='cloud-connect', daemon=True).start()
+                return
+            self._finish('refused' if tag == 'cancel' else 'io')
+            return
+        if self._phase != 'consent':
+            _logger.info(f'cloud: connect: dropped {request_code}')
+            return
+        kind, _value = kind_of(raw)
+        if kind == 'token' and mismatch(self._account, learned_of(raw)):
+            _logger.info('cloud: connect: window answer mismatch')
+            self._finish('refused')
+            return
+        _logger.info(f'cloud: connect: window answer {kind}')
+        self._finish({'token': 'ok', 'refused': 'refused', 'consent': 'refused', 'resolution': 'refused'}.get(kind, 'io'))
+
+    def _connect_silent(self, account: str):  # a worker
+        raw = None
         try:
             try:
-                kind, value = kind_of(self._glue.silent_token(True))
+                raw = self._glue.silent_token(True, account)
+                kind, value = kind_of(raw)
             except Exception as e:
                 _logger.info(f'cloud: connect: the silent request failed: {type(e).__name__}')
                 kind, value = 'io', ''
         finally:
             self.thread_done()
+        if kind == 'token' and mismatch(account, learned_of(raw)):
+            _logger.info('cloud: connect: silent answer mismatch')
+            self._post('refused')
+            return
         _logger.info(f'cloud: connect: silent answer {kind}')
         if kind == 'resolution':
             self._bridge.result.emit(self._start_window, value)
@@ -185,6 +293,9 @@ class PlayCloud(CloudDocuments):
         self._post({'token': 'ok', 'unavailable': 'unavailable'}.get(kind, 'io'))
 
     def _start_window(self, intent_id):  # GUI thread
+        if self._phase != 'silent':
+            return
+        self._phase = 'consent'
         try:
             self._glue.bind_activity_result(self._on_activity_result)
             started = bool(self._glue.start_consent(REQUEST_CODE, intent_id))
@@ -194,26 +305,24 @@ class PlayCloud(CloudDocuments):
         if not started:
             self._finish('io')
 
-    def _on_activity_result(self, request_code, result_code, intent):  # Android's UI thread
-        if request_code != REQUEST_CODE:
-            return  # another window's result
-        try:
-            kind, _value = kind_of(self._glue.token_from_intent(result_code, intent))
-        except Exception as e:
-            _logger.info(f'cloud: connect: the window answer failed: {type(e).__name__}')
-            kind = 'io'
-        _logger.info(f'cloud: connect: window answer {kind}')
-        self._post({'token': 'ok', 'refused': 'refused', 'consent': 'refused', 'resolution': 'refused'}.get(kind, 'io'))
-
     def _post(self, code: str) -> None:
         self._bridge.result.emit(self._finish, code)
 
     def _finish(self, code: str) -> None:  # GUI thread
         waiters, self._waiters = self._waiters, []
-        self._connecting = False
+        account = self._account if code == 'ok' else ''
+        self._phase = 'idle'
+        self._account = ''
+        self._answer(waiters, code, account)
+
+    @staticmethod
+    def _answer(waiters, code: str, account: str) -> None:
         for cb in waiters:
             try:
-                cb(code)
+                if account:
+                    cb(code, account)
+                else:
+                    cb(code)
             except Exception:
                 _logger.exception('cloud: a connect callback')
 
@@ -234,14 +343,19 @@ class PlayCloud(CloudDocuments):
             raise DocumentIOError('a cloud call on the GUI thread')
         return loop
 
-    def _token(self) -> str:
+    def _token(self, account: str = '') -> Tuple[str, str]:
+        """(token, the account the answer named) for `account` ('' — none named)"""
         try:
-            raw = self._glue.silent_token(False)
+            raw = self._glue.silent_token(False, account)
         except Exception as e:
             raise DocumentIOError(f'the token request failed: {type(e).__name__}') from e
         kind, value = kind_of(raw)
         if kind == 'token':
-            return value
+            learned = learned_of(raw)
+            if mismatch(account, learned):
+                _logger.info('cloud: no token: mismatch')
+                raise DocumentNoAccess('no access: the token is of another account')
+            return value, learned
         _logger.info(f'cloud: no token: {kind}')
         if kind in ('resolution', 'consent', 'denied', 'unavailable'):
             raise DocumentNoAccess(f'no access: {kind}')
@@ -286,25 +400,31 @@ class PlayCloud(CloudDocuments):
         _logger.info(f'cloud: {what}')
         raise DocumentIOError(what)
 
-    def _call(self, op):
-        """op(loop, token) on this worker: the token, the op, and on a 401 one more try with a fresh token; every failure as one of
-        the three"""
+    def _call(self, op, *, account: str = '', uri: Optional[str] = None):
+        """op(loop, token) on this worker: the token for `account`, the op, and on a 401 one more try with a fresh token; every
+        failure as one of the three. BR-368 (plan v2 D4′): `uri` of a document never bound (account '') learns the account the
+        token named — only after the op answered 2xx"""
         try:
             loop = self._guard()
-            token = self._token()
+            token, learned = self._token(account)
             try:
-                return op(loop, token)
+                result = op(loop, token)
             except _Unauthorized:
                 _logger.info('cloud: 401, asking for a fresh token')
+            else:
+                self._learn(uri, account, learned)
+                return result
             try:
                 self._glue.clear_token(token)
             except Exception as e:
                 _logger.info(f'cloud: clearing the token failed: {type(e).__name__}')
-            token = self._token()
+            token, learned = self._token(account)
             try:
-                return op(loop, token)
+                result = op(loop, token)
             except _Unauthorized:
                 raise DocumentNoAccess('401 with a fresh token')
+            self._learn(uri, account, learned)
+            return result
         except DocumentError:
             raise
         except drive.BadAnswer as e:
@@ -323,12 +443,26 @@ class PlayCloud(CloudDocuments):
                 return files
         raise DocumentIOError('too many listing pages')
 
-    def _learn(self, files: Sequence[Dict[str, str]]) -> None:
+    def _learn(self, uri: Optional[str], account: str, learned: str) -> None:
+        if uri is not None and not account and learned:
+            self.bind(uri, learned)
+
+    def _learn_names(self, files: Sequence[Dict[str, str]], account: str) -> None:
         with self._lock:
             for f in files:
                 self._names[f['id']] = f['name']
+                self._accounts[f['id']] = account
 
-    def ensure_file(self, name):
+    @staticmethod
+    def _named(account: str) -> str:
+        """BR-368 (plan v2 D8 rule (2)): the folder of an account the person chose — never Play services' own choice"""
+        if not account:
+            raise DocumentNoAccess('no account named')
+        return str(account)
+
+    def ensure_file(self, name, account=''):
+        account = self._named(account)
+
         def op(loop, token):
             found = [f for f in self._list(loop, token, name) if f['name'] == name]
             if found:
@@ -336,27 +470,29 @@ class PlayCloud(CloudDocuments):
             else:
                 chosen = drive.parse_created(self._send(loop, drive.create_request(name), token).body)
                 chosen['name'] = chosen['name'] or name
-            self._learn([chosen])
+            self._learn_names([chosen], account)
             return cloud_uri(chosen['id'])
-        return self._call(op)
+        return self._call(op, account=account)
 
-    def list_backups(self):
+    def list_backups(self, account=''):
+        account = self._named(account)
+
         def op(loop, token):
             files = self._list(loop, token, None)
-            self._learn(files)
+            self._learn_names(files, account)
             return sorted(((cloud_uri(f['id']), f['name']) for f in files), key=lambda x: (x[1], x[0]))
-        return self._call(op)
+        return self._call(op, account=account)
 
     def read(self, uri, max_bytes):
         file_id = cloud_id(uri)
 
         def op(loop, token):
             return self._send(loop, drive.read_request(file_id, max_bytes), token).body[:max_bytes + 1]
-        return self._call(op)
+        return self._call(op, account=self.account_of(uri), uri=uri)
 
     def write_truncate(self, uri, data):
         file_id = cloud_id(uri)
 
         def op(loop, token):
             self._send(loop, drive.write_request(file_id, bytes(data)), token)
-        self._call(op)
+        self._call(op, account=self.account_of(uri), uri=uri)

@@ -97,8 +97,7 @@ msgctxt	msgid	money	by	referent	reason
 	Platurum will always use a history server that is on the longest blockchain. If your current server is unresponsive or lagging, Platurum will switch to another server.	0	agent		server setting help
 	Platurum will stay with the server you selected. It will warn you if your server is lagging.	0	agent		server setting help
 	Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.	0	agent		server setting help
-	Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	1	regex		MONEY_RE: funds
-	In Platurum, use the 'Send' button to scan this QR code.	1	regex		MONEY_RE: Send
+	Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel.	1	regex		MONEY_RE: send
 ChannelState	Negotiating	0	implementer		BR-214: a channel state word (channel page and list)
 ChannelState	Opening	0	implementer		BR-214: a channel state word (channel page and list)
 ChannelState	Funding confirmed	0	implementer		BR-214: a channel state word (channel page and list)
@@ -132,6 +131,8 @@ Preferences	Share full log file	0	implementer		the name of the Settings row, of 
 	Wrong key type	0	agent		key validation error
 	Unsupported wallet type	0	agent		wallet type error
 ChannelBackup	Google Drive	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup	Google Drive · {}	0	implementer		BR-368: a place row second line, the Google account address; no amount, no funds
+ChannelBackup	Google Drive · hidden app folder	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	Phone memory	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	SD card	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
@@ -194,10 +195,10 @@ ChannelBackup	Could not write	0	implementer		BR-375: the backup place card / the
 ChannelBackup	Not checked: no answer	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	Not used · tick to use it again	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	In the backup: {} channel	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	Google Drive · hidden app folder	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	Phone memory · copied by Syncthing or another app	1	agent	the channel backup (BR-259)	opt.local.synced: counts as outside the phone
 ChannelBackup	Phone memory only: it does not protect against losing the phone.	1	agent	the channel backup (BR-259)	opt.local.no.sub: does not protect against loss
 ChannelBackup	Share the backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The copy stays in {} and is no longer updated.	1	coordinator		BR-368, review round 1 A-N5 (coordinator): tells the person that the backup left in Google Drive is no longer updated, i.e. whether a backup is current (a stale backup cannot close a channel safely)
 ChannelBackup	No Google services on this phone: choose a file.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	Google Drive access was not given. Choose another place or try again.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	In the channel backup · {}, {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -1141,7 +1142,6 @@ ChannelDetails|	n/a (channel not open)	1	agent	label	replaces balance/can send a
 ChannelDetails|	Lightning Channel	0	agent		page title
 ChannelDetails|	Channel Backup	0	agent		page title
 ChannelDetailsPage|	More options	1	regex		MONEY_RE: More
-ChannelDetails|	Channel Backup for %1	0	agent		page title
 ChannelDetails|	Are you sure?	0	agent		confirmation question
 ChannelDetails|	This will purge associated transactions from your wallet history.	0	agent		history purge note
 ChannelDetails|	Node name	0	agent		node name

@@ -3,9 +3,10 @@
 Behaviour (the real code, fakes only for what the device provides):
 - TestShownMessages calls the real slots that hand shared messages (electrum/gui/messages.py) to the Material 3
   QML: QEConfig.getTranslatedMessage (the server help of M3ServerConfig.qml, in the first-run wizard and in
-  Network), QEChannelListModel.lightningWarningMessage and QEChannelDetails.channelBackupHelpText. Their texts are
-  compared with literals: the Platurum wording of track app-face, fix round 1, item 1 (the meaning of upstream's
-  text kept).
+  Network) and QEChannelListModel.lightningWarningMessage. Their texts are compared with literals: the Platurum
+  wording of track app-face, fix round 1, item 1 (the meaning of upstream's text kept); BR-369 (track drive-account,
+  plan v2 D6 + check E4): the warning at the first channel says what the app does now, and the dead
+  channelBackupHelpText is gone.
 - TestNotification calls the real QEAppController.doNotify; on Android with the real _notify_android and recording
   stand-ins for the Android classes (jnius autoclass, cast, String, the activity): the notification title, its
   channel name, the small icon resource and the large icon file are what Android gets. On the desktop, plyer's
@@ -69,18 +70,17 @@ SERVER_HELP = {
         "server. Using this option on a public server is a security risk and is discouraged.",
 }
 
+# BR-369 (track drive-account): typed from the literal of check E4 of plan v2 (drive-account/.track/report.plan-check.v2.md)
+# with its last sentence replaced by E4′ (coord57, 03.12: a backup sent by hand holds no state, BR-267 D9) and its second
+# clause by the coordinator's wording of review round 1 A-F1 (a truly recoverable opening is sent at once, lnworker)
 LIGHTNING_WARNING = (
-    "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be "
-    "force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, "
-    "and has not lost its own data.")
-
-CHANNEL_BACKUP_HELP = (
-    "Channel backups can be imported in another instance of the same wallet. "
-    "In Platurum, use the 'Send' button to scan this QR code. "
-    "\n\n"
-    "Please note that channel backups cannot be used to restore your channels. "
-    "If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, "
-    "so that your funds will be sent on-chain.")
+    "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of "
+    "their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the "
+    "opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find "
+    "that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose "
+    "this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a "
+    "channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself "
+    "only lets you ask the node to close the channel.")
 
 
 class TestShownMessages(unittest.TestCase):
@@ -97,7 +97,9 @@ class TestShownMessages(unittest.TestCase):
 
     def test_channel_texts_as_the_qml_gets_them(self):
         self.assertEqual(QEChannelListModel.lightningWarningMessage(None), LIGHTNING_WARNING)
-        self.assertEqual(QEChannelDetails.channelBackupHelpText(None), CHANNEL_BACKUP_HELP)
+        # BR-369 (plan v2 D6): the help text of a QR code no screen shows is gone with its slot and its Platurum wording
+        self.assertEqual((False, None), (hasattr(QEChannelDetails, 'channelBackupHelpText'),
+                                         platurum_messages._platurum_texts().get('MSG_LN_EXPLAIN_SCB_BACKUPS')))
 
 
 class _AndroidClasses:
@@ -479,7 +481,7 @@ class TestMessageKeysLinter(unittest.TestCase):
                 for code in _code_lines(os.path.join(qml_dir, name), '#'):
                     direct.update(re.findall(r'\bmessages\.(MSG_\w+)', code))
                     reworded.update(re.findall(r"platurum_messages\.message\('(MSG_\w+)'\)", code))
-        self.assertEqual(sorted(reworded), ['MSG_LIGHTNING_WARNING', 'MSG_LN_EXPLAIN_SCB_BACKUPS'])
+        self.assertEqual(sorted(reworded), ['MSG_LIGHTNING_WARNING'])
         self.assertEqual(sorted(direct), ['MSG_CONFLICTING_BACKUP_INSTANCE', 'MSG_NON_TRAMPOLINE_CHANNEL_FROZEN_WITHOUT_GOSSIP',
                                           'MSG_RELAYFEE', 'MSG_REQUEST_FORCE_CLOSE', 'MSG_TERMS_OF_USE'])
         shown = {k: getattr(messages, k) for k in direct}

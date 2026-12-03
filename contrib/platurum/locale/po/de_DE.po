@@ -308,11 +308,8 @@ msgstr "Platurum bleibt bei dem von Ihnen ausgewählten Server. Sie werden gewar
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum bleibt bei dem von Ihnen ausgewählten Server und verbindet sich nicht mit zusätzlichen Knoten. Dadurch wird die Fork-Erkennung deaktiviert. Dieser Modus ist nur für die Verbindung mit Ihrem eigenen, vollständig vertrauenswürdigen Server gedacht. Diese Option mit einem öffentlichen Server zu verwenden, ist ein Sicherheitsrisiko und wird nicht empfohlen."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum verwendet statische Kanal-Backups. Wenn Sie Ihre Geldbörsen-Datei verlieren, müssen Sie beim Remote-Peer die Zwangsschließung Ihres Kanals anfordern, um Ihr Guthaben zurückzuerhalten. Dies setzt voraus, dass der Remote-Peer erreichbar ist und seine eigenen Daten nicht verloren hat."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Verwenden Sie in Platurum die Schaltfläche „Senden“, um diesen QR-Code zu scannen."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Ihre Kanäle werden an den Speicherorten gesichert, die Sie unter Einstellungen → „Kanal-Backup“ markieren: das Backup Ihrer Kanäle und ihres neuesten Zustands, das die Geldbörse selbst aktualisiert. Das Backup eines neuen Kanals wird dort geschrieben, wenn Sie ihn eröffnen: Die Eröffnung wartet, bis es geschrieben ist oder bis Sie bestätigen, dass Sie es selbst gespeichert haben, es sei denn, dieser Kanal lässt sich allein über Ihre Seed-Wörter wiederfinden. Ist nur „Manuell teilen“ markiert, bittet die Geldbörse Sie, das Backup direkt nach der Eröffnung zu senden. Wenn Sie dieses Telefon verlieren, holen Ihre Seed-Wörter und das Backup an einem markierten Speicherort Ihr Lightning-Guthaben zurück: Sie können einen Kanal selbst schließen, auch wenn sein Knoten nicht antwortet, solange dieses Backup aktuell ist. Mit einem Backup, das Sie selbst senden, können Sie den Knoten nur bitten, den Kanal zu schließen."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -439,6 +436,15 @@ msgstr ""
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · versteckter App-Ordner"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -714,10 +720,6 @@ msgstr[0] "Im Backup: {} Kanal"
 msgstr[1] "Im Backup: {} Kanäle"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · versteckter App-Ordner"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefonspeicher · von Syncthing oder einer anderen App kopiert"
 
@@ -728,6 +730,11 @@ msgstr "Nur Telefonspeicher: schützt nicht vor dem Verlust des Telefons."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Backup teilen"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Das Backup bleibt in {} und wird nicht mehr aktualisiert."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8359,11 +8366,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr ""
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
@@ -12321,6 +12323,15 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+#~ msgstr "Ihre Kanäle werden an den Speicherorten gesichert, die Sie unter Einstellungen → „Kanal-Backup“ markieren: das Backup Ihrer Kanäle und ihres neuesten Zustands, das die Geldbörse selbst aktualisiert. Wenn Sie einen Speicherort markieren, wartet eine Kanaleröffnung, die Sie starten, bis das Backup dort geschrieben ist oder bis Sie bestätigen, dass Sie es selbst gespeichert haben; ist nur „Manuell teilen“ markiert, bittet die Geldbörse Sie, das Backup direkt nach der Eröffnung zu senden. Wenn Sie dieses Telefon verlieren, holen Ihre Seed-Wörter und das Backup an einem markierten Speicherort Ihr Lightning-Guthaben zurück: Sie können einen Kanal selbst schließen, auch wenn sein Knoten nicht antwortet, solange dieses Backup aktuell ist. Mit einem Backup, das Sie selbst senden, können Sie den Knoten nur bitten, den Kanal zu schließen."
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum verwendet statische Kanal-Backups. Wenn Sie Ihre Geldbörsen-Datei verlieren, müssen Sie beim Remote-Peer die Zwangsschließung Ihres Kanals anfordern, um Ihr Guthaben zurückzuerhalten. Dies setzt voraus, dass der Remote-Peer erreichbar ist und seine eigenen Daten nicht verloren hat."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Verwenden Sie in Platurum die Schaltfläche „Senden“, um diesen QR-Code zu scannen."
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

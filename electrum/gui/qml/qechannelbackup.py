@@ -87,6 +87,11 @@ PLACE_DEFAULTS = {
     # only while its 'hash' is the place's written_hash; the channel and its node a stop of rule (г) is about (hex)
     'written_state': None, 'error_cid': None, 'error_node': None,
 }
+# BR-368 (track drive-account, plan v2 D3): fields a place carries only when they have a value — `account`, the address of the Google
+# account a place in the cloud belongs to (chosen by the person, or learned for a place of 1.0.1). A file place and a place of 1.0.1
+# keep their exact key set; 1.0.1 keeps the key of a record it did not make (its _commit keeps an existing record whole).
+OPTIONAL_PLACE_FIELDS = ('account',)
+ACCOUNT_CHARS = 30  # characters of an address on a place's second line
 
 
 def default_store() -> dict:
@@ -139,6 +144,41 @@ def is_cloud_place(p: dict) -> bool:
 
 def cloud_label() -> str:
     return _('Google Drive', context='ChannelBackup')
+
+
+def short_account(address: str, limit: int = ACCOUNT_CHARS) -> str:
+    """BR-368 (plan v2 D5): an address of at most `limit` characters — the local part is cut first (`local…@domain`), the
+    domain only when it alone leaves no room"""
+    address = str(address or '')
+    if len(address) <= limit:
+        return address
+    local, at, domain = address.rpartition('@')
+    if not at:
+        return address[:limit - 1] + '…'
+    if len(domain) > limit - 3:
+        domain = domain[:limit - 4] + '…'
+    return local[:max(1, limit - len(domain) - 2)] + '…@' + domain
+
+
+def cloud_second(p: dict) -> str:
+    """BR-368 (plan v2 D5): the second line of a place in the cloud — the account it belongs to, when the place knows it (a place of
+    1.0.1 not learned yet: the hidden folder, as before)"""
+    account = p.get('account') if isinstance(p, dict) else None
+    if account:
+        return _('Google Drive · {}', context='ChannelBackup').format(short_account(account))
+    return _('Google Drive · hidden app folder', context='ChannelBackup')
+
+
+def bind_cloud_place(place: Optional[dict]) -> None:
+    """BR-368 (plan v2 D3′): before a read or a write of a place in the cloud, the provider is told the account the place belongs to
+    (no I/O). A place without one (1.0.1) is served as before. Needs no backup object: any reader of a stored place calls it"""
+    if not place or not place.get('account') or not is_cloud_place(place):
+        return
+    try:
+        from . import qecloud
+        qecloud.get_cloud().bind(place['uri'], place['account'])
+    except Exception as e:
+        _logger.info(f'channel backup: binding a cloud place failed: {type(e).__name__}')
 
 
 def place_label(p: dict) -> str:
@@ -1140,6 +1180,7 @@ class _PlaceWriter:
             return PlaceResult(False, 'package')
         uri = place['uri']
         docs = owner.documents
+        owner._bind_cloud(place)  # BR-368 (plan v2 D3′): the provider knows the place's account before the first call of this job
         try:
             data = self._io(lambda: docs.read(uri, MAX_READ))
         except qesaf.DocumentGone:
@@ -1640,6 +1681,13 @@ class QEChannelBackup(QObject):
         self.rounds_run += 1
         store = self._store()
         places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
+        # BR-379 (track drive-account, plan v2 D7(b)′): an id the request asked for (explicitly, or every place stored at its call)
+        # that left the store before this round is answered `gone` now — no job of this round will answer it
+        stored_ids = {p['id'] for p in places}
+        for r, _pids, _f in requests:
+            for pid in r.place_ids:
+                if pid not in stored_ids:
+                    r.resolve(pid, PlaceResult(False, 'gone'))
         explicit = set()
         rewrite = set()
         for r, pids, force in requests:
@@ -1946,11 +1994,43 @@ class QEChannelBackup(QObject):
 
     def _place_verified(self, place_id: str) -> None:
         with self._lock:  # BR-375 (plan v2 D4′): a place that is not stored is never «verified»
-            if self._place(place_id) is None:
+            place = self._place(place_id)
+            if place is None:
                 return
             self._verified.add(place_id)
             self._verified_at[place_id] = time.monotonic()
+            self._note_account(place)
         self._signal()
+
+    # --- BR-368 (track drive-account, plan v2 D3′, D4′): the account of a place in the cloud ---
+
+    @staticmethod
+    def _bind_cloud(place: Optional[dict]) -> None:
+        bind_cloud_place(place)
+
+    def _note_account(self, place: dict) -> None:
+        """a place in the cloud stored without an account (1.0.1) gets the account the provider learned for its document — the
+        provider learns only after a good answer (plan v2 D4′). Once: a stored account is never replaced. Under self._lock, the
+        place stored (the caller's check)"""
+        if place.get('account') or not is_cloud_place(place):
+            return
+        try:
+            learned = self._cloud().account_of(place['uri'])
+        except Exception:
+            return
+        if not learned:
+            return
+        pid = place['id']
+
+        def fn(st):
+            for p in st['places']:
+                if p['id'] == pid and is_cloud_place(p) and not p.get('account'):
+                    p['account'] = learned
+        try:
+            self._update(fn)
+        except WalletStopped:
+            return
+        _logger.info(f'channel backup: place {pid}: its account recorded')
 
     def _forget_place_memory(self, place_id: str) -> None:
         """BR-375 (plan v2 D4′, re-check B3): the per-id memory below, dropped when the id leaves the store, when the visit
@@ -2183,8 +2263,8 @@ class QEChannelBackup(QObject):
         `ticked` (False: unticked in this visit) and `can_show` come from the caller"""
         provider = p.get('provider') or ''
         cloud = is_cloud_place(p)
-        if cloud:  # BR-260 (plan v2 D2): the headline is the stored name (no quotes), the second line says where it is
-            second = _('Google Drive · hidden app folder', context='ChannelBackup')
+        if cloud:  # BR-260 (plan v2 D2): the headline is the stored name (no quotes), the second line says where it is — BR-368
+            second = cloud_second(p)  # (plan v2 D5): the account, when the place knows it
         elif p.get('local'):
             if p.get('synced') is True:
                 second = _('Phone memory · copied by Syncthing or another app', context='ChannelBackup')
@@ -2550,7 +2630,9 @@ class QEChannelBackup(QObject):
             if p['id'] == place_id:
                 if p.get('existing'):
                     self._draft['removed'].append(p)
-                    if not is_cloud_place(p):
+                    if is_cloud_place(p):  # BR-368 (plan v2 D5): the copy stays in that account; the Drive row says so
+                        self._cloud_left = cloud_second(p) if p.get('account') else cloud_label()
+                    else:
                         stored = self._place(place_id) or p
                         snap = {k: copy.deepcopy(stored.get(k, PLACE_DEFAULTS[k])) for k in PLACE_DEFAULTS}
                         snap['synced'] = p.get('synced')  # the person's answer in this edit
@@ -2622,7 +2704,7 @@ class QEChannelBackup(QObject):
             info = qesaf.DocumentInfo(name=uri.rsplit('/', 1)[-1], provider='', local=False)
         self._append_draft_place(uri, info.name, info.provider, bool(info.local))
 
-    def _append_draft_place(self, uri: str, name: str, provider: str, local: bool) -> None:
+    def _append_draft_place(self, uri: str, name: str, provider: str, local: bool, *, account: str = '') -> None:
         """a new place of the draft, read and judged at once (Д6); a file and a place in the cloud alike (BR-260, plan v2 D3)"""
         existing_ids = ({p['id'] for p in self._store()['places']} | {p['id'] for p in self._draft['places']}
                         | set(self._unticked))  # BR-375 (plan v2 D5): never the id of a row unticked in this visit
@@ -2631,6 +2713,8 @@ class QEChannelBackup(QObject):
             n += 1
         place = dict(copy.deepcopy(PLACE_DEFAULTS), id=f'f{n}', uri=uri, name=name, provider=provider,
                      local=local, synced=None, added_ts=int(time.time()), existing=False, checking=True)
+        if account:  # BR-368 (plan v2 D3): a place in the cloud — the account the person chose for it
+            place['account'] = account
         self._draft['places'].append(place)
         if place['id'] not in self._visit:  # BR-375 (D1′, check A1): an id freed by a dropped new place keeps its index
             self._visit.append(place['id'])
@@ -2643,11 +2727,21 @@ class QEChannelBackup(QObject):
     _edit_gen = 0          # bumped by cancelEdit() and by a beginEdit() that opens a new edit — never by Settings' re-begin
     _cloud_busy = False    # the consent or the file of the cloud is being asked for
     _cloud_error = ''      # '' | 'refused' | 'unavailable': the Drive row's line
+    _cloud_left = ''       # BR-368 (plan v2 D5): the second line of a Drive place unticked in this visit ('' none)
 
     def _new_edit_generation(self) -> None:
         self._edit_gen += 1
         self._cloud_busy = False
         self._cloud_error = ''
+        self._cloud_left = ''
+
+    @pyqtProperty(str, notify=draftChanged)
+    def cloudLeftText(self):
+        """BR-368 (plan v2 D5, decision 3 of BR-368): after the untick of a Drive place, until the visit ends or Drive is ticked again —
+        its copy is not deleted"""
+        if not self._cloud_left:
+            return ''
+        return _('The copy stays in {} and is no longer updated.', context='ChannelBackup').format(self._cloud_left)
 
     @staticmethod
     def _cloud():
@@ -2689,7 +2783,7 @@ class QEChannelBackup(QObject):
         """Settings' line about moving to the build without a cloud: only in that build's opposite, with a cloud place"""
         return bool(self._cloud().present) and any(is_cloud_place(p) for p in self._store()['places'])
 
-    _cloudFile = pyqtSignal(int, object, object, str)  # edit generation, uri, error, the file's name
+    _cloudFile = pyqtSignal(int, object, object, str, str)  # edit generation, uri, error, the file's name, its account
 
     @pyqtSlot()
     def addCloud(self):
@@ -2725,17 +2819,18 @@ class QEChannelBackup(QObject):
         gen = self._edit_gen
         self._cloud_busy = True
         self._cloud_error = ''
+        self._cloud_left = ''
         self.draftChanged.emit()
 
-        def on_result(code):
-            self._on_cloud_consent(gen, name, code)
+        def on_result(code, account=''):  # BR-368 (plan v2 D2′): the account the person chose
+            self._on_cloud_consent(gen, name, code, account)
         try:
             cloud.connect(on_result)
         except Exception:
             _logger.exception('channel backup: the consent of the cloud')
             self._on_cloud_consent(gen, name, 'io')
 
-    def _on_cloud_consent(self, gen: int, name: str, code: str) -> None:
+    def _on_cloud_consent(self, gen: int, name: str, code: str, account: str = '') -> None:
         """the consent's answer, on the GUI thread (the contract of qecloud.CloudDocuments.connect)"""
         if gen != self._edit_gen or self._draft is None:
             return  # the sheet was closed or opened again meanwhile: nobody waits for this answer
@@ -2750,17 +2845,18 @@ class QEChannelBackup(QObject):
         def task():
             uri, error = None, None
             try:
-                uri = cloud.ensure_file(name)
+                # BR-368: the folder of the account chosen, the file bound to it (check A1: passed only when there is one)
+                uri = cloud.ensure_file(name, account) if account else cloud.ensure_file(name)
             except Exception as e:
                 _logger.info(f'channel backup: the cloud file: {type(e).__name__}')
                 error = 'refused'
             finally:
                 docs.thread_done()  # the router: the base (jnius) and the cloud (plan v2 E1)
-            self._cloudFile.emit(gen, uri, error, name)
+            self._cloudFile.emit(gen, uri, error, name, account or '')
         threading.Thread(target=task, name='channel-backup-cloud', daemon=True).start()
 
-    @pyqtSlot(int, object, object, str)
-    def _on_cloud_file(self, gen, uri, error, name):
+    @pyqtSlot(int, object, object, str, str)
+    def _on_cloud_file(self, gen, uri, error, name, account=''):
         if gen != self._edit_gen or self._draft is None:
             return  # plan v2 E7: a sheet cancelled and opened again does not get a place nobody ticked in it
         self._cloud_busy = False
@@ -2774,7 +2870,7 @@ class QEChannelBackup(QObject):
             self.draftChanged.emit()
             return
         self._cloud_error = ''
-        self._append_draft_place(uri, name, '', False)
+        self._append_draft_place(uri, name, '', False, account=account)
 
     _classified = pyqtSignal(str, object, object)  # place id, error, (channel hex, node hex) of a stop of rule (г)
 
@@ -2792,6 +2888,7 @@ class QEChannelBackup(QObject):
             error = None
             stop = None
             try:
+                self._bind_cloud(place)  # BR-368 (plan v2 D3′)
                 data = docs.read(place['uri'], MAX_READ)
                 reading = None if len(data) > MAX_READ else self._read_place(data)
                 verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
@@ -2851,6 +2948,10 @@ class QEChannelBackup(QObject):
         keep_fields = tuple(PLACE_DEFAULTS)
         d = {'manual': manual, 'removed': removed_places}
         new_places = [{k: copy.deepcopy(p.get(k, PLACE_DEFAULTS[k])) for k in keep_fields} for p in places]
+        for src, dst in zip(places, new_places):  # BR-368 (plan v2 D3): only a field that has a value
+            for k in OPTIONAL_PLACE_FIELDS:
+                if src.get(k):
+                    dst[k] = copy.deepcopy(src[k])
         left = {}  # BR-375 (re-check B3): id → URI of every place that leaves the store, computed in the store section
 
         def fn(st):
@@ -2889,6 +2990,9 @@ class QEChannelBackup(QObject):
             with self._lock:
                 w = self._writers.pop(pid, None)
             if w is not None:
+                # BR-379 (track drive-account, plan v2 D7(a)): a job a round already handed this writer is answered `gone` first —
+                # stop() alone drops a waiting job unanswered and that round never ends (as _clear_unticked, review round 1 N2)
+                w.abandon()
                 w.stop()
         for pid in held:
             with self._lock:

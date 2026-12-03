@@ -316,11 +316,8 @@ msgstr "Platurum bliver ved den server, du har valgt. Den advarer dig, hvis din 
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum bliver ved den server, du har valgt, og forbinder ikke til yderligere noder. Det deaktiverer opdagelse af forgreninger. Denne tilstand er kun beregnet til at forbinde til din egen server, som du har fuld tillid til. At bruge denne indstilling med en offentlig server er en sikkerhedsrisiko og frarådes."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum bruger statiske kanalbackups. Hvis du mister din tegnebogsfil, skal du bede den eksterne peer om at tvangslukke din kanal for at få dine midler tilbage. Det forudsætter, at den eksterne peer kan nås og ikke selv har mistet sine data."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Brug knappen 'Send' i Platurum til at scanne denne QR-kode."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Der tages backup af dine kanaler på de steder, du markerer under Indstillinger → »Kanalbackup«: backuppen af dine kanaler og deres seneste tilstand, som tegnebogen selv opdaterer. Når du åbner en ny kanal, skrives dens backup der: åbningen venter, til backuppen er skrevet, eller til du bekræfter, at du selv har gemt den, medmindre den kanal kan findes ud fra dine seedord alene. Er kun »Del manuelt« markeret, beder tegnebogen dig om at sende backuppen lige efter åbningen. Hvis du mister denne telefon, får du dine Lightning-midler tilbage med dine seedord og backuppen på et sted, du har markeret: du kan selv lukke en kanal, også selvom dens node ikke svarer, så længe den backup er opdateret. En backup, du selv sender, lader dig kun bede noden om at lukke kanalen."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -447,6 +444,15 @@ msgstr "Tegnebogstypen understøttes ikke"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drev"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drev · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drev · skjult appmappe"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -722,10 +728,6 @@ msgstr[0] "I backuppen: {} kanal"
 msgstr[1] "I backuppen: {} kanaler"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drev · skjult appmappe"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefonens hukommelse · kopieres af Syncthing eller en anden app"
 
@@ -736,6 +738,11 @@ msgstr "Kun telefonens hukommelse: beskytter ikke mod at miste telefonen."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Del backuppen"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Backuppen bliver i {} og opdateres ikke længere."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8412,11 +8419,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Flere muligheder"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Kanalbackup for %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr "Er du sikker?"
@@ -12377,6 +12379,19 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+#~ msgstr "Der tages backup af dine kanaler på de steder, du markerer under Indstillinger → »Kanalbackup«: backuppen af dine kanaler og deres seneste tilstand, som tegnebogen selv opdaterer. Når du markerer et sted, venter en kanalåbning, som du starter, til backuppen er skrevet der, eller til du bekræfter, at du selv har gemt den; er kun »Del manuelt« markeret, beder tegnebogen dig om at sende backuppen lige efter åbningen. Hvis du mister denne telefon, får du dine Lightning-midler tilbage med dine seedord og backuppen på et sted, du har markeret: du kan selv lukke en kanal, også selvom dens node ikke svarer, så længe den backup er opdateret. En backup, du selv sender, lader dig kun bede noden om at lukke kanalen."
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum bruger statiske kanalbackups. Hvis du mister din tegnebogsfil, skal du bede den eksterne peer om at tvangslukke din kanal for at få dine midler tilbage. Det forudsætter, at den eksterne peer kan nås og ikke selv har mistet sine data."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Brug knappen 'Send' i Platurum til at scanne denne QR-kode."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Kanalbackup for %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

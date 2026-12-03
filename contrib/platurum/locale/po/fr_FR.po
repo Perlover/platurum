@@ -310,11 +310,8 @@ msgstr "Platurum restera sur le serveur que vous avez sélectionné. Il vous ave
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum restera sur le serveur que vous avez sélectionné et ne se connectera pas à d'autres nœuds. Cela désactivera la détection des forks. Ce mode est uniquement destiné à la connexion à votre propre serveur, en qui vous avez entièrement confiance. Utiliser cette option sur un serveur public présente un risque de sécurité et est déconseillé."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum utilise des sauvegardes de canaux statiques. Si vous perdez votre fichier de portefeuille, vous devrez demander au pair distant de forcer la fermeture de votre canal afin de récupérer vos fonds. Cela suppose que le pair distant est joignable et n'a pas perdu ses propres données."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Dans Platurum, utilisez le bouton « Envoyer » pour scanner ce code QR."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Vos canaux sont sauvegardés aux emplacements que vous cochez dans Paramètres → « Sauvegarde des canaux » : la sauvegarde de vos canaux et de leur dernier état, mise à jour par le portefeuille lui-même. Quand vous ouvrez un nouveau canal, sa sauvegarde est écrite à ces emplacements : l'ouverture attend qu'elle soit écrite, ou que vous confirmiez l'avoir enregistrée vous-même, sauf si les mots de votre graine permettent à eux seuls de retrouver ce canal. Si seul « Partager manuellement » est coché, le portefeuille vous demande d'envoyer la sauvegarde juste après l'ouverture. Si vous perdez ce téléphone, les mots de votre graine et la sauvegarde d'un emplacement que vous avez coché vous permettent de récupérer vos fonds Lightning : vous pouvez fermer un canal vous-même, même si son nœud ne répond pas, tant que cette sauvegarde est à jour. Une sauvegarde que vous envoyez vous-même vous permet seulement de demander au nœud de fermer le canal."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -441,6 +438,15 @@ msgstr "Type de portefeuille non pris en charge"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · dossier masqué de l'application"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -716,10 +722,6 @@ msgstr[0] "Dans la sauvegarde : {} canal"
 msgstr[1] "Dans la sauvegarde : {} canaux"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · dossier masqué de l'application"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Mémoire du téléphone · copié par Syncthing ou une autre application"
 
@@ -730,6 +732,11 @@ msgstr "Mémoire du téléphone uniquement : ne protège pas contre la perte du 
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Partager la sauvegarde"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "La sauvegarde reste dans {} et n'est plus mise à jour."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8390,11 +8397,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Plus d'options"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Sauvegarde de canal pour %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr "Êtes-vous sûr ?"
@@ -12355,6 +12357,19 @@ msgstr "Demander le secret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Conditions générales"
+
+#~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+#~ msgstr "Vos canaux sont sauvegardés aux emplacements que vous cochez dans Paramètres → « Sauvegarde des canaux » : la sauvegarde de vos canaux et de leur dernier état, mise à jour par le portefeuille lui-même. Quand vous cochez un emplacement, une ouverture de canal que vous lancez attend que la sauvegarde y soit écrite, ou que vous confirmiez l'avoir enregistrée vous-même ; avec « Partager manuellement » uniquement, le portefeuille vous demande d'envoyer la sauvegarde juste après l'ouverture. Si vous perdez ce téléphone, les mots de votre graine et la sauvegarde d'un emplacement que vous avez coché vous permettent de récupérer vos fonds Lightning : vous pouvez fermer un canal vous-même, même si son nœud ne répond pas, tant que cette sauvegarde est à jour. Une sauvegarde que vous envoyez vous-même vous permet seulement de demander au nœud de fermer le canal."
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum utilise des sauvegardes de canaux statiques. Si vous perdez votre fichier de portefeuille, vous devrez demander au pair distant de forcer la fermeture de votre canal afin de récupérer vos fonds. Cela suppose que le pair distant est joignable et n'a pas perdu ses propres données."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Dans Platurum, utilisez le bouton « Envoyer » pour scanner ce code QR."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Sauvegarde de canal pour %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

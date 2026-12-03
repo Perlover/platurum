@@ -80,6 +80,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # typed from plan v2
 REQUEST_CODE = 24620
+REQUEST_CODE_ACCOUNT = 24621  # BR-368 (track drive-account, plan v2 D1): Android's account chooser — typed here, not imported
+ACCT = 'bob@example.com'      # the account the stand-in chooser answers (an invented address)
 JAVA_CLASSES = ['org.electrum.cloud.DriveAuth', 'org.kivy.android.PythonActivity']
 LIST_FIELDS = 'nextPageToken,files(id,name,createdTime)'
 FOLDER_Q = "'appDataFolder' in parents and trashed = false"
@@ -219,12 +221,15 @@ class FakeDrive:
 
 # --- the fake glue --------------------------------------------------------------------------------------------------
 
-JAVA_METHODS = ('availability', 'silent_token', 'clear_token', 'start_consent', 'token_from_intent', 'bind_activity_result')
+JAVA_METHODS = ('availability', 'silent_token', 'clear_token', 'start_consent', 'token_from_intent', 'bind_activity_result',
+                'choose_account', 'account_from_intent')
 
 
 class FakeGlue:
     """the Java side's raw answers. silent_token: the next item of `silent` (an exception instance is raised; a callable is
-    called), else ['token', current]; clear_token moves `current` on (tok-1 → tok-2 …), as Play services forgets a token"""
+    called), else ['token', current]; clear_token moves `current` on (tok-1 → tok-2 …), as Play services forgets a token.
+    BR-368 (track drive-account, plan v2 + check A1): silent_token's account is logged only when it is not empty (the cells before
+    the track keep their exact logs); choose_account answers `choose_ok`, account_from_intent `chooser_answer`"""
 
     def __init__(self):
         self.n = 1
@@ -232,6 +237,8 @@ class FakeGlue:
         self.avail = 0
         self.start_ok = True
         self.intent_answer = ['token', 'tok-w']
+        self.choose_ok = True
+        self.chooser_answer = ['account', 'bob@example.com']
         self.callback = None
         self.log = []
         self.lock = threading.Lock()
@@ -254,8 +261,8 @@ class FakeGlue:
             raise self.avail
         return self.avail
 
-    def silent_token(self, keep):
-        self._rec('silent_token', keep)
+    def silent_token(self, keep, account=''):
+        self._rec('silent_token', keep, *((account,) if account else ()))
         if self.silent:
             item = self.silent.pop(0)
             if isinstance(item, BaseException):
@@ -271,6 +278,14 @@ class FakeGlue:
     def start_consent(self, code, intent_id):
         self._rec('start_consent', code, intent_id)
         return self.start_ok
+
+    def choose_account(self, code):
+        self._rec('choose_account', code)
+        return self.choose_ok
+
+    def account_from_intent(self, result_code, intent):
+        self._rec('account_from_intent', result_code)
+        return self.chooser_answer
 
     def token_from_intent(self, result_code, intent):
         self._rec('token_from_intent', result_code)
@@ -351,7 +366,7 @@ class TestRequests(_LoopThread, unittest.TestCase):
 
     def test_c1_the_requests(self):
         c = self.cloud()
-        self.assertEqual(('ok', 'drive:f1'), run_in_thread(lambda: c.ensure_file('backup.txt')))
+        self.assertEqual(('ok', 'drive:f1'), run_in_thread(lambda: c.ensure_file('backup.txt', ACCT)))
         self.assertEqual(('ok', None), run_in_thread(lambda: c.write_truncate('drive:f1', b'abc')))
         self.assertEqual(('ok', b'abc'), run_in_thread(lambda: c.read('drive:f1', 100)))
         find, create, patch, get = self.drive.requests()
@@ -373,11 +388,11 @@ class TestRequests(_LoopThread, unittest.TestCase):
         self.drive.page_size = 2
         c = self.cloud()
         self.assertEqual(('ok', [('drive:f2', 'a.txt'), ('drive:f1', 'b.txt'), ('drive:f3', 'c.txt')]),
-                         run_in_thread(c.list_backups))
+                         run_in_thread(lambda: c.list_backups(ACCT)))
         first, second = self.drive.requests()
         self.assertEqual((FOLDER_Q, None, FOLDER_Q, '2'),
                          (first.query['q'], first.query.get('pageToken'), second.query['q'], second.query.get('pageToken')))
-        self.assertEqual(('ok', 'drive:f4'), run_in_thread(lambda: c.ensure_file("it's\\.txt")))
+        self.assertEqual(('ok', 'drive:f4'), run_in_thread(lambda: c.ensure_file("it's\\.txt", ACCT)))
         self.assertEqual("name = 'it\\'s\\\\.txt' and " + FOLDER_Q, self.drive.requests('GET')[-1].query['q'])
 
     def test_c2_two_files_of_one_name_the_oldest_no_create(self):
@@ -387,10 +402,10 @@ class TestRequests(_LoopThread, unittest.TestCase):
         self.drive.listing_order = 'reversed'
         c = self.cloud()
         self.assertEqual(('f1', 'f2'), (newer, older))
-        self.assertEqual(('ok', 'drive:f2'), run_in_thread(lambda: c.ensure_file('b.txt')))
+        self.assertEqual(('ok', 'drive:f2'), run_in_thread(lambda: c.ensure_file('b.txt', ACCT)))
         # a tie of the time: the smaller id
         self.drive.files['f1']['created'] = '2026-12-01T10:01:00.000Z'
-        self.assertEqual(('ok', 'drive:f1'), run_in_thread(lambda: c.ensure_file('b.txt')))
+        self.assertEqual(('ok', 'drive:f1'), run_in_thread(lambda: c.ensure_file('b.txt', ACCT)))
         self.assertEqual([], self.drive.requests('POST'))
 
     def test_c3_the_error_map(self):
@@ -418,7 +433,7 @@ class TestRequests(_LoopThread, unittest.TestCase):
         self.drive.put('x.txt', b'data')
         c = self.cloud()
         calls = {'read': lambda: c.read('drive:f1', 100), 'write_truncate': lambda: c.write_truncate('drive:f1', b'z'),
-                 'ensure_file': lambda: c.ensure_file('x.txt'), 'list_backups': c.list_backups}
+                 'ensure_file': lambda: c.ensure_file('x.txt', ACCT), 'list_backups': lambda: c.list_backups(ACCT)}
         got, want = {}, {}
         for label, answer, exc in rows:
             self.drive.inject = lambda req, a=answer: a
@@ -448,7 +463,7 @@ class TestRequests(_LoopThread, unittest.TestCase):
         self.drive.put('x.txt', b'data')
         c = self.cloud()
         calls = {'read': lambda: c.read('drive:f1', 100), 'write_truncate': lambda: c.write_truncate('drive:f1', b'z'),
-                 'ensure_file': lambda: c.ensure_file('x.txt'), 'list_backups': c.list_backups}
+                 'ensure_file': lambda: c.ensure_file('x.txt', ACCT), 'list_backups': lambda: c.list_backups(ACCT)}
         got, want = {}, {}
         for label, answer, exc in rows:
             self.drive.inject = lambda req, a=answer: a
@@ -568,7 +583,7 @@ class TestRequests(_LoopThread, unittest.TestCase):
         with self.assertRaises(qesaf.DocumentIOError):
             c.describe('drive:f1')
         self.assertEqual(([], []), (self.drive.requests(), self.glue.java_calls()))
-        self.assertEqual(('ok', [('drive:f1', 'a.txt')]), run_in_thread(c.list_backups))
+        self.assertEqual(('ok', [('drive:f1', 'a.txt')]), run_in_thread(lambda: c.list_backups(ACCT)))
         n = len(self.drive.requests())
         self.assertEqual(qesaf.DocumentInfo(name='a.txt', provider='', local=False), c.describe('drive:f1'))
         c.persist('drive:f1')
@@ -591,7 +606,7 @@ class TestRequests(_LoopThread, unittest.TestCase):
                                    ('401', (401, _drive_error(401)), 'DocumentNoAccess')):
             self.drive.log.clear()
             self.drive.inject = lambda req, a=answer: a if req.method == 'GET' else (200, b'{"id": "x9", "name": "n"}')
-            got.append((label, run_in_thread(lambda: c.ensure_file('n.txt')), len(self.drive.requests('POST'))))
+            got.append((label, run_in_thread(lambda: c.ensure_file('n.txt', ACCT)), len(self.drive.requests('POST'))))
         self.assertEqual([('503', ('err', 'DocumentIOError'), 0), ('timeout', ('err', 'DocumentIOError'), 0),
                           ('401', ('err', 'DocumentNoAccess'), 0)], got)
 
@@ -607,7 +622,7 @@ class TestRequests(_LoopThread, unittest.TestCase):
             return 200, json.dumps(dict({'files': []}, **more)).encode()
         self.drive.inject = pages
         got = {}
-        for m, fn in (('list_backups', c.list_backups), ('ensure_file', lambda: c.ensure_file('n.txt'))):
+        for m, fn in (('list_backups', lambda: c.list_backups(ACCT)), ('ensure_file', lambda: c.ensure_file('n.txt', ACCT))):
             self.drive.log.clear()
             served.clear()
             got[m] = (run_in_thread(fn, timeout=120), len(self.drive.requests('GET')), len(self.drive.requests('POST')))
@@ -734,9 +749,23 @@ class RefusingSocks5(socketserver.ThreadingTCPServer):
 class TestConnect(_LoopThread, unittest.TestCase):
 
     def connect(self, c):
+        """BR-368 (plan v2 D2′): the callback's (code, account — '' when none was passed, on the GUI thread)"""
         got = []
-        c.connect(lambda code: got.append((code, threading.current_thread() is threading.main_thread())))
+        c.connect(lambda code, account='': got.append((code, account, threading.current_thread() is threading.main_thread())))
         return got
+
+    def from_ui(self, *answers):
+        """activity results delivered as Android does: on its UI thread (a thread of its own here)"""
+        ui = threading.Thread(target=lambda: [self.glue.callback(*a) for a in answers], name='android-ui')
+        ui.start()
+        ui.join(10)
+
+    def chosen(self, c):
+        """connect() → the chooser opened → the person picks ACCT; the callback's list"""
+        res = self.connect(c)
+        self.assertTrue(self.pump(lambda: self.glue.callback is not None and any(x[0] == 'choose_account' for x in self.glue.log)))
+        self.from_ui((24617, -1, None), (REQUEST_CODE_ACCOUNT, -1, 'intent'))  # another window's result first: not ours
+        return res
 
     def test_c8_codes_of_the_silent_answer(self):
         rows = [(['token', 'tok-1'], 'ok'), (['availability', '1'], 'unavailable'), (['availability', '18'], 'io'),
@@ -746,15 +775,30 @@ class TestConnect(_LoopThread, unittest.TestCase):
         got, want = [], []
         for raw, code in rows:
             self.glue.silent = [raw]
-            res = self.connect(c)
+            res = self.chosen(c)
             self.pump(lambda: res)
             got.append((repr(raw), res))
-            want.append((repr(raw), [(code, True)]))
+            want.append((repr(raw), [(code, ACCT if code == 'ok' else '', True)]))
         self.assertEqual(want, got)
-        # V2-E3: no window without this connect's own resolution
-        self.assertEqual([], [x for x in self.glue.log if x[0] in ('start_consent', 'bind_activity_result')])
+        # V2-E3: no consent window without this connect's own resolution; BR-368: one chooser per connect, on the GUI thread,
+        # its answer read on Android's UI thread (E2), the silent request names the account chosen
+        self.assertEqual([], [x for x in self.glue.log if x[0] == 'start_consent'])
+        self.assertEqual([('choose_account', REQUEST_CODE_ACCOUNT, 'MainThread')] * len(rows),
+                         [x for x in self.glue.log if x[0] == 'choose_account'])
+        self.assertEqual([('account_from_intent', -1, 'android-ui')] * len(rows),
+                         [x for x in self.glue.log if x[0] == 'account_from_intent'])
         self.assertEqual({'cloud-connect'}, {x[-1] for x in self.glue.log if x[0] in ('silent_token', 'thread_done')})
-        self.assertEqual([True] * len(rows), [x[1] for x in self.glue.log if x[0] == 'silent_token'])
+        self.assertEqual([(True, ACCT)] * len(rows), [x[1:3] for x in self.glue.log if x[0] == 'silent_token'])
+        # the chooser closed without a choice, and one that did not open
+        self.glue.log.clear()
+        self.glue.chooser_answer = ['cancel', '']
+        res = self.chosen(c)
+        self.pump(lambda: res)
+        self.glue.choose_ok = False
+        res2 = self.connect(c)
+        self.pump(lambda: res2)
+        self.assertEqual(([('refused', '', True)], [('io', '', True)], []),
+                         (res, res2, [x for x in self.glue.log if x[0] == 'silent_token']))
 
     def test_c8_the_consent_window(self):
         c = self.cloud()
@@ -767,17 +811,16 @@ class TestConnect(_LoopThread, unittest.TestCase):
             self.glue.log.clear()
             self.glue.silent = [['resolution', '7']]
             self.glue.intent_answer = answer
-            res = self.connect(c)
-            self.pump(lambda: self.glue.callback is not None and any(x[0] == 'start_consent' for x in self.glue.log))
+            res = self.chosen(c)
+            self.pump(lambda: any(x[0] == 'start_consent' for x in self.glue.log))
             self.assertEqual([], res)  # waiting for the window
-            ui = threading.Thread(target=lambda: (self.glue.callback(24617, -1, None),
-                                                  self.glue.callback(REQUEST_CODE, -1, 'intent')), name='android-ui')
-            ui.start()
-            ui.join(10)
+            self.from_ui((24617, -1, None), (REQUEST_CODE, -1, 'intent'))
             self.pump(lambda: res)
             starts = [x for x in self.glue.log if x[0] == 'start_consent']
-            got[repr(answer)] = (res, starts, len([x for x in self.glue.log if x[0] == 'token_from_intent']))
-        want = {repr(a): ([(code, True)], [('start_consent', REQUEST_CODE, '7', 'MainThread')], 1)
+            got[repr(answer)] = (res, starts, [x[-1] for x in self.glue.log if x[0] == 'token_from_intent'],
+                                 [x[1:3] for x in self.glue.log if x[0] == 'silent_token'])
+        want = {repr(a): ([(code, ACCT if code == 'ok' else '', True)], [('start_consent', REQUEST_CODE, '7', 'MainThread')],
+                          ['android-ui'], [(True, ACCT)])
                 for a, code in ((['token', 'tok-9'], 'ok'), (['cancel', ''], 'refused'), (['status', '4'], 'refused'),
                                 (['status', '7'], 'io'))}
         self.assertEqual(want, got)
@@ -786,9 +829,9 @@ class TestConnect(_LoopThread, unittest.TestCase):
         c = self.cloud()
         self.glue.silent = [['resolution', '3']]
         self.glue.start_ok = False
-        res = self.connect(c)
+        res = self.chosen(c)
         self.pump(lambda: res)
-        self.assertEqual([('io', True)], res)
+        self.assertEqual([('io', '', True)], res)
         # two taps while the silent request runs: one request, both answered
         gate = threading.Event()
 
@@ -797,12 +840,15 @@ class TestConnect(_LoopThread, unittest.TestCase):
             return ['token', 'tok-1']
         self.glue.log.clear()
         self.glue.silent = [slow]
-        first, second = self.connect(c), self.connect(c)
+        first = self.chosen(c)
+        self.assertTrue(self.pump(lambda: any(x[0] == 'silent_token' for x in self.glue.log)))
+        second = self.connect(c)  # the silent request runs: this tap joins it
         time.sleep(0.2)
         gate.set()
         self.pump(lambda: first and second)
-        self.assertEqual(([('ok', True)], [('ok', True)]), (first, second))
-        self.assertEqual(1, len([x for x in self.glue.log if x[0] == 'silent_token']))
+        self.assertEqual(([('ok', ACCT, True)], [('ok', ACCT, True)]), (first, second))
+        self.assertEqual((1, 1), (len([x for x in self.glue.log if x[0] == 'silent_token']),
+                                  len([x for x in self.glue.log if x[0] == 'choose_account'])))
 
 
 # --- C10, C14 the writer over the router ----------------------------------------------------------------------------
@@ -973,8 +1019,9 @@ class FakeJnius:
                 return 0
 
             @staticmethod
-            def silentToken(act, ms, keep):
-                outer.java_calls.append(('silentToken', act, ms, keep, threading.current_thread().name))
+            def silentToken(act, ms, keep, account):  # BR-368: the account (logged only when not empty, check A1)
+                outer.java_calls.append(('silentToken', act, ms, keep) + ((account,) if account else ())
+                                        + (threading.current_thread().name,))
                 return ['token', 'tok-j']
 
             @staticmethod

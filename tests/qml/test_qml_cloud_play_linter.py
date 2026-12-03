@@ -78,5 +78,6 @@ class TestNoGoogleOutsideThePlayDirectory(unittest.TestCase):
         for ret, name, params in methods:
             types_ = [ret] + [p.strip().rsplit(None, 1)[0] for p in params.split(',') if p.strip()]
             got[name] = sorted(set(types_) - ALLOWED_TYPES)
-        self.assertEqual({'availability': [], 'silentToken': [], 'startConsent': [], 'tokenFromIntent': [], 'clearToken': []},
-                         got)
+        # BR-368 (track drive-account, plan v2 D1): + the account chooser and its answer, plain types only
+        self.assertEqual({'availability': [], 'silentToken': [], 'startConsent': [], 'tokenFromIntent': [], 'clearToken': [],
+                          'chooseAccount': [], 'accountFromIntent': []}, got)

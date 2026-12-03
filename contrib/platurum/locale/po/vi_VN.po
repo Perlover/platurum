@@ -314,11 +314,8 @@ msgstr "Platurum sẽ giữ máy chủ bạn đã chọn. Ứng dụng sẽ cả
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum sẽ giữ máy chủ bạn đã chọn và sẽ không kết nối với các nút khác. Việc này sẽ tắt tính năng phát hiện phân nhánh. Chế độ này chỉ dành cho việc kết nối với máy chủ riêng mà bạn hoàn toàn tin tưởng. Dùng tuỳ chọn này với máy chủ công cộng là một rủi ro bảo mật và không được khuyến khích."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum dùng bản sao lưu kênh tĩnh. Nếu bạn mất tệp ví, bạn sẽ cần yêu cầu nút ngang hàng từ xa buộc đóng kênh để lấy lại tiền của mình. Điều này giả định rằng nút ngang hàng từ xa có thể kết nối được và chưa mất dữ liệu của chính nó."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Trong Platurum, dùng nút 'Gửi' để quét mã QR này."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Các kênh của bạn được sao lưu vào những nơi bạn đánh dấu trong Cài đặt → “Bản sao lưu kênh”: bản sao lưu các kênh của bạn và trạng thái mới nhất của chúng, do chính ví cập nhật. Khi bạn mở một kênh mới, bản sao lưu của nó sẽ được ghi vào đó: việc mở kênh sẽ chờ đến khi bản sao lưu được ghi xong, hoặc đến khi bạn xác nhận rằng bạn đã tự lưu nó, trừ khi chỉ riêng các từ hạt giống của bạn đã đủ để tìm lại kênh đó. Nếu chỉ đánh dấu “Chia sẻ thủ công”, ví sẽ yêu cầu bạn gửi bản sao lưu ngay sau khi mở kênh. Nếu bạn mất điện thoại này, các từ hạt giống của bạn và bản sao lưu ở một nơi bạn đã đánh dấu sẽ giúp bạn lấy lại tiền Lightning: bạn có thể tự đóng một kênh, ngay cả khi nút của kênh đó không phản hồi, miễn là bản sao lưu đó đã được cập nhật mới nhất. Bản sao lưu bạn tự gửi chỉ cho phép bạn yêu cầu nút đóng kênh."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -445,6 +442,15 @@ msgstr "Loại ví không được hỗ trợ"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · thư mục ẩn của ứng dụng"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -718,10 +724,6 @@ msgid_plural "In the backup: {} channels"
 msgstr[0] "Trong bản sao lưu: {} kênh"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · thư mục ẩn của ứng dụng"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Bộ nhớ điện thoại · được Syncthing hoặc ứng dụng khác sao chép"
 
@@ -732,6 +734,11 @@ msgstr "Chỉ bộ nhớ điện thoại: không bảo vệ khi mất điện th
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Chia sẻ bản sao lưu"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Bản sao lưu vẫn ở trong {} và không còn được cập nhật."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8374,11 +8381,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Thêm tuỳ chọn"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Bản sao lưu kênh cho %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr "Bạn có chắc không?"
@@ -12321,6 +12323,19 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+#~ msgstr "Các kênh của bạn được sao lưu vào những nơi bạn đánh dấu trong Cài đặt → “Bản sao lưu kênh”: bản sao lưu các kênh của bạn và trạng thái mới nhất của chúng, do chính ví cập nhật. Khi bạn đánh dấu một nơi, việc mở kênh do bạn bắt đầu sẽ chờ đến khi bản sao lưu được ghi vào đó, hoặc đến khi bạn xác nhận rằng bạn đã tự lưu nó; nếu chỉ đánh dấu “Chia sẻ thủ công”, ví sẽ yêu cầu bạn gửi bản sao lưu ngay sau khi mở kênh. Nếu bạn mất điện thoại này, các từ hạt giống của bạn và bản sao lưu ở một nơi bạn đã đánh dấu sẽ giúp bạn lấy lại tiền Lightning: bạn có thể tự đóng một kênh, ngay cả khi nút của kênh đó không phản hồi, miễn là bản sao lưu đó đã được cập nhật mới nhất. Bản sao lưu bạn tự gửi chỉ cho phép bạn yêu cầu nút đóng kênh."
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum dùng bản sao lưu kênh tĩnh. Nếu bạn mất tệp ví, bạn sẽ cần yêu cầu nút ngang hàng từ xa buộc đóng kênh để lấy lại tiền của mình. Điều này giả định rằng nút ngang hàng từ xa có thể kết nối được và chưa mất dữ liệu của chính nó."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Trong Platurum, dùng nút 'Gửi' để quét mã QR này."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Bản sao lưu kênh cho %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

@@ -318,11 +318,8 @@ msgstr "Platurum va rămâne la serverul pe care l-ai selectat. Te va avertiza d
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum va rămâne la serverul pe care l-ai selectat și nu se va conecta la noduri suplimentare. Acest lucru va dezactiva detectarea ramificărilor. Acest mod este destinat doar conectării la propriul tău server, în care ai încredere deplină. Folosirea acestei opțiuni cu un server public este un risc de securitate și nu este recomandată."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum folosește copii de rezervă statice ale canalelor. Dacă pierzi fișierul portofelului, va trebui să ceri partenerului la distanță închiderea forțată a canalului, ca să îți recuperezi fondurile. Asta presupune că partenerul la distanță poate fi contactat și nu și-a pierdut propriile date."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "În Platurum, folosește butonul „Trimite” pentru a scana acest cod QR."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Canalele tale au copie de rezervă în locurile pe care le bifezi în Setări → „Copie de rezervă a canalelor”: copia de rezervă a canalelor tale și a ultimei lor stări, actualizată chiar de portofel. Copia de rezervă a unui canal nou este scrisă acolo când îl deschizi: deschiderea așteaptă până când copia este scrisă sau până când confirmi că ai salvat-o tu, cu excepția cazului în care cuvintele tale secrete singure sunt de ajuns pentru a găsi acel canal. Dacă este bifat doar „Partajează manual”, portofelul îți cere să trimiți copia de rezervă imediat după deschidere. Dacă pierzi acest telefon, cuvintele tale secrete și copia de rezervă dintr-un loc pe care l-ai bifat îți aduc înapoi fondurile Lightning: poți închide tu un canal, chiar dacă nodul partenerului nu răspunde, atâta timp cât acea copie de rezervă este la zi. O copie de rezervă pe care o trimiți tu îți permite doar să ceri nodului partenerului să închidă canalul."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -449,6 +446,15 @@ msgstr "Tip de portofel neacceptat"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · dosarul ascuns al aplicației"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -726,10 +732,6 @@ msgstr[1] "În copia de rezervă: {} canale"
 msgstr[2] "În copia de rezervă: {} de canale"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · dosarul ascuns al aplicației"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Memoria telefonului · copiată de Syncthing sau altă aplicație"
 
@@ -740,6 +742,11 @@ msgstr "Doar memoria telefonului: nu protejează în cazul pierderii telefonului
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Partajează copia de rezervă"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Copia rămâne în {} și nu mai este actualizată."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8450,11 +8457,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Mai multe opțiuni"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Copie de rezervă a canalului pentru %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr "Ești sigur?"
@@ -12433,6 +12435,19 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+#~ msgstr "Canalele tale au copie de rezervă în locurile pe care le bifezi în Setări → „Copie de rezervă a canalelor”: copia de rezervă a canalelor tale și a ultimei lor stări, actualizată chiar de portofel. Când bifezi un loc, o deschidere de canal pe care o pornești tu așteaptă până când copia de rezervă este scrisă acolo sau până când confirmi că ai salvat-o tu; dacă este bifat doar „Partajează manual”, portofelul îți cere să trimiți copia de rezervă imediat după deschidere. Dacă pierzi acest telefon, cuvintele tale secrete și copia de rezervă dintr-un loc pe care l-ai bifat îți aduc înapoi fondurile Lightning: poți închide tu un canal, chiar dacă nodul partenerului nu răspunde, atâta timp cât acea copie de rezervă este la zi. O copie de rezervă pe care o trimiți tu îți permite doar să ceri nodului partenerului să închidă canalul."
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum folosește copii de rezervă statice ale canalelor. Dacă pierzi fișierul portofelului, va trebui să ceri partenerului la distanță închiderea forțată a canalului, ca să îți recuperezi fondurile. Asta presupune că partenerul la distanță poate fi contactat și nu și-a pierdut propriile date."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "În Platurum, folosește butonul „Trimite” pentru a scana acest cod QR."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Copie de rezervă a canalului pentru %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

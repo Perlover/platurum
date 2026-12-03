@@ -381,7 +381,8 @@ class TestTheGate(_Seam, _WriterCase):
         chan, b, g, trail, task = await self.opening(lw, None, 'drive:0123abcd')
         await self.until(lambda: g.live_view()['state'] == 'backup_failed' or task.done())
         self.assertEqual(('backup_failed', []), (g.live_view()['state'], trail))
-        self.assertEqual('No access to Google Drive.', g.live_view()['lines'][1])  # cloud-place plan v2 D2/D4
+        # BR-346 (brief light-fdroid-texts, fix round 1): the build without Drive says so; with a cloud: test_qml_cloud_place p8
+        self.assertEqual('This version of the app has no Google Drive. Save the backup to a file.', g.live_view()['lines'][1])
         g.act('cancel', '')
         with self.assertRaises(ChannelOpeningCancelled):
             await asyncio.wait_for(task, 10)

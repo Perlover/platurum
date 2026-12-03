@@ -210,6 +210,8 @@ def place_where(p: dict, second: str) -> Tuple[str, str]:
     Any other provider (Nextcloud, Drive through the system window): its stored label and no folder — Android gives the
     wallet that one document only."""
     if is_cloud_place(p):
+        if no_cloud_in_build():  # BR-346: this build restores from no Drive — no «Folder» row that promises it
+            return second, ''
         return second, _('A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it '
                          'when you restore from Google Drive, also on a new phone with the same Google account.',
                          context='ChannelBackup')

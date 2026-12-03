@@ -22,6 +22,7 @@ from electrum.logging import get_logger
 from electrum.transaction import PartialTransaction
 
 from .auth import AuthMixin, auth_protect
+from .qechannelgate import ChannelOpeningCancelled, ChannelOpeningNotSent, GateStopped  # Platurum (BR-399)
 from .qetxfinalizer import QETxFinalizer
 from .qetxdetails import QETxDetails
 from .qetypes import QEAmount
@@ -746,6 +747,7 @@ class QEChannelOpener(QObject, AuthMixin):
         def open_thread():
             error = None
             opened = False
+            node_fault = True  # Platurum (BR-399): whether an error is the node's, see _not_the_nodes_fault
             try:
                 chan, _funding_tx = lnworker.open_channel(
                     connect_str=conn_str,
@@ -768,17 +770,21 @@ class QEChannelOpener(QObject, AuthMixin):
 
             except (CancelledError, TimeoutError):
                 error = _('Could not connect to channel peer')
+                node_fault = not self._not_the_nodes_fault(None, funding_sat)
             except Exception as e:
                 if isinstance(e, RuntimeError) and sip.isdeleted(self):
                     return  # qt object already deleted
                 error = str(e)
                 if not error:
                     error = repr(e)
+                node_fault = not self._not_the_nodes_fault(e, funding_sat)
             finally:
                 if error:
                     self._logger.exception("Problem opening channel: %s", error)
                     self.channelOpenError.emit(error)
-                if opened or error:  # Platurum (BR-371): neither when the window was gone before a result
+                # Platurum (BR-371): neither when the window was gone before a result; BR-399: nor for a reason of this
+                # phone (a failure of the node only)
+                if opened or (error and node_fault):
                     self._note_result(conn_str, opened)
                 self._openDone.emit()  # Platurum (BR-39): Connect may run again
 
@@ -787,6 +793,28 @@ class QEChannelOpener(QObject, AuthMixin):
         self.openingChanged.emit()
         self.channelOpening.emit(conn_str)
         threading.Thread(target=open_thread, daemon=True).start()
+
+    def _not_the_nodes_fault(self, e: Optional[BaseException], funding_sat: int) -> bool:
+        """Platurum (BR-399, audit A-11): an opening ended for a reason of this phone, not of the node — no failure of
+        the node is recorded (the record keeps it out of «Suggest node» for a week). By where the error arises:
+        - before the node is reached: the wallet's own node (ErrorAddingPeer); no network on the phone (no server
+          either) — whatever the error then, the node cannot be blamed;
+        - before the node is asked: a capacity over the maximum (the core checks it after the connect, before the
+          channel's first message; the same numbers here, not the error's text);
+        - after the node answered and signed: the wallet closed (GateStopped), «Cancel opening» in the backup-wait
+          window (ChannelOpeningCancelled), the funding not sent (ChannelOpeningNotSent).
+        Everything else — the node refused, did not answer, its address does not resolve — stays the node's."""
+        if isinstance(e, (ChannelOpeningCancelled, ChannelOpeningNotSent, GateStopped, ErrorAddingPeer)):
+            return True
+        try:
+            wallet = self._wallet.wallet
+            if funding_sat > wallet.config.LIGHTNING_MAX_FUNDING_SAT:
+                return True
+            network = wallet.network
+            return network is None or not network.is_connected()
+        except Exception:
+            self._logger.exception('could not judge the end of the opening')
+            return False
 
     def _place_chosen(self) -> bool:
         """Platurum (BR-259, track open-gate, design v2 §2.1): Connect and Open Channel... wait until a place of the

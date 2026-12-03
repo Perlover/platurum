@@ -28,6 +28,16 @@ M3Page {
 
     title: qsTranslate('Wallets', 'Wallets')
 
+    // Platurum (BR-402, audit A-14): the current wallet tapped (or its exact name searched): back to the wallet screen;
+    // when the wallet was loaded while another page stood over this root page (onWalletLoaded below acts only with this
+    // page on top), the root is still a Wallets page — the wallet screen becomes the root, as after a load
+    function showCurrentWallet() {
+        if (app.stack.getRoot().objectName == 'Wallets')
+            app.stack.replaceRoot('WalletMainView.qml')
+        else
+            app.stack.pop()
+    }
+
     function createWallet() {
         var dialog = app.newWalletWizard.createObject(app)
         dialog.open()
@@ -70,7 +80,7 @@ M3Page {
                         if (!Daemon.currentWallet || Daemon.currentWallet.name != text) {
                             Daemon.loadWallet(path)
                         } else {
-                            app.stack.pop()
+                            rootItem.showCurrentWallet()
                         }
                     }
                 }
@@ -122,7 +132,7 @@ M3Page {
                                     if (!Daemon.loading) // wallet load in progress
                                         Daemon.loadWallet(model.path)
                                 } else {
-                                    app.stack.pop()
+                                    rootItem.showCurrentWallet()
                                 }
                             }
 

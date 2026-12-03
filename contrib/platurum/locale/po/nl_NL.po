@@ -440,6 +440,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Een verborgen map van de app in Google Drive. De Drive-app toont hem niet; de portemonnee vindt hem als je herstelt vanuit Google Drive, ook op een nieuwe telefoon met hetzelfde Google-account."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Telefoongeheugen"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD-kaart"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Downloads"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -677,6 +693,18 @@ msgstr "geschreven {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Geschreven {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Schrijven mislukt"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Niet gecontroleerd: geen antwoord"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Niet gebruikt · vink aan om weer te gebruiken"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7893,6 +7921,46 @@ msgstr ""
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Waar de back-up staat"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Waar"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Map"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android gaf de portemonnee alleen toegang tot dit ene bestand, dus de portemonnee kan de naam van de map niet zien."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Laatst geschreven"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Nog niet"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Tonen in het bestandsvenster van het systeem"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Opent in de map van het bestand als de app die het bewaart dat toestaat. Daar een bestand kiezen verandert niets."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Wil je de back-up hier niet meer bewaren, vink hem dan uit in de lijst. Het bestand zelf wordt niet verwijderd."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

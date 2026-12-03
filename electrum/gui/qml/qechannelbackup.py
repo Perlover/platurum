@@ -29,7 +29,7 @@ import dataclasses
 import concurrent.futures
 import asyncio
 from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Sequence, Set, Tuple, Any, FrozenSet
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QTimer, QThread
 
@@ -145,6 +145,47 @@ def place_label(p: dict) -> str:
     """BR-260 (plan v2 D2): what the texts call a place — «Google Drive» for a place in the cloud (its file is in a hidden
     folder the person never sees), the name of the document for a file"""
     return cloud_label() if is_cloud_place(p) else (p.get('name') or '')
+
+
+_EXTERNAL_STORAGE = 'com.android.externalstorage.documents'
+_DOWNLOADS = 'com.android.providers.downloads.documents'
+_PHONE_ROOT = '/storage/emulated/0/'
+
+
+def _document_id(uri: str) -> Tuple[str, str]:
+    """(authority, document ID) of a content URI, read from the URI itself — no call to Android; ('', '') otherwise"""
+    try:
+        u = urlparse(uri)
+    except ValueError:
+        return '', ''
+    if u.scheme != 'content' or '/document/' not in u.path:
+        return (u.netloc if u.scheme == 'content' else ''), ''
+    return u.netloc, unquote(u.path.rsplit('/document/', 1)[1])
+
+
+def place_where(p: dict, second: str) -> Tuple[str, str]:
+    """BR-375 (design v2 §5, §7.2): what the sheet «Where the backup is kept» says — («Where», «Folder») — computed from
+    the place's URI for the screen only (never written, never logged). The cloud: its second line, the hidden app folder.
+    The phone's own memory: «Phone memory» (another volume: «SD card»), the folder's path when the document ID is a path.
+    Any other provider (Nextcloud, Drive through the system window): its stored label and no folder — Android gives the
+    wallet that one document only."""
+    if is_cloud_place(p):
+        return second, _('A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it '
+                         'when you restore from Google Drive, also on a new phone with the same Google account.',
+                         context='ChannelBackup')
+    phone = _('Phone memory', context='ChannelBackup')
+    authority, doc = _document_id(p.get('uri') or '')
+    if authority not in qesaf.LOCAL_AUTHORITIES:
+        return p.get('provider') or '', ''
+    if authority == _EXTERNAL_STORAGE and ':' in doc:
+        volume, path = doc.split(':', 1)
+        root = phone if volume == 'primary' else _('SD card', context='ChannelBackup')
+        return root, ' / '.join([root] + [s for s in path.split('/')[:-1] if s])
+    if authority == _DOWNLOADS:
+        if doc.startswith('raw:' + _PHONE_ROOT):
+            return phone, ' / '.join([phone] + [s for s in doc[len('raw:' + _PHONE_ROOT):].split('/')[:-1] if s])
+        return phone, _('Downloads', context='ChannelBackup')
+    return phone, ''
 
 
 class WalletStopped(Exception):
@@ -547,6 +588,25 @@ def shown_written(place: dict, package: Package, verified: Set[str], anchors, no
     return place_written(place, package, verified) or in_state_grace(place, package, anchors, now)
 
 
+def place_trouble(place: dict, package: Package, verified: Set[str], anchors, now: float) -> bool:
+    """BR-375 (design v2 §4.1, plan v2 D6): the place's tile is framed — something is really not in this place now, or
+    it cannot be written: a refusal (FAILED) or a stop (STOPPED) always; `io` / `timeout` only while the place is behind
+    the package and out of its state grace. Never: no error, `locked` (waits for the unlock), `package` (the wallet's own
+    trouble, the card says it), `io` / `timeout` of a place that holds the current package (a failed check of a copy that
+    is up to date — offline), a file being read. The caller passes ticked places only (an unticked row is never framed)."""
+    if place.get('checking'):
+        return False
+    err = place.get('error')
+    if err in FAILED or err in STOPPED:
+        return True
+    if err in ('io', 'timeout'):
+        if not package.hash:
+            return False
+        behind = not place_written(dict(place, error=None), package, verified)
+        return behind and not in_state_grace(place, package, anchors, now)
+    return False
+
+
 def state_only_behind(place: dict, package: Package) -> bool:
     """the place holds this package's static part, only the channel states are newer"""
     return (package.states is not None and bool(package.hash)
@@ -797,13 +857,17 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
     err = place.get('error')
     cloud = is_cloud_place(place)
     if err in ('no_access', 'gone') and cloud:  # BR-260 (plan v2 D2): the same line in the sheet and in Settings
-        return (_('No access: the file in Google Drive was deleted', context='ChannelBackup') if err == 'gone'
+        text = (_('No access: the file in Google Drive was deleted', context='ChannelBackup') if err == 'gone'
                 else _('No access: access to Google Drive was withdrawn', context='ChannelBackup'))
+        return _with_last_written(text, place)
     if err in ('no_access', 'gone'):
         text = _('No access: the file is gone or no longer allowed', context='ChannelBackup')
-        return _('Could not write to this file: {}', context='ChannelBackup').format(text) if in_sheet else text
+        text = _('Could not write to this file: {}', context='ChannelBackup').format(text) if in_sheet else text
+        return _with_last_written(text, place)
     if err == 'unreadable':  # a place in the cloud: no other file to choose there (plan v2 N7) — the untick is the exit
-        if in_sheet and not cloud:
+        # BR-375 (bird's-eye v2 В-10, plan v2 D6): «another wallet» only for a file chosen in this edit; a place the wallet
+        # already wrote reads as the card says (this wallet cannot open it: another wallet's, or a torn write)
+        if in_sheet and not cloud and not place.get('existing'):
             return _('This file holds the backup of another wallet. Choose another file.', context='ChannelBackup')
         return _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
                  context='ChannelBackup').format(place_label(place))
@@ -829,7 +893,23 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
         ts = _fmt_time(place.get('written_ts'))
         return (_('written {}', context='ChannelBackup') if in_sheet
                 else _('Written {}', context='ChannelBackup')).format(ts)
+    if err in ('io', 'timeout'):  # BR-375 (design v2 §4.1, §7.2 (б)): behind → could not write; up to date → not checked
+        if not place_written(dict(place, error=None), package, verified):
+            return _with_last_written(_('Could not write', context='ChannelBackup'), place)
+        return _with_last_written(_('Not checked: no answer', context='ChannelBackup'), place)
     return _('Waiting to be written', context='ChannelBackup')
+
+
+def _with_last_written(text: str, place: dict) -> str:
+    """BR-375 (design v2 §7.2): «<text> · last written T» when the place was ever written (the reused key)"""
+    if not place.get('written_ts'):
+        return text
+    return _('{} · last written {}', context='ChannelBackup').format(text, _fmt_time(place.get('written_ts')))
+
+
+def unticked_text() -> str:
+    """BR-375 (design v2 §6.1): the line of a place unticked in this visit"""
+    return _('Not used · tick to use it again', context='ChannelBackup')
 
 
 # ------------------------------------------------------------------------------------------------- the API types
@@ -888,6 +968,9 @@ class _Job:
     live_ids: Optional[FrozenSet[bytes]] = None
     carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
     known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
+    # BR-375 (plan v2 D10, re-check B2): the job's futures were answered — set once, under its writer's _cond, by whoever
+    # answers first (the writer's _finish, or abandon() when the place left the store); the other answers nothing
+    answered: bool = False
 
 
 class _IOStuck(Exception):
@@ -906,6 +989,7 @@ class _PlaceWriter:
         self.place_id = place_id
         self._cond = threading.Condition()
         self._job = None  # type: Optional[_Job]
+        self._running = None  # type: Optional[_Job]  # BR-375 (plan v2 D10): the job being executed (abandon() answers it)
         self._stop = False
         self._io_busy = False  # a provider's call is under way (maybe hung)
         self.io_calls = 0      # the provider's calls started (a cell reads it)
@@ -934,6 +1018,7 @@ class _PlaceWriter:
             if self._stop:
                 return None
             job, self._job = self._job, None
+            self._running = job
             return job
 
     def _newer_waiting(self) -> bool:
@@ -1002,7 +1087,32 @@ class _PlaceWriter:
         finally:
             self.owner._writer_ended(self)
 
+    def abandon(self) -> None:
+        """BR-375 (plan v2 D10): the place left the store while this writer lives on (an untick on the page, held until the
+        page is left): its waiting and running jobs are answered `gone` at once — a round, its notification and the
+        opening gate do not wait for a provider's call that may hang; the late result of that call answers nothing"""
+        jobs = []
+        with self._cond:
+            for job in (self._job, self._running):
+                if job is not None and not job.answered:
+                    job.answered = True
+                    jobs.append(job)
+            self._job = None
+        for job in jobs:
+            self._answer(job, PlaceResult(False, 'gone'))
+
+    def _claim(self, job: _Job) -> bool:
+        with self._cond:
+            if job.answered:
+                return False
+            job.answered = True
+            return True
+
     def _finish(self, job: _Job, result: PlaceResult) -> None:
+        if self._claim(job):
+            self._answer(job, result)
+
+    def _answer(self, job: _Job, result: PlaceResult) -> None:
         for r in job.rounds:
             r.resolve(self.place_id, result)
         for cb in job.on_finished:
@@ -1014,7 +1124,7 @@ class _PlaceWriter:
     def _carry_over(self, job: _Job) -> None:
         """a newer job waits: it takes this one's futures (their answer is about a package at least as new)"""
         with self._cond:
-            if self._job is not None:
+            if self._job is not None and not job.answered:  # BR-375 (D10): an abandoned job has no futures to hand on
                 self._job.rounds = job.rounds + self._job.rounds
                 self._job.on_finished = job.on_finished + self._job.on_finished
                 if job.purpose == 'rewrite' and self._job.purpose != 'rewrite':
@@ -1161,6 +1271,11 @@ class QEChannelBackup(QObject):
         self._first_round_done = False
         self._package = None         # type: Optional[Package]
         self._draft = None
+        # BR-375 (plan v2 D1′): the existing file places unticked in this visit of the page / sheet — id → the stored
+        # record at the untick (the ONE source of a returned place, D2) — and the visit's row order (ids). Outside _draft,
+        # which every apply of the page rebuilds; memory only, never stored; cleared when the visit ends (_clear_unticked)
+        self._unticked = {}  # type: Dict[str, dict]
+        self._visit = []     # type: List[str]
         self._share_pending = None
         self._round_seq = 0
         self.rounds_run = 0          # (a cell reads it)
@@ -1737,32 +1852,42 @@ class QEChannelBackup(QObject):
     def _set_place_error(self, place_id: str, error: str, *, cid: Optional[str] = None,
                          node: Optional[str] = None) -> None:
         """`cid` / `node` (hex): the channel and its node of a stop of rule (г) — computed by the caller BEFORE this
-        store section (BR-267 plan v2 D5, E5)"""
-        current = self._place(place_id)
-        if not (current is not None and current.get('error') == error and error in ('locked', 'timeout', 'package')):
-            def fn(st):
-                for p in st['places']:
-                    if p['id'] == place_id:
-                        p['error'] = error
-                        p['error_ts'] = int(time.time())
-                        p['error_cid'] = cid
-                        p['error_node'] = node
-            self._update(fn)  # (a poll of the same 'locked' writes nothing)
-            _logger.info(f'channel backup: place {place_id}: {error}')
-        self._err_hash[place_id] = self._package.hash if self._package else None
-        if error in TEMPORARY:
-            self._schedule_retry(place_id)
-            self._resched.set()  # the coordinator recomputes when to wake
-        else:
-            self._retry.pop(place_id, None)
-        self._verified.discard(place_id)
+        store section (BR-267 plan v2 D5, E5). BR-375 (plan v2 D4′): one `self._lock` section with _commit's — a place
+        that is not stored then (it left the store: an untick on the page, its writer held until the page is left) gets
+        nothing: no store write, no retry, no error hash. THE RULE of these sections (re-check B1): they never wait on the
+        asyncio loop or on a provider's call (_note_behind and the _io waits stay outside) — the GUI's _commit waits on them"""
+        with self._lock:
+            current = self._place(place_id)
+            if current is None:
+                return
+            if not (current.get('error') == error and error in ('locked', 'timeout', 'package')):
+                def fn(st):
+                    for p in st['places']:
+                        if p['id'] == place_id:
+                            p['error'] = error
+                            p['error_ts'] = int(time.time())
+                            p['error_cid'] = cid
+                            p['error_node'] = node
+                self._update(fn)  # (a poll of the same 'locked' writes nothing)
+                _logger.info(f'channel backup: place {place_id}: {error}')
+            self._err_hash[place_id] = self._package.hash if self._package else None
+            if error in TEMPORARY:
+                self._schedule_retry(place_id)
+                self._resched.set()  # the coordinator recomputes when to wake
+            else:
+                self._retry.pop(place_id, None)
+            self._verified.discard(place_id)
         self._signal()
 
     def _place_stalled(self, place_id: str) -> None:
-        """the provider's call hangs past IO_STALL: the place shows `timeout` (the call goes on)"""
-        self._stalled.add(place_id)
+        """the provider's call hangs past IO_STALL: the place shows `timeout` (the call goes on); BR-375 (D4′, re-check A2):
+        nothing for a place that is not stored"""
         try:
-            self._set_place_error(place_id, 'timeout')
+            with self._lock:
+                if self._place(place_id) is None:
+                    return
+                self._stalled.add(place_id)
+                self._set_place_error(place_id, 'timeout')
         except WalletStopped:
             pass
 
@@ -1780,14 +1905,17 @@ class QEChannelBackup(QObject):
                     p.update(written_hash=job.hash.hex(), written_seq=job.seq, written_ts=ts,
                              written_ids=sorted(cid.hex() for cid in job.ids), error=None, error_ts=None,
                              written_state=written_state, error_cid=None, error_node=None)
-        self._update(fn)
-        # R1: a job that was already writing when a newer round came lands here outdated — the place is still behind
-        # the current package from that newer pair on, never "caught up" (no flash of state 5 after a good write)
-        place = dict(PLACE_DEFAULTS, id=place_id, written_hash=job.hash.hex(), written_state=written_state)
-        self._set_anchor(place_id, behind_since(place, self.package(), time.time()), reset=True)  # fix round 1 F1
-        self._retry.pop(place_id, None)
-        self._stalled.discard(place_id)
-        self._place_verified(place_id)
+        with self._lock:  # BR-375 (plan v2 D4′): one section with _commit's; a place not stored then gets nothing (B1 rule)
+            if self._place(place_id) is None:
+                return ts
+            self._update(fn)
+            # R1: a job that was already writing when a newer round came lands here outdated — the place is still behind
+            # the current package from that newer pair on, never "caught up" (no flash of state 5 after a good write)
+            place = dict(PLACE_DEFAULTS, id=place_id, written_hash=job.hash.hex(), written_state=written_state)
+            self._set_anchor(place_id, behind_since(place, self.package(), time.time()), reset=True)  # fix round 1 F1
+            self._retry.pop(place_id, None)
+            self._stalled.discard(place_id)
+            self._place_verified(place_id)
         _logger.info(f'channel backup: place {place_id} written and read back: number {job.seq}, {len(job.ids)} records')
         return ts
 
@@ -1817,9 +1945,28 @@ class QEChannelBackup(QObject):
             return dict(self._anchors)
 
     def _place_verified(self, place_id: str) -> None:
-        self._verified.add(place_id)
-        self._verified_at[place_id] = time.monotonic()
+        with self._lock:  # BR-375 (plan v2 D4′): a place that is not stored is never «verified»
+            if self._place(place_id) is None:
+                return
+            self._verified.add(place_id)
+            self._verified_at[place_id] = time.monotonic()
         self._signal()
+
+    def _forget_place_memory(self, place_id: str) -> None:
+        """BR-375 (plan v2 D4′, re-check B3): the per-id memory below, dropped when the id leaves the store, when the visit
+        of an unticked place ends (_clear_unticked) and at a return of an id that is not stored — a removed id's pending
+        retry made _next_wake 0.0 for ever (measured on the base, plan check M2). The writers' reports never write it for
+        an id that is not stored; a round that read the store before the id left may still write two entries after
+        this: its anchor (_update_anchors) and the `known` of its job (_due). They are read only for a place in the
+        store or the draft: a return clears them again; a new place that gets the id has its `known` rewritten by its
+        first round (explicit) and its anchor replaced at its first write. The caller holds self._lock."""
+        self._verified.discard(place_id)
+        self._verified_at.pop(place_id, None)
+        self._retry.pop(place_id, None)
+        self._stalled.discard(place_id)
+        self._err_hash.pop(place_id, None)
+        self._due_known.pop(place_id, None)
+        self._drop_anchor(place_id)
 
     def _note_rollback(self, place_id: str) -> None:
         now = int(time.time())
@@ -1868,6 +2015,8 @@ class QEChannelBackup(QObject):
 
     def _on_grace_end(self) -> None:
         self.changed.emit()
+        if self._draft is not None:  # BR-375 (plan check A5): the rows of the page / sheet frame the place on time
+            self.draftChanged.emit()
         self._arm_grace_timer()
 
     # --- the notification and the dot (edit E5) ---
@@ -1878,6 +2027,9 @@ class QEChannelBackup(QObject):
         `before`: the places' errors when the round began"""
         store = self._store()
         places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
+        # BR-375 (plan v2 D10): only a place still stored at the round's end counts as «ran» — a place that left the store
+        # (its jobs answered `gone` by abandon(), or base's `gone` of a job for an absent place) never raises the dot
+        ran = frozenset(ran) & {p['id'] for p in places}
         saved = bool(places) and all(results.get(p['id'], PlaceResult(False)).ok for p in places)
         state = self.state_view(store=store)
         before = before or {}
@@ -2025,7 +2177,10 @@ class QEChannelBackup(QObject):
             out.append(self._row_of(p, package, verified, in_sheet=False, anchors=anchors, node_name=self._node_name))
         return out
 
-    def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool, anchors=None, node_name=None) -> dict:
+    def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool, anchors=None, node_name=None,
+                ticked: bool = True, can_show: bool = False) -> dict:
+        """a row of the places; BR-375 (plan v2 D9): reads nothing of `self` (the cells call it unbound, with None) —
+        `ticked` (False: unticked in this visit) and `can_show` come from the caller"""
         provider = p.get('provider') or ''
         cloud = is_cloud_place(p)
         if cloud:  # BR-260 (plan v2 D2): the headline is the stored name (no quotes), the second line says where it is
@@ -2039,15 +2194,26 @@ class QEChannelBackup(QObject):
                 second = ''
         else:
             second = provider
-        status = p.get('status_text') or place_status_text(p, package, verified, in_sheet=in_sheet,
-                                                           anchors=anchors, node_name=node_name)
+        now = time.time()
+        if ticked:
+            status = p.get('status_text') or place_status_text(p, package, verified, in_sheet=in_sheet,
+                                                               anchors=anchors, node_name=node_name)
+        else:
+            status = unticked_text()
+        where, folder = place_where(p, second)
         return {'id': p.get('id'), 'name': p.get('name'), 'provider': provider, 'second': second,
                 # never None: a None reaches QML as undefined, not null (the emulator, session 2)
                 'status': status, 'local': bool(p.get('local')), 'synced': p.get('synced') is True,
                 'answered': p.get('synced') is not None,
                 'error': p.get('error') or '', 'checking': bool(p.get('checking')),
-                'rollback': rollback_warning(p, time.time()), 'blocking': p.get('error') in ('unreadable', 'other_node'),
-                'cloud': cloud}
+                'rollback': ticked and rollback_warning(p, now),
+                'blocking': ticked and p.get('error') in ('unreadable', 'other_node'),
+                'cloud': cloud,
+                # BR-375 (design v2 §7.2): at the END (BR-368 edits `second` above)
+                'ticked': bool(ticked),
+                'trouble': bool(ticked) and place_trouble(p, package, verified, anchors, now),
+                'lastWritten': _fmt_time(p.get('written_ts')),
+                'where': where, 'folder': folder, 'canShow': bool(ticked and can_show)}
 
     # --- track restore-lightning (plan v2 Р5, Р7): the step «Get your Lightning funds back» ---
 
@@ -2259,19 +2425,59 @@ class QEChannelBackup(QObject):
         store = self._store()
         if self._draft is None:  # BR-260 (plan v2 D3, E7): a new edit; Settings' re-begin after an apply keeps the generation
             self._new_edit_generation()
+            # BR-375 (plan v2 D1′): a new visit — a list left by a visit whose cancelEdit never came is cleared first; the
+            # page's re-begin after an apply (the draft is set) keeps the list and the order
+            self._clear_unticked()
+            self._visit = [p['id'] for p in store['places']]
         self._draft = {'places': [dict(p, existing=True, checking=False) for p in store['places']],
                        'manual': bool(store['manual']), 'removed': [], 'seq': 0}
         self.draftChanged.emit()
 
     @pyqtSlot()
     def cancelEdit(self):
-        if self._draft is not None:
-            for p in self._draft['places']:
-                if not p.get('existing'):
-                    self.documents.release(p['uri'])
+        new_uris = [p['uri'] for p in self._draft['places'] if not p.get('existing')] if self._draft is not None else []
         self._draft = None
+        self._clear_unticked()
+        for uri in new_uris:  # BR-375 (plan v2 D3): only a URI no place, draft or unticked row holds
+            self._release_if_unused(uri)
         self._new_edit_generation()
         self.draftChanged.emit()
+
+    def _release_if_unused(self, uri: str) -> None:
+        """BR-375 (plan v2 D3): the ONE release of a document's permission — only when no stored place, no draft row and
+        no unticked row of this visit holds the URI (a sheet closed without «Done» after a return keeps the live place's
+        permission, bird's-eye v2 В-2)"""
+        if not uri:
+            return
+        used = {p.get('uri') for p in self._store()['places']}
+        if self._draft is not None:
+            used |= {p.get('uri') for p in self._draft['places']}
+        used |= {p.get('uri') for p in self._unticked.values()}
+        if uri not in used:
+            self.documents.release(uri)
+
+    def _clear_unticked(self) -> None:
+        """BR-375 (plan v2 D3, D4′): the visit is over — an unticked place that is not stored is forgotten as an untick
+        was before: its writer stopped, its memory dropped, its permission released (if nothing else holds the URI). A
+        place still stored (the sheet closed without «Done») keeps everything."""
+        snapshots, self._unticked = list(self._unticked.values()), {}
+        if not snapshots:
+            return
+        stored = {p['id'] for p in self._store()['places']}
+        for snap in snapshots:
+            pid = snap['id']
+            if pid in stored:
+                continue
+            with self._lock:
+                self._forget_place_memory(pid)
+                w = self._writers.pop(pid, None)
+            if w is not None:
+                # review round 1 (N2): a job a round handed this held writer after the untick (the round read the store
+                # while the place was still there) is answered `gone` first — stop() alone drops a waiting job unanswered,
+                # and that round never ends (no dot, no notification of an incoming channel)
+                w.abandon()
+                w.stop()
+            self._release_if_unused(snap.get('uri'))
 
     @pyqtProperty('QVariantList', notify=draftChanged)
     def draftPlaces(self):
@@ -2279,7 +2485,22 @@ class QEChannelBackup(QObject):
             return []
         package = self.package()
         verified = set(self._verified)
-        return [self._row_of(p, package, verified, in_sheet=True, anchors=self.anchors(), node_name=self._node_name) for p in self._draft['places']]
+        anchors = self.anchors()
+        # BR-375 (plan v2 D1′): the draft's rows and the rows unticked in this visit, in the visit's order (one model, one
+        # Repeater: an unticked row stays where it was); an id the order does not know comes last
+        order = {pid: i for i, pid in enumerate(self._visit)}
+        rows = [(p, True) for p in self._draft['places']] + [(p, False) for p in self._unticked.values()]
+        rows.sort(key=lambda r: order.get(r[0].get('id'), len(order)))
+        return [self._row_of(p, package, verified, in_sheet=True, anchors=anchors, node_name=self._node_name,
+                             ticked=ticked, can_show=ticked and self._can_show(p.get('uri')))
+                for p, ticked in rows]
+
+    def _can_show(self, uri) -> bool:
+        can_show = getattr(self.documents, 'can_show', None)
+        try:
+            return bool(uri) and can_show is not None and bool(can_show(uri))
+        except Exception:
+            return False
 
     @pyqtProperty(bool, notify=draftChanged)
     def draftManual(self):
@@ -2320,18 +2541,57 @@ class QEChannelBackup(QObject):
 
     @pyqtSlot(str)
     def removeDraftPlace(self, place_id):
+        """BR-375 (design v2 §6, plan v2 D1′/D2): an existing file place is held as an unticked row of this visit (the
+        stored record at the untick); a new place and the place in the cloud leave as before (Р-11, Р-8)"""
         if self._draft is None:
             return
-        keep = []
+        keep, dropped = [], []
         for p in self._draft['places']:
             if p['id'] == place_id:
                 if p.get('existing'):
                     self._draft['removed'].append(p)
+                    if not is_cloud_place(p):
+                        stored = self._place(place_id) or p
+                        snap = {k: copy.deepcopy(stored.get(k, PLACE_DEFAULTS[k])) for k in PLACE_DEFAULTS}
+                        snap['synced'] = p.get('synced')  # the person's answer in this edit
+                        self._unticked[place_id] = snap
                 else:
-                    self.documents.release(p['uri'])
+                    dropped.append(p['uri'])
             else:
                 keep.append(p)
         self._draft['places'] = keep
+        for uri in dropped:
+            self._release_if_unused(uri)
+        self.draftChanged.emit()
+
+    @pyqtSlot(str)
+    def showPlace(self, place_id):
+        """BR-375 (design v2 §5, step 6): Android's «Open» window at the folder of a ticked place's document; changes
+        nothing (the window's answer is thrown away, qesaf show)"""
+        places = list(self._draft['places']) if self._draft is not None else self._store()['places']
+        uri = next((p.get('uri') for p in places if p.get('id') == place_id), None)
+        if uri and self._can_show(uri):
+            try:
+                self.documents.show(uri)
+            except Exception as e:
+                _logger.info(f'channel backup: the system file window did not open: {type(e).__name__}')
+
+    @pyqtSlot(str)
+    def restoreDraftPlace(self, place_id):
+        """BR-375 (design v2 §6, plan v2 D2): the tick of a row unticked in this visit brings the SAME place back — its
+        stored record of the untick, `existing`, at its row's place; the page applies it (commitIfValid) as an untick"""
+        if self._draft is None or place_id not in self._unticked:
+            return
+        snap = self._unticked.pop(place_id)
+        self._draft['removed'] = [p for p in self._draft['removed'] if p['id'] != place_id]
+        if self._place(place_id) is None:  # the page: the id left the store at the untick (plan v2 D4′ (b))
+            with self._lock:
+                self._forget_place_memory(place_id)
+        order = {pid: i for i, pid in enumerate(self._visit)}
+        pos = order.get(place_id, len(order))
+        places = self._draft['places']
+        at = next((i for i, p in enumerate(places) if order.get(p.get('id'), len(order)) > pos), len(places))
+        places.insert(at, dict(snap, existing=True, checking=False))
         self.draftChanged.emit()
 
     @pyqtSlot()
@@ -2346,6 +2606,11 @@ class QEChannelBackup(QObject):
             return  # the window was cancelled: nothing changes (E2 of the design)
         if uri in {p['uri'] for p in self._draft['places']}:
             return  # the same document chosen again: one place, one writer (review A N9)
+        back = next((pid for pid, p in self._unticked.items() if p.get('uri') == uri), None)
+        if back is not None:  # BR-375 (plan v2 D5′): the document of a row unticked in this visit — that place comes back
+            self.restoreDraftPlace(back)
+            self.classified.emit()  # the page applies it (its onClassified); the sheet waits for «Done»
+            return
         try:
             self.documents.persist(uri, write=True)
         except Exception:
@@ -2359,13 +2624,16 @@ class QEChannelBackup(QObject):
 
     def _append_draft_place(self, uri: str, name: str, provider: str, local: bool) -> None:
         """a new place of the draft, read and judged at once (Д6); a file and a place in the cloud alike (BR-260, plan v2 D3)"""
-        existing_ids = {p['id'] for p in self._store()['places']} | {p['id'] for p in self._draft['places']}
+        existing_ids = ({p['id'] for p in self._store()['places']} | {p['id'] for p in self._draft['places']}
+                        | set(self._unticked))  # BR-375 (plan v2 D5): never the id of a row unticked in this visit
         n = 1
         while f'f{n}' in existing_ids:
             n += 1
         place = dict(copy.deepcopy(PLACE_DEFAULTS), id=f'f{n}', uri=uri, name=name, provider=provider,
                      local=local, synced=None, added_ts=int(time.time()), existing=False, checking=True)
         self._draft['places'].append(place)
+        if place['id'] not in self._visit:  # BR-375 (D1′, check A1): an id freed by a dropped new place keeps its index
+            self._visit.append(place['id'])
         self.draftChanged.emit()
         self._classify(place)
 
@@ -2575,6 +2843,7 @@ class QEChannelBackup(QObject):
         if not self._commit(d['places'], d['manual'], d['removed']):
             return False
         self._draft = None
+        self._clear_unticked()  # BR-375 (plan v2 D3, D4′): the sheet's visit is over
         self.draftChanged.emit()
         return True
 
@@ -2582,10 +2851,13 @@ class QEChannelBackup(QObject):
         keep_fields = tuple(PLACE_DEFAULTS)
         d = {'manual': manual, 'removed': removed_places}
         new_places = [{k: copy.deepcopy(p.get(k, PLACE_DEFAULTS[k])) for k in keep_fields} for p in places]
-        removed = [p['uri'] for p in d['removed']]
+        left = {}  # BR-375 (re-check B3): id → URI of every place that leaves the store, computed in the store section
 
         def fn(st):
             old = {p['id']: p for p in st['places']}
+            kept = {p['id'] for p in new_places}
+            left.clear()
+            left.update({pid: o.get('uri') for pid, o in old.items() if pid not in kept})
             merged = []
             for p in new_places:
                 o = old.get(p['id'])
@@ -2599,19 +2871,30 @@ class QEChannelBackup(QObject):
             st['manual'] = bool(d['manual'])
             if st['restore'] == 'pending':
                 st['restore'] = 'skipped'
-        try:
-            self._update(fn)
-        except WalletStopped:
-            return False
-        for uri in removed:
-            if uri not in {p['uri'] for p in new_places}:
-                self.documents.release(uri)
-        for p in d['removed']:
+        # BR-375 (plan v2 D4′): the store update and the memory of the ids that left it in ONE self._lock section — a
+        # writer's report (same lock) sees the place stored and records, or sees it gone and records nothing
+        with self._lock:
+            try:
+                self._update(fn)
+            except WalletStopped:
+                return False
+            for pid in left:
+                self._forget_place_memory(pid)  # R8: a new place may get this id again; a pending retry no longer spins
+        held = []
+        for pid, uri in left.items():
+            if pid in self._unticked:  # BR-375 (D3, D4′, D10): held until the visit ends — its writer lives on, its
+                held.append(pid)       # jobs are answered `gone` now; permission and writer go in _clear_unticked
+                continue
+            self._release_if_unused(uri)
             with self._lock:
-                w = self._writers.pop(p['id'], None)
+                w = self._writers.pop(pid, None)
             if w is not None:
                 w.stop()
-            self._drop_anchor(p['id'])  # R8: a new place may get this id again
+        for pid in held:
+            with self._lock:
+                w = self._writers.get(pid)
+            if w is not None:
+                w.abandon()
         self.changed.emit()
         self.request_write(None)
         return True

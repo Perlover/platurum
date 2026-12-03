@@ -179,12 +179,14 @@ SCENE = r"""ApplicationWindow {
         found.clicked()
         return 'pressed'
     }
-    // a finger on a check row: Qt's CheckDelegate changes its state, then emits toggled()
+    // a finger on a check row: Qt's CheckDelegate changes its state, then emits toggled(); BR-375: a row with its own
+    // box (M3CheckOpenRow: a backup place, «Share manually») is ticked and unticked by that box only
     function toggleRow(name, headline) {
         var row = find(name, function(it) { return !headline || it.headline === headline })
         if (!row) return 'no row'
-        row.toggle()
-        row.toggled()
+        var target = row.trailingItem ? row.trailingItem : row
+        target.toggle()
+        target.toggled()
         return 'toggled'
     }
     function pressItem(name) {
@@ -337,7 +339,8 @@ class TestThePageSavesWhatItMay(unittest.TestCase):
     def test_the_last_tick_can_be_removed(self):
         r = run('remove_last')
         self.assertEqual('toggled', r['untick'], r)
-        self.assertEqual(([], 1), (r['stored']['places'], r['page']['emptyFileRow']), r)
+        # BR-375 (design v2 §6.2): the unticked row stays until the page is left — «A file you choose» is not shown
+        self.assertEqual(([], 0, 1), (r['stored']['places'], r['page']['emptyFileRow'], r['page']['placeRows']), r)
 
 
 class TestThePageAsksTheSyncthingQuestion(unittest.TestCase):

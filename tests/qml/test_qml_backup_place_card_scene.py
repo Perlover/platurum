@@ -20,6 +20,9 @@ records, the draft or what the page draws):
   nothing else; the sheet changes no draft and no edit (the edit generation, bumped by beginEdit / cancelEdit, unchanged);
 - stack (П-18): the sheet of places with f1 unticked (held) → the place sheet of f2 over it → the place sheet closed: the
   sheet of places still open, f1 still held; «Done» applies the untick;
+- retick (П-7 in the sheet; review round 1): in the sheet of places f1 is unticked by its box, then ticked again — by its
+  box in one run, by its card in another — the row ticked at its index, no place sheet opened; «Done» keeps f1's stored
+  record unchanged and releases nothing;
 - fits, at the phone's font scale 1.0 / 1.5 / 3.0 (П-19): this track's surfaces — the column of the place rows, «Share
   manually», the place sheet of the failed place and of the file in the phone's memory — no drawn text truncated or past
   the window, the box at least 48 x 48 (design v2 §3), the amber frame inside its block and clear of every text of the
@@ -462,6 +465,22 @@ elif CASE == 'stack':
     out['done'] = call('pressDone')
     settle(0.6)
     out['stored2'] = [p[0] for p in stored()['places']]
+elif CASE in ('retickBox', 'retickCard'):
+    record0 = next(p for p in cbm.load_store(fw.db)['places'] if p['id'] == 'f1')
+    out['open'] = call('openPlacesSheet')
+    settle(0.8)
+    out['untick'] = call('tapBox', 'f1')
+    settle()
+    out['rows1'] = json.loads(call('rowsView'))
+    out['back'] = call('tapBox' if CASE == 'retickBox' else 'tapRow', 'f1')
+    settle()
+    out['rows2'] = json.loads(call('rowsView'))
+    out['sheets2'] = sheet_ids()
+    out['done'] = call('pressDone')
+    settle(0.6)
+    out['stored'] = stored()
+    out['same'] = [p == record0 for p in cbm.load_store(fw.db)['places'] if p['id'] == 'f1']
+    out['released'] = list(docs.released)
 elif CASE == 'fits':
     out['page'] = json.loads(call('fits', None))
     call('tapRow', 'f5')
@@ -479,7 +498,7 @@ os._exit(0)
 
 
 def run(case, scale=1.0):
-    script = _SCRIPT % {'ext': URI_EXT, 'page': 'false' if case == 'stack' else 'true'}
+    script = _SCRIPT % {'ext': URI_EXT, 'page': 'false' if case in ('stack', 'retickBox', 'retickCard') else 'true'}
     with tempfile.TemporaryDirectory(prefix='place-card-'):
         proc = subprocess.run([sys.executable, '-c', script, case, M3, str(scale)], capture_output=True, text=True,
                               cwd=ROOT, env=dict(os.environ, QT_QPA_PLATFORM='offscreen',
@@ -570,6 +589,22 @@ class TestThePlaceSheet(unittest.TestCase):
                          (r['after'][0], r['after'][1], r['after'][2]))
         self.assertEqual((['f1', 'f2', 'f3', 'f4', 'f5'], 'pressed', ['f2', 'f3', 'f4', 'f5']),
                          (r['stored1'], r['done'], r['stored2']))
+
+
+class TestTheSheetTicksBack(unittest.TestCase):
+    maxDiff = None
+
+    def test_an_unticked_place_comes_back_by_its_box_and_by_its_card(self):  # design v2 §2.2, §3, П-7 (the sheet)
+        got = {}
+        for case in ('retickBox', 'retickCard'):
+            r = run(case)
+            got[case] = (r['open'], r['untick'], r['rows1'], r['back'], r['rows2'], r['sheets2'], r['done'],
+                         [tuple(p) for p in r['stored']['places']], r['same'], r['released'])
+        unticked = ['f1:off', 'f2:on', 'f3:on', 'f4:on', 'f5:on']
+        ticked = ['f1:on', 'f2:on', 'f3:on', 'f4:on', 'f5:on']
+        # ticked again at its index, no place sheet opened; «Done» keeps f1's stored record as it was, releases nothing
+        want = ('open', 'tapped', unticked, 'tapped', ticked, [], 'pressed', PLACES0, [True], [])
+        self.assertEqual({'retickBox': want, 'retickCard': want}, got)
 
 
 class TestItFits(unittest.TestCase):

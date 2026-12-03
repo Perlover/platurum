@@ -19,6 +19,11 @@ rows are told at the end of the state grace (A5, E2); C7 nothing new is stored (
 writer through untick → tick → «Done» in the sheet (the checker's predicted break, §5); C12 a left place's jobs are
 answered at once and raise no dot (D10, B6); C13 a removed place's pending retry no longer spins the coordinator (M2,
 E1: a file place and a Drive place).
+Review round 1 (holds of the two cold reviews, and N2): C4d a late I/O error of a place that left the store records
+nothing — no retry, no error hash, no spin of the coordinator (D4′, brief fix (1)); C4e the same for a late stall (the
+writer's stall report, re-check A2); C12b leaving the page answers a job a round handed the held writer after the
+untick, and that round ends (N2); C14 the place in the cloud is never held as an unticked row, a file place is (brief
+decision 3, design v2 §6.2, П-11).
 """
 import asyncio
 import os
@@ -57,6 +62,23 @@ H1, H2 = b'\x11' * 32, b'\x22' * 32
 def when(ts) -> str:
     """«last written» as design v2 Р-12 writes it — the cell's own implementation"""
     return time.strftime('%Y-%m-%d %H:%M', time.localtime(int(ts)))
+
+
+class _HangThenFail(_Docs):
+    """review round 1: a write that hangs until `hang` is set and then fails with an I/O error once `broken` is set;
+    `in_write` is set when a write begins (the hang is then in the write itself, past the read and the judge)"""
+
+    def __init__(self, root):
+        super().__init__(root)
+        self.broken = False
+        self.in_write = threading.Event()
+
+    def write_truncate(self, uri, data):
+        self.in_write.set()
+        self.hang.wait(30)
+        if self.broken:
+            raise qesaf.DocumentIOError('no answer')
+        super().write_truncate(uri, data)
 
 
 class _Card(_Case):
@@ -197,6 +219,53 @@ class TestTheUntickedPlace(_Card):
         self.assertEqual((False, False, False),
                          ('f1' in b._verified, 'f1' in b.anchors(), self.row(b)['status'].lower().startswith('written')))
 
+    async def untick_during_a_hung_write(self, docs):
+        """f1 written; a new package's write to f1 hangs in the write itself; the page unticks f1 (it leaves the store,
+        its writer is held). Returns (lw, b, the held writer)"""
+        lw, b, path, uri = await self.written_place(docs, io_stall=60.0)
+        b.retry_delays = (0.2,)
+        docs.in_write.clear()
+        await self.hanging_write(lw, b, docs)
+        await self.until(docs.in_write.is_set)
+        w = b._writers['f1']
+        b.beginEdit()
+        b.removeDraftPlace('f1')
+        b.commitIfValid()                                # the page applies the untick
+        return lw, b, w
+
+    async def test_c4d_a_late_io_error_of_a_place_that_left_the_store_changes_nothing(self):  # D4′, brief fix (1)
+        docs = _HangThenFail(self.dir)
+        lw, b, w = await self.untick_during_a_hung_write(docs)
+        with mock.patch.object(b, '_set_place_error', wraps=b._set_place_error) as reported:
+            docs.broken = True
+            docs.hang.set()                              # the hung write ends now — with an I/O error
+            await self.until(lambda: not w._io_busy)
+            await asyncio.sleep(0.5)                     # past the due of a retry, had one been scheduled
+            n = b.rounds_run
+            await asyncio.sleep(1.0)
+            spun = b.rounds_run - n
+        # the late error did reach the object (first term); it recorded nothing for the absent id and nothing spins
+        self.assertEqual(([('f1', 'io')], False, False, True, []),
+                         ([c.args for c in reported.call_args_list], 'f1' in b._retry, 'f1' in b._err_hash, spun <= 1,
+                          self.store(lw)['places']))
+
+    async def test_c4e_a_late_stall_of_a_place_that_left_the_store_changes_nothing(self):  # D4′, re-check A2
+        docs = _HangThenFail(self.dir)
+        lw, b, w = await self.untick_during_a_hung_write(docs)
+        with mock.patch.object(b, '_place_stalled', wraps=b._place_stalled) as stalled:
+            b.io_stall = 0.3                             # the write already hangs longer: the writer reports a stall now
+            await self.until(lambda: stalled.called)
+            await asyncio.sleep(0.5)
+            n = b.rounds_run
+            await asyncio.sleep(1.0)
+            spun = b.rounds_run - n
+        busy = w._io_busy
+        docs.hang.set()
+        # the stall was reported for the absent id while its write still hung; nothing of the place was recorded
+        self.assertEqual(([('f1',)], True, False, False, False, True, []),
+                         ([c.args for c in stalled.call_args_list], busy, 'f1' in b._stalled, 'f1' in b._retry,
+                          'f1' in b._err_hash, spun <= 1, self.store(lw)['places']))
+
     async def test_c5b_a_new_file_never_gets_the_id_of_an_unticked_place(self):  # П-9 (first half), plan v2 D5
         lw, b, path, uri = await self.written_place()
         b.beginEdit()
@@ -291,6 +360,66 @@ class TestTheLeftPlaceAndTheCoordinator(_Cloud, _Card):
         dot = self.store(lw)['dot']
         docs.hang.set()
         self.assertEqual(((True, PlaceResult(False, 'gone')), 3, False), (answered, state, dot))
+
+    async def test_c12b_leaving_the_page_answers_a_job_waiting_in_the_held_writer(self):  # N2 (review round 1), D10
+        docs = _Docs(self.dir)
+        lw, b, path, uri = await self.written_place(docs, io_stall=60.0)
+        await self.hanging_write(lw, b, docs)
+        w = b._writers['f1']
+        entered, go = threading.Event(), threading.Event()
+        due = b._due
+
+        def gated(p, package, explicit, now):
+            # holds the round of the request below (f1 explicit) between its read of the store and f1's job
+            if p['id'] == 'f1' and 'f1' in explicit and not go.is_set():
+                entered.set()
+                go.wait(10)
+            return due(p, package, explicit, now)
+        b._due = gated
+        r = b.request_write(['f1'])                      # a round reads the store while f1 is still there …
+        await self.until(entered.is_set)
+        b.beginEdit()
+        b.removeDraftPlace('f1')
+        b.commitIfValid()                                # … the page unticks f1 before the round hands it the job
+        fired = []
+        finished = b._round_finished
+
+        def recorded(package, new_incoming, results, ran=frozenset(), before=None):
+            fired.append(dict(results))
+            return finished(package, new_incoming, results, ran, before)
+        b._round_finished = recorded
+        go.set()
+        await self.until(lambda: w._job is not None)     # the job waits in the held writer's slot, behind the hung write
+        waiting = (w._job is not None, r.results['f1'].done(), [x['f1'] for x in fired if 'f1' in x])
+        b.cancelEdit()                                   # the page is left
+        await self.until(lambda: r.done.done() and any('f1' in x for x in fired), timeout=3)
+        answered = r.results['f1'].result(timeout=0) if r.results['f1'].done() else None
+        ends = [x['f1'] for x in fired if 'f1' in x]
+        docs.hang.set()
+        # the round's own future and its end (_RoundFinish → _round_finished: the dot, the incoming notification)
+        self.assertEqual(((True, False, []), PlaceResult(False, 'gone'), [PlaceResult(False, 'gone')]),
+                         (waiting, answered, ends))
+
+    async def test_c14_the_cloud_place_is_never_held(self):  # П-11, brief decision 3, design v2 §6.2 (review round 1)
+        lw = self.alice()
+        self.pair(lw, own=True)
+        self.add_place(lw, self.file('a.txt'))
+        cloud = self.new_cloud()
+        b = self.make(lw, self.seam(cloud), start=False)
+        self.add_drive_place(lw, cloud.put(name_of(lw)), pid='f2', name=name_of(lw))
+        got = {}
+        for how in ('sheet', 'page'):
+            b.beginEdit()
+            b.removeDraftPlace('f1')
+            b.removeDraftPlace('f2')
+            if how == 'page':
+                b.commitIfValid()
+            got[how] = ([(r['id'], r['ticked'], r['status']) for r in b.draftPlaces],
+                        [p['id'] for p in self.store(lw)['places']])
+            b.cancelEdit()
+        # the file place stays as an unticked row; the place in the cloud leaves the list at once (as on the base)
+        self.assertEqual({'sheet': ([('f1', False, T_UNTICKED)], ['f1', 'f2']),
+                          'page': ([('f1', False, T_UNTICKED)], [])}, got)
 
     async def test_c13_a_removed_place_s_retry_does_not_spin(self):  # M2, E1
         class IOFail(_Docs):

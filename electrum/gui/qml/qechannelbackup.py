@@ -1953,9 +1953,13 @@ class QEChannelBackup(QObject):
         self._signal()
 
     def _forget_place_memory(self, place_id: str) -> None:
-        """BR-375 (plan v2 D4′, re-check B3): everything this process keeps about a place id, dropped when the id leaves
-        the store (and at a return of an id that is not stored) — a removed id's pending retry made _next_wake 0.0 for
-        ever (measured on the base, plan check M2). The caller holds self._lock."""
+        """BR-375 (plan v2 D4′, re-check B3): the per-id memory below, dropped when the id leaves the store, when the visit
+        of an unticked place ends (_clear_unticked) and at a return of an id that is not stored — a removed id's pending
+        retry made _next_wake 0.0 for ever (measured on the base, plan check M2). The writers' reports never write it for
+        an id that is not stored; a round that read the store before the id left may still write two entries after
+        this: its anchor (_update_anchors) and the `known` of its job (_due). They are read only for a place in the
+        store or the draft: a return clears them again; a new place that gets the id has its `known` rewritten by its
+        first round (explicit) and its anchor replaced at its first write. The caller holds self._lock."""
         self._verified.discard(place_id)
         self._verified_at.pop(place_id, None)
         self._retry.pop(place_id, None)
@@ -2468,6 +2472,10 @@ class QEChannelBackup(QObject):
                 self._forget_place_memory(pid)
                 w = self._writers.pop(pid, None)
             if w is not None:
+                # review round 1 (N2): a job a round handed this held writer after the untick (the round read the store
+                # while the place was still there) is answered `gone` first — stop() alone drops a waiting job unanswered,
+                # and that round never ends (no dot, no notification of an incoming channel)
+                w.abandon()
                 w.stop()
             self._release_if_unused(snap.get('uri'))
 

@@ -454,11 +454,11 @@ M3Page {
                     enabled: root.backup && root.backup.hasPackage
                     leadingIconName: 'share'
                     headline: qsTranslate('ChannelBackup', 'Share the backup')
-                    headlineMaxLines: 3   // BR-294: el wraps even at 100 %, never cut
+                    headlineMaxLines: 100   // BR-294, BR-380: never cut (ta, hy, el, bg, hu take more than 3 lines at ×3)
                     supporting: root.backup && root.backup.hasPackage
                         ? qsTranslate('ChannelBackup', 'A file, a string or a QR code, to any app. Does not count as saved.')
                         : qsTranslate('ChannelBackup', 'No channels yet: there is nothing to back up.')
-                    supportingMaxLines: 6   // BR-294: ru, uk, de, el take more than 3 lines at ×1.5; never cut
+                    supportingMaxLines: 100   // BR-294, BR-380: never cut (more than 6 lines at ×3 in most languages)
                     onClicked: shareDialog.createObject(app).open()
                 }
             }

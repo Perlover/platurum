@@ -26,8 +26,8 @@ records, the draft or what the page draws):
 - fits, at the phone's font scale 1.0 / 1.5 / 3.0 (П-19): this track's surfaces — the column of the place rows, «Share
   manually», the place sheet of the failed place and of the file in the phone's memory — no drawn text truncated or past
   the window, the box at least 48 x 48 (design v2 §3), the amber frame inside its block and clear of every text of the
-  block; the measure is asserted to have seen each surface. The rest of the page is the fits / press cells' (at ×3 two
-  base texts of the page are cut — the section header and «Share the backup»'s second line: reported, not this track's).
+  block; the measure is asserted to have seen each surface. The rest of the page is the fits / press cells' (the
+  section header and «Share the backup» at ×3: BR-380, tests/qml/test_qml_backup_page_fits.py).
 Expected values are literals typed here from design v2 §5 / §8 (EN).
 """
 import json

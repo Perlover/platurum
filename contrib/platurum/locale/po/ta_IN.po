@@ -11502,6 +11502,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "தற்போதையது"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "முந்தைய பதிப்புகள்"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<லேபிள் இல்லை>"

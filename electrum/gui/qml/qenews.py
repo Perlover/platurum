@@ -22,7 +22,8 @@ The notes: <version>/<lang>.txt under the copy the APK build makes (electrum/pla
 run from the source tree, contrib/platurum/release-notes; one line per item, "• " then the item (the format and the
 check: contrib/platurum/release-notes/check.py). At the start only the version directories are listed; the files are
 read when the sheet is opened, the one of the app's language or en.txt. A file that cannot be read is skipped, with
-a line in the log.
+a line in the log. The button "Earlier versions" of the sheet (BR-263) asks earlier(below, n) for the next older
+versions below the lowest one shown, and hasEarlier(below); both only read.
 """
 import os
 from typing import NamedTuple, Optional, Sequence
@@ -212,26 +213,55 @@ class QENews(QObject):
             self._language = self.config.LOCALIZATION_LANGUAGE or get_default_language(gui_name='qml')
         return self._language
 
+    def _read_version(self, v: str) -> Optional[list]:
+        """the items of version v in the app's language, else en.txt; None when neither file can be read"""
+        lang = self._app_language()
+        d = os.path.join(self._notes_dir, v)
+        names = [f'{lang}.txt', 'en.txt'] if lang and lang != 'en' else ['en.txt']
+        for name in names:
+            path = os.path.join(d, name)
+            if not os.path.isfile(path):
+                continue
+            try:
+                return read_note_items(path)
+            except Exception as e:
+                self._logger.warning(f'release notes {v}/{name} skipped: {type(e).__name__}')
+        return None
+
     @pyqtSlot(result='QVariantList')
     def notes(self):
         """[{version, items}] of the sheet, newest first, in the app's language (a version without a readable file of
         it nor en.txt is left out)"""
-        lang = self._app_language()
         out = []
         for v in self.shown_versions():
-            d = os.path.join(self._notes_dir, v)
-            names = [f'{lang}.txt', 'en.txt'] if lang and lang != 'en' else ['en.txt']
-            for name in names:
-                path = os.path.join(d, name)
-                if not os.path.isfile(path):
-                    continue
-                try:
-                    out.append({'version': v, 'items': read_note_items(path)})
-                except Exception as e:
-                    self._logger.warning(f'release notes {v}/{name} skipped: {type(e).__name__}')
-                    continue
-                break
+            items = self._read_version(v)
+            if items is not None:
+                out.append({'version': v, 'items': items})
         return out
+
+    @pyqtSlot(str, int, result='QVariantList')
+    def earlier(self, below: str, n: int):
+        """the button "Earlier versions" of the sheet (BR-263, design 6.3): [{version, items}] of at most n versions
+        older than `below` (the lowest version the sheet shows) whose notes can be read, newest first. Read only: the
+        record of the news and the dots stay as they are."""
+        top = _vt(below)
+        out = []
+        if top is None or n <= 0:
+            return out
+        for v in reversed(self._versions):
+            if len(out) >= n:
+                break
+            if _vt(v) >= top:
+                continue
+            items = self._read_version(v)
+            if items is not None:
+                out.append({'version': v, 'items': items})
+        return out
+
+    @pyqtSlot(str, result=bool)
+    def hasEarlier(self, below: str) -> bool:
+        """a version older than `below` has notes that can be read (the button "Earlier versions" is shown)"""
+        return bool(self.earlier(below, 1))
 
     @pyqtSlot(str)
     def markSeen(self, item_id: str):

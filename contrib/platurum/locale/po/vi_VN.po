@@ -11449,6 +11449,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Hiện tại"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Các phiên bản trước"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<không có nhãn>"

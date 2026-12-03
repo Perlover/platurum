@@ -139,13 +139,16 @@ M3FullScreenDialog {
                 // --- signature (SignVerifyMessageDialog.qml:119-179) ---
                 // the header and the verdict side by side while both fit on one line; when they do not (a long word at
                 // ×3 on 360 dp), the verdict goes under the header — the header never squeezed to a letter a line.
+                // The layout gives the verdict its width rounded up to a whole pixel and the header the rest, so the
+                // widths are compared rounded up: a fraction of a pixel short would break the header's word.
                 // Both wrap, never cut (BR-385)
                 GridLayout {
                     id: signatureRow
                     Layout.fillWidth: true
                     Layout.topMargin: m3.space8
                     columns: !verdictLabel.visible
-                        || signatureHeader.implicitWidth + columnSpacing + verdictLabel.implicitWidth <= width ? 2 : 1
+                        || Math.ceil(signatureHeader.implicitWidth) + columnSpacing
+                            + Math.ceil(verdictLabel.implicitWidth) <= width ? 2 : 1
                     M3Text {
                         id: signatureHeader
                         Layout.fillWidth: true

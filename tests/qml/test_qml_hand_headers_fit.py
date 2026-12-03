@@ -23,13 +23,23 @@ A header is whole when (the rule of tests/qml/test_qml_backup_page_fits.py):
 - it is laid out on exactly the lines the FULL text takes in a free Text of the same font and width (no line limit,
   no elide): a second layout, not the one under test;
 - its content fits its box (width and height);
+- while a text stands beside it on its line (the verdict beside «Signature»), its box is at least as wide as its text
+  (implicitWidth): the row gives the verdict its width and the header the rest, and a header narrower than its text
+  there is SQUEEZED — its words wrapped or its one word broken while the verdict could have gone under it. The free
+  Text above has the header's own width and breaks the same way, so it cannot see this; a header alone (or beside the
+  key icon) that is narrower than its text just wraps, which is allowed;
 and it is inside when its box lies inside the window (a header with no width of its own is as wide as its text and
 runs past the edge without being cut or wrapped) and inside the row that holds it, and no other item of that row (the
 verdict beside «Signature», the key icon before «Keystore») overlaps it, leaves the window or is cut itself.
 The cases the change is for are produced, not assumed (LINES_AT_X3, VERDICT_AT_X3): a one-word header wider than the
 column, a keystore header wider than its row, a verdict that leaves the header no room beside it and goes under it.
+×3 runs twice: in the 360 dp window and in a 361 dp one — there, on bf7d047fa, the verdict rule compared fractional
+widths while the layout rounds the verdict's width up, and Italian «Firma» beside «Non valido!» was a fraction of a
+pixel short and broke inside its word (the squeeze above; VERDICT_AT_X3 holds that case).
 At ×1 nothing moves: the boxes of AT_X1 (recorded on the base before the change) for six languages, and in every
 language with a font each header keeps one line and the verdict stays beside «Signature».
+Not proven here: the verdict's own limit (`Layout.maximumWidth` of the row's width, when it stands under the header) is
+reached only by ta_IN, which this image draws as boxes (no font) — no claim rests on it.
 
 Languages: all of TEXTS. The test image has no font for ta_IN, th_TH, ja_JP, zh_CN, zh_TW: those draw boxes, which
 are measured too, but no claim rests on them (they are not in the languages the whole-rule's coverage is asserted for:
@@ -45,8 +55,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 
-# (phone font scale, «Text size» setting): ×1 and ×3 (2.0 × 150 %)
-RUNS = ((1.0, 100), (2.0, 150))
+# (phone font scale, «Text size» setting, window width in dp): ×1 and ×3 (2.0 × 150 %) on 360 dp, and ×3 on 361 dp
+RUNS = ((1.0, 100, 360), (2.0, 150, 360), (2.0, 150, 361))
 # the font scale the theme must report in each run: the phone's font × «Text size» / 100, typed by hand
 SCALE = {(1.0, 100): 1.0, (2.0, 150): 3.0}
 # per language: «Message», «Signature», «Keystore», «Valid!», «Invalid!» as the app shows them — the fork catalogue at
@@ -235,6 +245,7 @@ if w is None:
     print('JSON ' + json.dumps({'error': c.errorString()}))
     sys.stdout.flush()
     os._exit(0)
+w.setProperty('width', args['window'])
 translator = ElectrumTranslator()
 app.installTranslator(translator)
 
@@ -342,7 +353,7 @@ _SCENE = r'''ApplicationWindow {
             others.push(o)
         }
         return { drawn: '' + t.text, truncated: t.truncated === true, lines: t.lineCount, free: freeProbe.lineCount,
-                 cw: t.contentWidth, ch: t.contentHeight,
+                 cw: t.contentWidth, ch: t.contentHeight, iw: t.implicitWidth,
                  roomW: t.width - t.leftPadding - t.rightPadding, roomH: t.height - t.topPadding - t.bottomPadding,
                  x: p.x, y: p.y, w: t.width, h: t.height, rowX: r.x, rowW: row.width, window: app.width,
                  others: others }
@@ -351,6 +362,7 @@ _SCENE = r'''ApplicationWindow {
         var root = _dialog.contentItem
         return JSON.stringify({
             scale: m3.textScale,
+            window: app.width,
             dialog: headersOf(root).map(geometry),
             page: headersOf(page).map(geometry),
             verdict: _dialog._verified
@@ -360,15 +372,15 @@ _SCENE = r'''ApplicationWindow {
 '''
 
 
-def run(font, setting, langs=tuple(TEXTS), verdicts=VERDICTS, keystores=KEYSTORES):
+def run(font, setting, window, langs=tuple(TEXTS), verdicts=VERDICTS, keystores=KEYSTORES):
     with tempfile.TemporaryDirectory(prefix='hand-headers-') as d:
         scene = os.path.join(d, 'scene.qml')
         with open(scene, 'w', encoding='utf-8') as f:
             f.write(_SCENE)
         argf = os.path.join(d, 'args.json')
         with open(argf, 'w', encoding='utf-8') as f:
-            json.dump(dict(m3=M3, scene=scene, setting=setting, font=font, texts={l: TEXTS[l] for l in langs},
-                           verdicts=list(verdicts), keystores=keystores), f)
+            json.dump(dict(m3=M3, scene=scene, setting=setting, font=font, window=window,
+                           texts={l: TEXTS[l] for l in langs}, verdicts=list(verdicts), keystores=keystores), f)
         proc = subprocess.run([sys.executable, '-c', _SCRIPT, argf], capture_output=True, text=True, cwd=ROOT,
                               env=dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material'),
                               timeout=900)
@@ -381,6 +393,11 @@ def run(font, setting, langs=tuple(TEXTS), verdicts=VERDICTS, keystores=KEYSTORE
 def _overlap(a, b):
     return (a['x'] < b['x'] + b['w'] - 0.5 and b['x'] < a['x'] + a['w'] - 0.5
             and a['y'] < b['y'] + b['h'] - 0.5 and b['y'] < a['y'] + a['h'] - 0.5)
+
+
+def _same_line(a, b):
+    """the two boxes share a line: their heights overlap (side by side, not one under the other)"""
+    return a['y'] < b['y'] + b['h'] - 0.5 and b['y'] < a['y'] + a['h'] - 0.5
 
 
 def problems(g):
@@ -398,6 +415,8 @@ def problems(g):
         out.append('box ends at %g past its row at %g' % (g['x'] + g['w'], g['rowX'] + g['rowW']))
     for o in g['others']:
         name = o['text'] if o['text'] is not None else 'item'
+        if o['text'] is not None and _same_line(g, o) and g['w'] + 0.01 < g['iw']:
+            out.append('squeezed beside %r: %g wide, its text %g' % (name, g['w'], g['iw']))
         if _overlap(g, o):
             out.append('overlaps %r' % name)
         if o['x'] < -0.5 or o['x'] + o['w'] > g['window'] + 0.5:
@@ -426,9 +445,10 @@ AT_X1 = {
 # base 94c361229 where each of them was cut or ran off: base-x3.txt of the evidence): «Message» in Armenian is one word
 # wider than the column; «Keystore #N» in Russian and Greek is wider than its row
 LINES_AT_X3 = {('hy_AM', 'Message'): 2, ('ru_RU', 'Keystore'): 2, ('el_GR', 'Keystore'): 3}
-# at ×3, where the verdict stands: beside «Signature» while both fit on one line (Russian «Верна!»), under it when not
-# (Polish «Nieprawidłowy!»: on the base it squeezed the header to a letter a line)
-VERDICT_AT_X3 = {('ru_RU', 1): 'beside', ('pl_PL', 2): 'under'}
+# at ×3, where the verdict stands (language, verdict, window): beside «Signature» while both fit on one line (Russian
+# «Верна!»), under it when not (Polish «Nieprawidłowy!»: on the base it squeezed the header to a letter a line; Italian
+# «Non valido!» on 361 dp: on bf7d047fa it stood beside and left «Firma» a fraction of a pixel short, broken in two)
+VERDICT_AT_X3 = {('ru_RU', 1, 360): 'beside', ('pl_PL', 2, 360): 'under', ('it_IT', 2, 361): 'under'}
 
 
 def _where(header, verdict):
@@ -462,7 +482,7 @@ class TestHandBuiltHeadersWhole(unittest.TestCase):
     def test_the_scenes_ran_at_the_runs_font_scale(self):
         for key, lang, verdict, view in self.views():
             with self.subTest(key=key, lang=lang, verdict=verdict):
-                self.assertEqual(SCALE[key], view['scale'])
+                self.assertEqual((SCALE[key[:2]], key[2]), (view['scale'], view['window']))
 
     def test_the_headers_are_the_catalogue_s(self):
         for key, lang, verdict, view in self.views():
@@ -479,18 +499,19 @@ class TestHandBuiltHeadersWhole(unittest.TestCase):
                 self.assertEqual([[]] * (2 + KEYSTORES), [problems(g) for g in view['dialog'] + view['page']])
 
     def test_the_hard_cases_are_produced(self):
-        r = {one['lang']: one['views'] for one in self.runs[(2.0, 150)]}
+        r = {one['lang']: one['views'] for one in self.runs[(2.0, 150, 360)]}
         for (lang, name), lines in LINES_AT_X3.items():
             with self.subTest(lang=lang, header=name):
                 g = r[lang]['0']['dialog'][0] if name == 'Message' else r[lang]['0']['page'][-1]
                 self.assertEqual((lines, lines), (g['free'], g['lines']))
-        for (lang, verdict), where in VERDICT_AT_X3.items():
-            with self.subTest(lang=lang, verdict=verdict):
+        for (lang, verdict, window), where in VERDICT_AT_X3.items():
+            with self.subTest(lang=lang, verdict=verdict, window=window):
+                r = {one['lang']: one['views'] for one in self.runs[(2.0, 150, window)]}
                 header = r[lang][str(verdict)]['dialog'][1]
                 self.assertEqual(where, _where(header, header['others'][0]))
 
     def test_at_x1_nothing_moves(self):
-        r = {one['lang']: one['views'] for one in self.runs[(1.0, 100)]}
+        r = {one['lang']: one['views'] for one in self.runs[(1.0, 100, 360)]}
         for lang, boxes in AT_X1.items():
             with self.subTest(lang=lang):
                 v = r[lang]
@@ -511,8 +532,8 @@ class TestTheRules(unittest.TestCase):
 
     def test_problems(self):
         """the rule of `problems` on hand-written measures (no scene)"""
-        whole = dict(drawn='Signature', truncated=False, lines=2, free=2, cw=200, ch=120, roomW=328, roomH=120, x=16,
-                     y=668, w=328, h=120, rowX=16, rowW=328, window=360,
+        whole = dict(drawn='Signature', truncated=False, lines=2, free=2, cw=200, ch=120, iw=200, roomW=328, roomH=120,
+                     x=16, y=668, w=328, h=120, rowX=16, rowW=328, window=360,
                      others=[dict(x=200, y=793, w=144, h=60, text='Valid!', truncated=False, cw=140, ch=60)])
         self.assertEqual([], problems(whole))
         self.assertEqual(['truncated', 'lines 1 of 2'], problems(dict(whole, truncated=True, lines=1)))
@@ -522,6 +543,12 @@ class TestTheRules(unittest.TestCase):
         self.assertEqual(["overlaps 'Valid!'"], problems(dict(whole, others=[dict(whole['others'][0], y=700)])))
         self.assertEqual(["'Valid!' outside the window", "'Valid!' cut: 140x60 in 100x60"],
                          problems(dict(whole, others=[dict(whole['others'][0], x=300, w=100)])))
+        # a header narrower than its text: squeezed while a text stands on its line, not beside an icon or over a text
+        narrow = dict(whole, w=183, roomW=183, cw=150)
+        beside = dict(whole['others'][0], x=204, y=698, w=140)
+        self.assertEqual(["squeezed beside 'Valid!': 183 wide, its text 200"], problems(dict(narrow, others=[beside])))
+        self.assertEqual([], problems(dict(narrow, others=[dict(x=204, y=698, w=40, h=40, text=None)])))
+        self.assertEqual([], problems(dict(narrow, others=[dict(beside, y=793)])))
 
     def test_where(self):
         header = dict(x=16, y=668, w=190, h=60)

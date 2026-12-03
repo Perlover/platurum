@@ -11502,6 +11502,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Gjeldende"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Tidligere versjoner"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<ingen merkelapp>"

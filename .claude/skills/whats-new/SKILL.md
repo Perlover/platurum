@@ -89,6 +89,9 @@ for every build of the version (the store build and the site build).
   items as en.txt** — line N is the same change in every language.
 - The app shows the notes of versions up to its own `PLATURUM_VERSION` only: the notes of `<version>` are visible in a
   test build only after the version bump.
+- The sheet's "Earlier versions" button reads the notes of the older versions bundled in the APK, so never remove an
+  older version's `contrib/platurum/release-notes/<version>/` directory: removing it removes that version from
+  "Earlier versions".
 
 ### Steps
 

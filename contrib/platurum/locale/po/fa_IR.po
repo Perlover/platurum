@@ -11502,6 +11502,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "فعلی"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "نسخه‌های قبلی"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<بدون برچسب>"

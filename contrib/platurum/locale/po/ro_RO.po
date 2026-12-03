@@ -11555,6 +11555,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Curent"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Versiuni anterioare"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<fără etichetă>"

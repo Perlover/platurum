@@ -11549,6 +11549,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Pašreizējais"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Iepriekšējās versijas"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<nav etiķetes>"

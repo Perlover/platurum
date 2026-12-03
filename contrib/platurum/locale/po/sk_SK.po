@@ -11546,6 +11546,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Aktuálna"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Staršie verzie"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<bez menovky>"

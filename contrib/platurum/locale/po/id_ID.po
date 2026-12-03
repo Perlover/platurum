@@ -11441,6 +11441,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Saat ini"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Versi sebelumnya"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<tanpa label>"

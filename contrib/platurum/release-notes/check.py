@@ -45,17 +45,19 @@ MARKER = '• '
 
 _VERSION_RE = re.compile(r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
 # markup, links and emoji: an HTML tag, Markdown emphasis, code or link syntax, a URL, pictographs and their variation
+# selector (the joiner U+200D of an emoji sequence is the control rule's, below)
 _FORBIDDEN = (
     (re.compile(r'<\s*/?\s*[A-Za-z]'), 'markup'),
     (re.compile(r'\*\*|__|`|\]\(|^#|\[[^\]]*\]'), 'markup'),
     (re.compile(r'(?i)\b(?:https?://|www\.)|\b[\w.-]+\.(?:com|org|net|app|io)\b'), 'a link'),
-    (re.compile('[\U0001F000-\U0001FAFF☀-➿️‍]'), 'an emoji'),
+    (re.compile('[\U0001F000-\U0001FAFF☀-➿️]'), 'an emoji'),
 )
 # BR-257: the invisible characters a line may not hold — control characters (Unicode Cc: the tab, CR and LF have their
 # own rules), format characters (Cf: the bidi marks, embeddings, overrides and isolates such as U+202E, the soft hyphen,
-# zero widths) and the line and paragraph separators (Zl U+2028, Zp U+2029). Allowed: U+200C ZERO WIDTH NON-JOINER,
-# which Persian spelling needs; U+200D, the emoji joiner, is refused by the emoji rule above.
-_CONTROL_ALLOWED = frozenset('\t\r\n\u200c\u200d')
+# the zero widths, U+200D ZERO WIDTH JOINER among them — alone or joining an emoji, whose pictographs the emoji rule
+# names besides) and the line and paragraph separators (Zl U+2028, Zp U+2029). The one allowed: U+200C ZERO WIDTH
+# NON-JOINER, which Persian spelling needs.
+_CONTROL_ALLOWED = frozenset('\t\r\n\u200c')
 
 
 def _controls(s):

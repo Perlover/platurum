@@ -428,7 +428,8 @@ class TestReleaseNotesFormat(unittest.TestCase):
 
     def test_invisible_characters_inside_a_line(self):
         # BR-257 b: control and format characters and the line/paragraph separators are refused inside a line, each named
-        # by its code point; U+200C (ZWNJ, Persian spelling) and the no-break space U+00A0 are allowed
+        # by its code point; U+200C (ZWNJ, Persian spelling) and the no-break space U+00A0 are allowed; U+200D (ZWJ) is
+        # refused by this rule itself, alone as inside an emoji
         line = '• Another thing.'
         cases = (
             ('\u202e', "a control character U+202E: '• Another\\u202e thing.'"),   # RIGHT-TO-LEFT OVERRIDE
@@ -439,6 +440,7 @@ class TestReleaseNotesFormat(unittest.TestCase):
             ('\u061c', "a control character U+061C: '• Another\\u061c thing.'"),   # ARABIC LETTER MARK
             ('\u00ad', "a control character U+00AD: '• Another\\xad thing.'"),     # SOFT HYPHEN
             ('\u200b', "a control character U+200B: '• Another\\u200b thing.'"),   # ZERO WIDTH SPACE
+            ('\u200d', "a control character U+200D: '• Another\\u200d thing.'"),   # ZERO WIDTH JOINER, no emoji
             ('\x85', "a control character U+0085: '• Another\\x85 thing.'"),       # NEXT LINE (C1)
             ('\x0b', "a control character U+000B: '• Another\\x0b thing.'"),       # LINE TABULATION (C0)
         )
@@ -448,6 +450,10 @@ class TestReleaseNotesFormat(unittest.TestCase):
         # two in one line: named once each, in the order they appear
         self.assertEqual(self.errors(GOOD.replace(line, '• A\u2028no\u202ether\u2028 thing.')),
                          ["a control character U+2028, U+202E: '• A\\u2028no\\u202ether\\u2028 thing.'"])
+        # an emoji sequence joined by U+200D: the joiner named by this rule, the pictographs by the emoji rule
+        self.assertEqual(self.errors(GOOD.replace(line, '• A new look \U0001F469\u200d\U0001F4BB')),
+                         ["a control character U+200D: '• A new look \U0001F469\\u200d\U0001F4BB'",
+                          "an emoji: '• A new look \U0001F469\\u200d\U0001F4BB'"])
         # allowed: ZWNJ inside a Persian word, the no-break space
         self.assertEqual(self.errors(GOOD.replace(line, '• می\u200cشود.')), [])
         self.assertEqual(self.errors(GOOD.replace(line, '• Another\u00a0thing.')), [])

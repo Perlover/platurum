@@ -56,7 +56,9 @@ its docstring first — it is the contract, this skill is the procedure.
    (`PLATURUM_VERSION` in `electrum/version.py`).
 2. **Every node of the path shows the dot**, with the ONE shared element — never a new dot:
    - a tab of the bottom bar: the model's `badge` field of `M3NavigationBar` (see `WalletMainView.qml`,
-     `_settingsBadge` = `News.lit.indexOf('settings') >= 0`);
+     `_settingsBadge` = `News.lit.indexOf('settings') >= 0`); a tab whose `badge` is already bound to another dot (the
+     Channels tab: `_channelsBadge`, the channel-backup alert) combines the two,
+     `<existing> || News.lit.indexOf('<node>') >= 0`, never replaces it;
    - a list row: `M3ListItem { badge: typeof News !== 'undefined' && News !== null && News.lit.indexOf('<node path>') >= 0 }`
      (see `SettingsTab.qml`, the "About" row, and `AboutPage.qml`, the version row);
    - both draw `controls/M3Badge.qml` (colour `m3.badge` of `M3Theme.qml`; size and place are the element's, do not
@@ -93,7 +95,9 @@ for every build of the version (the store build and the site build).
 1. **The version bump** (if not done yet): `PLATURUM_VERSION = '<version>'` in `electrum/version.py`, and the cells that
    pin the tree's version move with it — find them with `grep -rn "'<previous>'\|version: <previous>" tests/`
    (the About page's version row, `PLATURUM_VERSION`, the BUILD map, buildozer's versionName, the crash report, the
-   shared log, the log header, the start-order cell of "What's new"). Cells that pass their own version and their own
+   shared log, the log header, the start-order cell of "What's new", and in `test_qml_whats_new.py`
+   `TestTheTreesVersion` and `TestTheTreesNotesLinter`: the current version, the notes directory they read and the
+   version seen before it). Cells that pass their own version and their own
    temporary notes (`CURRENT` in `test_qml_whats_new.py`, the scenes) do not move. Write in the track's report, BEFORE
    each edit, `<cell> — old → new → <reason>`.
 2. **Collect the changes**, oldest first:

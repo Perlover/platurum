@@ -1,0 +1,5 @@
+• Et trykk på et sikkerhetskopisted slår det ikke lenger av; et sted der lagringen feilet, utheves.
+• Når du slår på sikkerhetskopi i skyen, kan du velge kontoen.
+• Advarselen om sikkerhetskopi ved åpning av en kanal forklarer nå hvordan sikkerhetskopier virker.
+• Foreslåtte noder bruker sin nåværende adresse; en node som en kanalåpning feilet med, hoppes over i en uke.
+• Knappen for å åpne en kanal er nå aktiv når maksimumsbeløpet er fylt inn.

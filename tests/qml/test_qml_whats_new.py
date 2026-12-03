@@ -20,14 +20,21 @@ Behaviour (the real code):
   after the terms were accepted keeps it; the context property News is the QENews that wrote it.
 - TestReleaseNotesFormat / TestReleaseNotesRelease: the real check.py (its functions and its command line) on temporary
   trees: each rule of the format of design 8.2 refused alone, 500 characters accepted and 501 refused; the release
-  check of design 8.6 names the version, the language and the reason; a version up to 1.0.0 has nothing to check.
+  check of design 8.6 names the version, the language and the reason; a version up to 1.0.0 has nothing to check;
+  BR-257: invisible characters inside a line are refused by code point (ZWNJ and the no-break space allowed), and a
+  language file with more or fewer items than en.txt of its version is refused, named.
 - TestReleaseNotesOfTheTree: the tree's own notes pass the format check (the general run, design 8.6: format only),
-  and the notes of 1.0.1 are complete (en.txt + one file per po language) and pass the release check (BR-348).
+  and the notes of 1.0.1 are complete (en.txt + one file per po language) and pass the release check (BR-348); so do
+  the notes of 1.0.2 (BR-257).
+- TestTheTreesVersion (BR-378): the real QENews with the tree's own version and notes (nothing passed in) takes 1.0.2
+  as current: after 1.0.1 was seen the dots are lit and the sheet shows 1.0.2; a fresh install starts at 1.0.2. (The
+  cells above pass CURRENT = 1.0.1 and temporary notes themselves: they do not depend on the tree's version.)
 - TestReleaseApkNotesCount: the real contrib/platurum/build-release-apk.sh --verify-only (the stand-in docker of
   tests/test_android_release_id.py printing a recorded verification output, with release_note lines added here): a
   tree with release notes needs en.txt + one file per language of version 1.2.3 in the APK; a draft refuses.
 
 Linters (they read product sources as text):
+- TestTheTreesNotesLinter: the sheet of 1.0.2 shows the lines of the tree's en.txt and ru_RU.txt of 1.0.2 as written.
 - TestFloorLinter: the four copies of the floor (qenews.py, check.py, release-tag.sh, build-release-apk.sh) say 1.0.0.
 - TestStartOrderLinter: ElectrumQmlApplication.__init__ creates QENews right after QEConfig and before anything loads
   QML; ElectrumGui.__init__ makes the application before it calls _load_main_qml.
@@ -337,15 +344,15 @@ class TestStartOrder(unittest.TestCase):
     def test_installed_from_is_in_the_config_before_main_qml(self):
         with tempfile.TemporaryDirectory() as tmp:
             fresh = self.start(os.path.join(tmp, 'fresh'), 0)
-            self.assertEqual(fresh, {'installed_from': '1.0.1', 'roots': 0, 'news': 'QENews',
+            self.assertEqual(fresh, {'installed_from': '1.0.2', 'roots': 0, 'news': 'QENews',
                                      'news_is_app_news': True, 'lit': []})
             update = self.start(os.path.join(tmp, 'update'), 1)
             self.assertEqual(update['installed_from'], '1.0.0')
             self.assertEqual(update['roots'], 0)
-            self.assertEqual(update['lit'], NODES)  # the tree's own notes of 1.0.1 (contrib/platurum/release-notes)
-            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.0.1
+            self.assertEqual(update['lit'], NODES)  # the tree's own notes (contrib/platurum/release-notes)
+            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.0.2
             again = self.start(os.path.join(tmp, 'fresh'), 1)
-            self.assertEqual(again['installed_from'], '1.0.1')
+            self.assertEqual(again['installed_from'], '1.0.2')
             self.assertEqual(again['lit'], [])
 
 
@@ -418,6 +425,58 @@ class TestReleaseNotesFormat(unittest.TestCase):
         # code points, not bytes: 500 Cyrillic letters are 500 characters
         lines = ['• ' + 'ж' * 95] * 4 + ['• ' + 'ж' * 106]
         self.assertEqual(self.errors('\n'.join(lines) + '\n'), [])
+
+    def test_invisible_characters_inside_a_line(self):
+        # BR-257 b: control and format characters and the line/paragraph separators are refused inside a line, each named
+        # by its code point; U+200C (ZWNJ, Persian spelling) and the no-break space U+00A0 are allowed
+        line = '• Another thing.'
+        cases = (
+            ('\u202e', "a control character U+202E: '• Another\\u202e thing.'"),   # RIGHT-TO-LEFT OVERRIDE
+            ('\u2028', "a control character U+2028: '• Another\\u2028 thing.'"),   # LINE SEPARATOR
+            ('\u2029', "a control character U+2029: '• Another\\u2029 thing.'"),   # PARAGRAPH SEPARATOR
+            ('\u200f', "a control character U+200F: '• Another\\u200f thing.'"),   # RIGHT-TO-LEFT MARK
+            ('\u2066', "a control character U+2066: '• Another\\u2066 thing.'"),   # LEFT-TO-RIGHT ISOLATE
+            ('\u061c', "a control character U+061C: '• Another\\u061c thing.'"),   # ARABIC LETTER MARK
+            ('\u00ad', "a control character U+00AD: '• Another\\xad thing.'"),     # SOFT HYPHEN
+            ('\u200b', "a control character U+200B: '• Another\\u200b thing.'"),   # ZERO WIDTH SPACE
+            ('\x85', "a control character U+0085: '• Another\\x85 thing.'"),       # NEXT LINE (C1)
+            ('\x0b', "a control character U+000B: '• Another\\x0b thing.'"),       # LINE TABULATION (C0)
+        )
+        for ch, want in cases:
+            with self.subTest(ch='U+%04X' % ord(ch)):
+                self.assertEqual(self.errors(GOOD.replace(line, '• Another' + ch + ' thing.')), [want])
+        # two in one line: named once each, in the order they appear
+        self.assertEqual(self.errors(GOOD.replace(line, '• A\u2028no\u202ether\u2028 thing.')),
+                         ["a control character U+2028, U+202E: '• A\\u2028no\\u202ether\\u2028 thing.'"])
+        # allowed: ZWNJ inside a Persian word, the no-break space
+        self.assertEqual(self.errors(GOOD.replace(line, '• می\u200cشود.')), [])
+        self.assertEqual(self.errors(GOOD.replace(line, '• Another\u00a0thing.')), [])
+
+    def test_as_many_items_as_en(self):
+        # BR-257 b: every language file of a version has as many items as en.txt (one line per change)
+        four = '• One.\n• Two.\n• Three.\n• Four.\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = _tree(tmp)
+            for lang in ('en', 'de_DE', 'fr_FR', 'ru_RU'):
+                _write(os.path.join(notes, '1.0.2', lang + '.txt'), four)
+            self.assertEqual(self.mod.check(tmp), [])
+            _write(os.path.join(notes, '1.0.2', 'de_DE.txt'), '• Eins.\n• Zwei.\n• Drei.\n')      # one item fewer
+            _write(os.path.join(notes, '1.0.2', 'fr_FR.txt'), four + '• Cinq.\n')                # one item more
+            self.assertEqual(self.mod.check(tmp), [
+                'refused: release notes of 1.0.2: de_DE: 3 items, en.txt has 4',
+                'refused: release notes of 1.0.2: fr_FR: 5 items, en.txt has 4'])
+            r = subprocess.run([sys.executable, '-I', CHECK_PY, '--root', tmp, '--release', '1.0.2'], capture_output=True,
+                               text=True, timeout=60)
+            self.assertEqual((r.returncode, r.stdout), (1, 'refused: release notes of 1.0.2: de_DE: 3 items, en.txt has 4\n'
+                                                          'refused: release notes of 1.0.2: fr_FR: 5 items, en.txt has 4\n'))
+            # a draft (en.txt and ru_RU.txt only) is held to the same count in the general run
+            os.unlink(os.path.join(notes, '1.0.2', 'de_DE.txt'))
+            os.unlink(os.path.join(notes, '1.0.2', 'fr_FR.txt'))
+            _write(os.path.join(notes, '1.0.2', 'ru_RU.txt'), '• Один.\n• Два.\n• Три.\n')
+            self.assertEqual(self.mod.check(tmp), ['refused: release notes of 1.0.2: ru_RU: 3 items, en.txt has 4'])
+            # an en.txt that cannot be read gives no count to compare with: only its own refusal
+            _write(os.path.join(notes, '1.0.2', 'en.txt'), b'\xff' + four.encode())
+            self.assertEqual(self.mod.check(tmp), ['refused: release notes of 1.0.2: en: not UTF-8'])
 
     def test_the_general_run_accepts_a_draft_and_refuses_a_bad_tree(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -506,6 +565,59 @@ class TestReleaseNotesOfTheTree(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(d)), sorted(['en.txt'] + [lang + '.txt' for lang in langs]))
         r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.0.1'], capture_output=True, text=True, timeout=60)
         self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.0.1: ok\n'))
+
+    def test_the_notes_of_1_0_2(self):
+        # BR-257 c: the notes of 1.0.2 are complete (en.txt + one file per po language) and pass the release check of
+        # 1.0.2, which also checks 1.0.1 again and holds every language to the number of items of en.txt
+        po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
+        langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.0.2')
+        self.assertEqual(sorted(os.listdir(d)), sorted(['en.txt'] + [lang + '.txt' for lang in langs]))
+        r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.0.2'], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.0.2: ok\n'))
+
+
+class TestTheTreesVersion(_NewsBase):
+    """behaviour (BR-378): the real QENews with nothing passed in — the app's version from electrum/version.py and the
+    notes of the source tree (contrib/platurum/release-notes; the APK's copy is absent here) — takes 1.0.2 as current
+    and shows its notes"""
+
+    def tree_news(self, cfg, lang):
+        from electrum.gui.qml.qenews import QENews
+        return QENews(cfg, debug_build=False, language=lang)
+
+    def test_an_update_from_1_0_1_seen(self):
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
+        news = self.tree_news(cfg, 'en_UK')
+        self.assertEqual(news.lit, NODES)
+        self.assertEqual([n['version'] for n in news.notes()], ['1.0.2'])   # read from en.txt (else left out)
+        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.0.2'])
+        news.markSeen('whatsnew')
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.0.2'}, '1.0.1'))
+        self.assertEqual(news.lit, [])
+
+    def test_a_fresh_install(self):
+        news = self.tree_news(self.config(platurum_terms_of_use_accepted=0), 'en_UK')
+        self.assertEqual(self.stored(), ('1.0.2', None, None))
+        self.assertEqual(news.lit, [])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.0.2'])
+
+
+class TestTheTreesNotesLinter(_NewsBase):
+    """linter (reads the tree's notes files as text): the sheet of 1.0.2 shows the lines of en.txt and ru_RU.txt of
+    1.0.2 as they are written, without the "• " marker, in the file's order"""
+
+    def test_the_sheet_shows_the_files(self):
+        from electrum.gui.qml.qenews import QENews
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.0.1'})
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.0.2')
+        for lang, name in (('en_UK', 'en.txt'), ('ru_RU', 'ru_RU.txt')):
+            with self.subTest(lang=lang):
+                with open(os.path.join(d, name), encoding='utf-8') as f:
+                    want = [line[len('• '):] for line in f.read().split('\n') if line]
+                news = QENews(cfg, debug_build=False, language=lang)
+                self.assertEqual(news.notes(), [{'version': '1.0.2', 'items': want}])
 
 
 class TestReleaseApkNotesCount(unittest.TestCase):

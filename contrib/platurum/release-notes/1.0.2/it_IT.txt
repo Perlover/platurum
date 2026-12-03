@@ -1,0 +1,5 @@
+• Toccare una posizione del backup non la disattiva più; una posizione con errore viene evidenziata.
+• Quando attivi il backup nel cloud puoi scegliere l'account.
+• L'avviso sul backup all'apertura di un canale ora spiega come funziona il backup.
+• I nodi suggeriti usano il loro indirizzo attuale; uno con cui l'apertura di un canale è fallita viene saltato per una settimana.
+• Il pulsante per aprire un canale ora è attivo quando è inserito l'importo massimo.

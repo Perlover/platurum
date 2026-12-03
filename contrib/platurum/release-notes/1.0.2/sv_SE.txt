@@ -1,0 +1,5 @@
+• Ett tryck på en plats för säkerhetskopian stänger inte längre av platsen; en plats där sparandet misslyckades markeras.
+• När du slår på säkerhetskopian i molnet kan du välja konto.
+• Varningen om säkerhetskopior när du öppnar en kanal förklarar nu hur de fungerar.
+• Föreslagna noder nås på sin aktuella adress; en nod som en kanalöppning misslyckades med hoppas över i en vecka.
+• Knappen för att öppna en kanal är nu aktiv när maxbeloppet är ifyllt.

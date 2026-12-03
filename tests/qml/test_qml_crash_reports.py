@@ -91,7 +91,7 @@ class TestTheShownReportNamesTheBuild(unittest.TestCase):
         with mock.patch('electrum.base_crash_reporter.get_git_version', return_value=None):
             data = QEAppController.crashData(reporter)
         shown = data['reportstring']
-        self.assertIn('<li>Platurum version: 1.0.1</li>', shown)
+        self.assertIn('<li>Platurum version: 1.0.2</li>', shown)
         self.assertIn('<li>Electrum version: 4.8.4</li>', shown)
         self.assertIn('ValueError: boom', shown)
         self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},
@@ -113,7 +113,7 @@ class TestTheShownReportNamesTheBuild(unittest.TestCase):
                         mock.patch('electrum.util.get_android_package_name', return_value=package), \
                         mock.patch('electrum.base_crash_reporter.describe_os_version', return_value='Android 15'):
                     data = QEAppController.crashData(reporter)
-                self.assertIn(f'<li>Platurum version: 1.0.1</li>\n  <li>Package: {package}</li>\n',
+                self.assertIn(f'<li>Platurum version: 1.0.2</li>\n  <li>Package: {package}</li>\n',
                               data['reportstring'])
                 self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},
                                  set(data['extra']))

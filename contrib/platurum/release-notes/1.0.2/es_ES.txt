@@ -1,0 +1,5 @@
+• Tocar un lugar de la copia de seguridad ya no lo desactiva; se resalta un lugar donde falló el guardado.
+• Al activar la copia de seguridad en la nube, puede elegir la cuenta.
+• El aviso sobre las copias de seguridad al abrir un canal ahora explica cómo funcionan.
+• Los nodos sugeridos usan su dirección actual; uno con el que falló abrir un canal se omite una semana.
+• El botón para abrir un canal ahora está activo cuando se rellena la cantidad máxima.

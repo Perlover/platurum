@@ -1,0 +1,5 @@
+• Tocar em um local de backup não o desativa mais; um local onde a gravação falhou fica destacado.
+• Ao ativar o backup na nuvem, você pode escolher a conta.
+• O aviso sobre backup ao abrir um canal agora explica como o backup funciona.
+• Os nós sugeridos usam seu endereço atual; um com o qual a abertura de um canal falhou não é sugerido por uma semana.
+• O botão de abrir um canal agora fica ativo quando o valor máximo está preenchido.

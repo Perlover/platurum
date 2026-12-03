@@ -1,0 +1,5 @@
+• Klepnutí na místo zálohy ho už nevypne; místo, kam se zálohu nepodařilo zapsat, je zvýrazněné.
+• Při zapnutí zálohy do cloudu si můžete vybrat účet.
+• Upozornění na zálohy při otevírání kanálu nyní popisuje, jak zálohy fungují.
+• Navrhované uzly používají svou aktuální adresu; uzel, se kterým se nepodařilo otevřít kanál, se týden nenavrhuje.
+• Tlačítko pro otevření kanálu je teď aktivní, když je vyplněna maximální částka.

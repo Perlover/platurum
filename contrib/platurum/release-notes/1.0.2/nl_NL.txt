@@ -1,0 +1,5 @@
+• Tikken op een back-upplek zet die niet meer uit; een plek waar opslaan mislukte, wordt gemarkeerd.
+• Bij het aanzetten van de cloudback-up kun je het account kiezen.
+• De back-upwaarschuwing bij het openen van een kanaal legt nu uit hoe back-ups werken.
+• Voorgestelde nodes gebruiken hun huidige adres; een node waarmee een kanaal openen mislukte, wordt een week overgeslagen.
+• De knop om een kanaal te openen is nu actief als het maximale bedrag is ingevuld.

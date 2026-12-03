@@ -1,0 +1,5 @@
+• Chạm vào một nơi lưu bản sao lưu không còn tắt nơi đó nữa; nơi lưu có lần ghi gần nhất bị lỗi được tô sáng.
+• Khi bật sao lưu lên đám mây, bạn có thể chọn tài khoản.
+• Cảnh báo về bản sao lưu khi mở kênh nay giải thích cách các bản sao lưu hoạt động.
+• Các nút mạng được gợi ý được kết nối qua địa chỉ hiện tại; nếu mở kênh với một nút mạng không thành công, nút đó không được gợi ý trong một tuần.
+• Nút bấm mở kênh nay bấm được khi số tiền tối đa đã được điền.

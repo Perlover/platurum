@@ -1,0 +1,5 @@
+• Koppintásra a mentési hely már nem kapcsol ki; az a hely, ahová nem sikerült menteni, ki van emelve.
+• A felhős biztonsági mentés bekapcsolásakor kiválaszthatod a fiókot.
+• Csatornanyitáskor a mentésekről szóló figyelmeztetés most elmondja, hogyan működnek.
+• A javasolt csomópontok a jelenlegi címüket használják; amelyikkel nem sikerült csatornát nyitni, az egy hétig kimarad a javaslatokból.
+• A csatornanyitás gombja most aktív, ha a maximális összeg ki van töltve.

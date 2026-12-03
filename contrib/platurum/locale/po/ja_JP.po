@@ -470,6 +470,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{}には、{}とのチャネルの別の状態があります：2台のデバイスで使われました。何も上書きされていません。"
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "このバージョンのアプリにはGoogle ドライブがありません。バックアップはファイルに保存してください。"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."

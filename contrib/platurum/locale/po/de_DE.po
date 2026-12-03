@@ -472,6 +472,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} enthält einen anderen Zustand des Kanals mit {}: Zwei Geräte haben ihn genutzt. Es wird nichts überschrieben."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Diese Version der App hat kein Google Drive. Speichern Sie das Backup in einer Datei."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -1145,7 +1149,7 @@ msgstr "Kanal-Backup wird gespeichert…"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "Die Eröffnungstransaktion geht ins Netzwerk, sobald das Backup in {} geschrieben ist."
+msgstr "Die Eröffnungstransaktion geht ins Netzwerk, sobald das Backup hier geschrieben ist: {}."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

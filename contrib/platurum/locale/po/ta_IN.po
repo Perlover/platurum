@@ -473,12 +473,16 @@ msgstr "பதிவிறக்கங்கள்"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
-msgstr "{} இல், {} உடனான சேனலின் இந்த ஃபோனில் உள்ளதைவிடப் புதிய நிலை உள்ளது. எதுவும் மேலெழுதப்படவில்லை. இந்த ஃபோனிலிருந்து சேனலைக் கட்டாயமாக மூட வேண்டாம்: அதை மூடுமாறு நோடிடம் கேளுங்கள்."
+msgstr "{}: இங்கே {} உடனான சேனலின் இந்த ஃபோனில் உள்ளதைவிடப் புதிய நிலை உள்ளது. எதுவும் மேலெழுதப்படவில்லை. இந்த ஃபோனிலிருந்து சேனலைக் கட்டாயமாக மூட வேண்டாம்: அதை மூடுமாறு நோடிடம் கேளுங்கள்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
-msgstr "{} இல், {} உடனான சேனலின் வேறொரு நிலை உள்ளது: இரண்டு சாதனங்கள் அதைப் பயன்படுத்தின. எதுவும் மேலெழுதப்படவில்லை."
+msgstr "{}: இங்கே {} உடனான சேனலின் வேறொரு நிலை உள்ளது: இரண்டு சாதனங்கள் அதைப் பயன்படுத்தின. எதுவும் மேலெழுதப்படவில்லை."
+
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "செயலியின் இந்தப் பதிப்பில் Google இயக்ககம் இல்லை. காப்புப்பிரதியைக் கோப்பில் சேமிக்கவும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -545,7 +549,7 @@ msgstr "{}: இந்த வாலட்டால் கோப்பைத் �
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
-msgstr "காப்புப்பிரதி {} இல் எழுதப்பட்டது. {}: அணுகல் இல்லை."
+msgstr "காப்புப்பிரதி இங்கே எழுதப்பட்டது: {}. {}: அணுகல் இல்லை."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -566,7 +570,7 @@ msgstr "காப்புப்பிரதி இடத்தில் இந�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
-msgstr "இந்த வாலட் உள்ள வேறொரு சாதனம் {} இல் எழுதுகிறது. எதுவும் மேலெழுதப்படவில்லை. அதன் சேனல்களை “உங்கள் Lightning நிதியைத் திரும்பப் பெறுங்கள்” மூலம் சேர்க்கலாம்."
+msgstr "இந்த வாலட் உள்ள வேறொரு சாதனம் இங்கே எழுதுகிறது: {}. எதுவும் மேலெழுதப்படவில்லை. அதன் சேனல்களை “உங்கள் Lightning நிதியைத் திரும்பப் பெறுங்கள்” மூலம் சேர்க்கலாம்."
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -659,7 +663,7 @@ msgstr "{}: அணுகல் இல்லை · வாலட் மீண்�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "{} இல் அதே சீட் கொண்ட வேறொரு சாதனத்தின் Lightning நோட் எழுதுகிறது. வாலட் அதை மேலெழுதாது: வேறொரு கோப்பைத் தேர்ந்தெடுக்கவும்."
+msgstr "{}: இங்கே அதே சீட் கொண்ட வேறொரு சாதனத்தின் Lightning நோட் எழுதுகிறது. வாலட் அதை மேலெழுதாது: வேறொரு கோப்பைத் தேர்ந்தெடுக்கவும்."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1124,7 +1128,7 @@ msgstr "எழுதுவதற்கு மிக அதிக நேரம்
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is ready, but its backup could not be written to {}."
-msgstr "{} உடனான சேனல் தயார், ஆனால் அதன் காப்புப்பிரதியை {} இல் எழுத முடியவில்லை."
+msgstr "{} உடனான சேனல் தயார், ஆனால் அதன் காப்புப்பிரதியை இங்கே எழுத முடியவில்லை: {}."
 
 msgctxt "ChannelBackup"
 msgid "The opening transaction has not been sent yet: your funds have not moved."
@@ -1153,7 +1157,7 @@ msgstr "சேனல் காப்புப்பிரதியைச் ச�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "காப்புப்பிரதி {} இல் எழுதப்பட்டதும் திறப்புப் பரிவர்த்தனை நெட்வொர்க்குக்குச் செல்லும்."
+msgstr "{}: காப்புப்பிரதி இங்கே எழுதப்பட்டதும் திறப்புப் பரிவர்த்தனை நெட்வொர்க்குக்குச் செல்லும்."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

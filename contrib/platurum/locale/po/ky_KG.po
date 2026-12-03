@@ -473,12 +473,16 @@ msgstr "Жүктөлүп алынгандар"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
-msgstr "{} файлында {} түйүнү менен болгон каналдын бул телефондогудан жаңыраак абалы бар. Эч нерсе кайра жазылган жок. Каналды бул телефондон мажбурлап жаппаңыз: түйүндөн аны жабууну сураныңыз."
+msgstr "{}: бул жерде {} түйүнү менен болгон каналдын бул телефондогудан жаңыраак абалы бар. Эч нерсе кайра жазылган жок. Каналды бул телефондон мажбурлап жаппаңыз: түйүндөн аны жабууну сураныңыз."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
-msgstr "{} файлында {} түйүнү менен болгон каналдын башка абалы бар: аны эки түзмөк колдонгон. Эч нерсе кайра жазылган жок."
+msgstr "{}: бул жерде {} түйүнү менен болгон каналдын башка абалы бар. Аны эки түзмөк колдонгон. Эч нерсе кайра жазылган жок."
+
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Колдонмонун бул версиясында Google Диск жок. Камдык көчүрмөнү файлга сактаңыз."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -659,7 +663,7 @@ msgstr "{}: кирүү мүмкүнчүлүгү жок · капчык кайр�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "{} файлына ошол эле Seed менен иштеген башка түзмөктүн Lightning түйүнү жазат. Капчык аны кайра жазбайт: башка файл тандаңыз."
+msgstr "{}: бул жерге ошол эле Seed менен иштеген башка түзмөктүн Lightning түйүнү жазат. Капчык аны кайра жазбайт: башка файл тандаңыз."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1153,7 +1157,7 @@ msgstr "Каналдардын камдык көчүрмөсү сакталуу�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "Ачуу транзакциясы камдык көчүрмө {} ичине жазылгандан кийин тармакка кетет."
+msgstr "{}: камдык көчүрмө жазылгандан кийин ачуу транзакциясы тармакка кетет."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

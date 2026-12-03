@@ -210,6 +210,8 @@ def place_where(p: dict, second: str) -> Tuple[str, str]:
     Any other provider (Nextcloud, Drive through the system window): its stored label and no folder — Android gives the
     wallet that one document only."""
     if is_cloud_place(p):
+        if no_cloud_in_build():  # BR-346: this build restores from no Drive — no «Folder» row that promises it
+            return second, ''
         return second, _('A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it '
                          'when you restore from Google Drive, also on a new phone with the same Google account.',
                          context='ChannelBackup')
@@ -684,10 +686,26 @@ def _state_conflict_text(p: dict, node_name=None) -> str:
              context='ChannelBackup').format(place_label(p), _error_node(p, node_name))
 
 
+def no_cloud_in_build() -> bool:
+    """BR-346: this build has no cloud (qecloud.NoCloud — the build without Google code); a place in the cloud kept from a
+    build that had one can never be reached here"""
+    from . import qecloud
+    return not qecloud.get_cloud().present
+
+
+def nocloud_line() -> str:
+    """BR-346: the one line of a place in the cloud in a build without a cloud — nobody withdrew anything, the build has no
+    Drive at all; the way out is a file (Settings → untick the place, choose a file)"""
+    return _('This version of the app has no Google Drive. Save the backup to a file.', context='ChannelBackup')
+
+
 def _noaccess_line(p: dict) -> str:
     """BR-260 (track cloud-place, plan v2 D2): the line of a place without access — a place in the cloud says what
-    happened to the account or to its file (design v1 card.noaccess.*), a file place as before"""
+    happened to the account or to its file (design v1 card.noaccess.*), a file place as before; BR-346: in a build
+    without a cloud, whatever its stored error, the line that says so"""
     if is_cloud_place(p):
+        if no_cloud_in_build():
+            return nocloud_line()
         if p.get('error') == 'gone':
             return _('{}: the backup file was deleted from it. New changes are only on this phone.',
                      context='ChannelBackup').format(place_label(p))
@@ -890,12 +908,15 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
                       anchors: Optional[Dict[str, float]] = None, now: Optional[float] = None,
                       node_name: Optional[Callable[[bytes], str]] = None) -> str:
     """the line of a file under its name: in the sheet (opt.file.*) or in Settings (settings.file.*); BR-267: a place
-    in its state grace (plan v2 D6) reads as written"""
+    in its state grace (plan v2 D6) reads as written; BR-346: a place in the cloud in a build without a cloud — one line,
+    whatever its stored state (it can be neither checked nor written here)"""
     now = time.time() if now is None else now
+    cloud = is_cloud_place(place)
+    if cloud and no_cloud_in_build():
+        return nocloud_line()
     if place.get('checking'):
         return _checking_text(place)
     err = place.get('error')
-    cloud = is_cloud_place(place)
     if err in ('no_access', 'gone') and cloud:  # BR-260 (plan v2 D2): the same line in the sheet and in Settings
         text = (_('No access: the file in Google Drive was deleted', context='ChannelBackup') if err == 'gone'
                 else _('No access: access to Google Drive was withdrawn', context='ChannelBackup'))

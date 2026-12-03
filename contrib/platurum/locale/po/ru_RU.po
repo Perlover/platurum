@@ -482,6 +482,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} хранит другое состояние канала с {}: им пользовались два устройства. Ничего не перезаписывается."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "В этой версии приложения нет Google Диска. Сохраните копию в файл."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -547,7 +551,7 @@ msgstr "{}: кошелёк не может открыть этот файл, п�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
-msgstr "Копия записана в {}. {}: нет доступа."
+msgstr "Копия записана: {}. {}: нет доступа."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -568,7 +572,7 @@ msgstr "В месте копии — каналы, которых нет в эт
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
-msgstr "В {} пишет другое устройство с этим кошельком. Ничего не перезаписано. Каналы того устройства можно добавить через «Вернуть средства Lightning»."
+msgstr "{}: сюда пишет другое устройство с этим кошельком. Ничего не перезаписано. Каналы того устройства можно добавить через «Вернуть средства Lightning»."
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -662,7 +666,7 @@ msgstr "{}: нет доступа · кошелёк повторит сам"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "В {} пишет узел Lightning другого устройства с той же сид-фразой. Кошелёк не перезаписывает этот файл — выберите другой."
+msgstr "{}: сюда пишет узел Lightning другого устройства с той же сид-фразой. Кошелёк его не перезаписывает — выберите другой файл."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1099,20 +1103,20 @@ msgstr "Вручную · отправляете сами после откры�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · updates by itself · and manually"
-msgstr "{} · обновляется сама · и вручную"
+msgstr "{} · обновляется автоматически · и вручную"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · updates by itself"
-msgstr "{} · обновляется сама"
+msgstr "{} · обновляется автоматически"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
-msgstr[0] "{} и ещё {} · обновляется сама"
-msgstr[1] "{} и ещё {} · обновляется сама"
-msgstr[2] "{} и ещё {} · обновляется сама"
+msgstr[0] "{} и ещё {} · обновляются автоматически"
+msgstr[1] "{} и ещё {} · обновляются автоматически"
+msgstr[2] "{} и ещё {} · обновляются автоматически"
 
 msgctxt "ChannelBackup"
 msgid "No access to Google Drive."
@@ -1134,7 +1138,7 @@ msgstr "Запись идёт слишком долго."
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is ready, but its backup could not be written to {}."
-msgstr "Канал с {} готов, но его копию не удалось записать в {}."
+msgstr "Канал с {} готов, но его копию не удалось записать сюда: {}."
 
 msgctxt "ChannelBackup"
 msgid "The opening transaction has not been sent yet: your funds have not moved."
@@ -1163,7 +1167,7 @@ msgstr "Сохраняем копию каналов…"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "Транзакция открытия уйдёт в сеть, когда копия будет записана в {}."
+msgstr "Транзакция открытия уйдёт в сеть, когда копия будет записана сюда: {}."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

@@ -482,6 +482,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} obsahuje iný stav kanála s uzlom {}: používali ho dve zariadenia. Nič sa neprepisuje."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Táto verzia aplikácie nemá Disk Google. Uložte zálohu do súboru."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -547,7 +551,7 @@ msgstr "{}: táto peňaženka nevie otvoriť súbor, preto ho sama neprepisuje."
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
-msgstr "Záloha je zapísaná do {}. {}: bez prístupu."
+msgstr "Záloha je zapísaná tu: {}. {}: bez prístupu."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -568,7 +572,7 @@ msgstr "Miesto zálohy obsahuje kanály, ktoré táto peňaženka nemá. Zápis 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
-msgstr "Do {} zapisuje iné zariadenie s touto peňaženkou. Nič sa neprepisuje. Jeho kanály možno pridať cez „Obnoviť prostriedky Lightning“."
+msgstr "{}: zapisuje sem iné zariadenie s touto peňaženkou. Nič sa neprepisuje. Jeho kanály možno pridať cez „Obnoviť prostriedky Lightning“."
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -662,7 +666,7 @@ msgstr "{}: bez prístupu · peňaženka to skúsi znova"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "Do {} zapisuje uzol Lightning iného zariadenia s rovnakým seedom. Peňaženka ho neprepisuje: vyberte iný súbor."
+msgstr "{}: zapisuje sem uzol Lightning iného zariadenia s rovnakým seedom. Peňaženka ho neprepisuje: vyberte iný súbor."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1086,7 +1090,7 @@ msgstr "Najprv vyberte, kde ju uchovávať. Dovtedy sa nedá pripojiť ani otvor
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "No access to {}"
-msgstr "Žiadny prístup k {}"
+msgstr "{}: žiadny prístup"
 
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."
@@ -1134,7 +1138,7 @@ msgstr "Zápis trvá príliš dlho."
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is ready, but its backup could not be written to {}."
-msgstr "Kanál s {} je pripravený, ale jeho zálohu sa nepodarilo zapísať do {}."
+msgstr "Kanál s {} je pripravený, ale jeho zálohu sa nepodarilo zapísať sem: {}."
 
 msgctxt "ChannelBackup"
 msgid "The opening transaction has not been sent yet: your funds have not moved."
@@ -1163,7 +1167,7 @@ msgstr "Ukladá sa záloha kanálov…"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "Otváracia transakcia sa odošle do siete, keď sa záloha zapíše do {}."
+msgstr "Otváracia transakcia sa odošle do siete, keď sa záloha zapíše sem: {}."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

@@ -1,18 +1,48 @@
-Electrum is a libre self-custodial Bitcoin wallet with support for the Lightning Network.
-It's secure, feature rich and trusted by the Bitcoin community since 2011.
+Platurum is a Bitcoin and Lightning wallet for Android, based on Electrum. Your keys stay with you, and the wallet finds Lightning routes itself, on your phone. Its channel backups let you close a channel yourself if the other side does not answer.
 
-Features:
-• Safe: Your private keys are encrypted and never leave your device.
-• Open-source: MIT-licensed free/libre open-source software, with reproducible builds.
-• Forgiving: Your wallet can be recovered from a secret phrase.
-• Instant On: Electrum uses servers that index the Bitcoin blockchain making it fast.
-• No Lock-In: You can export your private keys and use them in other Bitcoin clients.
-• No Downtimes: Electrum servers are decentralized and redundant. Your wallet is never down.
-• Proof Checking: Electrum Wallet verifies all the transactions in your history using SPV.
-• Cold Storage: Keep your private keys offline and go online with a watching-only wallet.
+Your keys stay with you
+• Non-custodial: the keys are created on your phone and stay there.
+• No account, no email, no phone number.
+• When you create a wallet, the app shows you twelve recovery words. Write them on paper and keep the paper in a safe place.
+• The wallet file is encrypted with your wallet password. Fingerprint unlock is optional.
 
-Links:
-• Website: https://electrum.org  (with documentation and FAQ)
-• Source code: https://github.com/spesmilo/electrum
-• Help us with translations: https://crowdin.com/project/electrum
-• Support: Please use GitHub (preferred) or email electrumdev@gmail.com to report bugs rather than the app rating system.
+Lightning that finds its own way
+• Platurum finds routes itself, on your phone, from its own map of the Lightning network.
+• If a route does not work, the wallet remembers where it failed and tries another one.
+• The first download of the network map takes a few minutes and a fair amount of data, so Wi-Fi is better for it.
+• No wallet can promise that every payment succeeds. Platurum is built so that fewer payments fail for lack of a route.
+
+Closing a channel yourself, from a backup
+• After each payment, the wallet writes the latest state of each channel to a backup in a place you choose (a Syncthing or Nextcloud folder, a file in Google Drive), encrypted with a key derived from your recovery words.
+• Lost your phone? Restore the wallet and open the backup: if the other node does not answer, you can close the channel yourself. This is safe only with the newest state, so the wallet checks the backup first and refuses when it is not sure.
+
+Bitcoin and Lightning in one wallet
+• Send and receive bitcoin on the blockchain (on-chain) and over Lightning, with QR codes.
+• Open and close Lightning channels.
+• Pay to a Lightning address (name@domain) or an LNURL.
+• Swap between your on-chain balance and Lightning through independent swap providers.
+
+A clean, familiar interface
+• Redesigned for Android, following Material Design 3, in light and dark themes.
+• Amounts also in your local currency, on by default: the currency of the country of your mobile network. You can change it or turn it off in the settings.
+
+Privacy
+• No analytics, no advertising, no trackers, no error reports. There is no Platurum account and no Platurum server.
+• Like any light wallet, Platurum talks to public servers and nodes of the Bitcoin and Lightning networks, and to a third-party rate service. You can use your own Electrum server, a proxy or Tor. What goes where: the Privacy page at platurum.app.
+
+A known base
+• Based on Electrum, a Bitcoin wallet developed in the open since 2011: the wallet engine, the Lightning code and the format of the recovery words come from there.
+• Platurum adds a new Android interface, its own routing work and cooperative channel close with LND nodes.
+• A separate app: it installs next to Electrum and does not touch it. The Electrum developers are not involved in Platurum and have not endorsed it.
+• MIT License. The source code will be published.
+
+Fees
+The app is free. You pay the usual network fees, and the fee of a swap provider if you use a swap. Platurum itself takes nothing.
+
+Good to know
+• Your recovery words bring back your on-chain balance in full. Money in Lightning channels usually comes back too, but not always, because each channel has to be closed first. Keep in Lightning only what you are ready to keep on a phone.
+• Already use Electrum with Lightning channels? Read the warning on the Download page at platurum.app before you restore the same words here.
+• Nobody from the project will ever ask for your recovery words. If someone offers you "Platurum support" in private messages, it is a scam.
+
+Developed and published by Perlover Traffic s.r.o.
+Website: https://platurum.app

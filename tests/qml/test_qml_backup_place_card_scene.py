@@ -42,8 +42,6 @@ M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 
 T_UNTICKED = 'Not used · tick to use it again'
 T_FOLDER_UNKNOWN = 'Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder.'
-T_CLOUD_FOLDER = ('A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when '
-                  'you restore from Google Drive, also on a new phone with the same Google account.')
 T_CLOUD_WHERE = 'Google Drive · hidden app folder'
 T_NOT_YET = 'Not yet'
 URI_EXT = ('content://com.android.externalstorage.documents/document/primary%3ASyncthing%2Fwallet%2F'
@@ -572,7 +570,9 @@ class TestThePlaceSheet(unittest.TestCase):
         self.assertEqual({'where': 'Where: Phone memory', 'folder': 'Folder: Phone memory / Syncthing / wallet',
                           'unknown': None, 'show': 'Show in the system file window', 'buttons': 0},
                          {k: s['f4'][k] for k in ('where', 'folder', 'unknown', 'show', 'buttons')})
-        self.assertEqual({'where': 'Where: ' + T_CLOUD_WHERE, 'folder': 'Folder: ' + T_CLOUD_FOLDER, 'unknown': None,
+        # the scene installs no cloud (qecloud.NoCloud, the build without Drive): no «Folder» row that promises a restore from
+        # Drive (BR-346, fix round 1 of light-fdroid-texts); the build with Drive keeps it (test_qml_cloud_place_nocloud N2)
+        self.assertEqual({'where': 'Where: ' + T_CLOUD_WHERE, 'folder': None, 'unknown': None,
                           'show': None, 'buttons': 0},
                          {k: s['f3'][k] for k in ('where', 'folder', 'unknown', 'show', 'buttons')})
         self.assertEqual((r['status_f5'], 0), (s['f5']['trouble'], s['f5']['buttons']))

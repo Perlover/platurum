@@ -1,0 +1,5 @@
+• Pieskāriens vairs neizslēdz rezerves kopijas vietu; vieta, kur ierakstīt neizdevās, ir izcelta.
+• Ieslēdzot rezerves kopiju mākonī, jūs varat izvēlēties kontu.
+• Brīdinājums par rezerves kopijām kanāla atvēršanas laikā tagad paskaidro, kā tās darbojas.
+• Ieteiktie mezgli izmanto savu pašreizējo adresi; mezgls, ar kuru neizdevās atvērt kanālu, nedēļu netiek ieteikts.
+• Kanāla atvēršanas poga tagad ir aktīva, kad ir aizpildīta maksimālā summa.

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: dot-for-a-new-page
+expected_outcome: |
+  From the skill alone: a NewsItem row in NEWS_ITEMS of electrum/gui/qml/qenews.py with the id, the path
+  settings/lightning/swap and since 1.0.3; every node of the path shows the shared dot through News.lit
+  (the Settings tab's badge, the Lightning row's M3ListItem badge, the item itself); the page calls News.markSeen with
+  the id when it opens; a cell in the style of test_a_later_news_item; the row removed two releases later.

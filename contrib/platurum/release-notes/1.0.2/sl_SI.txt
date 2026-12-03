@@ -1,0 +1,5 @@
+• Dotik mesta varnostne kopije ga ne izklopi več; mesto, kjer shranjevanje ni uspelo, je poudarjeno.
+• Ob vklopu varnostne kopije v oblaku lahko izberete račun.
+• Opozorilo o varnostnih kopijah ob odpiranju kanala zdaj pove, kako kopije delujejo.
+• Predlagana vozlišča uporabljajo svoj trenutni naslov; vozlišče, s katerim odpiranje kanala ni uspelo, se teden dni ne predlaga.
+• Gumb za odprtje kanala je zdaj aktiven, ko je izpolnjen največji možni znesek.

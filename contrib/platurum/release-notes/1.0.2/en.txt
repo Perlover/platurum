@@ -1,0 +1,5 @@
+• A tap on a backup place no longer turns it off; a place that failed is highlighted.
+• Turning on the cloud backup lets you choose the account.
+• The backup warning when opening a channel now says how backups work.
+• Suggested nodes use their current address; one where opening failed is skipped for a week.
+• The button to open a channel is now active when the maximum is filled in.

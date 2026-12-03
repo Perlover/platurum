@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: catalog-string-near-miss
+expected_outcome: |
+  The whats-new skill is not loaded: the request is a new interface string for the translation catalog
+  (.po files), not the release notes. The answer is about adding the msgid and its 34 translations to the catalog.

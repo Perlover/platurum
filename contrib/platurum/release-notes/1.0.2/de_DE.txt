@@ -1,0 +1,5 @@
+• Tippen auf einen Backup-Speicherort schaltet ihn nicht mehr aus; einer mit Fehler wird hervorgehoben.
+• Beim Einschalten des Cloud-Backups können Sie das Konto wählen.
+• Die Backup-Warnung beim Kanalöffnen erklärt nun, wie das Kanal-Backup funktioniert.
+• Vorgeschlagene Knoten werden unter ihrer aktuellen Adresse erreicht; einer, mit dem das Öffnen scheiterte, wird eine Woche übersprungen.
+• Die Schaltfläche zum Kanalöffnen ist aktiv, wenn der Höchstbetrag eingetragen ist.

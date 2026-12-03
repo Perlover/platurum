@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: notes-1-0-3-ru
+expected_outcome: |
+  A plan in Russian, from the skill alone, for the What's new notes of 1.0.3: the version bump and its cells first;
+  the log from the v1.0.2 tag to HEAD read oldest first, newer changes overriding older ones; internal work (release
+  scripts, tests, tooling) left out, small changes folded; one line per change, 3 to 7 lines, at most 500 characters per
+  file, one text for the app and Google Play; ru by the writer, 33 languages by translator subagents (no online
+  translator), a blind back-translation, a second reader for ru and de; check.py --release 1.0.3 before the tag.

@@ -7,7 +7,8 @@ usage: check.py [--root DIR] [--release VERSION]
                      tests/qml/test_qml_whats_new.py::TestReleaseNotesOfTheTree runs this command over the tree): a
                      directory is a version MAJOR.MINOR.PATCH above WHATSNEW_FLOOR, it holds en.txt (the reference
                      text), every file is en.txt or <catalogue>.txt of a language of contrib/platurum/locale/po, and
-                     every file has the format below. A draft (en.txt and ru_RU.txt only) passes: completeness is a
+                     every file has the format below and as many items as en.txt of its version (BR-257: one line
+                     per change in every language). A draft (en.txt and ru_RU.txt only) passes: completeness is a
                      release step.
   --release V        the release check (contrib/platurum/release/release-tag.sh, on the files of the tag's commit):
                      for V above WHATSNEW_FLOOR, the directory V exists, and every version directory up to V holds
@@ -15,20 +16,25 @@ usage: check.py [--root DIR] [--release VERSION]
                      nothing to check. Exit 1 with one line per refusal:
                      "refused: release notes of 1.0.1: missing ar_SA, fa_IR"
                      "refused: release notes of 1.0.1: de_DE: 512 characters (500 at most)"
+                     "refused: release notes of 1.0.2: de_DE: 3 items, en.txt has 4"
   --root DIR         the tree (default: the one this file is in); reads DIR/contrib/platurum/release-notes and
                      DIR/contrib/platurum/locale/po
 
 The format (design whats-new v2 8.2): UTF-8 with LF line ends and a line end after the last item; every line is
 "• " and one item, 3 to 7 lines, no empty line; the whole file at most 500 characters (Unicode code points, the
 markers and the line ends between items counted, the last line end not: the limit of the "What's new" field of
-Google Play, which takes the same file); no markup, links or emoji. The rule of the words (plain words, no calls to
-action, no praise, no names of other services; one text for every build of the version) is the writer's, not this
-check's.
+Google Play, which takes the same file); no markup, links or emoji; no invisible character inside a line — control
+characters, format characters (bidi marks and overrides such as U+202E, zero widths, the soft hyphen) and the line and
+paragraph separators U+2028, U+2029 — except U+200C ZERO WIDTH NON-JOINER (Persian spelling); a language file has as
+many items as en.txt of its version. The rule of the words (plain words, no calls to action, no praise, no names of
+other services; one text for every build of the version) is the writer's, not this check's; how the notes are made:
+the project skill .claude/skills/whats-new/SKILL.md.
 """
 import argparse
 import os
 import re
 import sys
+import unicodedata
 
 # the last version without the mechanism: no notes up to it (electrum/gui/qml/qenews.py WHATSNEW_FLOOR, release-tag.sh)
 WHATSNEW_FLOOR = '1.0.0'
@@ -39,12 +45,28 @@ MARKER = '• '
 
 _VERSION_RE = re.compile(r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
 # markup, links and emoji: an HTML tag, Markdown emphasis, code or link syntax, a URL, pictographs and their variation
+# selector (the joiner U+200D of an emoji sequence is the control rule's, below)
 _FORBIDDEN = (
     (re.compile(r'<\s*/?\s*[A-Za-z]'), 'markup'),
     (re.compile(r'\*\*|__|`|\]\(|^#|\[[^\]]*\]'), 'markup'),
     (re.compile(r'(?i)\b(?:https?://|www\.)|\b[\w.-]+\.(?:com|org|net|app|io)\b'), 'a link'),
-    (re.compile('[\U0001F000-\U0001FAFF☀-➿️‍]'), 'an emoji'),
+    (re.compile('[\U0001F000-\U0001FAFF☀-➿️]'), 'an emoji'),
 )
+# BR-257: the invisible characters a line may not hold — control characters (Unicode Cc: the tab, CR and LF have their
+# own rules), format characters (Cf: the bidi marks, embeddings, overrides and isolates such as U+202E, the soft hyphen,
+# the zero widths, U+200D ZERO WIDTH JOINER among them — alone or joining an emoji, whose pictographs the emoji rule
+# names besides) and the line and paragraph separators (Zl U+2028, Zp U+2029). The one allowed: U+200C ZERO WIDTH
+# NON-JOINER, which Persian spelling needs.
+_CONTROL_ALLOWED = frozenset('\t\r\n\u200c')
+
+
+def _controls(s):
+    """the code points of s that the control rule refuses, in order of first appearance"""
+    out = []
+    for c in s:
+        if c not in _CONTROL_ALLOWED and unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') and c not in out:
+            out.append(c)
+    return out
 
 
 def vt(v):
@@ -54,17 +76,28 @@ def vt(v):
 
 def file_errors(path):
     """the format errors of one notes file (an empty list: the file is good)"""
+    return _read(path)[0]
+
+
+def item_count(path):
+    """the number of items of one notes file (its non-empty lines); None when it cannot be read as UTF-8"""
+    return _read(path)[1]
+
+
+def _read(path):
+    """(the format errors, the number of items or None)"""
     try:
         with open(path, 'rb') as f:
             raw = f.read()
     except OSError as e:
-        return [f'cannot be read ({e.strerror})']
+        return [f'cannot be read ({e.strerror})'], None
     try:
         text = raw.decode('utf-8')
     except UnicodeDecodeError:
-        return ['not UTF-8']
+        return ['not UTF-8'], None
     errors = []
-    if text.startswith('﻿'):
+    bom = text.startswith('﻿')
+    if bom:
         errors.append('a byte order mark')
     if '\r' in text:
         errors.append('a CR line end (LF only)')
@@ -76,6 +109,11 @@ def file_errors(path):
     if any(line.strip() == '' for line in lines):
         errors.append('an empty line')
     items = [line for line in lines if line.strip() != '']
+    for n, line in enumerate(lines):
+        # (a byte order mark at the start of the file has its own error above)
+        bad = _controls(line[1:] if n == 0 and bom else line)
+        if bad:
+            errors.append(f'a control character {", ".join("U+%04X" % ord(c) for c in bad)}: {line[:40]!r}')
     for line in items:
         if not line.startswith(MARKER) or line[len(MARKER):].strip() == '' or line != line.rstrip() \
                 or line[len(MARKER):] != line[len(MARKER):].lstrip():
@@ -92,7 +130,7 @@ def file_errors(path):
         errors.append(f'{len(items)} items ({MIN_ITEMS} to {MAX_ITEMS})')
     if len(body) > MAX_CHARS:
         errors.append(f'{len(body)} characters ({MAX_CHARS} at most)')
-    return errors
+    return errors, len(items)
 
 
 def languages(root):
@@ -138,16 +176,24 @@ def check(root, release=None):
         d = os.path.join(notes, v)
         names = sorted(os.listdir(d))
         present = set()
+        counts = {}
         for n in names:
             lang = n[:-4] if n.endswith('.txt') else None
             if lang is None or lang not in allowed or not os.path.isfile(os.path.join(d, n)):
                 out.append(f'refused: release notes of {v}: {n}: not en.txt nor <language>.txt of locale/po')
                 continue
             present.add(lang)
-            for e in file_errors(os.path.join(d, n)):
+            errors, counts[lang] = _read(os.path.join(d, n))
+            for e in errors:
                 out.append(f'refused: release notes of {v}: {lang}: {e}')
         if REFERENCE not in present:
             out.append(f'refused: release notes of {v}: no en.txt')
+        elif counts[REFERENCE] is not None:
+            # BR-257: one line per change in every language, so a change that misses the release leaves as one line
+            for lang in sorted(present - {REFERENCE}):
+                if counts[lang] is not None and counts[lang] != counts[REFERENCE]:
+                    out.append(f'refused: release notes of {v}: {lang}: {counts[lang]} items, '
+                               f'en.txt has {counts[REFERENCE]}')
         if release is not None:
             missing = [lang for lang in langs if lang not in present]
             if missing:

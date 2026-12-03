@@ -1,0 +1,5 @@
+• Et tryk på et backupsted slår det ikke længere fra; et sted, hvor det seneste forsøg på at gemme fejlede, fremhæves.
+• Når du slår cloudbackup til, kan du vælge kontoen.
+• Backupadvarslen ved åbning af en kanal forklarer nu, hvordan backups virker.
+• Foreslåede noder bruger deres aktuelle adresse; en node, som en kanalåbning fejlede med, springes over i en uge.
+• Knappen til at åbne en kanal er nu aktiv, når det maksimale beløb er udfyldt.

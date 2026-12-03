@@ -1,0 +1,5 @@
+• Bir yedek konumuna dokunmak artık onu kapatmaz; son yazmanın başarısız olduğu konum vurgulanır.
+• Bulut yedeğini açarken hesabı seçebilirsiniz.
+• Kanal açarken çıkan yedek uyarısı artık yedeklerin nasıl çalıştığını anlatır.
+• Önerilen düğümlere güncel adresleri üzerinden ulaşılır; kanal açma denemesi başarısız olan düğüm bir hafta önerilmez.
+• Azami miktar doldurulduğunda kanal açma düğmesi artık etkin olur.

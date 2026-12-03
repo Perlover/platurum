@@ -19,9 +19,11 @@ The steps of every place, in one scene, nothing reopened:
   for this place's amount — after the place's guard read it as known (plan v2 D1, the post-check);
 - toggle: fiat off and on again with a young quote and no quote signal (plan v2 V8).
 The amount input also: typing into the fiat field with no quote, with a quote that died without a signal, and a
-quote dying while the fiat field has the focus (plan-check E3(c)) — typed through a click and key clicks.
+quote dying while the fiat field has the focus (plan-check E3(c)); typing into the bitcoin field the same way (fix1,
+review B1) — typed through a click and key clicks. The invoice row also without an amount and of MAX (fix1, review A2).
 QEFX's own timer (plan v2 D6): its firing while the quote is still fresh re-arms it and sends nothing (T3); a quote
-signal sent from another thread arms it in QEFX's thread (T5).
+signal sent from another thread arms it in QEFX's thread (T5); a quote time far ahead of the clock arms it for no more
+than one quote's life (fix1, reviews A1, B2).
 
 Expected values: literals computed by hand from a MADE-UP rate (CZK per bitcoin, below) — the amount in sat over the
 sats of a bitcoin times the rate, two decimals; a figure shown read-only has its thousands separated by a space, the
@@ -239,7 +241,11 @@ class Finalizer(TxFeeSlider):
 class Row(QObject):   # the roles of one invoice / request (the delegate's context property `model`)
     def __init__(self):
         super().__init__()
-        self._a = QEAmount(amount_sat=args['sats'])
+        # (fix1, review A2: also a request without an amount, 'empty', and an invoice of the whole balance, 'max')
+        kind = args.get('rowAmount')
+        self._a = (QEAmount() if kind == 'empty' else QEAmount(is_max=True) if kind == 'max'
+                   else QEAmount(amount_sat=args['sats']))
+        self._type = args.get('rowType', 'request')
     amount = pyqtProperty(QEAmount, lambda self: self._a, constant=True)
     address = pyqtProperty(str, lambda self: 'bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080', constant=True)
     is_lightning = pyqtProperty(bool, lambda self: False, constant=True)
@@ -248,7 +254,7 @@ class Row(QObject):   # the roles of one invoice / request (the delegate's conte
     onchain_fallback = pyqtProperty(bool, lambda self: False, constant=True)
     status = pyqtProperty(int, lambda self: 0, constant=True)
     status_str = pyqtProperty(str, lambda self: 'Unpaid', constant=True)
-    type = pyqtProperty(str, lambda self: 'request', constant=True)
+    type = pyqtProperty(str, lambda self: self._type, constant=True)
 
 class History(QAbstractListModel):  # the stand-in of QETransactionListModel: the roles the delegate reads
     ROLES = ('lightning', 'label', 'value', 'date', 'timestamp', 'confirmations', 'section', 'complete', 'key')
@@ -325,6 +331,24 @@ try:
         settle(0.4)
         out['thread'] = dict(active=bool(timer and timer.isActive()), remaining=(timer.remainingTime() if timer else None),
                              messages=sorted(set(m for m in messages[seen:] if 'pipewire' not in m)))
+    elif args['place'] == 'ahead':
+        # fix1 (reviews A1, B2): a quote time 30 days ahead of the clock (the clock set back after the fetch) — the
+        # quote signal arms the timer, then its firing arms it again; an error of the slot Qt calls is collected by the
+        # excepthook above, one of the direct call here by its try
+        timer = qefx._expiry_timer
+        quote(qefx, age=-30 * 86400, signal=False)
+        qefx.quotesUpdated.emit()
+        settle(0.2)
+        armed = dict(active=timer.isActive(), remaining=timer.remainingTime(), pythonErrors=list(python_errors))
+        before = len(emitted)
+        error = ''
+        try:
+            qefx._on_quote_expiry()
+        except Exception as e:
+            error = repr(e)
+        settle(0.2)
+        out['ahead'] = dict(signal=armed, firing=dict(error=error, signals=len(emitted) - before,
+                                                      active=timer.isActive(), remaining=timer.remainingTime()))
     else:
         ctx_objs = [AppController(), Daemon(qefx)]
         engine = QQmlEngine()
@@ -379,7 +403,23 @@ try:
         if args['place'] == 'field':
             w.setSats(str(args['sats']))
             settle(0.3)
-        if args['place'] == 'typing':
+        if args['place'] == 'btc':
+            # fix1 (review B1): typing in the BITCOIN field — the writer of the fiat text in M3AmountField._update
+            steps = []
+            quote(qefx, empty=True)                # no quote (a failed fetch's signal): the amount typed in bitcoin
+            settle(0.3)
+            click('btc'); type_in(str(args['sats']))
+            steps.append(dict(name='no quote', state=measure()))
+            quote(qefx)                            # a quote, then it dies WITHOUT a signal; the amount typed again
+            settle(0.4)
+            qefx.fx.exchange._quotes_timestamp = clock.time() - args['life'] - 1
+            click('btc'); type_in(str(args['typedSats']))
+            steps.append(dict(name='died, no signal', state=measure()))
+            quote(qefx)                            # a quote (its signal writes the figure of the amount typed before),
+            settle(0.4)                            # then another amount typed: the field converts it as before
+            click('btc'); type_in(str(args['sats']))
+            steps.append(dict(name='quote', state=measure()))
+        elif args['place'] == 'typing':
             w.setSats(str(args['sats']))
             settle(0.3)
             steps = []
@@ -454,7 +494,7 @@ ApplicationWindow {
 
 _SCENE_ROW = _HEAD + r'''
     M3InvoiceDelegate { id: target; width: parent.width }
-    function measure() { return JSON.stringify({ texts: texts(target, []) }) }
+    function measure() { return JSON.stringify({ texts: texts(target, []), rateKnown: Daemon.fx.rateKnown }) }
 }
 '''
 
@@ -499,7 +539,7 @@ _SCENE_FIELD = _HEAD + r'''
         var a = target.textAsSats
         return JSON.stringify({ texts: texts(target, []), fiat: target.fiatfield.text,
             fiatFocus: target.fiatfield.activeFocus, fiatEnabled: target.fiatfield.enabled,
-            fiatShown: shown(target.fiatfield), sats: a ? a.satsInt : null })
+            fiatShown: shown(target.fiatfield), fiatOpacity: target.fiatfield.opacity, sats: a ? a.satsInt : null })
     }
 }
 '''
@@ -525,7 +565,8 @@ _SCENE_HISTORY = _HEAD + r'''
 def _run_light(place, scene=None, **extra):
     tmp = tempfile.mkdtemp(prefix='fiat-show-')
     try:
-        a = dict(m3=M3, scene=scene, tmp=tmp, ccy=CCY, quote=QUOTE, sats=SATS, life=LIFE, place=place, typed=TYPED)
+        a = dict(m3=M3, scene=scene, tmp=tmp, ccy=CCY, quote=QUOTE, sats=SATS, life=LIFE, place=place, typed=TYPED,
+                 typedSats=TYPED_SATS)
         a.update(extra)
         path = os.path.join(tmp, 'args.json')
         with open(path, 'w', encoding='utf-8') as fh:
@@ -744,13 +785,29 @@ class _Place:
 
 
 class TestInvoiceRow(_Place, unittest.TestCase):
-    """acceptance 1, 2, 4: the row of the invoice and request lists"""
+    """acceptance 1, 2, 4: the row of the invoice and request lists; fix1 (review A2): a request without an amount and
+    an invoice of MAX have no figure to show — no fiat line at any step, with a quote too (no zero figure, no bare
+    currency code)"""
     want = {'no quote': [], 'stale': [], 'quote': SHOWN, 'expiry before': SHOWN, 'expiry after': [], 'boundary': [],
             'toggle': SHOWN}   # (toggle: the row's figure is a binding of the switch and the rate — it comes at once)
 
     @classmethod
     def setUpClass(cls):
         cls.out = _run_light('row', _SCENE_ROW, arm=[SATS, False])
+        cls.no_figure = {kind: _run_light('row', _SCENE_ROW, arm=None, rowAmount=kind, rowType=row_type)
+                         for kind, row_type in (('empty', 'request'), ('max', 'invoice'))}
+
+    def test_no_fiat_line_without_an_amount_or_for_max(self):
+        got, quoted = {}, {}
+        for kind, out in self.no_figure.items():
+            steps = {s['name']: s['state'] for s in out['steps']}
+            got[kind] = {n: fiat(steps[n]['texts']) for n in STEPS}
+            # the state is produced: the rate is known at the steps of a live quote
+            quoted[kind] = [n for n in STEPS if steps[n]['rateKnown']]
+            self.assertEqual((out['pythonErrors'], out['messages']), ([], []))
+        live = ['quote', 'expiry before', 'boundary', 'toggle']
+        self.assertEqual((got, quoted), ({k: {n: [] for n in STEPS} for k in ('empty', 'max')},
+                                         {'empty': live, 'max': live}))
 
 
 class TestConfirmValid(_Place, unittest.TestCase):
@@ -764,6 +821,7 @@ class TestConfirmValid(_Place, unittest.TestCase):
 
     def test_the_fee_header_below_does_not_move(self):
         s = {x['name']: x['state'] for x in self.out['steps']}
+        self.assertIsNotNone(s['no quote']['fee'])   # review B5: the header is found, not None == None
         self.assertEqual(s['no quote']['fee'], s['quote']['fee'])
 
 
@@ -797,12 +855,34 @@ class TestRequestPage(TestInvoicePage):
 
 
 class TestAmountField(unittest.TestCase):
-    """acceptance 1, 2, 3: the amount input's fiat field — empty and disabled with no rate, the plain figure with one"""
+    """acceptance 1, 2, 3: the amount input's fiat field — empty and disabled with no rate, the plain figure with one;
+    fix1: typing in the bitcoin field fills it the same way (review B1); disabled, it looks disabled — the Material 3
+    disabled content opacity, a literal of the design (review B3)"""
 
     @classmethod
     def setUpClass(cls):
         cls.out = _run_light('field', _SCENE_FIELD, arm=[SATS, True])
         cls.typing = _run_light('typing', _SCENE_FIELD)
+        cls.btc = _run_light('btc', _SCENE_FIELD)
+
+    def test_the_boundary_read_was_reached(self):
+        # review B4: the clock moved at the field's own fiatValue read (not before the guard, not never)
+        self.assertEqual({s['name']: s for s in self.out['steps']}['boundary']['fired'], True)
+
+    def test_typing_in_bitcoin(self):
+        # review B1: no quote, and a quote dead without its signal — no figure, the amount as typed; with a quote the
+        # figure of the amount typed (not of the one before it, which the quote's signal wrote)
+        got = {s['name']: (s['state']['fiat'], s['state']['sats']) for s in self.btc['steps']}
+        self.assertEqual(got, {'no quote': ('', SATS), 'died, no signal': ('', TYPED_SATS), 'quote': (PLAIN, SATS)})
+
+    def test_the_disabled_field_looks_disabled(self):
+        # review B3: disabled with no rate (empty) — content and outline at the disabled opacity; enabled, empty
+        # (toggle) or with a figure (quote) — opaque
+        steps = {s['name']: s['state'] for s in self.out['steps']}
+        got = {n: (steps[n]['fiatEnabled'], steps[n]['fiat'], round(steps[n]['fiatOpacity'], 2))
+               for n in ('no quote', 'quote', 'expiry after', 'toggle')}
+        self.assertEqual(got, {'no quote': (False, '', 0.38), 'quote': (True, PLAIN, 1.0),
+                               'expiry after': (False, '', 0.38), 'toggle': (True, '', 1.0)})
 
     def test_the_field_at_each_step(self):
         steps = {s['name']: s['state'] for s in self.out['steps']}
@@ -825,7 +905,7 @@ class TestAmountField(unittest.TestCase):
                                'died with focus': ('', False, False, TYPED_SATS)})
 
     def test_no_errors(self):
-        for out in (self.out, self.typing):
+        for out in (self.out, self.typing, self.btc):
             self.assertEqual((out['pythonErrors'], out['messages']), ([], []))
 
 
@@ -870,11 +950,22 @@ class TestHistorySent(unittest.TestCase):
 
 class TestExpiryTimer(unittest.TestCase):
     """plan v2 D6: QEFX's timer of the quote's end — T3 (a firing while the quote is fresh sends nothing and arms again)
-    and T5 (a quote signal from another thread arms it in QEFX's own thread)"""
+    and T5 (a quote signal from another thread arms it in QEFX's own thread); fix1 (reviews A1, B2): a quote time
+    further ahead of the clock than a Qt timer counts arms it for one quote's life + 1 s, on the signal and on a
+    firing"""
 
     @classmethod
     def setUpClass(cls):
         cls.out = _run_light('timer')
+        cls.ahead = _run_light('ahead')
+
+    def test_a_quote_time_far_ahead_arms_it_for_one_life(self):
+        sig, fir = self.ahead['ahead']['signal'], self.ahead['ahead']['firing']
+        def for_one_life(ms):   # the quote's life + 1 s, within a second of it
+            return (LIFE + 1 - 1) * 1000 <= ms <= (LIFE + 1) * 1000
+        got = (sig['pythonErrors'], sig['active'], for_one_life(sig['remaining']),
+               fir['error'], fir['signals'], fir['active'], for_one_life(fir['remaining']), self.ahead['pythonErrors'])
+        self.assertEqual(got, ([], True, True, '', 0, True, True, []), self.ahead['ahead'])
 
     def test_an_early_firing_sends_nothing(self):
         e = self.out['early']

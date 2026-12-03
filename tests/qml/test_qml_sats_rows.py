@@ -40,11 +40,7 @@ evidence for the pages):
 """
 import json
 import unittest
-from decimal import Decimal
-from types import SimpleNamespace
 from unittest import mock
-
-from electrum.exchange_rate import FxThread
 
 from . import test_qml_amounts_never_cut as _never_cut
 from .test_qml_amounts_never_cut import _MEASURE, _Breaks, _component, _enclosing, scene

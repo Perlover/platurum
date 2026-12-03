@@ -168,6 +168,13 @@ class QEFX(QObject, QtEventListener):
             return None
         return stamp + SPOT_RATE_EXPIRY + 1 - time.time()
 
+    def _start_quote_expiry(self, left: float) -> None:
+        """arms the timer for `left` seconds, never longer than one quote's life + 1 s (fiat-show fix1, reviews A1, B2):
+        a quote time ahead of the clock (the clock set back after the fetch) would ask more than a Qt timer takes
+        (2^31 - 1 ms; PyQt raises OverflowError), or a sleep of days past the moment the clock is put right; a firing
+        reads the life left again and arms again, so nothing is lost"""
+        self._expiry_timer.start(math.ceil(min(left, SPOT_RATE_EXPIRY + 1) * 1000))
+
     @pyqtSlot()
     def _arm_quote_expiry(self):
         try:
@@ -175,7 +182,7 @@ class QEFX(QObject, QtEventListener):
         except Exception:
             left = None
         if left is not None and left > 0:
-            self._expiry_timer.start(math.ceil(left * 1000))
+            self._start_quote_expiry(left)
         else:
             self._expiry_timer.stop()
 
@@ -187,8 +194,8 @@ class QEFX(QObject, QtEventListener):
             left = None
         if left is None:
             self._expiry_timer.stop()
-        elif left > 0:   # early (a coarse firing, the wall clock set back): wait for the rest
-            self._expiry_timer.start(math.ceil(left * 1000))
+        elif left > 0:   # early (a coarse firing, the wall clock set back, the bound of one life): wait for the rest
+            self._start_quote_expiry(left)
         else:            # the quote is dead: its signal (it comes back to _arm_quote_expiry, which stops the timer)
             self.quotesUpdated.emit()
 

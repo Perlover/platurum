@@ -275,7 +275,10 @@ ColumnLayout {
             font.pixelSize: m3.textStyle('bodyLarge').size
             readOnly: root.readOnly
             // Platurum (BR-363, plan fiat-show v2 D2): no rate — empty and off, in its place; it comes back with the quote
+            // Off, it looks off (fix1, review B3: the style draws a disabled outlined field as an enabled empty
+            // one): content and outline at the disabled opacity, as the other disabled controls (M3AmountLimit, M3Chip)
             enabled: Daemon.fx.enabled && Daemon.fx.rateKnown
+            opacity: enabled ? 1 : m3.disabledContentOpacity
             color: readOnly ? m3.primary : m3.surfaceOn
 
             font.family: FixedFont

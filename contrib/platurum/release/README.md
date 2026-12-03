@@ -547,7 +547,10 @@ Your one-time steps (on a phone or a computer):
 5. Bring the JSON file to the release computer (Syncthing is fine for the trip) and put it next to the release keys:
    `install -m 600 <the downloaded file> ~/.local/share/platurum-release/play-service-account.json`
    (another `KEY_DIR=`: that directory). It never goes into git.
-6. Delete the downloaded file everywhere else: the phone's Downloads, the Syncthing folder. A leaked key can upload to
+6. Delete the downloaded file everywhere else: the phone's Downloads, the Syncthing folder. Syncthing keeps deleted
+   and replaced files in the folder's `.stversions` when file versioning is on: empty that folder's `.stversions` on
+   both sides (the phone and this computer). Make sure the folder is shared with no other device (Syncthing → the
+   folder → Sharing): every device it is shared with got its own copy of the key. A leaked key can upload to
    the testing tracks: delete it in the Cloud console (the account → Keys) and make a new one.
 
 Each release: `make … release TAG=vX.Y.Z SIGN=aab`, then `make … play-upload TAG=vX.Y.Z` (`RELEASE_ROOT=` as for
@@ -570,7 +573,11 @@ listing languages (notes go only to languages that have a listing; the rest are 
 track (refused if it already holds this versionCode or a higher one) → upload the bundle (Play must read this
 versionCode and this sha256) → set the internal track to this release, `completed`, with its notes (Play's answer must
 be what was sent) → the summary, the edit's expiry and the question → commit, or delete the edit. Any refusal after the
-edit was made deletes it; nothing is published until the commit. The commit replaces what the internal track held.
+edit was made and before the commit deletes it; nothing is published until the commit. The commit replaces what the
+internal track held. A failure once the commit has started (an error answer, no answer, a timeout, Ctrl-C) leaves its
+outcome unknown: the run says so, deletes nothing, and you look at the internal testing track in Play Console (a new
+run is refused while that track holds this versionCode). An option given with an empty value (`--stub ""`,
+`--key-dir ""`, …) is refused like a missing one.
 
 What leaves the computer: the AAB, the notes and a token made from the key. The containers run the key image by its ID
 (curl, openssl), read-only, without capabilities, home directory or core dumps, with the network. Each gets only the
@@ -802,8 +809,12 @@ requesting container and grepped the product's live private directory for the to
 (PU5b). The shim lets a container be made only with `--network none` or the stub's network (any other leaves a canary
 and never reaches docker; proven on a copy of the shim), and copies the standard input of play-upload's containers
 (each must be the invented key alone). Real mode runs once with a fake `docker` first in PATH and `DOCKER_HOST` at a
-missing socket: its six runs' addresses, `--proto =https`, no `-k` or `-L`, and the C5 flag set with the bridge. No
-cell reaches a network.
+missing socket: its six runs' addresses and the C5 flag set with the bridge; each of its six runs is then replayed in
+the key image (`--network none`) with a recording `curl`, and every curl call's argv, parsed into options (clusters
+such as `-sSk` expanded), must be exactly the expected list (`--proto =https`, no `-k`, `-L` or any other). Other
+cells: an empty option value, a docker context with a tcp endpoint, a key directory that is a link into a Syncthing
+folder, a token request refused with Google's `invalid_grant`, and a commit that fails (its outcome reported unknown,
+nothing deleted). No cell reaches a network.
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,

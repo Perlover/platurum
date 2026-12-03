@@ -4260,6 +4260,9 @@ printf 'container:%s\n' "$PU_STUB" > "$PU/allow"
 PU_STUB_ID=$PU_STUB   # kept for the closing cells (C5), after the stub is gone
 # a container made with the default network and never started: the product must refuse it as a stub (PU6)
 PU_BR=$("$REAL_DOCKER" create --label platurum.selftest=pubridge "$PIN_ID" true 2>/dev/null)
+# an empty ID would make STUBARGS=(--stub ""), which the product refuses only from BR-252's fix round 1 on: stop loudly
+[[ "$PU_STUB" =~ ^[0-9a-f]{64}$ ]] || fatal "the stub of the API did not start (docker run gave no container ID: '$PU_STUB')"
+[[ "$PU_BR" =~ ^[0-9a-f]{64}$ ]] || fatal "the bridge container of PU6 was not created (docker create gave no container ID: '$PU_BR')"
 ok_eq PU0 "fixture: the stub is up in a namespace without network; the created container has the bridge and never ran" \
     "$(absent "$PU/stub/ready") $("$REAL_DOCKER" inspect -f '{{.HostConfig.NetworkMode}} {{.State.Status}}' "$PU_STUB" 2>&1) $("$REAL_DOCKER" inspect -f '{{.HostConfig.NetworkMode}} {{.State.Status}}' "$PU_BR" 2>&1)" \
     "present none running bridge created"
@@ -4431,6 +4434,21 @@ pu_case pus11 "{'listings': ['fr-CA']}"
 ok_eq PU11 "no notes language has a store listing: exit code, the refusal, no upload, the edit deleted" \
     "$RC $(inerr pus11 'play-upload: refused: no language of the release notes has a store listing (listings: fr-CA)') $(pu_calls)" \
     "1 1 token insert token listings token delete"
+# PU18 (F4): a failure once the commit has started (here Google's 503 to it): the commit's outcome is said to be
+# unknown; the edit is not deleted and nothing claims that nothing was published
+pu_case pus12 "{'listings': ['en-US'], 'error': {'call': 'commit', 'status': 503, 'body': json.dumps({'error': {'code': 503, 'message': 'The service is currently unavailable.'}})}}"
+ok_eq PU18 "the commit answered HTTP 503: exit code, the refusal, the outcome said unknown, no \"nothing was published\", the last calls (no DELETE after the commit), no record" \
+    "$RC $(inerr pus12 'play-upload: refused: edits.commit: Google answered HTTP 503: The service is currently unavailable.') $(inout pus12 'play-upload: the commit of edit selftestEdit-01 was started and its outcome is unknown: look at the internal testing track in Play Console (a new run is refused while that track holds versionCode 100020; an edit that was not committed expires at 2026-12-03 00:00:00 UTC)') $(cat -- "$T/io/pus12.out" "$T/io/pus12.err" | grep -c 'nothing was published') $(pu_calls | awk '{ print $(NF-2), $(NF-1), $NF }') $(absent "$PU/r/pus12/Platurum-1.0.2-aab/play-upload.txt")" \
+    "1 1 1 0 update token commit absent"
+# PU19 (N4): the token request refused as Google refuses a bad JWT (400, its string error and description): the
+# refusal names Google's error, no token, JWT or key text is printed, nothing is uploaded, the private dir is gone
+pu_case pus13 "{'listings': ['en-US'], 'error': {'call': 'token', 'status': 400, 'body': json.dumps({'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})}}"
+# the JWT patterns: the key line, the JWT header's base64url and the stub's token (holdlist), the signature of every JWT
+# the stub kept; every other secret of the run is C4's pattern file
+pu_jwts() { { cat -- "$PU/holdlist"; for j in "$PU"/stub/jwt.*; do [ -e "$j" ] && sed 's/.*\.//' "$j"; echo; done; } | grep -v '^$'; }
+ok_eq PU19 "the token request answered 400 invalid_grant: exit code, the refusal with Google's error and description, the calls (one token request, nothing else), lines of its stdout and stderr holding a secret of the pattern file, holding a JWT part, the token or a key line, private dirs left" \
+    "$RC $(inerr pus13 'play-upload: refused: edits.insert: the token request failed (400): invalid_grant: Invalid JWT Signature.') $(pu_calls) $(cat -- "$T/io/pus13.out" "$T/io/pus13.err" | grep -caF -f "$PATS") $(cat -- "$T/io/pus13.out" "$T/io/pus13.err" | grep -caF -f <(pu_jwts)) $(find "$T/tmp" -maxdepth 1 -name 'platurum-play.*' | wc -l)" \
+    "1 1 token 0 0 0"
 
 # ---------- PU6: every refusal before anything is sent: its message, no request to the stub, no play container ----------
 pu_ctl "{'listings': ['en-US']}"
@@ -4487,8 +4505,23 @@ pu_ref PU6 "a stub container with the bridge network (created, never started)" p
     v1.0.2 --out-root "$PU/r/ok" --key-dir "$PU/keys" --stub "$PU_BR" --confirm 100020
 pu_ref PU6 "a rehearsal with the default key directory" pur20 "play-upload: refused: a rehearsal (--stub) needs a --key-dir other than the default one" \
     v1.0.2 --out-root "$PU/r/ok" --key-dir "$T/home/.local/share/platurum-release" "${STUBARGS[@]}" --confirm 100020
+# F1: an empty value is refused like a missing one (--stub "" was real mode, --key-dir "" and --out-root "" the real
+# defaults); the release of $PU/r/ok is a rehearsal, so before the fix --stub "" was refused only by its manifest
+pu_ref PU6 "--stub with an empty value" pur23 "play-upload: refused: --stub needs a value" "${OK[@]}" --key-dir "$PU/keys" --stub ""
+pu_ref PU6 "--key-dir with an empty value" pur24 "play-upload: refused: --key-dir needs a value" "${OK[@]}" --key-dir ""
+pu_ref PU6 "--out-root with an empty value" pur25 "play-upload: refused: --out-root needs a value" "${OK[@]}" --key-dir "$PU/keys" --out-root ""
+pu_ref PU6 "--confirm with an empty value" pur26 "play-upload: refused: --confirm needs a value" "${OK[@]}" --key-dir "$PU/keys" --confirm ""
 RK_ENV=(DOCKER_HOST=tcp://127.0.0.1:1)
 pu_ref PU6 "DOCKER_HOST=tcp://… (the key would go to another daemon)" pur21 "play-upload: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1" "${OK[@]}" --key-dir "$PU/keys"
+# P2: the endpoint is the docker CLI's own (its context), not DOCKER_HOST alone: C24b's context rk-tcp, DOCKER_HOST unset
+RK_ENV=("DOCKER_CONFIG=$T/dockercfg" DOCKER_CONTEXT=rk-tcp)
+pu_ref PU6 "a docker context with a tcp endpoint (DOCKER_HOST unset)" pur27 "play-upload: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1" "${OK[@]}" --key-dir "$PU/keys"
+# P3: a key directory that is a symbolic link into a Syncthing folder (the link is resolved before the walk up); its
+# own root: should the rule let the link through, the run commits there and no other cell's root changes
+ln -s -- "$PU/sync/keys" "$PU/ksync"
+pu_rel "$PU/r/ksync" 1.0.2 100020 "$PC2"
+pu_ref PU6 "a key directory that is a link into a Syncthing folder" pur28 "play-upload: refused: $PU/ksync is inside a Syncthing folder ($PU/sync)" \
+    v1.0.2 --out-root "$PU/r/ksync" "${STUBARGS[@]}" --confirm 100020 --key-dir "$PU/ksync"
 pu_rel "$PU/r/real" 1.0.2 100020 "$PC2" yes
 pu_ref PU6 "a rehearsal release in real mode (no --stub)" pur22 "play-upload: refused: $PU/r/real/Platurum-1.0.2-aab/manifest.txt is a rehearsal release (rehearsal: yes); only a real one goes to Google Play" \
     v1.0.2 --out-root "$PU/r/real" --key-dir "$PU/keys" --confirm 100020
@@ -4556,23 +4589,117 @@ import json, re, sys
 runs = [a for a in map(json.loads, open(sys.argv[1])) if a[:1] == ['run']]
 nets = sorted({a[a.index('--network') + 1] for a in runs})
 calls = []
-bad = 0
 for a in runs:
     img = [i for i, x in enumerate(a) if re.match(r'^sha256:[0-9a-f]{64}$', x)][0]
     proto, token, method, url, kind = a[img + 6:img + 11]
     calls.append('%s %s %s %s' % (proto, token, method, url))
-    for x in a:
-        if re.search(r'''(^|[\s"'(])(-k|--insecure|-L|--location)([\s"')]|$)''', x):
-            bad += 1
-print(len(runs), ' '.join(nets), bad)
+print(len(runs), ' '.join(nets))
 for c in calls:
     print(c)
 EOF
 )
-ok_eq PU15 "real mode: exit code, 6 containers, the network bridge only, no -k/--insecure/-L/--location in any run" \
-    "$RC $(head -n 1 <<<"$PU15")" "0 6 bridge 0"
+ok_eq PU15 "real mode: exit code, 6 containers, the network bridge only (curl's options: the cell after the next)" \
+    "$RC $(head -n 1 <<<"$PU15")" "0 6 bridge"
 ok_eq PU15 "real mode: https, Google's token URL, and the exact URLs of the six calls" "$(tail -n +2 <<<"$PU15" | tr '\n' '|')" \
     "https https://oauth2.googleapis.com/token POST https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits|https https://oauth2.googleapis.com/token GET https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01/listings|https https://oauth2.googleapis.com/token GET https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01/tracks/internal|https https://oauth2.googleapis.com/token POST https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01/bundles?uploadType=media|https https://oauth2.googleapis.com/token PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01/tracks/internal|https https://oauth2.googleapis.com/token POST https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01:commit|"
+
+# ---------- PU15 (P1): curl's options in every call of real mode, as curl receives them (not as the script spells them) ----------
+# Each container run PU15's fake docker logged is replayed from its image on (entry, time limit, script, arguments: as
+# logged) in the key image as the selftest's own container (--network none, never through the shim), with a recording
+# curl first in PATH, the invented key on standard input and stand-in request files. The host splits each recorded
+# argv into options (short-option clusters expanded, values attached, long aliases folded to the short form) and
+# compares it with the exact expected list, spelled here: a -k or -L in a cluster, a dropped --proto or another value
+# of it, an extra option or a third curl call all differ.
+mkdir -p "$PU/cv/bin" "$PU/cv/req"
+cat > "$PU/cv/bin/curl" <<'EOF'
+#!/bin/bash
+# a recording curl: its argv into /out/curl.N (NUL-separated), a token reply into its -o file, the status 200 on stdout
+n=0; while [ -e "/out/curl.$n" ]; do n=$((n + 1)); done
+printf '%s\0' "$@" > "/out/curl.$n"
+o=; p=
+for x in "$@"; do [ "$p" != -o ] || o=$x; p=$x; done
+[ -z "$o" ] || printf '{"access_token": "selftest-fake"}' > "$o"
+printf 200
+EOF
+chmod 700 "$PU/cv/bin/curl"
+printf 'e30.e30' > "$PU/cv/req/jwt-input"; printf '{}' > "$PU/cv/req/body"
+python3 -I - "$PU/fake15/log.json" "$PU/cv" <<'EOF'
+import json, re, sys
+runs = [a for a in map(json.loads, open(sys.argv[1])) if a[:1] == ['run']]
+for i, a in enumerate(runs):
+    img = [j for j, x in enumerate(a) if re.match(r'^sha256:[0-9a-f]{64}$', x)][0]
+    with open('%s/argv.%d' % (sys.argv[2], i), 'wb') as f:
+        f.write(b''.join(x.encode() + b'\0' for x in a[img + 1:]))
+EOF
+for f in "$PU"/cv/argv.*; do
+    i=${f##*.}; mkdir -p "$PU/cv/o$i"
+    mapfile -d '' -t CVA < "$f"
+    binds "$PU/cv/bin:/fake:ro" "$PU/cv/req:/req:ro" "$PU/cv/o$i:/out:rw" "$PU/app.aab:/in/app.aab:ro"
+    "$REAL_DOCKER" run --rm -i --pull never --network none --user "$UG" --read-only --tmpfs /tmp --workdir /tmp -e HOME=/tmp \
+        -e PATH=/fake:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --cap-drop ALL --security-opt no-new-privileges \
+        --pids-limit 256 --ulimit core=0 --label platurum.selftest=pucurl "${BINDS[@]}" --entrypoint /bin/bash "$KEY_ID" "${CVA[@]}" \
+        < "$PU/sa.pem" > /dev/null 2>&1
+done
+PUCV=$(python3 -I - "$PU/cv" <<'EOF'
+import collections, glob, os, sys
+d = sys.argv[1]
+VAL_SHORT = set('AbcCdDeEFHKmoPQrtTuUwxXyYz')   # curl's short options that take a value
+VAL_LONG = {'--proto', '--connect-timeout', '--max-time', '--data-binary', '--output', '--write-out', '--header', '--request'}
+ALIAS = {'--silent': '-s', '--show-error': '-S', '--output': '-o', '--write-out': '-w', '--header': '-H', '--request': '-X',
+         '--insecure': '-k', '--location': '-L'}
+def parse(argv):
+    opts, pos, i = [], [], 0
+    while i < len(argv):
+        t = argv[i]
+        if t.startswith('--') and len(t) > 2:
+            if t in VAL_LONG and i + 1 < len(argv):
+                opts.append(ALIAS.get(t, t) + ' ' + argv[i + 1]); i += 1
+            else:
+                opts.append(ALIAS.get(t, t))
+        elif t.startswith('-') and len(t) > 1:
+            for j in range(1, len(t)):
+                if t[j] in VAL_SHORT:
+                    if j + 1 < len(t):
+                        opts.append('-%s %s' % (t[j], t[j + 1:]))
+                    elif i + 1 < len(argv):
+                        opts.append('-%s %s' % (t[j], argv[i + 1])); i += 1
+                    else:
+                        opts.append('-' + t[j])
+                    break
+                opts.append('-' + t[j])
+        else:
+            pos.append(t)
+        i += 1
+    return opts, pos
+def verdict(got, want):
+    g, w = collections.Counter(got), collections.Counter(want)
+    if g == w:
+        return 'same'
+    return 'differs: extra %s missing %s' % (sorted((g - w).elements()), sorted((w - g).elements()))
+BASE = ['-s', '-S', '--fail-with-body', '--proto =https', '--connect-timeout 20', '-w %{http_code}']
+TOKEN = BASE + ['--max-time 60', '-o /tmp/tok', '-H Content-Type: application/x-www-form-urlencoded', '--data-binary @/tmp/form',
+                'https://oauth2.googleapis.com/token']
+CALL = BASE + ['-o /out/body', '-H @/tmp/h']
+KIND = {'none': ['--max-time 120'], 'json': ['--max-time 120', '-H Content-Type: application/json', '--data-binary @/req/body'],
+        'aab': ['--max-time 1800', '-H Content-Type: application/octet-stream', '--data-binary @/in/app.aab']}
+n = len(glob.glob(d + '/argv.*'))
+for i in range(n):
+    args = open('%s/argv.%d' % (d, i), 'rb').read().decode().split('\0')[:-1]
+    proto, token, method, url, kind = args[5:10]
+    curls = sorted(glob.glob('%s/o%d/curl.*' % (d, i)))
+    got = []
+    for c in curls:
+        o, p = parse(open(c, 'rb').read().decode().split('\0')[:-1])
+        got.append(o + p)
+    while len(got) < 2:
+        got.append([])
+    print('%s %s curls=%d token=%s call=%s' % (method, kind, len(curls), verdict(got[0], TOKEN),
+                                                 verdict(got[1], CALL + ['-X ' + method] + KIND.get(kind, ['?']) + [url])))
+EOF
+)
+ok_eq PU15 "real mode, each of the six runs replayed with a recording curl: two curl calls, the token call's and the API call's options exactly the expected ones (--proto =https; no -k, -L or any other)" \
+    "$(tr '\n' '|' <<<"$PUCV")" \
+    "POST json curls=2 token=same call=same|GET none curls=2 token=same call=same|GET none curls=2 token=same call=same|POST aab curls=2 token=same call=same|PUT json curls=2 token=same call=same|POST none curls=2 token=same call=same|"
 
 # ---------- PU16 (E3): the shim's guard proven on a COPY of the shim (own log, canary and a recording fake docker) ----------
 printf '#!/bin/sh\necho "$*" >> %q\n' "$PU/g/fake.log" > "$PU/g/fakedocker"; chmod 700 "$PU/g/fakedocker"

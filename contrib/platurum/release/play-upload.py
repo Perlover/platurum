@@ -26,7 +26,8 @@ AAB whose sha256 is the manifest's and SHA256SUMS', a local docker daemon (a uni
 CLI's standard input), the key image. Then one container per API call, each with its own short token: insert an edit →
 read the store listings' languages → read the internal track (refused if it holds a code not below this one) → upload
 the bundle (Play's versionCode and sha256 must be ours) → update the internal track (its echo must be what was sent)
-→ the summary and the question → commit, or delete the edit. Any refusal after the edit was made deletes it.
+→ the summary and the question → commit, or delete the edit. Any refusal after the edit was made and before the commit
+deletes it; a failure once the commit has started is reported with the commit's outcome unknown (nothing deleted).
 
 The trust boundary. The containers run the key image (curl, openssl) by its ID, as release-key.sh's containers do
 (read-only root, no capabilities, no home, core limit 0, no log in the daemon), with the network (a stub's namespace
@@ -238,6 +239,7 @@ class Uploader:
         self.a = a
         self.work = None
         self.edit = None
+        self.committing = False   # set when the commit call starts: from then on its outcome may be unknown
         self.n = 0
         self.expiry = 'not given'
         self.stub = a['stub']
@@ -582,7 +584,9 @@ class Uploader:
                 return 1
         else:
             say('confirmed by --confirm %s' % self.code)
-        # C6 commit
+        # C6 commit: once it has started, a failure (an error answer, no answer, a timeout, Ctrl-C) leaves its outcome
+        # unknown; the edit is then neither deleted nor called unpublished (delete)
+        self.committing = True
         self.ok('edits.commit', *self.call('edits.commit', 'POST', self.edits('/%s:commit' % eid)))
         committed, self.edit = eid, None
         lines = 'track: %s\nversionCode: %s\nversionName: %s\nedit: %s\ndate: %s\n' % (
@@ -599,10 +603,16 @@ class Uploader:
         return 0
 
     def delete(self):
-        """edits.delete of the open edit (nothing of it is published); best effort"""
+        """edits.delete of the open edit (nothing of it is published); best effort. Not after the commit has started:
+        the commit may have landed, so its outcome is said to be unknown and nothing more is sent."""
         if not self.edit:
             return
         eid, self.edit = self.edit, None
+        if self.committing:
+            say('the commit of edit %s was started and its outcome is unknown: look at the internal testing track in Play '
+                'Console (a new run is refused while that track holds versionCode %s; an edit that was not committed '
+                'expires at %s)' % (eid, self.code, self.expiry))
+            return
         try:
             status, reply = self.call('edits.delete', 'DELETE', self.edits('/%s' % eid))
             if status in (200, 204):
@@ -653,7 +663,9 @@ def parse(argv):
     while i < len(argv):
         t = argv[i]
         if t in ('--key-dir', '--out-root', '--confirm', '--stub'):
-            if i + 1 >= len(argv):
+            # an empty value is refused like a missing one: --stub "" would otherwise be real mode, and --key-dir "" or
+            # --out-root "" the real defaults (a wrapper's unset variable)
+            if i + 1 >= len(argv) or argv[i + 1] == '':
                 raise Refused('%s needs a value' % t)
             v = argv[i + 1]
             if t == '--confirm' and not CODE_RE.match(v):

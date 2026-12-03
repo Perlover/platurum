@@ -87,10 +87,14 @@ M3FullScreenDialog {
                 }
 
                 // --- message (SignVerifyMessageDialog.qml:76-117) ---
+                // a section header built by hand (titleSmall in primary, no paddings): as wide as its text, never wider
+                // than the column; a text too long for it wraps onto the next lines, never cut (×3 on 360 dp, BR-385)
                 M3Text {
                     Layout.topMargin: m3.space8
+                    Layout.maximumWidth: content.width
                     role: 'titleSmall'
                     color: m3.primary
+                    wrapMode: Text.Wrap
                     text: qsTranslate('SignVerifyMessageDialog', 'Message')
                 }
 
@@ -133,19 +137,30 @@ M3FullScreenDialog {
                 }
 
                 // --- signature (SignVerifyMessageDialog.qml:119-179) ---
-                RowLayout {
+                // the header and the verdict side by side while both fit on one line; when they do not (a long word at
+                // ×3 on 360 dp), the verdict goes under the header — the header never squeezed to a letter a line.
+                // Both wrap, never cut (BR-385)
+                GridLayout {
+                    id: signatureRow
                     Layout.fillWidth: true
                     Layout.topMargin: m3.space8
+                    columns: !verdictLabel.visible
+                        || signatureHeader.implicitWidth + columnSpacing + verdictLabel.implicitWidth <= width ? 2 : 1
                     M3Text {
+                        id: signatureHeader
                         Layout.fillWidth: true
                         role: 'titleSmall'
                         color: m3.primary
+                        wrapMode: Text.Wrap
                         text: qsTranslate('SignVerifyMessageDialog', 'Signature')
                     }
                     M3Text {
+                        id: verdictLabel
                         Layout.alignment: Qt.AlignRight
+                        Layout.maximumWidth: signatureRow.width
                         visible: _verified != SignVerifyMessageDialog.Check.Unknown
                         role: 'labelLarge'
+                        wrapMode: Text.Wrap
                         text: _verified == SignVerifyMessageDialog.Check.Valid
                             ? qsTranslate('SignVerifyMessageDialog', 'Valid!')
                             : qsTranslate('SignVerifyMessageDialog', 'Invalid!')

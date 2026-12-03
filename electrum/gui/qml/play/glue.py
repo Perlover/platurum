@@ -8,6 +8,10 @@ return only framework and java.lang types, so pyjnius never looks up a class for
 thread_done() detaches a thread from the JVM only if that thread made a call here that attaches it — availability(), silent_token(),
 clear_token() on a thread other than the main one — and only once per such call series; the main (Qt GUI) thread and Android's UI thread
 (start_consent(), token_from_intent()) are never detached.
+
+BR-368 (track drive-account, plan v2 D1/D2′ + edit E2): choose_account() opens Android's account chooser on the GUI thread (as
+start_consent() does); account_from_intent() reads its answer on Android's UI thread, as token_from_intent() reads the consent window's.
+silent_token() names the chosen account ('' — none: the 1.0.1 path). An account's address is never logged here.
 """
 import threading
 
@@ -34,13 +38,19 @@ class AndroidGlue:
         self._mark()
         return int(self._auth.availability(self._activity()))
 
-    def silent_token(self, keep_intent: bool) -> list:
+    def silent_token(self, keep_intent: bool, account: str = '') -> list:
         self._mark()
-        return list(self._auth.silentToken(self._activity(), TOKEN_WAIT_MS, bool(keep_intent)))
+        return list(self._auth.silentToken(self._activity(), TOKEN_WAIT_MS, bool(keep_intent), str(account or '')))
 
     def clear_token(self, token: str) -> None:
         self._mark()
         self._auth.clearToken(self._activity(), token)
+
+    def choose_account(self, request_code: int) -> bool:
+        return bool(self._auth.chooseAccount(self._activity(), int(request_code)))
+
+    def account_from_intent(self, result_code: int, intent) -> list:
+        return list(self._auth.accountFromIntent(int(result_code), intent))
 
     def start_consent(self, request_code: int, intent_id: str) -> bool:
         return bool(self._auth.startConsent(self._activity(), int(request_code), str(intent_id)))

@@ -27,7 +27,7 @@ from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnrea
 
 from .auth import AuthMixin, auth_protect
 from . import qesaf
-from .qechannelbackup import WalletStopped, MAX_READ, is_cloud_place, cloud_label
+from .qechannelbackup import WalletStopped, MAX_READ, is_cloud_place, cloud_label, bind_cloud_place
 from .qetypes import QEAmount
 
 if TYPE_CHECKING:
@@ -547,6 +547,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             self._error = kind_text('notbackup')
             self.changed.emit()
             return
+        bind_cloud_place(place)  # BR-368 (plan v2 D3′, check M1): a stored place in the cloud is read in ITS account
         self._read_document(place['uri'], legacy=False)
 
     def _documents(self):
@@ -581,7 +582,9 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     @pyqtSlot()
     def findInCloud(self):
         """the cloud's consent, then EVERY file of the app's folder through the same reader and ONE import; the files that
-        brought this wallet's packages become restore sources. Nothing of the cloud is called before this tap."""
+        brought this wallet's packages become restore sources. Nothing of the cloud is called before this tap. BR-368 (track
+        drive-account, plan v2 D2′, D3): the consent starts with the person's choice of the account; the folder read is that
+        account's, and each source remembers it."""
         if self._busy or not self.cloudShown:
             return
         self._busy = True
@@ -590,14 +593,15 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         self.changed.emit()
         ref = self._ref
         try:
-            self._cloud().connect(lambda code: _post(ref, '_on_cloud_consent', code))
+            self._cloud().connect(lambda code, account='': _post(ref, '_on_cloud_consent', code, account))
         except Exception:
             _logger.exception('channel restore: the consent of the cloud')
             self._on_cloud_consent('io')
 
     @pyqtSlot()
     def findInCloudAgain(self):
-        """«Try another account»: what the provider keeps of the account is dropped (no I/O), then the find again"""
+        """«Try another account»: what the provider caches is dropped (no I/O), then the find again — its first window is the
+        account chooser (BR-368)"""
         if self._busy:
             return
         try:
@@ -616,7 +620,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             self._error = _('{} does not answer.', context='ChannelBackup').format(cloud_label())
         self.changed.emit()
 
-    def _on_cloud_consent(self, code: str) -> None:
+    def _on_cloud_consent(self, code: str, account: str = '') -> None:
         if code != 'ok':
             self._cloud_failed(code)
             return
@@ -627,7 +631,8 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         def task():
             items, error = [], None
             try:
-                for uri, name in cloud.list_backups():
+                # BR-368: that account's folder, its files bound to it (check A1: the account passed only when there is one)
+                for uri, name in (cloud.list_backups(account) if account else cloud.list_backups()):
                     if not is_cloud_place({'uri': uri}):
                         continue  # plan v2 N2: never a document the router would hand to the base
                     try:
@@ -641,10 +646,10 @@ class QEChannelBackupRestore(AuthMixin, QObject):
                 error = 'io'
             finally:
                 docs.thread_done()  # the router: the base (jnius) and the cloud (plan v2 E1)
-            _post(ref, '_on_cloud_read', items, error)
+            _post(ref, '_on_cloud_read', items, error, account)
         threading.Thread(target=task, name='channel-restore-cloud', daemon=True).start()
 
-    def _on_cloud_read(self, items, error):
+    def _on_cloud_read(self, items, error, account: str = ''):
         if error is not None:
             self._cloud_failed(error)
             return
@@ -676,7 +681,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             return
         if self._import_packages(packages):
             for uri, name in sources:
-                lw.note_saved_state_source(uri, name)
+                lw.note_saved_state_source(uri, name, account=account)  # BR-368: a found source remembers its account
 
     def _read_document(self, uri: str, *, legacy: bool, source: bool = False) -> None:
         docs = self._documents()
@@ -975,15 +980,33 @@ def saved_state_provider(qewallet, documents=None) -> Callable[[], List[SavedSta
         docs = docs_fixed or qesaf.get_documents()
         out = []
         try:
-            jobs = [(uri, True) for uri in sorted(lw.saved_state_sources())]
+            sources = lw.saved_state_sources()
+            jobs = [(uri, True) for uri in sorted(sources)]
             try:
                 places = [p for p in load_store(wallet.db)['places'] if p.get('uri')]  # BR-260 (plan v1 D3)
             except Exception:
                 places = []
             jobs += [(p['uri'], False) for p in places if p['uri'] not in dict(jobs)]
+            # BR-368 (track drive-account, plan v2 D3′, D4′): a document in the cloud is read in ITS account — the one its source
+            # or its place remembers; one that remembers none (1.0.1) as before, and learns it after a good answer
+            accounts = {p['uri']: p.get('account') or '' for p in places if is_cloud_place(p)}
+            for uri, e in sources.items():
+                if is_cloud_place({'uri': uri}) and (e or {}).get('account'):
+                    accounts[uri] = e['account']
+            cloud = None
+            if any(accounts.values()) or any(is_cloud_place({'uri': u}) for u, _l in jobs):
+                from . import qecloud
+                cloud = qecloud.get_cloud()
             for uri, legacy in jobs:
                 try:
+                    if cloud is not None and accounts.get(uri):
+                        cloud.bind(uri, accounts[uri])
                     data = docs.read(uri, MAX_READ)
+                    if (legacy and cloud is not None and is_cloud_place({'uri': uri})
+                            and not (sources.get(uri) or {}).get('account')):
+                        learned = cloud.account_of(uri)
+                        if learned:
+                            lw.note_saved_state_account(uri, learned)
                     if len(data) > MAX_READ:
                         out.append(SavedStateReading(key=uri, ok=False, is_place=not legacy))
                         continue

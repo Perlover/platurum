@@ -316,11 +316,8 @@ msgstr "Platurum restos ĉe la servilo, kiun vi elektis. Ĝi avertos vin, se via
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum restos ĉe la servilo, kiun vi elektis, kaj ne konektiĝos al aldonaj nodoj. Tio malŝaltos la detekton de forkoj. Ĉi tiu reĝimo estas destinita nur por konektiĝi al via propra, plene fidinda servilo. Uzi ĉi tiun opcion kun publika servilo estas sekureca risko kaj estas malrekomendata."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum uzas statikajn kanalajn savkopiojn. Se vi perdos vian monujan dosieron, vi devos peti, ke la fora kunulo perforte fermu vian kanalon, por reakiri viajn monrimedojn. Tio supozas, ke la fora kunulo estas atingebla kaj ne perdis siajn proprajn datumojn."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "En Platurum, uzu la butonon 'Sendi' por skani ĉi tiun QR-kodon."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Viaj kanaloj estas savkopiataj en la lokoj, kiujn vi markas en Agordoj → “Kanala savkopio”: la savkopio de viaj kanaloj kaj de ilia lasta stato, ĝisdatigata de la monujo mem. Kiam vi markas lokon, kanalmalfermo, kiun vi komencas, atendas, ĝis la savkopio estas skribita tie aŭ ĝis vi konfirmas, ke vi mem konservis ĝin; se nur “Kunhavigi permane” estas markita, la monujo petas vin sendi la savkopion tuj post la malfermo. Se vi perdos ĉi tiun telefonon, per viaj semvortoj kaj la savkopio en loko, kiun vi markis, vi rehavos viajn Lightning-monrimedojn: vi povas mem fermi kanalon, eĉ se ĝia nodo ne respondas, kondiĉe ke tiu savkopio estas ĝisdata. Savkopio, kiun vi mem sendas, nur ebligas al vi peti la nodon fermi la kanalon."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -447,6 +444,15 @@ msgstr "Nesubtenata tipo de monujo"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · kaŝita aplikaĵa dosierujo"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -722,10 +728,6 @@ msgstr[0] "En la savkopio: {} kanalo"
 msgstr[1] "En la savkopio: {} kanaloj"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · kaŝita aplikaĵa dosierujo"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefona memoro · kopiata de Syncthing aŭ alia aplikaĵo"
 
@@ -736,6 +738,11 @@ msgstr "Nur telefona memoro: ĝi ne protektas kontraŭ perdo de la telefono."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Kunhavigi la savkopion"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "La savkopio restas en {} kaj ne plu ĝisdatiĝas."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8412,11 +8419,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Pliaj opcioj"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Kanala savkopio por %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr "Ĉu vi certas?"
@@ -12373,6 +12375,16 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum uzas statikajn kanalajn savkopiojn. Se vi perdos vian monujan dosieron, vi devos peti, ke la fora kunulo perforte fermu vian kanalon, por reakiri viajn monrimedojn. Tio supozas, ke la fora kunulo estas atingebla kaj ne perdis siajn proprajn datumojn."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "En Platurum, uzu la butonon 'Sendi' por skani ĉi tiun QR-kodon."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Kanala savkopio por %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

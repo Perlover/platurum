@@ -449,7 +449,12 @@ class QEChannelGate(QObject):
         if g is None or g.resolution is not None:
             return
         with self._lock:
-            g.results[pid] = result
+            # BR-379 (track drive-account, plan v2 A6 + check B1): `gone` of a place that left the store is no result of a place
+            # the gate waits for — kept, it would count again if the id came back (a return on the page, a new place's id, R8)
+            if result.error == 'gone' and pid not in {p['id'] for p in _places(self._store())}:
+                g.results.pop(pid, None)
+            else:
+                g.results[pid] = result
         self._evaluate(g)
 
     def _on_round_done(self, cid, n) -> None:
@@ -476,11 +481,14 @@ class QEChannelGate(QObject):
         store = self._store()
         if g.phase == 'cancel_only':
             return
-        if g.rounds_done >= 1 and all_written(store, g.cid):
+        # BR-379 (plan v2 check E3): `written` only with a place stored (or «Share manually») — all_written of no place is True,
+        # and a gate whose last place was removed while it waited would send a funding transaction with no backup anywhere
+        if g.rounds_done >= 1 and (_places(store) or store.get('manual')) and all_written(store, g.cid):
             if not g.auto or self._fresh(store, g.cid):
                 self._resolve(g, 'written')
                 return
-        failed = any(not r.ok for r in g.results.values())
+        stored = {p['id'] for p in _places(store)}  # BR-379 (plan v2 A6): a place that left the store fails nothing
+        failed = any(not r.ok for pid, r in g.results.items() if pid in stored)
         if g.live:
             if g.phase == 'saving' and (failed or g.timed_out):
                 with self._lock:

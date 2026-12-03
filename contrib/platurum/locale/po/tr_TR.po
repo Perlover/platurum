@@ -316,11 +316,8 @@ msgstr "Platurum seçtiğiniz sunucuda kalır. Sunucunuz geride kalırsa sizi uy
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum seçtiğiniz sunucuda kalır ve ek düğümlere bağlanmaz. Bu, çatallanma tespitini devre dışı bırakır. Bu mod yalnızca tamamen güvendiğiniz kendi sunucunuza bağlanmak için tasarlanmıştır. Bu seçeneği herkese açık bir sunucuda kullanmak bir güvenlik riskidir ve önerilmez."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum statik kanal yedekleri kullanır. Cüzdan dosyanızı kaybederseniz, paranızı geri almak için uzak eşten kanalınızı zorla kapatmasını istemeniz gerekecek. Bu, uzak eşe ulaşılabildiğini ve kendi verilerini kaybetmediğini varsayar."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Platurum'da bu QR kodu taramak için 'Gönder' düğmesini kullanın."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Kanallarınız, Ayarlar → “Kanal yedeği” bölümünde işaretlediğiniz konumlara yedeklenir: kanallarınızın ve en son durumlarının, cüzdanın kendiliğinden güncellediği yedeği. Bir konumu işaretlediğinizde, başlattığınız bir kanal açılışı, yedek oraya yazılana veya yedeği kendiniz kaydettiğinizi onaylayana kadar bekler; yalnızca “Elle paylaş” işaretliyse cüzdan, açılıştan hemen sonra yedeği göndermenizi ister. Bu telefonu kaybederseniz tohum kelimeleriniz ve işaretlediğiniz bir konumdaki yedek, Lightning fonlarınızı geri almanızı sağlar: o yedek güncel olduğu sürece bir kanalı, düğümü yanıt vermese bile kendiniz kapatabilirsiniz. Kendiniz gönderdiğiniz bir yedek ise yalnızca düğümden kanalı kapatmasını istemenizi sağlar."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -447,6 +444,15 @@ msgstr "Desteklenmeyen cüzdan türü"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · gizli uygulama klasörü"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -722,10 +728,6 @@ msgstr[0] "Yedekte: {} kanal"
 msgstr[1] "Yedekte: {} kanal"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · gizli uygulama klasörü"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefon belleği · Syncthing veya başka bir uygulama kopyalıyor"
 
@@ -736,6 +738,11 @@ msgstr "Yalnızca telefon belleği: telefonun kaybolmasına karşı korumaz."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Yedeği paylaş"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Yedek şurada kalır: {}. Artık güncellenmez."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8412,11 +8419,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Diğer seçenekler"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "%1 için kanal yedeği"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
@@ -12373,6 +12375,16 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum statik kanal yedekleri kullanır. Cüzdan dosyanızı kaybederseniz, paranızı geri almak için uzak eşten kanalınızı zorla kapatmasını istemeniz gerekecek. Bu, uzak eşe ulaşılabildiğini ve kendi verilerini kaybetmediğini varsayar."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Platurum'da bu QR kodu taramak için 'Gönder' düğmesini kullanın."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "%1 için kanal yedeği"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

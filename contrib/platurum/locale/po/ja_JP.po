@@ -306,11 +306,8 @@ msgstr "Platurumは選択したサーバーを使い続けます。サーバー�
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurumは選択したサーバーを使い続け、追加のノードには接続しません。これによりフォーク検出が無効になります。このモードは、完全に信頼できる自分自身のサーバーに接続する場合のみを想定しています。公開サーバーでこのオプションを使うのはセキュリティ上のリスクがあり、推奨されません。"
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurumは静的チャネルバックアップを使用します。ウォレットファイルを紛失した場合、資金を回復するには、リモートピアにチャネルの強制クローズを依頼する必要があります。これは、リモートピアに接続でき、かつ相手が自身のデータを失っていないことが前提です。"
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Platurumでは、「送信」ボタンを使ってこのQRコードをスキャンしてください。"
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "チャネルは、設定 → チャネルのバックアップでチェックした保存先にバックアップされます：チャネルとその最新の状態のバックアップで、ウォレット自身が更新します。保存先をチェックすると、自分で開始したチャネルのオープンは、バックアップがそこに書き込まれるまで、または自分で保存したことを確認するまで待機します。「手動で共有」のみの場合は、オープンの直後にバックアップを送信するようウォレットが求めます。このスマートフォンを失くした場合、シードの単語と、チェックした保存先にあるバックアップでライトニングの資金を取り戻せます：そのバックアップが最新である限り、チャネルのノードが応答しなくても、自分でチャネルをクローズできます。自分で送信したバックアップでは、ノードにチャネルのクローズを依頼することしかできません。"
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -437,6 +434,15 @@ msgstr ""
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google ドライブ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google ドライブ · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google ドライブ · アプリの非表示フォルダ"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -710,10 +716,6 @@ msgid_plural "In the backup: {} channels"
 msgstr[0] "バックアップ内：{}チャネル"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google ドライブ · アプリの非表示フォルダ"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "スマートフォンのメモリ · Syncthingなどのアプリがコピー"
 
@@ -724,6 +726,11 @@ msgstr "スマートフォンのメモリのみ：スマートフォンの紛失
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "バックアップを共有"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "バックアップは{}に残り、今後は更新されません。"
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8335,11 +8342,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "その他のオプション"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr ""
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
@@ -12275,6 +12277,12 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurumは静的チャネルバックアップを使用します。ウォレットファイルを紛失した場合、資金を回復するには、リモートピアにチャネルの強制クローズを依頼する必要があります。これは、リモートピアに接続でき、かつ相手が自身のデータを失っていないことが前提です。"
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Platurumでは、「送信」ボタンを使ってこのQRコードをスキャンしてください。"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

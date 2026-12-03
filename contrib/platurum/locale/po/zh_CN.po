@@ -306,11 +306,8 @@ msgstr "Platurum 将保持连接您所选的服务器。若您的服务器滞后
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Platurum 将保持连接您所选的服务器，并且不会连接其他节点。这将禁用分叉检测。此模式仅适用于连接您自己完全信任的服务器。在公共服务器上使用此选项存在安全风险，不建议使用。"
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Platurum 使用静态通道备份。如果您丢失了钱包文件，您需要请求远端节点强制关闭通道，才能恢复您的资金。前提是远端节点可以联系到，并且没有丢失其自身的数据。"
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "在 Platurum 中，使用“发送”按钮扫描此二维码。"
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "您的通道会备份到您在设置 → “通道备份”中勾选的位置：这是您的通道及其最新状态的备份，由钱包自行更新。当您勾选某个位置时，您发起的通道开启会一直等待，直到备份写入该位置，或直到您确认已自行保存备份；如果只勾选了“手动分享”，钱包会在开启后立即请您发送备份。如果您丢失了这部手机，您的助记词和您勾选的位置中的备份可以让您找回闪电网络资金：只要该备份是最新的，即使该通道的远端节点没有响应，您也可以自行关闭通道。您自行发送的备份只能让您请求远端节点关闭通道。"
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -437,6 +434,15 @@ msgstr ""
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google 云端硬盘"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google 云端硬盘 · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google 云端硬盘 · 隐藏的应用文件夹"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -710,10 +716,6 @@ msgid_plural "In the backup: {} channels"
 msgstr[0] "备份中：{} 个通道"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google 云端硬盘 · 隐藏的应用文件夹"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "手机存储 · 由 Syncthing 或其他应用复制"
 
@@ -724,6 +726,11 @@ msgstr "仅在手机存储中：手机丢失时无法起到保护作用。"
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "分享备份"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "备份仍保留在 {} 中，且不再更新。"
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8322,11 +8329,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "更多选项"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr ""
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
@@ -12262,6 +12264,12 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Platurum 使用静态通道备份。如果您丢失了钱包文件，您需要请求远端节点强制关闭通道，才能恢复您的资金。前提是远端节点可以联系到，并且没有丢失其自身的数据。"
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "在 Platurum 中，使用“发送”按钮扫描此二维码。"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

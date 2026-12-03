@@ -316,11 +316,8 @@ msgstr "Το Platurum θα παραμείνει στον διακομιστή π
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr "Το Platurum θα παραμείνει στον διακομιστή που επιλέξατε και δεν θα συνδεθεί σε επιπλέον κόμβους. Αυτό θα απενεργοποιήσει τον εντοπισμό διακλαδώσεων. Αυτή η λειτουργία προορίζεται μόνο για σύνδεση στον δικό σας, πλήρως έμπιστο διακομιστή. Η χρήση αυτής της επιλογής σε δημόσιο διακομιστή αποτελεί κίνδυνο ασφαλείας και δεν συνιστάται."
 
-msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
-msgstr "Το Platurum χρησιμοποιεί στατικά αντίγραφα ασφαλείας καναλιών. Αν χάσετε το αρχείο του πορτοφολιού σας, θα πρέπει να ζητήσετε από τον απομακρυσμένο ομότιμο κόμβο να κλείσει αναγκαστικά το κανάλι σας, ώστε να ανακτήσετε τα κεφάλαιά σας. Αυτό προϋποθέτει ότι ο απομακρυσμένος ομότιμος κόμβος είναι προσβάσιμος και δεν έχει χάσει τα δικά του δεδομένα."
-
-msgid "In Platurum, use the 'Send' button to scan this QR code."
-msgstr "Στο Platurum, χρησιμοποιήστε το κουμπί «Αποστολή» για να σαρώσετε αυτόν τον κωδικό QR."
+msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
+msgstr "Για τα κανάλια σας κρατιέται αντίγραφο ασφαλείας στις τοποθεσίες που επιλέγετε στις Ρυθμίσεις → «Αντίγραφο ασφαλείας καναλιών»: το αντίγραφο ασφαλείας των καναλιών σας και της τελευταίας τους κατάστασης, που το ενημερώνει το ίδιο το πορτοφόλι. Όταν επιλέγετε μια τοποθεσία, ένα άνοιγμα καναλιού που ξεκινάτε εσείς περιμένει μέχρι να γραφτεί εκεί το αντίγραφο ασφαλείας ή μέχρι να επιβεβαιώσετε ότι το αποθηκεύσατε μόνοι σας· όταν είναι επιλεγμένη μόνο η «Χειροκίνητη κοινοποίηση», το πορτοφόλι σας ζητά να στείλετε το αντίγραφο ασφαλείας αμέσως μετά το άνοιγμα. Αν χάσετε αυτό το τηλέφωνο, με τις λέξεις κλειδιά σας και το αντίγραφο ασφαλείας σε μια τοποθεσία που επιλέξατε ανακτάτε τα κεφάλαια Lightning: μπορείτε να κλείσετε ένα κανάλι μόνοι σας, ακόμη κι αν ο κόμβος του δεν απαντά, εφόσον αυτό το αντίγραφο ασφαλείας είναι ενημερωμένο. Ένα αντίγραφο ασφαλείας που στέλνετε μόνοι σας σάς επιτρέπει μόνο να ζητήσετε από τον κόμβο να κλείσει το κανάλι."
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -447,6 +444,15 @@ msgstr "Μη υποστηριζόμενος τύπος πορτοφολιού"
 msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Google Drive · {}"
+msgstr "Google Drive · {}"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · κρυφός φάκελος εφαρμογής"
 
 msgctxt "ChannelBackup"
 msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
@@ -722,10 +728,6 @@ msgstr[0] "Στο αντίγραφο ασφαλείας: {} κανάλι"
 msgstr[1] "Στο αντίγραφο ασφαλείας: {} κανάλια"
 
 msgctxt "ChannelBackup"
-msgid "Google Drive · hidden app folder"
-msgstr "Google Drive · κρυφός φάκελος εφαρμογής"
-
-msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Μνήμη τηλεφώνου · αντιγράφεται από το Syncthing ή άλλη εφαρμογή"
 
@@ -736,6 +738,11 @@ msgstr "Μόνο μνήμη τηλεφώνου: δεν προστατεύει α
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Κοινοποίηση αντιγράφου ασφαλείας"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The copy stays in {} and is no longer updated."
+msgstr "Το αντίγραφο ασφαλείας παραμένει στο {} και δεν ενημερώνεται πια."
 
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
@@ -8412,11 +8419,6 @@ msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr "Περισσότερες επιλογές"
 
-#, qt-format
-msgctxt "ChannelDetails|"
-msgid "Channel Backup for %1"
-msgstr "Αντίγραφο ασφαλείας καναλιού για %1"
-
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
@@ -12373,6 +12375,16 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+#~ msgstr "Το Platurum χρησιμοποιεί στατικά αντίγραφα ασφαλείας καναλιών. Αν χάσετε το αρχείο του πορτοφολιού σας, θα πρέπει να ζητήσετε από τον απομακρυσμένο ομότιμο κόμβο να κλείσει αναγκαστικά το κανάλι σας, ώστε να ανακτήσετε τα κεφάλαιά σας. Αυτό προϋποθέτει ότι ο απομακρυσμένος ομότιμος κόμβος είναι προσβάσιμος και δεν έχει χάσει τα δικά του δεδομένα."
+
+#~ msgid "In Platurum, use the 'Send' button to scan this QR code."
+#~ msgstr "Στο Platurum, χρησιμοποιήστε το κουμπί «Αποστολή» για να σαρώσετε αυτόν τον κωδικό QR."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Channel Backup for %1"
+#~ msgstr "Αντίγραφο ασφαλείας καναλιού για %1"
 
 #~ msgctxt "OpenChannelDialog|"
 #~ msgid "Another node"

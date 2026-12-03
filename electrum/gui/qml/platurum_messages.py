@@ -36,17 +36,11 @@ def _platurum_texts() -> dict:
             "This mode is only intended for connecting to your own fully trusted server. "
             "Using this option on a public server is a security risk and is discouraged."
         ),
+        # BR-369 (track drive-account, plan v2 D6′ + check E4, E4′ of coord57): what the app does — the backup and its states in the places the
+        # person ticks (qechannelbackup), the opening that waits for it (qechannelgate), closing alone from the backup (lnworker)
         'MSG_LIGHTNING_WARNING': _(
-            "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
+            "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
         ),
-        # the same parts as upstream (their translations stay), only the sentence that names the app is new
-        'MSG_LN_EXPLAIN_SCB_BACKUPS': "".join([
-            _("Channel backups can be imported in another instance of the same wallet."), " ",
-            _("In Platurum, use the 'Send' button to scan this QR code."), " ",
-            "\n\n",
-            _("Please note that channel backups cannot be used to restore your channels."), " ",
-            _("If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, so that your funds will be sent on-chain."),
-        ]),
     }
 
 

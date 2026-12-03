@@ -65,17 +65,6 @@ M3Page {
         }
     ]
 
-    // ChannelDetails.qml:416-424
-    function showBackup() {
-        var dialog = app.genericShareDialog.createObject(root, {
-            title: qsTranslate('ChannelDetails', 'Channel Backup for %1').arg(channeldetails.shortCid),
-            text_qr: channeldetails.channelBackup(),
-            text_help: channeldetails.channelBackupHelpText(),
-            iconName: 'backup'
-        })
-        dialog.open()
-    }
-
     // ChannelDetails.qml:433-436
     function closeChannel() {
         var dialog = closechannel.createObject(root, { channelid: channelid })

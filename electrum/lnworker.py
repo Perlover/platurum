@@ -7183,15 +7183,37 @@ class LNWallet(Logger):
     def saved_state_sources(self) -> Dict[str, dict]:
         return _plain(self.db.get_dict('imported_channel_sources'))
 
-    def note_saved_state_source(self, uri: str, name: str = '') -> None:
-        """Б4: a file the person picked, readable later (its read permission persisted), kept as a restore source"""
+    def note_saved_state_source(self, uri: str, name: str = '', *, account: str = '') -> None:
+        """Б4: a file the person picked, readable later (its read permission persisted), kept as a restore source. BR-368 (track
+        drive-account, plan v2 D3): `account` — the Google account a file of the cloud was found in (kept when not given; stored only
+        when not empty)"""
         with self.db.lock:
             sources = self.db.get_dict('imported_channel_sources')
             entry = _plain(sources.get(uri)) or {'name': name, 'added_ts': int(time.time()), 'read_ts': None,
                                                  'ok': None, 'ids': []}
             entry['name'] = name or entry.get('name') or ''
+            if account:
+                entry['account'] = account
             sources[uri] = entry
             self.wallet.save_db()
+
+    def note_saved_state_account(self, uri: str, account: str) -> bool:
+        """BR-368 (plan v2 D4′ + check M6, B3): the account learned for a source of 1.0.1 — written only into an EXISTING entry that has
+        no account yet: a source removed meanwhile is never made again, and an account once stored is never replaced (the provider
+        learns only after a good answer, so the first one is right; a later «fix» must not open overwriting). True when written"""
+        if not account:
+            return False
+        with self.db.lock:
+            sources = self.db.get_dict('imported_channel_sources')
+            if uri not in sources:
+                return False
+            entry = _plain(sources[uri])
+            if entry.get('account'):
+                return False
+            entry['account'] = account
+            sources[uri] = entry
+            self.wallet.save_db()
+            return True
 
     def forget_saved_state_source(self, uri: str) -> None:
         with self.db.lock:

@@ -1280,7 +1280,3 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     @pyqtSlot(result=str)
     def channelBackup(self):
         return self._wallet.wallet.lnworker.export_channel_backup(self._channel.channel_id)
-
-    @pyqtSlot(result=str)
-    def channelBackupHelpText(self):
-        return platurum_messages.message('MSG_LN_EXPLAIN_SCB_BACKUPS')  # Platurum wording

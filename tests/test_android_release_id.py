@@ -1761,16 +1761,39 @@ class TestReleaseQtJarsOfThisAbi(unittest.TestCase):
             return r, c.clone
 
     def test_a_log_that_names_another_abi_is_refused(self):
-        # one --add-jar of the p4a command of the 1.0.2 bundle's log (build-2026-12-03-162412-arm64-v8a-aab.log:2943),
-        # recorded: the x86_64 collection the shared mask added
-        r, _ = self._build("echo \"'--add-jar', '/home/user/wspace/electrum/.buildozer/android/platform/build-x86_64/build/"
-                           "libs_collections/wallet/jar/Qt6Android.jar'\"\n")
-        self.assertIn("FAILED at step 'check the Qt jars came from this ABI's wallet dist': the build log names "
-                      "libs_collections of another ABI: build-x86_64\n", r.stderr)
+        cases = (
+            # one --add-jar of the p4a command of the 1.0.2 bundle's log (build-2026-12-03-162412-arm64-v8a-aab.log:2943),
+            # recorded: the x86_64 collection the shared mask added
+            ('x86_64',
+             "echo \"'--add-jar', '/home/user/wspace/electrum/.buildozer/android/platform/build-x86_64/build/"
+             "libs_collections/wallet/jar/Qt6Android.jar'\"\n",
+             "FAILED at step 'check the Qt jars came from this ABI's wallet dist': the build log names "
+             "libs_collections of another ABI: build-x86_64\n"),
+            # review B F3: the same line typed with armeabi-v7a, an ABI name with '-' as arm64-v8a has — plan D2(a)
+            # refuses any ABI but this one, from no list of names
+            ('armeabi-v7a',
+             "echo \"'--add-jar', '/home/user/wspace/electrum/.buildozer/android/platform/build-armeabi-v7a/build/"
+             "libs_collections/wallet/jar/Qt6Android.jar'\"\n",
+             "FAILED at step 'check the Qt jars came from this ABI's wallet dist': the build log names "
+             "libs_collections of another ABI: build-armeabi-v7a\n"))
+        for other, extra, text in cases:
+            with self.subTest(other=other):
+                r, _ = self._build(extra)
+                self.assertIn(text, r.stderr)
 
     def test_a_packed_jar_of_other_bytes_is_refused(self):
-        r, clone = self._build(f'echo "x86_64 Qt6Android" > {self.LIBS}/Qt6Android.jar\n')
-        self.assertIn(f"the packed jar Qt6Android.jar differs from {clone}/{self.COLL}/Qt6Android.jar (sha256)\n", r.stderr)
+        cases = (
+            ('Qt6Android.jar',
+             f'echo "x86_64 Qt6Android" > {self.LIBS}/Qt6Android.jar\n',
+             "the packed jar Qt6Android.jar differs from {c}/" + self.COLL + "/Qt6Android.jar (sha256)\n"),
+            # review B F2: the second jar build.gradle lists — every packed jar is compared, not the first alone
+            ('Qt6AndroidQuick.jar',
+             f'echo "x86_64 Qt6AndroidQuick" > {self.LIBS}/Qt6AndroidQuick.jar\n',
+             "the packed jar Qt6AndroidQuick.jar differs from {c}/" + self.COLL + "/Qt6AndroidQuick.jar (sha256)\n"))
+        for jar, extra, text in cases:
+            with self.subTest(jar=jar):
+                r, clone = self._build(extra)
+                self.assertIn(text.format(c=clone), r.stderr)
 
     def test_the_container_s_files_are_read_through_no_link(self):
         cases = (
@@ -1789,6 +1812,10 @@ class TestReleaseQtJarsOfThisAbi(unittest.TestCase):
             ('the platform directory a link',
              f'mv {self.PLATFORM} {self.PLATFORM}.real; ln -s "$PWD/{self.PLATFORM}.real" {self.PLATFORM}\n',
              '{c}/' + self.PLATFORM + '/dists/wallet is no directory of the clone reached without a symbolic link'),
+            # review A F1 / B F4: the packed jars' directory moved out of the clone, a link in its place (same bytes)
+            ('the libs directory a link out of the clone',
+             f'mv {self.LIBS} "$(dirname "@OUTSIDE@")/libs"; ln -s "$(dirname "@OUTSIDE@")/libs" {self.LIBS}\n',
+             '{c}/' + self.LIBS + ' is no directory of the clone reached without a symbolic link'),
             ('build.gradle a link',
              f'mv {self.PLATFORM}/dists/wallet/build.gradle build.gradle.real; '
              f'ln -s "$PWD/build.gradle.real" {self.PLATFORM}/dists/wallet/build.gradle\n',

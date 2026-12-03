@@ -387,6 +387,23 @@ class TestP4aHookDataExtractionRules(unittest.TestCase):
         self.assertLess(manifest.index('<application '), at)
         self.assertLess(at, manifest.index('>', at))
 
+    def test_a_release_build_gets_the_rules_too(self):
+        # the fixture is a debug build's manifest; a release build (play, libre, bundle) renders p4a's template line
+        # `{% if debug %}android:debuggable="true"{% endif %}` as its indentation alone (the template and the rendered
+        # manifest of the release cache's wallet dist, read for review B F1): the hook gives every build kind the rules
+        path = self._manifest_path()
+        text = read(path)
+        debuggable = '                 android:debuggable="true"\n'
+        self.assertEqual(text.count(debuggable), 1)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(debuggable, '                 \n'))
+        self._run()
+        manifest = read(path)
+        self.assertEqual(manifest.count('android:debuggable'), 0)
+        self.assertEqual(manifest.count(EXPECTED_BACKUP_LINES), 1)
+        self.assertEqual(manifest.count('android:dataExtractionRules='), 1)
+        self.assertEqual(read(self._rules_path()), EXPECTED_EXTRACTION_RULES)
+
     def _refused(self, text, message):
         with open(self._manifest_path(), 'w', encoding='utf-8') as f:
             f.write(text)

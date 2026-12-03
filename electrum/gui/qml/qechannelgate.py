@@ -32,7 +32,8 @@ from electrum.lnchannel import ChannelState
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
 from .qechannelbackup import (load_store, update_store, set_gate, clear_gate, WalletStopped, StateView, FAILED,
-                              place_status_text, PlaceResult, place_label, is_cloud_place)
+                              place_status_text, PlaceResult, place_label, is_cloud_place, no_cloud_in_build,
+                              nocloud_line)
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -153,7 +154,8 @@ def badge_view(store: dict, *, nokeys: bool) -> Dict[str, Any]:
     failing = [p for p in places if p.get('error') in FAILED]
     if failing:
         return {'chosen': True, 'tone': 'noaccess', 'title': title,
-                'line': _('No access to {}', context='ChannelBackup').format(place_label(failing[0])),
+                'line': (nocloud_line() if is_cloud_place(failing[0]) and no_cloud_in_build()  # BR-346
+                         else _('No access to {}', context='ChannelBackup').format(place_label(failing[0]))),
                 'sub': _('Opening will wait until the backup is written. Check the place or choose another.',
                          context='ChannelBackup')}
     if not places:
@@ -733,6 +735,8 @@ class QEChannelGate(QObject):
     def _reason(self, p: dict, error: Optional[str]) -> str:
         """the line under [own.fail.text]: why this place failed (plan v2 Р4)"""
         cloud = is_cloud_place(p)
+        if cloud and no_cloud_in_build():  # BR-346: the build without Drive — one line, whatever the error
+            return nocloud_line()
         if error in ('no_access', 'gone'):
             return (_('No access to Google Drive.', context='ChannelBackup') if cloud
                     else _('No access to the file.', context='ChannelBackup'))

@@ -473,12 +473,16 @@ msgstr "Ներբեռնումներ"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
-msgstr "{} ֆայլը պարունակում է {} հանգույցի հետ ալիքի ավելի նոր վիճակ, քան այս հեռախոսում է։ Ոչինչ չի վերագրանցվել։ Ալիքը հարկադիր մի փակեք այս հեռախոսից՝ խնդրեք հանգույցին փակել այն։"
+msgstr "{}: այստեղ կա {} հանգույցի հետ ալիքի ավելի նոր վիճակ, քան այս հեռախոսում է։ Ոչինչ չի վերագրանցվել։ Ալիքը հարկադիր մի փակեք այս հեռախոսից՝ խնդրեք հանգույցին փակել այն։"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
-msgstr "{} ֆայլը պարունակում է {} հանգույցի հետ ալիքի այլ վիճակ՝ այն օգտագործել են երկու սարքեր։ Ոչինչ չի վերագրանցվել։"
+msgstr "{}: այստեղ կա {} հանգույցի հետ ալիքի այլ վիճակ՝ այն օգտագործել են երկու սարքեր։ Ոչինչ չի վերագրանցվել։"
+
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Հավելվածի այս տարբերակում Google Drive չկա։ Պահեք պահուստային պատճենը ֆայլում։"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -659,7 +663,7 @@ msgstr "{}: մուտք չկա · դրամապանակը կրկին կփորձի"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "{} ֆայլում գրում է նույն սերմով մեկ այլ սարքի Lightning հանգույցը։ Դրամապանակն այն չի վերագրանցում: ընտրեք այլ ֆայլ։"
+msgstr "{}: այստեղ գրում է նույն սերմով մեկ այլ սարքի Lightning հանգույցը։ Դրամապանակն այն չի վերագրանցում: ընտրեք այլ ֆայլ։"
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"

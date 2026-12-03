@@ -480,6 +480,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} içinde, {} ile olan kanalın başka bir durumu var: kanal iki cihazda kullanılmış. Hiçbir şeyin üzerine yazılmadı."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Uygulamanın bu sürümünde Google Drive yok. Yedeği bir dosyaya kaydedin."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."

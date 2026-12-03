@@ -475,12 +475,16 @@ msgstr "Завантаження"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
-msgstr "У {} — новіший стан каналу з {}, ніж на цьому телефоні. Нічого не перезаписано. Не закривайте канал примусово з цього телефона — попросіть вузол закрити його."
+msgstr "{} зберігає новіший стан каналу з {}, ніж цей телефон. Нічого не перезаписано. Не закривайте канал примусово з цього телефона — попросіть вузол закрити його."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
-msgstr "У {} — інший стан каналу з {}: ним користувалися два пристрої. Нічого не перезаписано."
+msgstr "{} зберігає інший стан каналу з {}: ним користувалися два пристрої. Нічого не перезаписано."
+
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "У цій версії застосунку Google Диск відсутній. Збережіть копію у файл."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1086,7 +1090,7 @@ msgstr "Спершу виберіть, де її зберігати. Доти п
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "No access to {}"
-msgstr "Немає доступу до {}"
+msgstr "{}: немає доступу"
 
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."

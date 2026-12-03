@@ -217,7 +217,7 @@ class TestSendMax(_SendCase):
         fin = self.confirm(parser)
         self.assertIs(False, fin.valid)
         self.assertEqual('No dynamic fee estimates available', fin.warning)
-        # the invalid confirmation shows finalizer.amount (ConfirmTxDialog.qml): the field's number
+        # finalizer.amount keeps the field's number (the invalid MAX confirmation shows no amount: BR-387)
         self.assertEqual(4_990_000, fin.amount.satsInt)
 
     async def test_the_2fa_billing_output_stays_out(self):  # S9

@@ -207,6 +207,14 @@ seed_release_dist() {
 build_abi() {
     local arch="$1" vc built="" named=""
     export APP_ANDROID_ARCHS="$arch"
+    # BR-390 (audit A-02): the Qt jars of THIS ABI only. The spec's android.add_jars says platform/*/, and a cache that
+    # holds several ABIs (build-arm64-v8a and the emulator's build-x86_64) added the jars of each, the last copy winning
+    # (p4a copies them into one src/main/libs). The same path with build-$arch: buildozer takes the env value raw and
+    # puts in %(package.name)s itself (the dist: Electrum for test builds, wallet for release builds). Qt is built
+    # (compile_platform) before buildozer reads the mask, so a first build finds the jars as before; a dist with no jars
+    # for this ABI now fails ("Failed to find jar file") instead of taking another ABI's — loud through the two wrapper
+    # scripts (contrib/platurum/build-{release,test}-apk.sh); `build.sh qml all …` does not propagate it (FIXME below).
+    export APP_ANDROID_ADD_JARS=".buildozer/android/platform/build-$arch/build/libs_collections/%(package.name)s/jar/*.jar"
     if [ "$RELEASE_MODE" = release-unsigned-aab ]; then
         # buildozer names a bundle ...-release.aab, signed or not (its aab mode is always "release")
         vc=$("$CONTRIB_ANDROID"/get_apk_versioncode.py --release null) || fail "no release versionCode for the bundle"

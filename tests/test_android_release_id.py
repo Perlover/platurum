@@ -31,6 +31,11 @@ Fix round 1 of track aab-build (reviews A and B of 8d98474e8, .brand/notes/track
   before anything is removed; P7b: a seeded .gradle link; TestReleaseAabBuildPath: the real builder's --aab build
   path and its record; TestBuildShReleaseMounts: the real build.sh with a stand-in docker, per build mode;
   escape sequences on the verification containers' stderr and in aab-entries.py's refusals.
+Track build-guards (BR-390 = audit A-02, BR-393 = A-05; plan v1 and the edits E1–E9 of its check, .track/ of that track):
+- TestReleaseQtJarsOfThisAbi: the real build-release-apk.sh (_ClonePrep, whose stand-in build now writes a wallet dist
+  whose packed jars equal this ABI's collection): a log naming another ABI's libs_collections, a packed jar of other
+  bytes, links, odd names and special files among the container's files are refused; a stale unlisted jar is not read.
+- TestReleaseAabVerifyOnly: the bundle's <application> must say allowBackup="false" and name the data extraction rules.
 
 Linters (they read product sources as text):
 - TestSpecAddJarsLinter: android.add_jars of buildozer_qml.spec, read with ConfigParser as buildozer reads it.
@@ -39,6 +44,8 @@ Linters (they read product sources as text):
   test package id through the per-ABI dispatch (the mode block, build_abi, the build types) cut out and run per
   mode, with a stand-in for make that plays buildozer.
 - TestTestBuildFloorCallLinter: the versionCode floor is applied once in the real build path of build-test-apk.sh.
+- TestMakeApkLinter (track build-guards): the Qt jar mask each build_abi call exports, per mode and ABI; TestSpecAddJarsLinter:
+  that mask is the spec's with platform/*/ narrowed to build-<ABI>, and buildozer's interpolation gives the dist's path.
 """
 import configparser
 import fcntl
@@ -404,10 +411,22 @@ AAB_PERMISSIONS = ('INTERNET', 'CAMERA', 'WRITE_EXTERNAL_STORAGE', 'POST_NOTIFIC
                    'WAKE_LOCK')
 BUNDLETOOL_PIN = '675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c'   # D4' of track aab-build
 
+# the bundle's <application> line; track build-guards (BR-393, check E9): only the attribute android:dataExtractionRules
+# inserted, at its place in the line bundletool printed for the bundle of H1 (attributes in name order:
+# out/2026-12-03-204959-68cfa1ae3-wd/Platurum-1.0.2-arm64-v8a-release-unsigned-aab.txt)
+AAB_APPLICATION = ('manifest: <application android:allowBackup="false" '
+                   'android:dataExtractionRules="@xml/platurum_data_extraction_rules" android:extractNativeLibs="true" '
+                   'android:icon="@mipmap/icon" android:label="@string/app_name">')
+AAB_APPLICATION_WITHOUT_RULES = ('manifest: <application android:allowBackup="false" android:extractNativeLibs="true" '
+                                 'android:icon="@mipmap/icon" android:label="@string/app_name">')
+AAB_APPLICATION_ALLOWS_BACKUP = ('manifest: <application android:allowBackup="true" '
+                                 'android:dataExtractionRules="@xml/platurum_data_extraction_rules" '
+                                 'android:extractNativeLibs="true" android:icon="@mipmap/icon" android:label="@string/app_name">')
+
 
 def aab_verify_out(*, manifest_perms=AAB_PERMISSIONS, aapt_perms=AAB_PERMISSIONS, code='102030', abis='arm64-v8a ',
                    jar=(BUNDLETOOL_PIN,), sig_entries='0', validate='0', label='Platurum', sdk23=(), catalogs=3,
-                   target='36'):
+                   target='36', application=None):
     """the output of the bundle's verification container: its form recorded by step 0 of track aab-build
     (.apk-build/evidence/aab-build/step0-aab-inspect.txt: bundletool dump manifest and aapt on the universal APK of the
     real 0.1.0 AAB), the aapt sections as RELEASE_VERIFY_OUT; version and code those of version_tree"""
@@ -421,8 +440,7 @@ def aab_verify_out(*, manifest_perms=AAB_PERMISSIONS, aapt_perms=AAB_PERMISSIONS
               f'manifest: <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="{target}"/>']
     lines += [f'manifest: <uses-permission android:name="android.permission.{p}"/>' for p in manifest_perms]
     lines += [f'manifest: <uses-permission-sdk-23 android:name="android.permission.{p}"/>' for p in sdk23]
-    lines += ['manifest: <application android:allowBackup="false" android:extractNativeLibs="true" '
-              'android:icon="@mipmap/icon" android:label="@string/app_name">',
+    lines += [application or AAB_APPLICATION,
               '### aapt badging',
               f"package: name='app.platurum.wallet' versionCode='{code}' versionName='1.2.3' "
               "platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' "
@@ -498,7 +516,12 @@ class TestReleaseAabVerifyOnly(unittest.TestCase):
             ('validate refused', dict(validate='1'), 'bundletool validate refused the bundle'),
             ('catalogs', dict(catalogs=2), 'fork catalogs in the AAB: 2, language files: 3'),
             # fix round 1 (review B finding 3): acceptance 1's target API, read from the bundle's manifest only
-            ('targetSdk 35', dict(target='35'), "the bundle's targetSdkVersion is not 36"))
+            ('targetSdk 35', dict(target='35'), "the bundle's targetSdkVersion is not 36"),
+            # track build-guards (BR-393, plan v1 D4, check E9): the data stays on the phone
+            ('no data extraction rules', dict(application=AAB_APPLICATION_WITHOUT_RULES),
+             'the bundle\'s <application> has no android:dataExtractionRules="@xml/platurum_data_extraction_rules"'),
+            ('backup allowed', dict(application=AAB_APPLICATION_ALLOWS_BACKUP),
+             'the bundle\'s <application> does not say android:allowBackup="false"'))
         with tempfile.TemporaryDirectory() as tmp:
             tmp = os.path.realpath(tmp)
             for what, kw, text in cases:
@@ -542,6 +565,20 @@ class TestReleaseAabVerifyOnly(unittest.TestCase):
                     self.assertEqual((0, 0), (r.stderr.count('\x1b'), r.stderr.count('\x07')), ascii(r.stderr))
                     self.assertIn('aapt: ]52;c;eA== W [31mred\n', r.stderr)
                     self.assertEqual(0, r.returncode, r.stderr)
+
+
+# track build-guards (check E2): what p4a leaves in the release clone's cache for build_abi arm64-v8a — the dist's
+# build.gradle naming the jars it packs (p4a's template: implementation files('src/main/libs/<name>')), the copies in
+# src/main/libs, and this ABI's collection with the same bytes. Written before a cell's extra, so that an extra can
+# change it and an extra ending in `exit 0` still has it.
+STANDIN_PLATFORM = '.buildozer_qml/android/platform/build-arm64-v8a'
+STANDIN_DIST = (
+    f'P={STANDIN_PLATFORM}\n'
+    'mkdir -p "$P/dists/wallet/src/main/libs" "$P/build/libs_collections/wallet/jar"\n'
+    'printf \'%s\\n\' "dependencies {" "    implementation files(\'src/main/libs/Qt6Android.jar\')" '
+    '"    implementation files(\'src/main/libs/Qt6AndroidQuick.jar\')" "}" > "$P/dists/wallet/build.gradle"\n'
+    'for j in Qt6Android Qt6AndroidQuick; do echo "arm64 $j" > "$P/build/libs_collections/wallet/jar/$j.jar"; '
+    'cp "$P/build/libs_collections/wallet/jar/$j.jar" "$P/dists/wallet/src/main/libs/$j.jar"; done\n')
 
 
 class _ClonePrep:
@@ -598,10 +635,12 @@ class _ClonePrep:
             f.write(self.clone + '\n')
 
     def write_build_sh(self, extra):
-        """the stand-in build.sh: $extra (shell, run first in the clone), then a fresh APK in dist/ and the Qt jar line"""
+        """the stand-in build.sh: the wallet dist of this ABI as p4a leaves it (STANDIN_DIST: build.gradle packing two
+        jars, equal to those of the collection), $extra (shell, run in the clone), then a fresh APK in dist/ and the Qt
+        jar line"""
         p = os.path.join(self.repo, 'contrib', 'android', 'build.sh')
         with open(p, 'w', encoding='utf-8') as f:
-            f.write('#!/bin/bash\nset -e\ncd "$(dirname "$0")/../.."\n' + extra +
+            f.write('#!/bin/bash\nset -e\ncd "$(dirname "$0")/../.."\n' + STANDIN_DIST + extra +
                     '\nmkdir -p dist\necho fresh > dist/Platurum-1.2.3-arm64-v8a-release-unsigned.apk\n'
                     'echo "--add-jar build-arm64-v8a/build/libs_collections/wallet/jar/Qt6Android.jar"\n')
         os.chmod(p, 0o755)
@@ -1395,6 +1434,26 @@ class TestSpecAddJarsLinter(unittest.TestCase):
                          config.get('app', 'android.add_jars'))
         self.assertEqual('org.electrum', config.get('app', 'package.domain'))
 
+    def test_build_abi_narrows_the_spec_mask_to_its_abi(self):
+        """linter (reads make_apk.sh and the spec as text). Track build-guards (plan v1 D1): make_apk.sh's APP_ANDROID_ADD_JARS is the spec's android.add_jars with
+        platform/*/ narrowed to build-$arch, and buildozer's interpolation (a ConfigParser, the env value set raw, as
+        buildozer's set_config_token_from_env does) turns it into the dist's path; paths typed by hand"""
+        with open(MAKE_APK, encoding='utf-8') as f:
+            exports = re.findall(r'^    export APP_ANDROID_ADD_JARS="([^"]*)"$', f.read(), re.M)
+        self.assertEqual(1, len(exports), exports)
+        raw = configparser.ConfigParser(allow_no_value=True, interpolation=None)
+        raw.read(SPEC, encoding='utf-8')
+        self.assertEqual(raw.get('app', 'android.add_jars').replace('/platform/*/', '/platform/build-$arch/'), exports[0])
+        for name, want in ((None, '.buildozer/android/platform/build-arm64-v8a/build/libs_collections/Electrum/jar/*.jar'),
+                           ('wallet', '.buildozer/android/platform/build-arm64-v8a/build/libs_collections/wallet/jar/*.jar')):
+            with self.subTest(name=name):
+                config = configparser.ConfigParser(allow_no_value=True)
+                config.read(SPEC, encoding='utf-8')
+                if name:
+                    config.set('app', 'package.name', name)
+                config.set('app', 'android.add_jars', exports[0].replace('$arch', 'arm64-v8a'))
+                self.assertEqual(want, config.get('app', 'android.add_jars'))
+
 
 def _shell_function(src, name):
     start = src.index(f'\n{name}() {{\n') + 1
@@ -1596,6 +1655,7 @@ elif [ -n "${{P4A_RELEASE_KEYALIAS+x}}" ] && [ -n "${{P4A_RELEASE_KEYSTORE_PASSW
 else mode=release-unsigned
 fi
 echo "make $1 id=$(echo "$domain.$name" | tr A-Z a-z) code=$APP_ANDROID_NUMERIC_VERSION archs=$APP_ANDROID_ARCHS" >> "{tmp}/make.log"
+echo "${{APP_ANDROID_ADD_JARS-unset}}" >> "{tmp}/jars.log"
 if [ "${{APP_ANDROID_RELEASE_ARTIFACT:-}}" = aab ]; then
     # a bundle: buildozer's aab mode is always "release"; the permissions of its env override
     echo "  artifact=aab permissions=$APP_ANDROID_PERMISSIONS" >> "{tmp}/make.log"
@@ -1652,6 +1712,107 @@ cd "$CONTRIB_ANDROID"
             with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
                 r, got_log, got_files = self._run_identity_to_dispatch(tmp, *args)
                 self.assertEqual((0, make_log, files), (r.returncode, got_log, got_files), r.stderr)
+
+    def test_each_build_takes_the_qt_jars_of_its_own_abi(self):
+        """linter (cuts make_apk.sh out of its text). BR-390 (audit A-02, track build-guards plan v1 D1): every build_abi call exports the Qt jar mask of ITS ABI,
+        the dist left to buildozer (%(package.name)s): never the spec's platform/*/, which took the jars of every ABI in
+        the cache. Expected lines typed by hand."""
+        mask = '.buildozer/android/platform/build-{}/build/libs_collections/%(package.name)s/jar/*.jar\n'
+        for args, want in (
+                (('arm64-v8a', 'debug'), mask.format('arm64-v8a')),
+                (('x86_64', 'debug'), mask.format('x86_64')),
+                (('arm64-v8a', 'release-unsigned'), mask.format('arm64-v8a')),
+                (('all', 'release-unsigned'), mask.format('armeabi-v7a') + mask.format('arm64-v8a') + mask.format('x86_64')),
+                (('arm64-v8a', 'release-unsigned-aab'), mask.format('arm64-v8a'))):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                r, _, _ = self._run_identity_to_dispatch(tmp, *args)
+                self.assertEqual(0, r.returncode, r.stderr)
+                with open(os.path.join(tmp, 'jars.log')) as f:
+                    self.assertEqual(want, f.read())
+
+
+class TestReleaseQtJarsOfThisAbi(unittest.TestCase):
+    """BR-390 (audit A-02, track build-guards plan v1 D2, check E3/E4): the real build-release-apk.sh refuses a build
+    whose log names another ABI's libs_collections, or whose dist packs a jar that is not this ABI's (sha256); the files
+    the networked container wrote are read through no link, as regular files only, under names of one path element"""
+
+    PLATFORM = STANDIN_PLATFORM
+    LIBS = STANDIN_PLATFORM + '/dists/wallet/src/main/libs'
+    COLL = STANDIN_PLATFORM + '/build/libs_collections/wallet/jar'
+    NOT_IN_COLL = "the packed jar Qt6Android.jar is not a regular file of this ABI's collection {c}/" + COLL
+
+    def _build(self, extra, *, expect_ok=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = _ClonePrep(os.path.realpath(tmp))
+            outside = os.path.join(c.t, 'outside.jar')   # a file outside the clone nobody may read: no read permission
+            with open(outside, 'w') as f:
+                f.write('outside\n')
+            os.chmod(outside, 0)
+            c.write_build_sh(extra.replace('@OUTSIDE@', outside))
+            c.git('commit', '-q', '-am', 'c2', cwd=c.repo)
+            r = c.run()
+            stored = [n for _, _, fs in os.walk(os.path.join(c.area, 'out')) for n in fs if n.endswith('.apk')]
+            if expect_ok:
+                self.assertEqual((0, 1), (r.returncode, len(stored)), r.stderr)
+            else:
+                self.assertEqual((1, []), (r.returncode, stored), r.stderr)
+                self.assertEqual(0, c.docker_runs())
+                self.assertNotIn('(exit ', r.stderr)   # a die of the check, not the ERR trap of a failed read
+            return r, c.clone
+
+    def test_a_log_that_names_another_abi_is_refused(self):
+        # one --add-jar of the p4a command of the 1.0.2 bundle's log (build-2026-12-03-162412-arm64-v8a-aab.log:2943),
+        # recorded: the x86_64 collection the shared mask added
+        r, _ = self._build("echo \"'--add-jar', '/home/user/wspace/electrum/.buildozer/android/platform/build-x86_64/build/"
+                           "libs_collections/wallet/jar/Qt6Android.jar'\"\n")
+        self.assertIn("FAILED at step 'check the Qt jars came from this ABI's wallet dist': the build log names "
+                      "libs_collections of another ABI: build-x86_64\n", r.stderr)
+
+    def test_a_packed_jar_of_other_bytes_is_refused(self):
+        r, clone = self._build(f'echo "x86_64 Qt6Android" > {self.LIBS}/Qt6Android.jar\n')
+        self.assertIn(f"the packed jar Qt6Android.jar differs from {clone}/{self.COLL}/Qt6Android.jar (sha256)\n", r.stderr)
+
+    def test_the_container_s_files_are_read_through_no_link(self):
+        cases = (
+            ('collection jar a link to the packed copy (equal bytes)',
+             f'ln -sf "$PWD/{self.LIBS}/Qt6Android.jar" {self.COLL}/Qt6Android.jar\n',
+             self.NOT_IN_COLL),
+            ('collection jar a link out of the clone',
+             f'ln -sf "@OUTSIDE@" {self.COLL}/Qt6Android.jar\n',
+             self.NOT_IN_COLL),
+            ('packed jar a link out of the clone',
+             f'ln -sf "@OUTSIDE@" {self.LIBS}/Qt6Android.jar\n',
+             'the packed jar {c}/' + self.LIBS + '/Qt6Android.jar is no regular file'),
+            ('the collection directory a link',
+             f'rm -r {self.COLL}; ln -s "$PWD/{self.LIBS}" {self.COLL}\n',
+             '{c}/' + self.COLL + ' is no directory of the clone reached without a symbolic link'),
+            ('the platform directory a link',
+             f'mv {self.PLATFORM} {self.PLATFORM}.real; ln -s "$PWD/{self.PLATFORM}.real" {self.PLATFORM}\n',
+             '{c}/' + self.PLATFORM + '/dists/wallet is no directory of the clone reached without a symbolic link'),
+            ('build.gradle a link',
+             f'mv {self.PLATFORM}/dists/wallet/build.gradle build.gradle.real; '
+             f'ln -s "$PWD/build.gradle.real" {self.PLATFORM}/dists/wallet/build.gradle\n',
+             '{c}/' + self.PLATFORM + '/dists/wallet/build.gradle is no regular file'),
+            ('a packed jar that is a FIFO',
+             f'rm {self.LIBS}/Qt6Android.jar; mkfifo {self.LIBS}/Qt6Android.jar\n',
+             'the packed jar {c}/' + self.LIBS + '/Qt6Android.jar is no regular file'),
+            ('a name of two path elements',
+             f"echo \"    implementation files('src/main/libs/../../../../../../outside.jar')\" >> "
+             f"{self.PLATFORM}/dists/wallet/build.gradle\n",
+             '{c}/' + self.PLATFORM + "/dists/wallet/build.gradle packs a jar of an unexpected name: "
+             "../../../../../../outside.jar"),
+            ('no jar packed',
+             f'echo "dependencies {{}}" > {self.PLATFORM}/dists/wallet/build.gradle\n',
+             '{c}/' + self.PLATFORM + '/dists/wallet/build.gradle packs no jar of src/main/libs'))
+        for what, extra, text in cases:
+            with self.subTest(what=what):
+                r, clone = self._build(extra)
+                self.assertIn(text.format(c=clone) + '\n', r.stderr)
+
+    def test_a_stale_jar_the_dist_does_not_pack_is_not_read(self):
+        # p4a never cleans src/main/libs: a jar of an earlier build that build.gradle does not name is not packed
+        self._build(f'echo "x86_64 Old" > {self.LIBS}/Qt6AndroidOld.jar; ln -sf "@OUTSIDE@" {self.LIBS}/Stale.jar\n',
+                    expect_ok=True)
 
 
 if __name__ == '__main__':

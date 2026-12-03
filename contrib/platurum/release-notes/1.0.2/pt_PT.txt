@@ -1,0 +1,5 @@
+• Tocar num local da cópia de segurança já não o desativa; um local onde a gravação falhou fica destacado.
+• Ao ativar a cópia de segurança na nuvem, pode escolher a conta.
+• O aviso sobre a cópia de segurança ao abrir um canal explica agora como esta funciona.
+• Os nós sugeridos usam o seu endereço atual; um com que a abertura de um canal falhou não é sugerido durante uma semana.
+• O botão para abrir um canal fica ativo quando o montante máximo está preenchido.

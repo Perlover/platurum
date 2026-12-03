@@ -1,0 +1,5 @@
+• Dotknięcie miejsca kopii zapasowej już go nie wyłącza; miejsce, w którym zapis się nie udał, jest wyróżnione.
+• Przy włączaniu kopii zapasowej w chmurze możesz wybrać konto.
+• Ostrzeżenie o kopiach zapasowych przy otwieraniu kanału wyjaśnia teraz, jak działają kopie.
+• Proponowane węzły używają aktualnego adresu; węzeł, z którym nie udało się otworzyć kanału, jest pomijany przez tydzień.
+• Przycisk otwarcia kanału jest teraz aktywny, gdy wypełniono maksymalną kwotę.

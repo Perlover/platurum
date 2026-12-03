@@ -1,0 +1,5 @@
+• Atingerea locului copiei de rezervă nu îl mai dezactivează; un loc unde salvarea a eșuat este evidențiat.
+• La activarea copiei de rezervă în cloud, poți alege contul.
+• Avertismentul despre copiile de rezervă la deschiderea unui canal explică acum cum funcționează.
+• Nodurile sugerate folosesc adresa actuală; un nod cu care deschiderea canalului a eșuat nu este sugerat o săptămână.
+• Butonul de deschidere a canalului este acum activ când este completată suma maximă.

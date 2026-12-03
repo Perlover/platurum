@@ -1,0 +1,5 @@
+• Tuŝo sur savkopia loko ne plu malŝaltas ĝin; loko, kie skribo malsukcesis, estas elstarigita.
+• Ŝaltante la savkopion en la nubo, vi povas elekti la konton.
+• La averto pri savkopioj ĉe malfermo de kanalo nun klarigas, kiel la savkopioj funkcias.
+• Proponitaj nodoj estas atingataj per sia nuna adreso; nodo, kun kiu malfermo de kanalo malsukcesis, ne estas proponata dum semajno.
+• La butono por malfermi kanalon nun estas aktiva, kiam la maksimuma sumo estas enmetita.

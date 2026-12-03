@@ -1,0 +1,5 @@
+• Mengetuk tempat cadangan tidak lagi menonaktifkannya; tempat yang gagal ditulisi kini disorot.
+• Saat mengaktifkan cadangan di cloud, Anda dapat memilih akunnya.
+• Peringatan cadangan saat membuka saluran kini menjelaskan cara kerja cadangan.
+• Node yang disarankan dihubungi di alamatnya saat ini; jika pembukaan saluran dengan suatu node gagal, node itu dilewati selama seminggu.
+• Tombol untuk membuka saluran kini aktif saat jumlah maksimum sudah terisi.

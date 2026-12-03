@@ -1,0 +1,5 @@
+• Toucher un emplacement de sauvegarde ne le désactive plus ; un emplacement en erreur est signalé.
+• Activer la sauvegarde dans le cloud permet de choisir le compte.
+• L'avertissement sur la sauvegarde à l'ouverture d'un canal explique désormais comment elle fonctionne.
+• Les nœuds suggérés utilisent leur adresse actuelle ; un nœud avec lequel l'ouverture a échoué est écarté une semaine.
+• Le bouton pour ouvrir un canal est actif dès que le montant maximal est renseigné.

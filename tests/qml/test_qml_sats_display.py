@@ -255,7 +255,8 @@ _CALLS = {
     # BR-273 (amounts-tile plan v1 §4 row 1): + 1 in a sentence (the «Can receive» link of the "Lightning" window)
     'ExplainMoneySheet.qml': (45, 4, 41),
     'HomeTab.qml': (5, 0, 0),   # BR-273: + 2, the «Can send» / «Can receive» rows of the Lightning part
-    'InvoicePage.qml': (5, 2, 1),   # BR-273: + 1 in a sentence, «Can send: %1» under the amount
+    'InvoicePage.qml': (6, 2, 1),   # BR-273: + 1 in a sentence, «Can send: %1» under the amount; BR-389: + 1 (the field
+    # shows the amount an attempt fixed, plan invoice-retry-amount v2 D3)
     'LnurlPayDialog.qml': (3, 0, 3),   # BR-273: + 1 in a sentence, «Can send: %1»
     'LnurlWithdrawDialog.qml': (6, 0, 6),
     'NostrSwapServersDialog.qml': (3, 3, 0),

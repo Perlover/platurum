@@ -1,0 +1,657 @@
+"""Platurum, track invoice-retry-amount (BR-389, audit A-01; plan v2 + edits E1-E5 of its check): a Lightning invoice
+WITHOUT an amount — after the first attempt the amount the page shows, the amount every check reads and the amount the
+wallet pays are one amount: the amount that attempt fixed (the core saved it in the invoice), which the page no longer
+lets anyone change.
+
+Behaviour (real objects, no network): the REAL InvoicePage in a 360 x 800 window over a REAL QEInvoiceParser and a REAL
+QEWallet (a wallet restored from a seed, its real LNWallet), fed real BOLT-11 invoices of a made-up node. Amounts are
+typed into the page's own fields (a click for focus, key clicks), or put by a tap on a «Can send» line; «Pay...» is a
+real click. The page's `flow` is a stub whose doPay calls invoice.payLightningInvoice() (PaymentFlow's dispatch for a
+Lightning invoice without a fallback address); the confirmation is given by QEWallet.authProceed (or refused by
+authCancel). The payment runs the REAL LNWallet.pay_invoice; only its network steps are replaced: _wait_for_chain_tip
+returns at once, pay_to_node records the amount it is asked to send (msat) and then fails with NoPathFound (no route),
+succeeds (the payment marked paid as htlc_fulfilled marks it), or waits until the driver releases it (in flight). A
+refusal before the payment starts is produced by LNWallet._check_bolt11_invoice raising (as on an expired or
+incompatible invoice) — after QEWallet.pay_lightning_invoice saved the amount, as the core does.
+The parser is a recorder subclass: `ln_max` is the Lightning figure canPay compares, `can_send` the invoice's «Can send»
+(the line under the field, «Pay on-chain instead?»). The Fx stub can be on with a made-up rate (one sat = 0.0001 EUR).
+Python reads of the invoice's amount refresh the object the page binds (QEInvoice.amount fills it in place): the cells
+that measure the page before such a refresh (C4, C4f, C6b, C10) read the QML state only until the step that refreshes.
+Every job: the QML messages that name InvoicePage.qml are recorded per job; none is allowed, except in C4 exactly one
+binding-loop warning on `_amountTaken` (the in-place refresh inside the field's own text handler — report, §3).
+Expected values: sat / msat literals and texts typed by hand.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
+SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+NB = ' '   # the field's group separator
+
+_DRIVER = r'''
+import asyncio, json, os, sys, time, traceback
+sys.path.insert(0, sys.argv[1])
+args = json.loads(sys.argv[2])
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QPoint, Qt, QTimer, QRegularExpression
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtGui import QGuiApplication, QFont
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtTest import QTest
+from electrum import constants
+constants.BitcoinTestnet.set_as_network()
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qetypes import QEAmount
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+qml_messages = []
+qInstallMessageHandler(lambda _t, _c, text: qml_messages.append(text))
+python_errors = []
+def _hook(kind, value, tb):   # a slot's exception is recorded (without a hook PyQt aborts); at the top level: out
+    text = ''.join(traceback.format_exception(kind, value, tb))
+    if tb is not None and tb.tb_frame.f_code.co_name == '<module>':
+        print('JSON ' + json.dumps({'error': text[-3000:]}))
+        sys.stdout.flush()
+        os._exit(3)
+    python_errors.append(text[-800:])
+sys.excepthook = _hook
+
+class Dummy(QObject):
+    pass
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')   # before the types whose properties are Amounts
+from electrum.gui.qml.qeinvoice import QEInvoice, QEInvoiceParser
+qmlRegisterType(QEInvoice, 'org.electrum', 1, 0, 'Invoice')
+
+class Fx(QObject):
+    enabledUpdated = pyqtSignal()
+    quotesUpdated = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self._on = False
+    def set(self, on):
+        self._on = on
+        self.enabledUpdated.emit()
+        self.quotesUpdated.emit()
+    @pyqtProperty(bool, notify=enabledUpdated)
+    def enabled(self): return self._on
+    @pyqtProperty(bool, notify=quotesUpdated)
+    def rateKnown(self): return self._on
+    @pyqtProperty(str, constant=True)
+    def fiatCurrency(self): return 'EUR'
+    @pyqtProperty('QRegularExpression', constant=True)
+    def fiatAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtSlot('QVariant', result=str)
+    @pyqtSlot('QVariant', bool, result=str)
+    def fiatValue(self, v, plain=True):   # a made-up rate: one sat = 0.0001 EUR
+        if not self._on:
+            return ''
+        sats = v.satsInt if hasattr(v, 'satsInt') else int(v or 0)
+        return '%.2f' % (sats / 10000)
+    @pyqtSlot(str, result=str)
+    @pyqtSlot(str, bool, result=str)
+    def satoshiValue(self, fiat, plain=True):
+        try:
+            return str(round(float(fiat) * 10000))
+        except ValueError:
+            return ''
+    @pyqtProperty(bool, constant=True)
+    def historicRates(self): return False
+    @pyqtSlot('QVariant', result=bool)
+    def isRecent(self, timestamp): return True
+
+class Daemon(QObject):
+    currentWalletChanged = pyqtSignal()
+    def __init__(self, wallet):
+        super().__init__()
+        self._fx, self._w = Fx(), wallet
+    @pyqtProperty(QObject, notify=currentWalletChanged)
+    def currentWallet(self): return self._w
+    @pyqtProperty(QObject, constant=True)
+    def fx(self): return self._fx
+
+class Network(QObject):
+    @pyqtProperty(str, constant=True)
+    def gossipMapNotice(self): return ''
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+    @pyqtSlot(str, result=bool)
+    def isPluginEnabled(self, _name): return False
+    @pyqtSlot()
+    def haptic(self): pass
+
+class RecParser(QEInvoiceParser):
+    """the real parser; `ln_max`: the Lightning figure canPay compares (sat); `can_send`: the invoice's «Can send» (sat),
+    0 = the wallet's own"""
+    def __init__(self):
+        super().__init__()
+        self.ln_max = 0
+        self.can_send = 0
+    def get_max_spendable_lightning(self):
+        return self.ln_max
+    def _one_channel_msat(self):
+        return self.can_send * 1000 if self.can_send else None
+
+tmp = args['tmp']
+config = SimpleConfig({'electrum_path': tmp})
+config.BTC_AMOUNTS_DECIMAL_POINT = 0
+qeconfig = QEConfig(config)
+
+from tests import restore_wallet_from_text__for_unittest
+from tests.explain_next_helpers import receive
+from electrum.payment_identifier import PaymentIdentifier
+from electrum.gui.qml.qewallet import QEWallet
+from electrum.lnutil import NoPathFound, Direction
+from electrum.invoices import InvoiceError, PR_PAID
+from electrum import util
+loop, stop_loop, loop_thread = util.create_and_start_event_loop()
+wallet = restore_wallet_from_text__for_unittest(args['seed'], path=None, config=config)['wallet']
+wallet.db.put('stored_height', 1010)
+for i in range(2):   # on-chain coins (C10's Max)
+    receive(wallet, 300_000, wallet.get_receiving_addresses()[i])
+lnworker = wallet.lnworker
+sent = []   # the amounts pay_to_node was asked to send (msat)
+refused = []   # the amounts _check_bolt11_invoice refused (msat)
+mode = {'pay': 'fail', 'refuse': False, 'auth': 'proceed', 'held': None}
+async def no_wait():
+    return None
+async def pay_to_node(**kw):
+    sent.append(int(kw['amount_to_pay']))
+    if mode['pay'] == 'ok':   # as htlc_fulfilled: the payment is paid
+        lnworker.set_payment_status(kw['payment_hash'], PR_PAID, direction=Direction.SENT)
+        util.trigger_callback('payment_succeeded', wallet, kw['payment_hash'].hex())
+        return
+    if mode['pay'] == 'hold':
+        fut = asyncio.get_running_loop().create_future()
+        mode['held'] = fut
+        await fut
+    raise NoPathFound()
+check = lnworker._check_bolt11_invoice
+def check_bolt11(bolt11, *, amount_msat=None, **kw):
+    if mode['refuse']:
+        mode['refuse'] = False
+        refused.append(amount_msat)
+        raise InvoiceError('refused before the payment starts (cell)')
+    return check(bolt11, amount_msat=amount_msat, **kw)
+lnworker._wait_for_chain_tip = no_wait
+lnworker.pay_to_node = pay_to_node
+lnworker._check_bolt11_invoice = check_bolt11
+qw = QEWallet(wallet)
+def on_auth(method, message):
+    QTimer.singleShot(0, qw.authCancel if mode['auth'] == 'cancel' else qw.authProceed)
+qw.authRequired.connect(on_auth)
+daemon = Daemon(qw)
+invoice = RecParser()
+invoice.wallet = qw
+
+engine = QQmlEngine()
+ctx = engine.rootContext()
+keep = [AppController(), Network()]
+for name, obj in (('Config', qeconfig), ('AppController', keep[0]), ('Daemon', daemon), ('Network', keep[1])):
+    ctx.setContextProperty(name, obj)
+ctx.setContextProperty('FixedFont', 'monospace')
+ctx.setContextProperty('TheInvoice', invoice)
+m3dir = args['m3']
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\n'
+       'import "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + args['scene'])
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.stdout.flush()
+    os._exit(0)
+
+def settle(s=0.4):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < s:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+
+def wait(pred, timeout=20):
+    t0 = time.monotonic()
+    while not pred() and time.monotonic() - t0 < timeout:
+        settle(0.05)
+
+def point(name):
+    p = json.loads(w.pointOf(name))
+    return QPoint(round(p[0]), round(p[1]))
+
+def click(name):
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point(name))
+    settle(0.3)
+
+KEYS = {'.': Qt.Key.Key_Period}
+def type_into(name, text):
+    click(name)
+    QTest.keyClick(w, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(w, Qt.Key.Key_Backspace)
+    for ch in text:   # (PyQt6's QTest.keyClicks takes a QWidget only; keyClick takes the window)
+        QTest.keyClick(w, KEYS[ch] if ch in KEYS else Qt.Key(Qt.Key.Key_0.value + int(ch)))
+    settle(0.5)
+
+def qstate():
+    """the page's state read from QML only (no Python read of the invoice's amount: that would refresh it)"""
+    return json.loads(w.state())
+
+def state():
+    s = qstate()
+    s.update(amountMsat=None if invoice.amount.isEmpty else invoice.amount.msatsInt,
+             overrideMsat=None if invoice.amountOverride.isEmpty else invoice.amountOverride.msatsInt,
+             canPay=invoice.canPay, status=invoice.status, above=invoice.aboveLightningCanSend())
+    return s
+
+def saved_raw():
+    """the amount the invoice object holds, read without the getter (msat, '!' for Max, None)"""
+    return invoice._effectiveInvoice.amount_msat
+
+out = {}
+for job in args['jobs']:
+    invoice.ln_max = job.get('lnmax', 1_000_000)
+    invoice.can_send = job.get('canSend', 0)
+    daemon.fx.set(job.get('fx', False))
+    invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+    w.showPage()
+    settle(0.6)
+    m0 = len(qml_messages)
+    r = {'start': qstate(), 'steps': []}
+    for step in job['steps']:
+        print('stage', job['name'], step, file=sys.stderr, flush=True)
+        kind = step[0]
+        if kind in ('type', 'typeFiat'):
+            type_into('field' if kind == 'type' else 'fiat', step[1])
+            r['steps'].append([kind, step[1], qstate()])
+        elif kind == 'tap':
+            click(step[1])
+            r['steps'].append([kind, step[1], qstate()])
+        elif kind == 'max':
+            click('max')
+            wait(lambda: not invoice.amountOverride.isEmpty and invoice.amountOverride.satsInt > 0, 20)
+            settle(0.5)
+            r['steps'].append([kind, qstate()])
+        elif kind == 'pay':
+            mode['pay'], mode['auth'] = step[1], 'proceed'
+            if step[1] == 'refuse':
+                mode['refuse'] = True
+            if step[1] == 'cancel':
+                mode['auth'] = 'cancel'
+            n_sent, n_ref = len(sent), len(refused)
+            click('pay')
+            if step[1] == 'refuse':
+                wait(lambda: len(refused) > n_ref)
+            elif step[1] != 'cancel':
+                wait(lambda: len(sent) > n_sent)
+            settle(0.8)
+            r['steps'].append([kind, step[1], sent[n_sent:], refused[n_ref:], qstate()])
+        elif kind == 'release':   # the held payment fails
+            loop.call_soon_threadsafe(mode['held'].set_exception, NoPathFound())
+            settle(1.0)
+            r['steps'].append([kind, qstate()])
+        elif kind == 'save':   # what Save / the on-chain fallback's acceptance call, the page in place
+            ok = invoice.saveInvoice()
+            settle(0.3)
+            r['steps'].append([kind, ok, saved_raw(), qstate()])
+        elif kind == 'balance':   # the wallet's balanceChanged: the page re-checks the invoice (its refresh path)
+            qw.balanceChanged.emit()
+            settle(0.6)
+            r['steps'].append([kind, qstate()])
+        elif kind == 'feed':   # the shared parser takes another invoice while this page lives
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][step[1]]))
+            settle(0.6)
+            r['steps'].append([kind, qstate()])
+        elif kind == 'repaste':   # the same invoice pasted again: a new page
+            w.hidePage()
+            settle(0.2)
+            from PyQt6.QtCore import QCoreApplication, QEvent
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+            w.showPage()
+            settle(0.6)
+            r['steps'].append([kind, qstate(), invoice.status])
+        elif kind == 'state':
+            r['steps'].append([kind, state()])
+    r['messages'] = [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]
+    out[job['name']] = r
+    w.hidePage()
+    settle(0.2)
+    from PyQt6.QtCore import QCoreApplication, QEvent
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    settle(0.1)
+out['pythonErrors'] = python_errors
+print('JSON ' + json.dumps(out))
+sys.stdout.flush()
+os._exit(0)
+'''
+
+_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    color: m3.surface
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    Material.theme: m3.dark ? Material.Dark : Material.Light
+    Material.foreground: m3.surfaceOn
+    font.pixelSize: m3.scaled(15)
+    property var stack: ({ currentItem: null })
+    // PaymentFlow.doPay for a Lightning invoice without a fallback address: the invoice pays itself
+    QtObject {
+        id: flowStub
+        function doPay(page, invoice) { invoice.payLightningInvoice() }
+    }
+    property Item page: null
+    Component {
+        id: pageComponent
+        InvoicePage { }
+    }
+    function showPage() {
+        page = pageComponent.createObject(app.contentItem, { invoice: TheInvoice, flow: flowStub, width: 360, height: 800 })
+    }
+    function hidePage() {
+        page.destroy()
+        page = null
+    }
+    function find(item, pred) {
+        if (!item)
+            return null
+        if (pred(item))
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var f = find(kids[i], pred)
+            if (f)
+                return f
+        }
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            return find(item.contentItem, pred)
+        return null
+    }
+    function field() { return find(page, function(it) { return it.btcfield !== undefined && it.fiatfield !== undefined }) }
+    function payButton() {
+        return find(page, function(it) { return it.variant === 'filled' && (it.text === 'Pay...' || it.text === 'Done') })
+    }
+    function named(name) { return find(page, function(it) { return it.objectName === name }) }
+    function maxSwitch() { return find(page, function(it) { return it.text === 'Max' && it.checkable !== undefined }) }
+    function pointOf(name) {
+        var it = name === 'field' ? field().btcfield : name === 'fiat' ? field().fiatfield
+            : name === 'pay' ? payButton() : name === 'max' ? maxSwitch() : named(name)
+        var p = it.mapToItem(null, it.width / 2, it.height / 2)
+        return JSON.stringify([p.x, p.y])
+    }
+    function state() {
+        var f = field(), b = payButton(), l = named('amountLimitSend'), lf = named('amountLimitSendFiat')
+        return JSON.stringify({ taken: page._amountTaken === true, editmode: page._editmode,
+                                fieldText: f.text, fieldEnabled: f.btcfield.enabled,
+                                fiatText: f.fiatfield.text, fiatEnabled: f.fiatfield.enabled,
+                                fiatFocus: f.fiatfield.activeFocus,
+                                payEnabled: b.enabled, payText: b.text,
+                                limitEnabled: l ? l.enabled : null,
+                                limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null })
+    }
+}
+'''
+
+LOOP = 'Binding loop detected for property "_amountTaken"'
+
+
+def _run(jobs, texts):
+    tmp = tempfile.mkdtemp(prefix='invoice-retry-amount-')
+    try:
+        a = dict(jobs=jobs, texts=texts, m3=M3, scene=_SCENE, tmp=tmp, seed=SEED)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        try:
+            proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, json.dumps(a)], capture_output=True, text=True,
+                                  env=env, timeout=int(os.environ.get('RETRY_TIMEOUT', '600')), cwd=ROOT)
+        except subprocess.TimeoutExpired as e:
+            err = e.stderr.decode(errors='replace') if isinstance(e.stderr, bytes) else (e.stderr or '')
+            raise AssertionError('driver timed out: ' + err[-4000:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-5000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'] + '\n' + proc.stderr[-3000:])
+    return out
+
+
+def _texts():
+    from ..explain_next_helpers import bolt11, outside_address
+    from electrum import constants
+    saved = constants.net
+    constants.BitcoinTestnet.set_as_network()
+    try:
+        t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
+        t['with70k'] = bolt11(amount_msat=70_000_000)
+        t['addr'] = outside_address()
+        t['addrMax'] = outside_address()
+    finally:
+        constants.net = saved
+    return t
+
+
+JOBS = [
+    # C1: typed smaller, then larger (the audit's scenario)
+    dict(name='c1smaller', text='ln0', canSend=50_000,
+         steps=[['type', '100000'], ['pay', 'fail'], ['type', '20000'], ['state'], ['pay', 'fail'], ['state']]),
+    dict(name='c1larger', text='ln1', steps=[['type', '10000'], ['pay', 'fail'], ['type', '50000'], ['pay', 'fail']]),
+    # C1b: a successful attempt
+    dict(name='c1b', text='ln2', steps=[['type', '40000'], ['pay', 'ok'], ['type', '5000']]),
+    # C2: «Can send» 20 000 tapped after the failure, the sats line and the fiat line (fx on, a known rate)
+    dict(name='c2', text='ln3', canSend=20_000, fx=True,
+         steps=[['type', '100000'], ['pay', 'fail'], ['tap', 'amountLimitSend'], ['tap', 'amountLimitSendFiat'],
+                ['pay', 'fail']]),
+    # C3: the fiat field after the failure
+    dict(name='c3', text='ln4', fx=True, steps=[['type', '100000'], ['pay', 'fail'], ['typeFiat', '5.00']]),
+    # C4: refused before the payment starts; NO Python read until the keystroke
+    dict(name='c4', text='ln5',
+         steps=[['type', '100000'], ['pay', 'refuse'], ['type', '20000'], ['state'], ['pay', 'fail']]),
+    # C4f: the same, the keystroke in the fiat field (fx on)
+    dict(name='c4f', text='ln6', fx=True,
+         steps=[['type', '100000'], ['pay', 'refuse'], ['typeFiat', '2.00'], ['state'], ['pay', 'fail']]),
+    # C5: typing while the payment is in flight
+    dict(name='c5', text='ln7',
+         steps=[['type', '100000'], ['pay', 'hold'], ['type', '5000'], ['release'], ['type', '20000'],
+                ['pay', 'fail']]),
+    # C6: an amount with msat
+    dict(name='c6', text='ln8', steps=[['type', '100000.123'], ['pay', 'fail'], ['state'], ['pay', 'fail']]),
+    # C6b: saveInvoice (whole sat) with the page in place, then the wallet's balanceChanged
+    dict(name='c6b', text='ln9', steps=[['type', '100000.123'], ['save'], ['balance'], ['state']]),
+    # C7: the confirmation cancelled
+    dict(name='c7', text='ln10', steps=[['type', '100000'], ['pay', 'cancel'], ['type', '20000'], ['pay', 'fail']]),
+    # C8: the first attempt
+    dict(name='c8', text='ln11', steps=[['type', '30000'], ['pay', 'fail']]),
+    # C9: pasted again after a failure
+    dict(name='c9', text='ln12', steps=[['type', '100000'], ['pay', 'fail'], ['repaste'], ['type', '20000'],
+                                        ['pay', 'fail']]),
+    # C10: on-chain pages that saved in place (an amount, Max)
+    dict(name='c10', text='addr', steps=[['type', '50000'], ['save'], ['balance'], ['type', '60000']]),
+    dict(name='c10max', text='addrMax', steps=[['max'], ['save'], ['balance']]),
+    # C11: the shared parser takes an invoice WITH an amount while an edit-mode page lives
+    dict(name='c11', text='ln13', steps=[['type', '20000'], ['feed', 'with70k'], ['state'], ['pay', 'fail']]),
+]
+
+
+class TestRetryAmount(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _run(JOBS, _texts())
+        print('RETRY', json.dumps(cls.out))
+
+    def step(self, job, i):
+        return self.out[job]['steps'][i]
+
+    def messages(self, job):
+        return self.out[job]['messages']
+
+    def test_no_python_errors(self):
+        self.assertEqual([], self.out['pythonErrors'])
+
+    def test_no_page_messages(self):
+        """no QML message names InvoicePage.qml (no TypeError, ReferenceError, loop...) — C4 apart"""
+        for j in JOBS:
+            if j['name'] != 'c4':
+                with self.subTest(job=j['name']):
+                    self.assertEqual([], self.messages(j['name']))
+
+    def test_c1_typed_smaller(self):
+        """C1: after the failed 100 000 the field is locked and shows 100 000; the typing changes nothing; every check
+        reads 100 000; the retry sends 100 000"""
+        self.assertEqual([100_000_000], self.step('c1smaller', 1)[2])
+        t = self.step('c1smaller', 2)[2]
+        self.assertEqual((True, False, '100' + NB + '000'), (t['taken'], t['fieldEnabled'], t['fieldText']))
+        s = self.step('c1smaller', 3)[1]
+        self.assertEqual((100_000_000, 100_000_000, True), (s['amountMsat'], s['overrideMsat'], s['canPay']))
+        self.assertTrue(s['above'])   # «Can send» 50 000: above it for 100 000 (it would not be for 20 000)
+        self.assertEqual([100_000_000], self.step('c1smaller', 4)[2])
+
+    def test_c1_typed_larger(self):
+        """C1: 10 000 failed, 50 000 typed: the field keeps 10 000 and the retry sends 10 000"""
+        t = self.step('c1larger', 2)[2]
+        self.assertEqual((False, '10' + NB + '000'), (t['fieldEnabled'], t['fieldText']))
+        self.assertEqual([10_000_000], self.step('c1larger', 3)[2])
+
+    def test_c1b_paid_page(self):
+        """C1b: a paid page shows the paid amount, locked"""
+        self.assertEqual([40_000_000], self.step('c1b', 1)[2])
+        t = self.step('c1b', 2)[2]
+        self.assertEqual((True, False, '40' + NB + '000', 'Done'),
+                         (t['taken'], t['fieldEnabled'], t['fieldText'], t['payText']))
+
+    def test_c2_can_send_lines(self):
+        """C2: after the failure both «Can send» lines are disabled and a tap puts nothing; the retry sends 100 000"""
+        after = self.step('c2', 1)[4]
+        self.assertEqual((False, True, False), (after['limitEnabled'], after['limitFiatShown'], after['limitFiatEnabled']))
+        for i in (2, 3):
+            self.assertEqual('100' + NB + '000', self.step('c2', i)[2]['fieldText'])
+        self.assertEqual([100_000_000], self.step('c2', 4)[2])
+
+    def test_c3_fiat_field(self):
+        """C3: the fiat field is disabled after the failure; typing in it changes nothing"""
+        t = self.step('c3', 2)[2]
+        self.assertEqual((False, '100' + NB + '000', '10.00'), (t['fiatEnabled'], t['fieldText'], t['fiatText']))
+
+    def test_c4_refused_before_the_payment(self):
+        """C4: refused before INFLIGHT (the amount saved): the page has not noticed (QML only); the first keystroke locks
+        it, the field shows the saved 100 000, every check reads it, the retry sends it; one binding-loop warning"""
+        p = self.step('c4', 1)
+        self.assertEqual(([], [100_000_000]), (p[2], p[3]))
+        self.assertEqual((False, True), (p[4]['taken'], p[4]['fieldEnabled']))   # the stale precondition
+        t = self.step('c4', 2)[2]
+        self.assertEqual((True, False, '100' + NB + '000'), (t['taken'], t['fieldEnabled'], t['fieldText']))
+        s = self.step('c4', 3)[1]
+        self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
+        self.assertEqual([100_000_000], self.step('c4', 4)[2])
+        self.assertEqual(1, len(self.messages('c4')), self.messages('c4'))
+        self.assertIn(LOOP, self.messages('c4')[0])
+
+    def test_c4f_refused_then_the_fiat_field(self):
+        """C4f: the same, the keystroke in the fiat field: locked, sats field 100 000, fiat field its fiat, unfocused"""
+        p = self.step('c4f', 1)
+        self.assertEqual((False, True, True), (p[4]['taken'], p[4]['fieldEnabled'], p[4]['fiatEnabled']))
+        t = self.step('c4f', 2)[2]
+        self.assertEqual((True, False, False, False, '100' + NB + '000', '10.00'),
+                         (t['taken'], t['fieldEnabled'], t['fiatEnabled'], t['fiatFocus'], t['fieldText'],
+                          t['fiatText']))
+        s = self.step('c4f', 3)[1]
+        self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
+        self.assertEqual([100_000_000], self.step('c4f', 4)[2])
+
+    def test_c5_in_flight(self):
+        """C5: in flight the field is locked; after the flight fails the retry sends the first amount"""
+        self.assertEqual([100_000_000], self.step('c5', 1)[2])
+        t = self.step('c5', 2)[2]
+        self.assertEqual((False, '100' + NB + '000'), (t['fieldEnabled'], t['fieldText']))
+        self.assertEqual('100' + NB + '000', self.step('c5', 4)[2]['fieldText'])
+        self.assertEqual([100_000_000], self.step('c5', 5)[2])
+
+    def test_c6_msat(self):
+        """C6: 100 000.123 sat: shown, checked, saved and sent to the msat"""
+        self.assertEqual([100_000_123], self.step('c6', 1)[2])
+        s = self.step('c6', 2)[1]
+        self.assertEqual(('100' + NB + '000.123', 100_000_123, 100_000_123),
+                         (s['fieldText'], s['amountMsat'], s['overrideMsat']))
+        self.assertEqual([100_000_123], self.step('c6', 3)[2])
+
+    def test_c6b_save_truncates(self):
+        """C6b: saveInvoice keeps whole sat: stale right after it (QML only), then on balanceChanged the field shows
+        the saved 100 000 and every check reads it"""
+        sv = self.step('c6b', 1)
+        self.assertEqual((True, 100_000_000), (sv[1], sv[2]))
+        self.assertEqual((False, True, '100000.123'), (sv[3]['taken'], sv[3]['fieldEnabled'], sv[3]['fieldText']))
+        b = self.step('c6b', 2)[1]
+        self.assertEqual((True, False, '100' + NB + '000'), (b['taken'], b['fieldEnabled'], b['fieldText']))
+        s = self.step('c6b', 3)[1]
+        self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
+
+    def test_c7_confirmation_cancelled(self):
+        """C7: nothing saved when the confirmation is cancelled: the field stays editable, the next amount is paid"""
+        p = self.step('c7', 1)
+        self.assertEqual(([], False, True), (p[2], p[4]['taken'], p[4]['fieldEnabled']))
+        self.assertEqual('20000', self.step('c7', 2)[2]['fieldText'])
+        self.assertEqual([20_000_000], self.step('c7', 3)[2])
+
+    def test_c8_first_attempt(self):
+        """C8: the first attempt sends the typed amount"""
+        self.assertEqual([30_000_000], self.step('c8', 1)[2])
+
+    def test_c9_pasted_again(self):
+        """C9: the invoice pasted again after a failure is a new page that takes another amount and pays it. Its start
+        state is recorded as measured (BR-409, not fixed here): status Failed, «Pay...» enabled, the field empty"""
+        rp = self.step('c9', 2)
+        self.assertEqual((5, True, '', True, False), (rp[2], rp[1]['payEnabled'], rp[1]['fieldText'],
+                                                      rp[1]['fieldEnabled'], rp[1]['taken']))
+        self.assertEqual([20_000_000], self.step('c9', 4)[2])
+
+    def test_c10_onchain_saved_in_place(self):
+        """C10: an on-chain page whose invoice was saved in place stays editable (D1 is Lightning only)"""
+        sv = self.step('c10', 1)
+        self.assertEqual((True, 50_000_000), (sv[1], sv[2]))   # the precondition: the amount is saved
+        self.assertEqual((False, True), (sv[3]['taken'], sv[3]['fieldEnabled']))
+        b = self.step('c10', 2)[1]
+        self.assertEqual((False, True, '50000'), (b['taken'], b['fieldEnabled'], b['fieldText']))
+        self.assertEqual('60000', self.step('c10', 3)[2]['fieldText'])
+
+    def test_c10_onchain_max_saved_in_place(self):
+        """C10 (Max): saved as Max, the page stays as it was (not locked, its text not rewritten)"""
+        m = self.step('c10max', 0)[1]
+        sv = self.step('c10max', 1)
+        self.assertEqual((True, '!'), (sv[1], sv[2]))   # the precondition: saved as Max
+        self.assertFalse(sv[3]['taken'])
+        b = self.step('c10max', 2)[1]
+        self.assertEqual((False, m['fieldText']), (b['taken'], b['fieldText']))
+
+    def test_c11_shared_object_takes_an_invoice_with_an_amount(self):
+        """C11: while an edit-mode page lives, the shared parser takes an invoice of 70 000: the page shows 70 000,
+        every check reads 70 000, and it pays 70 000"""
+        f = self.step('c11', 1)[1]
+        self.assertEqual((True, '70' + NB + '000'), (f['taken'], f['fieldText']))
+        s = self.step('c11', 2)[1]
+        self.assertEqual((70_000_000, 70_000_000), (s['amountMsat'], s['overrideMsat']))
+        self.assertEqual([70_000_000], self.step('c11', 3)[2])
+
+
+if __name__ == '__main__':
+    unittest.main()

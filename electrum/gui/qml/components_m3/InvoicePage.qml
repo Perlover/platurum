@@ -68,7 +68,24 @@ M3Page {
     property real _limitSat: 0
     property string _limitText
     property string _limitFiat
-    readonly property bool _limitTappable: _limitSat > 0 && !_inProgress && !_paid
+    readonly property bool _limitTappable: _limitSat > 0 && !_inProgress && !_paid && !_amountTaken
+    // Platurum (BR-389, plan invoice-retry-amount v2 D1-D3): a Lightning invoice opened here without an amount holds
+    // one now — the core saved the amount of an attempt (QEWallet.pay_lightning_invoice), or Save / the on-chain
+    // fallback saved it, or the shared invoice object holds another invoice that has one. A retry pays THAT amount
+    // (payLightningInvoice passes none once the invoice has one), so the page takes no other amount from then on and
+    // the field shows it. `_invoice_amount` is refreshed in place by the invoice's amount getter (update_status on every
+    // status, payment or channel event and every change of the entered amount)
+    readonly property bool _amountTaken: _editmode && _isLightning && !_invoice_amount.isEmpty
+    // deferred: it can turn inside the field's own text handler (the entered amount's change → update_status)
+    on_AmountTakenChanged: if (_amountTaken) Qt.callLater(_showTakenAmount)
+    // the field shows the amount the invoice now holds, and the amount every check reads (canPay, «Pay on-chain
+    // instead?», its payment, the «Why?» sheet: the entered amount, else the invoice's) is that one
+    function _showTakenAmount() {
+        if (!root._amountTaken)
+            return
+        amountBtc.text = Config.formatMilliSats(invoice.amount, false)
+        invoice.amountOverride.copyFrom(invoice.amount)
+    }
     function _refreshLimit() {
         if (!root._limitShown) {
             root._limitSat = 0
@@ -83,7 +100,7 @@ M3Page {
             ? '\u2248 ' + m3.styledText(Daemon.fx.fiatValue(n, false) + '\u00a0' + Daemon.fx.fiatCurrency) : ''
     }
     function _putLimit() {
-        if (!root._limitShown || root._inProgress || root._paid)
+        if (!root._limitShown || root._inProgress || root._paid || root._amountTaken)
             return
         var v = invoice.lightningCanSend.satsInt
         if (v > 0)
@@ -394,7 +411,8 @@ M3Page {
                         id: amountEditor
                         Layout.fillWidth: true
                         visible: root._editmode
-                        enabled: !(invoice.status == Invoice.Expired && root._invoice_amount.isEmpty)
+                        // BR-389: no other amount once the invoice holds one (an attempt saved it)
+                        enabled: !(invoice.status == Invoice.Expired && root._invoice_amount.isEmpty) && !root._amountTaken
                         spacing: m3.space8
 
                         // M3: the amount pair of the classic (BtcField + FiatField) as one control, M3AmountField

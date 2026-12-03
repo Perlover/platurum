@@ -2568,7 +2568,9 @@ fork_catalogs 34
 fork_catalog_ru 1
 EOF
 # the verification section of a real build-release-apk.sh --aab .txt: the bundle and its universal APK (run 3 of
-# track aab-build, 27.11.2026: Platurum-0.1.0-arm64-v8a-release-unsigned-aab.txt, sha256 of the AAB 5e136727…8da5d)
+# track aab-build, 27.11.2026: Platurum-0.1.0-arm64-v8a-release-unsigned-aab.txt, sha256 of the AAB 5e136727…8da5d) —
+# verbatim but for one edit: track build-guards (BR-393) inserted android:dataExtractionRules into the <application>
+# line, at its place in the line of the 1.0.2 bundle built with it (03.12.2026, AAB sha256 9485952c…4efcfa)
 cat > "$RR/ctl/verify-aab.txt" <<'EOF'
 bundletool-jar-sha256 675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c
 ### bundle
@@ -2588,7 +2590,7 @@ manifest: <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLET
 manifest: <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 manifest: <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
 manifest: <uses-permission android:name="android.permission.WAKE_LOCK"/>
-manifest: <application android:allowBackup="false" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:icon="@mipmap/icon" android:label="@string/app_name" android:name="org.qtproject.qt.android.bindings.QtApplication" android:roundIcon="@mipmap/icon_round" android:theme="@android:style/Theme.NoTitleBar">
+manifest: <application android:allowBackup="false" android:dataExtractionRules="@xml/platurum_data_extraction_rules" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:icon="@mipmap/icon" android:label="@string/app_name" android:name="org.qtproject.qt.android.bindings.QtApplication" android:roundIcon="@mipmap/icon_round" android:theme="@android:style/Theme.NoTitleBar">
 ### aapt badging
 package: name='app.platurum.wallet' versionCode='1000' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
 application-label:'Platurum'

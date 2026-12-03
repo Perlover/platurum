@@ -31,11 +31,15 @@ import org.electrum 1.0
 // app shows amounts (Config.formatSats / formatMilliSats, no bold); when that string is wider than the field, the same
 // digits without the separators (the msat fraction kept). The amount (textAsSats) is handed out on a change of the text
 // (a fresh parse of the text the field ends up showing; Config.unitsToSats deletes the object its previous call
-// returned), on a base unit change that leaves the text as it is, and on a fiat quote only; a change
-// of the look alone (focus, read-only, msat precision, width, paddings, font) rewrites the text from the live
+// returned), on a base unit change that leaves the text as it is, on a fiat quote, and when the fiat field loses the
+// focus after a quote it skipped (_quoteFiat: the same text parsed afresh) only; a change of the look alone (the
+// bitcoin field's focus, read-only, msat precision, width, paddings, font) rewrites the text from the live
 // textAsSats and hands nothing out — a Max switch put back in one turn (BR-69) must not see an amount — and parses
 // afresh only when textAsSats is gone (deleted by another parse). A base unit change converts from the unit the text
 // was written in (_textUnit); until it has, a change of the look waits.
+// Platurum (BR-384, BR-388, track amount-fiat-quote): a quote never moves the amount — while the fiat field has the
+// focus nothing is written into it, the fiat follows when the focus leaves; above 100 % the fiat figure is never cut
+// (the currency code below the field, then a smaller font, not below 100 %). Details at the fiat row.
 // Moving a classic BtcField + FiatField pair here: `font: amountBtc.font` (FontMetrics) -> `amountBtc.btcfield.font`;
 // `Layout.preferredWidth` of each field -> `fieldMaximumWidth` (both fields fill their row up to it; paddings:
 // `btcfield.leftPadding`...); `visible: Daemon.fx.enabled` of the fiat field -> `fiatVisible` (the default);
@@ -89,6 +93,17 @@ ColumnLayout {
     // binding could follow Config.baseUnit before the change is handled)
     property string _textUnit: ''
     property bool _rewriting: false
+    // Platurum (BR-384, BR-387 of track amount-fiat-quote, plan v2 D1): while the fiat field has the focus its text is
+    // the person's and the amount is exactly theirs. A quote then writes nothing into it (`_fiatStale`: the fiat is
+    // written from the amount when the field loses the focus); an amount written by anything else than the field's own
+    // translation (`_fromFiat`) is shown in it at once, under `_fiatWriting` (its text is not translated back: the
+    // amount stays as written). `_lastSat` / `_lastMsat`: the amount last handed out, kept as its two values only to be
+    // compared (QML compares amounts, never counts them), never read back from textAsSats (another parse deletes it)
+    property bool _fiatStale: false
+    property bool _fromFiat: false
+    property bool _fiatWriting: false
+    property var _lastSat: null
+    property var _lastMsat: null
 
     function _edited() {
         return amount.activeFocus && !amount.readOnly
@@ -140,11 +155,33 @@ ColumnLayout {
         // pasted line's trailing newline passes the validator, and the raw text parses to nothing)
         if (shown !== null && shown !== amount.text && root._edited())
             sats = Config.unitsToSats(shown)
+        var moved = sats.satsInt !== root._lastSat || sats.msatsInt !== root._lastMsat
+        root._lastSat = sats.satsInt
+        root._lastMsat = sats.msatsInt
         amount.textAsSats = sats
         if (!amountFiat.activeFocus)
             amountFiat.text = amount.text == '' ? '' : root._fiatOf(amount.textAsSats)
+        else if (moved && !root._fromFiat)
+            root._writeFiat(amount.text == '' ? '' : root._fiatOf(amount.textAsSats))
         if (shown !== null && shown !== amount.text)
             root._rewrite(shown)
+    }
+    // the fiat field's text written by the control while the field has the focus: never translated back into the amount
+    function _writeFiat(text) {
+        root._fiatWriting = true
+        try {
+            amountFiat.text = text
+        } finally {
+            root._fiatWriting = false
+        }
+        root._fiatStale = false
+    }
+    // the fiat of the amount at the current quote (a fresh parse of the unchanged bitcoin text, handed out: it deletes
+    // the object textAsSats held); written only while the fiat field has no focus, where its text is never translated
+    function _quoteFiat() {
+        var sats = Config.unitsToSats(amount.text)
+        amount.textAsSats = sats
+        amountFiat.text = amount.text == '' ? '' : root._fiatOf(sats)
     }
     // a change of the look only: the shown form from the live textAsSats, nothing handed out; a parse (handed out)
     // only when textAsSats is gone or not there yet
@@ -261,18 +298,64 @@ ColumnLayout {
         children: root.below
     }
 
-    RowLayout {
+    // Platurum (BR-388, track amount-fiat-quote, plan v2 D2): the fiat figure is never cut. Above 100 % the currency code
+    // takes only its own width, and when the field beside it would hold less than the bitcoin field's reserve (the same
+    // 10 glyphs of the same fixed font, `eightDigits`) the code starts a row of its own below the field, which takes the
+    // whole row; a figure still wider than the field's text area (less the 2 dp of the Material cursor) is drawn in a
+    // smaller font, never below its size at 100 %, the field as tall as at its full size (the row below stays). The
+    // size is judged on the figure at the FULL size (`fiatFull`), never on the field's own font or contentWidth. (The
+    // order — the code below first, the font then — is the bitcoin field's, BR-55/BR-99: an input does not change its
+    // layout with every digit typed.) At 100 % the row is as before.
+    // (the room of the text is the one the layout gives the field — never read from the field's own width, which
+    // follows its font through its implicit width)
+    readonly property real _fiatBesideRoom: Math.min(root.fieldMaximumWidth,
+                                                     root.width - fiatRow.columnSpacing - fiatUnit.implicitWidth)
+                                            - amountFiat.leftPadding - amountFiat.rightPadding
+    readonly property bool _fiatUnitBelow: m3.textScale > 1 && root._fiatBesideRoom < eightDigits.advanceWidth
+    readonly property int _figureFullPx: m3.textStyle('bodyLarge').size
+    readonly property int _figurePx: {
+        var room = (root._fiatUnitBelow ? root.width - amountFiat.leftPadding - amountFiat.rightPadding
+                                        : root._fiatBesideRoom) - 2
+        // (no room yet — the field is created before its layout — is the full size: the style's floating label takes
+        // its height from the font the field has when it is completed, so a size there smaller than the full one
+        // would lay the label over the digits once the font grows)
+        if (m3.textScale <= 1 || room <= 0 || fiatFull.advanceWidth <= room)
+            return root._figureFullPx
+        return Math.max(Math.min(root._figureFullPx, m3.typeScale['bodyLarge'].size),
+                        Math.floor(root._figureFullPx * room / fiatFull.advanceWidth))
+    }
+    TextMetrics {
+        id: fiatFull
+        font.family: FixedFont
+        font.pixelSize: root._figureFullPx
+        text: amountFiat.text
+    }
+    FontMetrics {
+        id: fiatFullFont
+        font.family: FixedFont
+        font.pixelSize: root._figureFullPx
+    }
+
+    GridLayout {
+        id: fiatRow
         Layout.fillWidth: true
         visible: root.fiatVisible
-        spacing: m3.space8
+        columns: root._fiatUnitBelow ? 1 : 2
+        columnSpacing: m3.space8
+        rowSpacing: m3.space8
 
         TextField {
             id: amountFiat
 
             Layout.fillWidth: true
-            Layout.maximumWidth: root.fieldMaximumWidth
+            Layout.maximumWidth: root._fiatUnitBelow ? Number.POSITIVE_INFINITY : root.fieldMaximumWidth
+            // (the style's own implicitHeight with the line of the full size: only while the figure is drawn smaller)
+            Layout.minimumHeight: root._figurePx < root._figureFullPx
+                ? Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                           Math.ceil(fiatFullFont.height) + topPadding + bottomPadding)
+                : 0
             Material.containerStyle: Material.Outlined
-            font.pixelSize: m3.textStyle('bodyLarge').size
+            font.pixelSize: root._figurePx
             readOnly: root.readOnly
             // Platurum (BR-363, plan fiat-show v2 D2): no rate — empty and off, in its place; it comes back with the quote
             // Off, it looks off (fix1, review B3: the style draws a disabled outlined field as an enabled empty
@@ -280,6 +363,22 @@ ColumnLayout {
             enabled: Daemon.fx.enabled && Daemon.fx.rateKnown
             opacity: enabled ? 1 : m3.disabledContentOpacity
             color: readOnly ? m3.primary : m3.surfaceOn
+            // Platurum (plan amount-fiat-quote v2 D1.2): turned off, the field lets the focus go — Qt takes the active
+            // focus from a disabled item but keeps `focus` and gives it back when the item is enabled again, so a quote
+            // that comes back would find the field focused and write nothing into it
+            onEnabledChanged: {
+                if (!enabled)
+                    focus = false
+            }
+            // Platurum (plan amount-fiat-quote v2 D1.1): a quote missed while the field had the focus is written when the
+            // field loses it (only then: Return / editingFinished leave the focus, and a write in focus would be
+            // translated back into the amount)
+            onActiveFocusChanged: {
+                if (!activeFocus && root._fiatStale) {
+                    root._fiatStale = false
+                    root._quoteFiat()
+                }
+            }
 
             font.family: FixedFont
             placeholderText: qsTranslate('FiatField', 'Amount')
@@ -289,33 +388,50 @@ ColumnLayout {
             }
 
             // Platurum (BR-363, plan fiat-show v2 D2): without a rate (read again here: a quote dies without a signal) the
-            // fiat field never changes the amount — the whole assignment is skipped, '' included, and a typed text goes
+            // fiat field never changes the amount — the whole assignment is skipped, '' included, and a text typed then
+            // is cleared.
+            // Platurum (plan amount-fiat-quote v2 D1.3): a text the control writes in focus (`_fiatWriting`) is not
+            // translated; the person's own translation is marked (`_fromFiat`), so _update leaves the text as typed
             onTextChanged: {
-                if (!amountFiat.activeFocus)
+                if (!amountFiat.activeFocus || root._fiatWriting)
                     return
                 if (!(Daemon.fx.enabled && Daemon.fx.rateKnown)) {
                     if (text !== '')
                         text = ''
                     return
                 }
-                amount.text = text == ''
-                    ? ''
-                    : Config.satsToUnits(Daemon.fx.satoshiValue(amountFiat.text))
+                root._fromFiat = true
+                try {
+                    amount.text = text == ''
+                        ? ''
+                        : Config.satsToUnits(Daemon.fx.satoshiValue(amountFiat.text))
+                } finally {
+                    root._fromFiat = false
+                }
+                root._fiatStale = false
             }
 
             Connections {
                 target: Daemon.fx
                 function onQuotesUpdated() {
                     // Platurum (BR-99): the parse made here is the field's amount from now on (it deletes the object
-                    // textAsSats held)
-                    var sats = Config.unitsToSats(amount.text)
-                    amount.textAsSats = sats
-                    amountFiat.text = amount.text == '' ? '' : root._fiatOf(sats)
+                    // textAsSats held). Platurum (BR-384, plan amount-fiat-quote v2 D1.1): while the fiat field has the
+                    // focus (edited or read-only) nothing is written into it — its text is the person's, and a text
+                    // written in focus would be translated back into the amount; the fiat follows on focus loss
+                    if (amountFiat.activeFocus) {
+                        amount.textAsSats = Config.unitsToSats(amount.text)
+                        root._fiatStale = true
+                        return
+                    }
+                    root._quoteFiat()
                 }
             }
         }
         M3Text {
-            Layout.fillWidth: true
+            id: fiatUnit
+            // (at 100 % it shares the rest of the row with the field, as before; above, its own width only: the room
+            // _fiatUnitBelow judges is the room the field gets)
+            Layout.fillWidth: m3.textScale <= 1 || root._fiatUnitBelow
             role: 'bodyLarge'
             color: m3.surfaceVariantOn
             text: Daemon.fx.fiatCurrency

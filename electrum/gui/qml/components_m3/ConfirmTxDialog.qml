@@ -36,10 +36,16 @@ M3FullScreenDialog {
     onAddressChanged: finalizer.address = address
     onSatoshisChanged: finalizer.amount = satoshis
 
+    // Platurum (BR-387, plan amount-fiat-quote v2 D3): a MAX send before its transaction is valid has no amount to show
+    // (an estimate the page carried may be built with a zero fee and is not what will be sent): both money lines empty,
+    // the unit and the currency code with them; valid — the effective amount; valid again lost — empty again
     function updateAmountText() {
         if (finalizer.valid) {
             btcRow.amountText = Config.formatSats(finalizer.effectiveAmount, false)
             fiatRow.amountText = _fiatOf(finalizer.effectiveAmount)
+        } else if (finalizer.amount.isMax) {
+            btcRow.amountText = ''
+            fiatRow.amountText = ''
         } else {
             btcRow.amountText = Config.formatSats(finalizer.amount, false)
             fiatRow.amountText = _fiatOf(finalizer.amount)
@@ -97,6 +103,9 @@ M3FullScreenDialog {
                         id: btcRow
                         Layout.alignment: Qt.AlignHCenter
                         visible: oneLine
+                        // Platurum (BR-387, plan amount-fiat-quote v2 D3): with no amount (a MAX send not yet valid) the
+                        // line stays, empty, one line high — at 100 % nothing below moves when the amount comes
+                        Layout.minimumHeight: btcValue.lineHeight
                         spacing: m3.space8
                         property string amountText
                         readonly property int fullSize: m3.textStyle('headlineSmall').size
@@ -137,7 +146,7 @@ M3FullScreenDialog {
                             anchors.baseline: btcValue.baseline
                             role: 'titleMedium'
                             color: m3.surfaceVariantOn
-                            text: Config.baseUnit
+                            text: btcRow.amountText !== '' ? Config.baseUnit : ''
                         }
                     }
                     M3AmountText {
@@ -152,6 +161,7 @@ M3FullScreenDialog {
                         unitRole: 'titleMedium'
                         spacing: m3.space8
                         amountText: btcRow.amountText
+                        unitText: btcRow.amountText !== '' ? Config.baseUnit : ''
                     }
 
                     // the fiat value; wider than the column, its digits wrap (fiatLines)

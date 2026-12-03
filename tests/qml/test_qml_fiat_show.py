@@ -120,9 +120,9 @@ emitted = []   # every quotesUpdated of QEFX: the cell's own and QEFX's
 def count_signals(qefx):
     qefx.quotesUpdated.connect(lambda: emitted.append(1))
 
-def quote(qefx, age=0.0, signal=True, empty=False):
+def quote(qefx, age=0.0, signal=True, empty=False, rate=None):
     ex = qefx.fx.exchange
-    ex._quotes = {} if empty else {args['ccy']: Decimal(args['quote'])}
+    ex._quotes = {} if empty else {args['ccy']: Decimal(rate or args['quote'])}
     if not empty:
         ex._quotes_timestamp = clock.time() - age
     if signal:
@@ -214,7 +214,9 @@ class Finalizer(TxFeeSlider):
     def __init__(self, valid):
         super().__init__()
         self._address = ''
-        self._amount = QEAmount(amount_sat=args['sats'])
+        # (track amount-fiat-quote, BR-387: a MAX send — no amount, or the estimate a page carried)
+        self._amount = (QEAmount(amount_sat=args.get('maxSats', 0), is_max=True) if args.get('max')
+                        else QEAmount(amount_sat=args['sats']))
         self._effectiveAmount = QEAmount(amount_sat=args['sats'])
         self._extraFee = QEAmount()
         self._fee = QEAmount(amount_sat=1000)
@@ -439,6 +441,36 @@ try:
             quote(qefx, age=args['life'] + 1)
             settle(0.4)
             steps.append(dict(name='died with focus', state=measure()))
+        elif args['place'] == 'script':
+            # track amount-fiat-quote: the steps of a cell, in order — a quote at a rate (with its signal), the quote's
+            # death (with its signal), fiat off and on (a young quote cached, no signal), a click, keys typed, Return,
+            # a call of the scene, the finalizer's validity and effective amount, a measure
+            steps = []
+            for st in args['script']:
+                op = st[0]
+                if op == 'quote':
+                    quote(qefx, rate=st[1]); settle(0.4)
+                elif op == 'dies':
+                    quote(qefx, age=args['life'] + 1, rate=st[1]); settle(0.4)
+                elif op == 'toggle':
+                    qefx.enabled = False; settle(0.3)
+                    quote(qefx, age=10, signal=False, rate=st[1])
+                    qefx.enabled = True; settle(0.4)
+                elif op == 'click':
+                    click(st[1])
+                elif op == 'type':
+                    type_in(st[1])
+                elif op == 'return':
+                    QTest.keyClick(w, Qt.Key.Key_Return); settle(0.3)
+                elif op == 'call':
+                    getattr(w, st[1])(*st[2:]); settle(0.4)
+                elif op == 'valid':
+                    finalizer._effectiveAmount = QEAmount(amount_sat=st[2])
+                    finalizer.effectiveAmountChanged.emit()
+                    finalizer._valid = st[1]
+                    finalizer.validChanged.emit(); settle(0.4)
+                elif op == 'measure':
+                    steps.append(dict(name=st[1], state=measure()))
         else:
             steps = run_steps(qefx, measure, settle, args['arm'])
         out = dict(steps=steps, start=start, messages=sorted(set(m for m in messages if 'pipewire' not in m)))

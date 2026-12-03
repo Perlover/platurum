@@ -8,7 +8,7 @@ on, a click, keys typed one by one, Return, a call of the scene, a measure. The 
   while the fiat field has the focus (typed into, read-only, or the bitcoin field focused), focus leaving, Return, the
   quote dying in both orders of the field's `enabled` binding and its quote handler (the order is read from the
   scene's own log of the field), the quote coming back, an amount written by the app while the fiat field has the
-  focus, a change of the look after another parse.
+  focus (typed into, then typed into again; read-only), a change of the look after another parse.
 - TestTheFiatFigureIsWhole (BR-388, plan D2): the same control at x3 (150 % x 2.0) in the page column (328) and the
   dialog column (264), and at x2 (100 % x 2.0): the figure drawn whole — the first glyph not left of the text area,
   the end not right of it (TextField.positionToRectangle, which follows the field's scroll), the currency code below
@@ -126,7 +126,7 @@ _SCENE_FIELD = _HEAD + r'''
         var f = target.fiatfield
         return JSON.stringify({ fiat: f.text, fiatFocus: f.activeFocus, fiatEnabled: f.enabled,
             sats: a ? a.satsInt : null, btc: target.btcfield.text, log: app.log, handOuts: app.handOuts,
-            geo: geo(f, unitOf(f), f.parent), colW: column.width,
+            fiatReadOnly: f.readOnly, geo: geo(f, unitOf(f), f.parent), colW: column.width,
             ref: args_reference ? geo(beforeField, beforeUnit, before) : null })
     }
 }
@@ -167,7 +167,10 @@ class TestAQuoteNeverMovesTheAmount(unittest.TestCase):
         died = [['call', 'clearLog'], ['dies', '100000'], ['measure', 'died'], ['quote', '100400'], ['measure', 'back']]
         cls.k5a = field(typed + died)
         cls.k5b = field([['quote', '100000'], ['toggle', '100000'], ['click', 'fiat'], ['type', '1.2']] + died)
-        cls.k15 = field(typed + [['call', 'setSats', '1234'], ['measure', 'written']])
+        cls.k15 = field(typed + [['call', 'setSats', '1234'], ['measure', 'written'], ['type', '2'],
+                                 ['measure', 'retyped']])
+        cls.k15ro = field([['quote', '100000'], ['call', 'setReadOnly', True], ['click', 'fiat'],
+                           ['call', 'setSats', '1234'], ['measure', 'written']])
         cls.k16 = field(typed + [['call', 'clearLog'], ['call', 'externalParse'], ['call', 'setColumn', 300],
                                  ['measure', 'look']])
 
@@ -231,6 +234,20 @@ class TestAQuoteNeverMovesTheAmount(unittest.TestCase):
         st = s['written']
         self.assertEqual((seen(st), digits(st['btc'])), (('1.23', 1234, True), 1234))
 
+    def test_k15_typed_into_again_after_the_apps_write(self):
+        # F4 (review B, PROOF-2): the app's write lets its latch go — the person's next key is translated again:
+        # 2 USD at 100 000 USD/BTC = 2 / 100 000 x 10^8 = 2000 sat
+        _, s = self.k15
+        st = s['retyped']
+        self.assertEqual((seen(st), digits(st['btc'])), (('2', 2000, True), 2000))
+
+    def test_k15ro_an_amount_written_by_the_app_into_a_read_only_fiat_field_with_the_focus(self):
+        # E3 + D1.3 (review A, PROOF-1; Max on the invoice page, LNURL): 1234 sat at 100 000 USD/BTC = 1.234 -> 1.23
+        # at once, the amount handed out exactly as written, the text parses to it; the field read-only and focused
+        _, s = self.k15ro
+        st = s['written']
+        self.assertEqual((seen(st), digits(st['btc']), st['fiatReadOnly']), (('1.23', 1234, True), 1234, True))
+
     def test_k16_the_same_amount_after_another_parse_and_a_change_of_the_look(self):
         # F3: the precondition, from the scene's log of textAsSats: the other parse deleted the object it held (none),
         # then the width change handed the amount out again (a parse in _update) — the same 1200
@@ -241,7 +258,7 @@ class TestAQuoteNeverMovesTheAmount(unittest.TestCase):
                          (('1.2', 1200, True), ['handout:none', 'handout:1200'], 300))
 
     def test_no_errors(self):
-        for run in (self.k1, self.k3, self.k6, self.ro, self.k5a, self.k5b, self.k15, self.k16):
+        for run in (self.k1, self.k3, self.k6, self.ro, self.k5a, self.k5b, self.k15, self.k15ro, self.k16):
             self.assertEqual((run[0]['pythonErrors'], run[0]['messages']), ([], []))
 
 

@@ -31,8 +31,9 @@ import org.electrum 1.0
 // app shows amounts (Config.formatSats / formatMilliSats, no bold); when that string is wider than the field, the same
 // digits without the separators (the msat fraction kept). The amount (textAsSats) is handed out on a change of the text
 // (a fresh parse of the text the field ends up showing; Config.unitsToSats deletes the object its previous call
-// returned), on a base unit change that leaves the text as it is, and on a fiat quote only; a change
-// of the look alone (focus, read-only, msat precision, width, paddings, font) rewrites the text from the live
+// returned), on a base unit change that leaves the text as it is, on a fiat quote, and when the fiat field loses the
+// focus after a quote it skipped (_quoteFiat: the same text parsed afresh) only; a change of the look alone (the
+// bitcoin field's focus, read-only, msat precision, width, paddings, font) rewrites the text from the live
 // textAsSats and hands nothing out — a Max switch put back in one turn (BR-69) must not see an amount — and parses
 // afresh only when textAsSats is gone (deleted by another parse). A base unit change converts from the unit the text
 // was written in (_textUnit); until it has, a change of the look waits.
@@ -387,7 +388,8 @@ ColumnLayout {
             }
 
             // Platurum (BR-363, plan fiat-show v2 D2): without a rate (read again here: a quote dies without a signal) the
-            // fiat field never changes the amount — the whole assignment is skipped, '' included, and a typed text goes
+            // fiat field never changes the amount — the whole assignment is skipped, '' included, and a text typed then
+            // is cleared.
             // Platurum (plan amount-fiat-quote v2 D1.3): a text the control writes in focus (`_fiatWriting`) is not
             // translated; the person's own translation is marked (`_fromFiat`), so _update leaves the text as typed
             onTextChanged: {

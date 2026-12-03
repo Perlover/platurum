@@ -124,6 +124,12 @@ ColumnLayout {
             return root._shownText(sats)
         return null
     }
+    // Platurum (BR-363, plan fiat-show v2 D1, D2): the fiat field's text of an amount — Python's plain figure (the field
+    // is edited: no separators) or '', never «NaN»; the rate is read again after the figure
+    function _fiatOf(sats) {
+        var v = Daemon.fx.enabled && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(sats) : ''
+        return Daemon.fx.rateKnown ? v : ''
+    }
     // a change of the text: the parse, the amount handed out (textAsSats), the fiat, the shown form
     function _update() {
         if (root._rewriting)
@@ -136,7 +142,7 @@ ColumnLayout {
             sats = Config.unitsToSats(shown)
         amount.textAsSats = sats
         if (!amountFiat.activeFocus)
-            amountFiat.text = amount.text == '' ? '' : Daemon.fx.fiatValue(amount.textAsSats)
+            amountFiat.text = amount.text == '' ? '' : root._fiatOf(amount.textAsSats)
         if (shown !== null && shown !== amount.text)
             root._rewrite(shown)
     }
@@ -268,6 +274,11 @@ ColumnLayout {
             Material.containerStyle: Material.Outlined
             font.pixelSize: m3.textStyle('bodyLarge').size
             readOnly: root.readOnly
+            // Platurum (BR-363, plan fiat-show v2 D2): no rate — empty and off, in its place; it comes back with the quote
+            // Off, it looks off (fix1, review B3: the style draws a disabled outlined field as an enabled empty
+            // one): content and outline at the disabled opacity, as the other disabled controls (M3AmountLimit, M3Chip)
+            enabled: Daemon.fx.enabled && Daemon.fx.rateKnown
+            opacity: enabled ? 1 : m3.disabledContentOpacity
             color: readOnly ? m3.primary : m3.surfaceOn
 
             font.family: FixedFont
@@ -277,11 +288,19 @@ ColumnLayout {
                 regularExpression: Daemon.fx.fiatAmountRegex
             }
 
+            // Platurum (BR-363, plan fiat-show v2 D2): without a rate (read again here: a quote dies without a signal) the
+            // fiat field never changes the amount — the whole assignment is skipped, '' included, and a typed text goes
             onTextChanged: {
-                if (amountFiat.activeFocus)
-                    amount.text = text == ''
-                        ? ''
-                        : Config.satsToUnits(Daemon.fx.satoshiValue(amountFiat.text))
+                if (!amountFiat.activeFocus)
+                    return
+                if (!(Daemon.fx.enabled && Daemon.fx.rateKnown)) {
+                    if (text !== '')
+                        text = ''
+                    return
+                }
+                amount.text = text == ''
+                    ? ''
+                    : Config.satsToUnits(Daemon.fx.satoshiValue(amountFiat.text))
             }
 
             Connections {
@@ -291,7 +310,7 @@ ColumnLayout {
                     // textAsSats held)
                     var sats = Config.unitsToSats(amount.text)
                     amount.textAsSats = sats
-                    amountFiat.text = amount.text == '' ? '' : Daemon.fx.fiatValue(sats)
+                    amountFiat.text = amount.text == '' ? '' : root._fiatOf(sats)
                 }
             }
         }

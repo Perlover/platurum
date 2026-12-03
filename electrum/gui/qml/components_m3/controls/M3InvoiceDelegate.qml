@@ -26,6 +26,16 @@ ItemDelegate {
         return model.key
     }
 
+    // Platurum (BR-363, plan fiat-show v2 D1, N4): the fiat value of the amount — Python's figure or '', never «No data»;
+    // the one writer of the fiat cell's text and the one reason it is shown. A binding: read again on quotesUpdated (the
+    // notify of rateKnown, also when the quote dies) and on enabledUpdated. The rate is read again after the figure: a
+    // quote that died between the two reads gives '', not the placeholder
+    readonly property string _fiat: _fiatOf(model.amount)
+    function _fiatOf(a) {
+        var v = Daemon.fx.enabled && Daemon.fx.rateKnown && !a.isEmpty && !a.isMax ? Daemon.fx.fiatValue(a, false) : ''
+        return Daemon.fx.rateKnown ? v : ''
+    }
+
     // InvoiceDelegate.qml:103-111: unpaid 0, expired 1, paid 3, unconfirmed 7 have an icon, others none
     readonly property int _status: model.status
     readonly property string _statusIconName: _status == 0
@@ -209,14 +219,14 @@ ItemDelegate {
                     Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                     Layout.fillWidth: false
                     Layout.preferredWidth: Math.min(implicitWidth, root._textWidth)
-                    visible: Daemon.fx.enabled && !model.amount.isMax
+                    visible: root._fiat !== ''
                     horizontalAlignment: Qt.AlignRight
                     fit: true
                     role: 'bodySmall'
                     fontFamily: FixedFont
                     color: m3.surfaceVariantOn
-                    amountText: model.amount.isEmpty ? '' : Daemon.fx.fiatValue(model.amount, false)
-                    unitText: model.amount.isEmpty ? '' : Daemon.fx.fiatCurrency
+                    amountText: root._fiat
+                    unitText: Daemon.fx.fiatCurrency
                     showUnit: true
                 }
             }
@@ -230,12 +240,6 @@ ItemDelegate {
         }
         function onThousandsSeparatorChanged() {
             amount.amountText = model.amount.isEmpty ? '' : Config.formatSats(model.amount)
-        }
-    }
-    Connections {
-        target: Daemon.fx
-        function onQuotesUpdated() {
-            fiatValue.amountText = model.amount.isEmpty ? '' : Daemon.fx.fiatValue(model.amount, false)
         }
     }
 }

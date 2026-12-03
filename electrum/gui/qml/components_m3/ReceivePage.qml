@@ -94,12 +94,14 @@ M3Page {
     property string _fiatText
 
     // FormattedAmount.qml:45-52 with timestamp 0 (no historic rate; isRecent(0) is true)
+    // Platurum (BR-363, BR-362, plan fiat-show v2 D1, D4): Python's figure with its thousands separated, or no fiat
+    // value at all — never «(NaN CZK)»; the rate is read again after the figure (a quote that died between the reads)
     function setFiatValue() {
         if (!_ready || !request.amount)
             return
-        _fiatText = Daemon.fx.isRecent(0)
-            ? Daemon.fx.fiatValue(request.amount) + ' ' + Daemon.fx.fiatCurrency
-            : ''
+        var v = Daemon.fx.isRecent(0) && Daemon.fx.enabled && Daemon.fx.rateKnown
+            ? Daemon.fx.fiatValue(request.amount, false) : ''
+        _fiatText = Daemon.fx.rateKnown && v !== '' ? v + ' ' + Daemon.fx.fiatCurrency : ''
     }
 
     ColumnLayout {

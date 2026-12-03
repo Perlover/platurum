@@ -1,12 +1,14 @@
+import math
+import time
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Optional, Sequence
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression, Qt
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression, Qt, QTimer
 
 from electrum import platform
 from electrum.bitcoin import COIN
-from electrum.exchange_rate import FxThread, CURRENCIES
+from electrum.exchange_rate import FxThread, CURRENCIES, SPOT_RATE_EXPIRY
 from electrum.logging import get_logger
 from electrum.simple_config import SimpleConfig
 from electrum.util import event_listener
@@ -34,6 +36,15 @@ class QEFX(QObject, QtEventListener):
         # apply (Android: the first start turns fiat on, the openings follow the network's country); both injectable
         self._is_android = platform.is_android() if is_android is None else bool(is_android)
         self._country = country_source if country_source is not None else CountrySource(is_android=self._is_android)
+        # Platurum (BR-363, plan fiat-show v2 D6): the quote dies without a signal (get_cached_spot_quote: NaN once it is
+        # older than SPOT_RATE_EXPIRY) — a one-shot timer sends quotesUpdated when it does, so every reader of rateKnown
+        # hides its figure on time. Armed on every quotesUpdated (queued: the core sends it from its asyncio thread, the
+        # timer lives in this object's thread); a notification only, no value is computed
+        self._expiry_timer = QTimer(self)
+        self._expiry_timer.setSingleShot(True)
+        self._expiry_timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._expiry_timer.timeout.connect(self._on_quote_expiry)
+        self.quotesUpdated.connect(self._arm_quote_expiry, Qt.ConnectionType.QueuedConnection)
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
         if self._is_android:
@@ -148,6 +159,45 @@ class QEFX(QObject, QtEventListener):
     def on_event_on_quotes(self, *args):
         self._logger.debug('new quotes')
         self.quotesUpdated.emit()
+
+    def _quote_life_left(self) -> Optional[float]:
+        """seconds until the cached quote is stale for sure (its life + 1 s), or None without a quote time"""
+        exchange = getattr(self.fx, 'exchange', None)
+        stamp = getattr(exchange, '_quotes_timestamp', 0) if exchange is not None else 0
+        if not stamp:
+            return None
+        return stamp + SPOT_RATE_EXPIRY + 1 - time.time()
+
+    def _start_quote_expiry(self, left: float) -> None:
+        """arms the timer for `left` seconds, never longer than one quote's life + 1 s (fiat-show fix1, reviews A1, B2):
+        a quote time ahead of the clock (the clock set back after the fetch) would ask more than a Qt timer takes
+        (2^31 - 1 ms; PyQt raises OverflowError), or a sleep of days past the moment the clock is put right; a firing
+        reads the life left again and arms again, so nothing is lost"""
+        self._expiry_timer.start(math.ceil(min(left, SPOT_RATE_EXPIRY + 1) * 1000))
+
+    @pyqtSlot()
+    def _arm_quote_expiry(self):
+        try:
+            left = self._quote_life_left()
+        except Exception:
+            left = None
+        if left is not None and left > 0:
+            self._start_quote_expiry(left)
+        else:
+            self._expiry_timer.stop()
+
+    @pyqtSlot()
+    def _on_quote_expiry(self):
+        try:
+            left = self._quote_life_left()
+        except Exception:
+            left = None
+        if left is None:
+            self._expiry_timer.stop()
+        elif left > 0:   # early (a coarse firing, the wall clock set back, the bound of one life): wait for the rest
+            self._start_quote_expiry(left)
+        else:            # the quote is dead: its signal (it comes back to _arm_quote_expiry, which stops the timer)
+            self.quotesUpdated.emit()
 
     historyUpdated = pyqtSignal()
     @event_listener

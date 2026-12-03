@@ -179,8 +179,11 @@ M3Page {
         }
     }
 
+    // Platurum (BR-363, plan fiat-show v2 D1): Python's figure or '' (the line stays, empty), never «No data»; the rate
+    // is read again after the figure (a quote that died between the two reads gives '')
     function setFiatValue() {
-        fiatValue.value = Daemon.fx.fiatValue(invoice.amount, false)
+        var v = Daemon.fx.enabled && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(invoice.amount, false) : ''
+        fiatValue.value = Daemon.fx.rateKnown ? v : ''
     }
 
     // status card: colors and icon by the status, as the icon styles of InvoiceDialog.qml:57-71
@@ -382,7 +385,7 @@ M3Page {
                             role: 'bodyLarge'
                             color: m3.surfaceVariantOn
                             property string value
-                            text: value + ' ' + Daemon.fx.fiatCurrency
+                            text: value !== '' ? value + ' ' + Daemon.fx.fiatCurrency : ''
                         }
                     }
 

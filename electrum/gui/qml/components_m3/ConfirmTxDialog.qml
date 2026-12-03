@@ -39,15 +39,18 @@ M3FullScreenDialog {
     function updateAmountText() {
         if (finalizer.valid) {
             btcRow.amountText = Config.formatSats(finalizer.effectiveAmount, false)
-            fiatRow.amountText = Daemon.fx.enabled
-                ? Daemon.fx.fiatValue(finalizer.effectiveAmount, false)
-                : ''
+            fiatRow.amountText = _fiatOf(finalizer.effectiveAmount)
         } else {
             btcRow.amountText = Config.formatSats(finalizer.amount, false)
-            fiatRow.amountText = Daemon.fx.enabled
-                ? Daemon.fx.fiatValue(finalizer.amount, false)
-                : ''
+            fiatRow.amountText = _fiatOf(finalizer.amount)
         }
+    }
+    // Platurum (BR-363, plan fiat-show v2 D1, D3): Python's figure or '' (the line stays, empty), never «No data»; the
+    // rate is read again after the figure (a quote that died between the two reads gives ''). Written again on every
+    // quotesUpdated: the figure comes with the quote on the open dialog, and goes when the quote dies
+    function _fiatOf(a) {
+        var v = Daemon.fx.enabled && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(a, false) : ''
+        return Daemon.fx.rateKnown ? v : ''
     }
 
     ColumnLayout {
@@ -156,6 +159,9 @@ M3FullScreenDialog {
                         id: fiatRow
                         Layout.alignment: Qt.AlignHCenter
                         visible: Daemon.fx.enabled && oneLine
+                        // Platurum (BR-363, plan fiat-show v2 D3): with no figure the line stays, empty, one line high —
+                        // nothing below it moves when the quote comes or goes
+                        Layout.minimumHeight: fiatCurrency.lineHeight
                         spacing: m3.space4
                         property string amountText
                         readonly property bool oneLine: fiatValue.implicitWidth + spacing + fiatCurrency.implicitWidth
@@ -170,7 +176,7 @@ M3FullScreenDialog {
                             id: fiatCurrency
                             role: 'bodyMedium'
                             color: m3.surfaceVariantOn
-                            text: Daemon.fx.fiatCurrency
+                            text: fiatRow.amountText !== '' ? Daemon.fx.fiatCurrency : ''
                         }
                     }
                     M3AmountText {
@@ -181,10 +187,16 @@ M3FullScreenDialog {
                         role: 'bodyMedium'
                         color: m3.surfaceVariantOn
                         amountText: fiatRow.amountText
-                        unitText: Daemon.fx.fiatCurrency
+                        unitText: fiatRow.amountText !== '' ? Daemon.fx.fiatCurrency : ''
                     }
 
                     Component.onCompleted: updateAmountText()
+                    Connections {
+                        target: Daemon.fx
+                        function onQuotesUpdated() {
+                            updateAmountText()
+                        }
+                    }
                     Connections {
                         target: finalizer
                         function onEffectiveAmountChanged() {

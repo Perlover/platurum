@@ -17,9 +17,10 @@ scene, without reopening anything (acceptance 3): no quote (the first seconds of
 default) and off.
 
 Expected values: literals computed by hand from MADE-UP rates (not market data) — the amount in sat over the sats of a
-bitcoin times the rate, with the currency's two decimals; the History row's current-rate line with the thousands
-separated by a space (FxThread.value_str), every other line plain (ccy_amount_str without separators) — never read from
-the code under test. Heights: the list row's default height at the text size of 100 % (m3.listItemTwoLineHeight, the
+bitcoin times the rate, with the currency's two decimals; a History row's figure compact in both of its branches (no
+thousands separator, no sign but a minus — the row holds its height, track fiat-show, plan v3), the transaction page's
+amount with the thousands separated by a space (one look with the home card, BR-362) — never read from the code under
+test. Heights: the list row's default height at the text size of 100 % (m3.listItemTwoLineHeight, the
 design's value), as a literal.
 
 TestHistoryRows (acceptance 1, 3, 4), TestTransactionAmount (acceptance 2, 3). No cell reads a product file as text.
@@ -230,12 +231,14 @@ ApplicationWindow {
 
 CCY = 'CZK'
 SATS = 150000                      # each row and each amount: 0.0015 BTC
-QUOTE = '2000000'                  # made-up CZK per bitcoin: 150 000 sat -> 3000.00 CZK
-DAY_RATE = '1800000'               # made-up CZK per bitcoin of the dated row's day: -> 2700.00 CZK
+QUOTE = '2000000'                  # made-up CZK per bitcoin: 150 000 sat -> 3000.00 CZK (row), 3 000.00 CZK
+DAY_RATE = '1800000'               # made-up CZK per bitcoin of the dated row's day: -> 2700.00 / 2 700.00 CZK
 ROW_HEIGHT = 72                    # a History row at the text size of 100 % (m3.listItemTwoLineHeight)
 
-# the hand figures: plain (ccy_amount_str, no separator) and the History row's current-rate line (value_str: a space)
-AT_QUOTE, AT_QUOTE_SEP, AT_DAY = '3000.00 CZK', '3 000.00 CZK', '2700.00 CZK'
+# the hand figures (track fiat-show, plan v3): a History row's figure compact in both branches (no separator, no «+»);
+# the amount of the transaction page (M3Amount) with its thousands separated by a space
+AT_QUOTE, AT_DAY = '3 000.00 CZK', '2 700.00 CZK'
+ROW_QUOTE, ROW_DAY = '3000.00 CZK', '2700.00 CZK'
 
 
 def _ts(y, mo, d, h=12):
@@ -306,11 +309,11 @@ def _steps(historic):
 # The day and a half off: no line at any step — older than one day, so not recent (QEFX.isRecent), no current-rate line
 NONE5 = [[], [], [], [], []]
 ROWS_ON = {'no quote': NONE5, 'stale quote': NONE5,
-           'quote': [[], [], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE_SEP]],
-           'history': [[], [AT_DAY], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE_SEP]]}
+           'quote': [[], [], [ROW_QUOTE], [ROW_QUOTE], [ROW_QUOTE]],
+           'history': [[], [ROW_DAY], [ROW_QUOTE], [ROW_QUOTE], [ROW_QUOTE]]}
 ROWS_OFF = {'no quote': NONE5, 'stale quote': NONE5,
-            'quote': [[], [], [], [AT_QUOTE_SEP], [AT_QUOTE_SEP]],
-            'history': [[], [], [], [AT_QUOTE_SEP], [AT_QUOTE_SEP]]}
+            'quote': [[], [], [], [ROW_QUOTE], [ROW_QUOTE]],
+            'history': [[], [], [], [ROW_QUOTE], [ROW_QUOTE]]}
 AMOUNTS_ON = {'no quote': NONE5, 'stale quote': NONE5,
               'quote': [[], [], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE]],
               'history': [[], [AT_DAY], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE]]}

@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Հավելվածի թաքնված թղթապանակ Google Drive-ում։ Drive հավելվածը այն չի ցուցադրում։ Դրամապանակը գտնում է այն, երբ վերականգնում եք Google Drive-ից, նաև նույն Google հաշվով նոր հեռախոսում։"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Հեռախոսի հիշողություն"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD քարտ"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Ներբեռնումներ"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "գրվել է {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Գրվել է {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Չհաջողվեց գրել"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Ստուգված չէ: պատասխան չկա"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Չի օգտագործվում · նշեք՝ նորից օգտագործելու համար"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "ածանցման ուղի"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Որտեղ է պահվում պատճենը"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Որտեղ"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Թղթապանակ"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android-ը դրամապանակին հասանելիություն է տվել միայն այս մեկ ֆայլին, ուստի դրամապանակը չի տեսնում դրա թղթապանակի անունը։"
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Վերջին գրառումը"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Դեռ ոչ"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Ցույց տալ համակարգի ֆայլերի պատուհանում"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Բացվում է ֆայլի թղթապանակում, եթե այն պահող հավելվածը թույլ է տալիս։ Այնտեղ ֆայլ ընտրելը ոչինչ չի փոխում։"
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Որպեսզի պատճենն այլևս այստեղ չպահվի, ցուցակում հանեք դրա նշումը։ Ֆայլն ինքը չի ջնջվում։"
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

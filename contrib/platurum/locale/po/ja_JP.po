@@ -438,6 +438,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google ドライブ"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Google ドライブ内のアプリの非表示フォルダです。ドライブアプリには表示されません。Google ドライブから復元するとウォレットが見つけます。同じ Google アカウントの新しいスマートフォンでも同様です。"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "スマートフォンのメモリ"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SDカード"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "ダウンロード"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -674,6 +690,18 @@ msgstr "{}に書き込み済み"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "{}に書き込み済み"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "書き込めませんでした"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "未確認：応答なし"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "使用していません · チェックすると再び使用します"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7869,6 +7897,46 @@ msgstr ""
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "バックアップの保存場所"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "場所"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "フォルダ"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android がウォレットに許可したのはこのファイルだけなので、ウォレットにはそのフォルダ名がわかりません。"
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "最終書き込み"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "まだありません"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "システムのファイル画面で表示"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "ファイルを保管しているアプリが許可していれば、ファイルのフォルダで開きます。そこでファイルを選んでも何も変わりません。"
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "ここにバックアップを保存しないようにするには、リストのチェックを外してください。ファイル自体は削除されません。"
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

@@ -31,6 +31,21 @@ M3BottomSheet {
     }
 
     readonly property var _rows: backup ? backup.draftPlaces : []
+
+    // BR-375 (design v2 §2.2): «Where the backup is kept» over this sheet (the stack of windows: back closes it alone);
+    // it changes nothing of this sheet's draft
+    function openPlace(placeId) {
+        if (!backup)
+            return
+        var component = Qt.createComponent(Qt.resolvedUrl('BackupPlaceSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load BackupPlaceSheet.qml')
+            return
+        }
+        var sheet = component.createObject(app, { backup: backup, placeId: placeId })
+        if (sheet)
+            sheet.open()
+    }
     readonly property bool _noKeys: backup ? backup.noKeys : false
     // BR-260 (track cloud-place, plan v2 D3): the file rows (the first-file row and «Add another file» count only them)
     // and whether the draft holds the place in the cloud (then its own row stands among the places, not the Drive row)
@@ -107,28 +122,49 @@ M3BottomSheet {
             Repeater {
                 model: root._rows
 
-                delegate: ColumnLayout {
-                    id: fileRow
+                // BR-375 (design v2 §2.2, §4.2): the block of a place and, over it, the amber frame of a failed place
+                // (outside the layout: the block's height never changes with it)
+                delegate: Item {
+                    id: fileBlock
                     required property var modelData
                     Layout.fillWidth: true
+                    implicitHeight: fileRow.implicitHeight
+
+                ColumnLayout {
+                    id: fileRow
+                    readonly property var modelData: fileBlock.modelData
+                    // a row without the field (a stand-in of the cells) reads as ticked
+                    readonly property bool ticked: fileBlock.modelData.ticked !== false
+                    width: parent.width
                     spacing: 0
 
-                    M3CheckRow {
+                    // BR-375 (design v2 §3): only the box unticks (held until the sheet closes; «Done» applies it); a
+                    // tap on the card of a ticked place shows where the backup lives, over this sheet; a tap on an
+                    // unticked row brings the same place back
+                    M3CheckOpenRow {
                         objectName: 'channelBackupPlaceRow'
                         Layout.fillWidth: true
-                        leadingIconName: fileRow.modelData.cloud ? 'cloud' : 'save'
+                        iconName: fileRow.modelData.cloud ? 'cloud' : 'save'
+                        trouble: fileRow.modelData.trouble === true
                         // BR-260 (plan v2 D2): the file in the cloud is named without quotes, its second line says where
                         headline: fileRow.modelData.cloud ? fileRow.modelData.name
                                                           : qsTranslate('ChannelBackup', '“%1”').arg(fileRow.modelData.name)
                         supporting: (fileRow.modelData.second ? fileRow.modelData.second + ' · ' : '') + fileRow.modelData.status
-                        checked: true
-                        onToggled: root.backup.removeDraftPlace(fileRow.modelData.id)
+                        checked: fileRow.ticked
+                        onUserToggled: (checked) => {
+                            var backup = root.backup, id = fileRow.modelData.id
+                            if (checked)
+                                backup.restoreDraftPlace(id)
+                            else
+                                backup.removeDraftPlace(id)
+                        }
+                        onOpened: root.openPlace(fileRow.modelData.id)
                     }
 
                     // the Syncthing question (design v2 2.3), right in the row
                     ColumnLayout {
                         objectName: 'channelBackupLocalQuestion'
-                        visible: fileRow.modelData.local && !fileRow.modelData.answered && !fileRow.modelData.checking
+                        visible: fileRow.ticked && fileRow.modelData.local && !fileRow.modelData.answered && !fileRow.modelData.checking
                         Layout.fillWidth: true
                         Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
                         Layout.rightMargin: m3.space16
@@ -160,6 +196,21 @@ M3BottomSheet {
                         }
                     }
                 }
+
+                    // 2 dp of m3.tertiary, 4 dp inside the block (design v2 §4.2, Р-4)
+                    Rectangle {
+                        objectName: 'channelBackupPlaceFrame'
+                        visible: fileRow.ticked && fileBlock.modelData.trouble === true
+                        x: 4
+                        y: 4
+                        width: fileBlock.width - 8
+                        height: fileBlock.height - 8
+                        radius: m3.radiusM
+                        color: 'transparent'
+                        border.width: 2
+                        border.color: m3.tertiary
+                    }
+                }
             }
 
             M3ListItem {
@@ -171,13 +222,15 @@ M3BottomSheet {
                 onClicked: root.backup.addFile()
             }
 
-            M3CheckRow {
+            // BR-375 (design v2 §3, Р-9): the same row as the places — only the box unticks; a tap on the card of the ticked
+            // row does nothing here (no «Share» window in the sheet)
+            M3CheckOpenRow {
                 objectName: 'channelBackupManualRow'
-                leadingIconName: 'share'
+                iconName: 'share'
                 headline: qsTranslate('ChannelBackup', 'Share manually')
                 supporting: qsTranslate('ChannelBackup', 'After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.')
                 checked: root.backup ? root.backup.draftManual : false
-                onToggled: root.backup.setDraftManual(checked)
+                onUserToggled: (checked) => root.backup.setDraftManual(checked)
             }
 
             M3Text {

@@ -736,6 +736,8 @@ b = THE_BACKUP
 for key, mode in args['modes']:
     b.set(**mode)
     settle()
+    w.openSheet()
+    settle()
     out[key] = json.loads(w.measure())
 # the lone Drive place's row toggled in Settings
 b.set(rows='drive', present=args['cloud'], available=True, busy=False, error='')
@@ -812,10 +814,14 @@ _SCENE = r'''ApplicationWindow {
         walk(root)
         return out
     }
-    function measure() {
+    // BR-375: the sheet is opened first and measured after the driver let it lay out (a walk in the same call as
+    // open() read the rows before any layout pass: heights of 28 against implicit heights of 224)
+    function openSheet() {
         var component = Qt.createComponent(Qt.resolvedUrl('ChannelBackupSheet.qml'))
         _sheet = component.createObject(app, { backup: Daemon.currentWallet.channelBackup })
         _sheet.open()
+    }
+    function measure() {
         var sroot = _sheet.contentItem.parent
         var res = {
             sheetCloud: row(sroot, 'channelBackupCloudRow'), sheetFile: row(sroot, 'channelBackupFileRow'),
@@ -834,8 +840,11 @@ _SCENE = r'''ApplicationWindow {
     function togglePagePlace() {
         var o = find(page, 'channelBackupPagePlace')
         if (!o || !o.visible) return 'no row'
-        o.toggle()
-        o.toggled()
+        // BR-375 (design v2 §3): a place is unticked by its own box only — a finger on the box
+        var box = o.trailingItem
+        if (!box) return 'no box'
+        box.toggle()
+        box.toggled()
         return 'toggled'
     }
     function openRestore() {

@@ -600,8 +600,8 @@ class TestRastersLeft(unittest.TestCase):
     is left, each for its reason: the QR code (drawn by the program: the image provider qrgen), the pie chart (a
     Canvas), the large picture of an Android notification (Android wants a bitmap), the TrustedCoin logo of the 2FA
     wizard (another company's mark: it stays, the coordinator's decision of 21.11.2026), and the tick of Qt's own
-    check box (CheckDelegate). Anything new of any of these kinds — a raster file in the QML trees, a literal path to
-    a raster, an image provider, a Canvas, a raster file named by the Python, a Qt control of the Material style that
+    check box (CheckDelegate of M3CheckRow; CheckBox of M3CheckOpenRow, BR-375). Anything new of any of these
+    kinds — a raster file in the QML trees, a literal path to a raster, an image provider, a Canvas, a raster file named by the Python, a Qt control of the Material style that
     shows a picture of Qt, an element that shows a picture at all — turns the cell red, to be looked at."""
 
     # the controls of Qt's Material style (Qt 6.10) that show a raster of Qt's own: ComboBox (drop-indicator.png),
@@ -672,7 +672,8 @@ class TestRastersLeft(unittest.TestCase):
             # the large picture of a notification
             'raster files named by the Python of the mobile GUI': {'platurum_notification_large.png'},
             # the tick of Qt's own check box
-            'pictures of Qt': {(m3 + 'controls/M3CheckRow.qml', 'CheckDelegate')},
+            'pictures of Qt': {(m3 + 'controls/M3CheckRow.qml', 'CheckDelegate'),
+                               (m3 + 'controls/M3CheckOpenRow.qml', 'CheckBox')},  # BR-375: the box of a backup place
             # what can show a picture: the brand pictures from their SVG masters (M3VectorImage), the QR code, the two
             # layers of an icon, the strands of the busy indicator (SVG), the TrustedCoin logo
             'elements that show a picture': {(m3 + 'controls/M3VectorImage.qml', 'Image'),

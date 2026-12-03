@@ -450,6 +450,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google disks"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Lietotnes slēptā mape Google diskā. Lietotne Disks to nerāda; maciņš to atrod, kad atjaunojat no Google diska, arī jaunā tālrunī ar to pašu Google kontu."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Tālruņa atmiņa"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD karte"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Lejupielādes"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -688,6 +704,18 @@ msgstr "ierakstīta {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Ierakstīta {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Neizdevās ierakstīt"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Nav pārbaudīts: nav atbildes"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Netiek lietots · atzīmējiet, lai lietotu atkal"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7978,6 +8006,46 @@ msgstr "atvasinājuma ceļš"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Kur glabājas rezerves kopija"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Kur"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Mape"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android maciņam deva piekļuvi tikai šim vienam failam, tāpēc maciņš neredz tā mapes nosaukumu."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Pēdējais ieraksts"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Vēl nav"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Rādīt sistēmas failu logā"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Atveras faila mapē, ja to atļauj lietotne, kurā fails glabājas. Faila izvēle tur neko nemaina."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Lai šeit vairs neglabātu rezerves kopiju, noņemiet tās atzīmi sarakstā. Pats fails netiek dzēsts."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

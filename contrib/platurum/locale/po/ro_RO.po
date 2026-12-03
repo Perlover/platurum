@@ -450,6 +450,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Un dosar ascuns al aplicației în Google Drive. Aplicația Drive nu îl afișează; portofelul îl găsește când restaurezi din Google Drive, și pe un telefon nou cu același cont Google."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Memoria telefonului"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "Card SD"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Descărcări"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -688,6 +704,18 @@ msgstr "scrisă la {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Scrisă la {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Nu s-a putut scrie"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Neverificat: niciun răspuns"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Nefolosit · bifează pentru a-l folosi din nou"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7984,6 +8012,46 @@ msgstr "cale de derivare"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Unde este păstrată copia"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Unde"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Dosar"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android a dat portofelului acces doar la acest fișier, așa că portofelul nu poate vedea numele dosarului său."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Ultima scriere"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Încă nu"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Arată în fereastra de fișiere a sistemului"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Se deschide în dosarul fișierului dacă aplicația în care este păstrat permite. Alegerea unui fișier acolo nu schimbă nimic."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Ca să nu mai păstrezi copia aici, debifeaz-o în listă. Fișierul în sine nu este șters."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

@@ -11,14 +11,18 @@ import QtQuick.Controls.Material
 // The row's guard is also cleared when the finger is lifted (M3ListItem's _fingerDown): a swipe the window takes ends
 // with no canceled (M3ListItem lets the row go first, BR-76), and a guard left set would make the next click without a
 // press (TalkBack's double tap, accessiblePressAction) toggle nothing.
+// Platurum (BR-375, design v2 §3): `rowToggles: false` — only the switch toggles; a tap on the row then emits nothing of
+// its own (the consumer's onClicked decides: the Channel backup page opens the place's sheet). Default true: every other
+// row of the app toggles on a tap anywhere, as before.
 M3ListItem {
     id: root
 
     signal userToggled(bool checked)
+    property bool rowToggles: true
 
     checkable: false
     onClicked: {
-        if (!rowGuard.swiped)
+        if (root.rowToggles && !rowGuard.swiped)
             root.userToggled(!root.checked)
     }
 

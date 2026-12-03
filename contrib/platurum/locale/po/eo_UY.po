@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Kaŝita dosierujo de la aplikaĵo en Google Drive. La aplikaĵo Drive ne montras ĝin; la monujo trovas ĝin, kiam vi restaŭras el Google Drive, ankaŭ en nova telefono kun la sama Google-konto."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Telefona memoro"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD-karto"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Elŝutoj"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "skribita {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Skribita {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Ne eblis skribi"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Ne kontrolita: neniu respondo"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Ne uzata · marku por reuzi"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "derivada vojo"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Kie troviĝas la savkopio"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Kie"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Dosierujo"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android donis al la monujo aliron nur al ĉi tiu dosiero, do la monujo ne povas vidi la nomon de ĝia dosierujo."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr "Dosiero"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Laste skribita"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Ankoraŭ ne"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Montri en la sistema dosierfenestro"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Malfermiĝas en la dosierujo de la dosiero, se la aplikaĵo, kiu konservas ĝin, permesas tion. Elekti dosieron tie ŝanĝas nenion."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Por ne plu konservi la savkopion ĉi tie, malmarku ĝin en la listo. La dosiero mem ne estas forigita."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Диск"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Скрита папка на приложението в Google Диск. Приложението Диск не я показва; портфейлът я намира, когато възстановявате от Google Диск, и на нов телефон със същия профил в Google."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Памет на телефона"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD карта"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Изтегляния"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "записано {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Записано {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Неуспешен запис"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Не е проверено: няма отговор"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Не се използва · отбележете, за да го върнете"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "път на деривация"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Къде се пази копието"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Къде"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Папка"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android е дал на портфейла достъп само до този файл, затова портфейлът не вижда името на папката му."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Последен запис"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Още не"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Покажи в системния прозорец за файлове"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Отваря се в папката на файла, ако приложението, в което се пази, го позволява. Изборът на файл там не променя нищо."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "За да не пазите повече копието тук, махнете отметката му в списъка. Самият файл не се изтрива."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

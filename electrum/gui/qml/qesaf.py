@@ -90,6 +90,14 @@ class Documents:
     def thread_done(self) -> None:
         """called by a thread that read or wrote, before it ends"""
 
+    def can_show(self, uri: str) -> bool:
+        """BR-375 (design v2 §5, step 6): Android's «Open» window can be started at this document's folder"""
+        return False
+
+    def show(self, uri: str) -> None:
+        """BR-375 (design v2 §5, plan v2 D11): Android's «Open» window at the folder of this document, «if the app that
+        keeps it allows this»; its answer is thrown away — no permission taken, no place, nothing written, no URI logged"""
+
 
 class PlainDocuments(Documents):
     """documents as plain files. create(): a new empty file in `directory` under the suggested name, a name taken already
@@ -104,6 +112,7 @@ class PlainDocuments(Documents):
         self.next_open = None    # type: Optional[Callable[[], Optional[str]]]
         self.persisted = set()
         self.released = []
+        self.shown = []  # BR-375: the URIs show() was called with (the cells)
 
     @staticmethod
     def uri_for(path: str) -> str:
@@ -147,6 +156,10 @@ class PlainDocuments(Documents):
     def release(self, uri):
         self.persisted.discard(uri)
         self.released.append(uri)
+
+    def show(self, uri):
+        """(the cells) the call is recorded; can_show stays False here — no window to open without Android"""
+        self.shown.append(uri)
 
     def describe(self, uri):
         return DocumentInfo(name=os.path.basename(self.path_of(uri)), provider=self.provider, local=self.local)
@@ -199,6 +212,7 @@ class _ResultBridge(QObject):
 class AndroidDocuments(Documents):
     REQUEST_CODE_CREATE = 24617  # random 16 bit ints, other than the biometric activity's (qebiometrics.py)
     REQUEST_CODE_OPEN = 24618
+    REQUEST_CODE_SHOW = 24619  # BR-375 (plan v2 D11): «Show in the system file window»; its answer is thrown away
     RESULT_OK = -1
 
     def __init__(self):
@@ -250,6 +264,28 @@ class AndroidDocuments(Documents):
         intent.setType(self._String('*/*'))
         intent.addFlags(self._flags(writable))
         self._start(intent, self.REQUEST_CODE_OPEN, on_result)
+
+    def can_show(self, uri):
+        try:
+            return urlparse(uri).scheme == 'content'
+        except ValueError:
+            return False
+
+    def show(self, uri):
+        """BR-375 (plan v2 D11): ACTION_OPEN_DOCUMENT with EXTRA_INITIAL_URI = the document (API 26, the app's minimum), no
+        grant flags; the result goes to a no-op — the chosen document, if any, is never persisted, stored or logged"""
+        I = self._Intent
+        intent = I(I.ACTION_OPEN_DOCUMENT)
+        intent.addCategory(I.CATEGORY_OPENABLE)
+        intent.setType(self._String('*/*'))
+        contract = self._autoclass('android.provider.DocumentsContract')
+        intent.putExtra(contract.EXTRA_INITIAL_URI, self._cast_parcelable(self._uri(uri)))
+        self._start(intent, self.REQUEST_CODE_SHOW, lambda _uri: None)
+
+    def _cast_parcelable(self, obj):
+        """putExtra(String, Parcelable): jnius picks an overload by the Java type of the argument"""
+        from jnius import cast
+        return cast('android.os.Parcelable', obj)
 
     def _on_activity_result(self, requestCode, resultCode, intent):
         with self._lock:
@@ -494,6 +530,17 @@ class RoutedDocuments(Documents):
 
     def write_truncate(self, uri, data):
         self._served(uri).write_truncate(uri, data)
+
+    def can_show(self, uri):
+        """BR-375: only a document of the base (a place in the cloud has no folder to open)"""
+        try:
+            return self._target(uri) is self.base and bool(self.base.can_show(uri))
+        except Exception:
+            return False
+
+    def show(self, uri):
+        if self.can_show(uri):
+            self.base.show(uri)
 
     def thread_done(self):
         """the base's first, in its own try: a failing cloud lookup never skips it (cloud-play plan v2 D9, review A F2)"""

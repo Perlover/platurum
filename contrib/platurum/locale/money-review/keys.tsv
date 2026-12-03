@@ -132,6 +132,10 @@ Preferences	Share full log file	0	implementer		the name of the Settings row, of 
 	Wrong key type	0	agent		key validation error
 	Unsupported wallet type	0	agent		wallet type error
 ChannelBackup	Google Drive	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup	A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup	Phone memory	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup	SD card	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup	Downloads	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it.	1	agent	the channel state in the channel backup (BR-267 state-write)	card.state_ahead: tells the person not to force-close from an older state (a revoked state loses the channel)
 ChannelBackup	{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.	0	agent	the channel state in the channel backup (BR-267 state-write)	card.state_conflict: a fact about the file (two devices); no action on funds
 ChannelBackup	{}: the backup file was deleted from it. New changes are only on this phone.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone (as card.noaccess.file)
@@ -186,6 +190,9 @@ ChannelBackup	This file belongs to another device with the same seed. Choose ano
 ChannelBackup	will be written when the first channel opens	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Could not write	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup	Not checked: no answer	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup	Not used · tick to use it again	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	In the backup: {} channel	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Google Drive · hidden app folder	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	Phone memory · copied by Syncthing or another app	1	agent	the channel backup (BR-259)	opt.local.synced: counts as outside the phone
@@ -1025,6 +1032,16 @@ BIP39RecoveryDialog|	Recovery cancelled	0	agent		account recovery
 BIP39RecoveryDialog|	script type	0	agent		technical property
 BIP39RecoveryDialog|	derivation path	0	agent		technical property
 Wizard|	Cancel	0	agent		generic button
+ChannelBackup|	Where the backup is kept	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Where	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Folder	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	File	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Last written	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Not yet	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Show in the system file window	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	To stop keeping the backup here, clear its tick in the list. The file itself is not deleted.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 BalanceDetails|	Wallet balance	1	regex		MONEY_RE: balance
 BalanceDetails|	Your wallet is not synchronized. The displayed balance may be inaccurate.	1	regex		MONEY_RE: balance
 BalanceDetails|	Your wallet is not connected to an Electrum server. The displayed balance may be outdated.	1	regex		MONEY_RE: balance
@@ -1556,9 +1573,8 @@ OpenChannelDialog|	Scan a node-id or a connect string	0	agent		scan hint
 OpenChannelDialog|	Connecting…	0	agent		connection progress
 OpenChannelDialog|	Connect	0	agent		connect button
 OpenChannelDialog|	Meanwhile you can paste the address of a node.	0	agent		node input hint
-OpenChannelDialog|	Suggest a node	0	agent		node suggestion
-OpenChannelDialog|	Another node	0	agent		node choice
 OpenChannelDialog|	Suggest another node	0	implementer		node suggestion (BR-373): the one button once a node is shown; no amount, unit or direction of money
+OpenChannelDialog|	Suggest a node	0	agent		node suggestion
 OpenChannelDialog|	Search a node by name	0	agent		node search
 OpenChannelDialog|	Choose the suggested node	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
 OpenChannelDialog|	Node names are chosen by their owners and are not verified: check the node id.	0	agent		node name warning

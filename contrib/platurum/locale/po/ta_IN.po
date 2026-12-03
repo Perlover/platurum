@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google இயக்ககம்"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Google இயக்ககத்தில் உள்ள செயலியின் மறைக்கப்பட்ட கோப்புறை. இயக்கக செயலி அதைக் காட்டாது; Google இயக்ககத்திலிருந்து மீட்டெடுக்கும்போது வாலட் அதைக் கண்டுபிடிக்கும், அதே Google கணக்குடன் உள்ள புதிய ஃபோனிலும்."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "ஃபோன் நினைவகம்"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD கார்டு"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "பதிவிறக்கங்கள்"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "எழுதியது {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "எழுதியது {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "எழுத முடியவில்லை"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "சரிபார்க்கவில்லை: பதில் இல்லை"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "பயன்பாட்டில் இல்லை · மீண்டும் பயன்படுத்தக் குறியிடுங்கள்"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "டெரிவேஷன் பாதை"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "காப்புப்பிரதி எங்கே வைக்கப்பட்டுள்ளது"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "எங்கே"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "கோப்புறை"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android இந்த ஒரு கோப்புக்கு மட்டுமே வாலட்டுக்கு அணுகல் தந்தது, அதனால் அதன் கோப்புறையின் பெயரை வாலட்டால் பார்க்க முடியாது."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr "கோப்பு"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "கடைசியாக எழுதியது"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "இன்னும் இல்லை"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "கணினியின் கோப்புச் சாளரத்தில் காட்டு"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "கோப்பை வைத்திருக்கும் செயலி அனுமதித்தால், கோப்பின் கோப்புறையில் திறக்கும். அங்கே கோப்பைத் தேர்ந்தெடுப்பது எதையும் மாற்றாது."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "காப்புப்பிரதியை இனி இங்கே வைக்க வேண்டாம் என்றால், பட்டியலில் அதன் குறியை நீக்குங்கள். கோப்பு நீக்கப்படாது."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

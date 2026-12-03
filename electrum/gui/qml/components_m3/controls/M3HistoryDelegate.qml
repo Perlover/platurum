@@ -181,17 +181,25 @@ M3ListItem {
     // Platurum (BR-357): a figure or nothing, never «NaN <CCY>» / «No data <CCY>» — the historic value only when its
     // day's rate is known (historicRateKnown), the current one only with a quote (rateKnown); the figure comes with
     // quotesUpdated / historyUpdated
+    // Platurum (BR-362, plan fiat-show v3 D4): the row is the tightest place of the screen and holds 72 at 100 % (BR-357) —
+    // its figure is compact in BOTH branches (plain: no thousands separator, no «+»), one look in one list.
+    // (plan v3 G3) the rate is read again after the figure in both branches: a quote or a day's rate that died between
+    // the two reads gives no line, not «NaN <CCY>»
     function updateFiatText() {
+        var v = ''
         if (!Daemon.fx.enabled || !root.txValue) {
-            root._fiatText = ''
+            v = ''
         } else if (Daemon.fx.historicRates && root.txTimestamp) {
-            root._fiatText = Daemon.fx.historicRateKnown(root.txTimestamp)
-                ? Daemon.fx.fiatValueHistoric(root.txValue, root.txTimestamp) + ' ' + Daemon.fx.fiatCurrency : ''
+            v = Daemon.fx.historicRateKnown(root.txTimestamp)
+                ? Daemon.fx.fiatValueHistoric(root.txValue, root.txTimestamp) : ''
+            if (!Daemon.fx.historicRateKnown(root.txTimestamp))
+                v = ''
         } else if (Daemon.fx.isRecent(root.txTimestamp) && Daemon.fx.rateKnown) {
-            root._fiatText = Daemon.fx.fiatValue(root.txValue, false) + ' ' + Daemon.fx.fiatCurrency
-        } else {
-            root._fiatText = ''
+            v = Daemon.fx.fiatValue(root.txValue)
+            if (!Daemon.fx.rateKnown)
+                v = ''
         }
+        root._fiatText = v === '' ? '' : v + ' ' + Daemon.fx.fiatCurrency
     }
 
     onTxValueChanged: { updateValueText(); updateFiatText() }

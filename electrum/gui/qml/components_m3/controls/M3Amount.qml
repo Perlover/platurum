@@ -79,12 +79,15 @@ GridLayout {
     // Platurum (BR-357): a figure or no line, never «NaN <CCY>» — the historic value only when its day's rate is known
     // (historicRateKnown), the current one (timestamp 0: unconfirmed, or a recent date) only with a quote (rateKnown);
     // the line appears with the quote or the history download, on the open page
+    // Platurum (BR-362, plan fiat-show v2 D4): the figure with its thousands separated by Python (plain false), as the
+    // home card's
     function _setFiatValue() {
         if (!root.showFiat)
             return
         var value = root.historic && root.timestamp
-            ? (Daemon.fx.historicRateKnown(root.timestamp) ? Daemon.fx.fiatValueHistoric(root.amount, root.timestamp) : null)
-            : Daemon.fx.isRecent(root.timestamp) && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(root.amount) : null
+            ? (Daemon.fx.historicRateKnown(root.timestamp)
+               ? Daemon.fx.fiatValueHistoric(root.amount, root.timestamp, false) : null)
+            : Daemon.fx.isRecent(root.timestamp) && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(root.amount, false) : null
         fiatLines.amountText = value === null ? '' : value
         fiatLabel.text = value === null ? '' : value + ' ' + Daemon.fx.fiatCurrency
     }

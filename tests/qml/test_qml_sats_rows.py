@@ -149,13 +149,14 @@ class TestStyledTextHelpers(unittest.TestCase):
 
 # --- the shared elements ---------------------------------------------------------------------------------------------
 
-# a fiat value with non-breaking spaces — NOT the app's shape (the app's fiat value has no separators: _FIAT_APP below);
+# a fiat value with non-breaking spaces — NOT the app's shape (the app's thousands are separated by a plain space:
+# _FIAT_APP below);
 # it shows that a U+00A0 around the amount stays non-breaking in the styled row
 _FIAT = nb('1 234 567,89')
 _CCY = 'CZK'
-# the fiat value as the app builds it (qefx.fiatValue, plain: exchange_rate's ccy_amount_str without thousands
-# separators), from a value with more digits than CZK keeps
-_FIAT_APP = FxThread.ccy_amount_str(SimpleNamespace(ccy=_CCY), Decimal('1234567.891'), add_thousands_sep=False)
+# the fiat value as the app builds it on the request page (track fiat-show, BR-362: qefx.fiatValue(…, false), the core's
+# value_str — the thousands separated by a plain space, a point), written by hand for 1 234 567.891 CZK at two decimals
+_FIAT_APP = '1 234 567.89'
 _PLAIN_TEXT = '<b>Bob</b> & <i>Alice</i> 1 < 2'
 
 _SCENE_SHARED = _HEAD + r'''
@@ -297,23 +298,23 @@ class TestSharedRowsWithAnAmount(_Breaks):
         self.assertEqual(b['text'], '1 50 000 000 sat\u00a0 (1\u00a0234\u00a0567,89 CZK)')
 
     def test_the_fiat_value_as_the_app_builds_it(self):
-        # review B, fix round 1 (I-5): the fiat value as qefx.fiatValue gives it — no separators, a point
-        self.assertEqual(_FIAT_APP, '1234567.89')
+        # review B, fix round 1 (I-5): the fiat value as the request page gives it — its thousands separated by a space, a
+        # point (track fiat-show); a break between its groups is allowed, inside a group it is not (plan fiat-show v2 N5)
         for scene_name, qml in _SHARED_SCENES:
             for setting, phone in (X1, X3):
                 with self.subTest(scene=scene_name, setting=setting):
                     controls = scene(scene_name, qml, setting, phone, _RUNS[0][0], 'sat', fiat=_FIAT_APP,
                                      ccy=_CCY)['controls']
-                    b = self._one(controls, 'detail', '<b>1</b> 50 000 000 sat&nbsp; (1234567.89 CZK)')
+                    b = self._one(controls, 'detail', '<b>1</b> 50 000 000 sat&nbsp; (1 234 567.89 CZK)')
                     self.assertEqual((b['text'], b['weight'], b['truncated']),
-                                     ('1 50 000 000 sat' + NB + ' (1234567.89 CZK)', FONT_NORMAL, False))
+                                     ('1 50 000 000 sat' + NB + ' (1 234 567.89 CZK)', FONT_NORMAL, False))
                     if setting == X3[0]:
                         self.assertGreaterEqual(b['lines'], 2, b)  # the state is produced: the line wraps
                         self.assertEqual(_breaks_inside_groups(b, '1 50 000 000 sat'), [], b)
                         # the fiat value is not cut either (a text, not an amount: a word of it that alone is wider
                         # than the line is cut wherever it must be — the narrow column at x3; the full one keeps it
                         # whole)
-                        self.assertEqual(_breaks_inside_groups(b, '(1234567.89 CZK)',
+                        self.assertEqual(_breaks_inside_groups(b, '(1 234 567.89 CZK)',
                                                                word_wider_than_the_line_may_be_cut=True), [], b)
 
     def test_at_x3_the_line_breaks_between_groups(self):

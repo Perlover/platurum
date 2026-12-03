@@ -267,6 +267,8 @@ class Fx(QObject):
     @pyqtSlot(str, result=str)
     @pyqtSlot(str, bool, result=str)
     def satoshiValue(self, t, plain=True): return '1'  # any fiat text is 1 sat here
+    @pyqtProperty(bool, notify=quotesUpdated)
+    def rateKnown(self): return True  # (as qefx.py: the fiat field is on only with a rate, track fiat-show)
     @pyqtSlot()
     def emitQuotes(self): self.quotesUpdated.emit()
 

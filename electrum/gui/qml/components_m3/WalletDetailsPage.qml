@@ -327,10 +327,12 @@ M3Page {
                                     ? 'visibility'
                                     : 'key'
                             }
+                            // the header wraps, never cut (×3 on 360 dp, BR-385)
                             M3Text {
                                 Layout.fillWidth: true
                                 role: 'titleSmall'
                                 color: m3.primary
+                                wrapMode: Text.Wrap
                                 text: qsTranslate('WalletDetails', 'Keystore') + (keystores.count > 1 ? ' #' + index : '')
                             }
                         }

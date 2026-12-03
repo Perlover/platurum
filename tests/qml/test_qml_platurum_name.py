@@ -71,14 +71,16 @@ SERVER_HELP = {
 }
 
 # BR-369 (track drive-account): typed from the literal of check E4 of plan v2 (drive-account/.track/report.plan-check.v2.md)
-# with its last sentence replaced by E4′ (coord57, 03.12: a backup sent by hand holds no state, BR-267 D9)
+# with its last sentence replaced by E4′ (coord57, 03.12: a backup sent by hand holds no state, BR-267 D9) and its second
+# clause by the coordinator's wording of review round 1 A-F1 (a truly recoverable opening is sent at once, lnworker)
 LIGHTNING_WARNING = (
     "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of "
-    "their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the "
-    "backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you "
-    "to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you "
-    "ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as "
-    "that backup is up to date. A backup you send yourself only lets you ask the node to close the channel.")
+    "their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the "
+    "opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find "
+    "that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose "
+    "this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a "
+    "channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself "
+    "only lets you ask the node to close the channel.")
 
 
 class TestShownMessages(unittest.TestCase):

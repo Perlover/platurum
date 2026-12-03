@@ -24,11 +24,15 @@ Cells (the names carry the plan's numbers):
 - N7 the re-read before «close it yourself»: places and sources in their accounts; a source of 1.0.1 learns its account;
   N15 a source removed during the re-read is never made again.
 - N14 «View» of a stopped place (openPlace) reads it in its account.
-- N9 the line after the untick of a Drive place: on the sheet and on the page, gone with the visit or a new tick.
+- N9 the line after the untick of a Drive place: on the sheet and on the page, gone with the visit or a new tick; N9c (review
+  round 1 B-F1, reviewer B's cell) untick, then tick «Google Drive» again: the chooser is asked again and the other account
+  chosen there gets the new place (acceptance 2).
 - N10′ (BR-379 (a)) a round's job waiting behind a hung write of a Drive place: the page's untick answers it `gone`.
 - N11′ (BR-379 (b)) a request whose round runs after its place left the store is answered `gone` (explicit ids and None).
 - N16 the opening gate: a removed place's `gone` never shows «backup failed» (A6, B1); N16b the gate whose LAST place left
-  never sends the opening as «written» (E3).
+  while it waited (E3, review round 1 B-F2): «Share manually» off — never sent as «written», the person decides; on — sent
+  (the wallet then asks to share), live and after a restart; N16c (review round 1 A-F2) the last place left before the gate
+  waits (after «Open Channel…» passed), «Share manually» off — never sent as «written», the person decides.
 Expected texts and addresses are typed here (invented addresses at example.com), never read from the code.
 One cell reads product source as text: N8b, labelled linter.
 """
@@ -40,6 +44,7 @@ import threading
 import time
 import types
 import unittest
+from unittest import mock
 
 from electrum.lnchannel import ChannelState
 
@@ -47,7 +52,8 @@ from electrum.gui.qml import qesaf
 from electrum.gui.qml import qecloud
 from electrum.gui.qml import qechannelbackup as cbm
 from electrum.gui.qml import qechannelrestore as crm
-from electrum.gui.qml.qechannelbackup import PlaceResult, load_store
+from electrum.gui.qml import qechannelgate as gm
+from electrum.gui.qml.qechannelbackup import PlaceResult, load_store, update_store
 from electrum.gui.qml.qechannelgate import QEChannelGate
 
 from ..channel_backup_helpers import wallet_from_bip39
@@ -515,6 +521,30 @@ class TestTheUntickLine(_Accounts, _WriterCase):
         self.assertEqual('The copy stays in Google Drive and is no longer updated.', b.cloudLeftText)
         b.cancelEdit()
 
+    async def test_n9c_untick_then_tick_asks_the_account_again(self):
+        """acceptance 2 at the backup layer (review round 1 B-F1; reviewer B's cell, folded in): on the page, untick the Drive
+        place, tick «Google Drive» again → the provider's connect (the account chooser) is asked again, and the other account
+        chosen there gets the NEW place: its stored account, its writes served from that account's folder"""
+        lw = self.alice()
+        self.pair(lw, own=True)
+        cloud = self.accounts_cloud()
+        b, p = await self.chosen_place(lw, cloud, B)
+        first = [c[0] for c in cloud.calls].count('connect')
+        b.beginEdit()
+        b.removeDraftPlace(p['id'])
+        b.commitIfValid()                       # the page applies the untick at once
+        cloud.choose = A                        # the person picks the OTHER account in the chooser
+        await self.tick(b)
+        b.commitIfValid()
+        await self.until(lambda: len(self.raw_places(lw)) == 1
+                         and self.place(lw, self.raw_places(lw)[0]['id'])['written_hash'] is not None)
+        places = self.raw_places(lw)
+        q = places[0] if places else {}
+        b.cancelEdit()
+        self.assertEqual((1, 2, A, {A}),
+                         (first, [c[0] for c in cloud.calls].count('connect'), q.get('account'),
+                          {a for _m, u, a in cloud.served if u == q.get('uri')}))
+
 
 # --- BR-379 ---------------------------------------------------------------------------------------------------------
 
@@ -659,24 +689,105 @@ class TestTheGateAndALeftPlace(_Accounts, _WriterCase):
         b.cancelEdit()
         self.assertEqual(((True, []), ['broadcast'], False, []), (before, trail, 'backup_failed' in phases, timeouts))
 
-    async def test_n16b_a_gate_whose_last_place_left_never_sends_as_written(self):
+    async def restart_over(self, lw, b, cloud):
+        """the wallet loaded again with an own opening that waited (its mark 1 h old: fresh, so «written» would send it by
+        itself): the gate of this process takes it as a restart and asks a round; the Drive place's write of it hangs"""
+        await self.until(lambda: b.rounds_run >= 1 and b._first_round_done)
+        b.io_stall = 60.0
+        cloud.hang.clear()
+        cloud.in_write.clear()
+        chan, _t = self.pair(lw, own=True, seed=b'\x35' * 32)
+        chan.set_state(ChannelState.OPENING, force=True)
+        chan.storage['init_height'] = 1000
+        cid = chan.channel_id.hex()
+        update_store(lw.wallet.db, lambda st: st['gate'].__setitem__(cid, {'since': int(time.time() - 3600)}))
+        # the facts a restart reads from the chain (the helper of test_qml_channel_backup_writer's restart cells)
+        for patch in (mock.patch.object(gm, '_complete_tx', lambda w, c: object()),
+                      mock.patch.object(gm, '_inputs_unspent', lambda w, tx: True),
+                      mock.patch.object(lw.wallet.adb, 'get_local_height', lambda: 1010)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        trail, phases = [], []
+
+        async def finish(c, *, send, mark_sent=None):
+            trail.append('broadcast' if send else 'cancel')
+            return True
+        lw.finish_held_opening = finish
+        g = QEChannelGate(lw.wallet, b)
+        g.gate_wait = 5.0
+        self.addCleanup(g.stop)
+        evaluate = g._evaluate
+
+        def recorded(gate):
+            evaluate(gate)
+            phases.append(gate.phase)
+        g._evaluate = recorded
+        await self.until(lambda: cloud.in_write.is_set() and g._gate(chan.channel_id) is not None)
+        return g, chan, trail, phases
+
+    async def last_place_left(self, *, live, manual):
+        """a gate waits on the one Drive place (its write hangs); the person unticks it on the page; «Share manually» as
+        given. -> (the ends of the opening, the failure phase seen after the untick, places stored, manual stored)"""
         lw = self.alice()
         self.pair(lw, own=True)
         cloud = self.accounts_cloud(HangingCloud)
         b, p = await self.chosen_place(lw, cloud, B)
-        b.io_stall = 60.0
-        cloud.hang.clear()
-        cloud.in_write.clear()
-        g, chan, trail, phases, timeouts, task = await self.gate_over(lw, b, gate_wait=2.0)
-        await self.until(cloud.in_write.is_set)
+        if manual:
+            update_store(lw.wallet.db, lambda st: st.update(manual=True))  # «Share manually» ticked beside Drive
+        task = None
+        if live:
+            b.io_stall = 60.0
+            cloud.hang.clear()
+            cloud.in_write.clear()
+            g, chan, trail, phases, timeouts, task = await self.gate_over(lw, b, gate_wait=2.0)
+            await self.until(cloud.in_write.is_set)
+        else:
+            g, chan, trail, phases = await self.restart_over(lw, b, cloud)
+        del phases[:]                                    # what the gate shows from the untick on
         b.beginEdit()
-        b.removeDraftPlace(p['id'])                      # the last place leaves; «Share manually» is off
+        b.removeDraftPlace(p['id'])                      # the last place leaves while the gate waits
         b.commitIfValid()
-        await self.until(lambda: 'backup_failed' in phases or trail, timeout=10)
+        await self.until(lambda: trail or {'backup_failed', 'decide'} & set(phases), timeout=10)  # a hang guard
         cloud.hang.set()
-        task.cancel()
+        if task is not None:
+            task.cancel()
         b.cancelEdit()
-        self.assertEqual(([], True, False), (trail, 'backup_failed' in phases, bool(load_store(lw.wallet.db)['manual'])))
+        failure = next((x for x in ('backup_failed', 'decide') if x in phases), None)
+        return trail, failure, self.raw_places(lw), bool(load_store(lw.wallet.db)['manual'])
+
+    async def test_n16b_a_gate_whose_last_place_left_never_sends_as_written(self):
+        self.assertEqual(([], 'backup_failed', [], False), await self.last_place_left(live=True, manual=False))
+
+    async def test_n16b_live_with_share_manually_sends(self):
+        self.assertEqual((['broadcast'], None, [], True), await self.last_place_left(live=True, manual=True))
+
+    async def test_n16b_restart_without_share_manually_asks_the_person(self):
+        self.assertEqual(([], 'decide', [], False), await self.last_place_left(live=False, manual=False))
+
+    async def test_n16b_restart_with_share_manually_sends(self):
+        self.assertEqual((['broadcast'], None, [], True), await self.last_place_left(live=False, manual=True))
+
+    async def test_n16c_the_last_place_left_before_the_gate_waits_never_sends_as_written(self):
+        """review round 1 A-F2: «Open Channel…» passed with a place chosen; while the opening runs the person unticks the
+        last place on the page, «Share manually» off; then the core hands the gate its channel (hold) — no «written», the
+        window shows «backup not saved» with the person's three choices, nothing is sent"""
+        lw = self.alice()
+        self.pair(lw, own=True)
+        self.add_place(lw, self.file('a.txt'), pid='f1')
+        b = self.make(lw)
+        await self.until(lambda: b.rounds_run >= 1 and b._first_round_done)
+        chosen = b.place_chosen()                        # what qechannelopener._place_chosen asked at «Open Channel…»
+        b.beginEdit()
+        b.removeDraftPlace('f1')
+        b.commitIfValid()                                # the page: removing the last tick applies (design v2 §2.8)
+        b.cancelEdit()
+        g, chan, trail, phases, timeouts, task = await self.gate_over(lw, b, gate_wait=1.0)
+        await self.until(lambda: trail or 'backup_failed' in phases, timeout=10)  # a hang guard
+        view = g.live_view()
+        task.cancel()
+        self.assertEqual((True, [], False, [], 'backup_failed', ['retry', 'manual', 'cancel']),
+                         (chosen, self.raw_places(lw), bool(load_store(lw.wallet.db)['manual']), trail, view['state'],
+                          [x['action'] for x in view['buttons']]))
 
 
 # --- restore: the find, the re-read, «View» -----------------------------------------------------------------------------

@@ -380,9 +380,12 @@ class QEChannelGate(QObject):
             g.future = loop.create_future()
         if self._stopping:  # fix round 1 (A N2): stop() ran before the future existed — it could not cancel it
             raise GateStopped()
-        if not _places(self._store()):
-            self._resolve(g, 'written')  # only "Share manually" (or no keys): no saving (design v2 §2.4)
+        store = self._store()
+        if not _places(store) and store.get('manual'):
+            self._resolve(g, 'written')  # only "Share manually": no saving (design v2 §2.4)
         else:
+            # review round 1 A-F2 (drive-account): no place and no «Share manually» — the last place was unticked after
+            # "Open Channel…" passed — is no "written": the round and _evaluate (E3's guard) decide, nothing is sent
             self._request(g, None)
         try:
             kind = await g.future

@@ -16,10 +16,10 @@ import "controls"
 // (freezeForSending() / freezeForReceiving()); the technical properties and their conditions (short channel ID,
 // local and remote SCID alias, initiator, channel type, current feerate, backup type, remote node ID, funding
 // outpoint, closing transaction) with sharing; the funding and the closing transaction open the transaction details
-// (the classic pushes TxDetails.qml, here the route app.routes.txDetails with the same `txid`); Backup (the channel
-// backup in app.genericShareDialog with its help text), Close channel (CloseChannelDialog with `channelid`) and
-// Delete channel ("Are you sure?", then deleteChannel(), back to the list, the history and the channel list
-// updated) with their conditions.
+// (the classic pushes TxDetails.qml, here the route app.routes.txDetails with the same `txid`); Backup (Platurum,
+// BR-259: the page of the one backup of all the channels, app.routes.channelBackup), Close channel
+// (CloseChannelDialog with `channelid`) and Delete channel ("Are you sure?", then deleteChannel(), back to the list,
+// the history and the channel list updated) with their conditions.
 // Layout: the details are M3DetailRow rows in groups; Backup and Close channel are buttons below
 // the content; Delete channel, rare and destructive, is in the overflow menu of the top app bar (`m3Actions`).
 // The close dialog is not destroyed when it closes, as in the classic (ChannelDetails.qml:478-481): it lives until

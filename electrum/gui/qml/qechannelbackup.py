@@ -785,7 +785,11 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
                          [sub] + rollback_lines, [{'action': 'look', 'text': _('View', context='ChannelBackup')}])
     pending = [p for p in places if not shown_written(p, package, verified, anchors, now)]
     if pending:
-        p = pending[0]
+        # BR-398 (audit A-10): the place the card speaks of — the first stop or place waiting for the unlock (its
+        # warning: do not force-close; «locked» stays first), else the first place without a refusal (a refused place is
+        # not retried by itself); a refused place only when nothing else is pending (states 3 and 4 take that case)
+        p = next((q for q in pending if q.get('error') in STOPPED or q.get('error') == 'locked'), None) \
+            or next((q for q in pending if q.get('error') not in FAILED), None) or pending[0]
         err = p.get('error')
         new_ids = package.ids - in_written
         if locked or err == 'locked':

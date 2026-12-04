@@ -171,11 +171,13 @@ class _NoteCase(_OpenerCase):
         def open_channel(**kw):
             self.open_calls.append(kw)
             peer = asyncio.run_coroutine_threadsafe(self.mgr.add_peer(kw['connect_str']), self.loop).result(5)
-            if then == 'cancelled':
+            if then in ('cancelled', 'stop-cancelled'):
                 async def opening_waits():
                     await peer.initialized
                 waiting = asyncio.run_coroutine_threadsafe(opening_waits(), self.loop)
                 self.on_loop(lambda: None)  # the opening waits now
+                if then == 'stop-cancelled':  # LNWallet.stop: the flag first, during the opening, then the cancel
+                    self.on_loop(lambda: setattr(self.mgr, 'stopping_soon', True))
                 self.on_loop(peer.initialized.cancel)
                 self.on_loop(self.mgr.peer_closed)
                 waiting.result(5)  # raises concurrent.futures.CancelledError
@@ -323,6 +325,11 @@ class TestLocalEndsOfTheOpening(_NoteCase):
         self.mgr = self.use(CorePeerMgr(answers=False))
         self.mgr.stopping_soon = True
         self.assertEqual(set(), self.open_core('cancelled'))
+
+    def test_the_wallet_starting_to_stop_during_the_opening(self):
+        # (review round 2) the flag is set DURING the opening, as LNWallet.stop does, not before it starts
+        self.mgr = self.use(CorePeerMgr(answers=False))
+        self.assertEqual(set(), self.open_core('stop-cancelled'))
 
     def test_a_cancel_by_the_core_while_running_is_the_nodes(self):
         # fix round 2 (F3): the node never completed the handshake; the core cancelled the shared future

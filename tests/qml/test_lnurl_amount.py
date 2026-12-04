@@ -1,0 +1,722 @@
+"""Platurum, track lnurl-amount (BR-392, audit A-04): an LNURL-pay window opened OVER an invoice page that waits for an
+amount pays the amount of its own window — the service is asked for the amount the window shows, the invoice it returns
+for that amount is accepted and goes to payment.
+
+Behaviour (real objects, no network): the REAL InvoicePage in a 360 x 800 window over a REAL QEInvoiceParser and a REAL
+QEWallet (a wallet restored from a seed, its real LNWallet) — the kit of tests/qml/test_invoice_retry_amount.py. A
+Lightning invoice without an amount (or an on-chain address: jobs o*) is opened as from paste
+(fromResolvedPaymentIdentifier, the page created on it); an amount is typed into the page's field (a click for focus, key
+clicks). Then an LNURL-pay request (a made-up Lightning
+address, its range set by the job) reaches the SAME parser through fromResolvedPaymentIdentifier, as PaymentFlow's
+resolver hands it; the scene's onLnurlRetrieved creates the REAL LnurlPayDialog over the page and opens it, as
+PaymentFlow.onLnurlRetrieved does (the page stays where it is). The window's amount is left as it is or typed; «Pay...»
+is a real click. The service is a stub of Network.async_send_http_on_proxy: it records the amount it is asked for (msat)
+and answers with a real BOLT-11 invoice FOR THAT AMOUNT — at once (the answer reaches the Qt thread while the window's
+exit runs) or when the driver releases it (after the exit). On validationSuccess the scene opens a second InvoicePage
+with payImmediately, as PaymentFlow._openParsedInvoice does; its doPay is PaymentFlow.doPay's Lightning branch (with a
+payable fallback address and an amount above the invoice's «Can send»: «Pay on-chain instead?», recorded, not paid; else
+payLightningInvoice) and records what it sees first (the entered amount, canPay, aboveLightningCanSend); the REAL
+LNWallet.pay_invoice runs with only its network steps replaced: pay_to_node records the amount (msat) and fails with
+NoPathFound. The parser records every on_lnurl_invoice call (the amount it checks against, the invoice's amount, the
+exception raised: «Unexpected amount» is logged and goes no further in the product) and every lnurlError.
+Jobs: the page's focus kept or not, the window's amount left or typed, the answer before or after the window's end
+(l*); the Lightning figure canPay compares between the shown and the typed amounts, an amount typed below the shown one
+(x*); the service's invoice with a fallback address and its «Can send» between the two (f*); an on-chain page (o*);
+the window alone (u1); a page alone on a Lightning, an on-chain and a saved invoice (u2-u4); the saved-invoice object
+holding an amount typed on another invoice's page, that page gone (u5); an on-chain page saved in place, then another
+amount typed (u6); a SAVED Lightning invoice's page under the window (p*).
+Every job: the QML messages that name InvoicePage.qml or LnurlPayDialog.qml are recorded.
+What this cell bypasses of D3 (the answer carries the asked amount), measured by its neighbours: the cell's RecParser
+overrides `_on_lnurl_finished` undecorated, so the product's `@pyqtSlot(object, object)` wiring of the queued signal is
+measured by `test_explain_next_threads.py` E21 (the end reaches the Qt thread and pays); the stub service always answers
+the asked amount, so a service answering ANOTHER amount (the check still refuses it) is measured there by E24.
+Expected values: sat / msat literals typed by hand.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
+SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+
+_DRIVER = r'''
+import asyncio, json, os, sys, time, traceback
+sys.path.insert(0, sys.argv[1])
+args = json.loads(sys.argv[2])
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QPoint, Qt, QTimer, QRegularExpression
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtGui import QGuiApplication, QFont
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtTest import QTest
+from electrum import constants
+constants.BitcoinTestnet.set_as_network()
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qetypes import QEAmount
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+qml_messages = []
+qInstallMessageHandler(lambda _t, _c, text: qml_messages.append(text))
+python_errors = []
+def _hook(kind, value, tb):   # a slot's exception is recorded (without a hook PyQt aborts); at the top level: out
+    text = ''.join(traceback.format_exception(kind, value, tb))
+    if tb is not None and tb.tb_frame.f_code.co_name == '<module>':
+        print('JSON ' + json.dumps({'error': text[-3000:]}))
+        sys.stdout.flush()
+        os._exit(3)
+    python_errors.append(text[-800:])
+sys.excepthook = _hook
+
+class Dummy(QObject):
+    pass
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')   # before the types whose properties are Amounts
+from electrum.gui.qml.qeinvoice import QEInvoice, QEInvoiceParser
+qmlRegisterType(QEInvoice, 'org.electrum', 1, 0, 'Invoice')
+
+class Fx(QObject):
+    enabledUpdated = pyqtSignal()
+    quotesUpdated = pyqtSignal()
+    @pyqtProperty(bool, notify=enabledUpdated)
+    def enabled(self): return False
+    @pyqtProperty(bool, notify=quotesUpdated)
+    def rateKnown(self): return False
+    @pyqtProperty(str, constant=True)
+    def fiatCurrency(self): return 'EUR'
+    @pyqtProperty('QRegularExpression', constant=True)
+    def fiatAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtSlot('QVariant', result=str)
+    @pyqtSlot('QVariant', bool, result=str)
+    def fiatValue(self, v, plain=True): return ''
+    @pyqtSlot(str, result=str)
+    @pyqtSlot(str, bool, result=str)
+    def satoshiValue(self, fiat, plain=True): return ''
+    @pyqtProperty(bool, constant=True)
+    def historicRates(self): return False
+    @pyqtSlot('QVariant', result=bool)
+    def isRecent(self, timestamp): return True
+
+class Daemon(QObject):
+    currentWalletChanged = pyqtSignal()
+    def __init__(self, wallet):
+        super().__init__()
+        self._fx, self._w = Fx(), wallet
+    @pyqtProperty(QObject, notify=currentWalletChanged)
+    def currentWallet(self): return self._w
+    @pyqtProperty(QObject, constant=True)
+    def fx(self): return self._fx
+
+class Network(QObject):
+    @pyqtProperty(str, constant=True)
+    def gossipMapNotice(self): return ''
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+    @pyqtSlot(str, result=bool)
+    def isPluginEnabled(self, _name): return False
+    @pyqtSlot()
+    def haptic(self): pass
+
+events = []   # the order of the window's end and the service's answer on the Qt thread
+checks = []   # every on_lnurl_invoice: [the amount it checks against (sat), the invoice's (msat), the exception or None]
+
+paid_at = []   # what the paying page's doPay sees (override sat or None, canPay, above, the on-chain amount)
+
+class Rec(QObject):
+    @pyqtSlot(str)
+    def mark(self, what):
+        events.append(what)
+    @pyqtSlot(str)
+    def doPay(self, what):
+        paid_at.append(json.loads(what))
+
+class RecParser(QEInvoiceParser):
+    """the real parser; `ln_max`: the Lightning figure canPay compares (sat); `can_send`: the invoice's «Can send»
+    (sat) aboveLightningCanSend compares, 0 = the wallet's own; the LNURL end and its check recorded (the end's
+    arguments handed on as they come: the base passes the identifier, the fix the identifier and the asked amount)"""
+    def __init__(self):
+        super().__init__()
+        self.ln_max = 1_000_000
+        self.can_send = 0
+    def get_max_spendable_lightning(self):
+        return self.ln_max
+    def _one_channel_msat(self):
+        return self.can_send * 1000 if self.can_send else None
+    def _on_lnurl_finished(self, pi, *asked):
+        events.append('answer')
+        super()._on_lnurl_finished(pi, *asked)
+    def on_lnurl_invoice(self, orig_amount, invoice):
+        try:
+            super().on_lnurl_invoice(orig_amount, invoice)
+        except Exception as e:
+            checks.append([orig_amount, invoice.amount_msat, str(e)])
+            raise
+        checks.append([orig_amount, invoice.amount_msat, None])
+
+tmp = args['tmp']
+config = SimpleConfig({'electrum_path': tmp})
+config.BTC_AMOUNTS_DECIMAL_POINT = 0
+qeconfig = QEConfig(config)
+
+from tests import restore_wallet_from_text__for_unittest
+from tests.explain_next_helpers import bolt11
+from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
+from electrum.lnurl import LNURL6Data
+from electrum.network import Network as CoreNetwork
+from electrum.gui.qml.qewallet import QEWallet
+from electrum.lnutil import NoPathFound
+from electrum import util
+loop, stop_loop, loop_thread = util.create_and_start_event_loop()
+wallet = restore_wallet_from_text__for_unittest(args['seed'], path=None, config=config)['wallet']
+wallet.db.put('stored_height', 1010)
+lnworker = wallet.lnworker
+sent = []   # the amounts pay_to_node was asked to send (msat)
+lnurl_errors = []
+asked = []   # the amounts the LNURL service was asked for (msat)
+service = {'hold': False, 'gate': None, 'fallback': None}
+async def no_wait():
+    return None
+async def pay_to_node(**kw):
+    sent.append(int(kw['amount_to_pay']))
+    raise NoPathFound()
+lnworker._wait_for_chain_tip = no_wait
+lnworker.pay_to_node = pay_to_node
+
+class Service:
+    """the LNURL service's callback: records the amount asked, answers with an invoice for THAT amount (with a
+    fallback address when the job says so)"""
+    async def __call__(self, method, url, **kwargs):
+        amount_msat = int(kwargs['params']['amount'])
+        asked.append(amount_msat)
+        if service['hold']:
+            gate = asyncio.get_running_loop().create_future()
+            service['gate'] = gate
+            await gate
+        return json.dumps({'pr': bolt11(amount_msat=amount_msat, fallback=service['fallback'])})
+CoreNetwork.async_send_http_on_proxy = Service()
+
+qw = QEWallet(wallet)
+qw.authRequired.connect(lambda method, message: QTimer.singleShot(0, qw.authProceed))
+daemon = Daemon(qw)
+invoice = RecParser()
+invoice.wallet = qw
+invoice.lnurlError.connect(lambda code, message: lnurl_errors.append([code, message]))
+rec = Rec()
+
+engine = QQmlEngine()
+ctx = engine.rootContext()
+keep = [AppController(), Network()]
+for name, obj in (('Config', qeconfig), ('AppController', keep[0]), ('Daemon', daemon), ('Network', keep[1]),
+                  ('Rec', rec)):
+    ctx.setContextProperty(name, obj)
+ctx.setContextProperty('FixedFont', 'monospace')
+ctx.setContextProperty('TheInvoice', invoice)
+m3dir = args['m3']
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\n'
+       'import org.electrum 1.0\nimport "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + args['scene'])
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.stdout.flush()
+    os._exit(0)
+
+def settle(s=0.4):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < s:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+
+def wait(pred, timeout=20):
+    t0 = time.monotonic()
+    while not pred() and time.monotonic() - t0 < timeout:
+        settle(0.05)
+
+def point(name):
+    p = json.loads(w.pointOf(name))
+    return QPoint(round(p[0]), round(p[1]))
+
+def click(name, s=0.3):
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point(name))
+    settle(s)
+
+def type_into(name, text):
+    click(name)
+    QTest.keyClick(w, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(w, Qt.Key.Key_Backspace)
+    for ch in text:   # (PyQt6's QTest.keyClicks takes a QWidget only; keyClick takes the window)
+        QTest.keyClick(w, Qt.Key(Qt.Key.Key_0.value + int(ch)))
+    settle(0.5)
+
+def lnurl_pi(lo, hi):
+    """a resolved LNURL-pay request of a made-up Lightning address, waiting for its amount (as the resolver hands it)"""
+    pi = PaymentIdentifier(wallet, 'pay@coffee.example')
+    pi._type = PaymentIdentifierType.LNADDR
+    pi.lnurl = 'https://coffee.example/.well-known/lnurlp/pay'
+    pi.lnurl_data = LNURL6Data(callback_url='https://pay.coffee.example/cb', max_sendable_sat=hi,
+                               min_sendable_sat=lo, metadata_plaintext='coffee', comment_allowed=0)
+    pi.set_state(PaymentIdentifierState.LNURLP_FINALIZE)
+    return pi
+
+def override():
+    return None if invoice.amountOverride.isEmpty else invoice.amountOverride.satsInt
+
+from electrum.invoices import Invoice as CoreInvoice
+saved = QEInvoice()
+saved.wallet = qw
+
+out = {}
+for job in args['jobs']:
+    print('job', job['name'], file=sys.stderr, flush=True)
+    del events[:], checks[:], asked[:], sent[:], paid_at[:], lnurl_errors[:]
+    invoice.ln_max = job.get('lnmax', 1_000_000)
+    invoice.can_send = job.get('canSend', 0)
+    service['fallback'] = args['texts']['addr'] if job.get('fallback') else None
+    if job.get('alone') == 'leftover':   # the saved-invoice object keeps another invoice's amount; a page opens on it
+        m0 = len(qml_messages)
+        a = CoreInvoice.from_bech32(args['texts'][job['text']])
+        wallet.save_invoice(a)
+        saved.key = a.get_id()
+        w.showPageOn(saved)
+        settle(0.6)
+        type_into('field', job['typed'])
+        first = w.property('page')
+        w.cleanup()
+        from PyQt6 import sip
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        settle(0.3)
+        gone = sip.isdeleted(first)
+        left = None if saved.amountOverride.isEmpty else saved.amountOverride.msatsInt
+        b = CoreInvoice.from_bech32(args['texts'][job['then']])
+        wallet.save_invoice(b)
+        saved.key = b.get_id()
+        before = None if saved.amountOverride.isEmpty else saved.amountOverride.msatsInt
+        w.showPageOn(saved)
+        settle(0.6)
+        out[job['name']] = {'firstGone': gone, 'left': left, 'beforePage': before,
+                            'override': None if saved.amountOverride.isEmpty else saved.amountOverride.msatsInt,
+                            'messages': [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]}
+        w.cleanup()
+        settle(0.2)
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        settle(0.1)
+        continue
+    if job.get('alone'):   # a page alone (no LNURL): the amount typed reaches the page's own invoice object
+        m0 = len(qml_messages)
+        if job['alone'] == 'saved':   # a saved invoice opened from the list (Invoice by key), not the parser
+            inv = CoreInvoice.from_bech32(args['texts'][job['text']])
+            wallet.save_invoice(inv)
+            saved.key = inv.get_id()
+            obj = saved
+        else:
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+            obj = invoice
+        w.showPageOn(obj)
+        settle(0.6)
+        type_into('field', job['typed'])
+        if job.get('saveThen'):   # saved in place (as payOnchain's confirmation saves it), then another amount typed
+            k0 = obj.key
+            saved_ok = obj.saveInvoice()
+            settle(0.3)
+            type_into('field', job['saveThen'])
+            out[job['name'] + '_save'] = {'ok': saved_ok, 'keyChanged': obj.key != k0}
+        out[job['name']] = {'type': int(obj.invoiceType),
+                            'override': None if obj.amountOverride.isEmpty else obj.amountOverride.msatsInt,
+                            'messages': [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]}
+        w.cleanup()
+        settle(0.2)
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        settle(0.1)
+        continue
+    service['hold'], service['gate'] = job['reply'] == 'late', None
+    r = {}
+    m0 = len(qml_messages)
+    if job.get('page', True):
+        if job.get('savedPage'):   # a saved invoice's page (the saved-invoice object, not the parser)
+            sinv = CoreInvoice.from_bech32(args['texts'][job['text']])
+            wallet.save_invoice(sinv)
+            saved.key = sinv.get_id()
+            w.showPageOn(saved)
+        else:
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+            w.showPage()
+        settle(0.6)
+        type_into('field', job['typed'])
+        if not job['focus']:
+            w.unfocus()
+            settle(0.3)
+        r['page'] = json.loads(w.pageState())
+        r['overrideBefore'] = override()
+    invoice.fromResolvedPaymentIdentifier(lnurl_pi(*job['range']))
+    settle(0.8)   # the window's enter
+    r['dialogOpened'] = json.loads(w.dialogState())
+    r['overrideOpened'] = override()
+    if job.get('dialogTyped'):
+        type_into('dfield', job['dialogTyped'])
+    r['dialogBeforePay'] = json.loads(w.dialogState())
+    r['overrideBeforePay'] = override()
+    click('dpay', 1.0)   # the window's exit runs in this second
+    if service['hold']:
+        wait(lambda: service['gate'] is not None or lnurl_errors, 10)   # (refused before asking: no gate)
+        settle(0.5)
+        r['eventsBeforeAnswer'] = list(events)
+        if job.get('between'):   # a writer between the request and the answer (as updateMaxAmount's thread writes)
+            invoice._amountOverride.satsInt = job['between']
+            settle(0.2)
+        if job.get('page', True):
+            r['pageBetween'] = json.loads(w.pageState())
+        if service['gate'] is not None:
+            loop.call_soon_threadsafe(service['gate'].set_result, None)
+    wait(lambda: 'answer' in events or lnurl_errors, 20)
+    wait(lambda: len(sent) > 0, 5)
+    settle(0.8)
+    r['events'] = list(events)
+    r['asked'] = list(asked)
+    r['checks'] = list(checks)
+    r['sent'] = list(sent)
+    r['opened'] = w.openedCount()
+    r['overrideEnd'] = override()
+    r['paidAt'] = list(paid_at)
+    r['lnurlErrors'] = list(lnurl_errors)
+    r['messages'] = [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m or 'LnurlPayDialog.qml' in m]
+    out[job['name']] = r
+    w.cleanup()
+    settle(0.2)
+    from PyQt6.QtCore import QCoreApplication, QEvent
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    settle(0.1)
+out['pythonErrors'] = python_errors
+print('JSON ' + json.dumps(out))
+sys.stdout.flush()
+os._exit(0)
+'''
+
+_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    color: m3.surface
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    Material.theme: m3.dark ? Material.Dark : Material.Light
+    Material.foreground: m3.surfaceOn
+    font.pixelSize: m3.scaled(15)
+    property var stack: ({ currentItem: page })
+    // PaymentFlow.doPay's Lightning branch: with a payable fallback address and an amount above the invoice's «Can
+    // send» it offers «Pay on-chain instead?» (recorded with the amount payOnchain would take: the entered one, else the
+    // invoice's), else the invoice pays itself; what doPay sees is recorded first
+    QtObject {
+        id: flowStub
+        function doPay(page, invoice) {
+            var above = invoice.invoiceType == Invoice.LightningInvoice && invoice.payableAddress !== ''
+                && invoice.aboveLightningCanSend()
+            Rec.doPay(JSON.stringify({ override: invoice.amountOverride.isEmpty ? null : invoice.amountOverride.satsInt,
+                                       canPay: invoice.canPay, above: above,
+                                       onchainSat: above ? (invoice.amountOverride.isEmpty ? invoice.amount.satsInt
+                                                                                           : invoice.amountOverride.satsInt)
+                                                         : null }))
+            if (!above)
+                invoice.payLightningInvoice()
+        }
+    }
+    property Item page: null
+    property Item page2: null
+    property var dlg: null
+    property int _opened: 0
+    Component {
+        id: pageComponent
+        InvoicePage { }
+    }
+    Component {
+        id: dialogComponent
+        LnurlPayDialog { }
+    }
+    // PaymentFlow.onLnurlRetrieved: the window is created over whatever stands, and opened
+    Connections {
+        target: TheInvoice
+        function onLnurlRetrieved() {
+            if (TheInvoice.invoiceType !== Invoice.Type.LNURLPayRequest)
+                return
+            dlg = dialogComponent.createObject(app, { invoiceParser: TheInvoice })
+            dlg.closed.connect(function() { Rec.mark('closed') })
+            dlg.open()
+        }
+        // PaymentFlow._openParsedInvoice on the answer: a new page, paying at once
+        function onValidationSuccess() {
+            if (page2 !== null || !TheInvoice.isLnurlPay)
+                return
+            _opened++
+            page2 = pageComponent.createObject(app.contentItem, { invoice: TheInvoice, flow: flowStub, width: 360,
+                                                                  height: 800, payImmediately: TheInvoice.isLnurlPay })
+        }
+    }
+    function openedCount() { return _opened }
+    function showPage() { showPageOn(TheInvoice) }
+    function showPageOn(obj) {
+        page = pageComponent.createObject(app.contentItem, { invoice: obj, flow: flowStub, width: 360, height: 800 })
+    }
+    function unfocus() { app.contentItem.forceActiveFocus() }
+    function cleanup() {
+        if (dlg) { dlg.close(); dlg = null }
+        if (page) page.destroy()
+        if (page2) page2.destroy()
+        page = null
+        page2 = null
+        _opened = 0
+    }
+    function find(item, pred) {
+        if (!item)
+            return null
+        if (pred(item))
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var f = find(kids[i], pred)
+            if (f)
+                return f
+        }
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            return find(item.contentItem, pred)
+        return null
+    }
+    function fieldOf(root) { return find(root, function(it) { return it.btcfield !== undefined && it.fiatfield !== undefined }) }
+    function dialogPay() {
+        return find(dlg.footer, function(it) { return it.variant === 'filled' && it.text === 'Pay...' })
+            || find(dlg.contentItem.parent, function(it) { return it.variant === 'filled' && it.text === 'Pay...' })
+    }
+    function pointOf(name) {
+        var it = name === 'field' ? fieldOf(page).btcfield : name === 'dfield' ? fieldOf(dlg.contentItem).btcfield
+            : dialogPay()
+        var p = it.mapToItem(null, it.width / 2, it.height / 2)
+        return JSON.stringify([p.x, p.y])
+    }
+    function pageState() {
+        var f = fieldOf(page)
+        var b = find(page, function(it) { return it.variant === 'filled' && (it.text === 'Pay...' || it.text === 'Done') })
+        return JSON.stringify({ fieldText: f.text, focus: f.btcfield.activeFocus,
+                                sats: f.textAsSats ? f.textAsSats.satsInt : null, payEnabled: b.enabled })
+    }
+    function dialogState() {
+        var f = fieldOf(dlg.contentItem), pf = page ? fieldOf(page) : null
+        return JSON.stringify({ fieldText: f.text, sats: f.textAsSats ? f.textAsSats.satsInt : null,
+                                valid: dlg.valid, payEnabled: dialogPay().enabled,
+                                pageFocus: pf ? pf.btcfield.activeFocus : null,
+                                pageSats: pf ? (pf.textAsSats ? pf.textAsSats.satsInt : null) : null })
+    }
+}
+'''
+
+
+def _run(jobs, texts):
+    tmp = tempfile.mkdtemp(prefix='lnurl-amount-')
+    try:
+        a = dict(jobs=jobs, texts=texts, m3=M3, scene=_SCENE, tmp=tmp, seed=SEED)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        try:
+            proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, json.dumps(a)], capture_output=True, text=True,
+                                  env=env, timeout=int(os.environ.get('LNURL_AMOUNT_TIMEOUT', '600')), cwd=ROOT)
+        except subprocess.TimeoutExpired as e:
+            err = e.stderr.decode(errors='replace') if isinstance(e.stderr, bytes) else (e.stderr or '')
+            raise AssertionError('driver timed out: ' + err[-4000:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-5000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'] + '\n' + proc.stderr[-3000:])
+    return out
+
+
+def _texts():
+    from ..explain_next_helpers import bolt11, outside_address
+    from electrum import constants
+    saved = constants.net
+    constants.BitcoinTestnet.set_as_network()
+    try:
+        t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(19)}
+        t['with70k'] = bolt11(amount_msat=70_000_000)
+        t['addr'] = outside_address()
+        t['addrO1'] = outside_address()
+        t['addrO3'] = outside_address()
+        t['addrU6'] = outside_address()
+    finally:
+        constants.net = saved
+    return t
+
+
+# the page: a Lightning invoice without amount, 50 000 typed; the window: 100…100 000 sat (it shows 100)
+R = [100, 100_000]
+JOBS = [
+    # L1: the field keeps the focus, the window's 100 left, the answer at once (within the window's exit)
+    dict(name='l1', text='ln0', typed='50000', focus=True, range=R, reply='now'),
+    # L2: the same, 7 000 typed into the window
+    dict(name='l2', text='ln1', typed='50000', focus=True, range=R, dialogTyped='7000', reply='now'),
+    # L3: the field keeps the focus, 100 left, the answer after the window's exit
+    dict(name='l3', text='ln2', typed='50000', focus=True, range=R, reply='late'),
+    # L4: the same, 7 000 typed, the answer after the exit
+    dict(name='l4', text='ln3', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late'),
+    # L5: the field without the focus, 100 left, the answer at once
+    dict(name='l5', text='ln4', typed='50000', focus=False, range=R, reply='now'),
+    # L6: the field without the focus, 7 000 typed, the answer after the exit
+    dict(name='l6', text='ln5', typed='50000', focus=False, range=R, dialogTyped='7000', reply='late'),
+    # L7: no focus, 7 000 typed; between the request and the answer the parser's amount is written (50 000)
+    dict(name='l7', text='ln6', typed='50000', focus=False, range=R, dialogTyped='7000', reply='late', between=50_000),
+    # X1-X7 (the plan check's shapes): the Lightning figure canPay compares (10 000) lies between the shown and the
+    # typed amounts; X7: the amount typed on the page (50) below the shown one
+    dict(name='x1', text='ln9', typed='50000', focus=True, range=R, reply='now', lnmax=10_000),
+    dict(name='x2', text='ln10', typed='50000', focus=True, range=R, dialogTyped='7000', reply='now', lnmax=10_000),
+    dict(name='x4', text='ln11', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late', lnmax=10_000),
+    dict(name='x6', text='ln12', typed='50000', focus=False, range=R, dialogTyped='7000', reply='late', lnmax=10_000),
+    dict(name='x7', text='ln13', typed='50', focus=False, range=R, dialogTyped='7000', reply='late'),
+    # F1, F2: the service's invoice carries a fallback address; its «Can send» (20 000) lies between the shown and the
+    # typed amounts: «Pay on-chain instead?» must not be offered, the invoice is paid over Lightning
+    dict(name='f1', text='ln14', typed='50000', focus=True, range=R, dialogTyped='7000', reply='now', fallback=True,
+         canSend=20_000),
+    dict(name='f2', text='ln15', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late', fallback=True,
+         canSend=20_000),
+    # U1: no page under the window (the window alone), 7 000 typed
+    dict(name='u1', page=False, range=R, dialogTyped='7000', reply='now'),
+    # U2-U4: a page alone, an amount typed — it reaches the page's own invoice object (msat)
+    dict(name='u2', alone='parser', text='ln7', typed='40000'),
+    dict(name='u3', alone='parser', text='addr', typed='30000'),
+    dict(name='u4', alone='saved', text='ln8', typed='20000'),
+    # U6: a pasted address, 50 000 typed, the invoice saved in place (its key changes), 60 000 typed: the object holds
+    # the 60 000 (the on-chain branch of D1: an on-chain page is judged by the type only)
+    dict(name='u6', alone='parser', text='addrU6', typed='50000', saveThen='60000'),
+    # U5 (audit's «Risk of the fix»): the saved-invoice object holds 20 000 typed on another invoice's page, that page
+    # gone; a saved invoice WITH an amount (70 000) opened on it: once its page stands the object holds no entered
+    # amount (the page's creation reset)
+    dict(name='u5', alone='leftover', text='ln16', typed='20000', then='with70k'),
+    # O1, O3 (row a' of the plan for an on-chain page): a pasted address, 50 000 typed, the focus kept, the window's 100
+    # left; the answer before / after the window's end
+    dict(name='o1', text='addrO1', typed='50000', focus=True, range=R, reply='now'),
+    dict(name='o3', text='addrO3', typed='50000', focus=True, range=R, reply='late'),
+    # P1, P2: a SAVED Lightning invoice's page under the window (its own object; the window writes the parser): 50 000
+    # typed, focus kept; the window's 100 left, the answer at once / 7 000 typed, the answer after the window's end
+    dict(name='p1', savedPage=True, text='ln17', typed='50000', focus=True, range=R, reply='now'),
+    dict(name='p2', savedPage=True, text='ln18', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late'),
+]
+ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
+
+# the amount the window shows when «Pay...» is tapped, by job (sat)
+SHOWN = {'l1': 100, 'l2': 7_000, 'l3': 100, 'l4': 7_000, 'l5': 100, 'l6': 7_000, 'l7': 7_000, 'u1': 7_000,
+         'x1': 100, 'x2': 7_000, 'x4': 7_000, 'x6': 7_000, 'x7': 7_000, 'f1': 7_000, 'f2': 7_000,
+         'o1': 100, 'o3': 100, 'p1': 100, 'p2': 7_000}
+LNURL_JOBS = [j for j in JOBS if not j.get('alone')]
+TYPED_SHOWN = {'50000': '50\u00a0000', '50': '50'}   # the page's text once its field has no focus
+
+
+class TestLnurlAmount(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _run(JOBS, _texts())
+        print('LNURL_AMOUNT', json.dumps(cls.out))
+
+    def test_no_python_errors(self):
+        self.assertEqual([], self.out['pythonErrors'])
+
+    def test_window_shows_its_amount(self):
+        """the scene's premise: when «Pay...» is tapped the window shows its amount and «Pay...» is enabled"""
+        for name, sats in SHOWN.items():
+            with self.subTest(job=name):
+                d = self.out[name]['dialogBeforePay']
+                self.assertEqual((str(sats), True), (d['fieldText'], d['payEnabled']))
+
+    def test_page_premise(self):
+        """the scene's premise: the page's field holds 50 000 typed, with the focus when the job says so"""
+        for j in LNURL_JOBS:
+            if j.get('page', True):
+                with self.subTest(job=j['name']):
+                    p = self.out[j['name']]['page']
+                    self.assertEqual((j['typed'] if j['focus'] else TYPED_SHOWN[j['typed']], j['focus'],
+                                      int(j['typed'])), (p['fieldText'], p['focus'], p['sats']))
+
+    def test_service_asked_for_the_shown_amount(self):
+        """acceptance 1/2: the service is asked for exactly the amount the window shows (msat)"""
+        for name, sats in SHOWN.items():
+            with self.subTest(job=name):
+                self.assertEqual([sats * 1000], self.out[name]['asked'])
+
+    def test_answer_accepted(self):
+        """acceptance 1/2: the invoice the service returns for that amount passes the check (no «Unexpected amount»)"""
+        for name, sats in SHOWN.items():
+            with self.subTest(job=name):
+                self.assertEqual([[sats, sats * 1000, None]], self.out[name]['checks'])
+
+    def test_answer_goes_to_payment(self):
+        """acceptance 2: one page is opened on the answer and pays the shown amount (msat)"""
+        for name, sats in SHOWN.items():
+            with self.subTest(job=name):
+                self.assertEqual((1, [sats * 1000]), (self.out[name]['opened'], self.out[name]['sent']))
+
+    def test_answer_timing(self):
+        """the scene's premise: «now» answers reach the Qt thread before the window's end, «late» after it"""
+        for j in LNURL_JOBS:
+            with self.subTest(job=j['name']):
+                ev = self.out[j['name']]['events']
+                self.assertEqual(['answer', 'closed'] if j['reply'] == 'now' else ['closed', 'answer'], ev)
+
+    def test_page_alone_keeps_its_amount(self):
+        """acceptance 3: a page with no LNURL request — a Lightning or on-chain invoice of the parser, a saved invoice —
+        hands the typed amount to its own invoice object"""
+        for name, (typ, msat) in ALONE.items():
+            with self.subTest(job=name):
+                r = self.out[name]
+                self.assertEqual((typ, msat, []), (r['type'], r['override'], r['messages']))
+
+    def test_u6_premise_saved_in_place(self):
+        """u6's premise: the save succeeded and changed the invoice's key"""
+        self.assertEqual({'ok': True, 'keyChanged': True}, self.out['u6_save'])
+
+    def test_do_pay_sees_no_other_amount(self):
+        """E2: the paying page's doPay sees no entered amount (the answer's invoice carries its own), can pay, and
+        offers no on-chain payment"""
+        for name in SHOWN:
+            with self.subTest(job=name):
+                self.assertEqual([{'override': None, 'canPay': True, 'above': False, 'onchainSat': None}],
+                                 self.out[name]['paidAt'])
+
+    def test_no_lnurl_error(self):
+        """E1: the service is asked, never refused by the range check for an amount the window does not show"""
+        for name in SHOWN:
+            with self.subTest(job=name):
+                self.assertEqual([], self.out[name]['lnurlErrors'])
+
+    def test_page_pay_disabled_while_waiting(self):
+        """W3: between the window's end and the answer the page under it cannot pay (the parser holds the request)"""
+        for j in LNURL_JOBS:
+            if j['reply'] == 'late' and j.get('page', True) and not j.get('savedPage'):
+                with self.subTest(job=j['name']):
+                    self.assertFalse(self.out[j['name']]['pageBetween']['payEnabled'])
+
+    def test_saved_object_leftover_cleared(self):
+        """the audit's «Risk of the fix»: the first page gone, the leftover 20 000 is on the object before the page;
+        once the page of the invoice of 70 000 stands, the object holds no entered amount"""
+        r = self.out['u5']
+        self.assertEqual((True, 20_000_000, 20_000_000, None, []),
+                         (r['firstGone'], r['left'], r['beforePage'], r['override'], r['messages']))

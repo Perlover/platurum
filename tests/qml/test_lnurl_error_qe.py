@@ -42,6 +42,6 @@ class TestTheDialogText(_PayKit):
                 p.validationSuccess.connect(lambda: ok.append(True))
                 with mock.patch.object(Network, 'async_send_http_on_proxy', new=_Http(reply)):
                     await pi._do_finalize(amount_sat=1000, can_show_success_action=True)
-                p._on_lnurl_finished(pi)
+                p._on_lnurl_finished(pi, 1_000)   # the amount its request asked (BR-392 D3)
                 self.assertEqual(([('lnurl', text)], [], QEInvoice.Type.LNURLPayRequest, {}),
                                  (got, ok, p.invoiceType, self.wallet._lnurl_pending))

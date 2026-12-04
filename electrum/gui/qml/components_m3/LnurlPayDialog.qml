@@ -130,8 +130,11 @@ M3Dialog {
                 Layout.fillWidth: true
                 text: Config.formatSatsForEditing(invoiceParser.lnurlData['min_sendable_sat'])
                 readOnly: !(invoiceParser.lnurlData['min_sendable_sat'] != invoiceParser.lnurlData['max_sendable_sat'])
+                // Platurum (BR-392, plan lnurl-amount v2 D2): an amount another field's parse deleted comes as null —
+                // skipped (it would write 0); every other value is a parse of this field's own text
                 onTextAsSatsChanged: {
-                    invoiceParser.amountOverride = textAsSats
+                    if (textAsSats)
+                        invoiceParser.amountOverride = textAsSats
                 }
                 belowShown: dialog._limitShown
                 below: [

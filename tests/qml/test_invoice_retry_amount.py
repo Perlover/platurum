@@ -486,7 +486,7 @@ JOBS = [
     dict(name='c9', text='ln12', steps=[['type', '100000'], ['pay', 'fail'], ['repaste'], ['type', '20000'],
                                         ['pay', 'fail']]),
     # C10: on-chain pages that saved in place (an amount, Max)
-    dict(name='c10', text='addr', steps=[['type', '50000'], ['save'], ['balance'], ['type', '60000']]),
+    dict(name='c10', text='addr', steps=[['type', '50000'], ['save'], ['balance'], ['type', '60000'], ['state']]),
     dict(name='c10max', text='addrMax', steps=[['max'], ['save'], ['balance']]),
     # C11: the shared parser takes an invoice WITH an amount while an edit-mode page lives
     dict(name='c11', text='ln13', steps=[['type', '20000'], ['feed', 'with70k'], ['state'], ['pay', 'fail']]),
@@ -626,13 +626,17 @@ class TestRetryAmount(unittest.TestCase):
         self.assertEqual([20_000_000], self.step('c9', 4)[2])
 
     def test_c10_onchain_saved_in_place(self):
-        """C10: an on-chain page whose invoice was saved in place stays editable (D1 is Lightning only)"""
+        """C10: an on-chain page whose invoice was saved in place stays editable (D1 is Lightning only), and the amount
+        typed after the save is the one the invoice object holds (BR-392: the saved invoice's key changed, the page still
+        hands its amount over)"""
         sv = self.step('c10', 1)
         self.assertEqual((True, 50_000_000), (sv[1], sv[2]))   # the precondition: the amount is saved
         self.assertEqual((False, True), (sv[3]['taken'], sv[3]['fieldEnabled']))
         b = self.step('c10', 2)[1]
         self.assertEqual((False, True, '50000'), (b['taken'], b['fieldEnabled'], b['fieldText']))
         self.assertEqual('60000', self.step('c10', 3)[2]['fieldText'])
+        s = self.step('c10', 4)[1]
+        self.assertEqual((60_000_000, '60000'), (s['overrideMsat'], s['fieldText']))
 
     def test_c10_onchain_max_saved_in_place(self):
         """C10 (Max): saved as Max, the page stays as it was (not locked, its text not rewritten)"""

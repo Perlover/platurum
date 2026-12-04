@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Selftest of release-key.sh with throwaway keys in a temporary directory (deleted at the end).
 #
-# usage: release-key.sh selftest [--apk TEST_APK]
+# usage: release-key.sh selftest [--apk TEST_APK] — run it as `make -C contrib/platurum/release selftest` (the test queue, then the heavy-work lock)
 #   TEST_APK  an aligned, debug-signed APK to copy (default: the test build named below, in the build area of
 #             build-test-apk.sh); the expected certificate of its debug signature is read from TEST_APK's sibling
 #             .txt (written by build-test-apk.sh)
 # Run it from a git work tree of this repository (one cell checks the repository's .gitignore). It needs the key image
 # (release-key.sh image), the builder image (the signing image it pins and signs with) and a token image built from
 # that builder image by this checkout's Dockerfile.token (release-key.sh token-image; the selftest never builds one);
-# where APK builds rebuild the builder image on the same machine, run it under their lock. The token is SoftHSM with
+# `make selftest` runs it inside the project's test queue and then under the APK builds' heavy-work lock (it reads the
+# builder image's ID once at start; a build re-tags that image). The token is SoftHSM with
 # invented keys and PINs, and fake pcscd sockets of the selftest's own; ykman is a fake in an image derived from the
 # token image (plus one run of the real one against a fake pcscd); token-polkit writes into a substituted root through
 # stand-ins for id, pkaction and sudo. The host's pcscd, polkit, /etc and any YubiKey are never used.

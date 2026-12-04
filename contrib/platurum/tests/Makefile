@@ -1,0 +1,53 @@
+# The wallet's Python tests on this machine: every target goes through the project's test queue ONCE (scripts/test-lock,
+# the installed shared-machine-tests skill) — run-tests.sh calls it; nothing here wraps a wrapped command again.
+#
+#   make -C contrib/platurum/tests test-full [REF=<commit>] [OUT=/abs/dir] [SHARDS=<fewer than the cap>]
+#                                   the whole tests/ in containers (the cap: SHARD_CAP in run-tests.sh), under the queue
+#                                   and then the machine's heavy-work lock (APK builds, the emulator)
+#   make -C contrib/platurum/tests test-files FILES="tests/test_x.py tests/qml/test_y.py" [REF=…] [OUT=…]
+#                                   the given test files in one container, under the queue only
+#   make -C contrib/platurum/tests test-lock-cell
+#                                   the proving cell of the queue (host: systemd, flock, docker; temporary lock files)
+#
+# Start a run that may wait in the queue in the background; never wrap a target in flock (a caller holding the
+# heavy-work lock is refused at once — heavy-lock.sh check).
+
+.SUFFIXES:
+.DEFAULT_GOAL := help
+.PHONY: help test-full test-files test-lock-cell
+
+ifeq ($(wildcard run-tests.sh),)
+$(error run this Makefile from its own directory: make -C contrib/platurum/tests <target>)
+endif
+
+# the project's shim; `override`: a command-line value cannot replace it and run a target outside the queue
+override TEST_RUN := ../../../scripts/test-lock
+
+# Only a value given on the make command line counts: a REF, OUT, SHARDS or FILES left in a shell's environment would
+# otherwise make a run test another commit, or other files, without a word.
+ifneq ($(origin REF),command line)
+override REF :=
+endif
+ifneq ($(origin OUT),command line)
+override OUT :=
+endif
+ifneq ($(origin SHARDS),command line)
+override SHARDS :=
+endif
+ifneq ($(origin FILES),command line)
+override FILES :=
+endif
+
+help:
+	@sed -n '4,11p' Makefile
+
+test-full:
+	bash run-tests.sh full $(if $(REF),--ref '$(REF)') $(if $(OUT),--out '$(OUT)') $(if $(SHARDS),--shards '$(SHARDS)')
+
+test-files:
+	@[ -n '$(FILES)' ] || { echo 'test-files: give FILES="tests/test_x.py ..."' >&2; exit 2; }
+	bash run-tests.sh files $(if $(REF),--ref '$(REF)') $(if $(OUT),--out '$(OUT)') -- $(FILES)
+
+test-lock-cell:
+	bash heavy-lock.sh check
+	$(TEST_RUN) bash test-lock-cell.sh

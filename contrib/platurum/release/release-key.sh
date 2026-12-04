@@ -25,7 +25,7 @@
 #   release-key.sh token-check    --expect CERT_SHA256_FILE [TOKEN_OPTIONS]
 #   release-key.sh sign --token   --expect CERT_SHA256_FILE --pin-file PIN_FILE [TOKEN_OPTIONS] IN OUT
 #                  TOKEN_OPTIONS: [--module ykcs11|softhsm] [--pcscd-dir DIR] [--softhsm-dir DIR]
-#   release-key.sh selftest [--apk TEST_APK]
+#   release-key.sh selftest [--apk TEST_APK]   (run it as `make -C contrib/platurum/release selftest`: the test queue, then the heavy-work lock)
 #
 # Two images. The key image (KEY_IMAGE below: a public JRE image fixed by its digest, reviewed with this file) is the
 # only one create and check run; image obtains it (the only step that may use the network). The signing image (one

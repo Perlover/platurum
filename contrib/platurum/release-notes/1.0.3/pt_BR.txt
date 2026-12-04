@@ -1,0 +1,4 @@
+• Os dados do app não passam mais para um celular novo; lá, restaure a carteira com as palavras da semente e o backup dos canais.
+• Ao tentar de novo pagar uma fatura Lightning sem valor após uma falha, é pago o valor mostrado.
+• Ao pagar para um endereço Lightning, é pago o valor escolhido para esse pagamento, mesmo com outra fatura não paga aberta.
+• Sem cotação, as telas de pagamento não mostram o valor em moeda local; uma nova cotação não altera mais o valor que você digita.

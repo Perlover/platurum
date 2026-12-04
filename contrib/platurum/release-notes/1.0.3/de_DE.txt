@@ -1,0 +1,4 @@
+• App-Daten wandern nicht mehr aufs neue Telefon; stellen Sie die Geldbörse aus Seed und Kanal-Backup wieder her.
+• Ein neuer Versuch nach gescheiterter Zahlung einer Lightning-Rechnung ohne Betrag zahlt den angezeigten Betrag.
+• Eine Zahlung an eine Lightning-Adresse sendet den dafür gewählten Betrag, auch wenn eine andere, unbezahlte Rechnung geöffnet ist.
+• Ohne Wechselkurs zeigen Zahlungsseiten keinen Betrag in Landeswährung; ein neuer Kurs ändert den eingegebenen Betrag nicht mehr.

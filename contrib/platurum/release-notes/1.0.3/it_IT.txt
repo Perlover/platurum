@@ -1,0 +1,4 @@
+• I dati dell'app non passano più a un nuovo telefono; lì ripristina il portafoglio dalle parole del seed e dal backup dei canali.
+• Riprovare un pagamento fallito di una fattura Lightning senza importo paga l'importo mostrato.
+• Un pagamento a un indirizzo Lightning paga l'importo scelto per quel pagamento, anche con un'altra fattura non pagata aperta.
+• Senza tasso di cambio, le pagine di pagamento non mostrano nulla in valuta locale; un nuovo tasso non cambia più l'importo digitato.

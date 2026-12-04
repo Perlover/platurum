@@ -1,0 +1,4 @@
+• Lietotnes dati vairs netiek pārnesti uz jaunu tālruni; tur atjaunojiet maciņu no sēklas vārdiem un kanālu rezerves kopijas.
+• Atkārtojot neizdevušos maksājumu Lightning rēķinam bez summas, tiek samaksāta parādītā summa.
+• Maksājums uz Lightning adresi tagad samaksā šim maksājumam izvēlēto summu, pat ja ir atvērts cits, nesamaksāts rēķins.
+• Bez valūtas kursa maksājumu lapas nerāda summu jūsu vietējā valūtā; jauns kurss vairs nemaina summu, ko jūs ievadāt.

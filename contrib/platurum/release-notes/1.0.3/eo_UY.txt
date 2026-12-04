@@ -1,0 +1,4 @@
+• Datumoj de la aplikaĵo ne plu transiras al nova telefono; tie restarigu la monujon per ĝiaj semvortoj kaj la kanala savkopio.
+• Reprovo de malsukcesinta pago de Lightning-fakturo sen sumo pagas la montritan sumon.
+• Pago al Lightning-adreso nun pagas la sumon elektitan por tiu pago, eĉ se alia, nepagita fakturo estas malfermita.
+• Sen kurzo la pagaj paĝoj ne montras sumon en via loka valuto; nova kurzo ne plu ŝanĝas la sumon, kiun vi tajpas.

@@ -455,6 +455,33 @@ only). A release that signs an AAB (`SIGN=both`, the default, and `SIGN=aab`) do
 image once (`contrib/platurum/Dockerfile.bundletool`: the pinned builder image plus bundletool 1.18.1, its jar fetched
 from the GitHub release of google/bundletool and checked by its sha256) — the one network step besides the build's own.
 
+**Before the tag: Python or a native recipe changed** (BR-405, audit A-17). When the release changes the Python version
+(`contrib/android/p4a_recipes/python3/`, `hostpython3/`), any native recipe of `contrib/android/p4a_recipes/`, the
+`requirements` of `contrib/android/buildozer_qml.spec` or the python-for-android commit of `contrib/android/Dockerfile`,
+check on a device the scenario "the app updated from Google Play and NOT launched". The channel watch job
+(`ChannelWatchJobService`, in the app's main process) then starts the Python process `:channelwatch`
+(`ChannelWatchService`) with the Python files the previous version unpacked and the new APK's native libraries; nothing
+checks it until the app is opened. The rule applies when this prints anything:
+
+`git diff --stat v<previous>..HEAD -- contrib/android/p4a_recipes/ contrib/android/Dockerfile contrib/android/buildozer_qml.spec`
+
+The check runs on TEST builds: only their Python logs at INFO (a release build logs warnings only, where a clean end
+and a crash at start look the same), and both test builds are `app.platurum.test.electrum` signed with the debug key of
+the build area, so one installs over the other:
+1. build both (each prints `apk: <file>` at the end):
+   `contrib/platurum/build-test-apk.sh arm64-v8a --ref v<previous>`
+   `contrib/platurum/build-test-apk.sh arm64-v8a --ref HEAD`
+2. on a phone, install the first and open it, with a wallet that has a channel (the job is scheduled only while
+   there is one): `adb install <the v<previous> test APK>`
+3. install the second over it WITHOUT opening it: `adb install -r <the HEAD test APK>`
+4. force the job: `adb shell cmd jobscheduler run -f app.platurum.test.electrum 7615`
+5. `adb logcat` must show, from the `:channelwatch` process, `channels checked:` and then `done:`; a traceback,
+   `Fatal signal`, `UnsatisfiedLinkError` or `dlopen failed` there instead is the failure.
+
+On a release build (`app.platurum.wallet`, e.g. an update from the internal testing track) only the absence of a
+traceback, `Fatal signal`, `UnsatisfiedLinkError` and `dlopen failed` in the `:channelwatch` process can be read. A
+release that does not touch these files needs no such check.
+
 **What it does**, stopping at the first failure: checks everything that can be checked before a build (the tag, the
 branch, the version, both versionCodes — the APK's and the AAB's — against every code already released, the release
 root and directory, the key files, the terminal) → builds the release-unsigned APK of the tag's commit for phones

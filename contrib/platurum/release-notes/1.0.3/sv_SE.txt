@@ -1,0 +1,4 @@
+• Appens data följer inte längre med till en ny telefon; återställ plånboken där från orden i ordfrasen och kanalsäkerhetskopian.
+• Ett nytt försök med en misslyckad betalning av en Lightning-faktura utan belopp betalar det visade beloppet.
+• En betalning till en Lightning-adress betalar beloppet som valts för betalningen, även om en annan obetald faktura är öppen.
+• Utan växelkurs visar betalningssidorna inget belopp i lokal valuta; en ny kurs ändrar inte längre beloppet du anger.

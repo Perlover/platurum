@@ -1,0 +1,4 @@
+• Dữ liệu ứng dụng không còn chuyển sang điện thoại mới; hãy khôi phục ví ở đó từ các từ hạt giống và bản sao lưu kênh.
+• Khi thử lại thanh toán thất bại của hoá đơn Lightning không có số tiền, ví nay trả đúng số tiền đang hiển thị.
+• Với thanh toán tới địa chỉ Lightning, ví nay trả đúng số tiền chọn cho khoản đó, cả khi một hoá đơn khác chưa thanh toán đang mở.
+• Khi không có tỷ giá, trang thanh toán không hiện số tiền theo tiền tệ địa phương; tỷ giá mới không còn đổi số tiền đang nhập.

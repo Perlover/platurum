@@ -5424,6 +5424,9 @@ msgstr "目的地節點"
 msgid "No path found"
 msgstr "找不到路徑"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "收款方目前無法聯繫，或無法接收這筆金額。請稍後再試。"
+
 msgid "Fee budget exceeded"
 msgstr "超出手續費預算"
 

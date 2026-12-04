@@ -5487,6 +5487,9 @@ msgstr "Ciljno vozlišče"
 msgid "No path found"
 msgstr "Pot ni najdena"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Prejemnik trenutno ni dosegljiv ali ne more prejeti tega zneska. Poskusite znova pozneje."
+
 msgid "Fee budget exceeded"
 msgstr "Proračun za provizije je presežen"
 

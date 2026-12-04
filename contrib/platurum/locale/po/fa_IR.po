@@ -5445,6 +5445,9 @@ msgstr ""
 msgid "No path found"
 msgstr "مسیری پیدا نشد"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "گیرنده اکنون در دسترس نیست یا نمی‌تواند این مقدار را دریافت کند. بعداً دوباره تلاش کنید."
+
 msgid "Fee budget exceeded"
 msgstr "از بودجهٔ کارمزد فراتر رفت"
 

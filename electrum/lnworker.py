@@ -77,6 +77,7 @@ from .lnutil import (
     get_compressed_pubkey_from_bech32, serialize_htlc_key, deserialize_htlc_key, PaymentFailure, generate_keypair,
     LnKeyFamily, LOCAL, REMOTE, MIN_FINAL_CLTV_DELTA_ACCEPTED, SENT, RECEIVED, HTLCOwner, UpdateAddHtlc, LnFeatures,
     ShortChannelID, HtlcLog, NoPathFound, InvalidGossipMsg, FeeBudgetExceeded, ImportedChannelBackupStorage,
+    RecipientUnavailable,
     channel_backup_body, is_keyed_channel_backup_body, channel_backup_key_from_xprv,
     encrypt_channel_backup_package, decrypt_channel_backup_package,
     decrypt_channel_backup_package_with_tail, channel_backup_records_hash, ChannelBackupNotForThisWallet,
@@ -2252,6 +2253,9 @@ class LNWallet(Logger):
         # chain tip to its end (its pay session comes only after that wait). Not inflight_payments: a mark there can
         # outlive every payment (a hash marked at load whose status is PR_PAID already, or of a forwarded HTLC).
         self._paying = set()  # type: Set[bytes]
+        # Platurum (BR-394, plan hint-fail-394 D4): the reason of a payment that ended at the recipient's only way in
+        # while parts of it were still in flight, until _set_sent_payment_failed tells it, once the last part failed
+        self._recipient_unavailable_reasons = {}  # type: Dict[bytes, str]
         self.sent_htlcs_info = dict()                   # type: Dict[SentHtlcKey, SentHtlcInfo]
         self.received_mpp_htlcs = self.db.get_dict('received_mpp_htlcs')   # type: Dict[str, ReceivedMPPStatus]  # payment_key -> ReceivedMPPStatus
         self._channel_sending_capacity_lock = asyncio.Lock()
@@ -3320,6 +3324,8 @@ class LNWallet(Logger):
             raise PaymentFailure(_("A payment was already initiated for this invoice"))
         if self.has_unresolved_sent_htlcs(payment_hash):
             raise PaymentFailure(_("A previous attempt to pay this invoice did not clear"))
+        # (not before the refusals above: parts of an earlier attempt still in flight need the reason they keep)
+        self._recipient_unavailable_reasons.pop(payment_hash, None)
         info = PaymentInfo(
             payment_hash=payment_hash,
             amount_msat=amount_to_pay,
@@ -3361,6 +3367,9 @@ class LNWallet(Logger):
         except (PaymentFailure, ChannelDBNotLoaded) as e:
             self.logger.info(f'payment failure: {e!r}')
             reason = str(e)
+            if isinstance(e, RecipientUnavailable):
+                # told when the last part in flight failed, if some still are (Platurum, BR-394)
+                self._recipient_unavailable_reasons[payment_hash] = reason
         finally:
             self._paying.discard(payment_hash)  # Platurum (BR-141)
             self.logger.info(f"pay_invoice ending session for RHASH={payment_hash.hex()}. {success=}")
@@ -3536,7 +3545,8 @@ class LNWallet(Logger):
                 while True:
                     log.append(htlc_log)
                     await self._process_htlc_log(
-                        paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion))
+                        paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion),
+                        is_forwarding=fw_payment_key is not None)
                     if paysession.number_htlcs_inflight < 1:
                         break
                     # wait a bit, more failures might come
@@ -3564,6 +3574,7 @@ class LNWallet(Logger):
         paysession: PaySession,
         htlc_log: HtlcLog,
         is_forwarding_trampoline: bool,
+        is_forwarding: bool = False,  # this pay session forwards a payment (also legacy trampoline: no onion then)
     ) -> None:
         """Handle a single just-resolved HTLC, as part of a payment-session.
 
@@ -3606,8 +3617,53 @@ class LNWallet(Logger):
                 htlc_log=htlc_log,
                 failure_msg=failure_msg)
         else:
+            if not is_forwarding and self._failed_at_only_way_in(paysession=paysession, htlc_log=htlc_log):
+                # Platurum (BR-394): parts would all go through the same channel, and nothing of this failure is
+                # remembered (neither liquidity hint, nor blacklist, nor channel update): the next payment tries again
+                self.logger.info("htlc failed at the recipient's only way in: the payment ends, nothing is recorded")
+                raise RecipientUnavailable()
             self.handle_error_code_from_failed_htlc(
                 route=route, sender_idx=sender_idx, failure_msg=failure_msg, amount_msat=htlc_log.amount_msat)
+
+    # the answers of the last node before the recipient when it cannot forward to it: offline, the channel disabled
+    # (eclair), the channel or the peer unknown to it now
+    _ONLY_WAY_IN_FAILURE_CODES = (
+        OnionFailureCode.TEMPORARY_CHANNEL_FAILURE,
+        OnionFailureCode.CHANNEL_DISABLED,
+        OnionFailureCode.UNKNOWN_NEXT_PEER,
+    )
+
+    def _failed_at_only_way_in(self, *, paysession: PaySession, htlc_log: HtlcLog) -> bool:
+        """Platurum (BR-394, plan hint-fail-394 D1): whether the htlc failed on the recipient's only way in: the private
+        channel of the one route hint of the invoice, the recipient having no channel in our map of the network and none
+        with us. Splitting the payment into parts does not help then, as all of them would have to pass that channel.
+        Not when the failure says that the channel takes less per htlc (then parts do help), nor while the map loads."""
+        route, sender_idx, failure_msg = htlc_log.route, htlc_log.sender_idx, htlc_log.failure_msg
+        if failure_msg.code not in self._ONLY_WAY_IN_FAILURE_CODES:
+            return False
+        if sender_idx + 1 >= len(route):
+            return False  # the recipient's own answer
+        edge = route[sender_idx + 1]  # the channel that failed
+        if edge.end_node != paysession.invoice_pubkey:
+            return False
+        last_edges = {(bytes(path[-1][0]), bytes(path[-1][1])) for path in paysession.r_tags if path}
+        if last_edges != {(edge.start_node, bytes(edge.onion_short_channel_id or edge.short_channel_id))}:
+            return False
+        if any(chan.node_id == paysession.invoice_pubkey and not chan.is_closed() for chan in self.channels.values()):
+            return False
+        if failure_msg.code == OnionFailureCode.TEMPORARY_CHANNEL_FAILURE:
+            data = failure_msg.data
+            update_len = int.from_bytes(data[0:2], byteorder="big")
+            payload = self._decode_channel_update_msg(data[2:2 + update_len]) if update_len else None
+            htlc_maximum_msat = payload.get('htlc_maximum_msat') if payload else None
+            if htlc_maximum_msat is not None and htlc_maximum_msat < htlc_log.amount_msat:
+                return False
+        try:
+            if self.channel_db.get_channels_for_node(paysession.invoice_pubkey):
+                return False  # the recipient is in our map: it has other ways in
+        except ChannelDBNotLoaded:
+            return False
+        return True
 
     async def pay_to_route(
             self, *,
@@ -4820,7 +4876,9 @@ class LNWallet(Logger):
         if info is not None and (info.status == PR_UNPAID and key in self.inflight_payments):
             # invoice status is PR_INFLIGHT, set it to PR_UNPAID
             self.set_invoice_status(key, PR_UNPAID)
-            util.trigger_callback('payment_failed', self.wallet, key, reason)
+            # Platurum (BR-394): the reason pay_invoice gave while parts were still in flight
+            kept_reason = self._recipient_unavailable_reasons.pop(payment_hash, '')
+            util.trigger_callback('payment_failed', self.wallet, key, reason or kept_reason)
 
     def htlc_fulfilled(self, chan: Channel, payment_hash: bytes, htlc_id: int):
         """Called when an HTLC *WE proposed* becomes irrevocably fulfilled."""

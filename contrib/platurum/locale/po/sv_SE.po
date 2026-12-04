@@ -5445,6 +5445,9 @@ msgstr "Målnod"
 msgid "No path found"
 msgstr "Ingen rutt hittades"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Mottagaren är inte tillgänglig just nu eller kan inte ta emot det här beloppet. Försök igen senare."
+
 msgid "Fee budget exceeded"
 msgstr "Avgiftsbudgeten överskreds"
 

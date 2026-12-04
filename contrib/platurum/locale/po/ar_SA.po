@@ -5527,6 +5527,9 @@ msgstr "العقدة الوجهة"
 msgid "No path found"
 msgstr "لم يُعثر على مسار"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "المستلم غير متاح الآن أو لا يمكنه استلام هذا المبلغ. حاول مرة أخرى لاحقًا."
+
 msgid "Fee budget exceeded"
 msgstr "تم تجاوز ميزانية الرسوم"
 

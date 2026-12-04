@@ -5424,6 +5424,9 @@ msgstr "Nút đích"
 msgid "No path found"
 msgstr "Không tìm thấy đường đi"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Người nhận hiện không khả dụng hoặc không thể nhận số tiền này. Hãy thử lại sau."
+
 msgid "Fee budget exceeded"
 msgstr "Vượt quá ngân sách phí"
 

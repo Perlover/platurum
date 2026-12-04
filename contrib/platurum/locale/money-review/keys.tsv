@@ -571,6 +571,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	lnutil: this wallet cannot open the backup (the term Н7)
 	Destination node	0	agent		routing node label
 	No path found	1	agent	status	payment failed, no path
+	The recipient is unavailable right now or cannot receive this amount. Try again later.	1	regex		MONEY_RE: receive
 	Fee budget exceeded	1	regex		MONEY_RE: Fee
 	Address unknown for node:	0	agent		node address error
 	Don't know any addresses for node:	0	agent		node address error

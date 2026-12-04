@@ -5445,6 +5445,9 @@ msgstr "Hedef düğüm"
 msgid "No path found"
 msgstr ""
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Alıcıya şu anda ulaşılamıyor veya alıcı bu miktarı alamıyor. Daha sonra yeniden deneyin."
+
 msgid "Fee budget exceeded"
 msgstr "Ücret bütçesi aşıldı"
 

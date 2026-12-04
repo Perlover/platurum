@@ -76,6 +76,9 @@ class QEInvoice(QObject, QtEventListener):
     invoiceSaved = pyqtSignal([str], arguments=['key'])
     amountOverrideChanged = pyqtSignal()
     maxAmountMessage = pyqtSignal([str], arguments=['message'])
+    # Platurum (BR-416): the end of a Max estimate, sent from its thread to this object's (Qt) thread — the invoice it
+    # was made for and its result: (sat or None, message), or None when the estimate raised
+    _maxEstimated = pyqtSignal(object, object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -102,7 +105,9 @@ class QEInvoice(QObject, QtEventListener):
 
         self._amountOverride.valueChanged.connect(self._on_amountoverride_value_changed)
 
-        self._updating_max = False
+        # Platurum (BR-416): the invoice the running Max estimate is made for (None: none runs)
+        self._max_for = None  # type: Optional[Invoice]
+        self._maxEstimated.connect(self._on_max_estimated)
 
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
@@ -705,20 +710,29 @@ class QEInvoice(QObject, QtEventListener):
                                     and chan.peer_state <= PeerState.REESTABLISHING]
         return len(reestablishing_chans)
 
+    @property
+    def _updating_max(self) -> bool:
+        """a Max estimate runs whose end is not taken yet"""
+        return self._max_for is not None
+
     @pyqtSlot()
     def updateMaxAmount(self):
-        if self._updating_max:
+        # Platurum (BR-416): one estimate at a time for the invoice this object holds; one still running for an invoice
+        # it no longer holds does not block it (that one's end is dropped, _on_max_estimated)
+        if self._max_for is not None and self._max_for is self._effectiveInvoice:
             return
 
         assert self.invoiceType == QEInvoice.Type.OnchainInvoice
 
         # only single address invoice supported
-        invoice_address = self._effectiveInvoice.get_address()
+        invoice = self._effectiveInvoice
+        invoice_address = invoice.get_address()
 
-        self._updating_max = True
+        self._max_for = invoice
 
         @ignore_if_destroyed(self)
         def calc_max(address):
+            result = None
             try:
                 spk = address_to_script(address)
                 outputs = [PartialTxOutput(scriptpubkey=spk, value='!')]
@@ -729,17 +743,35 @@ class QEInvoice(QObject, QtEventListener):
                     is_sweep=False)
                 # Platurum (BR-129): the field shows the recipient's output, not every output (the LN_UTXO_RESERVE
                 # change and the 2FA billing output stay out of it)
-                amount, message = self._wallet.determine_max(mktx=make_tx, amount_of=lambda tx: recipient_sat(tx, spk))
-                if amount is None:
-                    self._amountOverride.isMax = False
-                else:
-                    self._amountOverride.satsInt = amount
-                if message:
-                    self.maxAmountMessage.emit(message)
+                result = self._wallet.determine_max(mktx=make_tx, amount_of=lambda tx: recipient_sat(tx, spk))
             finally:
-                self._updating_max = False
+                # Platurum (BR-416): nothing of this object is written on this thread — the end goes to the Qt thread
+                self._maxEstimated.emit(invoice, result)
 
         threading.Thread(target=calc_max, args=(invoice_address,), daemon=True).start()
+
+    @pyqtSlot(object, object)
+    def _on_max_estimated(self, invoice, result):
+        """Platurum (BR-416): the end of a Max estimate, on the Qt thread, where every other writer of the entered
+        amount runs (the pages, the LNURL window, the parser's resets). It lands only on the invoice it was made for,
+        and only while Max is still on: an identifier the parser took meanwhile (an LNURL request, its answer, another
+        address, another saved invoice) replaced the invoice — the request's amount must stay the window's; one it
+        refused leaves the old invoice in place but its reset (fromResolvedPaymentIdentifier) turned «max» off, as the
+        LNURL window and on_lnurl_invoice do; and a switch turned off asks for no estimate"""
+        if invoice is self._max_for:
+            self._max_for = None
+        if invoice is not self._effectiveInvoice:
+            self._logger.debug('Max estimate for a replaced invoice dropped')
+            return
+        if result is None or not self._amountOverride.isMax:
+            return
+        amount, message = result
+        if amount is None:
+            self._amountOverride.isMax = False
+        else:
+            self._amountOverride.satsInt = amount
+        if message:
+            self.maxAmountMessage.emit(message)
 
 
 class QEInvoiceParser(QEInvoice):

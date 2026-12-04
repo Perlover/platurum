@@ -23,6 +23,7 @@ from electrum.transaction import PartialTransaction
 
 from .auth import AuthMixin, auth_protect
 from .qechannelgate import ChannelOpeningCancelled, ChannelOpeningNotSent, GateStopped  # Platurum (BR-399)
+from .qechannelbackup import WalletStopped  # Platurum (BR-412)
 from .qetxfinalizer import QETxFinalizer
 from .qetxdetails import QETxDetails
 from .qetypes import QEAmount
@@ -665,8 +666,10 @@ class QEChannelOpener(QObject, AuthMixin):
         self._connect_future = None
         self._set_connecting(False)
         # Platurum (BR-371): the node Connect was pressed for (target: the field's text at that moment), recorded or
-        # cleared even when the field holds another node now
-        self._note_result(target, ok)
+        # cleared even when the field holds another node now; BR-412: a failure with no network on the phone, the node
+        # never reached, is not the node's
+        if ok or not self._offline_before_the_node(target):
+            self._note_result(target, ok)
         if target != self._node_text():
             return  # the node was changed meanwhile: the result is not about the current text
         self._set_connect_line(text if ok else '', '' if ok else text)
@@ -768,16 +771,20 @@ class QEChannelOpener(QObject, AuthMixin):
                 #     self._txdetails.wallet = self._wallet
                 #     self.txDetailsChanged.emit()
 
-            except (CancelledError, TimeoutError):
+            except CancelledError:
+                # Platurum (BR-412): the opening task was cancelled (the app stopping): never the node's doing
                 error = _('Could not connect to channel peer')
-                node_fault = not self._not_the_nodes_fault(None, funding_sat)
+                node_fault = False
+            except TimeoutError:
+                error = _('Could not connect to channel peer')
+                node_fault = not self._not_the_nodes_fault(None, funding_sat, conn_str)
             except Exception as e:
                 if isinstance(e, RuntimeError) and sip.isdeleted(self):
                     return  # qt object already deleted
                 error = str(e)
                 if not error:
                     error = repr(e)
-                node_fault = not self._not_the_nodes_fault(e, funding_sat)
+                node_fault = not self._not_the_nodes_fault(e, funding_sat, conn_str)
             finally:
                 if error:
                     self._logger.exception("Problem opening channel: %s", error)
@@ -794,26 +801,45 @@ class QEChannelOpener(QObject, AuthMixin):
         self.channelOpening.emit(conn_str)
         threading.Thread(target=open_thread, daemon=True).start()
 
-    def _not_the_nodes_fault(self, e: Optional[BaseException], funding_sat: int) -> bool:
+    def _not_the_nodes_fault(self, e: Optional[BaseException], funding_sat: int, node_text: str) -> bool:
         """Platurum (BR-399, audit A-11): an opening ended for a reason of this phone, not of the node — no failure of
         the node is recorded (the record keeps it out of «Suggest node» for a week). By where the error arises:
         - before the node is reached: the wallet's own node (ErrorAddingPeer); no network on the phone (no server
-          either) — whatever the error then, the node cannot be blamed;
+          either) while the node was never reached — whatever the error then, the node cannot be blamed (BR-412: a
+          node reached and refusing while only the server is down stays the node's, _offline_before_the_node);
         - before the node is asked: a capacity over the maximum (the core checks it after the connect, before the
           channel's first message; the same numbers here, not the error's text);
-        - after the node answered and signed: the wallet closed (GateStopped), «Cancel opening» in the backup-wait
-          window (ChannelOpeningCancelled), the funding not sent (ChannelOpeningNotSent).
+        - after the node answered and signed: the wallet closed (GateStopped; BR-412: WalletStopped, the same close met
+          at the send mark), «Cancel opening» in the backup-wait window (ChannelOpeningCancelled), the funding not sent
+          (ChannelOpeningNotSent).
         Everything else — the node refused, did not answer, its address does not resolve — stays the node's."""
-        if isinstance(e, (ChannelOpeningCancelled, ChannelOpeningNotSent, GateStopped, ErrorAddingPeer)):
+        if isinstance(e, (ChannelOpeningCancelled, ChannelOpeningNotSent, GateStopped, WalletStopped, ErrorAddingPeer)):
             return True
         try:
             wallet = self._wallet.wallet
             if funding_sat > wallet.config.LIGHTNING_MAX_FUNDING_SAT:
                 return True
-            network = wallet.network
-            return network is None or not network.is_connected()
         except Exception:
             self._logger.exception('could not judge the end of the opening')
+            return False
+        return self._offline_before_the_node(node_text)
+
+    def _offline_before_the_node(self, node_text: str) -> bool:
+        """Platurum (BR-412, audit A-11): a connect or an opening failed with no network on the phone, judged by the
+        Electrum server link (network.is_connected()), and the node was never reached: the core holds no initialized
+        peer of it (the handshake and both init messages done) when the attempt ended. A node reached and then refusing
+        or falling silent is the node's even while only the server is down. Could not judge: the node's"""
+        try:
+            network = self._wallet.wallet.network
+            if network is None:
+                return True  # no network at all (an offline wallet), as BR-399
+            if network.is_connected():
+                return False
+            node_id, _rest = extract_nodeid(node_text)
+            peer = self._wallet.wallet.lnworker.lnpeermgr.get_peer_by_pubkey(node_id)
+            return peer is None or not peer.is_initialized()
+        except Exception:
+            self._logger.exception('could not judge the end of the attempt')
             return False
 
     def _place_chosen(self) -> bool:

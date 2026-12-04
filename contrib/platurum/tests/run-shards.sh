@@ -3,16 +3,17 @@
 # copy of the snapshot (<run dir>/copies/0, made by run-tests.sh), then the summary. Started ONLY by run-tests.sh through
 # the project's test queue (scripts/test-lock) — it refuses outside it.
 #
-# Containers are the Docker daemon's children, outside the run's process tree and its systemd scope (TEST-LOCK.md
-# law 6, "What is NOT the run"), so this script stops them itself before it ends: on INT/TERM/HUP and on exit it removes
-# every container of its run (label platurum-tests.run) and only then lets the run — the heavy-work lock and the queue
-# with it — end. Holding the queue, it first removes containers left by an earlier run of the same queue whose leaf was
-# killed outright (label platurum-tests.queue): no live run can own them. Containers without these labels are never
-# touched (a regtest stand, another track's shards).
-# Writes <run dir>/run.events: leaf-started, startup-cleanup <n>, container <name>, containers-started,
+# Containers are the Docker daemon's children, outside the run's process tree and its systemd scope, so this script
+# keeps TEST-LOCK.md law 6, "Runners inside containers": every container is labelled with the wrapper's identities
+# (platurum-tests.run=$TEST_LOCK_RUN_ID, platurum-tests.queue=$TEST_LOCK_QUEUE_ID); on success, failure and cancel
+# (INT/TERM/HUP, a repeated INT included) it removes the run's containers by label and WAITS until they are gone, and
+# only then lets the run — the heavy-work lock and the queue with it — end; after taking the queue it first removes
+# what an earlier run of this queue left (its queue label): no live run can own them. Containers without these labels
+# are never touched (a regtest stand, another track's shards).
+# Writes <run dir>/run.events: leaf-started, labels <queue id> <run id>, startup-cleanup <n>, container <name>, containers-started,
 # containers-gone (with date +%s%N) — the order evidence of the project's proving cell.
-# Exit code: 0 = every container's pytest exited 0 with a summary; 1 = a shard failed, had no summary or containers
-# were left; 75 = refused (outside the queue); 130 / 143 / 129 = cancelled.
+# Exit code: 0 = every container's test runner exited 0 with a summary; 1 = a shard failed, had no summary or
+# containers were left; 75 = refused (outside the queue); 130 / 143 / 129 = cancelled.
 # Residual: this script KILLED (SIGKILL cannot be trapped: an OOM kill — the run is the OOM killer's first choice — the
 # next run's stop of an orphaned scope after its TERM grace, a neighbour killing scopes) runs no cleanup: its copies
 # (<run dir>/copies, about 50 MB per shard, so ~600 MB for a full run) stay on disk, and its containers run on, outside the
@@ -23,16 +24,16 @@ set -u
 image=electrum-m3-qml:6.10
 rundir=${1:?usage: run-shards.sh <run dir>}
 say() { printf 'run-shards: %s\n' "$*" >&2; }
-if [ -z "${TEST_LOCK_HELD:-}" ]; then
+if [ -z "${TEST_LOCK_HELD:-}" ] || [ -z "${TEST_LOCK_RUN_ID:-}" ] || [ -z "${TEST_LOCK_QUEUE_ID:-}" ]; then
   printf 'PLATURUM-TESTS REFUSED: run-shards.sh runs only inside the test queue (make -C contrib/platurum/tests test-full | test-files) — no shard started\n' >&2
   exit 75
 fi
-queue=${TEST_LOCK_HELD##*:}
-qid=$(readlink -f -- "$queue" | sha256sum | cut -c1-12)   # the same id as the wrapper's scope names tl-<id>-…
-run=$(basename -- "$rundir")
+qid=$TEST_LOCK_QUEUE_ID   # the wrapper's: stable for the queue
+run=$TEST_LOCK_RUN_ID     # the wrapper's: new for every run
 events=$rundir/run.events
 ev() { printf '%s %s\n' "$*" "$(date +%s%N)" >> "$events"; }
 ev leaf-started
+ev labels "$qid" "$run"
 
 # --- the stop of this run's containers: first signal only (a group Ctrl-C arrives twice: directly and through the
 # wrapper), every listed container removed again on each pass, bounded.
@@ -101,9 +102,10 @@ n=${#shard_files[@]}
 [ "$n" -gt 0 ] || { say "no shard list in $rundir"; exit 1; }
 for ((i = 1; i < n; i++)); do cp -a -- "$rundir/copies/0" "$rundir/copies/$i"; done
 
-# In the container: the run's pytest, then the container's own memory counters (memory.events `oom` = hits of the
-# container's OWN limit; `oom_kill` = processes killed by any OOM killer).
-in_container='timeout 3000 python3 -m pytest "$@" -q -p no:cacheprovider -rf
+# In each container: the test runner on the shard's files, then the container's own memory counters (memory.events
+# `oom` = hits of the container's OWN limit; `oom_kill` = processes killed by any OOM killer).
+runner=(timeout 3000 python3 -m pytest -q -p no:cacheprovider -rf)   # test-lock-ok: started below in this leaf's containers, and this leaf runs only inside scripts/test-lock (the guard above; heavy-lock.sh run for test-full)
+in_container='"$@"
 rc=$?
 cg=/sys/fs/cgroup
 printf "PLATURUM-SHARD peak=%s oom=%s oom_kill=%s pytest_rc=%s\n" "$(cat $cg/memory.peak 2>/dev/null || echo unavailable)" \
@@ -120,7 +122,7 @@ for ((i = 0; i < n; i++)); do
     docker run --rm --name "$name" --label "platurum-tests.queue=$qid" --label "platurum-tests.run=$run" \
       --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e QT_QPA_PLATFORM=offscreen \
       -e QT_QUICK_CONTROLS_STYLE=Material -e PYTHONDONTWRITEBYTECODE=1 --oom-score-adj 1000 "${mem_opts[@]}" \
-      -v "$rundir/copies/$i":/src -w /src "$image" sh -c "$in_container" sh "${files[@]}" \
+      -v "$rundir/copies/$i":/src -w /src "$image" sh -c "$in_container" sh "${runner[@]}" "${files[@]}" \
       > "$rundir/shard-$i.log" 2>&1
     echo "docker-rc=$?" >> "$rundir/shard-$i.log"
   ) &
@@ -154,7 +156,7 @@ for i in range(n):
     mib = f'{int(peak) // 1048576} MiB' if peak and peak.isdigit() else 'unavailable'
     if peak and peak.isdigit():
         peaks.append((int(peak), i))
-    print(f'shard {i} ({files} files): {last} — pytest rc={rc} docker rc={docker_rc} peak={mib}')
+    print(f'shard {i} ({files} files): {last} — runner rc={rc} docker rc={docker_rc} peak={mib}')
     oom, kills = shard.get('oom', ''), shard.get('oom_kill', '')
     if oom.isdigit() and int(oom) > 0:
         print(f'shard {i}: KILLED BY ITS MEMORY LIMIT (PLATURUM_TEST_MEMORY={limit or "none"}): the container hit it {oom} time(s), '

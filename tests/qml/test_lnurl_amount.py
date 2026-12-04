@@ -31,6 +31,16 @@ overrides `_on_lnurl_finished` undecorated, so the product's `@pyqtSlot(object, 
 measured by `test_explain_next_threads.py` E21 (the end reaches the Qt thread and pays); the stub service always answers
 the asked amount, so a service answering ANOTHER amount (the check still refuses it) is measured there by E24.
 Expected values: sat / msat literals typed by hand.
+BR-416 (track max-lnurl-416): the Max switch of a pasted address's page is tapped (a real click on its knob), and its
+estimate — the REAL updateMaxAmount and its thread — is held at QEWallet.determine_max (replaced: it waits for the
+driver, then answers the job's figure; how the maximum is computed is measured by the BR-129 cells) and ends at a point
+the job names: while the window stands, before «Pay...» (m1, m2); while the request waits (m3); after the answer was
+paid (m4); before the request arrives (mb, mb2: the note F3, the hidden page's switch staying on). The page alone (mx,
+mn, moff, monon, mexc) and two addresses in a row — pasted (mre), or saved and opened on the one saved-invoice object
+(msaved), the second one's estimate ending before the first one's and carrying no note while the first one's carries
+one — keep the switch's own behaviour; minv: an identifier the parser refuses arrives while the estimate runs (the
+parser keeps the old address, no longer showing it). Every estimate's thread is joined before the state is read; the
+estimates started per job and every note sent (maxAmountMessage) are recorded. Every change of the parser's entered amount is recorded with the thread it was made on.
 """
 import json
 import os
@@ -208,11 +218,54 @@ CoreNetwork.async_send_http_on_proxy = Service()
 
 qw = QEWallet(wallet)
 qw.authRequired.connect(lambda method, message: QTimer.singleShot(0, qw.authProceed))
+import threading
+# BR-416: every Max estimate (updateMaxAmount's thread) is held at QEWallet.determine_max until the driver releases
+# it, then answers the job's (amount, message) — how the maximum is computed is not this cell's (BR-129 cells)
+held = {'calls': []}   # one per estimate started: its gate, its answer, whether it has returned
+def held_determine_max(*, mktx, amount_of=None):
+    call = {'gate': threading.Event(), 'result': None, 'returned': False, 'thread': threading.current_thread()}
+    held['calls'].append(call)
+    call['gate'].wait(30)
+    try:
+        if call['result'] == 'raise':   # the estimate fails (an exception on its thread)
+            raise ValueError('cell BR-416: the estimate failed')
+        return call['result']
+    finally:
+        call['returned'] = True
+qw.determine_max = held_determine_max
 daemon = Daemon(qw)
 invoice = RecParser()
 invoice.wallet = qw
 invoice.lnurlError.connect(lambda code, message: lnurl_errors.append([code, message]))
 rec = Rec()
+foreign_writes = []   # BR-416: every change of the parser's entered amount made on a thread other than the Qt (main) one
+max_notes = []   # BR-416: every note an estimate sent (maxAmountMessage) — of the parser and of the saved-invoice object
+invoice.maxAmountMessage.connect(max_notes.append)
+invoice.amountOverride.valueChanged.connect(
+    lambda: foreign_writes.append(1) if threading.current_thread() is not threading.main_thread() else None,
+    type=Qt.ConnectionType.DirectConnection)
+
+def max_on():
+    """the Max switch tapped on its knob (a real click); the estimate it starts is held at determine_max — returned,
+    or None when the tap started none"""
+    n = len(held['calls'])
+    click('max', 0.3)
+    wait(lambda: len(held['calls']) > n, 10)
+    return held['calls'][n] if len(held['calls']) > n else None
+
+def release_max(result, call=None, obj=None):
+    """the held estimates (every one still held, or the one given) answer `result` (sat, message); their ends are
+    awaited (the Qt events run meanwhile) — on the parser, or the invoice object given"""
+    obj = invoice if obj is None else obj
+    calls = [call] if call is not None else [c for c in held['calls'] if not c['gate'].is_set()]
+    for c in calls:
+        c['result'] = result if result == 'raise' else tuple(result)
+        c['gate'].set()
+    wait(lambda: all(c['returned'] for c in calls), 10)
+    for c in calls:   # the end is sent from the estimate's thread as it finishes: posted once the thread is gone
+        c['thread'].join(10)
+    wait(lambda: not obj._updating_max, 10)
+    settle(0.4)
 
 engine = QQmlEngine()
 ctx = engine.rootContext()
@@ -276,13 +329,17 @@ def override():
     return None if invoice.amountOverride.isEmpty else invoice.amountOverride.satsInt
 
 from electrum.invoices import Invoice as CoreInvoice
+from electrum.transaction import PartialTxOutput
+from electrum.bitcoin import address_to_script
 saved = QEInvoice()
 saved.wallet = qw
+saved.maxAmountMessage.connect(max_notes.append)
 
 out = {}
 for job in args['jobs']:
     print('job', job['name'], file=sys.stderr, flush=True)
-    del events[:], checks[:], asked[:], sent[:], paid_at[:], lnurl_errors[:]
+    del events[:], checks[:], asked[:], sent[:], paid_at[:], lnurl_errors[:], foreign_writes[:], max_notes[:]
+    n0 = len(held['calls'])   # BR-416: the estimates started before this job
     invoice.ln_max = job.get('lnmax', 1_000_000)
     invoice.can_send = job.get('canSend', 0)
     service['fallback'] = args['texts']['addr'] if job.get('fallback') else None
@@ -310,6 +367,80 @@ for job in args['jobs']:
         settle(0.6)
         out[job['name']] = {'firstGone': gone, 'left': left, 'beforePage': before,
                             'override': None if saved.amountOverride.isEmpty else saved.amountOverride.msatsInt,
+                            'messages': [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]}
+        w.cleanup()
+        settle(0.2)
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        settle(0.1)
+        continue
+    if job.get('alone') == 'maxsaved':   # BR-416: the saved-invoice object reused for another saved invoice (as
+        # PaymentFlow.openInvoice sets its key): a saved address without amount, its page, Max on (held); another one
+        # opened on the same object, its page over the first, Max on; its estimate ends first, the first one's after
+        m0 = len(qml_messages)
+        def saved_address(text):
+            inv = wallet.create_invoice(outputs=[PartialTxOutput(scriptpubkey=address_to_script(args['texts'][text]),
+                                                                 value=0)], message='', URI=None)
+            wallet.save_invoice(inv)
+            return inv.get_id()
+        saved.key = saved_address(job['text'])
+        w.showPageOn(saved)
+        settle(0.6)
+        first = max_on()
+        saved.key = saved_address(job['then'])
+        w.showNextPageOn(saved)
+        settle(0.6)
+        second = max_on()
+        out[job['name'] + '_secondStarted'] = second is not None
+        if second is not None:
+            release_max(job['thenMax'], second, saved)
+        release_max(job['max'], first, saved)
+        out[job['name']] = {'state': json.loads(w.maxState(job['max'][1] or '')), 'isMax': saved.amountOverride.isMax,
+                            'override': None if saved.amountOverride.isEmpty else saved.amountOverride.satsInt,
+                            'started': len(held['calls']) - n0, 'notes': list(max_notes),
+                            'messages': [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]}
+        w.cleanup()
+        settle(0.2)
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        settle(0.1)
+        continue
+    if job.get('alone') == 'max':   # BR-416, acceptance 3: a pasted address's page alone, Max on, the estimate ends
+        m0 = len(qml_messages)
+        invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+        w.showPage()
+        settle(0.6)
+        first = max_on()
+        if job.get('offBefore'):   # the switch tapped off again before the estimate ends
+            click('max', 0.3)
+        if job.get('onAgain'):   # ... and on again: the estimate already running serves it
+            click('max', 0.3)
+        if job.get('refuse'):   # an identifier the parser refuses (as the resolver hands it on) while the estimate runs
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, job['refuse']))
+            settle(0.4)
+        if job.get('then'):   # another address pasted while the estimate runs: its page over the first one, Max on;
+            # the second address's estimate ends first, the first address's after it
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['then']]))
+            w.showNextPage()
+            settle(0.6)
+            second = max_on()
+            out[job['name'] + '_secondStarted'] = second is not None
+            if second is not None:
+                release_max(job['thenMax'], second)
+            release_max(job['max'], first)
+        else:
+            release_max(job['max'])
+        if job.get('retry'):   # the estimate failed: the state now, then the switch tapped off and on, a new estimate
+            out[job['name'] + '_failed'] = {'state': json.loads(w.maxState('')), 'isMax': invoice.amountOverride.isMax,
+                                            'override': override()}
+            click('max', 0.3)
+            max_on()
+            release_max(job['retry'])
+            job = dict(job, max=job['retry'])
+        out[job['name']] = {'state': json.loads(w.maxState(job['max'][1] or '')),
+                            'isMax': invoice.amountOverride.isMax, 'override': override(),
+                            'foreignWrites': len(foreign_writes),
+                            'started': len(held['calls']) - n0, 'notes': list(max_notes),
                             'messages': [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]}
         w.cleanup()
         settle(0.2)
@@ -358,11 +489,18 @@ for job in args['jobs']:
             invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
             w.showPage()
         settle(0.6)
-        type_into('field', job['typed'])
-        if not job['focus']:
-            w.unfocus()
-            settle(0.3)
-        r['page'] = json.loads(w.pageState())
+        if job.get('max'):   # BR-416: Max on (its estimate held); released now when the job says «before»
+            max_on()
+            if job['release'] == 'before':
+                release_max(job['max'])
+            r['maxPage'] = json.loads(w.maxState(''))
+            r['maxIsMax'] = invoice.amountOverride.isMax
+        else:
+            type_into('field', job['typed'])
+            if not job['focus']:
+                w.unfocus()
+                settle(0.3)
+            r['page'] = json.loads(w.pageState())
         r['overrideBefore'] = override()
     invoice.fromResolvedPaymentIdentifier(lnurl_pi(*job['range']))
     settle(0.8)   # the window's enter
@@ -370,6 +508,8 @@ for job in args['jobs']:
     r['overrideOpened'] = override()
     if job.get('dialogTyped'):
         type_into('dfield', job['dialogTyped'])
+    if job.get('max') and job['release'] == 'window':   # the estimate ends while the window stands, before «Pay...»
+        release_max(job['max'])
     r['dialogBeforePay'] = json.loads(w.dialogState())
     r['overrideBeforePay'] = override()
     click('dpay', 1.0)   # the window's exit runs in this second
@@ -380,6 +520,8 @@ for job in args['jobs']:
         if job.get('between'):   # a writer between the request and the answer (as updateMaxAmount's thread writes)
             invoice._amountOverride.satsInt = job['between']
             settle(0.2)
+        if job.get('max') and job['release'] == 'pending':   # the estimate ends while the request waits
+            release_max(job['max'])
         if job.get('page', True):
             r['pageBetween'] = json.loads(w.pageState())
         if service['gate'] is not None:
@@ -387,6 +529,9 @@ for job in args['jobs']:
     wait(lambda: 'answer' in events or lnurl_errors, 20)
     wait(lambda: len(sent) > 0, 5)
     settle(0.8)
+    if job.get('max') and job['release'] == 'after':   # the estimate ends after the answer was paid
+        release_max(job['max'])
+    r['foreignWrites'] = len(foreign_writes)
     r['events'] = list(events)
     r['asked'] = list(asked)
     r['checks'] = list(checks)
@@ -474,6 +619,9 @@ ApplicationWindow {
     }
     function openedCount() { return _opened }
     function showPage() { showPageOn(TheInvoice) }
+    property Item page0: null
+    function showNextPage() { showNextPageOn(TheInvoice) }
+    function showNextPageOn(obj) { page0 = page; showPageOn(obj) }   // the first page stays (as in the stack), under the new one
     function showPageOn(obj) {
         page = pageComponent.createObject(app.contentItem, { invoice: obj, flow: flowStub, width: 360, height: 800 })
     }
@@ -482,6 +630,8 @@ ApplicationWindow {
         if (dlg) { dlg.close(); dlg = null }
         if (page) page.destroy()
         if (page2) page2.destroy()
+        if (page0) page0.destroy()
+        page0 = null
         page = null
         page2 = null
         _opened = 0
@@ -506,7 +656,21 @@ ApplicationWindow {
         return find(dlg.footer, function(it) { return it.variant === 'filled' && it.text === 'Pay...' })
             || find(dlg.contentItem.parent, function(it) { return it.variant === 'filled' && it.text === 'Pay...' })
     }
+    function maxSwitch() {
+        return find(page, function(it) { return it.text === 'Max' && it.indicator !== undefined && it.checkable !== undefined })
+    }
+    // BR-416: the page's Max switch, its field and the note under it (the message given; '' = none expected)
+    function maxState(message) {
+        var f = fieldOf(page), s = maxSwitch()
+        var note = message !== '' ? find(page, function(it) { return it.text === message && it.wrapMode !== undefined }) : null
+        return JSON.stringify({ checked: s.checked, fieldText: f.text, noteShown: note ? note.visible : false })
+    }
     function pointOf(name) {
+        if (name === 'max') {
+            var k = maxSwitch().indicator
+            var q = k.mapToItem(null, k.width / 2, k.height / 2)
+            return JSON.stringify([q.x, q.y])
+        }
         var it = name === 'field' ? fieldOf(page).btcfield : name === 'dfield' ? fieldOf(dlg.contentItem).btcfield
             : dialogPay()
         var p = it.mapToItem(null, it.width / 2, it.height / 2)
@@ -563,6 +727,8 @@ def _texts():
         t['addrO1'] = outside_address()
         t['addrO3'] = outside_address()
         t['addrU6'] = outside_address()
+        for i in range(16):   # BR-416: the pasted addresses of the Max jobs
+            t['addrM%d' % i] = outside_address()
     finally:
         constants.net = saved
     return t
@@ -619,13 +785,45 @@ JOBS = [
     # typed, focus kept; the window's 100 left, the answer at once / 7 000 typed, the answer after the window's end
     dict(name='p1', savedPage=True, text='ln17', typed='50000', focus=True, range=R, reply='now'),
     dict(name='p2', savedPage=True, text='ln18', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late'),
+    # BR-416: a pasted address's page, Max tapped on; its estimate (50 000 sat) is held and ends: while the window
+    # stands, before «Pay...» (m1: 1 234 typed into the window, m2: its 100 left); while the request waits (m3); after
+    # the answer was paid (m4); before the request arrives (mb, mb2: the note F3 — the hidden page's switch stays on)
+    dict(name='m1', text='addrM1', max=(50_000, None), release='window', range=R, dialogTyped='1234', reply='now'),
+    dict(name='m2', text='addrM2', max=(50_000, None), release='window', range=R, reply='late'),
+    dict(name='m3', text='addrM3', max=(50_000, None), release='pending', range=R, dialogTyped='1234', reply='late'),
+    dict(name='m4', text='addrM4', max=(50_000, None), release='after', range=R, dialogTyped='1234', reply='now'),
+    dict(name='mb', text='addrM5', max=(50_000, None), release='before', range=R, dialogTyped='1234', reply='now'),
+    dict(name='mb2', text='addrM6', max=(50_000, None), release='before', range=R, reply='late'),
+    # BR-416, acceptance 3: the page alone, Max on, the estimate ends: 50 000 found (mx); nothing found, the wallet's
+    # note (mn); the switch tapped off again before the estimate ends (moff)
+    dict(name='mx', alone='max', text='addrM7', max=(50_000, None)),
+    dict(name='mn', alone='max', text='addrM8', max=(None, 'Not enough funds (cell BR-416)')),
+    dict(name='moff', alone='max', text='addrM0', max=(50_000, None), offBefore=True),
+    # another address pasted while the first one's estimate (50 000) runs, Max on for it; its own estimate (40 000)
+    # ends first, the first address's after it
+    dict(name='mre', alone='max', text='addrM9', max=(50_000, 'First address note (cell BR-416)'), then='addrM10',
+         thenMax=(40_000, None)),
+    # the switch tapped on, off and on again before the estimate ends (monon); the estimate fails, then the switch is
+    # tapped off and on and a new estimate finds 50 000 (mexc)
+    dict(name='monon', alone='max', text='addrM11', max=(50_000, None), offBefore=True, onAgain=True),
+    dict(name='mexc', alone='max', text='addrM12', max='raise', retry=(50_000, None)),
+    # the saved-invoice object reused for another saved address while the first one's estimate (50 000) runs; Max on
+    # for the second, its own estimate (40 000) ends first, the first one's after it
+    dict(name='msaved', alone='maxsaved', text='addrM13', max=(50_000, 'First saved note (cell BR-416)'),
+         then='addrM14', thenMax=(40_000, None)),
+    # check E1: an identifier the parser refuses arrives while the estimate (50 000 and a note) runs; the parser keeps
+    # the old address but no longer shows it
+    dict(name='minv', alone='max', text='addrM15', max=(50_000, 'Refused note (cell BR-416)'),
+         refuse='not a payment identifier'),
 ]
+MAX_JOBS = ['m1', 'm2', 'm3', 'm4', 'mb', 'mb2']
 ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
 
 # the amount the window shows when «Pay...» is tapped, by job (sat)
 SHOWN = {'l1': 100, 'l2': 7_000, 'l3': 100, 'l4': 7_000, 'l5': 100, 'l6': 7_000, 'l7': 7_000, 'u1': 7_000,
          'x1': 100, 'x2': 7_000, 'x4': 7_000, 'x6': 7_000, 'x7': 7_000, 'f1': 7_000, 'f2': 7_000,
-         'o1': 100, 'o3': 100, 'p1': 100, 'p2': 7_000}
+         'o1': 100, 'o3': 100, 'p1': 100, 'p2': 7_000,
+         'm1': 1_234, 'm2': 100, 'm3': 1_234, 'm4': 1_234, 'mb': 1_234, 'mb2': 100}
 LNURL_JOBS = [j for j in JOBS if not j.get('alone')]
 TYPED_SHOWN = {'50000': '50\u00a0000', '50': '50'}   # the page's text once its field has no focus
 
@@ -635,6 +833,9 @@ class TestLnurlAmount(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = _run(JOBS, _texts())
+        if os.environ.get('LNURL_AMOUNT_DUMP'):
+            with open(os.environ['LNURL_AMOUNT_DUMP'], 'w') as f:
+                json.dump(cls.out, f, indent=1)
         print('LNURL_AMOUNT', json.dumps(cls.out))
 
     def test_no_python_errors(self):
@@ -650,7 +851,7 @@ class TestLnurlAmount(unittest.TestCase):
     def test_page_premise(self):
         """the scene's premise: the page's field holds 50 000 typed, with the focus when the job says so"""
         for j in LNURL_JOBS:
-            if j.get('page', True):
+            if j.get('page', True) and not j.get('max'):
                 with self.subTest(job=j['name']):
                     p = self.out[j['name']]['page']
                     self.assertEqual((j['typed'] if j['focus'] else TYPED_SHOWN[j['typed']], j['focus'],
@@ -720,3 +921,92 @@ class TestLnurlAmount(unittest.TestCase):
         r = self.out['u5']
         self.assertEqual((True, 20_000_000, 20_000_000, None, []),
                          (r['firstGone'], r['left'], r['beforePage'], r['override'], r['messages']))
+
+    # --- BR-416: the Max estimate's thread and the LNURL request on the same parser ---
+
+    def test_max_premise(self):
+        """the scene's premise: before the request the page's Max is on (the entered amount «max»); its field shows 0
+        while the estimate is held, and the 50 000 found when it ended before the request (mb, mb2)"""
+        for name in MAX_JOBS:
+            with self.subTest(job=name):
+                r = self.out[name]
+                text = '50\u00a0000' if name in ('mb', 'mb2') else '0'
+                self.assertEqual(({'checked': True, 'fieldText': text, 'noteShown': False}, True),
+                                 (r['maxPage'], r['maxIsMax']))
+
+    def test_max_estimate_lands_nowhere_later(self):
+        """acceptance 2: once the request came, the estimate made for the address never becomes the parser's entered
+        amount — not after the answer was paid either (m4: a retry would read it). At the end the parser holds the
+        window's amount, as in every job with a page under the window (the window's own last write, after the payment
+        page's doPay: the l*, x*, f*, o* jobs end so on the base 3716b1469 too)"""
+        for name in MAX_JOBS:
+            with self.subTest(job=name):
+                self.assertEqual(SHOWN[name], self.out[name]['overrideEnd'])
+
+    def test_max_estimate_written_on_the_qt_thread(self):
+        """plan: the estimate's result reaches the parser on the Qt thread — no change of the entered amount is made
+        on the estimate's own thread"""
+        for name in MAX_JOBS + ['mx', 'mn', 'moff', 'mre', 'monon', 'mexc', 'minv']:
+            with self.subTest(job=name):
+                self.assertEqual(0, self.out[name]['foreignWrites'])
+
+    def test_max_page_alone(self):
+        """acceptance 3: with nothing replacing the address, Max fills the field with the 50 000 found (the entered
+        amount stays «max»); when nothing is found the wallet's note shows under the field and «max» is dropped"""
+        mx, mn = self.out['mx'], self.out['mn']
+        with self.subTest(job='mx'):
+            self.assertEqual(({'checked': True, 'fieldText': '50\u00a0000', 'noteShown': False}, True, 50_000, []),
+                             (mx['state'], mx['isMax'], mx['override'], mx['messages']))
+        with self.subTest(job='mn'):
+            self.assertEqual(({'checked': True, 'fieldText': '0', 'noteShown': True}, False, None, []),
+                             (mn['state'], mn['isMax'], mn['override'], mn['messages']))
+
+    def test_max_switched_off_before_the_estimate(self):
+        """Max tapped off before its estimate ends: the field keeps the 0 Max put there and no amount is entered"""
+        r = self.out['moff']
+        self.assertEqual(({'checked': False, 'fieldText': '0', 'noteShown': False}, False, None),
+                         (r['state'], r['isMax'], r['override']))
+
+    def test_max_for_the_next_address(self):
+        """acceptance 2: another address pasted while the first one's estimate runs, Max tapped on its page: the second
+        page's field shows ITS estimate (40 000), never the first address's (50 000, ending later); «max» kept"""
+        r = self.out['mre']
+        self.assertEqual(({'checked': True, 'fieldText': '40\u00a0000', 'noteShown': False}, True, 40_000, []),
+                         (r['state'], r['isMax'], r['override'], r['notes']))
+
+    def test_max_on_off_on_before_the_estimate(self):
+        """Max tapped on, off and on again before its estimate ends: the field shows the 50 000 found, «max» kept"""
+        r = self.out['monon']
+        self.assertEqual(({'checked': True, 'fieldText': '50\u00a0000', 'noteShown': False}, True, 50_000),
+                         (r['state'], r['isMax'], r['override']))
+
+    def test_max_after_a_failed_estimate(self):
+        """the estimate fails: nothing is written (the field keeps the 0 Max put there, «max» kept); the switch tapped
+        off and on runs a new estimate, whose 50 000 the field shows"""
+        f, r = self.out['mexc_failed'], self.out['mexc']
+        self.assertEqual(({'checked': True, 'fieldText': '0', 'noteShown': False}, True, 0),
+                         (f['state'], f['isMax'], f['override']))
+        self.assertEqual(({'checked': True, 'fieldText': '50\u00a0000', 'noteShown': False}, True, 50_000),
+                         (r['state'], r['isMax'], r['override']))
+
+    def test_max_for_the_next_saved_invoice(self):
+        """acceptance 2 on the saved-invoice object (PaymentFlow.openInvoice reuses it, setting its key): another saved
+        address opened while the first one's estimate runs, Max tapped on its page — the field shows ITS estimate
+        (40 000), never the first one's (50 000, ending later); «max» kept"""
+        r = self.out['msaved']
+        self.assertEqual(({'checked': True, 'fieldText': '40\u00a0000', 'noteShown': False}, True, 40_000, [], []),
+                         (r['state'], r['isMax'], r['override'], r['notes'], r['messages']))
+
+    def test_max_estimates_started(self):
+        """check E2: Max tapped on, off and on again on one address starts ONE estimate (the running one serves it);
+        two addresses in a row, pasted or saved, start two; a failed estimate and the switch tapped off and on, two"""
+        for name, n in (('monon', 1), ('mre', 2), ('msaved', 2), ('mexc', 2)):
+            with self.subTest(job=name):
+                self.assertEqual(n, self.out[name]['started'])
+
+    def test_max_dropped_after_a_refused_identifier(self):
+        """check E1: an identifier the parser refuses arrives while the estimate runs — the parser keeps the old address
+        but no longer shows it: no entered amount, no «max», no note (sent or shown); the field keeps the 0 Max put there"""
+        r = self.out['minv']
+        self.assertEqual(({'checked': True, 'fieldText': '0', 'noteShown': False}, False, None, []),
+                         (r['state'], r['isMax'], r['override'], r['notes']))

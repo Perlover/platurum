@@ -5445,6 +5445,9 @@ msgstr "Målnode"
 msgid "No path found"
 msgstr "Fant ingen sti"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Mottakeren er utilgjengelig akkurat nå eller kan ikke motta dette beløpet. Prøv igjen senere."
+
 msgid "Fee budget exceeded"
 msgstr "Gebyrbudsjettet er overskredet"
 

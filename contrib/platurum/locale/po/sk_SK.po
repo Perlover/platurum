@@ -5466,6 +5466,9 @@ msgstr "Cieľový uzol"
 msgid "No path found"
 msgstr ""
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Príjemca je momentálne nedostupný alebo nemôže prijať túto sumu. Skúste to neskôr."
+
 msgid "Fee budget exceeded"
 msgstr "Rozpočet na poplatky bol prekročený"
 

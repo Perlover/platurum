@@ -5466,6 +5466,9 @@ msgstr "Nod de destinație"
 msgid "No path found"
 msgstr "Nu s-a găsit nicio rută"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Destinatarul nu este disponibil acum sau nu poate primi această sumă. Încearcă din nou mai târziu."
+
 msgid "Fee budget exceeded"
 msgstr "Bugetul pentru comisioane a fost depășit"
 

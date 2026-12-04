@@ -1257,6 +1257,14 @@ class NoPathFound(PaymentFailure):
         return _('No path found')
 
 
+class RecipientUnavailable(PaymentFailure):
+    """Platurum (BR-394): the channel that is the recipient's only way in refused our htlc. The recipient is offline,
+    or that channel cannot take the amount: parts of it would all have to pass the same channel, so the payment ends
+    at once, and as nothing about it is remembered, the next payment tries that channel again."""
+    def __str__(self):
+        return _('The recipient is unavailable right now or cannot receive this amount. Try again later.')
+
+
 class FeeBudgetExceeded(PaymentFailure):
     def __str__(self):
         return _('Fee budget exceeded')

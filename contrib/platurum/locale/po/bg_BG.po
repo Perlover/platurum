@@ -5445,6 +5445,9 @@ msgstr "Целеви възел"
 msgid "No path found"
 msgstr "Не е намерен път"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Получателят в момента е недостъпен или не може да получи тази сума. Опитайте отново по-късно."
+
 msgid "Fee budget exceeded"
 msgstr "Превишен е бюджетът за такси"
 

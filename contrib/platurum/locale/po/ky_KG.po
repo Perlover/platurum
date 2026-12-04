@@ -5445,6 +5445,9 @@ msgstr "Максаттуу түйүн"
 msgid "No path found"
 msgstr "Жол табылган жок"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Алуучу азыр жеткиликсиз же бул сумманы ала албайт. Кийинчерээк кайра аракет кылыңыз."
+
 msgid "Fee budget exceeded"
 msgstr "Комиссия бюджетинен ашып кетти"
 

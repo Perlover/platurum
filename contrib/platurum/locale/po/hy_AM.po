@@ -5445,6 +5445,9 @@ msgstr "Նպատակակետ հանգույց"
 msgid "No path found"
 msgstr "Ուղի չի գտնվել"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Ստացողը հիմա հասանելի չէ կամ չի կարող ստանալ այս գումարը։ Նորից փորձեք ավելի ուշ։"
+
 msgid "Fee budget exceeded"
 msgstr "Վճարների բյուջեն գերազանցված է"
 

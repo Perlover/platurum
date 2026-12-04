@@ -607,7 +607,7 @@ class TestKeyboardFieldsLinters(unittest.TestCase):
         # fix round 1 (F2): every dialog that keeps in view what matters now (_keepInView: its error row, else the
         # field) declares it on its Flickable, else the follower overrides it after its timer
         names = sorted(n for n in os.listdir(M3) if n.endswith('.qml') and 'function _keepInView(' in _read(M3, n))
-        self.assertEqual(['OtpDialog.qml', 'PasswordDialog.qml'], names)
+        self.assertEqual(['OtpDialog.qml', 'PasswordDialog.qml', 'ReceiveRequestDialog.qml'], names)
         for name in names:
             dlg = _read(M3, name)
             start = dlg.index('contentItem: Flickable {')

@@ -100,6 +100,61 @@ M3Dialog {
         : implicitHeight)
     onClosed: destroy()
 
+    // Platurum (BR-413): while the on-screen keyboard is open, the field being typed into is shown with what belongs
+    // to it below: an amount field with its «⚡» line (at 150 % the follower's margin under the field left the
+    // «≈ … CZK» line cut at the edge of the content, right above the buttons), the message with its supporting text;
+    // with M3KeyboardFollower's margins (16 above the field, 32 below it). As little as needed; a block taller than
+    // the view is shown from the field's top. Nothing moves while the keyboard is closed, nor while typing
+    function _keepInView() {
+        if (app.keyboardFreeZone.state !== 'visible' || flick.height <= 0)
+            return
+        var field = null, last = null
+        if (message.field.activeFocus) {
+            field = message.field
+            last = message
+        } else if (amountBtc.btcfield.activeFocus) {
+            field = amountBtc.btcfield
+            last = limitSat.visible ? limitSat : null
+        } else if (amountBtc.fiatfield.activeFocus) {
+            field = amountBtc.fiatfield
+            last = limitFiat.visible ? limitFiat : null
+        }
+        if (!field)
+            return
+        var top = field.mapToItem(flick.contentItem, 0, 0).y - 16
+        var bottom = field.mapToItem(flick.contentItem, 0, field.height).y + 32
+        if (last)
+            bottom = Math.max(bottom, last.mapToItem(flick.contentItem, 0, last.height).y)
+        var y = flick.contentY
+        if (bottom - top > flick.height || top < y)
+            y = top
+        else if (bottom > y + flick.height)
+            y = bottom - flick.height
+        flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height))
+    }
+    // after the zone has stopped changing (main.qml animates it over 100 ms), as M3KeyboardFollower
+    Timer {
+        id: keepInView
+        interval: 150
+        onTriggered: dialog._keepInView()
+    }
+    Connections {
+        target: app.keyboardFreeZone
+        function onStateChanged() { keepInView.restart() }
+    }
+    Connections {
+        target: message.field
+        function onActiveFocusChanged() { if (message.field.activeFocus) keepInView.restart() }
+    }
+    Connections {
+        target: amountBtc.btcfield
+        function onActiveFocusChanged() { if (amountBtc.btcfield.activeFocus) keepInView.restart() }
+    }
+    Connections {
+        target: amountBtc.fiatfield
+        function onActiveFocusChanged() { if (amountBtc.fiatfield.activeFocus) keepInView.restart() }
+    }
+
     contentItem: Flickable {
         id: flick
         implicitHeight: form.implicitHeight
@@ -107,6 +162,9 @@ M3Dialog {
         clip: true
         interactive: height < contentHeight
         boundsBehavior: Flickable.StopAtBounds
+        // Platurum (BR-413): its own rule (_keepInView), not M3KeyboardFollower's
+        readonly property bool scrollsToFocusItself: true
+        onHeightChanged: keepInView.restart()
 
         ColumnLayout {
             id: form
@@ -128,6 +186,7 @@ M3Dialog {
                 belowShown: dialog._limitShown
                 below: [
                     M3AmountLimit {
+                        id: limitSat
                         objectName: 'amountLimitReceive'
                         text: dialog._limitText
                         warn: dialog._limitWarn
@@ -138,6 +197,7 @@ M3Dialog {
                 fiatBelowShown: dialog._limitShown && dialog._limitFiat !== ''
                 fiatBelow: [
                     M3AmountLimit {
+                        id: limitFiat
                         objectName: 'amountLimitReceiveFiat'
                         text: dialog._limitFiat
                         warn: dialog._limitWarn

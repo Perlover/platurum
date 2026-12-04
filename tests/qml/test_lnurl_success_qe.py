@@ -121,7 +121,7 @@ class TestLnurlEnd(_PayKit):
         key = Invoice.from_bech32(self.pr).get_id()
         seen = []
         p.validationSuccess.connect(lambda: seen.append(json.loads(json.dumps(self.wallet.get_lnurl_record(key)))))
-        p._on_lnurl_finished(pi)
+        p._on_lnurl_finished(pi, 2_100)          # the amount its request asked (BR-392 D3)
         self.assertEqual(([self.expected()], 1, key), (seen, int(p.invoiceType), p.key))
         self.assertEqual({}, dict(self.wallet.db.get_dict('platurum_lnurl_pay_records')))
         self.assertTrue(p.saveInvoice())                                    # «Save»
@@ -132,7 +132,7 @@ class TestLnurlEnd(_PayKit):
         self.wallet_of('3')
         pi = await self.finished_pi(AES)
         p = self.parser_at_lnurl()
-        p._on_lnurl_finished(pi)
+        p._on_lnurl_finished(pi, 2_100)          # the amount its request asked (BR-392 D3)
         key = p.key
         paid = []
 
@@ -152,7 +152,7 @@ class TestLnurlEnd(_PayKit):
         p = self.parser_at_lnurl()
         seen = []
         p.validationSuccess.connect(lambda: seen.append(1))
-        p._on_lnurl_finished(pi)
+        p._on_lnurl_finished(pi, 2_100)          # the amount its request asked (BR-392 D3)
         self.assertEqual(([], 2, {}), (seen, int(p.invoiceType), self.wallet._lnurl_pending))
 
 

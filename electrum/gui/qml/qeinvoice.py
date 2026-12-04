@@ -756,8 +756,9 @@ class QEInvoiceParser(QEInvoice):
 
     busyChanged = pyqtSignal()
     # Platurum (BR-164, plan explain-next v3 E21): the end of an LNURL-pay finalize, sent from the asyncio thread to
-    # this object's (Qt) thread — the whole PaymentIdentifier
-    _lnurlFinished = pyqtSignal(object)
+    # this object's (Qt) thread — the whole PaymentIdentifier; Platurum (BR-392, plan lnurl-amount v2 D3): and the
+    # amount (sat, a Python int) its request asked for, which the returned invoice is checked against
+    _lnurlFinished = pyqtSignal(object, object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -933,8 +934,9 @@ class QEInvoiceParser(QEInvoice):
             comment = None
 
         def on_finished(pi):
-            # called on the asyncio thread (PaymentIdentifier.finalize): the work goes to the Qt thread (E21)
-            self._lnurlFinished.emit(pi)
+            # called on the asyncio thread (PaymentIdentifier.finalize): the work goes to the Qt thread (E21), with the
+            # amount THIS request asked for (BR-392 D3: the entered amount may be written again before the answer)
+            self._lnurlFinished.emit(pi, amount)
 
         self._busy = True
         self.busyChanged.emit()
@@ -942,11 +944,12 @@ class QEInvoiceParser(QEInvoice):
         # Platurum (BR-193): this GUI shows the service's successAction after paying (plan lnurl-success D2)
         self._pi.finalize(amount_sat=amount, comment=comment, on_finished=on_finished, can_show_success_action=True)
 
-    @pyqtSlot(object)
-    def _on_lnurl_finished(self, pi):
+    @pyqtSlot(object, object)
+    def _on_lnurl_finished(self, pi, asked_sat):
         """the former on_finished of lnurlGetInvoice, on the Qt thread (E21), same actions in the same order. An
         exception is logged and goes no further, as it did on the asyncio thread (re-check v3, E24): it never reaches
-        sys.excepthook (the crash reporter)"""
+        sys.excepthook (the crash reporter). Platurum (BR-392, plan lnurl-amount v2 D3): the returned invoice is checked
+        against `asked_sat`, the amount its request asked for — never against the entered amount read again here"""
         try:
             self._busy = False
             self.busyChanged.emit()
@@ -965,7 +968,7 @@ class QEInvoiceParser(QEInvoice):
                                                callback_url=pi.lnurl_data.callback_url,
                                                action=pi.lnurl_success_action)
                 self._wallet.wallet.set_lnurl_pending(pi.bolt11.get_id(), record)
-                self.on_lnurl_invoice(self.amountOverride.satsInt, pi.bolt11)
+                self.on_lnurl_invoice(asked_sat, pi.bolt11)
         except Exception as e:
             self._logger.exception(f'lnurl finished: {type(e).__name__}')
 

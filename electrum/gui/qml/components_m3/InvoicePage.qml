@@ -76,6 +76,24 @@ M3Page {
     // the field shows it. `_invoice_amount` is refreshed in place by the invoice's amount getter (update_status on every
     // status, payment or channel event and every change of the entered amount)
     readonly property bool _amountTaken: _editmode && _isLightning && !_invoice_amount.isEmpty
+    // Platurum (BR-392, plan lnurl-amount v2 D1): the invoice this page was opened for — its type, and for a Lightning
+    // invoice its key (the payment hash: the same after a save) — taken once, at the page's completion or its field's
+    // first amount, whichever comes first. The shared parser can hold another identifier later (an LNURL-pay request,
+    // the invoice its service returned): the field's amount is not this page's to give then. An on-chain page is judged
+    // by the type only (an on-chain key is not set by the parser and changes when the invoice is saved), so two on-chain
+    // identifiers in a row on one object are not told apart (as before this check)
+    property bool _ownTaken: false
+    property int _ownType: -1
+    property string _ownKey: ''
+    function _isOwnInvoice() {
+        if (!root._ownTaken) {
+            root._ownType = invoice.invoiceType
+            root._ownKey = invoice.key ? invoice.key : ''
+            root._ownTaken = true
+        }
+        return invoice.invoiceType == root._ownType
+            && (root._ownType != Invoice.LightningInvoice || (invoice.key ? invoice.key : '') === root._ownKey)
+    }
     // deferred: it can turn inside the field's own text handler (the entered amount's change → update_status)
     on_AmountTakenChanged: if (_amountTaken) Qt.callLater(_showTakenAmount)
     // the field shows the amount the invoice now holds, and the amount every check reads (canPay, «Pay on-chain
@@ -422,7 +440,7 @@ M3Page {
                             readOnly: amountMax.checked
                             msatPrecision: root._isLightning
                             onTextAsSatsChanged: {
-                                if (!amountMax.checked)
+                                if (!amountMax.checked && root._isOwnInvoice())
                                     invoice.amountOverride.copyFrom(textAsSats)
                             }
                             belowShown: root._limitShown
@@ -880,6 +898,7 @@ M3Page {
     }
 
     Component.onCompleted: {
+        root._isOwnInvoice()  // BR-392: taken before any payment
         if (invoice.amount.isEmpty && invoice.status != Invoice.Expired) {
             root._editmode = true
         } else if (invoice.amount.isMax) {

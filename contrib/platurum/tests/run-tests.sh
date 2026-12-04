@@ -20,11 +20,11 @@
 # ONCE) → `full` only: the heavy-work lock (at most 3600 s, while holding the queue) → run-shards.sh (the leaf).
 # This script stays the parent of the queued run: it forwards INT/TERM/HUP and removes the snapshot when the leaf
 # never started (a refusal, a timeout, a cancel while waiting); once the leaf has started, the leaf owns the copies.
-# Exit code: the run's (0 = every container's pytest passed), 75 with a "REFUSED" line when no test started,
+# Exit code: the run's (0 = every container's test runner passed), 75 with a "REFUSED" line when no test started,
 # 2 for a usage error, 128+signal for a cancel before the queue.
 set -u
 
-# The cap of the run's EFFECTIVE parallelism (TEST-LOCK.md law 8): one container per shard, one pytest process each
+# The cap of the run's EFFECTIVE parallelism (TEST-LOCK.md law 8): one container per shard, one test-runner process each
 # (no pytest-xdist in the image). Kept from the evidence-folder tools that ran the suite before (12); measured with
 # this entry on 3ef699470 + this change, 04.12.2026, 12 containers: the largest container's memory.peak 1455 MiB, the
 # sum of the 12 peaks 6707 MiB (an upper bound of the run: the peaks are not simultaneous), the longest 21 min; host
@@ -157,7 +157,7 @@ snapshot() {
 step snapshot || refuse "the snapshot of the tree failed (the line above) — no test started"
 
 # The shard plan: test files of the snapshot, biggest first, each to the lightest shard; empty shards are dropped
-# (pytest with no file argument would run everything).
+# (the runner with no file argument would run everything).
 if [ "$mode" = full ]; then
   python3 -I - "$snap" "$shards" "$rundir" <<'PY' || refuse "no shard plan (no test file under tests/ of the snapshot) — no test started"
 import os, sys

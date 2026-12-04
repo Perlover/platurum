@@ -4,17 +4,17 @@
 # and hands over. Never copy the wrapper into the project — copies go stale without a word.
 # Laws and reasons: that skill's references/TEST-LOCK.md.
 #
-#   scripts/test-lock <runner> [args…]     every test run of the project; the wallet's Python suite goes through
-#                                          make -C contrib/platurum/tests test-full | test-files FILES=…, which call this once
+#   scripts/test-lock <runner> [args…]     every test run of the project, e.g. scripts/test-lock npx vitest run
+#   scripts/test-lock --memory-max=8G -- <runner> [args…]   a ceiling for THIS entry (a versioned recipe's choice)
 #   scripts/test-lock --which              the wrapper this shim would run (for the project's proving cell)
 set -u
 
 # --- This project's settings (TEST-LOCK.md, "Adopting it in a project") — literals, never environment.
-lock=/tmp/platurum-tests.lock    # law 2: the queue's literal, collision-checked at adoption (04.12.2026), then fixed
+lock=/tmp/platurum-tests.lock   # law 2: the queue's literal, collision-checked at adoption, then fixed
 tree_mode=auto                   # law 6: auto | required | off
-memory_max=                      # laws 6, 8: empty — the run's weight is in Docker containers, outside the scope
+memory_max=                      # laws 6, 8: empty, or a ceiling from a MEASURED peak, e.g. 24G
 tree_grace=30                    # law 6: seconds a run's leftovers may take to end by themselves
-oom_first=yes                    # "Optional tools": yes = the run is the OOM killer's first choice (choom)
+oom_first=yes                     # "Optional tools": yes = the run is the OOM killer's first choice (choom)
 
 # --- Finding the ONE wrapper: an explicit SHARED_MACHINE_TESTS_SKILL_DIR (a decision — a broken one is
 # an error, never a silent switch to another install), else the Claude install, else the Codex one. The
@@ -44,8 +44,18 @@ if [ "${1:-}" = --which ]; then
   printf '%s\n' "$wrapper"
   exit 0
 fi
+# A per-entry ceiling: `--memory-max=…` before `--`, written into a versioned recipe (the tiers of one
+# project differ by gigabytes); it overrides the project's literal for this call only.
+per_call=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --memory-max=*) per_call+=("$1"); shift ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
 # The wrapper's internal switches never come from outside: a stray one would turn this run into a
 # silent success that ran nothing (TEST_LOCK_MEMORY_REPORT) or into a run outside the queue.
 unset TEST_LOCK_MEMORY_REPORT TEST_LOCK_GUARD TEST_LOCK_STATE
 exec bash "$wrapper" --lock="$lock" --tree-mode="$tree_mode" --memory-max="$memory_max" \
-  --tree-grace="$tree_grace" --oom-first="$oom_first" -- "$@"
+  --tree-grace="$tree_grace" --oom-first="$oom_first" ${per_call[@]+"${per_call[@]}"} -- "$@"

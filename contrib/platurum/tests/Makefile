@@ -20,7 +20,11 @@ ifeq ($(wildcard run-tests.sh),)
 $(error run this Makefile from its own directory: make -C contrib/platurum/tests <target>)
 endif
 
-# the project's shim; `override`: a command-line value cannot replace it and run a target outside the queue
+# the project's shim; `override`: a command-line value cannot replace it and run a target outside the queue.
+# No tier passes `--memory-max=` to it: the run's scope holds only bash and the `docker run` clients — the tests run in
+# containers, the Docker daemon's children, outside the scope (TEST-LOCK.md law 6), so a scope ceiling would bound
+# nothing that weighs. The containers' weight is measured beside SHARD_CAP in run-tests.sh; PLATURUM_TEST_MEMORY can
+# add a limit per container.
 override TEST_RUN := ../../../scripts/test-lock
 
 # Only a value given on the make command line counts: a REF, OUT, SHARDS or FILES left in a shell's environment would

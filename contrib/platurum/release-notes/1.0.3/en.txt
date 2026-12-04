@@ -1,0 +1,4 @@
+• App data no longer moves to a new phone; restore the wallet there from its seed words and channel backup.
+• Retrying a failed payment of a Lightning invoice with no amount pays the amount shown.
+• A Lightning address payment now pays the amount chosen for it, even with an unpaid invoice open.
+• Without a rate, payment pages show no local amount; a new rate no longer changes the amount you type.

@@ -4054,6 +4054,9 @@ mkdir -p "$PUREL" "$PUREPO/contrib/platurum/locale/po"
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q -b platurum "$PUREPO"
 cp -- "$SELF_DIR/play-upload.py" "$PUREL/"
 cp -r -- "$REPO/contrib/platurum/release-notes" "$PUREPO/contrib/platurum/"
+# the fixture models the commit of v1.0.2: only the notes of 1.0.1 and 1.0.2 belong in it (the tree's later versions,
+# 1.0.3 on, would collide with the invented 1.0.3, 1.0.4 and 1.0.6 below — BR-414)
+find "$PUREPO/contrib/platurum/release-notes" -mindepth 1 -maxdepth 1 -type d ! -name 1.0.1 ! -name 1.0.2 -exec rm -r -- {} +
 for f in "$REPO"/contrib/platurum/locale/po/*.po; do : > "$PUREPO/contrib/platurum/locale/po/$(basename -- "$f")"; done
 pgit add contrib/platurum/release/play-upload.py contrib/platurum/release-notes contrib/platurum/locale/po
 pgit commit -qm c2; pgit tag v1.0.2; PC2=$(pgit rev-parse HEAD)

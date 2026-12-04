@@ -1,0 +1,4 @@
+• Data aplikasi tidak lagi dipindahkan ke ponsel baru; di sana, pulihkan dompet dari kata benih dan cadangan saluran.
+• Mencoba ulang pembayaran gagal untuk tagihan Lightning tanpa jumlah membayar jumlah yang ditampilkan.
+• Pembayaran ke alamat Lightning kini membayar jumlah yang dipilih untuk pembayaran itu, meski tagihan lain yang belum dibayar terbuka.
+• Tanpa kurs, halaman pembayaran tidak menampilkan jumlah dalam mata uang lokal; kurs baru tidak lagi mengubah jumlah yang Anda ketik.

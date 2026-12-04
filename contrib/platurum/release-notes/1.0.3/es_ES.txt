@@ -1,0 +1,4 @@
+• Los datos de la app ya no pasan a un teléfono nuevo; restaure allí la cartera con las palabras de su semilla y la copia de seguridad de los canales.
+• Reintentar un pago fallido de una factura Lightning sin cantidad paga la cantidad mostrada.
+• Un pago a una dirección Lightning paga la cantidad elegida para él, aunque haya abierta otra factura sin pagar.
+• Sin tasa de cambio, las páginas de pago no muestran nada en moneda local; una nueva tasa ya no cambia la cantidad que escribe.

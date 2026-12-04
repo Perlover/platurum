@@ -61,10 +61,13 @@ def _resigned_update(chan, scid, privkey, *, disable=False, htlc_maximum_msat=No
     return encode_msg('channel_update', **p2)
 
 
-def _refusal(node, chan, scid, code: str) -> OnionRoutingFailure:
-    """what node answers for an htlc it cannot forward over chan: TCF (Electrum, peer offline), CD (eclair: the channel
-    disabled, with an update carrying the disable bit), UNP, TNF, or TCFMAX (TCF whose update says the channel takes at
-    most 30 000 000 msat per htlc)"""
+def _refusal(node, chan, scid, code: str, *, amount_msat: int) -> OnionRoutingFailure:
+    """what node answers for an htlc of amount_msat it cannot forward over chan: TCF (Electrum, peer offline), TCF0 (TCF
+    without a channel update: optional since BOLT 4), CD (eclair: the channel disabled, with an update carrying the
+    disable bit), UNP, TNF, TCFMAX (TCF whose update says the channel takes at most 30 000 000 msat per htlc), or TCFEQ
+    (TCF whose update says the channel takes at most exactly amount_msat per htlc)"""
+    if code == 'TCF0':
+        return OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=(0).to_bytes(2, 'big'))
     if code == 'CD':
         upd = _resigned_update(chan, scid, node.node_keypair.privkey, disable=True)[2:]
         return OnionRoutingFailure(code=OnionFailureCode.CHANNEL_DISABLED,
@@ -75,6 +78,8 @@ def _refusal(node, chan, scid, code: str) -> OnionRoutingFailure:
         return OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_NODE_FAILURE, data=b'')
     if code == 'TCFMAX':
         upd = _resigned_update(chan, scid, node.node_keypair.privkey, htlc_maximum_msat=30_000_000)[2:]
+    elif code == 'TCFEQ':
+        upd = _resigned_update(chan, scid, node.node_keypair.privkey, htlc_maximum_msat=amount_msat)[2:]
     else:
         assert code == 'TCF', code
         upd = chan.get_outgoing_gossip_channel_update(scid=scid)[2:]
@@ -119,7 +124,8 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
                     before()
                 scid = processed_onion.next_chan_scid
                 chan = node.get_channel_by_short_id(scid)
-                raise _refusal(node, chan, scid, codes[min(i, len(codes) - 1)])
+                raise _refusal(node, chan, scid, codes[min(i, len(codes) - 1)],
+                               amount_msat=processed_onion.amt_to_forward)
             return await orig(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
         node._maybe_forward_htlc = fwd
         return counter
@@ -238,15 +244,16 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
     # -- C2: a part still in flight when the payment ends --
 
     async def test_c2_the_reason_is_told_when_the_part_still_in_flight_failed(self):
-        """C2 (plan v2 S2, S4, D4): two own channels, so the payment is split at once; carol HOLDS the second part until
-        pay_invoice returned (the state is produced, not hoped for), then refuses it too. The plain reason is told after
-        that part failed (on the base: an empty reason), nothing is recorded from either part, the kept reason is gone"""
+        """C2 (plan v2 S2, S4, D4): two own channels, so the payment is split at once (into a random number of parts);
+        carol HOLDS the second part to reach her until pay_invoice returned (the state is produced, not hoped for), then
+        refuses it too. The plain reason is told once no part is in flight any more (on the base: an empty reason),
+        nothing is recorded from any part, the kept reason is gone"""
         small = dict(low_fee_channel, local_balance_msat=80_000_000)
         graph = copy.deepcopy(LINE3)
         graph['alice']['channels']['carol'] = [small.copy(), small.copy()]
         self._setup(graph)
         hold = asyncio.Event()
-        counter = self._refuse('carol', ['TCF'], hold=hold)
+        self._refuse('carol', ['TCF'], hold=hold)
         carol_pk = self.graph.workers['carol'].node_keypair.pubkey
 
         async def scenario():
@@ -260,7 +267,7 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
             self.assertEqual({lnaddr.paymenthash: PLAIN}, self.alice._recipient_unavailable_reasons)
             hold.set()
             self.assertEqual(PLAIN, await self._reason(lnaddr.paymenthash))
-            self.assertEqual(2, counter['n'])
+            self.assertFalse(self.alice.has_unresolved_sent_htlcs(lnaddr.paymenthash))
             self.assertEqual({}, self.alice._recipient_unavailable_reasons)
             self.assertEqual(NOTHING_RECORDED, self._recorded(log[0].route[-1].short_channel_id, carol_pk))
             raise Done()
@@ -475,7 +482,7 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
         orig = self.alice._process_htlc_log
 
         async def spy(**kwargs):
-            seen.append(kwargs['is_forwarding'])
+            seen.append(kwargs.get('is_forwarding', 'not passed'))
             return await orig(**kwargs)
         self.alice._process_htlc_log = spy
         self.alice.notify_upstream_peer = lambda *args, **kwargs: None
@@ -498,6 +505,87 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
             self.assertEqual({True}, set(seen))
             recorded = self._recorded(self.alice.logs[lnaddr.paymenthash.hex()][0].route[-1].short_channel_id, carol_pk)
             self.assertEqual((True, True), (recorded['blacklisted'], recorded['saved']))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_c15_tcf_without_a_channel_update_ends_at_once_and_records_nothing(self):
+        """C15 (fix round 1, review A F1 = B F2; plan v2 D1/E9): carol answers temporary_channel_failure WITHOUT a channel
+        update (its length 0): nothing says the channel takes less per htlc, so the rule applies — one htlc, the plain
+        reason, nothing recorded, and a new payment sends one htlc again"""
+        self._setup()
+        self._refuse('carol', ['TCF0'])
+        carol_pk = self.graph.workers['carol'].node_keypair.pubkey
+
+        async def scenario():
+            self.offline['carol'] = True
+            result, log, reason, _ = await self._pay()
+            self.assertEqual(b'\x00\x00', log[0].failure_msg.data)  # the state is produced: no update
+            self.assertEqual((False, 1, PLAIN), (result, len(log), reason))
+            self.assertEqual(NOTHING_RECORDED, self._recorded(log[0].route[-1].short_channel_id, carol_pk))
+            result, log, reason, _ = await self._pay()
+            self.assertEqual((False, 1, PLAIN), (result, len(log), reason))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_c16_a_second_press_while_a_part_is_in_flight_is_refused_and_keeps_the_reason(self):
+        """C16 (fix round 1, review B F1; plan v2 D4/E12): while a part of the payment is still held at carol, paying the
+        same invoice again is refused (an earlier attempt did not clear), and that refusal does not drop the kept reason:
+        when the held part fails, the plain reason is told"""
+        small = dict(low_fee_channel, local_balance_msat=80_000_000)
+        graph = copy.deepcopy(LINE3)
+        graph['alice']['channels']['carol'] = [small.copy(), small.copy()]
+        self._setup(graph)
+        hold = asyncio.Event()
+        self._refuse('carol', ['TCF'], hold=hold)
+
+        async def scenario():
+            self.offline['carol'] = True
+            lnaddr, invoice = self._invoice()
+            result, log = await self.alice.pay_invoice(invoice)
+            self.assertEqual((False, 1), (result, len(log)))
+            self.assertTrue(self.alice.has_unresolved_sent_htlcs(lnaddr.paymenthash))
+            with self.assertRaises(PaymentFailure):
+                await self.alice.pay_invoice(invoice)
+            self.assertEqual({lnaddr.paymenthash: PLAIN}, self.alice._recipient_unavailable_reasons)
+            hold.set()
+            self.assertEqual(PLAIN, await self._reason(lnaddr.paymenthash))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_c17_a_maximum_per_htlc_equal_to_the_part_is_not_a_smaller_one(self):
+        """C17 (fix round 1, review B F3; plan v2 D1 (f) «below the failed part's amount»): carol's update says the channel
+        takes at most exactly the part that failed: parts would not help — the rule applies"""
+        self._setup()
+        self._refuse('carol', ['TCFEQ'])
+        carol_pk = self.graph.workers['carol'].node_keypair.pubkey
+
+        async def scenario():
+            self.offline['carol'] = True
+            result, log, reason, _ = await self._pay()
+            self.assertEqual((False, 1, PLAIN), (result, len(log), reason))
+            self.assertEqual(AMOUNT, log[0].amount_msat)  # the update's maximum (the forwarded part) is this amount
+            self.assertEqual(NOTHING_RECORDED, self._recorded(log[0].route[-1].short_channel_id, carol_pk))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_c18_the_same_invoice_paid_again_sends_again(self):
+        """C18 (fix round 1, review B F4; the owner's rule «the same or a new invoice»): after the failure at the only way
+        in, paying the SAME invoice again sends one htlc again; dave back, it is paid. Without MPP: with it, a hint
+        remembered by mistake would still let parts below it through, and the cell could not tell"""
+        self._setup(mpp=False)
+        self._refuse('carol', ['TCF'])
+
+        async def scenario():
+            self.offline['carol'] = True
+            lnaddr, invoice = self._invoice()
+            result, log = await self.alice.pay_invoice(invoice)
+            self.assertEqual((False, 1, PLAIN), (result, len(log), await self._reason(lnaddr.paymenthash)))
+            self.reasons.clear()
+            result, log = await self.alice.pay_invoice(invoice)
+            self.assertEqual((False, 1, PLAIN), (result, len(log), await self._reason(lnaddr.paymenthash)))
+            self.offline['carol'] = False
+            result, log = await self.alice.pay_invoice(invoice)
+            self.assertEqual((True, 1), (result, len(log)))
             raise Done()
         await self._run(scenario)
 

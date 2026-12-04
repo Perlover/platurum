@@ -478,7 +478,9 @@ class QEInvoice(QObject, QtEventListener):
 
             status = self.status
 
-            if amount.isEmpty and status == PR_UNPAID:  # unspecified amount
+            # unspecified amount. Platurum (BR-409): FAILED too — the same invoice pasted again after a failed attempt is
+            # a new page in status Failed with an empty field: it asks for the amount, «Pay...» stays off
+            if amount.isEmpty and status in [PR_UNPAID, PR_FAILED]:
                 return
 
             if status in [PR_UNPAID, PR_FAILED]:

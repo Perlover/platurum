@@ -5445,6 +5445,9 @@ msgstr "இலக்கு நோட்"
 msgid "No path found"
 msgstr "பாதை கிடைக்கவில்லை"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "பெறுநர் தற்போது கிடைக்கவில்லை அல்லது இந்தத் தொகையைப் பெற முடியவில்லை. பின்னர் மீண்டும் முயலவும்."
+
 msgid "Fee budget exceeded"
 msgstr "கட்டண வரம்பு மீறப்பட்டது"
 

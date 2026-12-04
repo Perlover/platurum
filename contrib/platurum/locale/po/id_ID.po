@@ -5416,6 +5416,9 @@ msgstr "Node tujuan"
 msgid "No path found"
 msgstr "Jalur tidak ditemukan"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Penerima sedang tidak tersedia atau tidak dapat menerima jumlah ini. Coba lagi nanti."
+
 msgid "Fee budget exceeded"
 msgstr "Anggaran biaya terlampaui"
 

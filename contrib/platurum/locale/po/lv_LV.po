@@ -5463,6 +5463,9 @@ msgstr "Galamērķa mezgls"
 msgid "No path found"
 msgstr "Ceļš nav atrasts"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Saņēmējs pašlaik nav pieejams vai nevar saņemt šo summu. Mēģiniet vēlāk vēlreiz."
+
 msgid "Fee budget exceeded"
 msgstr "Pārsniegts komisijas maksas budžets"
 

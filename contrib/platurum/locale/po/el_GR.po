@@ -5445,6 +5445,9 @@ msgstr "Κόμβος προορισμού"
 msgid "No path found"
 msgstr "Δεν βρέθηκε διαδρομή"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Ο παραλήπτης δεν είναι διαθέσιμος αυτή τη στιγμή ή δεν μπορεί να λάβει αυτό το ποσό. Δοκιμάστε ξανά αργότερα."
+
 msgid "Fee budget exceeded"
 msgstr "Υπέρβαση προϋπολογισμού χρεώσεων"
 

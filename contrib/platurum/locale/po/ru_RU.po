@@ -5466,6 +5466,9 @@ msgstr "Узел назначения"
 msgid "No path found"
 msgstr "Маршрут не найден"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Получатель сейчас недоступен или не может принять такую сумму — попробуйте позже."
+
 msgid "Fee budget exceeded"
 msgstr "Превышен лимит комиссии"
 

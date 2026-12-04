@@ -5445,6 +5445,9 @@ msgstr "Cela nodo"
 msgid "No path found"
 msgstr "Neniu vojo trovita"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "La ricevonto nun ne estas disponebla aŭ ne povas ricevi ĉi tiun sumon. Reprovu poste."
+
 msgid "Fee budget exceeded"
 msgstr "Honoraria buĝeto superita"
 

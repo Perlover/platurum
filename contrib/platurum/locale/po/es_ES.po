@@ -5434,6 +5434,9 @@ msgstr ""
 msgid "No path found"
 msgstr ""
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "El destinatario no está disponible ahora mismo o no puede recibir esta cantidad. Inténtelo de nuevo más tarde."
+
 msgid "Fee budget exceeded"
 msgstr ""
 

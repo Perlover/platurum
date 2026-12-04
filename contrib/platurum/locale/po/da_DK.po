@@ -5445,6 +5445,9 @@ msgstr "Destinationsnode"
 msgid "No path found"
 msgstr "Ingen sti fundet"
 
+msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
+msgstr "Modtageren er ikke tilgængelig lige nu eller kan ikke modtage dette beløb. Prøv igen senere."
+
 msgid "Fee budget exceeded"
 msgstr "Gebyrbudgettet er overskredet"
 

@@ -1,7 +1,9 @@
 # Keys whose accepted Electrum translation the fork replaces with its own entry (plan D1, E7): reason
 # ru-review (the Russian review fixed it), flip (the money check found a flipped meaning), pin
 # (a pinned English replaced by a translation), kept-over-electrum (Electrum translated a key later;
-# the fork keeps its checked text). import refuses any other key that Electrum translates now.
+# the fork keeps its checked text), term-review (a second reader found Electrum's word for a term
+# misleading; the fork says the word of the language's glossary). import refuses any other key that
+# Electrum translates now.
 # Escapes: \t \n \\.
 lang	msgctxt	msgid	reason	ref
 ar_SA		Are you sure you want to remove this transaction?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -58,6 +60,10 @@ de_DE	FeeMethodComboBox|	Manual	flip	.track/evidence/money-flips.tsv (judge FLIP
 de_DE	FeePicker|	Rate	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	Preferences|	Historic rates	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	TxDetails|	Cancel transaction created.	flip	.track/evidence/money-flips.tsv (judge FLIP)
+el_GR	WCConfirmSeed|	To make sure that you have properly saved your seed, please retype it here.	term-review	BR-415: a second reader read «λέξεις κλειδιά» as «keywords»; the seed is «λέξεις ανάκτησης» (glossary/el_GR.md)
+el_GR	WCConfirmSeed|	Your seed is important!	term-review	BR-415: a second reader read «λέξεις κλειδιά» as «keywords»; the seed is «λέξεις ανάκτησης» (glossary/el_GR.md)
+el_GR	WCCreateSeed|	This seed will allow you to recover your wallet in case of computer failure.	term-review	BR-415: a second reader read «λέξεις κλειδιά» as «keywords»; the seed is «λέξεις ανάκτησης» (glossary/el_GR.md)
+el_GR	WalletDetails|	Seed	term-review	BR-415: a second reader read «λέξεις κλειδιά» as «keywords»; the seed is «λέξεις ανάκτησης» (glossary/el_GR.md)
 es_ES		A payment was already initiated for this invoice	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 es_ES		All outputs are non-change is_mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 es_ES		Automatically freeze coins received to already used addresses.\nThis can eliminate a serious privacy issue where a malicious user can track your spends by sending small payments\nto a previously-paid address of yours that would then be included with unrelated inputs in your future payments.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -700,10 +706,21 @@ zh_CN	ReceiveDetailsDialog|	Receiving this payment will purchase a Lightning cha
 zh_CN	WalletMainView|	Confirm Sweep	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		A previous attempt to pay this invoice did not clear	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		Amount too small to be received onchain	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_TW		Create a wallet using the current seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
 zh_TW		Current rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		Expires	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_TW	ChooseSeed|	Create a new seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
 zh_TW	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW	CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW	InvoicePage|	Expires	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW	RequestExpiryComboBox|	Never	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_TW	WCConfirmSeed|	If you lose your seed, your money will be permanently lost.	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCConfirmSeed|	To make sure that you have properly saved your seed, please retype it here.	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCConfirmSeed|	Your seed is important!	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCCreateSeed|	Never disclose your seed.	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCCreateSeed|	This seed will allow you to recover your wallet in case of computer failure.	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCCreateSeed|	Your wallet generation seed is:	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCHaveSeed|	Seed Type	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WCKeystoreType|	Create a new seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WalletDetails|	Seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)

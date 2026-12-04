@@ -17,7 +17,9 @@ Rules of this language (follow STYLE.md first):
   CPFP, RBF, HTLC, UTXO, Nostr, PIN, OTP, Wi-Fi, TrustedCoin, Google Authenticator, the app's own name (Platurum).
 - **Lightning**: stays in Latin letters (the existing zh_TW catalog never translates it): Lightning 通道, Lightning 付款,
   Lightning 發票, Lightning 網路, Lightning 網路地圖.
-- **Seed** follows the existing catalog: 「種苗」 (13+ times there; 種子 only in a few old strings), seed phrase = 種苗詞彙.
+- **Seed** = 「助記詞」 everywhere (BR-415, 04.12.2026): Electrum's 「種苗」 reads as «seedlings, nursery stock» to a Taiwanese
+  reader (a second reader confirmed it), and 種子 is rare in wallets; 助記詞 is the word wallets and scam warnings in Taiwan use.
+  The keys where Electrum says 種苗 / 種子 carry an overrides.tsv row with reason term-review. Never 種苗 or 種子 again.
 - Measure words with counts: 個區塊, 個確認, 筆交易, 個通道, 個節點, 個單字, 個字元, 個分片.
 
 | English | Chinese (Traditional) | note |
@@ -28,10 +30,10 @@ Rules of this language (follow STYLE.md first):
 | keystore | 密鑰庫 | Electrum catalog |
 | cosigner | 共同簽署者 | Electrum catalog |
 | multisig / multi-signature | 多重簽章 | Electrum catalog |
-| seed | 種苗 | Electrum catalog |
-| seed phrase | 種苗詞彙 | Electrum catalog |
-| seed word(s) | 單字 / 種苗單字 | "save these 12 words" = 這 12 個單字 |
-| mnemonic (SLIP39 messages) | 助記詞 | |
+| seed | 助記詞 | BR-415; label "Seed" = 助記詞; 從助記詞還原, 相同的助記詞, 建立新的助記詞 |
+| seed phrase / seed words / recovery words | 助記詞 | no 單字 after it: 12 個助記詞 |
+| one seed word | 助記詞單字 | "save these 12 words" = 這 12 個單字 |
+| mnemonic (SLIP39 messages) | 助記詞 | the same word as seed (a SLIP39 share is a set of recovery words too) |
 | share (SLIP39 Shamir share) | 分片 | not 分享 (= to share) |
 | passphrase | 密語 | Electrum catalog |
 | password | 密碼 | |
@@ -139,7 +141,7 @@ Rules of this language (follow STYLE.md first):
 | theme / color theme | 主題 / 色彩主題 | |
 | Weak / Medium / Strong / Very Strong | 弱 / 中 / 強 / 非常強 | password strength |
 | master public key / master private key | 主公鑰 / 主私鑰 | follows 主金鑰 |
-| seed extension / custom words | 種苗擴展 / 自訂字詞 | Electrum catalog 以自訂字詞擴展此種苗 |
+| seed extension / custom words | 助記詞擴充 / 自訂字詞 | 以自訂字詞擴充助記詞 (擴充, Taiwan usage) |
 | incoming / inbound liquidity | 入帳流動性 | |
 | Technical properties | 技術屬性 | section header |
 | Short channel ID / SCID alias | 短通道 ID / SCID 別名 | |

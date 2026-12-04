@@ -132,9 +132,9 @@ msgid ""
 "To prevent fund losses, please save this backup on another device.\n"
 "It may be imported in another Electrum wallet with the same seed."
 msgstr ""
-"您建立的通道無法從種苗復原。\n"
+"您建立的通道無法從助記詞復原。\n"
 "為避免資金損失，請將此備份儲存在另一台裝置上。\n"
-"它可以匯入至使用相同種苗的另一個 Electrum 錢包。"
+"它可以匯入至使用相同助記詞的另一個 Electrum 錢包。"
 
 msgid "Electrum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
 msgstr "Electrum 使用靜態通道備份。若您遺失錢包檔案，您需要請遠端節點強制關閉您的通道，才能取回資金。前提是遠端節點可以連上，且沒有遺失自己的資料。"
@@ -162,7 +162,7 @@ msgid ""
 "\n"
 "Are you sure?"
 msgstr ""
-"此錢包的另一個實例（相同種苗）已與同一個遠端節點開啟通道。若您建立此通道，將無法同時使用這兩個錢包。\n"
+"此錢包的另一個實例（相同助記詞）已與同一個遠端節點開啟通道。若您建立此通道，將無法同時使用這兩個錢包。\n"
 "\n"
 "您確定嗎？"
 
@@ -315,7 +315,7 @@ msgid "Platurum will stay with the server you selected, and it will not connect 
 msgstr "Platurum 將持續使用您選擇的伺服器，且不會連線到其他節點。這將停用分叉偵測。此模式僅適用於連線到您自己完全信任的伺服器。在公共伺服器上使用此選項有安全風險，不建議這麼做。"
 
 msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. A new channel's backup is written there when you open it: the opening waits until it is written, or until you confirm you saved it yourself, unless your seed words alone can find that channel. With “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
-msgstr "您的通道會備份到您在設定 → 「通道備份」中勾選的位置：這是您的通道及其最新狀態的備份，由錢包自行更新。新通道的備份會在您開啟通道時寫入這些位置：除非僅憑您的種苗單字就能找回該通道，否則通道開啟會一直等待，直到備份寫入完成，或直到您確認已自行儲存備份。如果只勾選了「手動分享」，錢包會在開啟後立即請您傳送備份。如果您遺失了這支手機，您的種苗單字和您勾選的位置中的備份可以讓您取回 Lightning 資金：只要該備份是最新的，即使該通道的遠端節點沒有回應，您也可以自行關閉通道。您自行傳送的備份只能讓您請求遠端節點關閉通道。"
+msgstr "您的通道會備份到您在設定 → 「通道備份」中勾選的位置：這是您的通道及其最新狀態的備份，由錢包自行更新。新通道的備份會在您開啟通道時寫入這些位置：除非僅憑您的助記詞就能找回該通道，否則通道開啟會一直等待，直到備份寫入完成，或直到您確認已自行儲存備份。如果只勾選了「手動分享」，錢包會在開啟後立即請您傳送備份。如果您遺失了這支手機，您的助記詞和您勾選的位置中的備份可以讓您取回 Lightning 資金：只要該備份是最新的，即使該通道的遠端節點沒有回應，您也可以自行關閉通道。您自行傳送的備份只能讓您請求遠端節點關閉通道。"
 
 msgctxt "ChannelState"
 msgid "Negotiating"
@@ -533,7 +533,7 @@ msgstr "來自 {} 的通道尚未受到保護"
 
 msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
-msgstr "在儲存到這支手機以外之前，此通道中的資金可能隨手機一起遺失；僅憑種苗復原無法保證。"
+msgstr "在儲存到這支手機以外之前，此通道中的資金可能隨手機一起遺失；僅憑助記詞復原無法保證。"
 
 msgctxt "ChannelBackup"
 msgid "Save manually"
@@ -660,7 +660,7 @@ msgstr "{}：無法存取 · 錢包將重試"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "{} 由另一部使用相同種苗的裝置上的 Lightning 節點寫入。錢包不會覆寫它：請選擇其他檔案。"
+msgstr "{} 由另一部使用相同助記詞的裝置上的 Lightning 節點寫入。錢包不會覆寫它：請選擇其他檔案。"
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -693,7 +693,7 @@ msgstr "此檔案存放的是另一個錢包的備份。請選擇其他檔案。
 
 msgctxt "ChannelBackup"
 msgid "This file belongs to another device with the same seed. Choose another file."
-msgstr "此檔案屬於另一部使用相同種苗的裝置。請選擇其他檔案。"
+msgstr "此檔案屬於另一部使用相同助記詞的裝置。請選擇其他檔案。"
 
 msgctxt "ChannelBackup"
 msgid "will be written when the first channel opens"
@@ -1030,13 +1030,13 @@ msgid_plural "If you force-close this channel, the funds you have in it will not
 msgstr[0] "若您強制關閉此通道，您在其中的資金將在 {} 個區塊內無法使用。"
 
 msgid "During that time, funds will not be recoverable from your seed, and may be lost if you lose your device."
-msgstr "在此期間，資金將無法從您的種苗復原；若您遺失裝置，資金可能會遺失。"
+msgstr "在此期間，資金將無法從您的助記詞復原；若您遺失裝置，資金可能會遺失。"
 
 msgid "To prevent that, please save this channel backup."
 msgstr "為避免這種情況，請儲存此通道備份。"
 
 msgid "It may be imported in another wallet with the same seed."
-msgstr "它可以匯入至使用相同種苗的另一個錢包。"
+msgstr "它可以匯入至使用相同助記詞的另一個錢包。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1168,7 +1168,7 @@ msgstr "請先選擇通道備份的存放位置：頂端的「通道備份」一
 
 msgctxt "ChannelBackup"
 msgid "This channel can also be found from your seed. Its backup is written in the background."
-msgstr "此通道也可以透過您的種苗找回。其備份會在背景寫入。"
+msgstr "此通道也可以透過您的助記詞找回。其備份會在背景寫入。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1321,7 +1321,7 @@ msgstr "正在關閉 · 等待網路"
 
 msgctxt "ChannelBackup"
 msgid "Found from the seed"
-msgstr "透過種苗找到"
+msgstr "透過助記詞找到"
 
 msgctxt "ChannelBackup"
 msgid "Open · needs a request to close"
@@ -1337,7 +1337,7 @@ msgstr "同一組單字——一部裝置上的 Lightning"
 
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
-msgstr "這些通道由另一部使用相同種苗的裝置上的 Lightning 節點開啟。"
+msgstr "這些通道由另一部使用相同助記詞的裝置上的 Lightning 節點開啟。"
 
 msgctxt "ChannelBackup"
 msgid "Google Drive access was not given. Try again, or open a backup file."
@@ -5407,7 +5407,7 @@ msgid "Malformed wallet file"
 msgstr "錢包檔案格式錯誤"
 
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
-msgstr "此種苗無法以單字顯示。請保留還原此錢包時所用的種苗詞彙。"
+msgstr "此錢包無法以單字顯示其還原資料。請保留還原此錢包時所用的助記詞。"
 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[請勿信任此訊息]："
@@ -5416,7 +5416,7 @@ msgid "The LNURL server answered with an error:"
 msgstr "LNURL 伺服器傳回錯誤："
 
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
-msgstr "此錢包無法開啟這個通道備份：它是由使用不同種苗、自訂字詞或衍生路徑的錢包所建立，或在建立後遭到修改。"
+msgstr "此錢包無法開啟這個通道備份：它是由使用不同助記詞、自訂字詞或衍生路徑的錢包所建立，或在建立後遭到修改。"
 
 msgid "Destination node"
 msgstr "目的地節點"
@@ -5449,7 +5449,7 @@ msgid "Please import new backups, exported by the wallet these channels belong t
 msgstr "請匯入由這些通道所屬錢包匯出的新備份。"
 
 msgid "The Lightning channels of this wallet cannot be recovered from seed."
-msgstr "此錢包的 Lightning 通道無法從種苗復原。"
+msgstr "此錢包的 Lightning 通道無法從助記詞復原。"
 
 msgid "Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels."
 msgstr "以舊版 Electrum 匯出的通道備份，無法用來請求強制關閉這些通道。"
@@ -5590,7 +5590,7 @@ msgid ""
 msgstr ""
 "Electrum 無法與您的 {} 配對。\n"
 "\n"
-"在請求將比特幣發送到此錢包中的位址之前，請確認您可以與裝置配對，或您擁有其種苗（以及密語，如有）。否則您收到的所有比特幣都將無法花費。"
+"在請求將比特幣發送到此錢包中的位址之前，請確認您可以與裝置配對，或您擁有其助記詞（以及密語，如有）。否則您收到的所有比特幣都將無法花費。"
 
 #, python-brace-format
 msgid "Please insert your {}"
@@ -5783,10 +5783,10 @@ msgid "Unexpected error occurred."
 msgstr "發生未預期的錯誤。"
 
 msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "此 Digital Bitbox 已有種苗。請選擇一個選項："
+msgstr "此 Digital Bitbox 已有助記詞。請選擇一個選項："
 
 msgid "Create a wallet using the current seed"
-msgstr ""
+msgstr "使用目前的助記詞建立錢包"
 
 msgid "Erase the Digital Bitbox"
 msgstr "清除 Digital Bitbox"
@@ -5897,7 +5897,7 @@ msgstr "在您的 {} 裝置上確認內部熵以開始"
 
 #, python-brace-format
 msgid "Write down the seed word shown on your {}"
-msgstr "抄寫您的 {} 上顯示的種苗單字"
+msgstr "抄寫您的 {} 上顯示的助記詞單字"
 
 #, python-brace-format
 msgid "Confirm on your {} that you want to wipe it clean"
@@ -5953,7 +5953,7 @@ msgstr "密語過長（{} > 50 個字元）。"
 
 #, python-brace-format
 msgid "Step {}/24.  Enter seed word as explained on your {}:"
-msgstr "步驟 {}/24。依照您的 {} 上的說明輸入種苗單字："
+msgstr "步驟 {}/24。依照您的 {} 上的說明輸入助記詞單字："
 
 #, python-brace-format
 msgid "Confirm on your {} device to disable passphrases"
@@ -6495,7 +6495,7 @@ msgid ""
 "\n"
 "So please enter the words carefully!"
 msgstr ""
-"無論您的種苗實際長度為何，系統都會要求您輸入 24 個單字。若您輸入錯誤或拼錯單字，將無法修改或返回，必須從頭開始。\n"
+"無論您的助記詞實際長度為何，系統都會要求您輸入 24 個單字。若您輸入錯誤或拼錯單字，將無法修改或返回，必須從頭開始。\n"
 "\n"
 "因此請仔細輸入單字！"
 
@@ -6768,7 +6768,7 @@ msgid "Invalid one-time password."
 msgstr "一次性密碼無效。"
 
 msgid "This wallet was restored from seed, and it contains two master private keys."
-msgstr "此錢包是從種苗還原的，包含兩把主私鑰。"
+msgstr "此錢包是從助記詞還原的，包含兩把主私鑰。"
 
 msgid "Therefore, two-factor authentication is disabled."
 msgstr "因此，雙重驗證已停用。"
@@ -6893,10 +6893,10 @@ msgid "A small fee will be charged on each transaction that uses the remote serv
 msgstr ""
 
 msgid "Note that your coins are not locked in this service.  You may withdraw your funds at any time and at no cost, without the remote server, by using the 'restore wallet' option with your wallet seed."
-msgstr "請注意，您的錢幣並未鎖定在此服務中。您可以隨時透過錢包種苗使用「還原錢包」選項，在不需要遠端伺服器的情況下免費提領資金。"
+msgstr "請注意，您的錢幣並未鎖定在此服務中。您可以隨時透過錢包助記詞使用「還原錢包」選項，在不需要遠端伺服器的情況下免費提領資金。"
 
 msgid "The next step will generate the seed of your wallet.  This seed will NOT be saved in your computer, and it must be stored on paper.  To be safe from malware, you may want to do this on an offline computer, and move your wallet later to an online computer."
-msgstr "下一步將產生您錢包的種苗。此種苗「不會」儲存在您的電腦中，必須抄寫在紙上。為防範惡意軟體，您可以在離線電腦上進行此步驟，之後再將錢包移到連網電腦。"
+msgstr "下一步將產生您錢包的助記詞。此助記詞「不會」儲存在您的電腦中，必須抄寫在紙上。為防範惡意軟體，您可以在離線電腦上進行此步驟，之後再將錢包移到連網電腦。"
 
 msgid "Two-factor authentication is a service provided by TrustedCoin. To use it, you must have a separate device with Google Authenticator."
 msgstr "雙重驗證是由 TrustedCoin 提供的服務。若要使用，您必須有一台安裝了 Google Authenticator 的獨立裝置。"
@@ -6905,7 +6905,7 @@ msgid "This service uses a multi-signature wallet, where you own 2 of 3 keys.  T
 msgstr "此服務使用多重簽章錢包，您持有 3 把金鑰中的 2 把。第三把金鑰存放在遠端伺服器上，由該伺服器代表您簽署交易。每筆使用遠端伺服器的交易都會收取少量手續費。"
 
 msgid "Enter the seed for your 2-factor wallet:"
-msgstr "輸入您雙重驗證錢包的種苗："
+msgstr "輸入您雙重驗證錢包的助記詞："
 
 msgid "The QR detection library is not available."
 msgstr "QR 碼偵測程式庫無法使用。"
@@ -7047,7 +7047,7 @@ msgid ""
 "\n"
 "If this is enabled, other nodes cannot open a channel to you. Channel recovery data is encrypted, so that only your wallet can decrypt it. However, blockchain analysis will be able to tell that the transaction was probably created by Electrum."
 msgstr ""
-"在您的通道注資交易中加入額外資料，以便從您的種苗復原靜態備份。\n"
+"在您的通道注資交易中加入額外資料，以便從您的助記詞復原靜態備份。\n"
 "\n"
 "請注意，靜態備份只能讓您請求遠端節點強制關閉通道。前提是遠端節點仍在線上、沒有遺失資料，且同意強制關閉通道。\n"
 "\n"
@@ -7439,7 +7439,7 @@ msgid "Cannot create child transaction"
 msgstr "無法建立子交易"
 
 msgid "Wallet file corruption detected. Please restore your wallet from seed, and compare the addresses in both files"
-msgstr "偵測到錢包檔案損毀。請從種苗還原您的錢包，並比對兩個檔案中的位址"
+msgstr "偵測到錢包檔案損毀。請從助記詞還原您的錢包，並比對兩個檔案中的位址"
 
 msgid "Preserve payment"
 msgstr "保留付款金額"
@@ -8138,7 +8138,7 @@ msgstr "正在連結 Google 雲端硬碟…"
 
 msgctxt "ChannelBackup|"
 msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
-msgstr "以從您的種苗單字（以及自訂字詞，如果您有加入）產生的金鑰加密：Google 無法讀取。存放在您帳戶中的隱藏應用程式資料夾，並在新增通道時和付款後自行更新。"
+msgstr "以從您的助記詞（以及自訂字詞，如果您有加入）產生的金鑰加密：Google 無法讀取。存放在您帳戶中的隱藏應用程式資料夾，並在新增通道時和付款後自行更新。"
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -8195,7 +8195,7 @@ msgstr "要改用 F-Droid 版本嗎？請先儲存備份檔案：該版本無法
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
-msgstr "檔案已寫入所選位置。如果備份尚未離開這支手機，您通道中的資金可能隨手機一起遺失；僅憑種苗復原無法保證。"
+msgstr "檔案已寫入所選位置。如果備份尚未離開這支手機，您通道中的資金可能隨手機一起遺失；僅憑助記詞復原無法保證。"
 
 msgctxt "ChannelBackup|"
 msgid "Share the backup"
@@ -8275,7 +8275,7 @@ msgstr "貼上備份字串"
 
 msgctxt "ChannelBackup|"
 msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
-msgstr "只有此錢包能開啟備份：相同的種苗，以及相同的自訂字詞（如果您有加入）。備份不能取代種苗。"
+msgstr "只有此錢包能開啟備份：相同的助記詞，以及相同的自訂字詞（如果您有加入）。備份不能取代助記詞。"
 
 msgctxt "ChannelBackup|"
 msgid "How the funds come back"
@@ -8339,7 +8339,7 @@ msgstr "通道備份要存放在哪裡"
 
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
-msgstr "錢包會將您所有通道的一份備份寫入您勾選的位置，並在新增通道時自行更新。憑藉它和您的種苗，您可以在新手機上取回 Lightning 資金。"
+msgstr "錢包會將您所有通道的一份備份寫入您勾選的位置，並在新增通道時自行更新。憑藉它和您的助記詞，您可以在新手機上取回 Lightning 資金。"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."
@@ -8577,7 +8577,7 @@ msgstr "其他節點只有在您連線到它們之後，才能向您開啟通道
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
-msgstr "其他節點向您開啟的通道無法從種苗復原：錢包會將其保存在通道備份中。"
+msgstr "其他節點向您開啟的通道無法從助記詞復原：錢包會將其保存在通道備份中。"
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -10141,7 +10141,7 @@ msgstr "通道在另一台裝置上"
 
 msgctxt "OpenChannelDialog|"
 msgid "Your channels cannot be recovered from seed, because they were created with an old version of Electrum."
-msgstr "您的通道無法從種苗復原，因為它們是以舊版 Electrum 建立的。"
+msgstr "您的通道無法從助記詞復原，因為它們是以舊版 Electrum 建立的。"
 
 msgctxt "OpenChannelDialog|"
 msgid "This means that you must save a backup of your wallet every time you create a new channel."
@@ -10149,15 +10149,15 @@ msgstr "這表示您每次建立新通道時，都必須備份您的錢包。"
 
 msgctxt "OpenChannelDialog|"
 msgid "If you want this wallet to have recoverable channels, you must close your existing channels and restore this wallet from seed."
-msgstr "若您希望此錢包擁有可復原的通道，您必須關閉現有通道，並從種苗還原此錢包。"
+msgstr "若您希望此錢包擁有可復原的通道，您必須關閉現有通道，並從助記詞還原此錢包。"
 
 msgctxt "OpenChannelDialog|"
 msgid "Your channels cannot be recovered from seed."
-msgstr "您的通道無法從種苗復原。"
+msgstr "您的通道無法從助記詞復原。"
 
 msgctxt "OpenChannelDialog|"
 msgid "If you want to have recoverable channels, you must create a new wallet with an Electrum seed"
-msgstr "若您希望擁有可復原的通道，您必須使用 Electrum 種苗建立新錢包"
+msgstr "若您希望擁有可復原的通道，您必須使用 Electrum 助記詞建立新錢包"
 
 msgctxt "OpenChannelDialog|"
 msgid "You currently have recoverable channels setting disabled."
@@ -10165,7 +10165,7 @@ msgstr "您目前已停用「可復原通道」設定。"
 
 msgctxt "OpenChannelDialog|"
 msgid "This means your channels cannot be recovered from seed."
-msgstr "這表示您的通道無法從種苗復原。"
+msgstr "這表示您的通道無法從助記詞復原。"
 
 msgctxt "OpenChannelDialog|"
 msgid "Paste or scan node uri/pubkey"
@@ -11245,7 +11245,7 @@ msgstr "Lightning"
 
 msgctxt "WalletDetails|"
 msgid "Seed"
-msgstr ""
+msgstr "助記詞"
 
 msgctxt "WalletDetails|"
 msgid "Name"
@@ -11285,15 +11285,15 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Tap to show seed"
-msgstr "點選以顯示種苗"
+msgstr "點選以顯示助記詞"
 
 msgctxt "WalletDetailsPage|"
 msgid "Hide seed"
-msgstr "隱藏種苗"
+msgstr "隱藏助記詞"
 
 msgctxt "WalletDetails|"
 msgid "Seed Extension"
-msgstr "種苗擴展"
+msgstr "助記詞擴充"
 
 msgctxt "WalletDetails|"
 msgid "Billing"
@@ -11353,7 +11353,7 @@ msgstr "輸入新密碼"
 
 msgctxt "WalletDetails|"
 msgid "If you forget your password, you'll need to restore from seed. Please make sure you have your seed stored safely"
-msgstr "若您忘記密碼，就需要從種苗還原。請確認您已妥善保存種苗"
+msgstr "若您忘記密碼，就需要從助記詞還原。請確認您已妥善保存助記詞"
 
 msgctxt "WalletDetails|"
 msgid "Success"
@@ -11839,23 +11839,23 @@ msgstr "在此輸入您的自訂字詞"
 
 msgctxt "WCConfirmSeed|"
 msgid "Your seed is important!"
-msgstr ""
+msgstr "您的助記詞至關重要！"
 
 msgctxt "WCConfirmSeed|"
 msgid "If you lose your seed, your money will be permanently lost."
-msgstr ""
+msgstr "若您遺失您的助記詞，您的金錢將永遠消失。"
 
 msgctxt "WCConfirmSeed|"
 msgid "To make sure that you have properly saved your seed, please retype it here."
-msgstr ""
+msgstr "為了確認您已正確儲存助記詞，請於此處再次輸入。"
 
 msgctxt "WCConfirmSeed|"
 msgid "Confirm your seed (re-enter)"
-msgstr "確認您的種苗（重新輸入）"
+msgstr "確認您的助記詞（重新輸入）"
 
 msgctxt "WCConfirmSeed|"
 msgid "Enter your seed"
-msgstr "輸入您的種苗"
+msgstr "輸入您的助記詞"
 
 #, qt-format
 msgctxt "WCConfirmSeed|"
@@ -11873,7 +11873,7 @@ msgstr "共同簽署者金鑰"
 
 msgctxt "WCCosignerKeystore|"
 msgid "Cosigner seed"
-msgstr "共同簽署者種苗"
+msgstr "共同簽署者助記詞"
 
 #, qt-format
 msgctxt "WCCreateSeed|"
@@ -11883,7 +11883,7 @@ msgstr[0] "請將這 %1 個單字抄寫在紙上（順序很重要）。"
 
 msgctxt "WCCreateSeed|"
 msgid "This seed will allow you to recover your wallet in case of computer failure."
-msgstr ""
+msgstr "這組助記詞能讓您在電腦損壞的情況下還原您的錢包。"
 
 msgctxt "WCCreateSeed|"
 msgid "WARNING"
@@ -11891,7 +11891,7 @@ msgstr ""
 
 msgctxt "WCCreateSeed|"
 msgid "Never disclose your seed."
-msgstr ""
+msgstr "永不揭露您的助記詞。"
 
 msgctxt "WCCreateSeed|"
 msgid "Never type it on a website."
@@ -11903,7 +11903,7 @@ msgstr ""
 
 msgctxt "WCCreateSeed|"
 msgid "Your wallet generation seed is:"
-msgstr ""
+msgstr "您的錢包生成助記詞為："
 
 msgctxt "WCEnterExt|"
 msgid "Error: duplicate master public key"
@@ -11911,11 +11911,11 @@ msgstr "錯誤：主公鑰重複"
 
 msgctxt "WCEnterExt|"
 msgid "You may extend your seed with custom words."
-msgstr "您可以使用自訂字詞擴展您的種苗。"
+msgstr "您可以使用自訂字詞擴充您的助記詞。"
 
 msgctxt "WCEnterExt|"
 msgid "Your seed extension must be saved together with your seed."
-msgstr "您的種苗擴展必須與種苗一起保存。"
+msgstr "您的助記詞擴充必須與助記詞一起保存。"
 
 msgctxt "WCEnterExt|"
 msgid "Note that this is NOT your encryption password."
@@ -11927,7 +11927,7 @@ msgstr "除非您知道它的作用，否則請勿啟用！"
 
 msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
-msgstr "以自訂字詞擴展種苗"
+msgstr "以自訂字詞擴充助記詞"
 
 msgctxt "WCEnterExt|"
 msgid "Enter your custom word(s)"
@@ -11971,23 +11971,23 @@ msgstr "掃描主金鑰"
 
 msgctxt "WCHaveSeed|"
 msgid "Electrum seeds are the default seed type."
-msgstr "Electrum 種苗是預設的種苗類型。"
+msgstr "Electrum 助記詞是預設的助記詞類型。"
 
 msgctxt "WCHaveSeed|"
 msgid "If you are restoring from a seed previously created by Electrum, choose this option"
-msgstr "若您要從先前由 Electrum 建立的種苗還原，請選擇此選項"
+msgstr "若您要從先前由 Electrum 建立的助記詞還原，請選擇此選項"
 
 msgctxt "WCHaveSeed|"
 msgid "BIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets."
-msgstr "BIP39 種苗可以匯入 Platurum，讓使用者能存取鎖在其他錢包中的資金。"
+msgstr "BIP39 助記詞可以匯入 Platurum，讓使用者能存取鎖在其他錢包中的資金。"
 
 msgctxt "WCHaveSeed|"
 msgid "BIP39 seeds do not include a version number, which compromises compatibility with future software."
-msgstr "BIP39 種苗不包含版本號碼，這會影響與未來軟體的相容性。"
+msgstr "BIP39 助記詞不包含版本號碼，這會影響與未來軟體的相容性。"
 
 msgctxt "WCHaveSeed|"
 msgid "SLIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets."
-msgstr "SLIP39 種苗可以匯入 Platurum，讓使用者能存取鎖在其他錢包中的資金。"
+msgstr "SLIP39 助記詞可以匯入 Platurum，讓使用者能存取鎖在其他錢包中的資金。"
 
 msgctxt "WCHaveSeed|"
 msgid "Error: duplicate master public key"
@@ -11999,19 +11999,19 @@ msgstr "錯誤：主公鑰類型不符"
 
 msgctxt "WCHaveSeed|"
 msgid "Seed Type"
-msgstr ""
+msgstr "助記詞類型"
 
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
-msgstr "輸入共同簽署者種苗"
+msgstr "輸入共同簽署者助記詞"
 
 msgctxt "WCHaveSeed|"
 msgid "Enter your seed"
-msgstr "輸入您的種苗"
+msgstr "輸入您的助記詞"
 
 msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
-msgstr "這不是 Electrum 種苗。若它來自其他錢包，請選擇 BIP39。"
+msgstr "這不是 Electrum 助記詞。若它來自其他錢包，請選擇 BIP39。"
 
 msgctxt "WCImport|"
 msgid "Enter a list of Bitcoin addresses (this will create a watching-only wallet), or a list of private keys."
@@ -12031,15 +12031,15 @@ msgstr "掃描私鑰或位址"
 
 msgctxt "WCKeystoreType|"
 msgid "Do you want to create a new seed, restore using an existing seed, or restore from master key?"
-msgstr "您要建立新的種苗、使用現有種苗還原，還是從主金鑰還原？"
+msgstr "您要建立新的助記詞、使用現有助記詞還原，還是從主金鑰還原？"
 
 msgctxt "WCKeystoreType|"
 msgid "Create a new seed"
-msgstr ""
+msgstr "建立新的助記詞"
 
 msgctxt "WCKeystoreType|"
 msgid "I already have a seed"
-msgstr "我已經有種苗"
+msgstr "我已經有助記詞"
 
 msgctxt "WCKeystoreType|"
 msgid "Use a master key"
@@ -12270,15 +12270,15 @@ msgstr ""
 
 msgctxt "ChooseSeed|"
 msgid "Do you want to create a new seed, or restore a wallet using an existing seed?"
-msgstr "您要建立新的種苗，還是使用現有種苗還原錢包？"
+msgstr "您要建立新的助記詞，還是使用現有助記詞還原錢包？"
 
 msgctxt "ChooseSeed|"
 msgid "Create a new seed"
-msgstr ""
+msgstr "建立新的助記詞"
 
 msgctxt "ChooseSeed|"
 msgid "I already have a seed"
-msgstr "我已經有種苗"
+msgstr "我已經有助記詞"
 
 msgctxt "KeepDisable|"
 msgid "Restore 2FA wallet"

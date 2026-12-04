@@ -343,6 +343,33 @@ class TestRevertAndOverride(FixtureTree):  # W4
         self.assertEqual({0: ''}, self.fork_ru()[(None, 'Amount sent')].strs)
         self.assertEqual([], list(TOOL.read_overrides(self.root)))
 
+    def test_term_review_reason_replaces_electrums_word(self):  # BR-415
+        """term-review (a second reader found Electrum's word for a term misleading in a language) lists a key as the
+        other reasons do: import then writes the fork's word over Electrum's text, the real loader shows it and the
+        check gives no bit 16. A reason outside the tool's list is refused and writes no row."""
+        self.classify_all()
+        _r, out, code = quiet(TOOL.cmd_override, self.root, 'ru_RU', 'misread', 'test', [tok(None, 'Hello there')])
+        self.assertEqual((1, []), (code, list(TOOL.read_overrides(self.root))), out)
+        self.assertIn("override: unknown reason 'misread'", out)
+        _r, out, code = quiet(TOOL.cmd_override, self.root, 'ru_RU', 'term-review', 'glossary/ru_RU.md',
+                              [tok(None, 'Hello there')])
+        self.assertIsNone(code, out)
+        self.assertEqual([('ru_RU', 'Hello there', 'term-review', 'glossary/ru_RU.md')],
+                         [(r['lang'], r['msgid'], r['reason'], r['ref']) for r in TOOL.read_overrides(self.root).values()])
+        _r, out, code = quiet(TOOL.cmd_import, self.root, RULES, self.up, 'ru_RU',
+                              self.sheet('s.jsonl', {'lang': 'ru_RU'},
+                                         [{'t': tok(None, 'Hello there'), 'str': 'Здравствуйте'}]))
+        self.assertEqual(([(None, 'Hello there')], []), _r, out)
+        loader = TOOL.RealLoader(self.root, self.up)
+        try:
+            loader.set('ru_RU')
+            shown = loader.served(TOOL.load_template(self.root)[(None, 'Hello there')])
+        finally:
+            loader.close()
+        self.assertEqual('Здравствуйте', shown)  # Electrum's own text is 'Привет' (UP_RU_FIX)
+        bits, out, _code = self.check()
+        self.assertEqual(0, bits & 16, out)
+
 
 class TestMoneyRecord(FixtureTree):  # W5
 

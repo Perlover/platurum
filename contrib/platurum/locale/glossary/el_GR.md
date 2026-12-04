@@ -42,8 +42,8 @@ Greek wallet apps.
 | keystore | χώρος αποθήκευσης κλειδιών | catalog |
 | cosigner | συνυπογράφων | |
 | multisig wallet | πορτοφόλι πολλαπλών υπογραφών | |
-| seed | λέξεις κλειδιά | catalog (plural in sentences; label "Seed" = "Λέξη κλειδί") |
-| seed word | λέξη κλειδί | |
+| seed / seed words / recovery words | λέξεις ανάκτησης | BR-415 (04.12.2026): Electrum's «λέξεις κλειδιά» / «Λέξη κλειδί» reads as «keywords» and clashes with κλειδί = key (a second reader confirmed it); feminine plural, gen. των λέξεων ανάκτησης, with σας «ανάκτησής σας»; label "Seed" = «Λέξεις ανάκτησης»; Electrum's keys carry an overrides.tsv row with reason term-review; never «λέξεις κλειδιά» or «σπόρος» again |
+| seed word (one) | λέξη ανάκτησης | |
 | passphrase | συνθηματική φράση | |
 | password | κωδικός πρόσβασης | catalog |
 | master key | κύριο κλειδί | |
@@ -164,7 +164,7 @@ Greek wallet apps.
 | just-in-time channel | κανάλι κατά τη λήψη | opened while receiving |
 | forward / reverse swap | ευθεία / αντίστροφη ανταλλαγή | |
 | master public key | κύριο δημόσιο κλειδί | |
-| seed extension / custom words | επέκταση λέξεων κλειδιών / προσαρμοσμένες λέξεις | |
+| seed extension / custom words | επέκταση των λέξεων ανάκτησης / προσαρμοσμένες λέξεις | |
 | biometric authentication | βιομετρικός έλεγχος ταυτότητας | |
 | scan (button) / Scan … (instruction) | Σάρωση / Σαρώστε … | |
 | present (QR to a device) | Δείξτε | |

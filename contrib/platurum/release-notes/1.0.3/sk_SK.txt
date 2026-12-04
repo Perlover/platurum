@@ -1,4 +1,4 @@
 • Údaje aplikácie sa už neprenášajú do nového telefónu; tam peňaženku obnovte zo slov seedu a zo zálohy kanálov.
 • Opakovanie neúspešnej platby faktúry Lightning bez sumy zaplatí zobrazenú sumu.
 • Platba na adresu Lightning teraz zaplatí sumu zvolenú pre túto platbu, aj keď je otvorená iná, nezaplatená faktúra.
-• Bez výmenného kurzu zostávajú sumy vo vašej miestnej mene prázdne; nový kurz už nemení zadávanú sumu.
+• Bez výmenného kurzu platobné obrazovky nezobrazujú sumu vo vašej miestnej mene; nový kurz už nemení sumu, ktorú práve zadávate.

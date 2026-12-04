@@ -1,4 +1,4 @@
 • Data aplikace se už nepřenášejí do nového telefonu; tam peněženku obnovte ze slov seedu a ze zálohy kanálů.
 • Opakování neúspěšné platby faktury Lightning bez částky zaplatí zobrazenou částku.
 • Platba na adresu Lightning nyní zaplatí částku zvolenou pro tuto platbu, i když je otevřená jiná, nezaplacená faktura.
-• Bez směnného kurzu zůstávají částky ve vaší místní měně prázdné; nový kurz už nemění zadávanou částku.
+• Bez směnného kurzu stránky plateb nezobrazují částku ve vaší místní měně; nový kurz už nemění částku, kterou právě zadáváte.

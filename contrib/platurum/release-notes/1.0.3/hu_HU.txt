@@ -1,4 +1,4 @@
 • Az alkalmazás adatai már nem kerülnek át új telefonra; ott a tárcát a magszavakból és a csatornák biztonsági mentéséből állíthatod vissza.
 • Összeg nélküli Lightning fizetési kérelem sikertelen fizetésének újrapróbálása a látható összeget fizeti.
 • A Lightning-címes fizetés már a hozzá választott összeget fizeti, még ha egy másik, kifizetetlen fizetési kérelem nyitva is van.
-• Árfolyam nélkül a helyi pénznemű összegek üresek; új árfolyam már nem írja át a beírt összeget.
+• Árfolyam nélkül a fizetési oldalakon nincs helyi pénznemű összeg; új árfolyam már nem írja át a beírt összeget.

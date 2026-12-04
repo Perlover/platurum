@@ -1,4 +1,4 @@
 • Un nouveau téléphone ne reçoit plus les données de l'application ; restaurez-y le portefeuille avec les mots de la graine et la sauvegarde des canaux.
 • Relancer un paiement échoué d'une facture Lightning sans montant paie le montant affiché.
 • Un paiement à une adresse Lightning paie le montant choisi pour lui, même avec une autre facture impayée ouverte.
-• Sans taux de change, les montants en monnaie locale restent vides ; un nouveau taux ne change plus un montant saisi.
+• Sans taux de change, les pages de paiement n'affichent rien en monnaie locale ; un nouveau taux ne change plus le montant saisi.

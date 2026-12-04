@@ -11,21 +11,30 @@ body and its open thread, the real config the node skip list lives in (read back
 - TestFailureOfTheNode: with the network up, the node's refusal and the node's silence (timeout) — the node recorded;
   a capacity AT the maximum (the core asks the node then) refused by the node — recorded.
 - TestSuccess (control): an opening that succeeds clears the node's record.
-BR-412 (the rest of A-11; track light-412-413). «Reached» is the core's peer of the node, initialized (the handshake
-and both init messages done), as LNPeerManager.get_peer_by_pubkey finds it when the attempt ended; the stand-in peer
-manager below answers that lookup the way the core does: the peer add_peer gave, else none.
-- TestConnectWithoutNetwork: Connect (no channel) with no network on the phone — the core's errors, and a peer that
-  never answers — records nothing; a success then clears an earlier record as before.
+BR-412 (the rest of A-11; track light-412-413). «Reached» is judged from the attempt: the node answered `init` since
+the attempt started, or the attempt started over a live initialized peer of it. The reach is noted by the core's own
+code (LNPeerManager.on_peer_successfully_established → LNWallet._on_ln_node_reached / node_reached_since, the real
+methods on a stand-in lnworker without imported channel backups: CoreReach). CorePeerMgr keeps the peer table as the
+core keeps it: add_peer gives the node's live peer, else a new one that shakes hands (or never does); a refusal ends
+the connection and the peer leaves the table (Peer.on_error → GracefulDisconnect → peer_closed).
+- TestConnectWithoutNetwork: Connect (no channel) with no network on the phone — add_peer failing (a stand-in OSError
+  and the timeout text; the core's errors are not told apart by the rule) and a peer that never answers — records
+  nothing; a success then clears an earlier record as before.
 - TestConnectToTheNode: with the network up, the node refuses, does not answer, or sends incompatible features — the
   node recorded, as before.
 - TestLocalEndsOfTheOpening: the wallet stopped between the backup decision and the send mark (WalletStopped), the
   opening task cancelled (the app stopping) — nothing recorded; the core's own timeout shape stays the node's with the
   network up.
-- TestServerDown: the Electrum server unreachable, the node reached (an initialized peer) and refusing, or silent —
-  the node recorded; the node never reached — nothing recorded.
+- TestServerDown (CorePeerMgr, the core's shape of lnworker._open_channel): the Electrum server unreachable; the node
+  reached during the opening and refusing (an `error`, the connection kept: the core drops the peer itself), dropping
+  the connection (`open_channel timed out`, the peer gone) or silent — recorded; an opening over a live connection
+  (Connect first) refused — recorded; the node never reached (its host does not resolve; a peer that never shakes
+  hands) — not recorded; a reach of an earlier Connect, the opening now unreached — not recorded.
 Expected values: the node's id written here by hand; the record's presence, never the code's own classification.
 """
+import asyncio
 import concurrent.futures
+import logging
 import time
 import types
 
@@ -34,13 +43,14 @@ from PyQt6.QtCore import QCoreApplication
 from unittest import mock
 
 from electrum.interface import GracefulDisconnect
+from electrum.lntransport import ConnStringFormatError
 from electrum.lnutil import IncompatibleLightningFeatures
-from electrum.lnworker import ErrorAddingPeer
+from electrum.lnworker import ErrorAddingPeer, LNPeerManager, LNWallet, _saved_state_wallets
 from electrum.gui.qml.qechannelbackup import WalletStopped
 from electrum.gui.qml.qechannelgate import ChannelOpeningCancelled, ChannelOpeningNotSent, GateStopped
 from electrum.gui.qml.qepeersuggestion import failed_nodes, record_failure
 
-from .test_qml_channel_window import _OpenerCase, _FakeTx, FakePeerMgr, TARGET, MOD
+from .test_qml_channel_window import _OpenerCase, _FakeTx, FakePeer, FakePeerMgr, TARGET, MOD
 
 NODE = bytes.fromhex('02' + '11' * 32)  # the node of TARGET, by hand
 OTHER_NODE = bytes.fromhex('03' + '55' * 32)
@@ -54,6 +64,45 @@ class PeerMgr(FakePeerMgr):
         return peer if peer is not None and peer.pubkey == pubkey else None
 
 
+class CoreReach:
+    """the core's bookkeeping of reaches: LNWallet's own methods, on a wallet without imported channel backups"""
+    _ss_init = LNWallet._ss_init
+    _on_ln_node_reached = LNWallet._on_ln_node_reached
+    _ss_note_reach = LNWallet._ss_note_reach
+    _ss_node_channels = LNWallet._ss_node_channels
+    _ss_entry = LNWallet._ss_entry
+    node_reached_since = LNWallet.node_reached_since
+    channel_backups = {}
+    _channels = {}
+
+
+class CorePeerMgr:
+    """the peer table as LNPeerManager keeps it (see the module's docblock); `answers`: a new peer shakes hands"""
+    logger = logging.getLogger('test.core-peer-mgr')
+
+    def __init__(self, answers=True, unresolved=False):
+        self.answers, self.unresolved, self.peers = answers, unresolved, {}
+
+    async def add_peer(self, connect_str):
+        if self.unresolved:  # lnworker.py add_peer: the DNS check before any connection
+            raise ConnStringFormatError('Hostname does not resolve (getaddrinfo failed)')
+        if NODE in self.peers:
+            return self.peers[NODE]
+        peer = FakePeer(asyncio.get_running_loop(), pubkey=NODE)
+        peer.transport = None  # not an LNTransport: only the reach part of the core's method runs
+        self.peers[NODE] = peer
+        if self.answers:  # Peer.on_init: the reach is noted, then the peer is initialized
+            LNPeerManager.on_peer_successfully_established(self, peer)
+            peer.initialized.set_result(True)
+        return peer
+
+    def get_peer_by_pubkey(self, pubkey):
+        return self.peers.get(pubkey)
+
+    def peer_closed(self):
+        self.peers.pop(NODE, None)
+
+
 class _NoteCase(_OpenerCase):
 
     def setUp(self):
@@ -62,6 +111,10 @@ class _NoteCase(_OpenerCase):
         self.wallet.wallet.network.is_connected = lambda: self.up
         # BR-412: the stand-in open_channel never calls add_peer: the node is not reached unless a cell says so
         self.use(PeerMgr())
+        self.reach = CoreReach()
+        self.reach._ss_init()  # registered as every LNWallet is (_saved_state_wallets)
+        self.addCleanup(_saved_state_wallets.discard, self.reach)
+        self.lnworker.node_reached_since = self.reach.node_reached_since
 
     def open_with(self, raises=None, result=None):
         """the body of do_open_channel after the confirmation and the authentication; the open thread ends"""
@@ -206,21 +259,61 @@ class TestServerDown(_NoteCase):
     def setUp(self):
         super().setUp()
         self.up = False
+        self.mgr = self.use(CorePeerMgr())
+
+    def open_core(self, then):
+        """lnworker._open_channel's shape: add_peer on the loop (its error as it is), then the node's answer `then`:
+        'refuse' — an `error` on the channel, the connection kept: the core drops the peer itself, the opening gets
+        GracefulDisconnect; 'drop' — the connection dropped: the peer gone, `open_channel timed out`; 'silent' — the
+        peer kept, `open_channel timed out`; 'unreached' — the handshake never ended: the peer gone, the same timeout"""
+        def open_channel(**kw):
+            self.open_calls.append(kw)
+            asyncio.run_coroutine_threadsafe(self.mgr.add_peer(kw['connect_str']), self.loop).result(5)
+            if then != 'silent':
+                self.on_loop(self.mgr.peer_closed)
+            if then == 'refuse':
+                raise GracefulDisconnect('remote peer sent error [DO NOT TRUST THIS MESSAGE]: channel too small')
+            raise Exception('open_channel timed out')
+        self.lnworker.open_channel = open_channel
+        self.opener.do_open_channel(_FakeTx(), TARGET, 'pw')
+        self.opener.authProceed()
+        self.settle(lambda: len(self.open_calls) == 1 and not self.opener.opening, 'the opening to end')
+        QCoreApplication.processEvents()
+        return set(failed_nodes(self.config))
+
+    def connect_first(self):
+        """a Connect that reaches the node (server down): the live peer stays; the success clears any record"""
+        self.connect_and_finish(self.mgr)
+        QCoreApplication.processEvents()
+        self.open_calls.clear()
 
     def test_a_reached_node_that_refuses_is_recorded(self):
-        self.use(PeerMgr(peer=self.peer(init=True)))
-        got = self.open_with(raises=GracefulDisconnect('remote peer sent error [DO NOT TRUST THIS MESSAGE]: '
-                                                       'channel too small'))
-        self.assertEqual({NODE}, got)
+        got = {}
+        for then in ('refuse', 'drop'):
+            self.config.set_key('platurum_suggest_failed_nodes', None)
+            self.open_calls.clear()
+            got[then] = self.open_core(then)
+        self.assertEqual({'refuse': {NODE}, 'drop': {NODE}}, got)
 
     def test_a_reached_node_that_is_silent_is_recorded(self):
-        self.use(PeerMgr(peer=self.peer(init=True)))
-        self.assertEqual({NODE}, self.open_with(raises=Exception('open_channel timed out')))
+        self.assertEqual({NODE}, self.open_core('silent'))
+
+    def test_an_opening_over_a_live_connection_refused_is_recorded(self):
+        self.connect_first()
+        self.assertEqual(set(), set(failed_nodes(self.config)))
+        self.assertEqual({NODE}, self.open_core('refuse'))
 
     def test_a_node_never_reached_is_not(self):
         got = []
-        for mgr in (PeerMgr(), PeerMgr(peer=self.peer())):  # no peer; a peer whose handshake never ended
-            self.use(mgr)
+        for mgr in (CorePeerMgr(unresolved=True), CorePeerMgr(answers=False)):
+            self.mgr = self.use(mgr)
             self.open_calls.clear()
-            got.append(self.open_with(raises=Exception('add peer timed out')))
+            got.append(self.open_core('unreached'))
         self.assertEqual([set(), set()], got)
+
+    def test_a_reach_of_an_earlier_attempt_does_not_count(self):
+        self.connect_first()  # reached now; the connection then ends
+        self.on_loop(self.mgr.peer_closed)
+        self.mgr.answers = False
+        time.sleep(0.01)
+        self.assertEqual(set(), self.open_core('unreached'))

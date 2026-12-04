@@ -1,9 +1,10 @@
 import asyncio
 import random
 import threading
+import time
 from concurrent.futures import CancelledError
 from asyncio.exceptions import TimeoutError
-from typing import Optional
+from typing import Optional, Tuple
 import electrum_ecc as ecc
 
 from PyQt6 import sip
@@ -126,6 +127,7 @@ class QEChannelOpener(QObject, AuthMixin):
         self._connect_result = ''
         self._connect_error = ''
         self._connect_future = None  # the asyncio future of the running connect, kept for the cells
+        self._connect_attempt = None  # Platurum (BR-412): _attempt_start of the running connect
         self._connectDone.connect(self._on_connect_done)
         self._openDone.connect(self._on_open_done)
 
@@ -605,6 +607,8 @@ class QEChannelOpener(QObject, AuthMixin):
         lnworker.incoming_channel_allowances.set(node_id, True)
         # the result line says what the allowance means: only while the core's rule holds (else any node may open one)
         rule = bool(lnworker.has_recoverable_channels())
+        # Platurum (BR-412): the attempt starts here, before add_peer (whether the node is reached during it)
+        self._connect_attempt = self._attempt_start(target)
         # (3) busy before the coroutine is scheduled: a future done already calls its callback right here
         self._set_connect_line('', '')
         self._set_connecting(True)
@@ -664,11 +668,12 @@ class QEChannelOpener(QObject, AuthMixin):
 
     def _on_connect_done(self, target: str, ok: bool, text: str):
         self._connect_future = None
+        attempt, self._connect_attempt = self._connect_attempt, None
         self._set_connecting(False)
         # Platurum (BR-371): the node Connect was pressed for (target: the field's text at that moment), recorded or
         # cleared even when the field holds another node now; BR-412: a failure with no network on the phone, the node
-        # never reached, is not the node's
-        if ok or not self._offline_before_the_node(target):
+        # not reached during this attempt, is not the node's
+        if ok or not self._offline_before_the_node(target, attempt or self._attempt_start(target)):
             self._note_result(target, ok)
         if target != self._node_text():
             return  # the node was changed meanwhile: the result is not about the current text
@@ -751,6 +756,7 @@ class QEChannelOpener(QObject, AuthMixin):
             error = None
             opened = False
             node_fault = True  # Platurum (BR-399): whether an error is the node's, see _not_the_nodes_fault
+            attempt = self._attempt_start(conn_str)  # Platurum (BR-412): before the core's add_peer
             try:
                 chan, _funding_tx = lnworker.open_channel(
                     connect_str=conn_str,
@@ -772,19 +778,22 @@ class QEChannelOpener(QObject, AuthMixin):
                 #     self.txDetailsChanged.emit()
 
             except CancelledError:
-                # Platurum (BR-412): the opening task was cancelled (the app stopping): never the node's doing
+                # Platurum (BR-412): the opening task was cancelled — the loop stopping cancels every pending task
+                # (util.create_and_start_event_loop, util.py:1939): never the node's doing
                 error = _('Could not connect to channel peer')
                 node_fault = False
             except TimeoutError:
+                # (unreachable on Python 3.11 and later: lnworker._open_channel turns the timeouts of its futures into
+                # Exception('add peer timed out') / Exception('open_channel timed out'), judged below)
                 error = _('Could not connect to channel peer')
-                node_fault = not self._not_the_nodes_fault(None, funding_sat, conn_str)
+                node_fault = not self._not_the_nodes_fault(None, funding_sat, conn_str, attempt)
             except Exception as e:
                 if isinstance(e, RuntimeError) and sip.isdeleted(self):
                     return  # qt object already deleted
                 error = str(e)
                 if not error:
                     error = repr(e)
-                node_fault = not self._not_the_nodes_fault(e, funding_sat, conn_str)
+                node_fault = not self._not_the_nodes_fault(e, funding_sat, conn_str, attempt)
             finally:
                 if error:
                     self._logger.exception("Problem opening channel: %s", error)
@@ -801,12 +810,14 @@ class QEChannelOpener(QObject, AuthMixin):
         self.channelOpening.emit(conn_str)
         threading.Thread(target=open_thread, daemon=True).start()
 
-    def _not_the_nodes_fault(self, e: Optional[BaseException], funding_sat: int, node_text: str) -> bool:
+    def _not_the_nodes_fault(self, e: Optional[BaseException], funding_sat: int, node_text: str,
+                             attempt: Tuple[float, bool]) -> bool:
         """Platurum (BR-399, audit A-11): an opening ended for a reason of this phone, not of the node — no failure of
         the node is recorded (the record keeps it out of «Suggest node» for a week). By where the error arises:
         - before the node is reached: the wallet's own node (ErrorAddingPeer); no network on the phone (no server
-          either) while the node was never reached — whatever the error then, the node cannot be blamed (BR-412: a
-          node reached and refusing while only the server is down stays the node's, _offline_before_the_node);
+          either) while the node was not reached during this attempt — whatever the error then, the node cannot be
+          blamed (BR-412: a node reached during the attempt that refused or fell silent stays the node's while only
+          the server is down, see _offline_before_the_node);
         - before the node is asked: a capacity over the maximum (the core checks it after the connect, before the
           channel's first message; the same numbers here, not the error's text);
         - after the node answered and signed: the wallet closed (GateStopped; BR-412: WalletStopped, the same close met
@@ -822,22 +833,41 @@ class QEChannelOpener(QObject, AuthMixin):
         except Exception:
             self._logger.exception('could not judge the end of the opening')
             return False
-        return self._offline_before_the_node(node_text)
+        return self._offline_before_the_node(node_text, attempt)
 
-    def _offline_before_the_node(self, node_text: str) -> bool:
+    def _attempt_start(self, node_text: str) -> Tuple[float, bool]:
+        """Platurum (BR-412): taken when a connect or an opening starts, before the core's add_peer: (the wall-clock
+        time, the core holds an initialized peer of the node right now — an opening over a live connection makes no
+        new handshake). Not known: (now, False)"""
+        now = time.time()
+        try:
+            node_id, _rest = extract_nodeid(node_text)
+            peer = self._wallet.wallet.lnworker.lnpeermgr.get_peer_by_pubkey(node_id)
+            return now, bool(peer is not None and peer.is_initialized())
+        except Exception:
+            return now, False
+
+    def _offline_before_the_node(self, node_text: str, attempt: Tuple[float, bool]) -> bool:
         """Platurum (BR-412, audit A-11): a connect or an opening failed with no network on the phone, judged by the
-        Electrum server link (network.is_connected()), and the node was never reached: the core holds no initialized
-        peer of it (the handshake and both init messages done) when the attempt ended. A node reached and then refusing
-        or falling silent is the node's even while only the server is down. Could not judge: the node's"""
+        Electrum server link (network.is_connected()), and the node was not reached during this attempt (`attempt`:
+        _attempt_start). Reached: the attempt started over a live, initialized peer of the node, or the node answered
+        `init` since the attempt started — the core notes it on every wallet's lnworker
+        (LNPeerManager.on_peer_successfully_established → LNWallet.node_reached_since, wall-clock). Judged from the
+        attempt, never from the peer table at the end: a refusal makes the core drop the peer (Peer.on_error →
+        GracefulDisconnect → peer_closed). A node reached during the attempt that refused or fell silent is the
+        node's even while only the server is down; a reach of an earlier attempt does not count. Could not judge: the
+        node's"""
         try:
             network = self._wallet.wallet.network
             if network is None:
                 return True  # no network at all (an offline wallet), as BR-399
             if network.is_connected():
                 return False
+            start, live = attempt
+            if live:
+                return False
             node_id, _rest = extract_nodeid(node_text)
-            peer = self._wallet.wallet.lnworker.lnpeermgr.get_peer_by_pubkey(node_id)
-            return peer is None or not peer.is_initialized()
+            return not self._wallet.wallet.lnworker.node_reached_since(node_id, start)
         except Exception:
             self._logger.exception('could not judge the end of the attempt')
             return False

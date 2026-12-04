@@ -3,7 +3,7 @@ Platurum 是一款以 Electrum 為基礎的 Android 版 Bitcoin 與 Lightning �
 金鑰由您掌握
 • 非託管：金鑰在您的手機上產生，並一直保存在手機上。
 • 不需要帳戶、電子郵件或電話號碼。
-• 建立錢包時，應用程式會向您顯示 12 個用來還原錢包的種苗單字。請將它們寫在紙上，並把這張紙存放在安全的地方。
+• 建立錢包時，應用程式會向您顯示 12 個用來還原錢包的助記詞。請將它們寫在紙上，並把這張紙存放在安全的地方。
 • 錢包檔案會以您的錢包密碼加密。指紋解鎖為選用功能。
 
 自己找路的 Lightning
@@ -13,7 +13,7 @@ Platurum 是一款以 Electrum 為基礎的 Android 版 Bitcoin 與 Lightning �
 • 沒有任何錢包能保證每筆付款都成功。Platurum 的設計目標，是減少因找不到路由而失敗的付款。
 
 從備份自行關閉通道
-• 每次付款後，錢包都會將每個通道的最新狀態寫入您所選位置的備份（Syncthing 或 Nextcloud 資料夾、Google Drive 中的檔案），備份以從您的種苗單字衍生的金鑰加密。
+• 每次付款後，錢包都會將每個通道的最新狀態寫入您所選位置的備份（Syncthing 或 Nextcloud 資料夾、Google Drive 中的檔案），備份以從您的助記詞衍生的金鑰加密。
 • 若您允許，這個 Google Play 版本也能將備份存放在您自己的 Google Drive 中的隱藏應用程式資料夾。Google 無法讀取其內容。
 • 手機遺失了？還原錢包並開啟備份：若對方節點沒有回應，您可以自行關閉通道。只有使用最新狀態時這麼做才安全，因此錢包會先檢查備份，無法確定時便會拒絕關閉。
 
@@ -32,7 +32,7 @@ Platurum 是一款以 Electrum 為基礎的 Android 版 Bitcoin 與 Lightning �
 • 與所有輕量錢包一樣，Platurum 會與 Bitcoin 和 Lightning 網路的公開伺服器及節點通訊，也會與第三方匯率服務通訊。您可以使用自己的 Electrum 伺服器、代理或 Tor。哪些資料傳到哪裡：請見 platurum.app 的「隱私權」頁面。
 
 可靠的基礎
-• 以 Electrum 為基礎；Electrum 是一款自 2011 年起公開開發的 Bitcoin 錢包，錢包引擎、Lightning 程式碼與種苗單字的格式都來自它。
+• 以 Electrum 為基礎；Electrum 是一款自 2011 年起公開開發的 Bitcoin 錢包，錢包引擎、Lightning 程式碼與助記詞的格式都來自它。
 • Platurum 加入了全新的 Android 介面、自己在路由方面的改良，以及與 LND 節點合作關閉通道的功能。
 • 這是一個獨立的應用程式：它與 Electrum 並存安裝，不會動到 Electrum。Electrum 的開發人員並未參與 Platurum，也未替它背書。
 • MIT 授權條款。原始碼將會公開。
@@ -41,9 +41,9 @@ Platurum 是一款以 Electrum 為基礎的 Android 版 Bitcoin 與 Lightning �
 本應用程式免費。您需支付一般的網路手續費；若使用交換，還需支付交換服務商的手續費。Platurum 本身不收取任何費用。
 
 須知
-• 您的種苗單字可以完整找回您的鏈上存額。Lightning 通道中的資金通常也能找回，但並非一定，因為每個通道都必須先關閉。請只在 Lightning 中存放您願意放在手機上的金額。
-• 已經在 Electrum 中使用 Lightning 通道了嗎？在這裡還原相同的種苗單字之前，請先閱讀 platurum.app「下載」頁面上的警告。
-• 本專案的任何人都絕不會向您索取種苗單字。如果有人透過私訊向您提供「Platurum 客服」，那就是詐騙。
+• 您的助記詞可以完整找回您的鏈上存額。Lightning 通道中的資金通常也能找回，但並非一定，因為每個通道都必須先關閉。請只在 Lightning 中存放您願意放在手機上的金額。
+• 已經在 Electrum 中使用 Lightning 通道了嗎？在這裡還原相同的助記詞之前，請先閱讀 platurum.app「下載」頁面上的警告。
+• 本專案的任何人都絕不會向您索取助記詞。如果有人透過私訊向您提供「Platurum 客服」，那就是詐騙。
 
 由 Perlover Traffic s.r.o. 開發及發行。
 網站：https://platurum.app

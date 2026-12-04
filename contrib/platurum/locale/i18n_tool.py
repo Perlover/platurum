@@ -34,8 +34,10 @@ The translation workflow (sheets are JSON lines; a writer edits a sheet, never a
                          that differs from the source, a key without a row in keys.tsv, a key that Electrum translates
                          now and overrides.tsv does not list)
   revert --lang L TOKENS clears the fork entries of the listed keys (back to Electrum's text) and their overrides rows
-  override --lang L --reason ru-review|flip|pin|kept-over-electrum --ref TEXT TOKENS
-                         lists keys whose accepted Electrum translation the fork may replace (overrides.tsv)
+  override --lang L --reason ru-review|flip|pin|kept-over-electrum|term-review --ref TEXT TOKENS
+                         lists keys whose accepted Electrum translation the fork may replace (overrides.tsv);
+                         term-review: a second reader found Electrum's word for a term misleading in that language,
+                         the fork says the language's word everywhere (glossary/<lang>.md records it)
   classify --upstream DIR (--regex | SHEET)
                          money-review/keys.tsv: --regex marks money=1 the slice keys MONEY_RE matches; SHEET imports a
                          classification sheet (rows: token, money 0/1, referent, reason)
@@ -1529,10 +1531,13 @@ KEYS_COMMENT = ('The money classification of every key of the slice mobile + sha
                 'by=regex: MONEY_RE of i18n_tool.py matched the English; by=agent: a reader decided; by=coordinator: a\n'
                 'key classified at a merge; by=implementer: by the translations track itself. import refuses a key without a row here. Escapes: \\t \\n \\\\.')
 OVERRIDES_COLUMNS = ('lang', 'msgctxt', 'msgid', 'reason', 'ref')
+OVERRIDE_REASONS = ('ru-review', 'flip', 'pin', 'kept-over-electrum', 'term-review')
 OVERRIDES_COMMENT = ('Keys whose accepted Electrum translation the fork replaces with its own entry (plan D1, E7): reason\n'
                      'ru-review (the Russian review fixed it), flip (the money check found a flipped meaning), pin\n'
                      '(a pinned English replaced by a translation), kept-over-electrum (Electrum translated a key later;\n'
-                     'the fork keeps its checked text). import refuses any other key that Electrum translates now.\n'
+                     'the fork keeps its checked text), term-review (a second reader found Electrum\'s word for a term\n'
+                     'misleading; the fork says the word of the language\'s glossary). import refuses any other key that\n'
+                     'Electrum translates now.\n'
                      'Escapes: \\t \\n \\\\.')
 REGISTRY_COLUMNS = ('msgctxt', 'msgid', 'variant', 'sha', 'source', 'verdict', 'referent', 'back')
 REGISTRY_COMMENT = ('The money check of one language (plan D4): a row per checked served text of a money key, appended in\n'
@@ -2228,7 +2233,7 @@ def cmd_revert(root, upstream, lang, tokens):
 
 
 def cmd_override(root, lang, reason, ref, tokens):
-    if reason not in ('ru-review', 'flip', 'pin', 'kept-over-electrum'):
+    if reason not in OVERRIDE_REASONS:
         die(f'override: unknown reason {reason!r}')
     template = load_template(root)
     tmap = token_map(template)
@@ -2398,7 +2403,7 @@ def main(argv=None):
     r.add_argument('tokens')
     o = sub.add_parser('override')
     o.add_argument('--lang', required=True)
-    o.add_argument('--reason', required=True)
+    o.add_argument('--reason', required=True, choices=OVERRIDE_REASONS)
     o.add_argument('--ref', required=True)
     o.add_argument('tokens')
     y = sub.add_parser('classify')

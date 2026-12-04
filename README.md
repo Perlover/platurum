@@ -127,16 +127,9 @@ $ ./run_electrum
 
 ### Run tests
 
-Run unit tests with `pytest`:
-```
-$ pytest tests -v
-```
-(can be parallelized with `-n auto` option, using [`pytest-xdist`](https://github.com/pytest-dev/pytest-xdist) plugin)
-
-To run a single file, specify it directly like this:
-```
-$ pytest tests/test_bitcoin.py -v
-```
+In this fork the tests run only through the shared machine's test queue, in Docker:
+`make -C contrib/platurum/tests test-full`, or a single file with
+`make -C contrib/platurum/tests test-files FILES="tests/test_bitcoin.py"`.
 
 ## Creating Binaries
 

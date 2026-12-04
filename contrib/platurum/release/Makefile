@@ -1,5 +1,6 @@
 # Platurum release keys on this computer: the developer key, the Play upload key, their check, the signing-image pin.
-# Every target is one call of release-key.sh next to this file; README.md, "From a fresh clone (make)".
+# Every target is one call of release-key.sh next to this file (selftest: through the project's test queue and the
+# machine's heavy-work lock, ../tests/heavy-lock.sh); README.md, "From a fresh clone (make)".
 #
 #   make -C contrib/platurum/release image          get the key image (a network step; play-upload is the other one)
 #   make -C contrib/platurum/release key            create the developer key   in KEY_DIR
@@ -52,7 +53,8 @@
 #                                                   asks [y/N] before the commit, or CONFIRM= the number of languages to
 #                                                   create commits without asking; NOT_SENT_FOR_REVIEW=1 holds them for the
 #                                                   owner's "Send for review" in Play Console
-#   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
+#   make -C contrib/platurum/release selftest       the selftest through the project's test queue, then the heavy-work
+#                                                   lock (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
 #
 # No variable of this Makefile ever holds a password or a PIN, and no target reads a key file. Only a value given on the make
@@ -89,6 +91,8 @@ MAKEOVERRIDES :=
 # the KEY_DIR check or the shell that runs them
 override SHELL := /bin/sh
 override .SHELLFLAGS := -c
+# the project's test queue (scripts/test-lock): the selftest runs inside it
+override TEST_RUN := ../../../scripts/test-lock
 
 ifneq ($(origin KEY_DIR),command line)
 override KEY_DIR := $(if $(HOME),$(HOME)/.local/share/platurum-release)
@@ -298,5 +302,10 @@ play-listings:
 	$(need_dir)
 	python3 -I -B play-upload.py --listings --key-dir "$$KEY_DIR" $${CONFIRM:+--confirm "$$CONFIRM"} $(REVIEW_FLAGS)
 
+# the order: refuse a caller holding the heavy-work lock, wait for it holding nothing, then the test queue, then the
+# heavy-work lock — the selftest reads the builder image's ID once at start and signs with it for minutes, while every
+# APK build re-runs `docker build` of that image (contrib/android/build.sh)
 selftest:
-	bash release-key.sh selftest
+	bash ../tests/heavy-lock.sh check
+	bash ../tests/heavy-lock.sh prewait
+	$(TEST_RUN) bash ../tests/heavy-lock.sh run -- bash release-key.sh selftest

@@ -95,8 +95,9 @@ release-key.sh token-pin-file --dir DIR --name developer
 release-key.sh token-check    --expect DIR/developer.cert-sha256
 release-key.sh sign --token   --expect DIR/developer.cert-sha256 --pin-file DIR/developer.token-pin \
                               Platurum-unsigned.apk  Platurum.apk
-release-key.sh selftest
 ```
+
+The selftest is not in this list: it runs only as `make -C contrib/platurum/release selftest` (Selftest, below).
 
 ## What `create` makes
 
@@ -832,14 +833,16 @@ Before the real key is created:
 
 ## Selftest
 
-`release-key.sh selftest [--apk TEST_APK]` (`make selftest`), run from a git work tree of this repository (one cell
+`make -C contrib/platurum/release selftest` (it runs `release-key.sh selftest` inside the project's test queue,
+`scripts/test-lock`, and then under the machine's heavy-work lock, which the APK builds take too: the selftest reads the
+builder image's ID once at start), run from a git work tree of this repository (one cell
 checks its `.gitignore`) on a machine with the key image, the builder image, a token image built from that builder
 image by the checkout's `Dockerfile.token` (`release-key.sh token-image` for any key pinned to the builder image; the
 selftest never builds one and uses no network) and a test APK, creates throwaway keys in
 a temporary directory and deletes them at the end (a few minutes). Its default test APK lies in the `.apk-build`
 directory next to the clone's main git directory; from another clone give that directory in the environment,
-`PLATURUM_BUILD_DIR=/path/to/.apk-build make -C contrib/platurum/release selftest`, or the APK itself,
-`release-key.sh selftest --apk FILE` (its `.txt` from `build-test-apk.sh` next to it). Every run gets a temporary HOME, so the real
+`PLATURUM_BUILD_DIR=/path/to/.apk-build make -C contrib/platurum/release selftest` (the directory that holds the test
+APK and its `.txt` from `build-test-apk.sh`). Every run gets a temporary HOME, so the real
 default `KEY_DIR` is never touched. It signs a copy of a test APK (default: a test build in the build area of
 `contrib/platurum/build-test-apk.sh`) and generated AABs, and checks the shape of a key, the make targets (the
 default directory, refusals, a second `make key`, variables from the environment ignored), `check` against broken key

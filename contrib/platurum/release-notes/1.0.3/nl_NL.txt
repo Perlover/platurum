@@ -1,0 +1,4 @@
+• App-gegevens gaan niet meer mee naar een nieuwe telefoon; herstel de portemonnee met seedwoorden en kanaalback-up.
+• Een nieuwe poging na een mislukte betaling van een Lightning-factuur zonder bedrag betaalt het getoonde bedrag.
+• Een betaling naar een Lightning-adres betaalt het voor die betaling gekozen bedrag, ook als een andere onbetaalde factuur geopend is.
+• Zonder koers blijven bedragen in lokale valuta leeg; een nieuwe koers wijzigt een ingetypt bedrag niet meer.

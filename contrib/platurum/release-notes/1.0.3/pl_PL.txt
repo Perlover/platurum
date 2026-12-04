@@ -1,0 +1,4 @@
+• Dane aplikacji nie są już przenoszone na nowy telefon; tam przywróć portfel ze słów ziarna i kopii zapasowej kanałów.
+• Ponowienie nieudanej płatności rachunku Lightning bez kwoty płaci wyświetloną kwotę.
+• Płatność na adres Lightning płaci teraz kwotę wybraną dla tej płatności, nawet gdy otwarty jest inny, niezapłacony rachunek.
+• Bez kursu wymiany kwoty w twojej lokalnej walucie pozostają puste; nowy kurs nie zmienia już wpisywanej kwoty.

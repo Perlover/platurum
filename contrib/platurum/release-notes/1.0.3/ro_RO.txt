@@ -1,0 +1,4 @@
+• Datele aplicației nu mai trec pe un telefon nou; acolo, restaurează portofelul din cuvintele secrete și copia de rezervă a canalelor.
+• Reîncercarea unei plăți eșuate a unei facturi Lightning fără sumă plătește suma afișată.
+• O plată către o adresă Lightning plătește acum suma aleasă pentru această plată, chiar dacă e deschisă altă factură neplătită.
+• Fără curs valutar, sumele în moneda ta locală rămân goale; un curs nou nu mai schimbă suma pe care o tastezi.

@@ -1,0 +1,4 @@
+• Appens data flytter ikke længere med til en ny telefon; gendan tegnebogen der fra dens seedord og kanalbackuppen.
+• Et nyt forsøg på en mislykket betaling af en Lightning-faktura uden beløb betaler det viste beløb.
+• En betaling til en Lightning-adresse betaler nu det beløb, der er valgt til betalingen, selv om en anden ubetalt faktura er åben.
+• Uden valutakurs forbliver beløb i din lokale valuta tomme; en ny kurs ændrer ikke længere et indtastet beløb.

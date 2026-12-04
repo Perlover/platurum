@@ -1,0 +1,4 @@
+• Podatki aplikacije se ne prenesejo več na nov telefon; tam denarnico obnovite iz besed semena in varnostne kopije kanalov.
+• Ponovni poskus neuspelega plačila računa Lightning brez zneska plača prikazani znesek.
+• Plačilo na naslov Lightning zdaj plača znesek, izbran za to plačilo, tudi če je odprt drug, neplačan račun.
+• Brez menjalnega tečaja ostanejo zneski v vaši lokalni valuti prazni; nov tečaj ne spremeni več vnašanega zneska.

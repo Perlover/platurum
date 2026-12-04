@@ -1,0 +1,4 @@
+• Os dados da aplicação já não passam para um telemóvel novo; aí, restaure a carteira com as palavras da semente e a cópia de segurança dos canais.
+• Repetir o pagamento falhado de uma fatura Lightning sem montante paga o montante mostrado.
+• Ao pagar a um endereço Lightning, é pago o montante escolhido para esse pagamento, mesmo com outra fatura por pagar aberta.
+• Sem câmbio, os montantes na sua moeda local ficam vazios; um novo câmbio já não altera o montante introduzido.

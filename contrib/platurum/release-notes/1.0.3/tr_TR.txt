@@ -1,0 +1,4 @@
+• Uygulama verileri artık yeni telefona aktarılmaz; cüzdanı orada tohum kelimeleri ve kanal yedeğiyle geri yükleyin.
+• Miktarı olmayan bir Lightning faturasının başarısız ödemesi yeniden denendiğinde ekranda gösterilen miktar ödenir.
+• Lightning adresine yapılan ödeme artık, başka bir ödenmemiş fatura açık olsa bile, bu ödeme için seçilen miktarı öder.
+• Döviz kuru yokken yerel para biriminizdeki tutarlar boş kalır; yeni bir kur artık yazmakta olduğunuz tutarı değiştirmez.

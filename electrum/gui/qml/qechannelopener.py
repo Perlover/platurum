@@ -673,7 +673,7 @@ class QEChannelOpener(QObject, AuthMixin):
         # Platurum (BR-371): the node Connect was pressed for (target: the field's text at that moment), recorded or
         # cleared even when the field holds another node now; BR-412: a failure with no network on the phone, the node
         # not reached during this attempt, is not the node's
-        if ok or not self._offline_before_the_node(target, attempt or self._attempt_start(target)):
+        if ok or not self._offline_before_the_node(target, attempt):
             self._note_result(target, ok)
         if target != self._node_text():
             return  # the node was changed meanwhile: the result is not about the current text
@@ -778,10 +778,14 @@ class QEChannelOpener(QObject, AuthMixin):
                 #     self.txDetailsChanged.emit()
 
             except CancelledError:
-                # Platurum (BR-412): the opening task was cancelled — the loop stopping cancels every pending task
-                # (util.create_and_start_event_loop, util.py:1939): never the node's doing
+                # Platurum (BR-412, fix round 2): the core cancels an opening in two ways. The wallet stopping:
+                # LNWallet.stop sets lnpeermgr.stopping_soon before its first await, then the peers' tasks and at the
+                # end the loop (util.py:1939) are cancelled — the phone's. A node that never completes the handshake:
+                # Peer.main_loop's wait on the SHARED peer.initialized times out and cancels it (lnpeer.py:643), and
+                # the opening's own wait on it (lnpeer.py:1134) gets CancelledError — judged as a timeout
                 error = _('Could not connect to channel peer')
-                node_fault = False
+                node_fault = not (self._wallet_stopping()
+                                  or self._not_the_nodes_fault(None, funding_sat, conn_str, attempt))
             except TimeoutError:
                 # (unreachable on Python 3.11 and later: lnworker._open_channel turns the timeouts of its futures into
                 # Exception('add peer timed out') / Exception('open_channel timed out'), judged below)
@@ -810,8 +814,16 @@ class QEChannelOpener(QObject, AuthMixin):
         self.channelOpening.emit(conn_str)
         threading.Thread(target=open_thread, daemon=True).start()
 
+    def _wallet_stopping(self) -> bool:
+        """Platurum (BR-412, fix round 2): the wallet's Lightning is being stopped (LNWallet.stop sets the peer
+        manager's own flag before it cancels anything). Not known: not stopping"""
+        try:
+            return self._wallet.wallet.lnworker.lnpeermgr.stopping_soon is True
+        except Exception:
+            return False
+
     def _not_the_nodes_fault(self, e: Optional[BaseException], funding_sat: int, node_text: str,
-                             attempt: Tuple[float, bool]) -> bool:
+                             attempt: Optional[Tuple[float, object]]) -> bool:
         """Platurum (BR-399, audit A-11): an opening ended for a reason of this phone, not of the node — no failure of
         the node is recorded (the record keeps it out of «Suggest node» for a week). By where the error arises:
         - before the node is reached: the wallet's own node (ErrorAddingPeer); no network on the phone (no server
@@ -835,36 +847,40 @@ class QEChannelOpener(QObject, AuthMixin):
             return False
         return self._offline_before_the_node(node_text, attempt)
 
-    def _attempt_start(self, node_text: str) -> Tuple[float, bool]:
+    def _attempt_start(self, node_text: str) -> Tuple[float, object]:
         """Platurum (BR-412): taken when a connect or an opening starts, before the core's add_peer: (the wall-clock
-        time, the core holds an initialized peer of the node right now — an opening over a live connection makes no
-        new handshake). Not known: (now, False)"""
+        time, the core's initialized peer of the node right now, else None — an opening over a live connection makes
+        no new handshake). Not known: (now, None)"""
         now = time.time()
         try:
             node_id, _rest = extract_nodeid(node_text)
             peer = self._wallet.wallet.lnworker.lnpeermgr.get_peer_by_pubkey(node_id)
-            return now, bool(peer is not None and peer.is_initialized())
+            return now, (peer if peer is not None and peer.is_initialized() else None)
         except Exception:
-            return now, False
+            return now, None
 
-    def _offline_before_the_node(self, node_text: str, attempt: Tuple[float, bool]) -> bool:
+    def _offline_before_the_node(self, node_text: str, attempt: Optional[Tuple[float, object]]) -> bool:
         """Platurum (BR-412, audit A-11): a connect or an opening failed with no network on the phone, judged by the
         Electrum server link (network.is_connected()), and the node was not reached during this attempt (`attempt`:
-        _attempt_start). Reached: the attempt started over a live, initialized peer of the node, or the node answered
-        `init` since the attempt started — the core notes it on every wallet's lnworker
-        (LNPeerManager.on_peer_successfully_established → LNWallet.node_reached_since, wall-clock). Judged from the
-        attempt, never from the peer table at the end: a refusal makes the core drop the peer (Peer.on_error →
-        GracefulDisconnect → peer_closed). A node reached during the attempt that refused or fell silent is the
-        node's even while only the server is down; a reach of an earlier attempt does not count. Could not judge: the
-        node's"""
+        _attempt_start). Reached: the live peer the attempt started over received a message from the node since the
+        start (fix round 2: the same peer object, Peer.last_message_time — written only for a message received,
+        lnpeer.py:285, an `error` included), or the node answered `init` since the start — the core notes it on every
+        wallet's lnworker (LNPeerManager.on_peer_successfully_established → LNWallet.node_reached_since, wall-clock).
+        Judged from the attempt, never from the peer table at the end: a refusal makes the core drop the peer
+        (Peer.on_error → GracefulDisconnect → peer_closed). A node that answered during the attempt and refused or
+        fell silent is the node's even while only the server is down; a live connection on which the node said
+        nothing during the attempt, and a reach of an earlier attempt, do not count. Could not judge (no attempt
+        either): the node's"""
         try:
             network = self._wallet.wallet.network
             if network is None:
                 return True  # no network at all (an offline wallet), as BR-399
             if network.is_connected():
                 return False
+            if attempt is None:
+                return False  # (never: connectPeer and the open thread always take one)
             start, live = attempt
-            if live:
+            if live is not None and live.last_message_time >= start:
                 return False
             node_id, _rest = extract_nodeid(node_text)
             return not self._wallet.wallet.lnworker.node_reached_since(node_id, start)

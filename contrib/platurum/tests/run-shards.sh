@@ -13,6 +13,11 @@
 # containers-gone (with date +%s%N) — the order evidence of the project's proving cell.
 # Exit code: 0 = every container's pytest exited 0 with a summary; 1 = a shard failed, had no summary or containers
 # were left; 75 = refused (outside the queue); 130 / 143 / 129 = cancelled.
+# Residual: this script KILLED (SIGKILL cannot be trapped: an OOM kill — the run is the OOM killer's first choice — the
+# next run's stop of an orphaned scope after its TERM grace, a neighbour killing scopes) runs no cleanup: its copies
+# (<run dir>/copies, about 50 MB per shard, so ~600 MB for a full run) stay on disk, and its containers run on, outside the
+# heavy-work lock, until the next run of the same queue removes them at its start (above). The copies are not removed by
+# any later run: delete <run dir>/copies of a killed run by hand.
 set -u
 
 image=electrum-m3-qml:6.10

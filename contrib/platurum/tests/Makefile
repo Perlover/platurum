@@ -23,6 +23,21 @@ endif
 # the project's shim; `override`: a command-line value cannot replace it and run a target outside the queue
 override TEST_RUN := ../../../scripts/test-lock
 
+# Only a value given on the make command line counts: a REF, OUT, SHARDS or FILES left in a shell's environment would
+# otherwise make a run test another commit, or other files, without a word.
+ifneq ($(origin REF),command line)
+override REF :=
+endif
+ifneq ($(origin OUT),command line)
+override OUT :=
+endif
+ifneq ($(origin SHARDS),command line)
+override SHARDS :=
+endif
+ifneq ($(origin FILES),command line)
+override FILES :=
+endif
+
 help:
 	@sed -n '4,11p' Makefile
 

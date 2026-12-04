@@ -154,12 +154,12 @@ snapshot() {
     || { echo "run-tests: a deleted file is still in the snapshot" >&2; exit 1; }
   echo "run-tests: snapshot of $(git -C "$repo" rev-parse --short HEAD) + the working tree" >&2
 }
-step snapshot || { echo "run-tests: the snapshot failed — no test started" >&2; exit 1; }
+step snapshot || refuse "the snapshot of the tree failed (the line above) — no test started"
 
 # The shard plan: test files of the snapshot, biggest first, each to the lightest shard; empty shards are dropped
 # (pytest with no file argument would run everything).
 if [ "$mode" = full ]; then
-  python3 -I - "$snap" "$shards" "$rundir" <<'PY' || { echo "run-tests: no shard plan" >&2; exit 1; }
+  python3 -I - "$snap" "$shards" "$rundir" <<'PY' || refuse "no shard plan (no test file under tests/ of the snapshot) — no test started"
 import os, sys
 root, n, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 files = []

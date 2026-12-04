@@ -379,6 +379,31 @@ PLATURUM_TEST_MEMORY=64m bash "$(rt mem)" files --out "$T/out/o2" tests/test_mem
 ok_eq O2 "a container over its limit: the shard is reported as a memory verdict, the run fails" \
   "$rc $(cnt "$T/io/o2.out" '^shard 0: KILLED BY ITS MEMORY LIMIT (PLATURUM_TEST_MEMORY=64m)')" "1 1"
 
+# ================= F: the in-queue cap, the release selftest's route, the leaf's guard; V: make's variables =================
+hold SIB "$PLATURUM_LOCK" 60
+bg f1 env PLATURUM_LOCK_WAIT=99999 bash "$F/ok/contrib/platurum/tests/heavy-lock.sh" run -- true
+waitfor 20 has "$T/io/f1.err" 'while holding the test queue' > /dev/null
+unhold "$SIB"; wrc rc "$PID_f1"
+ok_eq F1 "the in-queue wait for the heavy-work lock is capped at the queue's own 3600 s, whatever PLATURUM_LOCK_WAIT says" \
+  "$rc $(cnt "$T/io/f1.err" 'is busy: waiting up to 3600s while holding the test queue')" "0 1"
+# the REAL release Makefile beside the fixture's shim and heavy-lock.sh; release-key.sh is a stub that records where it ran
+mkdir -p "$F/ok/contrib/platurum/release"
+cp -p "$repo/contrib/platurum/release/Makefile" "$F/ok/contrib/platurum/release/Makefile"
+printf '%s\n' 'printf "%s %s %s\n" "${TEST_LOCK_HELD:-none}" "$*" "$(flock -n "$PLATURUM_LOCK" true; echo $?)" >> "$CANARY"' \
+  > "$F/ok/contrib/platurum/release/release-key.sh"
+CANARY=$T/f2.canary make -C "$F/ok/contrib/platurum/release" selftest > "$T/io/f2.out" 2> "$T/io/f2.err"; rc=$?
+ok_eq F2 "make selftest (release) runs release-key.sh selftest once, inside the project's queue, under the heavy-work lock" \
+  "$rc $(cat "$T/f2.canary" 2>/dev/null)" "0 /tmp/platurum-tests.lock:$Q selftest 1"
+mkdir -p "$T/out/f3"
+env -u TEST_LOCK_HELD bash "$F/ok/contrib/platurum/tests/run-shards.sh" "$T/out/f3" > /dev/null 2> "$T/io/f3.err"; rc=$?
+ok_eq F3 "the leaf started outside the queue refuses: its line, no event written" \
+  "$rc $(cnt "$T/io/f3.err" '^PLATURUM-TESTS REFUSED: run-shards.sh runs only inside the test queue') $(absent "$T/out/f3/run.events")" \
+  "75 1 absent"
+v_env=$(cd "$F/ok/contrib/platurum/tests" && REF=HEAD~1 OUT=/nowhere SHARDS=1 FILES=tests/test_ok.py make -n test-full test-files 2>&1)
+v_cmd=$(make -n -C "$F/ok/contrib/platurum/tests" test-full REF=abc 2>&1)
+ok_eq V1 "make takes REF, OUT, SHARDS, FILES from its command line only, never from the environment" \
+  "$(grep -cE -- "--ref|--out '|--shards|tests/test_ok\.py" <<< "$v_env") $(grep -c -- "--ref 'abc'" <<< "$v_cmd")" "0 1"
+
 # ================= R: what outlives a run is started outside it =================
 ok_eq R "an unlabelled container started outside every run (a regtest stand) survived all of the runs and cancels above" \
   "$(docker inspect -f '{{.State.Running}}' "$STAND" 2>&1)" "true"

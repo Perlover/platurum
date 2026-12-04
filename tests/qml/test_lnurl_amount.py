@@ -430,6 +430,10 @@ for job in args['jobs']:
             release_max(job['max'], first)
         else:
             release_max(job['max'])
+        if job.get('onAfter'):   # reviewer B: the switch tapped on again after the dropped estimate ended
+            out[job['name'] + '_second'] = max_on() is not None
+            release_max(job['onAfter'])
+            job = dict(job, max=job['onAfter'])
         if job.get('retry'):   # the estimate failed: the state now, then the switch tapped off and on, a new estimate
             out[job['name'] + '_failed'] = {'state': json.loads(w.maxState('')), 'isMax': invoice.amountOverride.isMax,
                                             'override': override()}
@@ -727,7 +731,7 @@ def _texts():
         t['addrO1'] = outside_address()
         t['addrO3'] = outside_address()
         t['addrU6'] = outside_address()
-        for i in range(16):   # BR-416: the pasted addresses of the Max jobs
+        for i in range(17):   # BR-416: the pasted addresses of the Max jobs
             t['addrM%d' % i] = outside_address()
     finally:
         constants.net = saved
@@ -815,6 +819,7 @@ JOBS = [
     # the old address but no longer shows it
     dict(name='minv', alone='max', text='addrM15', max=(50_000, 'Refused note (cell BR-416)'),
          refuse='not a payment identifier'),
+    dict(name='moffon', alone='max', text='addrM16', max=(50_000, None), offBefore=True, onAfter=(45_000, None)),
 ]
 MAX_JOBS = ['m1', 'm2', 'm3', 'm4', 'mb', 'mb2']
 ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
@@ -1010,3 +1015,9 @@ class TestLnurlAmount(unittest.TestCase):
         r = self.out['minv']
         self.assertEqual(({'checked': True, 'fieldText': '0', 'noteShown': False}, False, None, []),
                          (r['state'], r['isMax'], r['override'], r['notes']))
+
+    def test_max_on_again_after_a_dropped_estimate(self):
+        """on, off before the end (the end dropped by D2), on again on the same address -> a new estimate starts and its 45 000 fills the field (review B1)"""
+        r = self.out['moffon']
+        self.assertEqual((True, {'checked': True, 'fieldText': '45\u00a0000', 'noteShown': False}, True, 45_000, 2),
+                         (self.out['moffon_second'], r['state'], r['isMax'], r['override'], r['started']))

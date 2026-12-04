@@ -1,0 +1,47 @@
+Platurum este un portofel Bitcoin și Lightning pentru Android, bazat pe Electrum. Cheile tale rămân la tine, iar portofelul găsește singur rutele Lightning, pe telefonul tău. Copiile sale de rezervă ale canalelor îți permit să închizi singur un canal dacă cealaltă parte nu răspunde.
+
+Cheile tale rămân la tine
+• Non-custodial: cheile sunt create pe telefonul tău și rămân acolo.
+• Fără cont, fără e-mail, fără număr de telefon.
+• Când creezi un portofel, aplicația îți arată douăsprezece cuvinte de recuperare: cuvintele tale secrete. Scrie-le pe hârtie și păstrează hârtia într-un loc sigur.
+• Fișierul portofelului este criptat cu parola portofelului. Deblocarea cu amprenta este opțională.
+
+Lightning care își găsește singur drumul
+• Platurum găsește singur rutele, pe telefonul tău, din propria hartă a rețelei Lightning.
+• Dacă o rută nu merge, portofelul ține minte unde a eșuat și încearcă alta.
+• Prima descărcare a hărții rețelei durează câteva minute și consumă destul de multe date, așa că e mai bine pe Wi-Fi.
+
+Închiderea unui canal pe cont propriu, dintr-o copie de rezervă
+• După fiecare plată, portofelul scrie cea mai recentă stare a fiecărui canal într-o copie de rezervă, în locul ales de tine (un folder Syncthing sau Nextcloud, un fișier în Google Drive), criptată cu o cheie derivată din cuvintele tale secrete.
+• Această versiune din Google Play o poate păstra și într-un folder ascuns al aplicației din propriul tău Google Drive, dacă îi permiți. Google nu o poate citi.
+• Ți-ai pierdut telefonul? Restaurează portofelul și deschide copia de rezervă: dacă celălalt nod nu răspunde, poți închide singur canalul. Acest lucru e sigur doar cu cea mai nouă stare, așa că portofelul verifică mai întâi copia de rezervă și refuză când are îndoieli.
+
+Bitcoin și Lightning într-un singur portofel
+• Trimite și primește bitcoin pe blockchain (on-chain) și prin Lightning, cu coduri QR.
+• Deschide și închide canale Lightning.
+• Plătește la o adresă Lightning (nume@domeniu) sau la un LNURL.
+• Fă schimburi între soldul on-chain și Lightning prin furnizori de schimb independenți.
+
+O interfață curată și familiară
+• Sumele se afișează și în moneda ta locală (activat implicit): moneda țării rețelei tale mobile. O poți schimba sau dezactiva din setări.
+
+Confidențialitate
+• Fără analize de utilizare, fără reclame, fără trackere, fără rapoarte de erori. Nu există niciun cont Platurum și niciun server Platurum.
+• Ca orice portofel ușor, Platurum comunică cu servere și noduri publice ale rețelelor Bitcoin și Lightning, precum și cu un serviciu terț de cursuri valutare. Poți folosi propriul server Electrum, un proxy sau Tor.
+
+O bază cunoscută
+• Bazat pe Electrum, un portofel Bitcoin dezvoltat deschis din 2011: de acolo vin motorul portofelului, codul Lightning și formatul cuvintelor secrete.
+• Platurum adaugă o interfață Android nouă, munca proprie la rutare și închiderea cooperativă a canalelor cu noduri LND.
+• O aplicație separată: se instalează alături de Electrum și nu se atinge de el. Dezvoltatorii Electrum nu sunt implicați în Platurum și nu l-au aprobat.
+• Licență MIT. Codul sursă va fi publicat.
+
+Comisioane
+Plătești comisioanele obișnuite ale rețelei și comisionul furnizorului de schimb, dacă folosești un schimb. Platurum însuși nu ia nimic.
+
+Bine de știut
+• Cuvintele tale secrete îți readuc integral soldul on-chain. Banii din canalele Lightning de obicei revin și ei, dar nu întotdeauna, pentru că fiecare canal trebuie mai întâi închis. Ține în Lightning doar cât ești dispus să ții pe un telefon.
+• Folosești deja Electrum cu canale Lightning? Citește avertismentul de pe pagina „Descărcare” a site-ului platurum.app înainte să restaurezi aici aceleași cuvinte.
+• Nimeni din proiect nu îți va cere vreodată cuvintele secrete. Dacă cineva îți oferă „suport Platurum” în mesaje private, este o înșelătorie.
+
+Dezvoltat și publicat de Perlover Traffic s.r.o.
+Site: https://platurum.app

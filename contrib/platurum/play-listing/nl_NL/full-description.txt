@@ -1,0 +1,47 @@
+Platurum is een Bitcoin- en Lightning-portemonnee voor Android, gebaseerd op Electrum. Je sleutels blijven bij jou, en de portemonnee vindt zelf Lightning-routes, op je telefoon. Met de kanaalback-ups van de app kun je zelf een kanaal sluiten als de andere kant niet antwoordt.
+
+Je sleutels blijven bij jou
+• Non-custodial: de sleutels worden op je telefoon aangemaakt en blijven daar.
+• Geen account, geen e-mail, geen telefoonnummer.
+• Als je een portemonnee aanmaakt, toont de app je de twaalf woorden van je seedzin. Schrijf ze op papier en bewaar het papier op een veilige plek.
+• Het portemonneebestand is versleuteld met het wachtwoord van je portemonnee. Ontgrendelen met je vingerafdruk is optioneel.
+
+Lightning dat zelf de weg vindt
+• Platurum vindt zelf routes, op je telefoon, met een eigen kaart van het Lightning-netwerk.
+• Werkt een route niet, dan onthoudt de portemonnee waar het misging en probeert hij een andere.
+• De eerste download van de netwerkkaart duurt een paar minuten en kost flink wat data, dus Wi-Fi is daarvoor beter.
+
+Zelf een kanaal sluiten, vanuit een back-up
+• Na elke betaling schrijft de portemonnee de nieuwste stand van elk kanaal naar een back-up op een plek die jij kiest (een Syncthing- of Nextcloud-map, een bestand in Google Drive), versleuteld met een sleutel die is afgeleid van je seedzin.
+• Deze Google Play-versie kan de back-up ook bewaren in een verborgen app-map in je eigen Google Drive, als je dat toestaat. Google kan hem niet lezen.
+• Telefoon kwijt? Herstel de portemonnee en open de back-up: als de andere node niet antwoordt, kun je het kanaal zelf sluiten. Dat is alleen veilig met de nieuwste stand, dus de portemonnee controleert eerst de back-up en weigert als hij het niet zeker weet.
+
+Bitcoin en Lightning in één portemonnee
+• Verstuur en ontvang bitcoin op de blockchain (on-chain) en via Lightning, met QR-codes.
+• Open en sluit Lightning-kanalen.
+• Betaal aan een Lightning-adres (naam@domein) of een LNURL.
+• Swap tussen je on-chain saldo en Lightning via onafhankelijke swapaanbieders.
+
+Een overzichtelijke, vertrouwde interface
+• Bedragen ook in je lokale valuta, standaard aan: de valuta van het land van je mobiele netwerk. Je kunt die in de instellingen wijzigen of uitzetten.
+
+Privacy
+• Geen analytics, geen advertenties, geen trackers, geen foutrapporten. Er is geen Platurum-account en geen Platurum-server.
+• Zoals elke lichtgewicht portemonnee praat Platurum met publieke servers en nodes van de Bitcoin- en Lightning-netwerken, en met een wisselkoersdienst van derden. Je kunt je eigen Electrum-server, een proxy of Tor gebruiken.
+
+Een bekende basis
+• Gebaseerd op Electrum, een Bitcoin-portemonnee die sinds 2011 openlijk wordt ontwikkeld: de portemonnee-engine, de Lightning-code en het formaat van de seedzin komen daarvandaan.
+• Platurum voegt een nieuwe Android-interface toe, eigen werk aan routering en het coöperatief sluiten van kanalen met LND-nodes.
+• Een aparte app: hij wordt naast Electrum geïnstalleerd en laat Electrum ongemoeid. De ontwikkelaars van Electrum zijn niet betrokken bij Platurum en hebben de app niet onderschreven.
+• MIT-licentie. De broncode zal worden gepubliceerd.
+
+Kosten
+Je betaalt de gebruikelijke netwerkvergoedingen, en de vergoeding van een swapaanbieder als je een swap gebruikt. Platurum zelf rekent niets.
+
+Goed om te weten
+• Met je seedzin krijg je je on-chain saldo volledig terug. Geld in Lightning-kanalen komt meestal ook terug, maar niet altijd, omdat elk kanaal eerst gesloten moet worden. Houd in Lightning alleen aan wat je bereid bent op een telefoon te bewaren.
+• Gebruik je Electrum al met Lightning-kanalen? Lees de waarschuwing op de pagina “Downloaden” van platurum.app voordat je dezelfde woorden hier herstelt.
+• Niemand van het project zal ooit om je seedzin vragen. Als iemand je in privéberichten “Platurum-support” aanbiedt, is het oplichting.
+
+Ontwikkeld en uitgegeven door Perlover Traffic s.r.o.
+Website: https://platurum.app

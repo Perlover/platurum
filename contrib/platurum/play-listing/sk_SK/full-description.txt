@@ -1,0 +1,49 @@
+Platurum je androidová peňaženka pre Bitcoin a Lightning, založená na Electrum. Vaše kľúče zostávajú u vás a peňaženka sama hľadá trasy Lightning, priamo vo vašom telefóne. Jej zálohy kanálov vám umožnia zatvoriť kanál sami, ak druhá strana neodpovedá.
+
+Vaše kľúče zostávajú u vás
+• Nekustodiálna peňaženka: kľúče vznikajú vo vašom telefóne a zostávajú v ňom.
+• Žiadny účet, žiadny e-mail, žiadne telefónne číslo.
+• Pri vytvorení peňaženky vám aplikácia ukáže dvanásť slov seedu. Zapíšte si ich na papier a papier uložte na bezpečnom mieste.
+• Súbor peňaženky je zašifrovaný heslom peňaženky. Odomykanie odtlačkom prsta je voliteľné.
+
+Lightning, ktorý si sám nájde cestu
+• Aplikácia Platurum hľadá trasy sama, vo vašom telefóne, podľa vlastnej mapy siete Lightning.
+• Keď trasa nefunguje, peňaženka si zapamätá, kde zlyhala, a skúsi inú.
+• Prvé stiahnutie mapy siete trvá niekoľko minút a spotrebuje dosť dát, preto je lepšie Wi-Fi.
+• Žiadna peňaženka nemôže sľúbiť, že každá platba prejde. Aplikácia Platurum je postavená tak, aby menej platieb zlyhalo pre chýbajúcu trasu.
+
+Zatvorenie kanála vlastnými silami, zo zálohy
+• Po každej platbe peňaženka zapíše najnovší stav každého kanála do zálohy na mieste, ktoré si zvolíte (priečinok Syncthing alebo Nextcloud, súbor na Google Drive), zašifrovanej kľúčom odvodeným zo slov vášho seedu.
+• Táto verzia z Google Play ju môže uchovávať aj v skrytom priečinku aplikácie na vašom vlastnom Google Drive, ak to povolíte. Google ju nedokáže prečítať.
+• Stratili ste telefón? Obnovte peňaženku a otvorte zálohu: ak druhý uzol neodpovedá, môžete kanál zatvoriť sami. Je to bezpečné len s najnovším stavom, preto peňaženka zálohu najprv skontroluje a odmietne, keď si nie je istá.
+
+Bitcoin a Lightning v jednej peňaženke
+• Posielajte a prijímajte bitcoiny na blockchaine (on-chain) aj cez Lightning, pomocou QR kódov.
+• Otvárajte a zatvárajte kanály Lightning.
+• Plaťte na adresu Lightning (meno@doména) alebo LNURL.
+• Vykonávajte swapy medzi zostatkom on-chain a Lightning cez nezávislých poskytovateľov swapu.
+
+Čisté, známe rozhranie
+• Prepracované pre Android podľa Material Design 3, vo svetlej aj tmavej téme.
+• Sumy aj vo vašej miestnej mene, predvolene zapnuté: mena krajiny vašej mobilnej siete. Menu môžete zmeniť alebo vypnúť v Nastaveniach.
+
+Súkromie
+• Žiadna analytika, žiadne reklamy, žiadne sledovacie nástroje, žiadne hlásenia o chybách. Neexistuje žiadny účet Platurum ani server Platurum.
+• Ako každá ľahká peňaženka, aj Platurum komunikuje s verejnými servermi a uzlami sietí Bitcoin a Lightning a so službou výmenných kurzov tretej strany. Môžete použiť vlastný server Electrum, proxy alebo Tor. Čo kam smeruje: stránka „Súkromie“ na platurum.app.
+
+Známy základ
+• Založené na Electrum, bitcoinovej peňaženke vyvíjanej otvorene od roku 2011: odtiaľ pochádza jadro peňaženky, kód pre Lightning a formát slov seedu.
+• Platurum pridáva nové rozhranie pre Android, vlastnú prácu na smerovaní a kooperatívne zatvorenie kanála s uzlami LND.
+• Samostatná aplikácia: inštaluje sa vedľa Electrum a nijako sa ho nedotýka. Vývojári Electrum sa na Platurum nepodieľajú a nevyjadrili mu podporu.
+• Licencia MIT. Zdrojový kód bude zverejnený.
+
+Poplatky
+Aplikácia je zadarmo. Platíte bežné sieťové poplatky a pri použití swapu aj poplatok poskytovateľa swapu. Samotná aplikácia Platurum si neberie nič.
+
+Dobré vedieť
+• Slová vášho seedu obnovia váš zostatok on-chain v plnej výške. Peniaze v kanáloch Lightning sa zvyčajne vrátia tiež, ale nie vždy, pretože každý kanál treba najprv zatvoriť. V Lightning držte len toľko, koľko ste ochotní mať v telefóne.
+• Už používate Electrum s kanálmi Lightning? Skôr než tu obnovíte tie isté slová, prečítajte si upozornenie na stránke „Stiahnuť“ webu platurum.app.
+• Nikto z projektu vás nikdy nepožiada o slová vášho seedu. Ak vám niekto v súkromných správach ponúka „podporu Platurum“, ide o podvod.
+
+Vyvíja a vydáva Perlover Traffic s.r.o.
+Web: https://platurum.app

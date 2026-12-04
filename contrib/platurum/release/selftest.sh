@@ -989,10 +989,11 @@ bad += [l for l in lines if re.match(r'^\s*export\b', l) and l.strip() != 'expor
 bad += [l for l in lines if '$(PASSWORD_MODE)' in l and not re.match(r'^(else )?ifeq \(\$\(PASSWORD_MODE\),(generate|tty)\)$', l.strip())]
 bad += [l for l in lines if '$(SIGN_WITH)' in l and not re.match(r'^(else )?ifeq \(\$\(SIGN_WITH\),(token|keystore)\)$', l.strip())]
 bad += [l for l in lines if '$(SIGN)' in l and not re.match(r'^(else )?ifeq \(\$\(SIGN\),(both|aab|apk)\)$', l.strip())]
+bad += [l for l in lines if '$(NOT_SENT_FOR_REVIEW)' in l and not re.match(r'^(else )?ifeq \(\$\(NOT_SENT_FOR_REVIEW\),(1|)\)$', l.strip())]
 for v in ('KEY_DIR', 'PASSWORD_MODE', 'KEY_NAME', 'SIGN_IMAGE', 'REVIEWED_ID', 'IN', 'OUT', 'TAG', 'RELEASE_ROOT', 'SEED_CACHE', 'SIGN_WITH',
-          'SIGN', 'EXPORT', 'SIGNED', 'PEPK_JAR', 'ENC_KEY', 'CONFIRM'):
+          'SIGN', 'EXPORT', 'SIGNED', 'PEPK_JAR', 'ENC_KEY', 'CONFIRM', 'NOT_SENT_FOR_REVIEW'):
     if 'ifneq ($(origin %s),command line)' % v not in text: bad.append('no command-line rule for ' + v)
-for req in ('unexport PASSWORD_MODE SIGN_WITH SIGN', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
+for req in ('unexport PASSWORD_MODE SIGN_WITH SIGN NOT_SENT_FOR_REVIEW', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
     if req not in lines: bad.append('missing ' + req)
 print(len(bad))
 for b in bad[:5]: print('  ' + b.strip())
@@ -4152,6 +4153,11 @@ EDIT = 'selftestEdit-01'
 A = '/androidpublisher/v3/applications/app.platurum.wallet/edits'
 U = '/upload/androidpublisher/v3/applications/app.platurum.wallet/edits/' + EDIT + '/bundles'
 N = [0]
+# BR-365 (plan v2 D7): the live listings (control 'live', reset when control 'gen' changes), the PUTs of the open edit
+# (staged; applied on commit, dropped on delete and on a new insert) and the count of each call in the open edit
+LIVE = {'gen': None, 'rows': {}}
+STAGED = {}
+COUNT = {}
 
 def control():
     try:
@@ -4174,6 +4180,10 @@ def hold(n):
         time.sleep(0.005)
 
 def classify(m, p):
+    if m == 'PUT' and p.startswith(A + '/' + EDIT + '/listings/') and p.count('/') == A.count('/') + 3:
+        return 'listing-put'
+    if m == 'POST' and p == A + '/' + EDIT + ':validate':
+        return 'validate'
     for call, mm, pp in (('token', 'POST', '/token'), ('insert', 'POST', A), ('listings', 'GET', A + '/' + EDIT + '/listings'),
                          ('track-get', 'GET', A + '/' + EDIT + '/tracks/internal'), ('upload', 'POST', U),
                          ('update', 'PUT', A + '/' + EDIT + '/tracks/internal'), ('commit', 'POST', A + '/' + EDIT + ':commit'),
@@ -4194,6 +4204,9 @@ class H(BaseHTTPRequestHandler):
     def go(self):
         N[0] += 1
         n, c = N[0], control()
+        if 'live' in c and c.get('gen') != LIVE['gen']:
+            LIVE['gen'], LIVE['rows'] = c.get('gen'), {r['language']: dict(r) for r in c['live']}
+            STAGED.clear()
         u = urllib.parse.urlsplit(self.path)
         ln = int(self.headers.get('Content-Length') or 0)
         body = self.rfile.read(ln) if ln else b''
@@ -4210,17 +4223,29 @@ class H(BaseHTTPRequestHandler):
                 f.write(form.get('assertion', [''])[0])
         elif rec['ctype'].startswith('application/json'):
             rec['body'] = body.decode('utf-8', 'replace')
+        if call == 'insert':
+            STAGED.clear(); COUNT.clear()
+        COUNT[call] = COUNT.get(call, 0) + 1
+        rec['nth'] = COUNT[call]
+        if call == 'listings':
+            # E17: the stub's truth, whatever the reply below carries
+            rec['served'] = sorted(self.truth(c)) if 'live' in c else sorted(c.get('listings', ['en-US']))
         log(rec)
         hold(n)
         status, out = self.reply(call, c, body, rec)
         err = c.get('error')
-        if err and err.get('call') == call:
+        if err and err.get('call') == call and err.get('nth', rec['nth']) == rec['nth']:
             status, out = err['status'], err['body'].encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=UTF-8')
         self.send_header('Content-Length', str(len(out)))
         self.end_headers()
         self.wfile.write(out)
+
+    def truth(self, c):
+        rows = {k: dict(v) for k, v in LIVE['rows'].items()}
+        rows.update({k: dict(v) for k, v in STAGED.items()})
+        return rows
 
     def reply(self, call, c, body, rec):
         if call == 'token':
@@ -4231,6 +4256,38 @@ class H(BaseHTTPRequestHandler):
         if rec['auth'] != 'ok':
             return 401, b'{"error":{"code":401,"message":"bad token"}}'
         if call == 'insert':
+            return 200, pretty({'id': EDIT, 'expiryTimeSeconds': c.get('expiry', '1796256000')})
+        if call == 'listings' and 'live' in c:
+            rows = sorted(self.truth(c).values(), key=lambda r: r['language'])
+            form = c.get('l0_form') if rec['nth'] == 1 else None
+            if form == 'nokey':
+                return 200, pretty({'kind': 'androidpublisher#listingsListResponse'})
+            if form == 'notlist':
+                return 200, pretty({'kind': 'androidpublisher#listingsListResponse', 'listings': 'en-US'})
+            if form == 'badrow':
+                rows = rows + [{'title': 'no language'}]
+            if form == 'dup':
+                rows = rows + [dict(rows[0], language=rows[0]['language'].upper())]
+            return 200, pretty({'kind': 'androidpublisher#listingsListResponse', 'listings': rows})
+        if call == 'listing-put':
+            lang = rec['path'].rsplit('/', 1)[1]
+            j = json.loads(body.decode('utf-8'))
+            k = lang.lower() if c.get('respell_on_put') else lang
+            if not c.get('drop_on_put'):
+                STAGED[k] = dict(j, language=k)
+            if c.get('extra_on_put'):
+                STAGED[c['extra_on_put']] = dict(j, language=c['extra_on_put'])
+            if c.get('change_staged') and k in STAGED:   # the echo below is ours; the row Play keeps is not
+                STAGED[k] = dict(STAGED[k], **{c['change_staged']: STAGED[k][c['change_staged']] + ' X'})
+            if c.get('extra_field_on_put') and k in STAGED:
+                STAGED[k] = dict(STAGED[k], video='https://example.invalid/v')
+            if c.get('overwrite_on_put'):
+                base = self.truth(c).get('en-US', {'language': 'en-US'})
+                STAGED['en-US'] = dict(base, **{c['overwrite_on_put']: 'changed by the stub'})
+            if c.get('put_echo'):
+                j[c['put_echo']] = j[c['put_echo']] + ' X'
+            return 200, pretty(j)
+        if call == 'validate':
             return 200, pretty({'id': EDIT, 'expiryTimeSeconds': c.get('expiry', '1796256000')})
         if call == 'listings':
             return 200, pretty({'kind': 'androidpublisher#listingsListResponse',
@@ -4247,10 +4304,14 @@ class H(BaseHTTPRequestHandler):
                 j['releases'][0]['status'] = c['update_status']
             return 200, pretty(j)
         if call == 'commit':
+            if 'live' in c:
+                LIVE['rows'].update(STAGED)
+            STAGED.clear()
             return 200, pretty({'id': EDIT})
+        STAGED.clear()   # delete: the open edit's PUTs are gone
         return 204, b''
 
-    do_GET = do_POST = do_PUT = do_DELETE = go
+    do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = go   # BR-365 round 1: every method logged
 
 srv = HTTPServer(('127.0.0.1', 8080), H)
 open(D + '/ready', 'w').close()
@@ -4715,6 +4776,451 @@ SL0=$(wc -l < "$SHIM_LOG")
 "$PU/g/docker" --context default create --net=host x < /dev/null > /dev/null 2>&1; G3=$?
 ok_eq PU16 "the guard: a bridge run, a run in the created bridge container's network, a create with --net=host: 97 each, the copy's canary, the fake never called, the real shim log unchanged" \
     "$G1 $G2 $G3 $(absent "$PU/g/canary") $(absent "$PU/g/fake.log") $(( $(wc -l < "$SHIM_LOG") - SL0 ))" "97 97 97 present absent 0"
+
+# ========== BR-365 (track play-listings): play-upload.py --listings against the same stub, never a network ==========
+# Plan v2 + E16-E22. The listings mode runs from its OWN throwaway repository ($PU/l/repo, E18: built fresh, never a copy of
+# the notes fixture) holding a byte-identical play-upload.py (PL0), the tree's store-listing texts and empty catalogue
+# files, committed. The stub is the same container (one stub for the section: C5's boundary and the shim's allow-file);
+# its live listings are set per cell by a control with 'live' and a new 'gen' (pl_ctl); PUTs are staged per edit, applied
+# on commit, dropped on delete. Expected values: the language codes are spelled here by hand (PL_CAT, the plan's table
+# spelled again); the texts are read by the cells themselves from the fixture's files.
+PL="$PU/l"; LREPO="$PL/repo"; LPY="$LREPO/contrib/platurum/release/play-upload.py"; LTX="$LREPO/contrib/platurum/play-listing"
+mkdir -p "$PL" "$LREPO/contrib/platurum/release" "$LREPO/contrib/platurum/locale/po" "$LTX"
+lgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$LREPO" -c user.name=selftest -c user.email=selftest@invalid \
+    -c commit.gpgsign=false "$@"; }
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q -b platurum "$LREPO"
+cp -- "$SELF_DIR/play-upload.py" "$LREPO/contrib/platurum/release/"
+cp -- "$REPO/contrib/platurum/play-listing/check.py" "$REPO/contrib/platurum/play-listing/README.md" "$LTX/"
+for d in "$REPO"/contrib/platurum/play-listing/*/; do
+    n=$(basename -- "$d"); [ "$n" = __pycache__ ] || cp -r -- "$d" "$LTX/$n"
+done
+for f in "$REPO"/contrib/platurum/locale/po/*.po; do : > "$LREPO/contrib/platurum/locale/po/$(basename -- "$f")"; done
+lgit add contrib; lgit commit -qm l1; PL_HEAD=$(lgit rev-parse HEAD)
+ok_eq PL0 "LINTER (reads the product file as bytes; a fixture check, not behaviour): the listings fixture's play-upload.py is the product's; its tree clean; 34 language directories" \
+    "$(cmp -s -- "$SELF_DIR/play-upload.py" "$LPY" && echo same) $(lgit status --porcelain | wc -l) $(find "$LTX" -mindepth 1 -maxdepth 1 -type d | wc -l)" \
+    "same 0 34"
+# catalogue -> Play code, spelled here (the plan's table: PLAY34 above)
+PL_CAT='en:en-US ar_SA:ar bg_BG:bg cs_CZ:cs-CZ da_DK:da-DK de_DE:de-DE el_GR:el-GR es_ES:es-ES fa_IR:fa-IR fr_FR:fr-FR hu_HU:hu-HU hy_AM:hy-AM id_ID:id it_IT:it-IT ja_JP:ja-JP ky_KG:ky-KG lv_LV:lv nb_NO:no-NO nl_NL:nl-NL pl_PL:pl-PL pt_BR:pt-BR pt_PT:pt-PT ro_RO:ro ru_RU:ru-RU sk_SK:sk sl_SI:sl sv_SE:sv-SE ta_IN:ta-IN th_TH:th tr_TR:tr-TR uk_UA:uk vi_VN:vi zh_CN:zh-CN zh_TW:zh-TW'
+# pl_ctl PYTHON-LITERAL: the stub's control; 'live_spec' items become live rows: CODE (our texts of CODE), CODE:older (ours
+# with another full description), CODE:other (a language without texts here), SPELLING:CODE (our texts of CODE under
+# another spelling of its code); each call with a live_spec is a new generation (the stub resets its live set)
+cat > "$PL/ctl.py" <<'EOF'
+import json, os, sys
+d, cat, lit, out, gen = sys.argv[1:6]
+CAT = dict(x.split(':') for x in cat.split())
+CODE = {v: k for k, v in CAT.items()}
+ctl = eval(lit)
+def ours(code):
+    p = os.path.join(d, CODE[code])
+    r = {'language': code}
+    for f, n in (('title', 'title.txt'), ('shortDescription', 'short-description.txt'), ('fullDescription', 'full-description.txt')):
+        r[f] = open(os.path.join(p, n), encoding='utf-8').read()
+    return r
+if 'live_spec' in ctl:
+    rows = []
+    for item in ctl.pop('live_spec'):
+        code, _, how = item.partition(':')
+        if how == '':
+            rows.append(ours(code))
+        elif how == 'older':
+            rows.append(dict(ours(code), fullDescription='An older text.'))
+        elif how == 'other':
+            rows.append({'language': code, 'title': 'Platurum', 'shortDescription': 'Other.', 'fullDescription': 'Other text.'})
+        else:
+            rows.append(dict(ours(how), language=code))
+    ctl['live'] = rows
+    n = int(open(gen).read()) + 1 if os.path.exists(gen) else 1
+    open(gen, 'w').write(str(n))
+    ctl['gen'] = n
+json.dump(ctl, open(out, 'w', encoding='utf-8'), ensure_ascii=False)
+EOF
+pl_ctl() { python3 -I "$PL/ctl.py" "$LTX" "$PL_CAT" "$1" "${2:-$PU/stub/control.json}" "$PL/gen"; }
+printf '%s\n' "exec python3 -I -B $(printf '%q' "$LPY") \"\$@\"" > "$PL/launch.sh"
+: > "$PL/ranges"
+# pl / pl_tty: one listings run; its range of stub requests is kept for PL-ALL
+pl() { local id=$1 a; shift; a=$(wc -l < "$PU/stub/log.jsonl"); RK_SCRIPT="$PL/launch.sh"; rk "$id" "$@"; echo "$a $(wc -l < "$PU/stub/log.jsonl")" >> "$PL/ranges"; }
+pl_tty() { local id=$1 a; shift; a=$(wc -l < "$PU/stub/log.jsonl"); RK_SCRIPT="$PL/launch.sh"; rk_tty "$id" "$@"; echo "$a $(wc -l < "$PU/stub/log.jsonl")" >> "$PL/ranges"; }
+pl_puts() { pu_q listing-put path | tr '|' '\n' | sed 's#.*/##' | tr '\n' ' '; }
+pl_without() { local x; x=$(tr ' ' '\n' <<<"$PLAY34"); for e in "$@"; do x=$(grep -vxF -- "$e" <<<"$x"); done; tr '\n' ' ' <<<"$x"; }
+pl_lit() { tr ' ' '\n' <<<"$*" | grep -v '^$' | sed "s/.*/'&'/" | paste -sd, -; }
+pl_tail() { pu_calls | awk '{ print $(NF-2), $(NF-1), $NF }'; }
+PLK=(--listings --key-dir "$PU/keys" "${STUBARGS[@]}")
+PL_ALL_BUT_EN_RU=$(pl_without en-US ru-RU)
+PL_SMALL=$(pl_lit "$(pl_without de-DE fa-IR ja-JP)")   # E15: three languages to create (fa_IR with ZWNJ, ja_JP)
+pl_expect() {   # pl_expect N: the calls of a whole run creating N languages
+    printf 'token insert token listings'; for ((i = 0; i < $1; i++)); do printf ' token listing-put'; done
+    printf ' token listings token validate token commit'
+}
+
+# ---------- PL1-PL3, PL11, PL-S: the whole run; en-US listed with another full text, ru-RU listed, fr-CA not ours ----------
+pl_ctl "{'live_spec': ['en-US:older', 'ru-RU', 'fr-CA:other']}"
+pu_mark; shim_mark; TEES0=$(ls "$PU"/stdin.* 2>/dev/null | wc -l)
+pl pl1 "${PLK[@]}" --confirm 32
+ok_eq PL1 "the whole run: exit code; the calls in order (insert, the listings, 32 PUTs, the listings again, validate, commit; each with its own token)" \
+    "$RC $(pu_calls)" "0 $(pl_expect 32)"
+ok_eq PL2 "the PUTs: exactly the 32 languages of the texts Play did not list (not en-US, not ru-RU), sorted" "$(pl_puts)" "$PL_ALL_BUT_EN_RU"
+cat > "$PL/bodies.py" <<'EOF'
+import json, os, sys
+d, cat = sys.argv[1:3]
+CODE = {v: k for k, v in (x.split(':') for x in cat.split())}
+good = bad = 0
+for r in map(json.loads, sys.stdin):
+    if r['call'] != 'listing-put':
+        continue
+    lang = r['path'].rsplit('/', 1)[1]
+    b = json.loads(r['body'])
+    p = os.path.join(d, CODE[lang])
+    want = {'language': lang}
+    for f, n in (('title', 'title.txt'), ('shortDescription', 'short-description.txt'), ('fullDescription', 'full-description.txt')):
+        want[f] = open(os.path.join(p, n), encoding='utf-8').read()
+    if b == want and r['ctype'].startswith('application/json') and r['method'] == 'PUT':
+        good += 1
+    else:
+        bad += 1
+print(good, bad)
+EOF
+PL3B=$(pu_since | python3 -I "$PL/bodies.py" "$LTX" "$PL_CAT")
+ok_eq PL3 "the PUT bodies (E11): language = the path, exactly the four fields, the texts equal to the fixture's files (read here; fa_IR with ZWNJ, CJK): equal, not equal" \
+    "$PL3B" "32 0"
+ok_eq PL3 "what is printed of the listings Play has: en-US differs in its full text only, ru-RU the same, fr-CA untouched" \
+    "$(inout pl1 'play-upload: listed in Play, not written: en-US (as en-US): title same, short same, full differs (Play 14, ours 3867 characters)') $(inout pl1 'play-upload: listed in Play, not written: ru-RU (as ru-RU): title same, short same, full same') $(inout pl1 'play-upload: listed in Play, no texts here, untouched (1): fr-CA')" \
+    "1 1 1"
+ok_eq PL7 "E9: the WARNING for fr-FR beside fr-CA, printed before the commit" \
+    "$(inout pl1 'play-upload: WARNING: fr-FR is to be created while Play lists fr-CA of the same base language; if Play takes both for one language, answer n')" 1
+ok_eq PL11 "E16, E7: the review line (no version number in the whole output), then the order HEAD, review, confirmation, the commit's OK" \
+    "$(inout pl1 'play-upload: review: committed without changesNotSentForReview: Google decides whether these listings go to review now; Play Console -> Publishing overview shows them. To hold them for your own "Send for review", run with NOT_SENT_FOR_REVIEW=1 (--not-sent-for-review)') $(inout pl1 "play-upload: HEAD $PL_HEAD; to create (32): ${PL_ALL_BUT_EN_RU% }") $(grep -c '1\.0\.[0-9]' "$T/io/pl1.out") $(sed -n -e 's/^play-upload: HEAD .*/HEAD/p' -e 's/^play-upload: review: .*/review/p' -e 's/^play-upload: confirmed by --confirm 32$/confirmed/p' -e 's/^play-upload: OK: 32 store listings committed (edit selftestEdit-01): .*/OK/p' "$T/io/pl1.out" | tr '\n' ' ')" \
+    "1 1 0 HEAD review confirmed OK "
+ok_eq PL11 "the commit: no query (the default; E7)" "$(pu_q commit query)" ""
+TEES=$(ls "$PU"/stdin.* 2>/dev/null | wc -l)
+ok_eq PL-S "standard input of every container of the run (the shim's copies): 37, each exactly the invented PEM; the run's output holding a secret of the pattern file" \
+    "$((TEES - TEES0)) $(for f in "$PU"/stdin.*; do cmp -s -- "$f" "$PU/sa.pem" && echo same; done | grep -c same) $(cat -- "$T/io/pl1.out" "$T/io/pl1.err" | grep -caF -f "$PATS")" \
+    "37 $TEES 0"
+ok_eq PL-S "the containers of the run: play 37 (the label of the notes mode's API calls), playup 0" "$(runs_of play) $(runs_of playup)" "37 0"
+
+# ---------- PL4: the second run: nothing to send ----------
+pu_mark
+pl pl4 "${PLK[@]}" --confirm 1
+ok_eq PL4 "a second run over what the first committed: exit code, nothing to send, the calls (no PUT), the edit deleted" \
+    "$RC $(inout pl4 'play-upload: every language of the texts has a store listing: nothing to send') $(inout pl4 'play-upload: edit selftestEdit-01 deleted; nothing was published') $(pu_calls)" \
+    "0 1 1 token insert token listings token delete"
+
+# ---------- PL8 (item 8): after the listings exist, the notes upload sends to every listed language ----------
+pu_rel "$PU/r/pl8" 1.0.2 100020 "$PC2"
+pu_mark
+pu pl8 v1.0.2 --key-dir "$PU/keys" --out-root "$PU/r/pl8" "${STUBARGS[@]}" --confirm 100020
+ok_eq PL8 "item 8: play-upload v1.0.2 against the listings the stub now holds: exit code, release notes sent to the 34 Play codes, the update's languages" \
+    "$RC $(inout pl8 "play-upload: release notes sent (34): $PLAY34") $(pu_q update body | python3 -I -c 'import json, sys; print(" ".join(n["language"] for n in json.load(sys.stdin)["releases"][0]["releaseNotes"]))')" \
+    "0 1 $PLAY34"
+
+# ---------- PL8b: --not-sent-for-review; the notes mode refuses it ----------
+pl_ctl "{'live_spec': [$PL_SMALL]}"
+pu_mark
+pl pl8b "${PLK[@]}" --confirm 3 --not-sent-for-review
+ok_eq PL8b "--not-sent-for-review: exit code, the PUTs, the commit's query, the review line" \
+    "$RC $(pl_puts)$(pu_q commit query) $(inout pl8b 'play-upload: review: changesNotSentForReview=true: the listings are not sent for review; send them in Play Console -> Publishing overview')" \
+    "0 de-DE fa-IR ja-JP changesNotSentForReview=true 1"
+pu_mark; shim_mark
+pu pl8c v1.0.2 --key-dir "$PU/keys" --out-root "$PU/r/ok" "${STUBARGS[@]}" --confirm 100020 --not-sent-for-review
+ok_eq PL8b "the notes mode with --not-sent-for-review: exit code, the refusal, nothing sent" \
+    "$RC $(inerr pl8c 'play-upload: refused: --not-sent-for-review is read with --listings only') $(pu_since | wc -l) $(( $(runs_of play) + $(runs_of playup) ))" "1 1 0 0"
+
+# ---------- PL5 (E10, E22): Play's answers that are not what was sent; the edit deleted, nothing validated or committed ----------
+pl_case() {   # pl_case ID KNOBS: one run with --confirm 3 over the small live set and those knobs
+    pl_ctl "{'live_spec': [$PL_SMALL], $2}"; pu_mark
+    pl "$1" "${PLK[@]}" --confirm 3
+}
+DE_T=$(python3 -I -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$LTX/de_DE/title.txt")
+pl_case pl5a "'put_echo': 'title'"
+ok_eq PL5 "Play echoes another title: exit code, the refusal (lengths and the first difference, no text), the last calls" \
+    "$RC $(inerr pl5a "play-upload: refused: edits.listings.update: Play's answer is not the listing that was sent: de-DE: title differs (Play $((DE_T + 2)), ours $DE_T characters; first difference at $DE_T)") $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listing-put token delete 0"
+PL_L1_OVER="play-upload: refused: edits.listings.list (after): the listing en-US that Play already had is not the same; nothing is committed"
+pl_case pl5b "'overwrite_on_put': 'title'"
+ok_eq PL5 "Play changes en-US's title while the PUTs go in: exit code, the refusal, the last calls, no validate or commit" \
+    "$RC $(inerr pl5b "$PL_L1_OVER") $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" "1 1 listings token delete 0"
+pl_case pl5c "'overwrite_on_put': 'video'"
+ok_eq PL5 "Play adds a video to en-US: exit code, the refusal (the whole row compared), the last calls, no validate or commit" \
+    "$RC $(inerr pl5c "$PL_L1_OVER") $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" "1 1 listings token delete 0"
+pl_case pl5d "'drop_on_put': True"
+ok_eq PL5 "Play keeps none of the PUTs: exit code, the refusal, the last calls" \
+    "$RC $(inerr pl5d 'play-upload: refused: edits.listings.list (after): Play lists 31; expected the earlier languages and the created ones: missing de-DE fa-IR ja-JP, extra none') $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listings token delete 0"
+pl_case pl5e "'extra_on_put': 'xx-XX'"
+ok_eq PL5 "Play lists one more language after the PUTs: exit code, the refusal (the set compared both ways), the last calls" \
+    "$RC $(inerr pl5e 'play-upload: refused: edits.listings.list (after): Play lists 35; expected the earlier languages and the created ones: missing none, extra xx-XX') $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listings token delete 0"
+pl_case pl5f "'respell_on_put': True"
+ok_eq PL5 "E22: Play re-spells the created codes (de-de, fa-ir, ja-jp): exit code, the refusal (the set compared case-sensitively), the last calls" \
+    "$RC $(inerr pl5f 'play-upload: refused: edits.listings.list (after): Play lists 34; expected the earlier languages and the created ones: missing de-DE fa-IR ja-JP, extra de-de fa-ir ja-jp') $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listings token delete 0"
+
+# round 1 (review A F6): a created row whose short or full text comes back changed, or with a field of its own
+DE_S=$(python3 -I -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$LTX/de_DE/short-description.txt")
+DE_F=$(python3 -I -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$LTX/de_DE/full-description.txt")
+pl_case pl5g "'put_echo': 'shortDescription'"
+ok_eq PL5 "Play echoes another short description: exit code, the refusal, the last calls, no validate or commit" \
+    "$RC $(inerr pl5g "play-upload: refused: edits.listings.update: Play's answer is not the listing that was sent: de-DE: shortDescription differs (Play $((DE_S + 2)), ours $DE_S characters; first difference at $DE_S)") $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listing-put token delete 0"
+pl_case pl5h "'change_staged': 'fullDescription'"
+ok_eq PL5 "Play keeps another full description than it echoed: exit code, the refusal at the second read, the last calls, no validate or commit" \
+    "$RC $(inerr pl5h "play-upload: refused: edits.listings.list (after): the created listing is not ours: de-DE: fullDescription differs (Play $((DE_F + 2)), ours $DE_F characters; first difference at $DE_F)") $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listings token delete 0"
+pl_case pl5i "'extra_field_on_put': True"
+ok_eq PL5 "Play keeps a created listing with a field of its own (a video): exit code, the refusal, the last calls, no validate or commit" \
+    "$RC $(inerr pl5i 'play-upload: refused: edits.listings.list (after): the created listing is not ours: de-DE: other fields video') $(pl_tail) $(pu_calls | grep -cE 'validate|commit')" \
+    "1 1 listings token delete 0"
+
+# ---------- PL6 (E1): L0 that is not a whole list of listings; a wrong --confirm ----------
+pl_case pl6a "'l0_form': 'nokey'"
+ok_eq PL6 "E1: L0 without its listings key while the stub's live set holds en-US: exit code, the refusal, the calls (no PUT), what the stub served" \
+    "$RC $(inerr pl6a 'play-upload: refused: edits.listings.list: the reply holds no list of listings; nothing is sent') $(pu_calls) $(pu_q listings served | grep -c "'en-US'")" \
+    "1 1 token insert token listings token delete 1"
+pl_case pl6c "'l0_form': 'notlist'"
+ok_eq PL6 "L0 whose listings is not a list: exit code, the refusal, the calls" \
+    "$RC $(inerr pl6c 'play-upload: refused: edits.listings.list: the reply holds no list of listings; nothing is sent') $(pu_calls)" \
+    "1 1 token insert token listings token delete"
+pl_case pl6d "'l0_form': 'badrow'"
+ok_eq PL6 "L0 with a row without a language: exit code, the refusal, the calls" \
+    "$RC $(inerr pl6d 'play-upload: refused: edits.listings.list: a listing without a well-formed language (None)') $(pu_calls)" \
+    "1 1 token insert token listings token delete"
+pl_case pl6e "'l0_form': 'dup'"
+ok_eq PL6 "L0 listing a language twice (ar and AR): exit code, the refusal, the calls" \
+    "$RC $(inerr pl6e 'play-upload: refused: edits.listings.list: the language AR is listed twice') $(pu_calls)" \
+    "1 1 token insert token listings token delete"
+pl_ctl "{'live_spec': ['ru-RU']}"; pu_mark
+pl pl6b "${PLK[@]}" --confirm 32
+ok_eq PL6 "E1: L0 without en-US (['ru-RU']): exit code, the refusal, the calls (no PUT)" \
+    "$RC $(inerr pl6b 'play-upload: refused: edits.listings.list: Play lists no en-US (the default listing); this run expects it and sends nothing') $(pu_calls)" \
+    "1 1 token insert token listings token delete"
+pl_ctl "{'live_spec': [$PL_SMALL]}"; pu_mark
+pl pl6f "${PLK[@]}" --confirm 5
+ok_eq PL6 "--confirm 5 where 3 are to be created: exit code, the refusal, the calls (no PUT)" \
+    "$RC $(inerr pl6f 'play-upload: refused: --confirm 5 is not the number of languages to create, 3') $(pu_calls)" \
+    "1 1 token insert token listings token delete"
+
+# ---------- PL7 (E9, E21), PL9e: codes spelled otherwise by Play; answer n on a terminal ----------
+pl_ctl "{'live_spec': [$(pl_lit "$(pl_without de-DE fa-IR ja-JP en-US ru-RU no-NO)"), 'EN-us:en-US', 'RU-ru:ru-RU', 'nb-NO:other']}"
+pu_mark
+pl_tty pl7 "[y/N] =$PU/ans-n" -- "${PLK[@]}"
+ok_eq PL7 "E21: Play lists EN-us and RU-ru: no PUT to either; nb-NO beside our no-NO: the PUTs, the WARNING, the listed lines" \
+    "$(pl_puts)$(pu_ts pl7 | grep -cxF 'play-upload: WARNING: no-NO is to be created while Play lists nb-NO of the same base language; if Play takes both for one language, answer n') $(pu_ts pl7 | grep -cxF 'play-upload: listed in Play, not written: ru-RU (as RU-ru): title same, short same, full same') $(pu_ts pl7 | grep -cxF 'play-upload: listed in Play, not written: en-US (as EN-us): title same, short same, full same')" \
+    "de-DE fa-IR ja-JP no-NO 1 1 1"
+ok_eq PL9e "answer n at the question: exit code, the question, not committed, the edit deleted after validate, no commit" \
+    "$RC $(pu_ts pl7 | grep -c '^Commit: create 4 store listings of app.platurum.wallet? \[y/N\] ') $(pu_ts pl7 | grep -c 'play-upload: not committed$') $(pl_tail) $(pu_calls | grep -c commit)" \
+    "1 1 1 validate token delete 0"
+
+# round 1 (review A F2, brief item 7): only y/yes commits; no terminal and no --confirm is refused before anything is sent
+printf '\n' > "$PU/ans-enter"; printf '\004' > "$PU/ans-eof"
+for a in enter eof; do
+    pl_ctl "{'live_spec': [$PL_SMALL]}"; pu_mark
+    pl_tty "pl9j$a" "[y/N] =$PU/ans-$a" -- "${PLK[@]}"
+    ok_eq PL9j "the answer $a at the question: exit code, the question, not committed, the edit deleted after validate, no commit" \
+        "$RC $(pu_ts "pl9j$a" | grep -c '^Commit: create 3 store listings of app.platurum.wallet? \[y/N\] ') $(pu_ts "pl9j$a" | grep -c 'play-upload: not committed$') $(pl_tail) $(pu_calls | grep -c commit)" \
+        "1 1 1 validate token delete 0"
+done
+pl_ctl "{'live_spec': [$PL_SMALL]}"
+pu_mark; shim_mark
+pl pl9i "${PLK[@]}"
+ok_eq PL9i "--listings without a terminal and without --confirm: exit code, the refusal, nothing sent (stub requests, play containers)" \
+    "$RC $(inerr pl9i 'play-upload: refused: no terminal for the question [y/N]; to commit without it give CONFIRM=<the number of languages to create> (make) or --confirm <that number>') $(pu_since | wc -l) $(( $(runs_of play) + $(runs_of playup) ))" \
+    "1 1 0 0"
+
+# ---------- PL9a-d (E3): Google's errors at a PUT, the second read, validate, the commit ----------
+pl_case pl9a "'error': {'call': 'listing-put', 'nth': 1, 'status': 403, 'body': json.dumps({'error': {'code': 403, 'message': 'The caller does not have permission'}})}"
+ok_eq PL9a "a PUT answered 403: exit code, Google's text, the permission hint (E4), one PUT only, the edit deleted" \
+    "$RC $(inerr pl9a 'play-upload: refused: edits.listings.update de-DE: Google answered HTTP 403: The caller does not have permission') $(inerr pl9a 'play-upload: the service account may lack Play'"'"'s store-listing permission: Play Console -> Users and permissions -> the account -> Platurum -> "Manage store presence" (README "The release command", Google Play by API: the store listings)') $(pu_calls | grep -o listing-put | wc -l) $(pl_tail)" \
+    "1 1 1 1 listing-put token delete"
+pl_case pl9b "'error': {'call': 'listings', 'nth': 2, 'status': 500, 'body': json.dumps({'error': {'code': 500, 'message': 'Internal error'}})}"
+ok_eq PL9b "the second read of the listings answered 500: exit code, the refusal, no validate, the edit deleted" \
+    "$RC $(inerr pl9b 'play-upload: refused: edits.listings.list (after): Google answered HTTP 500: Internal error') $(pu_calls | grep -cE 'validate|commit') $(pl_tail)" \
+    "1 1 0 listings token delete"
+pl_case pl9c "'error': {'call': 'validate', 'status': 400, 'body': json.dumps({'error': {'code': 400, 'message': 'Validation failed'}})}"
+ok_eq PL9c "validate answered 400: exit code, Google's text, no commit, the edit deleted" \
+    "$RC $(inerr pl9c 'play-upload: refused: edits.validate: Google answered HTTP 400: Validation failed') $(pu_calls | grep -c commit) $(pl_tail)" \
+    "1 1 0 validate token delete"
+pl_case pl9d "'error': {'call': 'commit', 'status': 503, 'body': json.dumps({'error': {'code': 503, 'message': 'The service is currently unavailable.'}})}"
+ok_eq PL9d "the commit answered 503 (E3d): exit code, the refusal, the outcome said unknown in listings words, no \"nothing was published\", no traceback, the last calls (no DELETE after the commit)" \
+    "$RC $(inerr pl9d 'play-upload: refused: edits.commit: Google answered HTTP 503: The service is currently unavailable.') $(inout pl9d "play-upload: the commit of edit selftestEdit-01 was started and its outcome is unknown: look at the store listing's languages in Play Console; a new run creates only the languages still missing (an edit that was not committed expires at 2026-12-03 00:00:00 UTC)") $(cat -- "$T/io/pl9d.out" "$T/io/pl9d.err" | grep -c 'nothing was published') $(cat -- "$T/io/pl9d.out" "$T/io/pl9d.err" | grep -c 'Traceback') $(pl_tail)" \
+    "1 1 1 0 0 validate token commit"
+
+# ---------- PL9f-h (E3f, E3g, E19): refusals before anything is sent ----------
+pl_ref() {   # pl_ref CELL WHAT ID MESSAGE ARGS...: one refused listings run, nothing sent
+    local cell=$1 what=$2 id=$3 msg=$4; shift 4
+    pu_mark; shim_mark
+    pl "$id" "$@"
+    ok_eq "$cell" "$what: exit code, the refusal, nothing sent (stub requests, play containers)" \
+        "$RC $(inerr "$id" "$msg") $(pu_since | wc -l) $(( $(runs_of play) + $(runs_of playup) ))" "1 1 0 0"
+}
+printf 'x' >> "$LTX/de_DE/title.txt"
+pl_ref PL9f "a text changed and not committed" pl9f1 "play-upload: refused: contrib/platurum/play-listing has uncommitted changes; what is sent is HEAD's texts: commit them first" "${PLK[@]}" --confirm 3
+lgit checkout -q -- contrib/platurum/play-listing
+lgit checkout -q -b bad-eo
+mkdir "$LTX/eo_UY"; cp -- "$LTX"/en/*.txt "$LTX/eo_UY/"; lgit add contrib; lgit commit -qm eo
+pl_ref PL9f "HEAD's texts with an eo_UY directory (HEAD's check.py refuses)" pl9f2 "play-upload: refused: play listing: eo_UY: Play offers no such language" "${PLK[@]}" --confirm 3
+lgit checkout -q -f platurum; lgit checkout -q -b bad-kk
+mkdir "$LTX/kk_KZ"; cp -- "$LTX"/en/*.txt "$LTX/kk_KZ/"; lgit add contrib; lgit commit -qm kk
+pl_ref PL9f "HEAD's texts with a directory the table has no row for" pl9f3 "play-upload: refused: play listing: kk_KZ: no row in the table of Play languages (play-upload.py PLAY_LANG)" "${PLK[@]}" --confirm 3
+lgit checkout -q -f platurum; lgit checkout -q -b bad-en
+lgit rm -q -r contrib/platurum/play-listing/en; lgit commit -qm no-en
+pl_ref PL9f "HEAD's texts without en" pl9f4 "play-upload: refused: play listing: missing en" "${PLK[@]}" --confirm 3
+lgit checkout -q -f platurum; lgit checkout -q -b bad-table
+cat > "$PL/table.py" <<'EOF'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+assert s.count("'eo_UY': None,") == 1
+open(p, 'w').write(s.replace("'eo_UY': None,", "'eo_UY': None, 'kk_KZ': None,"))
+EOF
+python3 -I "$PL/table.py" "$LPY"
+lgit add contrib; lgit commit -qm table; PL_BADT=$(lgit rev-parse HEAD)
+lgit show platurum:contrib/platurum/release/play-upload.py > "$LPY"
+pl_ref PL9f "HEAD's table of Play languages differs from the running script's" pl9f5 "play-upload: refused: the table of Play languages of HEAD $PL_BADT is not this script's (play-upload.py PLAY_LANG): run the play-upload.py of HEAD" "${PLK[@]}" --confirm 3
+lgit checkout -q -f platurum; lgit checkout -q -b bad-inj
+cat > "$PL/inj.py" <<'EOF'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+assert s.count("'pt_PT': 'pt-PT',") == 1
+open(p, 'w').write(s.replace("'pt_PT': 'pt-PT',", "'pt_PT': 'pt-BR',"))
+EOF
+python3 -I "$PL/inj.py" "$LPY"
+lgit add contrib; lgit commit -qm inj
+pl_ref PL9k "a table mapping two catalogues to one Play code (HEAD's and the running script's alike)" pl9k "play-upload: refused: the store-listing texts: pt_BR and pt_PT map to one Play code pt-BR (play-upload.py PLAY_LANG)" "${PLK[@]}" --confirm 3
+lgit checkout -q -f platurum
+pl_ref PL9l "--listings with --confirm abc" pl9l "play-upload: refused: --confirm must be the number of languages to create (digits): abc" "${PLK[@]}" --confirm abc
+ok_eq PL9f "the listings fixture back at its commit, clean, its script the product's" \
+    "$([ "$(lgit rev-parse HEAD)" = "$PL_HEAD" ] && echo head) $(lgit status --porcelain | wc -l) $(cmp -s -- "$SELF_DIR/play-upload.py" "$LPY" && echo same)" "head 0 same"
+pl_ref PL9g "--listings with a TAG" pl9g1 "play-upload: refused: --listings takes no TAG: it sends the store-listing texts of HEAD, not a release" "${PLK[@]}" v1.0.2 --confirm 3
+pl_ref PL9g "--listings with --out-root" pl9g2 "play-upload: refused: --out-root is not read with --listings" "${PLK[@]}" --out-root "$PU/r/ok" --confirm 3
+# E19 (verbatim in the go-ahead): a rehearsal with the default key directory, which holds a dummy key of mode 644 (no
+# secret content); without a terminal and without --confirm: the rehearsal refusal comes first, not the key's mode nor the
+# terminal
+PL_DK="$DEF/play-service-account.json"
+[ ! -e "$PL_DK" ] || fatal "$PL_DK exists before PL9h"
+printf '{}\n' > "$PL_DK"; chmod 644 "$PL_DK"
+pl_ref PL9h "E19: --listings --stub with the default key directory (a dummy key of mode 644 there), no terminal, no --confirm" pl9h \
+    "play-upload: refused: a rehearsal (--stub) needs a --key-dir other than the default one" --listings "${STUBARGS[@]}"
+# round 1 (review B 3): the same directory typed explicitly as --key-dir, with --confirm: still the rehearsal refusal, no key read
+pl_ref PL9h "E19: --listings --stub --key-dir set explicitly to the default directory (the dummy key of mode 644 there), --confirm 3" pl9h2 \
+    "play-upload: refused: a rehearsal (--stub) needs a --key-dir other than the default one" --listings --key-dir "$DEF" "${STUBARGS[@]}" --confirm 3
+rm -f -- "$PL_DK"
+
+# ---------- PL-ALL (E2, E17): every stub request of every listings run against the allow-list of its edit ----------
+PLALL=$(python3 -I - "$PU/stub/log.jsonl" "$PL/ranges" <<'EOF'
+import json, sys
+log = open(sys.argv[1]).read().splitlines()
+A = '/androidpublisher/v3/applications/app.platurum.wallet/edits'
+bad = puts = n = 0
+for line in open(sys.argv[2]):
+    a, b = map(int, line.split())
+    served = None
+    for r in map(json.loads, log[a:b]):
+        n += 1
+        c = r['call']
+        if c == 'insert':
+            served = None
+            ok = r['method'] == 'POST' and r['path'] == A
+        elif c == 'listings':
+            if served is None:
+                served = {x.casefold() for x in r['served']}
+            ok = r['method'] == 'GET'
+        elif c == 'listing-put':
+            lang = r['path'].rsplit('/', 1)[1]
+            puts += 1
+            ok = served is not None and lang.casefold() not in served and lang != 'en-US'
+        elif c in ('token', 'validate', 'commit'):
+            ok = r['method'] == 'POST'
+        elif c == 'delete':
+            ok = r['method'] == 'DELETE' and r['path'] == A + '/selftestEdit-01'
+        else:
+            ok = False
+        bad += not ok
+print(bad, puts, n)
+EOF
+)
+ok_eq PL-ALL "every request of the listings runs (count printed: ${PLALL##* }) on the allow-list of its edit (a PUT only for a code the stub had not served, case folded): outside it; the PUTs counted" \
+    "${PLALL% *}" "0 78"
+
+# ---------- PL15 (E6, E18): real mode with its own stateful fake docker; the exact URLs ----------
+mkdir -p "$PU/fake16"
+cat > "$PU/fake16/docker" <<'EOF'
+#!/usr/bin/python3 -I
+# a fake docker for the listings mode's real mode: logs argv, keeps the listings in state.json, never runs anything
+import json, os, sys
+D = os.environ['FAKE16']; a = sys.argv[1:]
+with open(D + '/log', 'a') as f:   # the shim's format (the C5 parser reads it, real-mode variant)
+    f.write('core=fake\x1f' + ''.join(x + '\x1f' for x in a) + '\n')
+with open(D + '/log.json', 'a') as f:
+    f.write(json.dumps(a) + '\n')
+if a[:2] == ['context', 'inspect']:
+    print(os.environ.get('DOCKER_HOST', '')); sys.exit(0)
+if a[:2] == ['image', 'inspect']:
+    print('sha256:' + 'e' * 64); sys.exit(0)
+if a[:1] != ['run']:
+    sys.exit(3)
+sys.stdin.buffer.read()   # the PEM: read and dropped, never kept (E18)
+m = {}
+for i, x in enumerate(a):
+    if x == '-v':
+        src, dst = a[i + 1].split(':')[:2]
+        m[dst] = src
+img = a.index('sha256:' + 'e' * 64)
+proto, token, method, url, kind = a[img + 6:img + 11]
+st = json.load(open(D + '/state.json', encoding='utf-8'))
+API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits'
+if method == 'POST' and url == API:
+    out = {'id': 'realEdit-01', 'expiryTimeSeconds': '1796256000'}
+elif method == 'GET' and url.endswith('/listings'):
+    out = {'listings': st['live'] + st['staged']}
+elif method == 'PUT':
+    out = json.load(open(m['/req'] + '/body', encoding='utf-8'))
+    st['staged'].append(out)
+elif url.endswith(':commit'):
+    st['live'] += st['staged']; st['staged'] = []
+    out = {'id': 'realEdit-01'}
+else:
+    out = {'id': 'realEdit-01'}
+json.dump(st, open(D + '/state.json', 'w', encoding='utf-8'), ensure_ascii=False)
+open(m['/out'] + '/body', 'w', encoding='utf-8').write(json.dumps(out, ensure_ascii=False))
+open(m['/out'] + '/status', 'w').write('200\n')
+open(m['/out'] + '/rc', 'w').write('0\n')
+EOF
+chmod 700 "$PU/fake16/docker"
+pl_ctl "{'live_spec': [$(pl_lit "$(pl_without de-DE)")]}" "$PU/fake16/ctl.json"
+python3 -I -c 'import json, sys; c = json.load(open(sys.argv[1])); json.dump({"live": c["live"], "staged": []}, open(sys.argv[2], "w"), ensure_ascii=False)' \
+    "$PU/fake16/ctl.json" "$PU/fake16/state.json"
+RK_ENV=("PATH=$PU/fake16:$T/bin:/usr/local/bin:/usr/bin:/bin" "DOCKER_HOST=unix://$PU/none.sock" "FAKE16=$PU/fake16")
+RK_SCRIPT="$PL/launch.sh"; rk pl15 --listings --key-dir "$PU/keys" --confirm 1
+PL15=$(python3 -I - "$PU/fake16/log.json" <<'EOF'
+import json, re, sys
+runs = [a for a in map(json.loads, open(sys.argv[1])) if a[:1] == ['run']]
+nets = sorted({a[a.index('--network') + 1] for a in runs})
+print(len(runs), ' '.join(nets))
+for a in runs:
+    img = [i for i, x in enumerate(a) if re.match(r'^sha256:[0-9a-f]{64}$', x)][0]
+    proto, token, method, url, kind = a[img + 6:img + 11]
+    print('%s %s %s %s %s' % (proto, token, method, url, kind))
+EOF
+)
+E16="https https://oauth2.googleapis.com/token"; A16="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits"
+ok_eq PL15 "real mode (fake docker of its own): exit code, 6 containers on the bridge, the exact URLs, methods and body kinds" \
+    "$RC $(tr '\n' '|' <<<"$PL15")" \
+    "0 6 bridge|$E16 POST $A16 json|$E16 GET $A16/realEdit-01/listings none|$E16 PUT $A16/realEdit-01/listings/de-DE json|$E16 GET $A16/realEdit-01/listings none|$E16 POST $A16/realEdit-01:validate none|$E16 POST $A16/realEdit-01:commit none|"
+
+# ---------- MP-L (E8): the make target ----------
+mk plmk1 -n play-listings KEY_DIR="$PU/keys"
+mk plmk2 -n play-listings KEY_DIR="$PU/keys" NOT_SENT_FOR_REVIEW=1
+RK_ENV=(NOT_SENT_FOR_REVIEW=1)
+mk plmk3 -n play-listings KEY_DIR="$PU/keys"
+ok_eq MP-L "make -n play-listings: the recipe line (trailing spaces cut) without, with NOT_SENT_FOR_REVIEW=1, and with it exported only" \
+    "$(grep '^python3 ' "$T/io/plmk1.out" | sed 's/ *$//')|$(grep '^python3 ' "$T/io/plmk2.out" | sed 's/ *$//')|$(grep '^python3 ' "$T/io/plmk3.out" | sed 's/ *$//')" \
+    "python3 -I -B play-upload.py --listings --key-dir \"\$KEY_DIR\" \${CONFIRM:+--confirm \"\$CONFIRM\"}|python3 -I -B play-upload.py --listings --key-dir \"\$KEY_DIR\" \${CONFIRM:+--confirm \"\$CONFIRM\"} --not-sent-for-review|python3 -I -B play-upload.py --listings --key-dir \"\$KEY_DIR\" \${CONFIRM:+--confirm \"\$CONFIRM\"}"
+mk plmk4 play-listings KEY_DIR="$PU/keys" NOT_SENT_FOR_REVIEW=0
+mk plmk5 play-upload TAG=v1.0.2 KEY_DIR="$PU/keys" NOT_SENT_FOR_REVIEW=1
+ok_eq MP-L "make play-upload NOT_SENT_FOR_REVIEW=1 (an option of the listings only): make's exit code, the refusal, play-upload.py not started" \
+    "$RC $(grep -cx 'play-upload: NOT_SENT_FOR_REVIEW= is read by make play-listings only (the store listings)' "$T/io/plmk5.err") $(grep -c 'play-upload.py' "$T/trace/plmk5.log")" "2 1 0"
+ok_eq MP-L "make play-listings NOT_SENT_FOR_REVIEW=0: make's exit code, the refusal, play-upload not started" \
+    "$RC $(grep -c '^Makefile:[0-9]*: \*\*\* play-listings: NOT_SENT_FOR_REVIEW= takes 1 or nothing\.' "$T/io/plmk4.err") $(grep -c 'play-upload.py' "$T/trace/plmk4.log")" "2 1 0"
 
 # ---------- the end of the section: the reader's findings, the private dirs, the canary ----------
 : > "$PU/reader-stop"; wait "$PU_READER" 2>/dev/null

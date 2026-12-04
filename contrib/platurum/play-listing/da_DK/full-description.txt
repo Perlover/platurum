@@ -1,0 +1,49 @@
+Platurum er en Bitcoin- og Lightning-tegnebog til Android, baseret på Electrum. Dine nøgler bliver hos dig, og tegnebogen finder selv Lightning-ruter, på din telefon. Med dens kanalbackups kan du selv lukke en kanal, hvis modparten ikke svarer.
+
+Dine nøgler bliver hos dig
+• Non-custodial: nøglerne oprettes på din telefon og bliver der.
+• Ingen konto, ingen e-mail, intet telefonnummer.
+• Når du opretter en tegnebog, viser appen dig de tolv ord i din seedfrase. Skriv dem ned på papir, og opbevar papiret et sikkert sted.
+• Tegnebogsfilen er krypteret med adgangskoden til din tegnebog. Oplåsning med fingeraftryk er valgfri.
+
+Lightning, der selv finder vej
+• Platurum finder selv ruter, på din telefon, ud fra sit eget kort over Lightning-netværket.
+• Hvis en rute ikke virker, husker tegnebogen, hvor det gik galt, og prøver en anden.
+• Den første download af netværkskortet tager et par minutter og en del data, så Wi-Fi er bedre til det.
+• Ingen tegnebog kan love, at hver betaling lykkes. Platurum er bygget, så færre betalinger mislykkes på grund af manglende rute.
+
+Luk selv en kanal fra en backup
+• Efter hver betaling skriver tegnebogen den nyeste tilstand for hver kanal til en backup et sted, du vælger (en Syncthing- eller Nextcloud-mappe, en fil i Google Drive), krypteret med en nøgle afledt af din seedfrase.
+• Denne Google Play-version kan også gemme den i en skjult appmappe i dit eget Google Drive, hvis du tillader det. Google kan ikke læse den.
+• Mistet din telefon? Gendan tegnebogen, og åbn backuppen: Hvis den anden node ikke svarer, kan du selv lukke kanalen. Det er kun sikkert med den nyeste tilstand, så tegnebogen tjekker først backuppen og nægter, når den ikke er sikker.
+
+Bitcoin og Lightning i én tegnebog
+• Send og modtag bitcoin på blokkæden (on-chain) og via Lightning, med QR-koder.
+• Åbn og luk Lightning-kanaler.
+• Betal til en Lightning-adresse (navn@domæne) eller en LNURL.
+• Swap mellem din on-chain-saldo og Lightning via uafhængige swap-udbydere.
+
+En overskuelig, velkendt brugerflade
+• Nydesignet til Android efter Material Design 3, med lyst og mørkt tema.
+• Beløb også i din lokale valuta, slået til som standard: valutaen i landet for dit mobilnetværk. Du kan ændre den eller slå den fra i indstillingerne.
+
+Privatliv
+• Ingen brugsstatistik, ingen reklamer, ingen trackere, ingen fejlrapporter. Der er ingen Platurum-konto og ingen Platurum-server.
+• Som enhver let tegnebog taler Platurum med offentlige servere og noder i Bitcoin- og Lightning-netværkene og med en valutakurstjeneste fra en tredjepart. Du kan bruge din egen Electrum-server, en proxy eller Tor. Hvad der sendes hvorhen: siden »Privatliv« på platurum.app.
+
+Et kendt fundament
+• Baseret på Electrum, en Bitcoin-tegnebog, der er udviklet åbent siden 2011: tegnebogsmotoren, Lightning-koden og formatet for seedfrasen kommer derfra.
+• Platurum tilføjer en ny Android-brugerflade, sit eget arbejde med routing og lukning af kanaler i samarbejde med LND-noder.
+• En separat app: Den installeres ved siden af Electrum og rører den ikke. Electrums udviklere er ikke involveret i Platurum og har ikke godkendt den.
+• MIT-licens. Kildekoden vil blive offentliggjort.
+
+Gebyrer
+Appen er gratis. Du betaler de sædvanlige netværksgebyrer og en swap-udbyders gebyr, hvis du bruger en swap. Platurum selv tager intet.
+
+Godt at vide
+• Din seedfrase bringer hele din on-chain-saldo tilbage. Penge i Lightning-kanaler kommer som regel også tilbage, men ikke altid, fordi hver kanal først skal lukkes. Hold kun så meget i Lightning, som du er klar til at have på en telefon.
+• Bruger du allerede Electrum med Lightning-kanaler? Læs advarslen på siden »Download« på platurum.app, før du gendanner de samme ord her.
+• Ingen fra projektet vil nogensinde bede om din seedfrase. Hvis nogen tilbyder dig »Platurum-support« i private beskeder, er det svindel.
+
+Udviklet og udgivet af Perlover Traffic s.r.o.
+Websted: https://platurum.app

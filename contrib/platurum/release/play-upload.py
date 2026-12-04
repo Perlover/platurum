@@ -3,16 +3,17 @@
 through the Google Play Developer API (Android Publisher v3), without a browser.
 
 usage: python3 -I -B play-upload.py TAG [--key-dir DIR] [--out-root DIR] [--confirm VERSIONCODE]
+       python3 -I -B play-upload.py --listings [--key-dir DIR] [--confirm N] [--not-sent-for-review]
        rehearsal only: [--stub CONTAINER]
   TAG          vMAJOR.MINOR.PATCH: a tag of this repository whose AAB-only release (make release TAG=… SIGN=aab) lies in
                <out-root>/Platurum-<version>-aab/
   --key-dir    the key directory (default ~/.local/share/platurum-release); of it only play-service-account.json is read
   --out-root   the release root (default ~/platurum-releases)
-  --confirm    the versionCode being sent: commit without asking (a run driven from the phone); without it the run
-               asks [y/N] on its terminal and refuses without one
+  --confirm    the versionCode being sent (with --listings: the number of languages to create): commit without asking
+               (a run driven from the phone); without it the run asks [y/N] on its terminal and refuses without one
   --stub       a REHEARSAL against a stub of the API: the API's calls go to http://127.0.0.1:8080 inside the network
                namespace of CONTAINER, which must have been started with --network none (refused otherwise); needs a
-               --key-dir and an --out-root other than the defaults
+               --key-dir other than the default (and, for a TAG, an --out-root other than the default)
 
 The track is always "internal": production is never sent by this script (it is the owner's tap in Play Console).
 README "The release command" (Google Play by API) has the owner's one-time steps and the whole procedure.
@@ -38,6 +39,21 @@ JWT, the token and its header live in /tmp (memory) only and curl reads them fro
 environment. Nothing of the key, the JWT or the token is printed; Google's error text is printed as printable ASCII,
 at most 400 characters. This process sets its core limit to 0 (it holds the PEM) and removes its private temporary
 directory at the end. Unexpected errors print the exception's type only.
+
+--listings (BR-365): the store listings. In one edit, it creates the listing (title, short and full description) of every
+language of contrib/platurum/play-listing of the repository's HEAD that Play does not list yet; a language Play lists —
+en-US, typed by the owner in Play Console, and any other — is never written: the run prints whether its texts differ from
+ours. No TAG and no --out-root; --confirm N is the number of languages to create; --not-sent-for-review commits with
+changesNotSentForReview=true (the owner then sends them for review in Play Console). Checked first, in this order: the
+options; a rehearsal's non-default --key-dir; a terminal or --confirm; the texts — no uncommitted change under
+contrib/platurum/play-listing, HEAD's own check.py (run as a subprocess) on HEAD's texts, HEAD's table of Play languages
+equal to this script's, no two catalogues mapped to one Play code; the service-account key; docker and the key image. Then one container per call: insert an edit
+→ list the listings (L0: a list of rows with well-formed, unique languages, en-US among them) → one PUT per language to
+create (Play's echo must be ours) → list again (L1: exactly L0's languages and the created ones, L0's rows unchanged, the
+created rows ours and nothing else) → Google's validate → the summary, the review line and the question → commit, or
+delete the edit. Any refusal before the commit deletes the edit; a failure once the commit has started leaves its outcome
+unknown (nothing deleted). Nothing local is written: Play's own list is the record, and a second run creates only what is
+still missing.
 """
 import base64
 import hashlib
@@ -628,6 +644,278 @@ class Uploader:
             self.work = None
 
 
+LISTING_FIELDS = ('title', 'shortDescription', 'fullDescription')
+LANG_RE = re.compile(r'^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$')
+TEXTS = 'contrib/platurum/play-listing'
+TEXT_FILES = (('title', 'title.txt'), ('shortDescription', 'short-description.txt'), ('fullDescription', 'full-description.txt'))
+DEFAULT_LISTING = 'en-US'   # the listing the owner typed in Play Console; never created, never written by this script
+# a base language that Play may spell another way (Norwegian: nb, no); used for the WARNING lines only
+BASE_ALIAS = {'nb': 'no', 'nn': 'no'}
+PERMISSION_HINT = ('the service account may lack Play\'s store-listing permission: Play Console -> Users and permissions -> the '
+                   'account -> Platurum -> "Manage store presence" (README "The release command", Google Play by API: the store '
+                   'listings)')
+
+
+def table_of(path):
+    """PLAY_LANG of a play-upload.py file, read as a literal (the file is never run)"""
+    import ast
+    with open(path, encoding='utf-8') as f:
+        tree = ast.parse(f.read(), path)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'PLAY_LANG' for t in node.targets):
+            table = ast.literal_eval(node.value)
+            if isinstance(table, dict):
+                return table
+    raise ValueError('no PLAY_LANG')
+
+
+def first_difference(a, b):
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            return i
+    return min(len(a), len(b))
+
+
+def base_language(code):
+    b = code.split('-')[0].lower()
+    return BASE_ALIAS.get(b, b)
+
+
+class Lister(Uploader):
+    """--listings (BR-365, plan v2): create, in one edit, the store listing of every language of HEAD's
+    contrib/platurum/play-listing that Play does not list yet; a language Play lists is never written"""
+
+    def check(self):
+        a = self.a
+        home = os.environ.get('HOME', '')
+        dkey = os.path.join(home, '.local/share/platurum-release') if home else ''
+        key_dir = a['key_dir'] or dkey
+        if not key_dir.startswith('/'):
+            raise Refused('--key-dir must be an absolute path (with HOME empty give it)')
+        # the notes mode's order (plan v2 + E19): the rehearsal guard, the terminal, the texts, then the key, then docker
+        if self.stub and (not a['key_dir'] or (dkey and os.path.realpath(key_dir) == os.path.realpath(dkey))):
+            raise Refused('a rehearsal (--stub) needs a --key-dir other than the default one')
+        self.key_dir = key_dir
+        if a['confirm'] is None and not sys.stdin.isatty():
+            raise Refused('no terminal for the question [y/N]; to commit without it give CONFIRM=<the number of languages to '
+                          'create> (make) or --confirm <that number>')
+        self_dir = os.path.dirname(os.path.realpath(__file__))
+        r = git(self_dir, 'rev-parse', '--show-toplevel')
+        if r.returncode:
+            raise Refused('%s is not inside a git work tree' % self_dir)
+        self.repo = r.stdout.decode().strip()
+        self.work = tempfile.mkdtemp(prefix='platurum-play.')
+        os.chmod(self.work, 0o700)
+        self.check_texts()
+        self.email, self.pem = read_key(key_dir)
+        self.check_docker()
+
+    def check_texts(self):
+        """D2: the texts of HEAD, checked by HEAD's own check.py, with HEAD's table equal to this script's"""
+        r = git(self.repo, 'status', '--porcelain', '--', TEXTS)
+        if r.returncode:
+            raise Refused('git status of %s failed' % TEXTS)
+        if r.stdout.strip():
+            raise Refused('%s has uncommitted changes; what is sent is HEAD\'s texts: commit them first' % TEXTS)
+        r = git(self.repo, 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}')
+        self.head = r.stdout.decode().strip()
+        if r.returncode or not re.match(r'^[0-9a-f]{40}$', self.head):
+            raise Refused('no HEAD commit in %s' % self.repo)
+        n = os.path.join(self.work, 'texts')
+        os.mkdir(n)
+        # HEAD's check.py reads only the texts and HEAD's table (play-upload.py); nothing reads the catalogues here
+        arch = git(self.repo, 'archive', self.head, TEXTS, 'contrib/platurum/release/play-upload.py')
+        if arch.returncode:
+            raise Refused('the store-listing texts: git archive of HEAD %s failed (no %s in it?)' % (self.head, TEXTS))
+        if subprocess.run(['tar', '-x', '-C', n], input=arch.stdout, capture_output=True).returncode:
+            raise Refused('the store-listing texts: the archive could not be unpacked')
+        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(n, TEXTS, 'check.py'), '--root', n],
+                           stdin=subprocess.DEVNULL, capture_output=True)
+        if r.returncode:
+            out = [shown(l[len('refused: '):]) for l in r.stdout.decode('utf-8', 'replace').splitlines()
+                   + r.stderr.decode('utf-8', 'replace').splitlines() if l.startswith('refused: ')]
+            raise Refused('\n'.join(out) if out else 'the store-listing texts: the check of HEAD %s failed' % self.head)
+        try:
+            head_table = table_of(os.path.join(n, 'contrib/platurum/release/play-upload.py'))
+        except (OSError, SyntaxError, ValueError):
+            raise Refused('the store-listing texts: cannot read PLAY_LANG of HEAD\'s play-upload.py')
+        if head_table != PLAY_LANG:
+            raise Refused('the table of Play languages of HEAD %s is not this script\'s (play-upload.py PLAY_LANG): run the '
+                          'play-upload.py of HEAD' % self.head)
+        d = os.path.join(n, TEXTS)
+        self.ours = {}
+        for cat in sorted(os.listdir(d)):
+            p = os.path.join(d, cat)
+            if not os.path.isdir(p):
+                continue
+            if cat not in PLAY_LANG:
+                raise Refused('the store-listing texts: %s has no row in the table of Play languages (play-upload.py PLAY_LANG)'
+                              % cat)
+            if PLAY_LANG[cat] is None:
+                raise Refused('the store-listing texts: %s: Play offers no such language' % cat)
+            body = {'language': PLAY_LANG[cat]}
+            for field, name in TEXT_FILES:
+                with open(os.path.join(p, name), 'rb') as f:
+                    body[field] = f.read().decode('utf-8')
+            if PLAY_LANG[cat] in self.ours:
+                raise Refused('the store-listing texts: %s and %s map to one Play code %s (play-upload.py PLAY_LANG)'
+                              % (self.ours[PLAY_LANG[cat]][0], cat, PLAY_LANG[cat]))
+            self.ours[PLAY_LANG[cat]] = (cat, body)
+        if DEFAULT_LISTING not in self.ours:
+            raise Refused('the store-listing texts: no en')
+        self.no_play = sorted(c for c, code in PLAY_LANG.items() if code is None)
+
+    def read_listings(self, name, eid):
+        """one edits.listings.list: {code: row}; refused unless the reply is a dict whose `listings` is a list of rows,
+        each with a well-formed language of its own (case-insensitively unique)"""
+        j = self.ok(name, *self.call(name, 'GET', self.edits('/%s/listings' % eid)))
+        rows = j.get('listings') if isinstance(j, dict) else None
+        if not isinstance(rows, list):
+            raise Refused('%s: the reply holds no list of listings; nothing is sent' % name)
+        out, folded = {}, set()
+        for x in rows:
+            lang = x.get('language') if isinstance(x, dict) else None
+            if not isinstance(lang, str) or not LANG_RE.match(lang):
+                raise Refused('%s: a listing without a well-formed language (%s)' % (name, shown(lang, 40)))
+            if lang.casefold() in folded:
+                raise Refused('%s: the language %s is listed twice' % (name, shown(lang, 40)))
+            folded.add(lang.casefold())
+            out[lang] = x
+        return out
+
+    def field_mismatch(self, lang, got, want):
+        """the first field of the four where got differs from want: its name, both lengths and the first differing index"""
+        for field in ('language',) + LISTING_FIELDS:
+            g = got.get(field) if isinstance(got, dict) else None
+            w = want[field]
+            if g != w:
+                if not isinstance(g, str):
+                    return '%s: %s is missing or not text' % (lang, field)
+                return '%s: %s differs (Play %d, ours %d characters; first difference at %d)' % (
+                    lang, field, len(g), len(w), first_difference(g, w))
+        return None
+
+    def run(self):
+        self.check()
+        say('store listings of HEAD %s: %d languages of texts (%s)' % (self.head, len(self.ours), ' '.join(sorted(self.ours))))
+        if self.stub:
+            say('REHEARSAL against the stub container %s (no network)' % shown(self.stub))
+        # C1 insert
+        j = self.ok('edits.insert', *self.call('edits.insert', 'POST', self.edits(), body=b'{}'))
+        eid = j.get('id') if isinstance(j, dict) else None
+        if not isinstance(eid, str) or not EDIT_ID_RE.match(eid):
+            raise Refused('edits.insert: the reply holds no edit id')
+        self.edit = eid
+        exp = j.get('expiryTimeSeconds')
+        if isinstance(exp, str) and re.match(r'^[0-9]{1,12}$', exp):
+            self.expiry = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(int(exp)))
+        say('edit %s made (it expires at %s)' % (eid, self.expiry))
+        # C2 L0: what Play lists now
+        l0 = self.read_listings('edits.listings.list', eid)
+        folded = {c.casefold(): c for c in l0}
+        if DEFAULT_LISTING.casefold() not in folded:
+            raise Refused('edits.listings.list: Play lists no %s (the default listing); this run expects it and sends nothing'
+                          % DEFAULT_LISTING)
+        say('Play lists now (%d): %s' % (len(l0), ' '.join(shown(c, 40) for c in sorted(l0))))
+        create = sorted(c for c in self.ours if c.casefold() not in folded and c != DEFAULT_LISTING)
+        ours_folded = {c.casefold() for c in self.ours}
+        for c in sorted(self.ours):
+            if c.casefold() not in folded:
+                continue
+            row, body = l0[folded[c.casefold()]], self.ours[c][1]
+            parts = []
+            for field, label in zip(LISTING_FIELDS, ('title', 'short', 'full')):
+                g = row.get(field) if isinstance(row.get(field), str) else ''
+                parts.append('%s %s' % (label, 'same' if g == body[field] else
+                                        'differs (Play %d, ours %d characters)' % (len(g), len(body[field]))))
+            say('listed in Play, not written: %s (as %s): %s' % (c, shown(folded[c.casefold()], 40), ', '.join(parts)))
+        untouched = sorted(c for c in l0 if c.casefold() not in ours_folded)
+        say('listed in Play, no texts here, untouched (%d): %s' % (len(untouched), ' '.join(shown(c, 40) for c in untouched)
+                                                                    or 'none'))
+        for c in create:
+            for u in untouched:
+                if base_language(u) == base_language(c):
+                    say('WARNING: %s is to be created while Play lists %s of the same base language; if Play takes both '
+                        'for one language, answer n' % (c, shown(u, 40)))
+        if not create:
+            say('every language of the texts has a store listing: nothing to send')
+            self.delete()
+            return 0
+        if self.a['confirm'] is not None and self.a['confirm'] != str(len(create)):
+            raise Refused('--confirm %s is not the number of languages to create, %d' % (self.a['confirm'], len(create)))
+        # C3 one PUT per language to create, and nothing else
+        for c in create:
+            body = self.ours[c][1]
+            status, reply = self.call('edits.listings.update', 'PUT', self.edits('/%s/listings/%s' % (eid, c)),
+                                      body=json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+            if status == 403:
+                raise Refused('edits.listings.update %s: Google answered HTTP 403: %s\n%s' % (c, google_error(reply), PERMISSION_HINT))
+            j = self.ok('edits.listings.update %s' % c, status, reply)
+            bad = self.field_mismatch(c, j, body)
+            if bad:
+                raise Refused('edits.listings.update: Play\'s answer is not the listing that was sent: %s' % bad)
+        say('listings written in the edit (%d): %s' % (len(create), ' '.join(create)))
+        # C4 L1: exactly L0 and the created ones; L0's rows unchanged as whole rows; the created ones ours, nothing else
+        l1 = self.read_listings('edits.listings.list (after)', eid)
+        want = set(l0) | set(create)
+        if set(l1) != want:
+            raise Refused('edits.listings.list (after): Play lists %s; expected the earlier languages and the created ones: '
+                          'missing %s, extra %s' % (len(l1), shown(' '.join(sorted(want - set(l1))) or 'none'),
+                                                    shown(' '.join(sorted(set(l1) - want)) or 'none')))
+        for c in l0:
+            if l1[c] != l0[c]:
+                raise Refused('edits.listings.list (after): the listing %s that Play already had is not the same; nothing is '
+                              'committed' % shown(c, 40))
+        for c in create:
+            bad = self.field_mismatch(c, l1[c], self.ours[c][1])
+            extra = sorted(k for k, v in l1[c].items() if k not in ('language',) + LISTING_FIELDS and v not in ('', None, [], {}))
+            if bad or extra:
+                raise Refused('edits.listings.list (after): the created listing is not ours: %s'
+                              % (bad or '%s: other fields %s' % (c, shown(' '.join(extra), 80))))
+        # C5 Google's own check of the edit
+        self.ok('edits.validate', *self.call('edits.validate', 'POST', self.edits('/%s:validate' % eid)))
+        say('edit validated by Google')
+        # the summary and the question
+        say('HEAD %s; to create (%d): %s' % (self.head, len(create), ' '.join(create)))
+        say('no Play language, skipped: %s' % (' '.join(self.no_play) or 'none'))
+        if self.a['nsfr']:
+            say('review: changesNotSentForReview=true: the listings are not sent for review; send them in Play Console -> '
+                'Publishing overview')
+        else:
+            say('review: committed without changesNotSentForReview: Google decides whether these listings go to review now; '
+                'Play Console -> Publishing overview shows them. To hold them for your own "Send for review", run with '
+                'NOT_SENT_FOR_REVIEW=1 (--not-sent-for-review)')
+        say('the edit expires at %s' % self.expiry)
+        if self.a['confirm'] is None:
+            sys.stdout.write('Commit: create %d store listings of %s? [y/N] ' % (len(create), PACKAGE))
+            sys.stdout.flush()
+            ans = sys.stdin.readline().strip().lower()
+            if ans not in ('y', 'yes'):
+                say('not committed')
+                self.delete()
+                return 1
+        else:
+            say('confirmed by --confirm %s' % self.a['confirm'])
+        # C6 commit: from its start the outcome may be unknown (delete() then sends nothing)
+        self.committing = True
+        self.ok('edits.commit', *self.call('edits.commit', 'POST', self.edits('/%s:commit' % eid)
+                                           + ('?changesNotSentForReview=true' if self.a['nsfr'] else '')))
+        self.edit = None
+        say('OK: %d store listings committed (edit %s): %s' % (len(create), eid, ' '.join(create)))
+        return 0
+
+    def delete(self):
+        if not self.edit:
+            return
+        if self.committing:
+            eid, self.edit = self.edit, None
+            say('the commit of edit %s was started and its outcome is unknown: look at the store listing\'s languages in Play '
+                'Console; a new run creates only the languages still missing (an edit that was not committed expires at %s)'
+                % (eid, self.expiry))
+            return
+        Uploader.delete(self)
+
+
 def google_error(reply):
     """Google's error message (error.message of its JSON, else the text), printable ASCII, at most 400 characters"""
     try:
@@ -658,7 +946,7 @@ def echo_matches(j, track):
 
 
 def parse(argv):
-    a = {'tag': None, 'key_dir': '', 'out_root': '', 'confirm': None, 'stub': ''}
+    a = {'tag': None, 'key_dir': '', 'out_root': '', 'confirm': None, 'stub': '', 'listings': False, 'nsfr': False}
     i = 0
     while i < len(argv):
         t = argv[i]
@@ -669,9 +957,17 @@ def parse(argv):
                 raise Refused('%s needs a value' % t)
             v = argv[i + 1]
             if t == '--confirm' and not CODE_RE.match(v):
+                if '--listings' in argv:
+                    raise Refused('--confirm must be the number of languages to create (digits): %s' % shown(v, 40))
                 raise Refused('--confirm must be the versionCode (digits): %s' % shown(v, 40))
             a[t[2:].replace('-', '_')] = v
             i += 2
+        elif t == '--listings':
+            a['listings'] = True
+            i += 1
+        elif t == '--not-sent-for-review':
+            a['nsfr'] = True
+            i += 1
         elif t in ('-h', '--help'):
             print(__doc__)
             sys.exit(0)
@@ -682,6 +978,15 @@ def parse(argv):
             i += 1
         else:
             raise Refused('extra argument: %s' % shown(t, 40))
+    if a['listings']:
+        # BR-365: the store listings of HEAD's texts; no release is read
+        if a['tag'] is not None:
+            raise Refused('--listings takes no TAG: it sends the store-listing texts of HEAD, not a release')
+        if a['out_root']:
+            raise Refused('--out-root is not read with --listings')
+        return a
+    if a['nsfr']:
+        raise Refused('--not-sent-for-review is read with --listings only')
     if a['tag'] is None:
         raise Refused('usage: play-upload.py TAG [--key-dir DIR] [--out-root DIR] [--confirm VERSIONCODE]')
     return a
@@ -692,7 +997,8 @@ def main(argv):
     os.umask(0o077)
     up = None
     try:
-        up = Uploader(parse(argv))
+        a = parse(argv)
+        up = Lister(a) if a['listings'] else Uploader(a)
         return up.run()
     except Refused as e:
         msg = str(e).split('\n')

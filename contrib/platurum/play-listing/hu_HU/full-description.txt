@@ -1,0 +1,46 @@
+A Platurum Bitcoin és Lightning tárca Androidra, az Electrumra épül. A kulcsaid nálad maradnak, a Lightning útvonalakat pedig a tárca maga keresi meg, a telefonodon. Az alkalmazás csatorna biztonsági mentéseivel magad zárhatsz le egy csatornát, ha a másik fél nem válaszol.
+
+A kulcsaid nálad maradnak
+• Nem letétkezelő (non-custodial): a kulcsok a telefonodon jönnek létre, és ott is maradnak.
+• Nincs fiók, nincs e-mail, nincs telefonszám.
+• Tárca létrehozásakor az alkalmazás megmutatja a tizenkét magszót, amellyel visszaállíthatod. Írd le őket papírra, és a papírt tartsd biztonságos helyen.
+• A tárcafájl a tárcád jelszavával van titkosítva. Az ujjlenyomatos feloldás nem kötelező.
+
+Lightning, amely maga találja meg az utat
+• A Platurum maga keresi meg az útvonalakat, a telefonodon, a Lightning hálózat térképének saját példánya alapján.
+• Ha egy útvonal nem működik, a tárca megjegyzi, hol akadt el, és egy másikkal próbálkozik.
+
+Csatorna lezárása saját kezűleg, biztonsági mentésből
+• Minden fizetés után a tárca minden csatorna legfrissebb állapotát beírja egy biztonsági mentésbe az általad választott helyen (Syncthing vagy Nextcloud mappa, fájl a Google Drive-on), a magszavaidból származtatott kulccsal titkosítva.
+• Ez a Google Play-es verzió a saját Google Drive-od egy rejtett alkalmazásmappájában is tárolhatja, ha engedélyezed. A Google nem tudja elolvasni.
+• Elvesztetted a telefonodat? Állítsd vissza a tárcát, és nyisd meg a mentést: ha a másik csomópont nem válaszol, magad is lezárhatod a csatornát. Ez csak a legfrissebb állapottal biztonságos, ezért a tárca előbb ellenőrzi a mentést, és megtagadja a lezárást, ha nem biztos benne.
+
+Bitcoin és Lightning egy tárcában
+• Bitcoin küldése és fogadása a blokkláncon (on-chain) és a Lightning hálózaton, QR-kódokkal.
+• Lightning csatornák létrehozása és lezárása.
+• Fizetés Lightning címre (név@domain) vagy LNURL-re.
+• Csere a blokkláncos egyenleged és a Lightning között, független csereügylet-szolgáltatókon keresztül.
+
+Letisztult, ismerős felület
+• Az összegek a helyi pénznemben is megjelennek, alapértelmezetten bekapcsolva: a mobilhálózatod országának pénznemében. Ezt a beállításokban módosíthatod vagy kikapcsolhatod.
+
+Adatvédelem
+• Nincs analitika, nincs reklám, nincsenek nyomkövetők, nincsenek hibajelentések. Nincs Platurum-fiók és nincs Platurum-szerver.
+• Mint minden könnyű tárca, a Platurum is a Bitcoin és a Lightning hálózat nyilvános szervereivel és csomópontjaival kommunikál, valamint egy külső árfolyam-szolgáltatással. Használhatod a saját Electrum szerveredet, egy proxyt vagy a Tor hálózatot.
+
+Ismert alapok
+• Az Electrumra épül, egy 2011 óta nyíltan fejlesztett Bitcoin tárcára: a tárca motorja, a Lightning kód és a magszavak formátuma onnan származik.
+• A Platurum új Android felületet, saját útvonalkeresési fejlesztést és LND csomópontokkal közös megegyezéses csatornalezárást ad hozzá.
+• Külön alkalmazás: az Electrum mellé települ, és nem nyúl hozzá. Az Electrum fejlesztői nem vesznek részt a Platurumban, és nem is hagyták jóvá.
+• MIT licenc. A forráskód nyilvánosságra fog kerülni.
+
+Díjak
+A szokásos hálózati díjakat fizeted, csere esetén pedig a csereügylet-szolgáltató díját is. Maga a Platurum semmit sem számít fel.
+
+Jó tudni
+• A magszavaid teljes egészében visszaállítják a blokkláncos egyenlegedet. A Lightning csatornákban lévő pénz általában szintén visszajön, de nem mindig, mert előbb minden csatornát le kell zárni. Lightningban csak annyit tarts, amennyit egy telefonon is kész vagy tartani.
+• Már használod az Electrumot Lightning csatornákkal? Mielőtt ugyanazokat a szavakat itt is visszaállítod, olvasd el a figyelmeztetést a platurum.app „Letöltés” oldalán.
+• A projekt részéről soha senki nem fogja elkérni a magszavaidat. Ha valaki privát üzenetben „Platurum-ügyfélszolgálatot” ajánl, az csalás.
+
+Fejlesztő és kiadó: Perlover Traffic s.r.o.
+Webhely: https://platurum.app

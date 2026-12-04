@@ -1,0 +1,48 @@
+Platurum to portfel Bitcoin i Lightning na Androida, oparty na Electrum. Twoje klucze zostają u ciebie, a portfel sam znajduje trasy Lightning, w twoim telefonie. Jego kopie zapasowe kanałów pozwalają ci samodzielnie zamknąć kanał, jeśli druga strona nie odpowiada.
+
+Twoje klucze zostają u ciebie
+• Portfel niepowierniczy: klucze powstają w twoim telefonie i tam zostają.
+• Bez konta, bez e-maila, bez numeru telefonu.
+• Gdy tworzysz portfel, aplikacja pokazuje ci dwanaście słów ziarna. Zapisz je na papierze i przechowuj kartkę w bezpiecznym miejscu.
+• Plik portfela jest szyfrowany hasłem portfela. Odblokowanie odciskiem palca jest opcjonalne.
+
+Lightning, który sam znajduje drogę
+• Platurum sam znajduje trasy, w twoim telefonie, na podstawie własnej mapy sieci Lightning.
+• Jeśli trasa nie działa, portfel zapamiętuje, gdzie zawiodła, i próbuje innej.
+• Pierwsze pobranie mapy sieci trwa kilka minut i zużywa sporo danych, więc lepiej zrobić to przez Wi-Fi.
+
+Samodzielne zamknięcie kanału z kopii zapasowej
+• Po każdej płatności portfel zapisuje najnowszy stan każdego kanału w kopii zapasowej w wybranym przez ciebie miejscu (folder Syncthing lub Nextcloud, plik na Google Drive), zaszyfrowanej kluczem utworzonym z twoich słów ziarna.
+• Ta wersja z Google Play może też przechowywać ją w ukrytym folderze aplikacji na twoim własnym Google Drive, jeśli na to pozwolisz. Google nie może jej odczytać.
+• Zgubiony telefon? Przywróć portfel i otwórz kopię zapasową: jeśli drugi węzeł nie odpowiada, możesz samodzielnie zamknąć kanał. Jest to bezpieczne tylko przy najnowszym stanie, dlatego portfel najpierw sprawdza kopię zapasową i odmawia, jeśli nie jest pewien.
+
+Bitcoin i Lightning w jednym portfelu
+• Wysyłaj i odbieraj bitcoiny w łańcuchu bloków (on-chain) i przez Lightning, za pomocą kodów QR.
+• Otwieraj i zamykaj kanały Lightning.
+• Płać na adres Lightning (nazwa@domena) lub LNURL.
+• Wykonuj swapy między saldem on-chain a Lightning przez niezależnych dostawców swapów.
+
+Przejrzysty, znajomy interfejs
+• Zaprojektowany od nowa dla Androida, zgodnie z Material Design 3, w jasnym i ciemnym motywie.
+• Kwoty także w twojej walucie lokalnej, domyślnie włączone: waluta kraju twojej sieci komórkowej. Możesz ją zmienić lub wyłączyć w ustawieniach.
+
+Prywatność
+• Bez analityki, bez reklam, bez trackerów, bez raportów o błędach. Nie ma konta Platurum ani serwera Platurum.
+• Jak każdy lekki portfel, Platurum łączy się z publicznymi serwerami i węzłami sieci Bitcoin i Lightning oraz z zewnętrzną usługą kursów walut. Możesz używać własnego serwera Electrum, proxy lub Tor. Co i dokąd trafia: strona „Prywatność” na platurum.app.
+
+Znana podstawa
+• Oparty na Electrum, portfelu Bitcoin rozwijanym otwarcie od 2011 roku: stamtąd pochodzą silnik portfela, kod Lightning i format słów ziarna.
+• Platurum dodaje nowy interfejs na Androida, własną pracę nad routingiem i kooperacyjne zamykanie kanałów z węzłami LND.
+• Osobna aplikacja: instaluje się obok Electrum i nie ingeruje w niego. Twórcy Electrum nie uczestniczą w projekcie Platurum i go nie poparli.
+• Licencja MIT. Kod źródłowy zostanie opublikowany.
+
+Prowizje
+Aplikacja jest bezpłatna. Płacisz zwykłe prowizje sieciowe oraz prowizję dostawcy swapów, jeśli korzystasz ze swapu. Platurum sam w sobie nic nie pobiera.
+
+Warto wiedzieć
+• Słowa ziarna przywracają twoje saldo on-chain w całości. Środki w kanałach Lightning zwykle też wracają, ale nie zawsze, bo każdy kanał trzeba najpierw zamknąć. Trzymaj w Lightning tylko tyle, ile nie boisz się trzymać w telefonie.
+• Używasz już Electrum z kanałami Lightning? Zanim przywrócisz tutaj te same słowa, przeczytaj ostrzeżenie na stronie „Pobierz” na platurum.app.
+• Nikt z projektu nigdy nie poprosi cię o słowa ziarna. Jeśli ktoś oferuje ci „wsparcie Platurum” w prywatnych wiadomościach, to oszustwo.
+
+Twórca i wydawca: Perlover Traffic s.r.o.
+Strona: https://platurum.app

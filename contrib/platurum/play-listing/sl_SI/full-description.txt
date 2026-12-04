@@ -1,0 +1,48 @@
+Platurum je denarnica za Bitcoin in Lightning za Android, ki temelji na denarnici Electrum. Vaši ključi ostanejo pri vas, denarnica pa sama poišče poti Lightning, v vašem telefonu. Njene varnostne kopije kanalov vam omogočajo, da kanal zaprete sami, če druga stran ne odgovarja.
+
+Vaši ključi ostanejo pri vas
+• Neskrbniška denarnica: ključi nastanejo v vašem telefonu in tam tudi ostanejo.
+• Brez računa, brez e-pošte, brez telefonske številke.
+• Ko ustvarite denarnico, vam aplikacija pokaže dvanajst besed semena. Zapišite jih na papir in papir shranite na varnem mestu.
+• Datoteka denarnice je šifrirana z geslom denarnice. Odklepanje s prstnim odtisom je neobvezno.
+
+Lightning, ki sam najde pot
+• Platurum sam poišče poti, v vašem telefonu, iz lastnega zemljevida omrežja Lightning.
+• Če pot ne deluje, si denarnica zapomni, kje je spodletelo, in poskusi drugo.
+• Prvi prenos zemljevida omrežja traja nekaj minut in porabi kar nekaj podatkov, zato je bolje uporabiti Wi-Fi.
+
+Samostojno zaprtje kanala iz varnostne kopije
+• Po vsakem plačilu denarnica zapiše najnovejše stanje vsakega kanala v varnostno kopijo na mestu, ki ga izberete (mapa Syncthing ali Nextcloud, datoteka v Google Drive), šifrirano s ključem, izpeljanim iz vaših besed semena.
+• Ta različica iz Google Play jo lahko hrani tudi v skriti mapi aplikacije v vašem lastnem Google Drive, če to dovolite. Google je ne more prebrati.
+• Ste izgubili telefon? Obnovite denarnico in odprite varnostno kopijo: če drugo vozlišče ne odgovarja, lahko kanal zaprete sami. To je varno samo z najnovejšim stanjem, zato denarnica varnostno kopijo najprej preveri in zavrne, kadar ni prepričana.
+
+Bitcoin in Lightning v eni denarnici
+• Pošiljajte in prejemajte bitcoine na verigi blokov in prek omrežja Lightning, s kodami QR.
+• Odpirajte in zapirajte kanale Lightning.
+• Plačujte na naslov Lightning (ime@domena) ali LNURL.
+• Izvajajte zamenjave med stanjem na verigi in stanjem Lightning prek neodvisnih ponudnikov zamenjav.
+
+Čist, znan vmesnik
+• Na novo oblikovan za Android po smernicah Material Design 3, v svetli in temni temi.
+• Zneski tudi v vaši lokalni valuti, privzeto vklopljeno: valuta države vašega mobilnega omrežja. Valuto lahko spremenite ali izklopite v nastavitvah.
+
+Zasebnost
+• Brez analitike, brez oglasov, brez sledilnikov, brez poročil o napakah. Ni računa Platurum in ni strežnika Platurum.
+• Kot vsaka lahka denarnica se Platurum povezuje z javnimi strežniki in vozlišči omrežij Bitcoin in Lightning ter z zunanjo storitvijo za menjalne tečaje. Uporabite lahko svoj strežnik Electrum, posredniški strežnik ali Tor. Kaj gre kam: stran „Zasebnost“ na platurum.app.
+
+Znana osnova
+• Temelji na Electrum, denarnici za Bitcoin, ki se odprto razvija od leta 2011: od tam izvirajo pogon denarnice, koda za Lightning in oblika besed semena.
+• Platurum dodaja nov vmesnik za Android, lastno delo na usmerjanju in sodelovalno zaprtje kanala z vozlišči LND.
+• Ločena aplikacija: namesti se poleg Electrum in se ga ne dotika. Razvijalci Electrum pri Platurum ne sodelujejo in ga niso podprli.
+• Licenca MIT. Izvorna koda bo objavljena.
+
+Provizije
+Aplikacija je brezplačna. Plačate običajne omrežne provizije in, če uporabite zamenjavo, še provizijo ponudnika zamenjav. Platurum sam ne zaračuna ničesar.
+
+Dobro je vedeti
+• Vaše besede semena v celoti povrnejo vaše stanje na verigi. Denar v kanalih Lightning se običajno tudi vrne, vendar ne vedno, ker je treba vsak kanal najprej zapreti. V Lightning hranite le toliko, kolikor ste pripravljeni hraniti v telefonu.
+• Že uporabljate Electrum s kanali Lightning? Preden tukaj obnovite iste besede, preberite opozorilo na strani „Prenos“ na platurum.app.
+• Nihče iz projekta vas nikoli ne bo prosil za vaše besede semena. Če vam kdo v zasebnih sporočilih ponuja „podporo Platurum“, gre za prevaro.
+
+Razvija in objavlja Perlover Traffic s.r.o.
+Spletna stran: https://platurum.app

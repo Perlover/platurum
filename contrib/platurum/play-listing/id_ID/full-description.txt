@@ -1,0 +1,47 @@
+Platurum adalah dompet Bitcoin dan Lightning untuk Android, berbasis Electrum. Kunci Anda tetap di tangan Anda, dan dompet mencari rute Lightning sendiri, di ponsel Anda. Cadangan salurannya memungkinkan Anda menutup saluran sendiri jika pihak lain tidak merespons.
+
+Kunci Anda tetap di tangan Anda
+• Non-kustodial: kunci dibuat di ponsel Anda dan tetap di sana.
+• Tanpa akun, tanpa email, tanpa nomor telepon.
+• Saat Anda membuat dompet, aplikasi menampilkan dua belas kata benih. Tulis kata-kata itu di kertas dan simpan kertasnya di tempat yang aman.
+• File dompet dienkripsi dengan kata sandi dompet Anda. Membuka kunci dengan sidik jari bersifat opsional.
+
+Lightning yang menemukan jalannya sendiri
+• Platurum mencari rute sendiri, di ponsel Anda, dari peta jaringan Lightning miliknya sendiri.
+• Jika sebuah rute gagal, dompet mengingat di mana kegagalannya terjadi dan mencoba rute lain.
+• Pengunduhan pertama peta jaringan memakan waktu beberapa menit dan cukup banyak data, jadi sebaiknya gunakan Wi-Fi.
+
+Menutup saluran sendiri dari cadangan
+• Setelah setiap pembayaran, dompet menulis keadaan terbaru setiap saluran ke cadangan di tempat yang Anda pilih (folder Syncthing atau Nextcloud, file di Google Drive), dienkripsi dengan kunci yang diturunkan dari kata-kata benih Anda.
+• Versi Google Play ini juga dapat menyimpannya di folder aplikasi tersembunyi di Google Drive milik Anda sendiri, jika Anda mengizinkannya. Google tidak dapat membacanya.
+• Ponsel Anda hilang? Pulihkan dompet dan buka cadangannya: jika node di pihak lain tidak merespons, Anda dapat menutup saluran sendiri. Ini aman hanya dengan keadaan terbaru, jadi dompet memeriksa cadangan terlebih dahulu dan menolak bila tidak yakin.
+
+Bitcoin dan Lightning dalam satu dompet
+• Kirim dan terima bitcoin di blockchain (on-chain) dan melalui Lightning, dengan kode QR.
+• Buka dan tutup saluran Lightning.
+• Bayar ke alamat Lightning (nama@domain) atau LNURL.
+• Lakukan swap antara saldo on-chain Anda dan Lightning melalui penyedia swap independen.
+
+Antarmuka yang bersih dan familier
+• Jumlah juga ditampilkan dalam mata uang lokal Anda, aktif secara bawaan: mata uang negara jaringan seluler Anda. Anda dapat mengubah atau menonaktifkannya di Pengaturan.
+
+Privasi
+• Tanpa analitik, tanpa iklan, tanpa pelacak, tanpa laporan kesalahan. Tidak ada akun Platurum dan tidak ada server Platurum.
+• Seperti dompet ringan lainnya, Platurum berkomunikasi dengan server dan node publik jaringan Bitcoin dan Lightning, serta dengan layanan kurs pihak ketiga. Anda dapat memakai server Electrum sendiri, proxy, atau Tor.
+
+Fondasi yang dikenal
+• Berbasis Electrum, dompet Bitcoin yang dikembangkan secara terbuka sejak 2011: mesin dompet, kode Lightning, dan format kata-kata benih berasal dari sana.
+• Platurum menambahkan antarmuka Android baru, pengerjaan perutean sendiri, dan penutupan saluran kooperatif dengan node LND.
+• Aplikasi terpisah: terpasang berdampingan dengan Electrum dan tidak menyentuhnya. Pengembang Electrum tidak terlibat dalam Platurum dan tidak pernah merekomendasikannya.
+• Lisensi MIT. Kode sumber akan dipublikasikan.
+
+Biaya
+Anda membayar biaya jaringan biasa, dan biaya penyedia swap jika Anda memakai swap. Platurum sendiri tidak mengambil apa pun.
+
+Perlu diketahui
+• Kata-kata benih Anda memulihkan saldo on-chain Anda sepenuhnya. Dana di saluran Lightning biasanya juga kembali, tetapi tidak selalu, karena setiap saluran harus ditutup terlebih dahulu. Simpan di Lightning hanya jumlah yang siap Anda simpan di ponsel.
+• Sudah memakai Electrum dengan saluran Lightning? Baca peringatan di halaman “Unduh” di platurum.app sebelum memulihkan kata-kata yang sama di sini.
+• Tidak seorang pun dari proyek ini akan pernah meminta kata-kata benih Anda. Jika seseorang menawarkan “dukungan Platurum” lewat pesan pribadi, itu penipuan.
+
+Dikembangkan dan diterbitkan oleh Perlover Traffic s.r.o.
+Situs web: https://platurum.app

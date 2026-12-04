@@ -44,6 +44,14 @@
 #                                                   the API with KEY_DIR/play-service-account.json (play-upload.py; README
 #                                                   "The release command"); asks [y/N] before the commit, or CONFIRM= the
 #                                                   versionCode commits without asking; never production (TRACK= refused)
+#   make -C contrib/platurum/release play-listings [CONFIRM=<number of languages>] [NOT_SENT_FOR_REVIEW=1]
+#                                                   create, in one edit, the Google Play store listing of every language of
+#                                                   HEAD's contrib/platurum/play-listing that Play does not list yet, through
+#                                                   the API with KEY_DIR/play-service-account.json (play-upload.py --listings;
+#                                                   README "The release command"); a language Play lists is never written;
+#                                                   asks [y/N] before the commit, or CONFIRM= the number of languages to
+#                                                   create commits without asking; NOT_SENT_FOR_REVIEW=1 holds them for the
+#                                                   owner's "Send for review" in Play Console
 #   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
 #
@@ -56,7 +64,7 @@
 .SUFFIXES:
 .DEFAULT_GOAL := help
 .PHONY: help image key upload-key verify pin token-image token-polkit token-import token-pin-file token-check token-sign release selftest \
-    release-export release-finish password-file pepk play-upload \
+    release-export release-finish password-file pepk play-upload play-listings \
     token-info token-piv-info token-change-pin token-change-puk token-change-management-key token-unblock-pin token-piv-reset \
     token-slot-clear token-cert-export
 
@@ -133,8 +141,11 @@ endif
 ifneq ($(origin CONFIRM),command line)
 override CONFIRM :=
 endif
+ifneq ($(origin NOT_SENT_FOR_REVIEW),command line)
+override NOT_SENT_FOR_REVIEW :=
+endif
 export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY CONFIRM
-unexport PASSWORD_MODE SIGN_WITH SIGN
+unexport PASSWORD_MODE SIGN_WITH SIGN NOT_SENT_FOR_REVIEW
 
 # the password mode becomes literal flags; any other value stops here and is not echoed
 ifeq ($(PASSWORD_MODE),generate)
@@ -163,6 +174,16 @@ else ifeq ($(SIGN),apk)
 override SIGN_MODE_FLAGS := --sign apk
 else
 override SIGN_MODE_FLAGS :=
+endif
+
+# play-listings' review mode (BR-365): only the literal 1 holds the listings for the owner's "Send for review"; empty adds
+# nothing; any other value stops here and is not echoed
+ifeq ($(NOT_SENT_FOR_REVIEW),1)
+override REVIEW_FLAGS := --not-sent-for-review
+else ifeq ($(NOT_SENT_FOR_REVIEW),)
+override REVIEW_FLAGS :=
+else
+$(error play-listings: NOT_SENT_FOR_REVIEW= takes 1 or nothing)
 endif
 
 override define need_dir
@@ -270,7 +291,12 @@ pepk:
 play-upload:
 	$(need_dir)
 	@case "$$TAG" in v*) ;; *) echo "play-upload: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
+	@[ -z "$(REVIEW_FLAGS)" ] || { echo "play-upload: NOT_SENT_FOR_REVIEW= is read by make play-listings only (the store listings)" >&2; exit 1; }
 	python3 -I -B play-upload.py "$$TAG" --key-dir "$$KEY_DIR" $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"} $${CONFIRM:+--confirm "$$CONFIRM"}
+
+play-listings:
+	$(need_dir)
+	python3 -I -B play-upload.py --listings --key-dir "$$KEY_DIR" $${CONFIRM:+--confirm "$$CONFIRM"} $(REVIEW_FLAGS)
 
 selftest:
 	bash release-key.sh selftest

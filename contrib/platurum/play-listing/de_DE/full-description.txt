@@ -1,0 +1,43 @@
+Platurum ist eine Bitcoin- und Lightning-Geldbörse für Android, basierend auf Electrum. Ihre Schlüssel bleiben bei Ihnen, und die Geldbörse findet Lightning-Routen selbst, auf Ihrem Telefon. Mit den Kanal-Backups der Geldbörse können Sie einen Kanal selbst schließen, wenn die Gegenseite nicht antwortet.
+
+Ihre Schlüssel bleiben bei Ihnen
+• Non-Custodial: Die Schlüssel werden auf Ihrem Telefon erzeugt und bleiben dort.
+• Kein Konto, keine E-Mail, keine Telefonnummer.
+• Wenn Sie eine Geldbörse erstellen, zeigt Ihnen die App die zwölf Wörter Ihrer Seed-Phrase. Schreiben Sie sie auf Papier und bewahren Sie das Papier an einem sicheren Ort auf.
+• Die Geldbörsen-Datei wird mit dem Passwort Ihrer Geldbörse verschlüsselt. Das Entsperren per Fingerabdruck ist optional.
+
+Lightning, das seinen Weg selbst findet
+• Platurum findet Routen selbst, auf Ihrem Telefon, anhand seiner eigenen Karte des Lightning-Netzwerks.
+
+Einen Kanal selbst schließen – mit dem Backup
+• Nach jeder Zahlung schreibt die Geldbörse den neuesten Stand jedes Kanals in ein Backup an einem Ort Ihrer Wahl (ein Syncthing- oder Nextcloud-Ordner, eine Datei in Google Drive), verschlüsselt mit einem aus Ihrer Seed-Phrase abgeleiteten Schlüssel.
+• Diese Google-Play-Version kann es auch in einem versteckten App-Ordner Ihres eigenen Google Drive ablegen, wenn Sie es erlauben. Google kann es nicht lesen.
+• Telefon verloren? Stellen Sie die Geldbörse wieder her und öffnen Sie das Backup: Antwortet der andere Knoten nicht, können Sie den Kanal selbst schließen. Das ist nur mit dem neuesten Stand sicher, deshalb prüft die Geldbörse zuerst das Backup und lehnt ab, wenn sie sich nicht sicher ist.
+
+Bitcoin und Lightning in einer Geldbörse
+• Senden und empfangen Sie Bitcoin auf der Blockchain (On-Chain) und über Lightning, mit QR-Codes.
+• Bezahlen Sie an eine Lightning-Adresse (name@domain) oder eine LNURL.
+• Verschieben Sie per Swap Guthaben zwischen On-Chain und Lightning, über unabhängige Swap-Anbieter.
+
+Eine klare, vertraute Oberfläche
+• Beträge auch in Ihrer Landeswährung, standardmäßig aktiviert: die Währung des Landes Ihres Mobilfunknetzes. Sie können sie in den Einstellungen ändern oder ausschalten.
+
+Privatsphäre
+• Keine Nutzungsanalyse, keine Werbung, keine Tracker, keine Fehlerberichte. Es gibt kein Platurum-Konto und keinen Platurum-Server.
+• Wie jede leichtgewichtige Geldbörse kommuniziert Platurum mit öffentlichen Servern und Knoten der Bitcoin- und Lightning-Netzwerke sowie mit dem Kursdienst eines Drittanbieters. Sie können Ihren eigenen Electrum-Server, einen Proxy oder Tor verwenden.
+
+Eine bekannte Grundlage
+• Basiert auf Electrum, einer seit 2011 offen entwickelten Bitcoin-Geldbörse: Die Geldbörsen-Engine, der Lightning-Code und das Format der Seed-Phrase stammen von dort.
+• Eine eigenständige App: Sie wird neben Electrum installiert und lässt es unberührt. Die Electrum-Entwickler sind an Platurum nicht beteiligt und haben es nicht befürwortet.
+• MIT-Lizenz. Der Quellcode wird veröffentlicht werden.
+
+Gebühren
+Sie zahlen die üblichen Netzwerkgebühren und, wenn Sie einen Swap nutzen, die Gebühr des Swap-Anbieters. Platurum selbst verlangt nichts.
+
+Gut zu wissen
+• Mit Ihrer Seed-Phrase erhalten Sie Ihr On-Chain-Guthaben vollständig zurück. Geld in Lightning-Kanälen kommt meist auch zurück, aber nicht immer, weil jeder Kanal zuerst geschlossen werden muss. Halten Sie in Lightning nur so viel, wie Sie bereit sind, auf einem Telefon aufzubewahren.
+• Sie nutzen Electrum bereits mit Lightning-Kanälen? Lesen Sie die Warnung auf der Seite „Download“ von platurum.app, bevor Sie hier eine Geldbörse aus derselben Seed-Phrase wiederherstellen.
+• Niemand aus dem Projekt wird Sie jemals nach Ihrer Seed-Phrase fragen. Wenn Ihnen jemand in privaten Nachrichten „Platurum-Support“ anbietet, ist das Betrug.
+
+Entwickelt und veröffentlicht von Perlover Traffic s.r.o.
+Website: https://platurum.app

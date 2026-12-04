@@ -455,6 +455,17 @@ only). A release that signs an AAB (`SIGN=both`, the default, and `SIGN=aab`) do
 image once (`contrib/platurum/Dockerfile.bundletool`: the pinned builder image plus bundletool 1.18.1, its jar fetched
 from the GitHub release of google/bundletool and checked by its sha256) — the one network step besides the build's own.
 
+**Before the tag: Python or a native recipe changed** (BR-405, audit A-17). When the release changes the Python version
+(`contrib/android/p4a_recipes/python3/`, `hostpython3/`), any native recipe of `contrib/android/p4a_recipes/` or the
+python-for-android commit of `contrib/android/Dockerfile` (`git diff --stat v<previous>..HEAD --
+contrib/android/p4a_recipes/ contrib/android/Dockerfile` is not empty), check on a device the scenario "the app updated
+from Google Play and NOT launched": the channel watcher (`ChannelWatchJobService`) then runs in its own process with the
+Python files the previous version unpacked and the new APK's native libraries; nothing checks it until the app is
+opened, and a crash leaves no line in the history. On a phone with a channel: install the previous release and open it
+once, install the new build over it without opening it, force the watch (`adb shell cmd jobscheduler run -f <package>
+7615`) and read `adb logcat` for the `:channelwatch` process — it must reach its end, not die at start. A release that
+does not touch these files needs no such check.
+
 **What it does**, stopping at the first failure: checks everything that can be checked before a build (the tag, the
 branch, the version, both versionCodes — the APK's and the AAB's — against every code already released, the release
 root and directory, the key files, the terminal) → builds the release-unsigned APK of the tag's commit for phones

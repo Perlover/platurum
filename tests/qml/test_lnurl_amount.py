@@ -23,8 +23,13 @@ Jobs: the page's focus kept or not, the window's amount left or typed, the answe
 (l*); the Lightning figure canPay compares between the shown and the typed amounts, an amount typed below the shown one
 (x*); the service's invoice with a fallback address and its «Can send» between the two (f*); an on-chain page (o*);
 the window alone (u1); a page alone on a Lightning, an on-chain and a saved invoice (u2-u4); the saved-invoice object
-holding an amount typed on another invoice's page, that page gone (u5).
+holding an amount typed on another invoice's page, that page gone (u5); an on-chain page saved in place, then another
+amount typed (u6); a SAVED Lightning invoice's page under the window (p*).
 Every job: the QML messages that name InvoicePage.qml or LnurlPayDialog.qml are recorded.
+What this cell bypasses of D3 (the answer carries the asked amount), measured by its neighbours: the cell's RecParser
+overrides `_on_lnurl_finished` undecorated, so the product's `@pyqtSlot(object, object)` wiring of the queued signal is
+measured by `test_explain_next_threads.py` E21 (the end reaches the Qt thread and pays); the stub service always answers
+the asked amount, so a service answering ANOTHER amount (the check still refuses it) is measured there by E24.
 Expected values: sat / msat literals typed by hand.
 """
 import json
@@ -325,6 +330,12 @@ for job in args['jobs']:
         w.showPageOn(obj)
         settle(0.6)
         type_into('field', job['typed'])
+        if job.get('saveThen'):   # saved in place (as payOnchain's confirmation saves it), then another amount typed
+            k0 = obj.key
+            saved_ok = obj.saveInvoice()
+            settle(0.3)
+            type_into('field', job['saveThen'])
+            out[job['name'] + '_save'] = {'ok': saved_ok, 'keyChanged': obj.key != k0}
         out[job['name']] = {'type': int(obj.invoiceType),
                             'override': None if obj.amountOverride.isEmpty else obj.amountOverride.msatsInt,
                             'messages': [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]}
@@ -338,8 +349,14 @@ for job in args['jobs']:
     r = {}
     m0 = len(qml_messages)
     if job.get('page', True):
-        invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
-        w.showPage()
+        if job.get('savedPage'):   # a saved invoice's page (the saved-invoice object, not the parser)
+            sinv = CoreInvoice.from_bech32(args['texts'][job['text']])
+            wallet.save_invoice(sinv)
+            saved.key = sinv.get_id()
+            w.showPageOn(saved)
+        else:
+            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+            w.showPage()
         settle(0.6)
         type_into('field', job['typed'])
         if not job['focus']:
@@ -540,11 +557,12 @@ def _texts():
     saved = constants.net
     constants.BitcoinTestnet.set_as_network()
     try:
-        t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(17)}
+        t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(19)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
         t['addr'] = outside_address()
         t['addrO1'] = outside_address()
         t['addrO3'] = outside_address()
+        t['addrU6'] = outside_address()
     finally:
         constants.net = saved
     return t
@@ -586,6 +604,9 @@ JOBS = [
     dict(name='u2', alone='parser', text='ln7', typed='40000'),
     dict(name='u3', alone='parser', text='addr', typed='30000'),
     dict(name='u4', alone='saved', text='ln8', typed='20000'),
+    # U6: a pasted address, 50 000 typed, the invoice saved in place (its key changes), 60 000 typed: the object holds
+    # the 60 000 (the on-chain branch of D1: an on-chain page is judged by the type only)
+    dict(name='u6', alone='parser', text='addrU6', typed='50000', saveThen='60000'),
     # U5 (audit's «Risk of the fix»): the saved-invoice object holds 20 000 typed on another invoice's page, that page
     # gone; a saved invoice WITH an amount (70 000) opened on it: once its page stands the object holds no entered
     # amount (the page's creation reset)
@@ -594,13 +615,17 @@ JOBS = [
     # left; the answer before / after the window's end
     dict(name='o1', text='addrO1', typed='50000', focus=True, range=R, reply='now'),
     dict(name='o3', text='addrO3', typed='50000', focus=True, range=R, reply='late'),
+    # P1, P2: a SAVED Lightning invoice's page under the window (its own object; the window writes the parser): 50 000
+    # typed, focus kept; the window's 100 left, the answer at once / 7 000 typed, the answer after the window's end
+    dict(name='p1', savedPage=True, text='ln17', typed='50000', focus=True, range=R, reply='now'),
+    dict(name='p2', savedPage=True, text='ln18', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late'),
 ]
-ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000)}   # (invoiceType, amountOverride msat)
+ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
 
 # the amount the window shows when «Pay...» is tapped, by job (sat)
 SHOWN = {'l1': 100, 'l2': 7_000, 'l3': 100, 'l4': 7_000, 'l5': 100, 'l6': 7_000, 'l7': 7_000, 'u1': 7_000,
          'x1': 100, 'x2': 7_000, 'x4': 7_000, 'x6': 7_000, 'x7': 7_000, 'f1': 7_000, 'f2': 7_000,
-         'o1': 100, 'o3': 100}
+         'o1': 100, 'o3': 100, 'p1': 100, 'p2': 7_000}
 LNURL_JOBS = [j for j in JOBS if not j.get('alone')]
 TYPED_SHOWN = {'50000': '50\u00a0000', '50': '50'}   # the page's text once its field has no focus
 
@@ -664,6 +689,10 @@ class TestLnurlAmount(unittest.TestCase):
                 r = self.out[name]
                 self.assertEqual((typ, msat, []), (r['type'], r['override'], r['messages']))
 
+    def test_u6_premise_saved_in_place(self):
+        """u6's premise: the save succeeded and changed the invoice's key"""
+        self.assertEqual({'ok': True, 'keyChanged': True}, self.out['u6_save'])
+
     def test_do_pay_sees_no_other_amount(self):
         """E2: the paying page's doPay sees no entered amount (the answer's invoice carries its own), can pay, and
         offers no on-chain payment"""
@@ -681,7 +710,7 @@ class TestLnurlAmount(unittest.TestCase):
     def test_page_pay_disabled_while_waiting(self):
         """W3: between the window's end and the answer the page under it cannot pay (the parser holds the request)"""
         for j in LNURL_JOBS:
-            if j['reply'] == 'late' and j.get('page', True):
+            if j['reply'] == 'late' and j.get('page', True) and not j.get('savedPage'):
                 with self.subTest(job=j['name']):
                     self.assertFalse(self.out[j['name']]['pageBetween']['payEnabled'])
 

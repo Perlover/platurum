@@ -85,6 +85,7 @@ M3Page {
     property bool _ownTaken: false
     property int _ownType: -1
     property string _ownKey: ''
+    // while an LNURL request waits, the TYPE guards a Lightning page: clear(), setValidLNURLPayRequest keep the key
     function _isOwnInvoice() {
         if (!root._ownTaken) {
             root._ownType = invoice.invoiceType

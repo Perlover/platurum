@@ -578,7 +578,8 @@ Your one-time steps (on a phone or a computer):
    and replaced files in the folder's `.stversions` when file versioning is on: empty that folder's `.stversions` on
    both sides (the phone and this computer). Make sure the folder is shared with no other device (Syncthing → the
    folder → Sharing): every device it is shared with got its own copy of the key. A leaked key can upload to
-   the testing tracks: delete it in the Cloud console (the account → Keys) and make a new one.
+   the testing tracks — and, while the account also holds the store-listing permission (`make play-listings` below),
+   change the public store listing of the app: delete it in the Cloud console (the account → Keys) and make a new one.
 
 Each release: `make … release TAG=vX.Y.Z SIGN=aab`, then `make … play-upload TAG=vX.Y.Z` (`RELEASE_ROOT=` as for
 the release). It prints the package, the track, the versionName and versionCode, the languages whose notes are sent and
@@ -618,6 +619,56 @@ Not proven here, only by your first real run (the selftest runs against a stub):
 bodies and answers, the Play language codes, that «Release apps to testing tracks» is enough for an internal commit,
 that a commit is not refused for other pending changes in Play Console, the edit's expiry, and whether a deleted edit
 leaves its versionCode free.
+
+**The store listing in every language by API** (BR-365): `make -C contrib/platurum/release play-listings` creates, in one
+edit, the Google Play store listing (title, short and full description) of every language of
+`contrib/platurum/play-listing` (its README; the texts of the repository's HEAD, never uncommitted ones) that Play does
+not list yet. A language Play already lists — en-US, which you typed in Play Console, and any other — is never written:
+the run prints whether its title, short and full description differ from the files, and you change it in Play Console
+if you want. Graphics and screenshots are not sent: a new language shows the default language's (if Play refuses a
+language without graphics of its own, the run prints Google's text and stops, nothing published).
+
+Your one-time step before the first run: Play Console → Users and permissions → the service account → App permissions
+→ Platurum → add the store-listing permission (**"Manage store presence"** — the name is not verified here; a 403 answer
+to the first PUT of a run prints a line naming this step; a 403 at validate or at the commit prints Google's text only)
+→ Apply. The notes upload above does not need it: remove it again after the run, so a leaked
+key cannot change the public listing.
+
+The run: `make … play-listings` prints HEAD's commit, the languages Play lists now, for each of ours that Play lists
+`title/short/full same|differs`, the languages Play lists that have no texts here (untouched), a WARNING when a
+language to be created has the same base language as one Play lists under another code (e.g. our `no-NO` beside Play's
+`nb-NO`: if Play means one language by both, answer n), the languages to create, Google's validation, the review line,
+the edit's expiry, and asks `[y/N]`; `CONFIRM=<the number of languages to create>` commits without asking (a wrong
+number is refused). Only `y` or `yes` commits: Enter, any other answer or the end of input leaves it uncommitted and the
+edit deleted. Without a terminal and without `CONFIRM` the run is refused before anything is sent. Checked before anything is sent: no uncommitted change under `contrib/platurum/play-listing`, HEAD's
+own `check.py` passes, HEAD's table of Play languages is the running script's, the key file as for `play-upload`, docker.
+Then: an edit → the listings Play has (it must be a list with en-US) → one PUT per language to create, nothing else →
+the listings again (exactly the earlier ones, unchanged, and the new ones as sent) → Google's validate → the question →
+commit. Any refusal before the commit deletes the edit; a failure once the commit has started leaves its outcome unknown
+(look at the store listing's languages in Play Console). Nothing is written on this computer: Play's list is the record,
+and a second run creates only what is still missing ("nothing to send" when nothing is). Never run `play-listings`
+and `play-upload` at the same time: each makes its own edit, and what Google does with two open edits of one app is not
+known here — run one, let it finish, then the other.
+
+Review. By default the commit goes without `changesNotSentForReview`: Google decides whether the new listings go to
+review at once (while 1.0.2 is in review, how Google combines the two is not known here). The conservative choice is
+`make … play-listings NOT_SENT_FOR_REVIEW=1` (only the value 1; any other is refused): the listings are committed but held
+until you tap "Send for review" in Play Console → Publishing overview — e.g. once 1.0.2 is through. The trap between
+the two: after a `NOT_SENT_FOR_REVIEW=1` commit, send those changes for review BEFORE the next `make play-upload`, whose
+commit may otherwise be refused ("changes cannot be sent for review automatically" — reported as an outcome unknown);
+if a commit without the flag is refused with that text, run again with `NOT_SENT_FOR_REVIEW=1` (safe: the second run
+creates only what is missing). And the reverse: a commit WITH `NOT_SENT_FOR_REVIEW=1` may be refused because the app's
+changes are sent for review automatically (Google's text names `changesNotSentForReview`): then run again without it.
+All of these Google behaviours are hypotheses until your run. `NOT_SENT_FOR_REVIEW=` given to `make play-upload` is
+refused: it is an option of the store listings only.
+
+After the listings exist, `make … play-upload TAG=v1.0.3` sends the notes to every listed language (it always sent to
+the languages Play lists; until now that was en-US only).
+
+Not proven here (the selftest runs against a stub): the permission's name and that it suffices, Google's spelling of
+the language codes (the run prints them before the question), that Google stores and echoes the texts unchanged (a
+mismatch is refused, naming the field and the first differing position), whether a language without its own graphics
+is accepted, and what a commit does while another change is in review.
 
 **Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `make -C contrib/platurum/release token-piv-info`
 (tries left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
@@ -842,6 +893,21 @@ such as `-sSk` expanded), must be exactly the expected list (`--proto =https`, n
 cells: an empty option value, a docker context with a tcp endpoint, a key directory that is a link into a Syncthing
 folder, a token request refused with Google's `invalid_grant`, and a commit that fails (its outcome reported unknown,
 nothing deleted). No cell reaches a network.
+
+`play-upload.py --listings` (BR-365) runs from a second throwaway repository built fresh (a byte-identical copy of the
+script, the tree's store-listing texts committed) against the same stub, which keeps a live set of listings per cell,
+stages PUTs per edit and applies them on commit: the whole run (32 languages created, en-US and ru-RU listed and not
+written, fr-CA untouched, each PUT body equal to the files), a second run (nothing to send), the notes upload after it
+(34 languages), `--not-sent-for-review` and its refusal in the notes mode, Play's answers that are not what was sent (an
+echo, a changed or extended en-US, a dropped, an extra, a re-spelled code), listings without a list or without en-US,
+codes spelled otherwise (`EN-us`, `RU-ru`, `nb-NO`), Google's errors at a PUT (403 with the permission hint), the second
+read, validate and the commit, the refusals before anything is sent (uncommitted texts, HEAD's check, HEAD's table, a
+TAG, `--out-root`, a rehearsal with the default key directory), every request of these runs against the allow-list of
+its edit, real mode with a stateful fake docker (the exact URLs), and the make target's forms of `NOT_SENT_FOR_REVIEW`.
+Round 1 added: a run without a terminal and without `--confirm` (refused, nothing sent), Enter and the end of input at
+the question (not committed), the default key directory typed as `--key-dir` in a rehearsal (refused before the key is
+read), a created row whose short or full text or whose other fields come back changed, two catalogues of one Play code,
+and the stub now logs and holds every HTTP method, so a PATCH counts against the allow-list.
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,

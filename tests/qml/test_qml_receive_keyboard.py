@@ -10,7 +10,8 @@ focus, the keyboard opens (the zone shrinks), an amount is typed; then the recta
 - TestKeyboardOpen: at 150 % and at 100 % text, with the fiat field or the bitcoin field focused — the field and its
   «⚡» line lie inside the visible part of the content, and above the buttons; the message field — the field and its
   supporting text.
-  A view shorter than the fiat field with its line (a zone of 300) shows the field's top.
+  A view shorter than the fiat field with its line (a zone of 300) shows the field's top. The focus moving up with the
+  keyboard open (fiat, then the message; review of round 0, F2): the message comes back into view.
 - TestKeyboardClosed: the same focus without the keyboard (as on the desktop) scrolls nothing, also in a window so
   short that the dialog's content scrolls (450).
 Expected values: containment in the visible part of the content and a scroll of 0, written here by hand; never a
@@ -83,6 +84,13 @@ ApplicationWindow {
 
 WALLETS = {'ln': [0, 350_000, True]}
 
+# a second tap, on the message, 300 ms after the first input got the focus (the review's cell, F2)
+_SECOND = '''
+    Timer { id: second; interval: 300
+        onTriggered: all(dlg.contentItem, function(x) { return x.label === 'Message' }, [])[0]
+            .field.forceActiveFocus() }
+    function openReceive() {'''
+
 
 def measure(focus, keyboard=True, setting=150, height=HEIGHT, free=FREE):
     scene = (_SCENE.replace('WIDTH', str(WIDTH)).replace('HEIGHT', str(height)).replace('FOCUS', focus)
@@ -131,6 +139,19 @@ class TestKeyboardOpen(unittest.TestCase):
         r = measure('message')
         self.assertEqual([False, False, True], r['focus'])
         self.assertEqual([(True, True, True), (True, True, True)], seen(r, 'message', 'messageBlock'))
+
+
+    def test_the_focus_moving_up_to_the_message_at_150(self):
+        scene = (_SCENE.replace('    function openReceive() {', _SECOND, 1)
+                 .replace('app.kbOpen = KEYBOARD', 'app.kbOpen = KEYBOARD; second.start()')
+                 .replace('WIDTH', str(WIDTH)).replace('HEIGHT', str(HEIGHT)).replace('FOCUS', 'fiat')
+                 .replace('KEYBOARD', 'true').replace('FREE', str(FREE)))
+        out = _run('receive', scene, setting=150, wallets=WALLETS, fx=(True, True),
+                   jobs=[dict(wallet='ln', fx=(True, True), amounts=['100000', '100001'])])
+        self.assertEqual([], out['pythonErrors'])
+        r = out['jobs'][0]['100001']   # two amounts: the state is read after the second scroll
+        self.assertEqual([False, False, True], r['focus'])
+        self.assertEqual([(True, True, True)], seen(r, 'message'))
 
 
 class TestKeyboardClosed(unittest.TestCase):

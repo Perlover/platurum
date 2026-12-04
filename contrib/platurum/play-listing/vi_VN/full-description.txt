@@ -1,0 +1,48 @@
+Platurum là ví Bitcoin và Lightning cho Android, dựa trên Electrum. Khoá vẫn nằm trong tay bạn, và ví tự tìm đường đi Lightning ngay trên điện thoại của bạn. Các bản sao lưu kênh của ví cho phép bạn tự đóng kênh nếu phía bên kia không phản hồi.
+
+Khoá vẫn nằm trong tay bạn
+• Phi lưu ký: khoá được tạo trên điện thoại của bạn và nằm lại ở đó.
+• Không cần tài khoản, email hay số điện thoại.
+• Khi bạn tạo ví, ứng dụng hiển thị cho bạn 12 từ hạt giống. Hãy viết chúng ra giấy và cất tờ giấy ở nơi an toàn.
+• Tệp ví được mã hoá bằng mật khẩu ví của bạn. Mở khoá bằng vân tay là tuỳ chọn.
+
+Lightning tự tìm đường
+• Platurum tự tìm đường đi ngay trên điện thoại của bạn, từ bản đồ mạng Lightning của riêng nó.
+• Nếu một đường đi không thành công, ví ghi nhớ chỗ bị lỗi và thử một đường đi khác.
+• Lần tải bản đồ mạng đầu tiên mất vài phút và tốn khá nhiều dữ liệu, nên tốt hơn là dùng Wi-Fi.
+
+Tự đóng kênh từ bản sao lưu
+• Sau mỗi khoản thanh toán, ví ghi trạng thái mới nhất của từng kênh vào một bản sao lưu ở nơi bạn chọn (một thư mục Syncthing hoặc Nextcloud, một tệp trên Google Drive), được mã hoá bằng khoá suy ra từ các từ hạt giống của bạn.
+• Phiên bản Google Play này cũng có thể lưu nó trong một thư mục ẩn của ứng dụng trên Google Drive của chính bạn, nếu bạn cho phép. Google không đọc được nó.
+• Mất điện thoại? Hãy khôi phục ví và mở bản sao lưu: nếu nút bên kia không phản hồi, bạn có thể tự đóng kênh. Việc này chỉ an toàn với trạng thái mới nhất, nên ví kiểm tra bản sao lưu trước và từ chối đóng kênh khi không chắc chắn.
+
+Bitcoin và Lightning trong một ví
+• Gửi và nhận bitcoin trên chuỗi khối (on-chain) và qua Lightning, bằng mã QR.
+• Mở và đóng kênh Lightning.
+• Thanh toán tới địa chỉ Lightning (tên@tên-miền) hoặc LNURL.
+• Hoán đổi giữa số dư on-chain của bạn và Lightning thông qua các nhà cung cấp hoán đổi độc lập.
+
+Giao diện gọn gàng, quen thuộc
+• Được thiết kế lại cho Android theo Material Design 3, với chủ đề sáng và tối.
+• Số tiền còn được hiển thị bằng tiền tệ địa phương của bạn, bật sẵn theo mặc định: tiền tệ của quốc gia có mạng di động bạn dùng. Bạn có thể đổi hoặc tắt nó trong Cài đặt.
+
+Quyền riêng tư
+• Không phân tích, không quảng cáo, không trình theo dõi, không báo cáo lỗi. Không có tài khoản Platurum và không có máy chủ Platurum.
+• Như mọi ví nhẹ, Platurum kết nối với các máy chủ và nút công khai của mạng Bitcoin và Lightning, và với một dịch vụ tỷ giá của bên thứ ba. Bạn có thể dùng máy chủ Electrum của riêng mình, một proxy hoặc Tor. Dữ liệu nào đi đâu: trang “Quyền riêng tư” trên platurum.app.
+
+Một nền tảng đã được biết đến
+• Dựa trên Electrum, một ví Bitcoin được phát triển công khai từ năm 2011: bộ máy ví, mã Lightning và định dạng các từ hạt giống đều lấy từ đó.
+• Platurum bổ sung giao diện Android mới, phần định tuyến do chính mình phát triển và việc đóng kênh hợp tác với các nút LND.
+• Một ứng dụng riêng biệt: cài đặt song song với Electrum và không động đến nó. Các nhà phát triển Electrum không tham gia vào Platurum và không bảo chứng cho nó.
+• Giấy phép MIT. Mã nguồn sẽ được công bố.
+
+Phí
+Ứng dụng miễn phí. Bạn trả phí mạng thông thường, và phí của nhà cung cấp hoán đổi nếu bạn dùng hoán đổi. Bản thân Platurum không thu gì cả.
+
+Điều nên biết
+• Các từ hạt giống khôi phục toàn bộ số dư on-chain của bạn. Tiền trong các kênh Lightning thường cũng được lấy lại, nhưng không phải luôn luôn, vì từng kênh phải được đóng trước. Chỉ giữ trong Lightning số tiền bạn sẵn sàng giữ trên một chiếc điện thoại.
+• Bạn đang dùng Electrum với các kênh Lightning? Hãy đọc cảnh báo trên trang “Tải về” tại platurum.app trước khi khôi phục cùng các từ đó ở đây.
+• Sẽ không bao giờ có ai trong dự án yêu cầu các từ hạt giống của bạn. Nếu ai đó đề nghị “hỗ trợ Platurum” cho bạn qua tin nhắn riêng, đó là lừa đảo.
+
+Phát triển và phát hành bởi Perlover Traffic s.r.o.
+Trang web: https://platurum.app

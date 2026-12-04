@@ -1,0 +1,49 @@
+Platurum ir Bitcoin un Lightning maciņš Android ierīcēm, veidots uz Electrum bāzes. Jūsu atslēgas paliek pie jums, un Lightning maršrutus maciņš atrod pats, jūsu tālrunī. Tā kanālu rezerves kopijas ļauj jums pašiem aizvērt kanālu, ja otra puse neatbild.
+
+Jūsu atslēgas paliek pie jums
+• Nekustodiāls maciņš: atslēgas tiek izveidotas jūsu tālrunī un paliek tur.
+• Nav vajadzīgs ne konts, ne e-pasts, ne tālruņa numurs.
+• Kad izveidojat maciņu, lietotne parāda divpadsmit sēklas vārdus maciņa atjaunošanai. Pierakstiet tos uz papīra un glabājiet papīru drošā vietā.
+• Maciņa fails ir šifrēts ar jūsu maciņa paroli. Atbloķēšana ar pirkstu nospiedumu nav obligāta.
+
+Lightning, kas pats atrod ceļu
+• Platurum pats atrod maršrutus jūsu tālrunī, izmantojot savu Lightning tīkla karti.
+• Ja maršruts nedarbojas, maciņš atceras, kur radās kļūme, un mēģina citu.
+• Tīkla kartes pirmā lejupielāde aizņem dažas minūtes un prasa diezgan daudz datu, tāpēc labāk to darīt ar Wi-Fi.
+• Neviens maciņš nevar apsolīt, ka katrs maksājums izdosies. Platurum ir veidots tā, lai mazāk maksājumu neizdotos tāpēc, ka nav atrasts maršruts.
+
+Kanāla aizvēršana pašu spēkiem, no rezerves kopijas
+• Pēc katra maksājuma maciņš ieraksta katra kanāla jaunāko stāvokli rezerves kopijā jūsu izvēlētā vietā (Syncthing vai Nextcloud mapē, failā Google Drive), šifrētu ar atslēgu, kas atvasināta no jūsu sēklas vārdiem.
+• Šī Google Play versija to var glabāt arī slēptā lietotnes mapē jūsu pašu Google Drive, ja jūs to atļaujat. Google to nevar nolasīt.
+• Pazaudējāt tālruni? Atjaunojiet maciņu un atveriet rezerves kopiju: ja otrs mezgls neatbild, kanālu varat aizvērt paši. Tas ir droši tikai ar jaunāko stāvokli, tāpēc maciņš vispirms pārbauda rezerves kopiju un atsakās, ja nav pārliecināts.
+
+Bitcoin un Lightning vienā maciņā
+• Bitcoin sūtīšana un saņemšana blokķēdē (uz ķēdes) un Lightning tīklā, ar QR kodiem.
+• Lightning kanālu atvēršana un aizvēršana.
+• Maksājumi uz Lightning adresi (vārds@domēns) vai LNURL.
+• Apmaiņa starp jūsu bilanci uz ķēdes un Lightning, izmantojot neatkarīgus apmaiņas pakalpojumu sniedzējus.
+
+Tīra, pazīstama saskarne
+• Pārveidota Android ierīcēm atbilstoši Material Design 3, ar gaišu un tumšu motīvu.
+• Pēc noklusējuma summas tiek rādītas arī jūsu vietējā valūtā: jūsu mobilā tīkla valsts valūtā. To var mainīt vai izslēgt iestatījumos.
+
+Privātums
+• Nav analītikas, reklāmu, izsekotāju un kļūdu ziņojumu. Nav ne Platurum konta, ne Platurum servera.
+• Kā jebkurš vieglais maciņš, Platurum sazinās ar Bitcoin un Lightning tīklu publiskajiem serveriem un mezgliem, kā arī ar trešās puses valūtas kursu pakalpojumu. Varat izmantot savu Electrum serveri, starpniekserveri vai Tor. Kas un kur tiek sūtīts: lapa „Privātums“ vietnē platurum.app.
+
+Pazīstams pamats
+• Veidots uz Electrum bāzes — Bitcoin maciņa, ko atklāti izstrādā kopš 2011. gada: maciņa dzinējs, Lightning kods un sēklas vārdu formāts nāk no turienes.
+• Platurum pievieno jaunu Android saskarni, savu darbu pie maršrutēšanas un kooperatīvo kanālu aizvēršanu ar LND mezgliem.
+• Atsevišķa lietotne: tā instalējas blakus Electrum un to neaiztiek. Electrum izstrādātāji nav iesaistīti Platurum un nav to apstiprinājuši.
+• MIT licence. Pirmkods tiks publicēts.
+
+Komisijas maksas
+Lietotne ir bezmaksas. Jūs maksājat parastās tīkla komisijas maksas un, ja izmantojat apmaiņu, arī apmaiņas pakalpojuma sniedzēja komisijas maksu. Pats Platurum neņem neko.
+
+Der zināt
+• Jūsu sēklas vārdi pilnībā atjauno jūsu bilanci uz ķēdes. Nauda Lightning kanālos parasti arī atgriežas, bet ne vienmēr, jo katrs kanāls vispirms ir jāaizver. Glabājiet Lightning tikai tik, cik esat gatavi glabāt tālrunī.
+• Jau lietojat Electrum ar Lightning kanāliem? Pirms atjaunojat šeit tos pašus vārdus, izlasiet brīdinājumu lapā „Lejupielādēt“ vietnē platurum.app.
+• Neviens no projekta nekad neprasīs jūsu sēklas vārdus. Ja kāds privātās ziņās piedāvā „Platurum atbalstu“, tā ir krāpšana.
+
+Izstrādātājs un izdevējs: Perlover Traffic s.r.o.
+Vietne: https://platurum.app

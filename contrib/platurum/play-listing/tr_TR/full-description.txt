@@ -1,0 +1,48 @@
+Platurum, Electrum tabanlı, Android için bir Bitcoin ve Lightning cüzdanıdır. Anahtarlarınız sizde kalır ve cüzdan Lightning rotalarını telefonunuzda kendisi bulur. Kanal yedekleri sayesinde, karşı taraf yanıt vermezse bir kanalı kendiniz kapatabilirsiniz.
+
+Anahtarlarınız sizde kalır
+• Gözetimsiz (non-custodial) cüzdan: anahtarlar telefonunuzda oluşturulur ve orada kalır.
+• Hesap yok, e-posta yok, telefon numarası yok.
+• Cüzdan oluşturduğunuzda uygulama size kurtarma için on iki tohum kelimesi gösterir. Bunları kâğıda yazın ve kâğıdı güvenli bir yerde saklayın.
+• Cüzdan dosyası, cüzdan şifrenizle şifrelenir. Parmak iziyle kilit açma isteğe bağlıdır.
+
+Yolunu kendisi bulan Lightning
+• Platurum, rotaları telefonunuzda, Lightning ağı haritasının kendi kopyasından kendisi bulur.
+• Bir rota çalışmazsa cüzdan nerede başarısız olduğunu hatırlar ve başka bir rota dener.
+• Ağ haritasının ilk indirilmesi birkaç dakika sürer ve epey veri harcar, bu yüzden Wi-Fi ile yapmak daha iyidir.
+
+Kanalı yedekten kendiniz kapatın
+• Her ödemeden sonra cüzdan, her kanalın en son durumunu seçtiğiniz bir yerdeki (Syncthing veya Nextcloud klasörü, Google Drive'da bir dosya) yedeğe yazar; yedek, tohum kelimelerinizden türetilen bir anahtarla şifrelenir.
+• Bu Google Play sürümü, izin verirseniz yedeği kendi Google Drive'ınızdaki gizli bir uygulama klasöründe de tutabilir. Google onu okuyamaz.
+• Telefonunuzu mu kaybettiniz? Cüzdanı geri yükleyin ve yedeği açın: karşı düğüm yanıt vermezse kanalı kendiniz kapatabilirsiniz. Bu yalnızca en yeni durumla güvenlidir; bu yüzden cüzdan önce yedeği kontrol eder ve emin olmadığında kapatmayı reddeder.
+
+Tek cüzdanda Bitcoin ve Lightning
+• Blok zincirinde (zincir üstü) ve Lightning üzerinden, QR kodlarıyla bitcoin gönderin ve alın.
+• Lightning kanalları açın ve kapatın.
+• Bir Lightning adresine (ad@alanadı) veya bir LNURL'ye ödeme yapın.
+• Zincir üstü bakiyeniz ile Lightning arasında bağımsız takas sağlayıcıları üzerinden takas yapın.
+
+Temiz, tanıdık bir arayüz
+• Android için Material Design 3'e uygun olarak yeniden tasarlandı; açık ve koyu temalarla.
+• Tutarlar varsayılan olarak yerel para biriminizde de gösterilir: mobil ağınızın ülkesinin para birimi. Bunu ayarlardan değiştirebilir veya kapatabilirsiniz.
+
+Gizlilik
+• Analitik yok, reklam yok, izleyici yok, hata raporu yok. Platurum hesabı da Platurum sunucusu da yoktur.
+• Her hafif cüzdan gibi Platurum da Bitcoin ve Lightning ağlarının herkese açık sunucuları ve düğümleriyle, ayrıca üçüncü taraf bir döviz kuru hizmetiyle iletişim kurar. Kendi Electrum sunucunuzu, bir vekil sunucuyu (proxy) veya Tor'u kullanabilirsiniz. Neyin nereye gittiği: platurum.app adresindeki “Gizlilik” sayfası.
+
+Bilinen bir temel
+• 2011'den beri açık olarak geliştirilen bir Bitcoin cüzdanı olan Electrum'a dayanır: cüzdan motoru, Lightning kodu ve tohum kelimelerinin biçimi oradan gelir.
+• Platurum yeni bir Android arayüzü, kendi yönlendirme çalışmasını ve LND düğümleriyle karşılıklı kanal kapatmayı ekler.
+• Ayrı bir uygulamadır: Electrum'un yanına kurulur ve ona dokunmaz. Electrum geliştiricileri Platurum'da yer almaz ve onu onaylamamıştır.
+• MIT Lisansı. Kaynak kodu yayımlanacak.
+
+Ücretler
+Olağan ağ ücretlerini ve takas kullanırsanız takas sağlayıcısının ücretini ödersiniz. Platurum'un kendisi hiçbir ücret almaz.
+
+Bilmekte fayda var
+• Tohum kelimeleriniz zincir üstü bakiyenizi tamamen geri getirir. Lightning kanallarındaki para da genellikle geri gelir, ama her zaman değil, çünkü önce her kanalın kapatılması gerekir. Lightning'de yalnızca bir telefonda tutmaya hazır olduğunuz kadarını tutun.
+• Electrum'u zaten Lightning kanallarıyla mı kullanıyorsunuz? Aynı kelimeleri burada geri yüklemeden önce platurum.app adresindeki “İndir” sayfasında yer alan uyarıyı okuyun.
+• Projeden hiç kimse sizden asla tohum kelimelerinizi istemez. Biri size özel mesajla “Platurum desteği” teklif ederse, bu bir dolandırıcılıktır.
+
+Geliştiren ve yayımlayan: Perlover Traffic s.r.o.
+Web sitesi: https://platurum.app

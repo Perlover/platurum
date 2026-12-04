@@ -1,0 +1,44 @@
+Platurum est un portefeuille Bitcoin et Lightning pour Android, basé sur Electrum. Vos clés restent chez vous, et le portefeuille trouve lui-même les routes Lightning, sur votre téléphone. Ses sauvegardes de canaux vous permettent de fermer vous-même un canal si l'autre partie ne répond pas.
+
+Vos clés restent chez vous
+• Non dépositaire : les clés sont créées sur votre téléphone et y restent.
+• Pas de compte, pas d'e-mail, pas de numéro de téléphone.
+• À la création d'un portefeuille, l'application affiche douze mots de récupération : votre graine. Écrivez-les sur papier et gardez ce papier en lieu sûr.
+• Le fichier du portefeuille est chiffré avec le mot de passe de votre portefeuille. Le déverrouillage par empreinte digitale est facultatif.
+
+Un Lightning qui trouve son chemin tout seul
+• Platurum trouve lui-même les routes, sur votre téléphone, grâce à sa propre carte du réseau Lightning.
+• Si une route ne fonctionne pas, le portefeuille retient où elle a échoué et en essaie une autre.
+
+Fermer un canal vous-même, à partir d'une sauvegarde
+• Après chaque paiement, le portefeuille écrit le dernier état de chaque canal dans une sauvegarde, à l'endroit de votre choix (un dossier Syncthing ou Nextcloud, un fichier dans Google Drive), chiffrée avec une clé dérivée de votre graine.
+• Cette version Google Play peut aussi la garder dans un dossier d'application masqué de votre Google Drive, si vous l'autorisez. Google ne peut pas la lire.
+• Vous avez perdu votre téléphone ? Restaurez le portefeuille et ouvrez la sauvegarde : si l'autre nœud ne répond pas, vous pouvez fermer le canal vous-même. Ce n'est sûr qu'avec l'état le plus récent : le portefeuille vérifie donc d'abord la sauvegarde et refuse en cas de doute.
+
+Bitcoin et Lightning dans un seul portefeuille
+• Envoyez et recevez des bitcoins sur la chaîne (blockchain) et via Lightning, avec des codes QR.
+• Payez vers une adresse Lightning (nom@domaine) ou un LNURL.
+• Échangez entre votre solde sur la chaîne et Lightning via des fournisseurs d'échange indépendants.
+
+Une interface épurée et familière
+• Les montants s'affichent aussi dans votre monnaie locale (option activée par défaut) : celle du pays de votre réseau mobile. Vous pouvez la changer ou la désactiver dans les paramètres.
+
+Confidentialité
+• Aucune statistique d'utilisation, aucune publicité, aucun traqueur, aucun rapport d'erreur. Il n'y a ni compte Platurum, ni serveur Platurum.
+• Comme tout portefeuille léger, Platurum communique avec des serveurs et des nœuds publics des réseaux Bitcoin et Lightning, ainsi qu'avec un service tiers de taux de change. Vous pouvez utiliser votre propre serveur Electrum, un proxy ou Tor.
+
+Une base connue
+• Basé sur Electrum, un portefeuille Bitcoin développé ouvertement depuis 2011 : le moteur du portefeuille, le code Lightning et le format de la graine en viennent.
+• Une application distincte : elle s'installe à côté d'Electrum et n'y touche pas. Les développeurs d'Electrum ne participent pas à Platurum et ne l'ont pas approuvé.
+• Licence MIT. Le code source sera publié.
+
+Frais
+Vous payez les frais de réseau habituels, et ceux du fournisseur d'échange si vous faites un échange. Platurum lui-même ne prend rien.
+
+Bon à savoir
+• Votre graine restaure l'intégralité de votre solde sur la chaîne. L'argent des canaux Lightning revient généralement aussi, mais pas toujours : chaque canal doit d'abord être fermé. Ne gardez sur Lightning que ce que vous êtes prêt à garder sur un téléphone.
+• Vous utilisez déjà Electrum avec des canaux Lightning ? Lisez l'avertissement de la page « Télécharger » sur platurum.app avant de restaurer ici les mêmes mots.
+• Personne du projet ne vous demandera jamais votre graine. Si quelqu'un vous propose un « support Platurum » en messages privés, c'est une arnaque.
+
+Développé et publié par Perlover Traffic s.r.o.
+Site web : https://platurum.app

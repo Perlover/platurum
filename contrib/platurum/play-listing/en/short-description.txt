@@ -1,0 +1,1 @@
+Keys stay on your phone. No account. The wallet finds Lightning routes itself.

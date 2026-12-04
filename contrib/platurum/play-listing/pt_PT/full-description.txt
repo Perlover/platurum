@@ -1,0 +1,47 @@
+O Platurum é uma carteira Bitcoin e Lightning para Android, baseada no Electrum. As suas chaves ficam consigo, e a carteira encontra sozinha as rotas Lightning, no seu telemóvel. As cópias de segurança dos canais permitem-lhe fechar um canal por conta própria se o outro lado não responder.
+
+As suas chaves ficam consigo
+• Não custodial: as chaves são criadas no seu telemóvel e ficam lá.
+• Sem conta, sem e-mail, sem número de telefone.
+• Ao criar uma carteira, a aplicação mostra-lhe doze palavras de recuperação: a sua frase semente. Escreva-as em papel e guarde o papel num local seguro.
+• O ficheiro da carteira é encriptado com a palavra-passe da carteira. O desbloqueio por impressão digital é opcional.
+
+Lightning que encontra o seu próprio caminho
+• O Platurum encontra as rotas sozinho, no seu telemóvel, a partir do seu próprio mapa da rede Lightning.
+• Se uma rota não funcionar, a carteira lembra-se de onde falhou e tenta outra.
+• A primeira transferência do mapa da rede demora alguns minutos e gasta bastantes dados, por isso é melhor usar Wi-Fi.
+
+Fechar um canal por conta própria, a partir de uma cópia de segurança
+• Após cada pagamento, a carteira escreve o estado mais recente de cada canal numa cópia de segurança, no local que escolher (uma pasta do Syncthing ou do Nextcloud, um ficheiro no Google Drive), encriptada com uma chave derivada da sua frase semente.
+• Esta versão do Google Play também a pode guardar numa pasta oculta da aplicação no seu próprio Google Drive, se o permitir. A Google não a consegue ler.
+• Perdeu o telemóvel? Restaure a carteira e abra a cópia de segurança: se o outro nó não responder, pode fechar o canal por conta própria. Isto só é seguro com o estado mais recente, por isso a carteira verifica primeiro a cópia de segurança e recusa quando não tem a certeza.
+
+Bitcoin e Lightning numa só carteira
+• Envie e receba bitcoin na blockchain (on-chain) e através da Lightning, com códigos QR.
+• Abra e feche canais Lightning.
+• Pague para um endereço Lightning (nome@domínio) ou um LNURL.
+• Faça swaps entre o seu saldo on-chain e a Lightning através de fornecedores de swap independentes.
+
+Uma interface limpa e familiar
+• As quantias também aparecem na sua moeda local (ativado por predefinição): a moeda do país da sua rede móvel. Pode alterá-la ou desativá-la nas definições.
+
+Privacidade
+• Sem análises de utilização, sem publicidade, sem rastreadores, sem relatórios de erros. Não existe conta Platurum nem servidor Platurum.
+• Como qualquer carteira leve, o Platurum comunica com servidores e nós públicos das redes Bitcoin e Lightning, e com um serviço de taxas de câmbio de terceiros. Pode usar o seu próprio servidor Electrum, um proxy ou o Tor.
+
+Uma base conhecida
+• Baseado no Electrum, uma carteira Bitcoin desenvolvida abertamente desde 2011: o motor da carteira, o código Lightning e o formato da frase semente vêm daí.
+• O Platurum acrescenta uma nova interface Android, o seu próprio trabalho de encaminhamento e o fecho cooperativo de canais com nós LND.
+• Uma aplicação separada: instala-se ao lado do Electrum e não lhe toca. Os programadores do Electrum não estão envolvidos no Platurum e não o aprovaram.
+• Licença MIT. O código-fonte será publicado.
+
+Taxas
+Paga as taxas de rede habituais e, se fizer um swap, a taxa do fornecedor de swap. O próprio Platurum não cobra nada.
+
+Convém saber
+• A sua frase semente recupera todo o seu saldo on-chain. O dinheiro nos canais Lightning normalmente também volta, mas nem sempre, porque cada canal tem de ser fechado primeiro. Mantenha na Lightning apenas o que está disposto a guardar num telemóvel.
+• Já usa o Electrum com canais Lightning? Leia o aviso na página «Transferir» em platurum.app antes de restaurar aqui as mesmas palavras.
+• Ninguém do projeto lhe pedirá nunca a sua frase semente. Se alguém lhe oferecer «suporte do Platurum» em mensagens privadas, é uma burla.
+
+Desenvolvido e publicado por Perlover Traffic s.r.o.
+Site: https://platurum.app

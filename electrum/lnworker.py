@@ -3502,11 +3502,22 @@ class LNWallet(Logger):
         if not self.uses_trampoline():
             self.logger.info(self._gossip_status_for_log())
 
+        # Platurum (BR-440, BR-272; track own-refusal-440, plan v2): in a payment of our own, a part that we ourselves
+        # refuse to add to our channel (Channel._assert_can_add_htlc and the checks before it: not enough balance, the
+        # in-flight value limit, the slot count, a channel that cannot add right now, ...) is a failed PART, not the end of
+        # the payment: the other parts of the split still go, and what was refused is split again. Not when forwarding
+        # (fw_payment_key) nor with trampoline: those keep ending at the refusal.
+        own_refusals_are_parts = fw_payment_key is None and not paysession.uses_trampoline
+        refused_before = False  # a part of this session was refused by us
+        extra_split_spent = False  # the one more split after a round whose every part was refused, nothing in flight
+
         # when encountering trampoline forwarding difficulties in the legacy case, we
         # sometimes need to fall back to a single trampoline forwarder, at the expense
         # of privacy
         try:
             while True:
+                added = 0  # parts of this round added to a channel
+                last_refusal = None  # type: Optional[PaymentFailure]  # what we refused last in this round
                 if (amount_to_send := paysession.get_outstanding_amount_to_send()) > 0:
                     remaining_fee_budget_msat = (budget.fee_msat * amount_to_send) // amount_to_pay
                     # splitting the amount of the payment between our channels requires the correct
@@ -3528,18 +3539,48 @@ class LNWallet(Logger):
                             we_are_forwarding=fw_payment_key is not None,
                         )
                         # 2. send htlcs
-                        async for sent_htlc_info, cltv_delta, trampoline_onion in routes:
-                            await self.pay_to_route(
-                                paysession=paysession,
-                                sent_htlc_info=sent_htlc_info,
-                                min_final_cltv_delta=cltv_delta,
-                                trampoline_onion=trampoline_onion,
-                                fw_payment_key=fw_payment_key,
-                            )
+                        try:
+                            async for sent_htlc_info, cltv_delta, trampoline_onion in routes:
+                                chan = self.get_channel_by_short_id(sent_htlc_info.route[0].short_channel_id)
+                                next_htlc_id = chan.hm.get_next_htlc_id(LOCAL) if chan else None
+                                try:
+                                    await self.pay_to_route(
+                                        paysession=paysession,
+                                        sent_htlc_info=sent_htlc_info,
+                                        min_final_cltv_delta=cltv_delta,
+                                        trampoline_onion=trampoline_onion,
+                                        fw_payment_key=fw_payment_key,
+                                    )
+                                except PaymentFailure as e:
+                                    # a refusal adds nothing; if an htlc was added after all, it is in the channel
+                                    # without being counted by the session: splitting its amount again could pay it twice
+                                    if (not own_refusals_are_parts or chan is None
+                                            or chan.hm.get_next_htlc_id(LOCAL) != next_htlc_id):
+                                        raise
+                                    paysession.logger.info(
+                                        f"pay_to_node: part over {chan.get_id_for_log()} not added: {e!r}")
+                                    last_refusal = e
+                                    refused_before = True
+                                    continue
+                                added += 1
+                        except (NoPathFound, FeeBudgetExceeded) as e:
+                            # what we refused may fit once a part in flight comes back: we wait for it below (not
+                            # here, holding the lock); without a refusal before, or with nothing in flight, as before
+                            if not (own_refusals_are_parts and refused_before and paysession.number_htlcs_inflight >= 1):
+                                raise
+                            paysession.logger.info(f"pay_to_node: {e!r} after a refused part: waiting for the parts in flight")
                     # invoice_status is triggered in self.set_invoice_status when it actually changes.
                     # It is also triggered here to update progress for a lightning payment in the GUI
                     # (e.g. attempt counter)
                     util.trigger_callback('invoice_status', self.wallet, payment_hash.hex(), PR_INFLIGHT)
+                if last_refusal is not None:
+                    if added:
+                        continue  # the added parts changed what our channels can send: split the rest again at once
+                    if paysession.number_htlcs_inflight < 1:
+                        if extra_split_spent:
+                            raise last_refusal
+                        extra_split_spent = True
+                        continue  # once per payment: the next split leaves out what cannot add now
                 # 3. await a queue, collect resolved htlcs
                 htlc_log = await paysession.wait_for_one_htlc_to_resolve()
                 while True:

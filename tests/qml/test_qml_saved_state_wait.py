@@ -400,6 +400,25 @@ class TestTheDeadlineLine(_Wait):
         self.assertEqual((T_BEFORE_PROXY('in about 23 hours', t0 + 86400), T_BEFORE('in about 23 hours', t0 + 86400)),
                          (behind, plain))
 
+    async def test_br318a_after_the_deadline_behind_a_proxy_unchanged(self):
+        """BR-318 (a), where the proxy line stops (the batch's cold review, finding 1): once the deadline has passed,
+        with a proxy on, the line is the usual «passed» one, and after the run held with the refusal `proxy` it is the
+        held line with the proxy reason — the proxy variant belongs to the time BEFORE the deadline only"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        d = self.details()
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        b.network.proxy.enabled = True
+        d._now = lambda: t0 + 86400
+        d._fs_mark()
+        passed = d.fromStateDeadline
+        note = {'ts': t0 + 86400, 'trigger': 'deadline', 'refusal': 'proxy', 'state': None}
+        b._ss_update(cid.hex(), lambda e: e.__setitem__('auto', note))
+        d._fs_mark()
+        held = d.fromStateDeadline
+        b.network.proxy.enabled = False
+        self.assertEqual((T_PASSED, T_HELD(T_PROXY)), (passed, held))
+
     async def test_c_d2_do_not_close_by_itself(self):
         b, cb = self.restored()
         cid = self.mine.channel_id

@@ -357,7 +357,11 @@ fork_catalogs {catalogs}
 fork_catalog_ru 1
 play_python 5
 play_init 1
+### pyjnius (BR-426)
+bound_methods 0
 """
+# (BR-426, track crash-v56-426: the pyjnius section as the scripts' extraction counts it in H1's jnius.so — 0, measured
+# on the recorded APK 05.12.2026; H1 predates the bound-methods patch)
 # (BR-260, track cloud-play: the variant's six lines as the release play build of 1022ef8dd + the track printed them,
 # .apk-build/evidence/cloud-play/builds/B4.out; the default variant is play)
 

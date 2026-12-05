@@ -1,0 +1,91 @@
+--- a/jnius/jnius_export_class.pxi
++++ b/jnius/jnius_export_class.pxi
+@@ -835,15 +835,33 @@
+         self.classname = classname
+         self.j_cls = j_cls
+ 
++    cdef JavaMethod _bound(self, LocalRef j_self):
++        # Platurum (BR-426): a copy of this method bound to one receiver. The descriptor itself is shared by every
++        # proxy of the class in every thread, so it never holds a receiver: a call reads only its own copy's.
++        # The method ID is resolved on the shared descriptor first (once, as before), when its class is known.
++        cdef JavaMethod bm
++        if self.j_cls != NULL:
++            self.ensure_method()
++        bm = JavaMethod.__new__(JavaMethod, self.definition)
++        bm.j_method = self.j_method
++        bm.j_cls = self.j_cls
++        bm.name = self.name
++        bm.classname = self.classname
++        bm.definition = self.definition
++        bm.is_static = self.is_static
++        bm.is_varargs = self.is_varargs
++        bm.definition_return = self.definition_return
++        bm.definition_args = self.definition_args
++        bm.j_self = j_self
++        return bm
++
+     def __get__(self, obj, objtype):
+-        if obj is None:
+-            self.j_self = None
++        # Platurum (BR-426): a bound copy, as Python binds a method; the shared descriptor is not written (it was:
++        # two threads calling this method on two objects then ran with each other's receiver, possibly deleted)
++        if obj is None or self.is_static:
+             return self
+-        # XXX FIXME we MUST not change our own j_self, but return a "bound"
+-        # method here, as python does!
+         cdef JavaClass jc = obj
+-        self.j_self = jc.j_self
+-        return self
++        return self._bound(jc.j_self)
+ 
+     def __call__(self, *args, **kwargs):
+         # argument array to pass to the method
+@@ -1103,14 +1121,18 @@
+         self.name = None
+ 
+     def __get__(self, obj, objtype):
++        # Platurum (BR-426): a bound copy sharing the resolved signatures; the shared descriptor is not written
+         if obj is None:
+-            self.j_self = None
+             return self
+-        # XXX FIXME we MUST not change our own j_self, but return a "bound"
+-        # method here, as python does!
+         cdef JavaClass jc = obj
+-        self.j_self = jc.j_self
+-        return self
++        cdef JavaMultipleMethod bm = JavaMultipleMethod.__new__(JavaMultipleMethod, self.definitions)
++        bm.definitions = self.definitions
++        bm.static_methods = self.static_methods
++        bm.instance_methods = self.instance_methods
++        bm.name = self.name
++        bm.classname = self.classname
++        bm.j_self = jc.j_self
++        return bm
+ 
+     cdef void set_resolve_info(self, JNIEnv *j_env, jclass j_cls,
+             jboolean resolve_static, bytes name, bytes classname):
+@@ -1183,8 +1205,10 @@
+             print("Selected %s for invocation" % signature)
+ 
+         jm = methods[signature]
+-        jm.j_self = self.j_self
+-        return jm.__call__(*args, **kwargs)
++        # Platurum (BR-426): the chosen signature is called through its own bound copy, never by writing the shared one
++        if self.j_self is None:
++            return jm.__call__(*args, **kwargs)
++        return jm._bound(self.j_self).__call__(*args, **kwargs)
+ 
+ 
+ class JavaStaticMethod(JavaMethod):
+--- a/jnius/jnius.pyx
++++ b/jnius/jnius.pyx
+@@ -90,6 +90,9 @@
+            'MetaJavaBase', 'MetaJavaClass', 'JavaException', 'cast',
+            'find_javaclass', 'PythonJavaClass', 'java_method', 'detach')
+ 
++# Platurum (BR-426): this build binds Java methods per call (bound-methods.patch); the name marks the built jnius.so
++PLATURUM_BOUND_METHODS = 1
++
+ from libc.stdlib cimport malloc, free
+ from functools import partial
+ import sys

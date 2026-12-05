@@ -255,6 +255,19 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         echo "androidx_dex $({ grep -l -a "Landroidx/" classes*.dex || true; } | wc -l)"
         echo "glue_dex $({ grep -l -a "Lorg/electrum/cloud/DriveAuth;" classes*.dex || true; } | wc -l)"
         cd /tmp
+        echo "### pyjnius (BR-426)"
+        # the lines of the packed jnius.so that carry the marker of the bound-methods patch; none: no libpybundle.so,
+        # or no jnius.so in it (every step may fail without stopping the container: the count is judged outside)
+        so=$({ unzip -Z1 "/apk/$1" || true; } | { grep -E "^lib/[^/]+/libpybundle\.so$" || true; } | head -n1)
+        : > /tmp/jnius.so
+        if [ -n "$so" ]; then
+            { unzip -p "/apk/$1" "$so" | tar -xzOf - _python_bundle/site-packages/jnius/jnius.so > /tmp/jnius.so; } 2>/dev/null || true
+        fi
+        if [ -s /tmp/jnius.so ]; then
+            echo "bound_methods $({ grep -a -c PLATURUM_BOUND_METHODS /tmp/jnius.so || true; } | head -n1)"
+        else
+            echo "bound_methods none"
+        fi
         echo "### apksigner"
         "$BT/apksigner" verify --print-certs "/apk/$1"
         echo "### keytool"
@@ -306,6 +319,18 @@ else
     done
 fi
 echo "variant $VARIANT: gms_dex $(count gms_dex), gms_identity_dex $(count gms_identity_dex), androidx_dex $(count androidx_dex), glue_dex $(count glue_dex), play_python $(count play_python)"
+# BR-426: the pyjnius of the APK is the one its tree's recipe asks for — a cache that already holds a pyjnius build
+# never reads the recipe, so a patch added there can be missing from the APK (and a cache built with it lingers into
+# a tree without it). The marker is in jnius.so exactly when the tree's recipe lists bound-methods.patch.
+BOUND=$(count bound_methods)
+[ -n "$BOUND" ] || die "the verification printed no 'bound_methods' line"
+[[ "$BOUND" =~ ^[0-9]+$ ]] || die "bound_methods is '$BOUND': no jnius.so found in the APK's libpybundle.so"
+if grep -q "bound-methods.patch" "$PO_TREE/contrib/android/p4a_recipes/pyjnius/__init__.py" 2>/dev/null; then
+    [ "$BOUND" -ge 1 ] || die "bound_methods 0: the recipe lists bound-methods.patch, the APK's jnius.so lacks its marker (a stale pyjnius in the build cache)"
+else
+    [ "$BOUND" = 0 ] || die "bound_methods $BOUND: the APK's jnius.so carries the marker of bound-methods.patch, the recipe does not list it"
+fi
+echo "pyjnius: bound_methods $BOUND"
 if [ -n "$VERIFY_ONLY" ]; then
     STEP="done"
     echo "build-test-apk: verify OK ($VARIANT): $VERIFY_ONLY"

@@ -28,11 +28,10 @@ one of Slovenian wallet and phone apps.
   Nominative: 1 blok / 2 bloka / 3 bloki / 5 blokov; 1 potrditev / 2 potrditvi / 3 potrditve / 5 potrditev;
   1 transakcija / 2 transakciji / 3 transakcije / 5 transakcij; 1 vozlišče / 2 vozlišči / 3 vozlišča / 5 vozlišč;
   1 kanal / 2 kanala / 3 kanali / 5 kanalov; 1 soležnik / 2 soležnika / 3 soležniki / 5 soležnikov.
-- **Time spans** (`delta_time_str`) are used inside "{} ago" = "{} nazaj" and "in {}" = "čez {}", both of which take
-  the accusative, so the spans are written in the accusative: "približno 1 minuto / 2 minuti / 3 minute / 5 minut",
-  "približno 1 uro / 2 uri / 3 ure / 5 ur", "približno 1 dan / 2 dneva / 3 dni / 5 dni",
-  "več kot 1 leto / 2 leti / 3 leta / 5 let", "manj kot minuto". ("pred" would need the instrumental and break the
-  shared spans.)
+- **Time spans** (`delta_time_str`) are used ONLY inside "{} ago" = "pred {}" (the future has its own keys since
+  BR-213), so the spans are written in the instrumental (BR-444; "{} nazaj" was a colloquial calque), the dual
+  included: "pred približno 1 minuto / 2 minutama / 3 minutami / 5 minutami", "pred približno 1 uro / 2 urama",
+  "pred približno 1 dnem / 2 dnevoma / 5 dnevi", "pred več kot 2 letoma / 5 leti", "pred manj kot minuto".
 - Blocks after "in" / "within" (time to confirmation): "čez {} blok" (accusative), "V {} bloku / blokih" (locative).
 
 ## Terms

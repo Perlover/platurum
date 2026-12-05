@@ -264,7 +264,8 @@ def state():
     s = qstate()
     s.update(amountMsat=None if invoice.amount.isEmpty else invoice.amount.msatsInt,
              overrideMsat=None if invoice.amountOverride.isEmpty else invoice.amountOverride.msatsInt,
-             canPay=invoice.canPay, status=invoice.status, above=invoice.aboveLightningCanSend())
+             canPay=invoice.canPay, status=invoice.status, above=invoice.aboveLightningCanSend(),
+             userinfo=invoice.userinfo)
     return s
 
 def saved_raw():
@@ -416,6 +417,11 @@ ApplicationWindow {
     function named(name) { return find(page, function(it) { return it.objectName === name }) }
     function shown(text) { return find(page, function(it) { return it.text === text && it.visible === true }) !== null }
     function maxSwitch() { return find(page, function(it) { return it.text === 'Max' && it.checkable !== undefined }) }
+    // BR-446: the expiry row, found by either of its two headlines (null: no such row shown)
+    function expiryRow() {
+        return find(page, function(it) {
+            return (it.headline === 'Expires' || it.headline === 'Expired') && it.visible === true })
+    }
     function pointOf(name) {
         var it = name === 'field' ? field().btcfield : name === 'fiat' ? field().fiatfield
             : name === 'pay' ? payButton() : name === 'max' ? maxSwitch() : named(name)
@@ -423,7 +429,7 @@ ApplicationWindow {
         return JSON.stringify([p.x, p.y])
     }
     function state() {
-        var f = field(), b = payButton(), l = named('amountLimitSend'), lf = named('amountLimitSendFiat')
+        var f = field(), b = payButton(), l = named('amountLimitSend'), lf = named('amountLimitSendFiat'), x = expiryRow()
         return JSON.stringify({ taken: page._amountTaken === true, editmode: page._editmode,
                                 fieldText: f.text, fieldEnabled: f.btcfield.enabled,
                                 fiatText: f.fiatfield.text, fiatEnabled: f.fiatfield.enabled,
@@ -432,6 +438,7 @@ ApplicationWindow {
                                 limitEnabled: l ? l.enabled : null,
                                 limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null,
                                 enterShown: shown('Enter the amount you want to send'),
+                                expiryRow: x ? x.headline : null,
                                 takenNote: named('amountTakenNote') && named('amountTakenNote').visible
                                     ? named('amountTakenNote').text : null })
     }
@@ -474,7 +481,7 @@ def _texts():
     try:
         t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
-        for name in ('exp1h', 'exp1hFail'):   # C12: made now, expiring one hour later
+        for name in ('exp1h', 'exp1hFail', 'exp1hFail13'):   # C12, C13: made now, expiring one hour later
             t[name] = bolt11(amount_msat=None, expiry=3600)
         t['addr'] = outside_address()
         t['addrMax'] = outside_address()
@@ -530,6 +537,11 @@ JOBS = [
     # C12 (BR-425): a failed attempt, then the clock two hours on and back
     dict(name='c12failexp', text='exp1hFail',
          steps=[['type', '100000'], ['pay', 'fail'], ['clock', 7200], ['clock', 0]]),
+    # C13 (BR-446): a failed attempt, the clock two hours on (the slot the expiry timer calls): «Pay...» clicked as it
+    # stands, the state read; then the same invoice pasted again with the clock still on, and an amount typed there
+    dict(name='c13', text='exp1hFail13',
+         steps=[['type', '100000'], ['pay', 'fail'], ['state'], ['clock', 7200], ['press'], ['state'], ['repaste'],
+                ['type', '20000'], ['press'], ['state']]),
 ]
 
 
@@ -765,6 +777,54 @@ class TestRetryAmount(unittest.TestCase):
                          (pay[2], pay[4]['takenNote'],
                           (ex[3], ex[2]['taken'], ex[2]['fieldEnabled'], ex[2]['takenNote']),
                           (back[3], back[2]['taken'], back[2]['fieldEnabled'], back[2]['takenNote'])))
+
+    # --- BR-446 (track light-batch-4): a failed invoice past its expiry time is shown as expired ---
+    EXPIRED_LINE = 'This invoice has expired'   # typed by hand: the core's refusal of such a try, and the Expired line
+
+    def test_c13_failed_before_expiry_as_today(self):
+        """C13 (BR-446): after the failed attempt, before the expiry: status Failed (5), «Pay...» on (the amount checks
+        pass), the row reads «Expires»"""
+        pay, st = self.step('c13', 1), self.step('c13', 2)[1]
+        self.assertEqual(([100_000_000], 5, True, True, 'Expires'),
+                         (pay[2], st['status'], st['canPay'], st['payEnabled'], st['expiryRow']))
+
+    def test_c13_failed_past_expiry_is_shown_expired(self):
+        """C13 (BR-446): the clock past the expiry (the expiry timer's slot): the stored status stays Failed (5), «Pay...»
+        is off, the row reads «Expired», the line says the invoice has expired, the field stays locked with the note
+        gone (BR-389, BR-425)"""
+        ck, st = self.step('c13', 3), self.step('c13', 5)[1]
+        self.assertEqual(((5, False, 'Expired', True, False, None), (5, False, self.EXPIRED_LINE, False)),
+                         ((ck[3], ck[2]['payEnabled'], ck[2]['expiryRow'], ck[2]['taken'], ck[2]['fieldEnabled'],
+                           ck[2]['takenNote']),
+                          (st['status'], st['canPay'], st['userinfo'], st['payEnabled'])))
+
+    def test_c13_failed_past_expiry_press_sends_nothing(self):
+        """C13 (BR-446): «Pay...» clicked there sends nothing and raises nothing"""
+        pr = self.step('c13', 4)
+        self.assertEqual(([], [], False), (pr[1], pr[2], pr[3]['payEnabled']))
+
+    def test_c13_failed_past_expiry_pasted_again(self):
+        """C13 (BR-446): the same invoice pasted again past its expiry (a new page, status Failed 5): «Pay...» off, the
+        row «Expired», the expired line instead of «Enter the amount»; an amount typed there leaves «Pay...» off, a click
+        sends nothing"""
+        rp, ty, pr, st = self.step('c13', 6), self.step('c13', 7)[2], self.step('c13', 8), self.step('c13', 9)[1]
+        self.assertEqual(((5, False, 'Expired', False), (False, 'Expired'), ([], []), (False, self.EXPIRED_LINE)),
+                         ((rp[2], rp[1]['payEnabled'], rp[1]['expiryRow'], rp[1]['enterShown']),
+                          (ty['payEnabled'], ty['expiryRow']), (pr[1], pr[2]), (st['canPay'], st['userinfo'])))
+
+    def test_c13_unpaid_past_expiry_as_today(self):
+        """C13 (BR-446): an unpaid invoice past its expiry (C12's, the core's status Expired 1): «Pay...» off, the row
+        «Expired»; the clock back (Unpaid 0): the row «Expires»"""
+        ex, back = self.step('c12exp', 3), self.step('c12exp', 4)
+        self.assertEqual(((1, False, 'Expired'), (0, 'Expires')),
+                         ((ex[3], ex[2]['payEnabled'], ex[2]['expiryRow']), (back[3], back[2]['expiryRow'])))
+
+    def test_c13_failed_row_follows_the_clock(self):
+        """C13 (BR-446): C12's failed invoice — the row «Expires» after the failure, «Expired» with the clock past the
+        expiry, «Expires» with the clock back"""
+        pay, ex, back = self.step('c12failexp', 1), self.step('c12failexp', 2), self.step('c12failexp', 3)
+        self.assertEqual(('Expires', 'Expired', 'Expires'),
+                         (pay[4]['expiryRow'], ex[2]['expiryRow'], back[2]['expiryRow']))
 
 
 if __name__ == '__main__':

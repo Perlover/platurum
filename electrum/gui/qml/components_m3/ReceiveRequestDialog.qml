@@ -105,8 +105,9 @@ M3Dialog {
     // «≈ … CZK» line cut at the edge of the content, right above the buttons), the message with its supporting text;
     // with M3KeyboardFollower's margins (16 above the field, 32 below it). As little as needed; a block taller than
     // the view is shown from the field's top. Nothing moves while the keyboard is closed, nor while typing
+    // Platurum (BR-427): nothing moves under a press the keyboard zone holds; the end of the hold asks again
     function _keepInView() {
-        if (app.keyboardFreeZone.state !== 'visible' || flick.height <= 0)
+        if (app.keyboardFreeZone.state !== 'visible' || flick.height <= 0 || app.keyboardFreeZone.held === true)
             return
         var field = null, last = null
         if (message.field.activeFocus) {
@@ -140,7 +141,9 @@ M3Dialog {
     }
     Connections {
         target: app.keyboardFreeZone
+        ignoreUnknownSignals: true  // (a zone without `held` — the scenes' stand-ins — has no heldChanged)
         function onStateChanged() { keepInView.restart() }
+        function onHeldChanged() { keepInView.restart() }
     }
     Connections {
         target: message.field

@@ -22,7 +22,8 @@ import QtQuick
 // M3TextArea: its cursor) and is not scrolled, nor is one that flicks sideways only (flickableDirection
 // HorizontalFlick: the SwipeView of the wizard); the part of the input in its view is what the ones further out show.
 // It acts when the focus moves to an input, when the keyboard opens, and when the zone has stopped changing (its
-// animation); never while typing, so scrolling by hand stays the user's. Without an on-screen keyboard (the desktop:
+// animation); never while typing, so scrolling by hand stays the user's. While the zone holds a press
+// (M3KeyboardZone.held, BR-427) it waits, and acts once the hold ends. Without an on-screen keyboard (the desktop:
 // `keyboardVisible` stays false) it does nothing.
 Item {
     id: root
@@ -198,13 +199,20 @@ Item {
 
     Connections {
         target: root.zone
+        // (a zone without `held` — the scenes' stand-ins — has no heldChanged)
+        ignoreUnknownSignals: true
         function onHeightChanged() { settle.restart() }
+        function onHeldChanged() { settle.restart() }
     }
 
     Timer {
         id: settle
         interval: root.settleDelay
         onTriggered: {
+            // Platurum (BR-427): nothing moves under a press the zone holds (M3KeyboardZone); the end of the hold
+            // restarts this timer
+            if (root.zone && root.zone.held === true)
+                return
             if (root.keyboardVisible)
                 root.follow()
             else

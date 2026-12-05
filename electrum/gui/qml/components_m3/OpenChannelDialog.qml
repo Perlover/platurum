@@ -72,7 +72,16 @@ M3FullScreenDialog {
 
     // Platurum (BR-44): while the node search is typed into, the note and the bar pinned at the bottom step aside, so
     // that the results have the room between the search and the keyboard; they come back when the keyboard closes
-    readonly property bool _searching: searchField.field.activeFocus && app.keyboardFreeZone.state === 'visible'
+    // Platurum (BR-427): it keeps its value while the keyboard zone holds a press (a press that takes the focus from the
+    // search would show the bar under the finger); RestoreNone: the last value stays while held
+    property bool _searching: false
+    Binding {
+        target: root
+        property: '_searching'
+        value: searchField.field.activeFocus && app.keyboardFreeZone.state === 'visible'
+        when: app.keyboardFreeZone.held !== true
+        restoreMode: Binding.RestoreNone
+    }
 
     // Platurum (BR-44, BR-50): a pick from the search, by a tap on a result or by Enter, ends the typing (a list
     // item takes no focus): the keyboard closes, the note and the button bar come back (as M3DialogBase's tap)

@@ -987,6 +987,11 @@ msgstr "期限を過ぎましたが、ウォレットはチャネルを自動的
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "期限を過ぎました。ネットワーク設定でプロキシがオンになっているため、次回の確認時にウォレットは{node}にチャネルのクローズを依頼するだけです。ウォレットがチャネルを自動的にクローズするのは、その時点までにプロキシがオフになっていて、かつ{node}が応答しない場合だけです。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "期限を過ぎました：{node}が引き続き応答しない場合、ウォレットは次回の確認時に保存されたコピーからチャネルをクローズします。"
 
@@ -7304,7 +7309,7 @@ msgid_plural "{} seconds"
 msgstr[0] "{}秒"
 
 msgid "less than a minute"
-msgstr "1分未満"
+msgstr "1分足らず"
 
 #, python-brace-format
 msgid "about {} minute"
@@ -9643,6 +9648,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "金額は請求書と一緒に保存されているため、ここでは変更できず、再試行しても同じ金額が支払われます。別の金額を支払うには、請求書をもう一度貼り付けてください。"
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

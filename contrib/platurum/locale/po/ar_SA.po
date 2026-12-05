@@ -1028,6 +1028,11 @@ msgstr "انقضت المهلة، لكن المحفظة لم تُغلق القن
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "انقضت المهلة. الوكيل مفعّل في إعدادات الشبكة، لذا ستكتفي المحفظة عند تحققها التالي بأن تطلب من {node} إغلاق القناة. ولا تُغلق القناة من تلقاء نفسها إلا إذا كان الوكيل موقفًا بحلول ذلك الوقت ولم يستجب {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "انقضت المهلة: تُغلق المحفظة القناة من النسخة المحفوظة عند تحققها التالي، إذا ظل {node} لا يستجيب."
 
@@ -9897,6 +9902,10 @@ msgstr "غير محدد"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "المبلغ محفوظ مع الفاتورة، لذا لا يمكن تغييره هنا، وأي محاولة جديدة تدفع المبلغ نفسه. لدفع مبلغ آخر، الصق الفاتورة مجددًا."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

@@ -1002,6 +1002,11 @@ msgstr "Мөөнөт өттү, бирок капчык каналды өзү ж�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Мөөнөт өттү. Тармак ырастоолорунда прокси күйгүзүлгөн, ошондуктан кийинки текшерүүдө капчык {node} түйүнүнөн каналды жабууну гана сурайт. Капчык каналды ошого чейин прокси өчүрүлгөн болсо жана {node} түйүнү жооп бербесе гана өзү жабат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Мөөнөт өттү: эгер {node} түйүнү дагы эле жооп бербесе, капчык кийинки текшерүүдө каналды сакталган көчүрмө боюнча жабат."
 
@@ -9726,6 +9731,10 @@ msgstr "көрсөтүлгөн эмес"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Макс"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Сумма эсеп менен бирге сакталган, ошондуктан аны бул жерде өзгөртүүгө болбойт жана жаңы аракетте ошол эле сумма төлөнөт. Башка сумманы төлөө үчүн эсепти кайра чаптаңыз."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

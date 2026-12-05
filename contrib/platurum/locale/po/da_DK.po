@@ -1002,6 +1002,11 @@ msgstr "Fristen er udløbet, men tegnebogen lukkede ikke kanalen af sig selv: {r
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Fristen er udløbet. En proxy er slået til i netværksindstillingerne, så ved sin næste kontrol vil tegnebogen kun bede {node} om at lukke kanalen. Den lukker kun kanalen af sig selv, hvis proxyen til den tid er slået fra, og {node} ikke svarer."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Fristen er udløbet: tegnebogen lukker kanalen fra den gemte kopi ved sin næste kontrol, hvis {node} stadig ikke svarer."
 
@@ -9726,6 +9731,10 @@ msgstr "ikke angivet"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Maks."
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Beløbet er gemt sammen med fakturaen, så det kan ikke ændres her, og et nyt forsøg betaler det samme beløb. Indsæt fakturaen igen for at betale et andet beløb."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

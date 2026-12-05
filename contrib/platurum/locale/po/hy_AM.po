@@ -1002,6 +1002,11 @@ msgstr "Ժամկետը լրացել է, բայց դրամապանակն ինքը
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Ժամկետը լրացել է։ Ցանցի կարգավորումներում պրոքսի է միացված, ուստի հաջորդ ստուգման ժամանակ դրամապանակը միայն կխնդրի {node} հանգույցին փակել ալիքը։ Այն ինքը կփակի ալիքը միայն այն դեպքում, եթե մինչ այդ պրոքսին անջատված լինի, և {node} հանգույցը չպատասխանի։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Ժամկետը լրացել է: դրամապանակը հաջորդ ստուգման ժամանակ կփակի ալիքը պահպանված պատճենից, եթե {node} հանգույցը դեռ չպատասխանի։"
 
@@ -9184,7 +9189,7 @@ msgstr "Մուտքային բիթքոյնը կարելի է ծախսել մին�
 
 msgctxt "ExplainMoney|"
 msgid "Network fee."
-msgstr "Ցանցային վճար։"
+msgstr "Ցանցային միջնորդավճար։"
 
 msgctxt "ExplainMoney|"
 msgid "Not part of this figure: it is added to the amount when you pay."
@@ -9335,7 +9340,7 @@ msgstr "Սա ալիքի պահուստային պատճեն է: գումարնե
 
 msgctxt "ExplainMoney|"
 msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
-msgstr "Ալիքը փակվելիս այս գումարը կվերադառնա սովորական (շղթայական) բիթքոյնով, ցանցային վճարը սովորաբար վճարում է ալիքը բացողը։"
+msgstr "Ալիքը փակվելիս այս գումարը կվերադառնա սովորական (շղթայական) բիթքոյնով, ցանցային միջնորդավճարը սովորաբար վճարում է ալիքը բացողը։"
 
 msgctxt "ExplainMoney|"
 msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
@@ -9447,7 +9452,7 @@ msgstr "Որտեղից է տարբերությունը"
 
 msgctxt "ExplainMoney|"
 msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
-msgstr "Ոչ բոլոր շղթայական միջոցները կարելի է ծախսել: մնում են ալիքների պաշտպանության պահուստը, սառեցված և դեռ չհասունացած մետաղադրամները։ Ցանցային վճարը վճարելիս ավելանում է գումարին։"
+msgstr "Ոչ բոլոր շղթայական միջոցները կարելի է ծախսել: մնում են ալիքների պաշտպանության պահուստը, սառեցված և դեռ չհասունացած մետաղադրամները։ Ցանցային միջնորդավճարը վճարելիս ավելանում է գումարին։"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9468,7 +9473,7 @@ msgstr "Այս գումարը ձերն է"
 
 msgctxt "ExplainMoney|"
 msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
-msgstr "Երբ ալիքը փակվում է, ձեր մասը վերադառնում է սովորական (շղթայական) բիթքոյնով։ Փակման ցանցային վճարը սովորաբար վճարում է նա, ով բացել է ալիքը։"
+msgstr "Երբ ալիքը փակվում է, ձեր մասը վերադառնում է սովորական (շղթայական) բիթքոյնով։ Փակման ցանցային միջնորդավճարը սովորաբար վճարում է նա, ով բացել է ալիքը։"
 
 msgctxt "ExplainMoney|"
 msgid "Example"
@@ -9726,6 +9731,10 @@ msgstr "նշված չէ"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Առավելագույնը"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Գումարը պահպանված է հաշիվ-ֆակտուրայի հետ, ուստի այստեղ այն հնարավոր չէ փոխել, և նոր փորձի դեպքում կվճարվի նույն գումարը։ Այլ գումար վճարելու համար նորից տեղադրեք հաշիվ-ֆակտուրան։"
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

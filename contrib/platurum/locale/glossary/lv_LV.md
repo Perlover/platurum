@@ -116,8 +116,8 @@ Terms follow Electrum's existing Latvian catalog wherever it has them.
 | routing / route | maršrutēšana / maršruts | catalog |
 | routing hints | maršrutēšanas padomi | catalog |
 | trampoline routing | "trampoline" maršrutēšana | catalog |
-| gossip | tenkošana | in prose: "lokālo maršrutēšanu (tenkošanu)"; the label `Gossip` (Network page, home chip) = "Tīkla karte", its value line "tīkla karte %1%" |
-| network graph / map of the Lightning Network / network map | tīkla diagramma / Lightning tīkla karte / tīkla karte | catalog "Lightning tīkla diagramma" |
+| gossip | tenkošana | in prose: "lokālo maršrutēšanu (tenkošanu)"; the label `Gossip` (Network page, home chip) = "Lightning tīkla karte", its value line "Lightning tīkla karte %1%" (BR-439) |
+| network graph / map of the Lightning Network / network map | tīkla diagramma / Lightning tīkla karte / Lightning tīkla karte | catalog "Lightning tīkla diagramma"; BR-439: never a bare "tīkla karte" — it reads as a network (interface) card |
 | swap | apmaiņa | catalog "Submarine apmaiņa" |
 | submarine swap / reverse submarine swap | submarine apmaiņa / reversā submarine apmaiņa | catalog |
 | Submarine Payments | Submarine maksājumi | catalog |

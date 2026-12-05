@@ -41,6 +41,7 @@ note says so and the new strings use the term given here.
 | fee | վճար | catalog «Վճար» |
 | mining fee | մայնինգի վճար | |
 | channel fees / fees (of a channel, money sheets) | ալիքի միջնորդավճար(ներ) / միջնորդավճար | BR-189: NOT «ալիքի վճար» — վճար reads both «fee» and «payment»; «fees %1» = «միջնորդավճար %1», «− channel fees» = «− ալիքի միջնորդավճարներ»; a payment on the same sheet = վճարում |
+| network fee | ցանցային միջնորդավճար | BR-438: NOT «ցանցային վճար» — վճար reads both «fee» and «payment» (as BR-189); «Network fee.» = «Ցանցային միջնորդավճար։» |
 | fee rate / feerate | վճարի դրույք | sat/vB, not an exchange rate |
 | Fixed rate (fee picker) | Ֆիքսված դրույք | a fee rate |
 | exchange rate / FX rate | փոխարժեք | Historic rates = պատմական փոխարժեքներ |

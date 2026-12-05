@@ -1002,6 +1002,11 @@ msgstr "Срокът изтече, но портфейлът не затвори
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Срокът изтече. В мрежовите настройки е включено прокси, затова при следващата си проверка портфейлът само ще помоли възела {node} да затвори канала. Той ще затвори канала сам само ако дотогава проксито е изключено и възелът {node} не отговори."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Срокът изтече: портфейлът ще затвори канала от запазеното копие при следващата си проверка, ако възелът {node} все още не отговаря."
 
@@ -9726,6 +9731,10 @@ msgstr "не е посочена"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Макс."
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Сумата е запазена заедно с фактурата, затова не може да се промени тук и нов опит ще плати същата сума. За да платите друга сума, поставете фактурата отново."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

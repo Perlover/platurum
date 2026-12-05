@@ -995,6 +995,11 @@ msgstr "Đã quá thời hạn, nhưng ví không tự đóng kênh: {reason} V�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Đã quá thời hạn. Proxy đang bật trong cài đặt mạng, nên ở lần kiểm tra tiếp theo ví sẽ chỉ yêu cầu {node} đóng kênh. Ví chỉ tự đóng kênh nếu đến lúc đó proxy đã tắt và {node} không phản hồi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Đã quá thời hạn: ví sẽ đóng kênh từ bản sao đã lưu ở lần kiểm tra tiếp theo, nếu {node} vẫn không phản hồi."
 
@@ -9682,6 +9687,10 @@ msgstr "không chỉ định"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Tối đa"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Số tiền đã được lưu cùng hoá đơn, nên không thể thay đổi ở đây và lần thử mới sẽ thanh toán đúng số tiền đó. Để thanh toán số tiền khác, hãy dán lại hoá đơn."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

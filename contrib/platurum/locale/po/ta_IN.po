@@ -1002,6 +1002,11 @@ msgstr "காலக்கெடு கடந்துவிட்டது, ஆ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "காலக்கெடு கடந்துவிட்டது. நெட்வொர்க் அமைப்புகளில் ஒரு ப்ராக்ஸி இயக்கத்தில் உள்ளது, எனவே அடுத்த சரிபார்ப்பின்போது சேனலை மூடும்படி {node} நோடிடம் வாலட் கேட்க மட்டுமே செய்யும். அதற்குள் ப்ராக்ஸி அணைக்கப்பட்டு, {node} நோட் பதிலளிக்கவில்லை என்றால் மட்டுமே வாலட் தானாகவே சேனலை மூடும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "காலக்கெடு கடந்துவிட்டது: {node} நோட் இன்னும் பதிலளிக்கவில்லை என்றால், வாலட் அடுத்த சரிபார்ப்பின்போது சேமிக்கப்பட்ட நகலிலிருந்து சேனலை மூடும்."
 
@@ -7355,53 +7360,53 @@ msgstr "{} முன்பு"
 #, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
-msgstr[0] "{} வினாடி"
-msgstr[1] "{} வினாடிகள்"
+msgstr[0] "{} வினாடிக்கு"
+msgstr[1] "{} வினாடிகளுக்கு"
 
 msgid "less than a minute"
-msgstr "ஒரு நிமிடத்திற்கும் குறைவாக"
+msgstr "ஒரு நிமிடத்திற்கும் குறைவான நேரத்திற்கு"
 
 #, python-brace-format
 msgid "about {} minute"
 msgid_plural "about {} minutes"
-msgstr[0] "சுமார் {} நிமிடம்"
-msgstr[1] "சுமார் {} நிமிடங்கள்"
+msgstr[0] "சுமார் {} நிமிடத்திற்கு"
+msgstr[1] "சுமார் {} நிமிடங்களுக்கு"
 
 msgid "about 1 hour"
-msgstr "சுமார் 1 மணிநேரம்"
+msgstr "சுமார் 1 மணிநேரத்திற்கு"
 
 #, python-brace-format
 msgid "about {} hour"
 msgid_plural "about {} hours"
-msgstr[0] "சுமார் {} மணிநேரம்"
-msgstr[1] "சுமார் {} மணிநேரம்"
+msgstr[0] "சுமார் {} மணிநேரத்திற்கு"
+msgstr[1] "சுமார் {} மணிநேரத்திற்கு"
 
 msgid "about 1 day"
-msgstr "சுமார் 1 நாள்"
+msgstr "சுமார் 1 நாளுக்கு"
 
 #, python-brace-format
 msgid "about {} day"
 msgid_plural "about {} days"
-msgstr[0] "சுமார் {} நாள்"
-msgstr[1] "சுமார் {} நாட்கள்"
+msgstr[0] "சுமார் {} நாளுக்கு"
+msgstr[1] "சுமார் {} நாட்களுக்கு"
 
 msgid "about 1 month"
-msgstr "சுமார் 1 மாதம்"
+msgstr "சுமார் 1 மாதத்திற்கு"
 
 #, python-brace-format
 msgid "about {} month"
 msgid_plural "about {} months"
-msgstr[0] "சுமார் {} மாதம்"
-msgstr[1] "சுமார் {} மாதங்கள்"
+msgstr[0] "சுமார் {} மாதத்திற்கு"
+msgstr[1] "சுமார் {} மாதங்களுக்கு"
 
 msgid "about 1 year"
-msgstr "சுமார் 1 ஆண்டு"
+msgstr "சுமார் 1 ஆண்டுக்கு"
 
 #, python-brace-format
 msgid "over {} year"
 msgid_plural "over {} years"
-msgstr[0] "{} ஆண்டுக்கு மேல்"
-msgstr[1] "{} ஆண்டுகளுக்கு மேல்"
+msgstr[0] "{} ஆண்டுக்கும் மேலான காலத்திற்கு"
+msgstr[1] "{} ஆண்டுகளுக்கும் மேலான காலத்திற்கு"
 
 #, python-brace-format
 msgid "in {} second"
@@ -9726,6 +9731,10 @@ msgstr "குறிப்பிடப்படவில்லை"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "அதிகபட்சம்"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "தொகை விலைப்பட்டியலுடன் சேமிக்கப்பட்டுள்ளது, எனவே அதை இங்கே மாற்ற முடியாது, மீண்டும் முயன்றாலும் அதே தொகையே செலுத்தப்படும். வேறு தொகையைச் செலுத்த, விலைப்பட்டியலை மீண்டும் ஒட்டவும்."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

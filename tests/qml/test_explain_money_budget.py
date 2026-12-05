@@ -12,6 +12,7 @@ Default mode unchanged (plan v2 E6, re-check R4): "Can send" and "Lightning" mea
 base tree before this track (explain_money_b1_base: PHONE with the phone's fonts, IMAGE without), to 0.001 — but
 "Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11, and in
 vi_VN in sat (its BTC window did not move), whose send lines track texts-batch-2 rewrote (BR-190: «in one payment»), and
+in th_TH, whose channel word track th-channel-420 rewrote (BR-420: ช่อง → ช่องทาง), and
 "Lightning" in the languages whose sentence «… nodes limit each payment …» batch chan-batch (fix round 1, BR-180: no
 limit readable as «at a time») rewrote — both measured and printed beside the base, not held.
 
@@ -57,6 +58,10 @@ LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_V
 # BUDGET still holds it. Keyed by (lang, unit): only the sat window moved; vi_VN BTC stays held to its base (fix
 # round 1, F4)
 SEND_LINE_CHANGED = {('vi_VN', 'sat')}
+# BR-420: the channel word ช่องทาง (track th-channel-420; the coordinator's answer (a) 05.12): th_TH's "Can send" window
+# (sat and BTC) took the longer word «ช่องทาง» for «ช่อง» — measured and printed beside the base, not held; the guard
+# BUDGET still holds it (brief item 5: the texts are not shortened)
+CHANNEL_WORD_CHANGED = {'th_TH'}
 # the languages whose scripts the image's fonts lack (Arabic, Persian, Armenian, Japanese, Tamil, Thai, Chinese)
 NOT_IN_IMAGE_FONTS = {'ar_SA', 'fa_IR', 'hy_AM', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
 
@@ -102,7 +107,8 @@ class TestBudget(ElectrumTestCase):
             screens = round(r['contentHeight'] / r['flickHeight'], 3)
             table[(r['lang'], r['unit'], r['job'], r['topic'])] = screens
             changed = ((r['topic'] == 'canSend'
-                        and (r['lang'] in TITLE_CHANGED or (r['lang'], r['unit']) in SEND_LINE_CHANGED))
+                        and (r['lang'] in TITLE_CHANGED or (r['lang'], r['unit']) in SEND_LINE_CHANGED
+                             or r['lang'] in CHANNEL_WORD_CHANGED))
                        or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
                 print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (

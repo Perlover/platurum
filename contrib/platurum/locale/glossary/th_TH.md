@@ -17,11 +17,19 @@ Rules of this language (follow STYLE.md first):
   "สระน้ำความทรงจำ" is a mistranslation and is not followed), Gossip (the term in prose; the label `Gossip` is translated,
   see Terms), Trampoline, Submarine swap, Seed, the app's
   own name.
-- **Lightning**: stays in Latin letters in every entry ("เครือข่าย Lightning", "ช่อง Lightning"). Electrum's catalog says
+- **Lightning**: stays in Latin letters in every entry ("เครือข่าย Lightning", "ช่องทาง Lightning"). Electrum's catalog says
   สายฟ้า in a few short labels; the fork replaces them with "Lightning" (BR-199: the `Lightning` labels of the Network
-  page, Settings, wallet details and the main view; "Lightning Channel" = "ช่อง Lightning").
+  page, Settings, wallet details and the main view; "Lightning Channel" = "ช่องทาง Lightning").
+- **Channel** = "ช่องทาง" everywhere (BR-420, 05.12.2026), never the bare "ช่อง": two blind readers found that "ช่อง"
+  alone reads first as a slot, gap, box or input field, then as a TV / YouTube channel; "ปิดช่อง" sounds like "plug a gap",
+  "เปิดช่อง" like the idiom "open a loophole", "ไม่มีช่อง" like "no room / no chance", "ลบช่อง" like "delete a field".
+  Verbs that fit a route: เปิดช่องทาง, ปิดช่องทาง, บังคับปิดช่องทาง, ส่งผ่าน / รับผ่านช่องทาง (not "ใส่ลงในช่องทาง");
+  "one of your channels" = ช่องทางใดช่องทางหนึ่งของคุณ. Where "no channels" could read "no Lightning option", say the
+  opened ones ("ช่องทาง Lightning ที่เปิดไว้"). Never "ช่องทางการชำระเงิน" (= "payment methods" in Thai banking) and never
+  "แชนแนล". The keys where Electrum says ช่อง (or ช่องทางการชำระเงิน / ช่องทางอื่น) carry an overrides.tsv row with reason
+  term-review. "ช่อง" keeps its own sense only for a field / box of a form ("ช่องนี้" = this field).
 - **Counts**: Thai has one plural form; the count placeholder is always kept. Classifier after the number:
-  {} บล็อก, {} การยืนยัน, ธุรกรรม {} รายการ, {} โหนด, %1 เพียร์, %1 ช่อง, คำ %1 คำ, ประมาณ {} นาที, {} ที่แล้ว,
+  {} บล็อก, {} การยืนยัน, ธุรกรรม {} รายการ, {} โหนด, %1 เพียร์, %1 ช่องทาง, คำ %1 คำ, ประมาณ {} นาที, {} ที่แล้ว,
   ในอีก {}.
 
 | English | Thai | note |
@@ -74,19 +82,19 @@ Rules of this language (follow STYLE.md first):
 | on-chain | On-chain (label) / บนบล็อกเชน (in a sentence) | catalog บนบล็อกเชน |
 | Lightning | Lightning | Latin, see rules |
 | Lightning Network | เครือข่าย Lightning | catalog |
-| channel | ช่อง | catalog |
-| open channel | เปิดช่อง | catalog |
-| close channel | ปิดช่อง | catalog |
+| channel | ช่องทาง | BR-420 (was ช่อง: reads "slot / gap / TV channel"); classifier %1 ช่องทาง |
+| open channel | เปิดช่องทาง | BR-420 |
+| close channel | ปิดช่องทาง | BR-420 |
 | force-close | บังคับปิด | catalog |
 | request force-close | ขอให้บังคับปิด | catalog |
 | cooperative close | ปิดแบบร่วมมือ | catalog's ความร่วมมืออย่างใกล้ชิด is a mistranslation |
-| delete channel | ลบช่อง | removes a closed channel from the list |
-| channel backup | ข้อมูลสำรองของช่อง | catalog |
-| static channel backup | ข้อมูลสำรองของช่องแบบคงที่ | catalog |
+| delete channel | ลบช่องทาง | removes a closed channel from the list; BR-420 |
+| channel backup | ข้อมูลสำรองของช่องทาง | BR-420 |
+| static channel backup | ข้อมูลสำรองของช่องทางแบบคงที่ | BR-420 |
 | capacity | ความจุ | catalog |
 | liquidity | สภาพคล่อง | catalog |
 | can send / can receive | สามารถส่ง / สามารถรับ | catalog |
-| local / remote (balance, reserve) | ฝั่งเรา / ฝั่งคู่ช่อง | |
+| local / remote (balance, reserve) | ฝั่งเรา / ฝั่งโหนดปลายทาง | BR-420 (was ฝั่งคู่ช่อง; "ฝั่งคู่ช่องทาง" reads "a pair of channels") |
 | reserve | เงินสำรอง | |
 | dust / dust limit | เศษ (dust) / ขีดจำกัดเศษ | |
 | node | โหนด | catalog |
@@ -137,7 +145,7 @@ Rules of this language (follow STYLE.md first):
 | Max | สูงสุด | |
 | technical properties | คุณสมบัติทางเทคนิค | |
 | preimage | พรีอิมเมจ | Lightning payment preimage |
-| just-in-time channel | ช่องแบบทันเวลา | |
+| just-in-time channel | ช่องทางแบบทันเวลา | BR-420 |
 | sweep (private keys) | กวาดเงินจากคีย์ส่วนตัว | catalog's สับเปลี่ยน not followed |
 | master public / private key | มาสเตอร์คีย์สาธารณะ / มาสเตอร์คีย์ส่วนตัว | |
 | custom words (seed extension) | คำที่กำหนดเอง / ส่วนขยาย Seed | |

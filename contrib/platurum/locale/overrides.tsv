@@ -588,10 +588,16 @@ sv_SE	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the ini
 th_TH		  (No FX rate available)	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		A previous attempt to pay this invoice did not clear	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		All outputs are non-change is_mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		Amount is above maximum channel size: {}	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		Another instance of this wallet (same seed) has an open channel with the same remote node. If you create this channel, you will not be able to use both wallets at the same time.\n\nAre you sure?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		Channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		Close Lightning channel?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		Close channel	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		Confirm the total amount spent and the transaction fee on your {} device	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Could not close channel: 	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		Could not connect to channel peer	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH		Could not spend max: a security reserve of {} was kept for your Lightning channels.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH		Detected valid Lightning invoice, but there are no open channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		During that time, funds will not be recoverable from your seed, and may be lost if you lose your device.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Electrum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		FIXED	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -605,13 +611,18 @@ th_TH		No swap provider selected.	flip	.track/evidence/money-flips.tsv (judge FL
 th_TH		Open Lightning channel?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Pay lightning invoice?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Payment failed: 	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		Please note that channel backups cannot be used to restore your channels.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		Swap failed!	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Swap was already funded, refusing to cancel	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Sweep transaction	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		The channel you created is not recoverable from seed.\nTo prevent fund losses, please save this backup on another device.\nIt may be imported in another Electrum wallet with the same seed.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		This channel is with a non-trampoline node; it cannot be used if trampoline is enabled.\nIf you want to keep using this channel, you need to disable trampoline routing in your preferences.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH		To prevent that, please save this channel backup.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		When you freeze a coin, it will not be used for sending bitcoins.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		When you freeze an address, the funds in that address will not be used for sending bitcoins.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		You do not have enough on-chain funds to protect your Lightning channels.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH		You should have at least {} on-chain in order to be able to sweep channel outputs.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH		You will need to come back online after the commitment transaction is confirmed, in order to broadcast second-stage htlc transactions.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Your node will negotiate the transaction fee with the remote node. This method of closing the channel usually results in the lowest fees.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		broadcast successfully	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -625,10 +636,14 @@ th_TH	BalanceDetails|	Unmatured	flip	.track/evidence/money-flips.tsv (judge FLIP
 th_TH	BalanceSummary|	Lightning	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	BalanceSummary|	On-chain	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ChannelDetails|	Channel Backup	ru-review	light-batch fix round 1: Channel Backup named another thing (fr chain / TV channel, fa support, th TV-channel loanword)
+th_TH	ChannelDetails|	Close channel	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ChannelDetails|	Lightning Channel	term-review	BR-199: th «สายฟ้า» beside «Lightning» — one term, Latin «Lightning» (glossary/th_TH.md)
 th_TH	ChannelDetails|	Local balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ChannelDetails|	Unfreeze	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH	Channels|	Do you want to create your first channel?	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH	CloseChannelDialog|	Channel closed	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH	CloseChannelDialog|	Close channel	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	CloseChannelDialog|	Cooperative close	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	CpfpBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -638,15 +653,20 @@ th_TH	ExplainMoney|	On-chain	flip	explain-next (BR-164): Electrum's context-free
 th_TH	FeeMethodComboBox|	Mempool	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	History|	Mempool	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	NetworkOverview|	Lightning	term-review	BR-199: th «สายฟ้า» beside «Lightning» — one term, Latin «Lightning» (glossary/th_TH.md)
+th_TH	OpenChannelDialog|	Channel established.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	Preferences|	Lightning	term-review	BR-199: th «สายฟ้า» beside «Lightning» — one term, Latin «Lightning» (glossary/th_TH.md)
 th_TH	RbfBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ReceiveDetailsDialog|	Lightning	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	SwapDialog|	You send	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH	TxDetails|	Amount received in channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH	TxDetails|	Amount withdrawn from channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	TxInput|	swap	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	TxOutput|	swap	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	WalletDetails|	Lightning	term-review	BR-199: th «สายฟ้า» beside «Lightning» — one term, Latin «Lightning» (glossary/th_TH.md)
+th_TH	WalletMainView|	Channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	WalletMainView|	Lightning	term-review	BR-199: th «สายฟ้า» beside «Lightning» — one term, Latin «Lightning» (glossary/th_TH.md)
 th_TH	WalletMainView|	Sweep transaction	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH	WalletMainView|	You do not have enough on-chain funds to protect your Lightning channels.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 tr_TR		({}% of amount)	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		Amount must be between {} and {} sat.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		Are you sure you want to remove this transaction?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)

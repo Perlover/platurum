@@ -579,8 +579,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Nowego kanału nie ma jeszcze w kopii zapasowej. Portfel sam spróbuje ponownie."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Stan kanału po ostatniej płatności nie jest jeszcze zapisany. Portfel sam spróbuje ponownie."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Najnowszy stan kanału nie jest jeszcze zapisany. Portfel sam spróbuje ponownie."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -810,8 +810,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Plik kopii zapasowej nie odpowiedział na czas: może być niedostępny lub wolny (plik w chmurze). Sprawdź dostęp do niego i spróbuj ponownie."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Gdy tę kopię zachowano po raz ostatni, trwała płatność: kopia może być nieaktualna, więc nie można z niej zamknąć kanału."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Tę kopię zachowano w trakcie płatności albo wtedy, gdy portfel wykrył, że jego własny stan kanału pozostaje w tyle: kopia może być nieaktualna, więc nie można z niej zamknąć kanału."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -955,6 +955,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Portfel nie wysyła już swojej transakcji zamykającej z zachowanej kopii: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Tę transakcję zamykającą podpisano z zachowanej kopii kanału, a później wycofano: portfel jej nie wysyła i nie wolno jej wysyłać."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -987,6 +991,11 @@ msgstr "W ustawieniach sieci włączone jest proxy: przez nie działający węze
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Pliku kopii zapasowej — jednego z listy na stronie przywracania albo własnego miejsca kopii zapasowej tego portfela — nie można teraz odczytać. Sprawdź dostęp do niego albo usuń kopię zapasową, której już nie masz: plik — z listy na stronie przywracania, miejsce — w Ustawieniach → Kopia zapasowa kanałów; portfel próbuje ponownie za każdym razem, gdy zostanie otwarty."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "W ustawieniach sieci włączone jest proxy, więc {when} ({date}) portfel tylko poprosi węzeł {node} o zamknięcie kanału. Portfel zamknie kanał sam tylko wtedy, gdy do tego czasu proxy będzie wyłączone, a węzeł {node} nie odpowie."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1415,6 +1424,10 @@ msgstr "Stan zachowany {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Wróci zwykłą drogą: portfel prosi węzeł o zamknięcie kanału"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Ani tego pliku, ani innego pliku z listy nie można teraz odczytać: dopóki którykolwiek z nich jest na liście, portfel nie zamyka kanału sam, a samo usunięcie tego pliku niczego tu nie zmienia. Daj portfelowi dostęp do tych plików albo najpierw dodaj plik kopii zapasowej, który można odczytać, a potem usuń te, których nie można odczytać. Bez nich portfel zamknie kanał w terminie, nie sprawdzając ich — jeśli któryś z nich zawiera nowszą kopię kanału, węzeł może zabrać wszystko w kanale."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12439,6 +12452,10 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Gdy tę kopię zachowano po raz ostatni, trwała płatność: kopia może być nieaktualna, więc nie można z niej zamknąć kanału."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Twoje kanały mają kopię zapasową w miejscach, które zaznaczasz w Ustawieniach → Kopia zapasowa kanałów: to kopia zapasowa twoich kanałów i ich najnowszego stanu, aktualizowana przez sam portfel. Gdy zaznaczysz miejsce, otwarcie kanału rozpoczęte przez ciebie czeka, aż kopia zostanie tam zapisana albo aż potwierdzisz, że została zapisana przez ciebie; gdy zaznaczone jest tylko „Udostępnij ręcznie”, portfel prosi cię o wysłanie kopii zaraz po otwarciu. Jeśli zgubisz ten telefon, dzięki słowom ziarna i kopii w zaznaczonym przez ciebie miejscu odzyskasz swoje środki Lightning: możesz samodzielnie zamknąć kanał, nawet jeśli węzeł drugiej strony nie odpowiada, o ile ta kopia jest aktualna. Kopia, którą wysyłasz samodzielnie, pozwala jedynie poprosić węzeł drugiej strony o zamknięcie kanału."

@@ -579,8 +579,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Un canal nou nu este încă în copia de rezervă. Portofelul va reîncerca singur."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Starea canalului după ultima plată nu este încă scrisă. Portofelul va reîncerca singur."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Cea mai recentă stare a canalului nu este încă scrisă. Portofelul va reîncerca singur."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -810,8 +810,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Un fișier al copiei de rezervă nu a răspuns la timp: poate fi inaccesibil sau lent (un fișier în cloud). Verifică accesul la el și încearcă din nou."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Când această copie a fost salvată ultima dată, o plată era în curs: copia poate fi învechită, așa că nu se poate închide canalul din ea."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Această copie a fost salvată în timp ce o plată era în curs sau când portofelul a constatat că propria lui stare a canalului rămăsese în urmă: copia poate fi învechită, așa că nu se poate închide canalul din ea."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -955,6 +955,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Portofelul nu mai trimite tranzacția sa de închidere din copia salvată: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Această tranzacție de închidere a fost semnată dintr-o copie salvată a canalului și apoi retrasă: portofelul nu o trimite, iar ea nu trebuie trimisă."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -987,6 +991,11 @@ msgstr "În setările de rețea este activat un proxy: din cauza lui, un nod car
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Un fișier al copiei de rezervă — unul din lista de pe pagina de restaurare sau propriul loc al copiei de rezervă al acestui portofel — nu poate fi citit acum. Verifică accesul la el sau scoate o copie de rezervă pe care nu o mai ai: un fișier din lista de pe pagina de restaurare, un loc în Setări → „Copie de rezervă a canalelor”; portofelul încearcă din nou de fiecare dată când este deschis."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "În setările de rețea este activat un proxy, așa că {when} ({date}) portofelul doar îi va cere nodului {node} să închidă canalul. Portofelul închide singur canalul doar dacă până atunci proxy-ul este dezactivat și nodul {node} nu răspunde."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1415,6 +1424,10 @@ msgstr "Stare salvată la {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Revine pe calea obișnuită: portofelul îi cere nodului să închidă canalul"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Acest fișier și un alt fișier din listă nu pot fi citite acum: cât timp oricare dintre ele este în listă, portofelul nu închide singur canalul, iar scoaterea din listă doar a acestui fișier nu schimbă asta. Dă-i portofelului acces la aceste fișiere sau adaugă mai întâi un fișier al copiei de rezervă care poate fi citit și apoi scoate din listă fișierele care nu pot fi citite. Fără ele, portofelul închide canalul la termen fără să le verifice — dacă unul dintre ele conține o copie mai nouă a canalului, nodul poate lua tot ce este în canal."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12442,6 +12455,10 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Când această copie a fost salvată ultima dată, o plată era în curs: copia poate fi învechită, așa că nu se poate închide canalul din ea."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Canalele tale au copie de rezervă în locurile pe care le bifezi în Setări → „Copie de rezervă a canalelor”: copia de rezervă a canalelor tale și a ultimei lor stări, actualizată chiar de portofel. Când bifezi un loc, o deschidere de canal pe care o pornești tu așteaptă până când copia de rezervă este scrisă acolo sau până când confirmi că ai salvat-o tu; dacă este bifat doar „Partajează manual”, portofelul îți cere să trimiți copia de rezervă imediat după deschidere. Dacă pierzi acest telefon, cuvintele tale secrete și copia de rezervă dintr-un loc pe care l-ai bifat îți aduc înapoi fondurile Lightning: poți închide tu un canal, chiar dacă nodul partenerului nu răspunde, atâta timp cât acea copie de rezervă este la zi. O copie de rezervă pe care o trimiți tu îți permite doar să ceri nodului partenerului să închidă canalul."

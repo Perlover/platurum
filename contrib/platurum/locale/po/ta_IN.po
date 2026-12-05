@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "புதிய சேனல் இன்னும் காப்புப்பிரதியில் இல்லை. வாலட் தானாக மீண்டும் முயலும்."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "கடைசிப் பணப்பரிமாற்றத்துக்குப் பிறகான சேனல் நிலை இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "சேனலின் சமீபத்திய நிலை இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "ஒரு காப்புப்பிரதிக் கோப்பு உரிய நேரத்தில் பதிலளிக்கவில்லை: அது அணுக முடியாததாகவோ மெதுவானதாகவோ இருக்கலாம் (கிளவுடில் உள்ள கோப்பு). அதற்கான அணுகலைச் சரிபார்த்து மீண்டும் முயலவும்."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "இந்த நகல் கடைசியாகச் சேமிக்கப்பட்டபோது ஒரு பணப்பரிமாற்றம் நடந்துகொண்டிருந்தது: அது காலாவதியானதாக இருக்கலாம், எனவே அதிலிருந்து சேனலை மூட முடியாது."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "ஒரு பணப்பரிமாற்றம் நடந்துகொண்டிருந்தபோது, அல்லது தனது சேனல் நிலை பின்தங்கியிருப்பதை வாலட் கண்டறிந்தபோது இந்த நகல் சேமிக்கப்பட்டது: அது காலாவதியானதாக இருக்கலாம், எனவே அதிலிருந்து சேனலை மூட முடியாது."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "வாலட் இனி சேமிக்கப்பட்ட நகலிலிருந்து அதன் மூடல் பரிவர்த்தனையை அனுப்பாது: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "இந்த மூடல் பரிவர்த்தனை சேனலின் சேமிக்கப்பட்ட நகலிலிருந்து கையொப்பமிடப்பட்டு, பின்னர் திரும்பப் பெறப்பட்டது: வாலட் இதை அனுப்பாது, இதை அனுப்பவும் கூடாது."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "நெட்வொர்க் அமைப்புகளில் ஒ�
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "ஒரு காப்புப்பிரதிக் கோப்பை — மீட்டெடுப்புப் பக்கத்தின் பட்டியலில் உள்ள ஒன்றையோ, இந்த வாலட்டின் சொந்தக் காப்புப்பிரதி இடத்தையோ — இப்போது படிக்க முடியாது. அதற்கான அணுகலைச் சரிபார்க்கவும், அல்லது இனி உங்களிடம் இல்லாத காப்புப்பிரதியை நீக்கவும்: கோப்பை மீட்டெடுப்புப் பக்கத்தின் பட்டியலிலிருந்து, இடத்தை அமைப்புகள் → “சேனல் காப்புப்பிரதி” இல்; வாலட் திறக்கப்படும் ஒவ்வொரு முறையும் மீண்டும் முயலும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "நெட்வொர்க் அமைப்புகளில் ஒரு ப்ராக்ஸி இயக்கத்தில் உள்ளது, எனவே {when} ({date}) சேனலை மூடும்படி {node} நோடிடம் வாலட் கேட்க மட்டுமே செய்யும். அதற்குள் ப்ராக்ஸி அணைக்கப்பட்டு, {node} நோட் பதிலளிக்கவில்லை என்றால் மட்டுமே வாலட் தானாகவே சேனலை மூடும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "நிலை சேமிக்கப்பட்டது {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "வழக்கமான வழியில் திரும்பும்: சேனலை மூடும்படி வாலட் நோடிடம் கேட்கிறது"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "இந்தக் கோப்பையும் பட்டியலில் உள்ள இன்னொரு கோப்பையும் இப்போது படிக்க முடியாது: இவற்றில் ஏதேனும் ஒன்று பட்டியலில் இருக்கும் வரை, வாலட் தானாகவே சேனலை மூடாது; இதை மட்டும் பட்டியலிலிருந்து நீக்கினாலும் இது மாறாது. இந்தக் கோப்புகளை அணுக வாலட்டுக்கு அனுமதி கொடுக்கவும், அல்லது முதலில் படிக்கக்கூடிய ஒரு காப்புப்பிரதிக் கோப்பைச் சேர்த்து, பிறகு படிக்க முடியாத கோப்புகளை நீக்கவும். அவை இல்லாமல், வாலட் அவற்றைச் சரிபார்க்காமலேயே காலக்கெடுவில் சேனலை மூடும் — அவற்றில் ஒன்றில் சேனலின் இன்னும் புதிய நகல் இருந்தால், நோட் சேனலில் உள்ள அனைத்தையும் எடுத்துக்கொள்ளலாம்."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "இந்த நகல் கடைசியாகச் சேமிக்கப்பட்டபோது ஒரு பணப்பரிமாற்றம் நடந்துகொண்டிருந்தது: அது காலாவதியானதாக இருக்கலாம், எனவே அதிலிருந்து சேனலை மூட முடியாது."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "அமைப்புகள் → “சேனல் காப்புப்பிரதி” இல் நீங்கள் குறிக்கும் இடங்களில் உங்கள் சேனல்கள் காப்புப்பிரதி எடுக்கப்படுகின்றன: உங்கள் சேனல்களையும் அவற்றின் சமீபத்திய நிலையையும் கொண்ட, வாலட் தானாகவே புதுப்பிக்கும் காப்புப்பிரதி. நீங்கள் ஓர் இடத்தைக் குறிக்கும்போது, நீங்கள் தொடங்கும் சேனல் திறப்பு, காப்புப்பிரதி அங்கே எழுதப்படும் வரை, அல்லது அதை நீங்களே சேமித்ததாக நீங்கள் உறுதிப்படுத்தும் வரை காத்திருக்கும்; “கைமுறையாகப் பகிர்” மட்டும் குறிக்கப்பட்டிருந்தால், திறப்புக்குப் பிறகு உடனடியாகக் காப்புப்பிரதியை அனுப்புமாறு வாலட் உங்களைக் கேட்கும். இந்த ஃபோனை நீங்கள் இழந்தால், உங்கள் சீட் சொற்களும் நீங்கள் குறித்த ஓர் இடத்தில் உள்ள காப்புப்பிரதியும் உங்கள் Lightning நிதியைத் திரும்பப் பெற்றுத் தரும்: அந்தக் காப்புப்பிரதி புதுப்பித்த நிலையில் இருக்கும் வரை, ஒரு சேனலின் நோட் பதிலளிக்காவிட்டாலும் அந்தச் சேனலை நீங்களே மூடலாம். நீங்களே அனுப்பும் காப்புப்பிரதி, சேனலை மூடுமாறு நோடிடம் கேட்க மட்டுமே உதவும்."

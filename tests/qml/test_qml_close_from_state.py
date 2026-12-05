@@ -41,8 +41,9 @@ T_REACHABLE_DELIVERED = ('Kestrel answered: the request to close the channel is 
                          'reached, the wallet never closes the channel from the saved copy.')
 T_REACHABLE = ('Kestrel answers, so the wallet does not close the channel from the saved copy. Ask it to close the '
                'channel: Request Force-close.')
-T_STALE = ('A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be '
-           'closed from it.')
+# BR-340 (track backup-texts-batch): `stale` names both cases the restoring device cannot tell apart
+T_STALE = ('This copy was saved while a payment was in progress, or when the wallet found that its channel state was '
+           'behind: it may be out of date, so the channel cannot be closed from it.')
 T_FINAL = 'The saved state of this channel must not be published. Only Kestrel can close the channel now.'
 T_GAP = 'A newer backup of this wallet has no saved state for this channel, so this copy cannot be trusted.'
 T_CONFLICT = 'Two devices with this wallet used this channel. Close it from the device that used it last.'
@@ -89,6 +90,9 @@ P_PROVEN_SEEN = ('The closing transaction from the saved copy is in the network,
 P_SWEPT = 'Your part of this channel is back in this wallet.'
 NOTE = 'It shows in the history as not sent: the wallet sends it by itself.'
 P_WITHDRAWN = 'The wallet no longer sends its closing transaction from the saved copy: '
+# BR-321 (track backup-texts-batch): the line of a txid kept in the floor — no reason of the withdraw
+P_KEPT = ('This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not '
+          'send it, and it must not be sent.')
 P_TAKEN = 'Kestrel took your part of this channel: the saved copy was out of date.'
 TX_LINE = 'This is the closing transaction of a channel from its saved copy: the wallet sends it by itself.'
 
@@ -1241,7 +1245,7 @@ class TestTheSignedFloor(_Window):
         """the brief's sequence: withdraw → remove the backup → the server reports the revoked commitment again, it drops
         to LOCAL → the line names the NODE, Broadcast impossible, export empty; the same after a re-import and a second
         removal; the floor keeps the txid once"""
-        for why, line in (('proof', P_PROVEN), ('stale', P_WITHDRAWN + T_STALE)):
+        for why, line in (('proof', P_PROVEN), ('stale', P_KEPT)):  # BR-321: the floor line names no reason
             with self.subTest(why=why):
                 b, cb = self.restored()
                 node = bytes(cb.node_id)
@@ -1280,6 +1284,21 @@ class TestTheSignedFloor(_Window):
         self.assertEqual((False, [{'txid': txid, 'reason': 'closed', 'node': bytes(cb.node_id).hex()}]),
                          (self.mine.channel_id in b.channel_backups, self.floor_signed(b)))
 
+    async def test_br321_a_reachable_withdraw_then_the_copy_removed(self):
+        """BR-321 (track backup-texts-batch): the node answered (withdrawn `reachable`), the person removed the copy, a
+        server reports the commitment again (LOCAL) — the line names no «Request Force-close» (the copy is gone) and stays
+        non-empty: Broadcast and Share stay closed, the slot refuses"""
+        b, cb = self.restored()
+        await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        txid = self.txid()
+        raw = Transaction(b._ss_entry(self.mine.channel_id.hex())['published']['raw'])
+        b._ss_withdraw(cb, 'reachable')
+        b.remove_channel_backup(self.mine.channel_id)
+        b.wallet.adb.add_transaction(raw)  # the server reports it again; LOCAL
+        self.assertEqual((TX_HEIGHT_LOCAL, [{'txid': txid, 'reason': 'reachable', 'node': bytes(cb.node_id).hex()}],
+                          (False, P_KEPT, [], [])),
+                         (b.wallet.adb.get_tx_height(txid).height(), self.floor_signed(b), self.gated(txid)))
+
     async def test_c_t7_a_newer_signature_over_a_withdrawn_one(self):
         """plan v1 P2 (W3): our commitment withdrawn as `newer`, a newer clean state imported and closed again — a new
         txid; the old one is kept in the floor and its page stays closed"""
@@ -1299,4 +1318,4 @@ class TestTheSignedFloor(_Window):
         node = bytes(cb.node_id).hex()
         self.assertEqual([{'txid': old_txid, 'reason': 'newer', 'node': node}], self.floor_signed(b))
         b.wallet.adb.add_transaction(old)  # the server reports the old one again; LOCAL
-        self.assertEqual((False, P_WITHDRAWN + T_NEWER, [], []), self.gated(old_txid))
+        self.assertEqual((False, P_KEPT, [], []), self.gated(old_txid))  # BR-321: no «try again» for a kept txid

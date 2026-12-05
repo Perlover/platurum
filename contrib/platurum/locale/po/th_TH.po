@@ -573,8 +573,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "ช่องใหม่ยังไม่อยู่ในข้อมูลสำรอง กระเป๋าเงินจะลองอีกครั้งเอง"
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "ยังไม่ได้เขียนสถานะของช่องหลังการชำระเงินครั้งล่าสุด กระเป๋าเงินจะลองอีกครั้งเอง"
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "สถานะล่าสุดของช่องยังไม่ได้เขียน กระเป๋าเงินจะลองอีกครั้งเอง"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -800,8 +800,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "ไฟล์ข้อมูลสำรองไฟล์หนึ่งไม่ตอบสนองภายในเวลา: ไฟล์อาจเข้าถึงไม่ได้หรือช้า (ไฟล์บนคลาวด์) ตรวจสอบการเข้าถึงไฟล์แล้วลองอีกครั้ง"
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "ขณะที่สำเนานี้ถูกบันทึกครั้งล่าสุด มีการชำระเงินที่กำลังดำเนินอยู่: สำเนาอาจล้าสมัย จึงปิดช่องจากสำเนานี้ไม่ได้"
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "สำเนานี้ถูกบันทึกขณะที่มีการชำระเงินกำลังดำเนินอยู่ หรือเมื่อกระเป๋าเงินพบว่าสถานะช่องของตนล้าหลัง: สำเนาอาจล้าสมัย จึงปิดช่องจากสำเนานี้ไม่ได้"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -939,6 +939,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "กระเป๋าเงินไม่ส่งธุรกรรมปิดจากสำเนาที่บันทึกไว้อีกต่อไป: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "ธุรกรรมปิดนี้ถูกลงนามจากสำเนาที่บันทึกไว้ของช่อง และถูกเพิกถอนในภายหลัง: กระเป๋าเงินจะไม่ส่งธุรกรรมนี้ และห้ามส่งธุรกรรมนี้"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -971,6 +975,11 @@ msgstr "พร็อกซีเปิดอยู่ในการตั้ง
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "ไฟล์ข้อมูลสำรองไฟล์หนึ่ง — ไฟล์ในรายการบนหน้ากู้คืน หรือที่เก็บข้อมูลสำรองของกระเป๋าเงินนี้เอง — อ่านไม่ได้ในขณะนี้ ตรวจสอบการเข้าถึง หรือนำข้อมูลสำรองที่คุณไม่มีแล้วออก: ไฟล์จากรายการบนหน้ากู้คืน ที่เก็บในการตั้งค่า → “ข้อมูลสำรองของช่อง” กระเป๋าเงินจะลองอีกครั้งทุกครั้งที่ถูกเปิด"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "พร็อกซีเปิดอยู่ในการตั้งค่าเครือข่าย ดังนั้น {when} ({date}) กระเป๋าเงินจะเพียงขอให้ {node} ปิดช่องเท่านั้น กระเป๋าเงินจะปิดช่องเองก็ต่อเมื่อถึงเวลานั้นพร็อกซีถูกปิดแล้ว และ {node} ไม่ตอบ"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1375,6 +1384,10 @@ msgstr "บันทึกสถานะเมื่อ {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "คืนมาตามวิธีปกติ: กระเป๋าเงินขอให้โหนดปิดช่อง"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "ไฟล์นี้และไฟล์อื่นอีกหนึ่งไฟล์ในรายการอ่านไม่ได้ในขณะนี้: ตราบใดที่ไฟล์ใดไฟล์หนึ่งยังอยู่ในรายการ กระเป๋าเงินจะไม่ปิดช่องเอง และการนำเฉพาะไฟล์นี้ออกก็ไม่ทำให้เรื่องนี้เปลี่ยนไป ให้กระเป๋าเงินเข้าถึงไฟล์เหล่านี้ได้ หรือเพิ่มไฟล์ข้อมูลสำรองที่อ่านได้ก่อน แล้วจึงนำไฟล์ที่อ่านไม่ได้ออก หากไม่มีไฟล์เหล่านี้ กระเป๋าเงินจะปิดช่องเมื่อถึงกำหนดเวลาโดยไม่ตรวจสอบไฟล์เหล่านี้ — หากไฟล์ใดไฟล์หนึ่งมีสำเนาของช่องที่ใหม่กว่า โหนดอาจเอาทุกอย่างในช่องไปได้"
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12328,6 +12341,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "ขณะที่สำเนานี้ถูกบันทึกครั้งล่าสุด มีการชำระเงินที่กำลังดำเนินอยู่: สำเนาอาจล้าสมัย จึงปิดช่องจากสำเนานี้ไม่ได้"
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "ช่องของคุณได้รับการสำรองไว้ในที่เก็บที่คุณทำเครื่องหมายในการตั้งค่า → “ข้อมูลสำรองของช่อง”: ข้อมูลสำรองของช่องของคุณและสถานะล่าสุดของช่องเหล่านั้น ซึ่งกระเป๋าเงินอัปเดตเอง เมื่อคุณทำเครื่องหมายที่เก็บใด การเปิดช่องที่คุณเริ่มจะรอจนกว่าข้อมูลสำรองจะถูกเขียนลงที่นั่น หรือจนกว่าคุณจะยืนยันว่าได้บันทึกไว้เองแล้ว หากทำเครื่องหมายไว้เฉพาะ “แชร์ด้วยตนเอง” กระเป๋าเงินจะขอให้คุณส่งข้อมูลสำรองทันทีหลังการเปิดช่อง หากคุณทำโทรศัพท์เครื่องนี้หาย คำ Seed ของคุณและข้อมูลสำรองในที่เก็บที่คุณทำเครื่องหมายไว้จะทำให้คุณได้เงิน Lightning คืน: คุณปิดช่องเองได้ แม้โหนดของช่องนั้นจะไม่ตอบสนอง ตราบใดที่ข้อมูลสำรองนั้นเป็นปัจจุบัน ข้อมูลสำรองที่คุณส่งเองทำให้คุณทำได้เพียงขอให้โหนดปิดช่องเท่านั้น"

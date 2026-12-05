@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Yeni bir kanal henüz yedekte değil. Cüzdan kendiliğinden yeniden deneyecek."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Son ödemeden sonraki kanal durumu henüz yazılmadı. Cüzdan kendiliğinden yeniden deneyecek."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Kanalın en son durumu henüz yazılmadı. Cüzdan kendiliğinden yeniden deneyecek."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Bir yedek dosyası zamanında yanıt vermedi: erişilemez veya yavaş olabilir (buluttaki bir dosya). Dosyaya erişimi kontrol edip yeniden deneyin."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Bu kopya en son kaydedildiğinde bir ödeme sürüyordu: kopya güncel olmayabilir, bu yüzden kanal bu kopyadan kapatılamaz."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Bu kopya bir ödeme sürerken veya cüzdan kendi kanal durumunun geride kaldığını fark ettiğinde kaydedildi: kopya güncel olmayabilir, bu yüzden kanal bu kopyadan kapatılamaz."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Cüzdan, kaydedilen kopyadaki kapanış işlemini artık göndermiyor: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Bu kapanış işlemi kanalın kaydedilen bir kopyasından imzalandı ve daha sonra geri çekildi: cüzdan bu işlemi göndermez ve işlem gönderilmemelidir."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "Ağ ayarlarında bir vekil sunucu açık: çalışan bir düğümü sess
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Bir yedek dosyası — geri yükleme sayfasındaki listede bulunan bir dosya ya da bu cüzdanın kendi yedek konumu — şu anda okunamıyor. Dosyaya erişimi kontrol edin veya artık sizde olmayan bir yedeği kaldırın: dosya ise geri yükleme sayfasındaki listeden, konum ise Ayarlar → “Kanal yedeği” bölümünden; cüzdan her açıldığında yeniden dener."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Ağ ayarlarında bir vekil sunucu açık, bu yüzden cüzdan {when} ({date}) {node} düğümünden yalnızca kanalı kapatmasını isteyecek. Cüzdan kanalı kendiliğinden yalnızca o zamana kadar vekil sunucu kapatılmışsa ve {node} düğümü yanıt vermezse kapatır."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "Durum kaydedildi: {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Olağan yoldan geri gelir: cüzdan düğümden kanalı kapatmasını ister"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Bu dosya ve listedeki başka bir dosya şu anda okunamıyor: herhangi biri listede olduğu sürece cüzdan kanalı kendiliğinden kapatmaz ve yalnızca bu dosyayı kaldırmak bunu değiştirmez. Cüzdana bu dosyalara erişim verin veya önce okunabilen bir yedek dosyası ekleyin, ardından okunamayan dosyaları kaldırın. Bu dosyalar olmadan cüzdan, kanalı son tarihte onları kontrol etmeden kapatır — bunlardan birinde kanalın daha yeni bir kopyası varsa düğüm kanaldaki her şeyi alabilir."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Bu kopya en son kaydedildiğinde bir ödeme sürüyordu: kopya güncel olmayabilir, bu yüzden kanal bu kopyadan kapatılamaz."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Kanallarınız, Ayarlar → “Kanal yedeği” bölümünde işaretlediğiniz konumlara yedeklenir: kanallarınızın ve en son durumlarının, cüzdanın kendiliğinden güncellediği yedeği. Bir konumu işaretlediğinizde, başlattığınız bir kanal açılışı, yedek oraya yazılana veya yedeği kendiniz kaydettiğinizi onaylayana kadar bekler; yalnızca “Elle paylaş” işaretliyse cüzdan, açılıştan hemen sonra yedeği göndermenizi ister. Bu telefonu kaybederseniz tohum kelimeleriniz ve işaretlediğiniz bir konumdaki yedek, Lightning fonlarınızı geri almanızı sağlar: o yedek güncel olduğu sürece bir kanalı, düğümü yanıt vermese bile kendiniz kapatabilirsiniz. Kendiniz gönderdiğiniz bir yedek ise yalnızca düğümden kanalı kapatmasını istemenizi sağlar."

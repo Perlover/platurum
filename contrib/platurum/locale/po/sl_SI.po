@@ -581,8 +581,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Novega kanala še ni v varnostni kopiji. Denarnica bo sama poskusila znova."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Stanje kanala po zadnjem plačilu še ni zapisano. Denarnica bo sama poskusila znova."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Najnovejše stanje kanala še ni zapisano. Denarnica bo sama poskusila znova."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -814,8 +814,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Datoteka varnostne kopije se ni odzvala pravočasno: morda je nedosegljiva ali počasna (datoteka v oblaku). Preverite dostop do nje in poskusite znova."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Ko je bila ta kopija nazadnje shranjena, je potekalo plačilo: morda je zastarela, zato kanala iz nje ni mogoče zapreti."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Ta kopija je bila shranjena med plačilom, ki je takrat potekalo, ali ko je denarnica ugotovila, da njeno stanje kanala zaostaja: morda je zastarela, zato kanala iz nje ni mogoče zapreti."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -962,6 +962,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Denarnica ne pošilja več svoje transakcije zaprtja iz shranjene kopije: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Ta transakcija zaprtja je bila podpisana iz shranjene kopije kanala in pozneje umaknjena: denarnica je ne pošlje in ne sme biti poslana."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -994,6 +998,11 @@ msgstr "V omrežnih nastavitvah je vklopljen posredniški strežnik: zaradi njeg
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Datoteke varnostne kopije – ene s seznama na strani za obnovitev ali lastnega mesta varnostne kopije te denarnice – zdaj ni mogoče prebrati. Preverite dostop do nje ali odstranite varnostno kopijo, ki je nimate več: datoteko s seznama na strani za obnovitev, mesto v Nastavitvah → „Varnostna kopija kanalov“; denarnica poskusi znova vsakič, ko se odpre."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "V omrežnih nastavitvah je vklopljen posredniški strežnik, zato bo denarnica {when} ({date}) vozlišče {node} samo prosila, naj zapre kanal. Kanal zapre sama le, če bo posredniški strežnik do takrat izklopljen in se vozlišče {node} ne bo odzvalo."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1434,6 +1443,10 @@ msgstr "Stanje shranjeno {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Vrne se po običajni poti: denarnica prosi vozlišče, naj zapre kanal"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Te datoteke in še ene datoteke na seznamu zdaj ni mogoče prebrati: dokler je katera koli od njiju na seznamu, denarnica kanala ne zapre sama, in odstranitev samo te datoteke tega ne spremeni. Denarnici omogočite dostop do teh datotek ali najprej dodajte datoteko varnostne kopije, ki jo je mogoče prebrati, in nato odstranite datoteki, ki ju ni mogoče prebrati. Brez njiju denarnica zapre kanal ob roku, ne da bi ju preverila – če je v eni od njiju novejša kopija kanala, lahko vozlišče vzame vse v kanalu."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12498,6 +12511,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Ko je bila ta kopija nazadnje shranjena, je potekalo plačilo: morda je zastarela, zato kanala iz nje ni mogoče zapreti."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Vaši kanali se varnostno kopirajo na mesta, ki jih označite v Nastavitvah → „Varnostna kopija kanalov“: varnostna kopija vaših kanalov in njihovega zadnjega stanja, ki jo denarnica posodablja sama. Ko označite mesto, odpiranje kanala, ki ga začnete vi, počaka, dokler se varnostna kopija ne zapiše tja ali dokler ne potrdite, da ste jo shranili sami; če je označeno samo „Deli ročno“, vas denarnica prosi, da varnostno kopijo pošljete takoj po odprtju. Če izgubite ta telefon, vam besede semena in varnostna kopija na mestu, ki ste ga označili, vrnejo sredstva Lightning: kanal lahko zaprete sami, tudi če vozlišče soležnika ne odgovori, pod pogojem, da je ta varnostna kopija posodobljena. Varnostna kopija, ki jo pošljete sami, vam omogoča le, da vozlišče soležnika prosite, naj zapre kanal."

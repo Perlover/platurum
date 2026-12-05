@@ -421,12 +421,17 @@ ApplicationWindow {
                                 payEnabled: b.enabled, payText: b.text,
                                 limitEnabled: l ? l.enabled : null,
                                 limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null,
-                                enterShown: shown('Enter the amount you want to send') })
+                                enterShown: shown('Enter the amount you want to send'),
+                                takenNote: named('amountTakenNote') && named('amountTakenNote').visible
+                                    ? named('amountTakenNote').text : null })
     }
 }
 '''
 
 LOOP = 'Binding loop detected for property "_amountTaken"'
+# BR-425 (track texts-batch-3): the line under the locked field (typed by hand from brief item 2)
+NOTE = ('The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay '
+        'another amount, paste the invoice again.')
 
 
 def _run(jobs, texts):
@@ -697,6 +702,31 @@ class TestRetryAmount(unittest.TestCase):
         s = self.step('c11', 2)[1]
         self.assertEqual((70_000_000, 70_000_000), (s['amountMsat'], s['overrideMsat']))
         self.assertEqual([70_000_000], self.step('c11', 3)[2])
+
+    def test_c12_locked_note_fresh_and_after_a_failure(self):
+        """C12 (BR-425): a fresh invoice without an amount shows no line under the field; after the failed attempt the
+        line says why the amount does not change and how to pay another one, the field stays locked on 100 000 (also
+        after a keystroke) and the retry sends 100 000"""
+        st = self.out['c1smaller']['start']
+        after = self.step('c1smaller', 1)[4]
+        typed = self.step('c1smaller', 2)[2]
+        self.assertEqual(((None, True), (NOTE, True, False, '100' + NB + '000'), (NOTE, False, '100' + NB + '000'),
+                          [100_000_000]),
+                         ((st['takenNote'], st['fieldEnabled']),
+                          (after['takenNote'], after['taken'], after['fieldEnabled'], after['fieldText']),
+                          (typed['takenNote'], typed['fieldEnabled'], typed['fieldText']),
+                          self.step('c1smaller', 4)[2]))
+
+    def test_c12_locked_note_only_while_locked_and_payable(self):
+        """C12 (BR-425): no line where the field is not locked by the rule or the invoice cannot be paid again — paid
+        (C1b, the field locked), in flight (C5, the field locked), the confirmation cancelled (C7, nothing saved), the
+        invoice pasted again after a failure (C9, a new page), an on-chain page saved in place (C10); after the flight
+        failed (C5) the line is there"""
+        paid, flight = self.step('c1b', 2)[2], self.step('c5', 2)[2]
+        self.assertEqual(((None, True), (None, False), NOTE, None, None, None),
+                         ((paid['takenNote'], paid['taken']), (flight['takenNote'], flight['fieldEnabled']),
+                          self.step('c5', 3)[1]['takenNote'], self.step('c7', 1)[4]['takenNote'],
+                          self.step('c9', 2)[1]['takenNote'], self.step('c10', 2)[1]['takenNote']))
 
 
 if __name__ == '__main__':

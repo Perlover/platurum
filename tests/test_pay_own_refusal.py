@@ -484,6 +484,53 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             raise Done()
         await self._run(scenario)
 
+    async def test_k2g2_the_wait_of_a_second_round_refused_whole_does_not_spend_the_one_more_split(self):
+        """K2g'' (BR-440 plan v2 R2b': what K2g measured before BR-447; BR-447 review B F2): the WAIT of a round refused
+        whole with parts in flight (R2b) does not spend the one more split. Since BR-447 that wait comes only at the
+        second such round. Round 1 as K2g: six parts of 10 000 000 msat over alice-bob, which has five slots for alice's
+        htlcs (asserted below): the sixth is refused, the others go and bob cannot forward them (temporary channel
+        failure). Round 2 (given) — the sixth's amount over alice-carol, after whose route was found alice stops
+        sending updates on alice-carol (set by the cell): refused whole while five parts are counted in flight, so alice
+        splits once more at once (R2b''). Round 3 (given; alice-carol takes updates again when alice asks for that
+        split and stops once more after the routes were found, both set by the cell) — that amount in two halves over
+        alice-carol: refused whole again with parts in flight, so alice waits (R2b) and collects bob's failures. Round 4
+        (given; the liquidity hints of rounds 1–3 forgotten first, as in K2e) — all 60 000 000 msat in two parts over
+        alice-bob, after whose routes were found alice stops sending updates on alice-bob too: refused whole, nothing in
+        flight. Expected: the wait of round 3 did not spend the one more split — a fifth split is made (the wallet's
+        own); it finds no path (neither channel can add) and the payment ends with that, nothing left in any channel."""
+        self._setup()
+        amount = 60_000_000
+        self.assertEqual(5, self.chan_ab.htlc_slots_left(LOCAL))
+        self._given_splits({0: [(self.chan_ab, [10_000_000] * 6)],
+                            1: [(self.chan_ac, [10_000_000])],
+                            2: [(self.chan_ac, [5_000_000, 5_000_000])],
+                            3: [(self.chan_ab, [amount // 2, amount // 2])]})
+        self._refuses_the_first('bob', 5)
+        self.before_part[6] = lambda: self.chan_ac.set_can_send_ctx_updates(False)
+        self.at_split[2] = lambda: self.chan_ac.set_can_send_ctx_updates(True)
+        self.before_part[7] = lambda: self.chan_ac.set_can_send_ctx_updates(False)
+        self.at_split[3] = lambda: self.alice.network.path_finder.reset_liquidity_hints()
+        self.before_part[9] = lambda: self.chan_ab.set_can_send_ctx_updates(False)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount, include_routing_hints=True)
+            result, log = await self._pay_bounded(invoice)
+            codes = [h.failure_msg.code_name() for h in (log or []) if not h.success]
+            print(f'K2g2: result={result} failed htlcs={codes} splits={len(self.split_calls)} tried={self.tried}')
+            self.assertEqual([('ab', 10_000_000, ADDED)] * 5
+                             + [('ab', 10_000_000, 'Too many HTLCs already in channel'),
+                                ('ac', 10_000_000, 'Channel cannot send update_add_htlc')]
+                             + [('ac', 5_000_000, 'Channel cannot send update_add_htlc')] * 2
+                             + [('ab', amount // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
+            self.assertEqual({'bob': 5}, self.refused_by)
+            self.assertIs(False, result)  # not 'hung'
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'] * 5, codes)
+            self.assertEqual(5, len(self.split_calls))
+            self.assertEqual('No path found', await self._reason(lnaddr.paymenthash))
+            self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
+            raise Done()
+        await self._run(scenario)
+
     # -- R (BR-447, track own-refusal-447): a round refused whole by our own check while parts are in flight --
 
     def _part_in_flight_then_round_refused_on_alice_bob(self, p1: int, p3: int, later: dict = None):
@@ -608,12 +655,14 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         await self._run(scenario)
 
     async def test_r5_a_final_failure_that_comes_during_the_immediate_split_still_ends_the_payment(self):
-        """R5 (BR-447 plan check E4, the honest limit): R1, except that path finding of the split made at once after
-        round 2 takes longer than dave holds p3 (the cell makes alice's route search sleep, in its thread, 4 s — beyond
-        dave's MPP_EXPIRY of the harness, asserted below). Expected: dave fails p3 (MPP_TIMEOUT) meanwhile; the immediate
-        split still adds p1 over alice-carol (it does not read the queue first, plan D3), and the payment ends with
-        dave's MPP_TIMEOUT at the next wait, not paid, p1 then still in flight; dave fails it later and nothing is left
-        in any channel."""
+        """R5 (BR-447 plan check E4, the honest limit; worded by review A I1): R1, except that path finding of the split
+        made at once after round 2 takes longer than dave holds p3 (the cell makes alice's route search sleep, in its
+        thread, 4 s — beyond dave's MPP_EXPIRY of the harness, asserted below). What it measures: dave's failure of p3
+        (MPP_TIMEOUT) ARRIVES DURING the immediate round's path finding — the queue is still empty when alice decides to
+        split at once, so whether a failure already in the queue is collected before that split is not measured here
+        (BR-461). Expected: the immediate split still adds p1 over alice-carol, and the payment ends with dave's
+        MPP_TIMEOUT at the next wait, not paid, p1 then still in flight; dave fails it later and nothing is left in any
+        channel."""
         self._setup()
         p1 = 20_000_000
         p3 = 30_000_000
@@ -644,6 +693,62 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertIs(False, result)
             self.assertEqual(['TEMPORARY_CHANNEL_FAILURE', 'MPP_TIMEOUT'], codes)
             self.assertIs(True, in_flight_at_end)
+            self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_r6_the_split_with_parts_in_flight_is_not_given_back_by_a_wait_nor_by_a_partly_added_round(self):
+        """R6 (BR-447 plan v1 D1, «Bound»: once PER PAYMENT; review A P1 / B F1): neither a wait nor a round that added
+        parts gives the immediate split with parts in flight back. The start of the R cells, dave holding parts for
+        4 s (his MPP_EXPIRY, set by the cell so that rounds 1–4 end before his MPP timeout): round 2 is refused whole
+        with p3 in flight, so alice splits at once (R2b''). Round 3 (given, that immediate split) — p1 in two halves
+        over alice-carol: both added; carol cannot forward the first (temporary channel failure), alice waits and
+        collects it. Round 4 (given; the liquidity hints forgotten and alice-bob taking updates again when alice asks
+        for that split, set by the cell) — the failed half as a quarter of p1 over alice-carol and a quarter over
+        alice-bob, after whose routes were found alice stops sending updates on alice-bob: the first added, the second
+        refused, so alice splits again at once (R2a). Round 5 (given; alice-bob takes updates again when alice asks for
+        that split and stops once more after the routes were found) — that quarter in two parts over alice-bob: refused
+        whole with parts in flight (p3, the second half, the quarter over alice-carol). Expected: no further split at
+        once — alice waits, dave fails what he holds after his MPP timeout, the payment ends with that failure after
+        FIVE splits, not paid, nothing left in any channel. Printed: how it ended and the splits."""
+        self._setup()
+        self.dave.MPP_EXPIRY = 4
+        p1 = 20_000_000
+        p3 = 30_000_000
+        half = p1 // 2
+        quarter = p1 // 4
+        self._part_in_flight_then_round_refused_on_alice_bob(
+            p1, p3, later={2: [(self.chan_ac, [half, half])],
+                           3: [(self.chan_ac, [quarter]), (self.chan_ab, [quarter])],
+                           4: [(self.chan_ab, [quarter // 2, quarter // 2])]})
+        self.at_split[2] = lambda: self._refuses_the_first('carol', 1)
+
+        def at_split_3():
+            self.alice.network.path_finder.reset_liquidity_hints()
+            self.chan_ab.set_can_send_ctx_updates(True)
+        self.at_split[3] = at_split_3
+        self.before_part[7] = lambda: self.chan_ab.set_can_send_ctx_updates(False)
+        self.at_split[4] = lambda: self.chan_ab.set_can_send_ctx_updates(True)
+        self.before_part[8] = lambda: self.chan_ab.set_can_send_ctx_updates(False)
+        # only if a sixth split were made (the bound broken): what carol's failure taught path finding is forgotten
+        self.at_split[5] = lambda: self.alice.network.path_finder.reset_liquidity_hints()
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p3, include_routing_hints=True)
+            result, log = await self._pay_bounded(invoice)
+            codes = [h.failure_msg.code_name() for h in (log or []) if not h.success]
+            print(f'R6: result={result} failed htlcs={codes} splits={len(self.split_calls)} tried={self.tried}')
+            cannot = 'Channel cannot send update_add_htlc'
+            self.assertEqual([('ab', p1, ADDED), ('ac', p3, ADDED), ('ab', half, cannot), ('ab', half, cannot),
+                              ('ac', half, ADDED), ('ac', half, ADDED),
+                              ('ac', quarter, ADDED), ('ab', quarter, cannot),
+                              ('ab', quarter // 2, cannot), ('ab', quarter // 2, cannot)], self.tried[:10])
+            self.assertEqual({'carol': 1}, self.refused_by)
+            self.assertEqual(5, len(self.split_calls))
+            self.assertIs(False, result)  # not 'hung', not paid
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE', 'TEMPORARY_CHANNEL_FAILURE', 'MPP_TIMEOUT'], codes)
+            self.assertEqual(10, len(self.tried))
+            self.assertNotEqual(PR_PAID, self.dave.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)

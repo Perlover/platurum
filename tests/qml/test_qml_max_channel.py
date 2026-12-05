@@ -31,6 +31,12 @@ hand; never read from LIGHTNING_MAX_FUNDING_SAT or LN_UTXO_RESERVE.
 - TestDefaultsUnchanged: a finalizer with a make_tx of its own and without amount_of still shows every output (Send's
   default builder shows the recipient's output since BR-129: test_qml_send_max); mktx_for_open_channel without the new
   inputs still chooses its coins (edit E16).
+- TestLateEstimate (BR-421, track max-channel-421): the estimate held at QEWallet.determine_max and released after the
+  window changed: Max turned off and an amount typed (above and below the minimum) or nothing typed — the window's
+  amount, valid, warning and the confirmation stay the typed ones; Max still on — it lands as today; Max off and on
+  again before the end; Max on again after a dropped end; a failed estimate; the nothing-found note; a dropped end
+  judges the window (the warning of an earlier note goes); the thread every end is taken on; an end posted but not yet
+  taken when the switch changes (plan check E1); the window closed while the estimate runs.
 """
 import contextlib
 import os
@@ -39,7 +45,7 @@ import time
 import types
 from unittest import mock
 
-from PyQt6.QtCore import QCoreApplication
+from PyQt6.QtCore import QCoreApplication, Qt
 
 from electrum import SimpleConfig, bitcoin
 from electrum.address_synchronizer import TX_HEIGHT_UNCONFIRMED
@@ -149,9 +155,9 @@ class _MaxCase(ElectrumTestCase):
         with mock.patch(MOD + '.threading.Thread', RecordingThread):
             self.opener.updateMaxAmount()
         self.assertEqual(1, len(started))
-        started[0].join(20)  # the thread ends after its validate() (_updating_max drops before it)
+        started[0].join(20)  # the thread posts its end (BR-421: to the Qt thread) before it exits
         self.assertFalse(started[0].is_alive())
-        QCoreApplication.processEvents()
+        QCoreApplication.processEvents()  # the end taken: the guard released, the estimate landed, validate()
         return self.opener.amount.satsInt
 
     def confirm(self):
@@ -519,3 +525,259 @@ class TestDefaultsUnchanged(_MaxCase):
         self.assertEqual([9_000_000, 9_000_000], self.input_values(tx))
         self.assertEqual([1_222_343], self.change(tx))
         self.assertEqual(442, tx.get_fee())
+
+
+class TestLateEstimate(_MaxCase):
+    """BR-421 (track max-channel-421): the Max estimate ends LATE — the window was changed while it ran. The real
+    updateMaxAmount and its real thread; only QEWallet.determine_max is held (an instance attribute: it waits until the
+    cell releases it, then runs the REAL one, or raises when the job says so). One coin of 5 000 000 sat: the estimate
+    is the К2 figure (everything minus the fee minus the reserve, by hand in TestMaxEstimate). The window's steps are
+    what OpenChannelDialog.qml does: the Max switch writes amount.isMax and, when on, calls updateMaxAmount
+    (onToggled); a typed amount is handed over only while Max is off (onTextAsSatsChanged); the field's text is
+    rewritten from the amount only on satsIntChanged while Max is on, so with Max off it shows what was typed — the
+    window's amount must stay that. Recorded: every change of the amount (valueChanged) after the typed one; every
+    change of the amount, valid and warning made on a thread other than the Qt (main) one; every exception that ends
+    a thread; every estimate thread started."""
+
+    EST = 4_989_694  # К2: 5 000 000 - 306 fee - 10 000 reserve
+
+    def setUp(self):
+        super().setUp()
+        self.held = []      # one per determine_max call: its gate, whether it raises
+        self.started = []   # one per estimate thread started (updateMaxAmount's calc_max)
+        self.foreign = []   # the signal's name, when emitted on a thread other than the main one
+        self.thread_errors = []
+        self.changes = None
+        real_thread = threading.Thread
+        started = self.started
+
+        class RecordingThread(real_thread):
+            def __init__(self, *a, **kw):
+                super().__init__(*a, **kw)
+                if getattr(kw.get('target'), '__name__', '') == 'calc_max':
+                    started.append(self)
+        for target, new in ((MOD + '.threading.Thread', RecordingThread),
+                            ('threading.excepthook', lambda a: self.thread_errors.append(repr(a.exc_value)))):
+            patcher = mock.patch(target, new)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def make_held(self, opener=None):
+        """a wallet with one coin of 5 000 000 sat, its determine_max held; the recorders on the opener"""
+        if opener is None:
+            self.make([(5_000_000, 0)])
+            opener = self.opener
+        real = self.qewallet.determine_max
+        held = self.held
+
+        def held_determine_max(*, mktx, amount_of=None):
+            call = {'gate': threading.Event(), 'raise': False}
+            held.append(call)
+            call['gate'].wait(20)
+            if call['raise']:
+                raise ValueError('cell BR-421: the estimate failed')
+            return real(mktx=mktx, amount_of=amount_of)
+        self.qewallet.determine_max = held_determine_max
+        self.changes = None
+        for name, sig in (('amount', opener.amount.valueChanged), ('valid', opener.validChanged),
+                          ('warning', opener.warningChanged)):
+            sig.connect(lambda n=name: self.foreign.append(n)
+                        if threading.current_thread() is not threading.main_thread() else None,
+                        type=Qt.ConnectionType.DirectConnection)
+        opener.amount.valueChanged.connect(
+            lambda: self.changes.append(opener.amount.satsInt) if self.changes is not None else None,
+            type=Qt.ConnectionType.DirectConnection)
+
+    def tap_max(self, on: bool, opener=None):
+        """OpenChannelDialog.qml onToggled"""
+        opener = opener or self.opener
+        opener.amount.isMax = on
+        if on:
+            opener.updateMaxAmount()
+
+    def type_amount(self, sat: int):
+        """onTextAsSatsChanged with Max off (Config.unitsToSats hands a new QEAmount); changes recorded after it"""
+        self.opener.amount = QEAmount(amount_sat=sat)
+        self.changes = []
+
+    def release(self, i: int, *, fail=False, take=True):
+        """the i-th estimate thread ends (it answers the REAL determine_max, or raises); its end is taken — or, with
+        take=False, left posted and not yet taken (the thread has exited, no Qt event has run since)"""
+        self.settle(lambda: len(self.held) > i, 'the estimate to reach determine_max')  # hang guard
+        self.held[i]['raise'] = fail
+        self.held[i]['gate'].set()
+        self.started[i].join(20)
+        self.assertFalse(self.started[i].is_alive())
+        if take:
+            self.take()
+
+    @staticmethod
+    def take():
+        for _ in range(5):  # the end is posted from the thread before it exits
+            QCoreApplication.processEvents()
+
+    def state(self):
+        return self.opener.amount.satsInt, self.opener.amount.isMax, self.opener.valid, self.opener.warning
+
+    def open_now(self):
+        """Open Channel... — the channel the confirmation is built on (effectiveAmount, the channel output), or None
+        when the window refuses to open"""
+        self.opener.openChannel()
+        fin = self.opener.finalizer
+        if fin is None:
+            return None
+        return fin.effectiveAmount.satsInt, self.channel(fin._tx)
+
+    async def test_typed_after_max_off_is_the_channel(self):  # acceptance 1, 2
+        self.make_held()
+        self.tap_max(True)
+        self.tap_max(False)
+        self.type_amount(300_000)
+        self.release(0)
+        # (the amount, Max, valid, warning, its changes after the typed one, the confirmation's channel)
+        self.assertEqual((300_000, False, True, '', [], (300_000, 300_000)),
+                         self.state() + (self.changes, self.open_now()))
+
+    async def test_typed_below_the_minimum_stays_refused(self):  # acceptance 1, 2 (the brief's 150 000)
+        self.make_held()
+        self.tap_max(True)
+        self.tap_max(False)
+        self.type_amount(150_000)
+        self.release(0)
+        self.assertEqual((150_000, False, False, 'Minimum required amount: 200000 sat', [], None),
+                         self.state() + (self.changes, self.open_now()))
+
+    async def test_max_off_nothing_typed_nothing_lands(self):  # the field stays empty: so does the amount
+        self.make_held()
+        self.tap_max(True)
+        self.tap_max(False)
+        self.changes = []
+        self.release(0)
+        self.assertEqual((0, False, False, '', [], None), self.state() + (self.changes, self.open_now()))
+
+    async def test_max_on_lands(self):  # acceptance 3
+        self.make_held()
+        self.tap_max(True)
+        self.changes = []
+        self.release(0)
+        self.assertEqual((self.EST, True, True, '', [self.EST], (self.EST, self.EST)),
+                         self.state() + (self.changes, self.open_now()))
+
+    async def test_on_off_on_before_the_end(self):  # acceptance 4: the second «on» gets the first estimate
+        for typed in (None, 300_000):
+            with self.subTest(typed=typed):
+                del self.held[:], self.started[:]
+                self.make_held()
+                self.tap_max(True)
+                self.tap_max(False)
+                if typed:
+                    self.type_amount(typed)
+                self.tap_max(True)
+                self.assertEqual(1, len(self.started))  # the second «on» starts none while the first runs
+                self.release(0)
+                self.assertEqual((self.EST, True, True, ''), self.state())
+                self.assertEqual((self.EST, self.EST), self.open_now())
+                self.tap_max(False)
+                self.tap_max(True)
+                self.assertEqual(2, len(self.started))  # once ended, «on» starts a fresh one
+                self.release(1)
+                self.assertEqual((self.EST, True, True, ''), self.state())
+
+    async def test_max_on_again_after_a_dropped_end(self):  # the guard is released on the dropping path too
+        self.make_held()
+        self.tap_max(True)
+        self.tap_max(False)
+        self.release(0)
+        self.tap_max(True)
+        self.assertEqual(2, len(self.started))
+        self.release(1)
+        self.assertEqual((self.EST, True, True, ''), self.state())
+
+    async def test_a_failed_estimate(self):  # nothing written, the guard released, the error stays on its thread
+        self.make_held()
+        self.tap_max(True)
+        self.release(0, fail=True)
+        self.assertEqual((0, True, False, 'Minimum required amount: 200000 sat'), self.state())
+        self.assertEqual(["ValueError('cell BR-421: the estimate failed')"], self.thread_errors)
+        self.tap_max(False)
+        self.tap_max(True)
+        self.assertEqual(2, len(self.started))
+        self.release(1)
+        self.assertEqual((self.EST, True, True, ''), self.state())
+
+    async def test_nothing_found_note(self):  # every coin frozen: the note lands with Max on, never from a dropped end
+        for job in ('lands', 'dropped'):
+            with self.subTest(job=job):
+                del self.held[:], self.started[:]
+                self.make_held()
+                self.wallet.set_frozen_state_of_coins([c.prevout.to_str() for c in self.wallet.get_utxos()], True)
+                self.tap_max(True)
+                if job == 'lands':
+                    self.release(0)
+                    self.assertEqual((0, True, False, 'Minimum required amount: 200000 sat\n'
+                                                      'Not enough funds (5000000 sat are frozen)'), self.state())
+                    continue
+                self.tap_max(False)
+                self.type_amount(150_000)
+                self.release(0)  # its note is not the window's
+                self.tap_max(True)
+                self.release(1, fail=True)  # the next estimate fails: the window is judged on what it holds
+                self.assertEqual((150_000, True, False, 'Minimum required amount: 200000 sat'), self.state())
+
+    async def test_a_dropped_end_judges_the_window(self):  # D4 on the dropping path (my mutation of cell rule 6)
+        # every coin frozen: the first estimate lands with its note; Max off writes isMax without validate(), so the
+        # note's warning is still shown; a second estimate, dropped because Max went off again, judges the window
+        self.make_held()
+        self.wallet.set_frozen_state_of_coins([c.prevout.to_str() for c in self.wallet.get_utxos()], True)
+        self.tap_max(True)
+        self.release(0)
+        self.tap_max(False)
+        self.tap_max(True)
+        self.tap_max(False)
+        self.release(1)
+        self.assertEqual((2, 0, False, False, ''), (len(self.started),) + self.state())
+
+    async def test_every_end_is_taken_on_the_qt_thread(self):
+        for job in ('lands', 'dropped'):
+            with self.subTest(job=job):
+                del self.held[:], self.started[:], self.foreign[:]
+                self.make_held()
+                self.tap_max(True)
+                if job == 'dropped':
+                    self.tap_max(False)
+                    self.type_amount(300_000)
+                self.release(0)
+                self.assertEqual([], self.foreign)
+
+    async def test_an_end_posted_then_the_switch_changes(self):  # plan check E1 (order A): D1's split
+        """The estimate's thread has posted its end and exited, the Qt thread has not taken it yet, and then the switch
+        changes: «Max still on» must be judged where the end is TAKEN (the Qt thread), not where it is posted. This
+        measures D1's split, not the reproduction: the base writes on its own thread before the switch changes, so its
+        «typed» job happens to end on the typed amount too (and its «on again» job starts a second estimate)"""
+        for job in ('typed', 'on again'):
+            with self.subTest(job=job):
+                del self.held[:], self.started[:]
+                self.make_held()
+                self.tap_max(True)
+                self.release(0, take=False)
+                self.tap_max(False)
+                if job == 'typed':
+                    self.type_amount(300_000)
+                    self.take()
+                    self.assertEqual((300_000, False, True, '', [], (300_000, 300_000)),
+                                     self.state() + (self.changes, self.open_now()))
+                    continue
+                self.tap_max(True)  # the end not taken yet: the guard still holds
+                self.take()
+                self.assertEqual((1, self.EST, True, True, ''), (len(self.started),) + self.state())
+
+    async def test_a_closed_window(self):  # the window closed (its opener deleted) while the estimate runs
+        self.make([(5_000_000, 0)])
+        opener = QEChannelOpener()  # an opener of its own: deleted here, not by the cleanup of make()
+        opener.wallet = self.qewallet
+        self.make_held(opener)
+        self.tap_max(True, opener)
+        self.settle(lambda: len(self.held) == 1, 'the estimate to reach determine_max')  # hang guard
+        delete_qobject(opener)
+        self.release(0)
+        self.assertEqual([], self.thread_errors)

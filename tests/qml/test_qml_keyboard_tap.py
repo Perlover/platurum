@@ -120,6 +120,7 @@ _ZONE = r'''
         screenHeight: app.screenH
     }
     M3KeyboardFollower {
+        id: _follower
         keyboardVisible: _keyboardFreeZone.state === 'visible'
         zone: _keyboardFreeZone
         focusItem: app.activeFocusItem
@@ -290,6 +291,9 @@ _GESTURES = r'''
             p = target.mapToItem(app.contentItem, target.width / 2, target.mapFromItem(fl, 0, (vtop + vbot) / 2).y)
             r.firstTopAtPress = _input(g.focus).mapToItem(fl, 0, 0).y
         }
+        var ownScroll = _follower.scrollDuration
+        if (g.scrollDuration !== undefined)   // the follower's scroll made long for this row: a press lands mid-scroll
+            _follower.scrollDuration = g.scrollDuration
         if (g.focusBefore !== undefined) {   // the focus moved to the second field `focusBefore` ms before the press:
             r.contentYAtFocus = fl.contentY  // the follower's / keepInView's run for it is still pending (or moving)
             target.forceActiveFocus()
@@ -316,6 +320,7 @@ _GESTURES = r'''
                       watchEnabled: watch ? watch.enabled : null, targetFocus: target ? target.activeFocus : null }
         if (g.focusOnPress)   // the contrast of the PasswordDialog row: a field that took the focus at the press
             target.forceActiveFocus()
+        _follower.scrollDuration = ownScroll   // (the run made after the lift is the product's own)
         if (g.kind === 'two') {
             tc.wait(50)
             _touch('release', 4, 20, 1, 0)
@@ -568,6 +573,7 @@ def run_receive(gestures, free=FREE):
     scene = (_RECEIVE_SCENE.replace('%COMMON%', common).replace('%HELPERS%', _HELPERS).replace('%WIDTH%', str(WIDTH))
              .replace('%HEIGHT%', str(HEIGHT)).replace('%FREE%', str(free)).replace('%STATUS%', str(STATUS)))
     keys = [json.dumps(g) for g in gestures]
+    assert len(set(keys)) == len(keys), 'a repeated gesture: the driver keys its results by the gesture'
     out = _run('receive', scene, setting=100, wallets={'ln': [0, 350_000, True]}, fx=(False, False),
                jobs=[dict(wallet='ln', fx=(False, False), amounts=keys)])
     assert out['pythonErrors'] == [], out['pythonErrors']
@@ -657,8 +663,10 @@ class TestGestures(unittest.TestCase):
     def test_k5_a_drag_scrolls_and_does_not_tap(self):
         # read while the finger is still down (after the lift the keyboard is gone and the content fits the window): the
         # 300 px down-drag is longer than the way to the content's top, which it reaches (StopAtBounds)
+        # (held, and the zone still at the open height: a broken hold lets the zone grow and the content fit — also 0)
         r = self.channel[0]
-        self.assertEqual(([], 0), (r['calls'], r['contentYBeforeLift']), r)
+        self.assertEqual(([], 0, True, TALL_FREE),
+                         (r['calls'], r['contentYBeforeLift'], r['atPress']['held'], r['zoneAtLift']), r)
 
     def test_k6_the_empty_background_closes_the_keyboard(self):
         r = self.receive[0]
@@ -714,14 +722,17 @@ class TestTheHoldDefers(unittest.TestCase):
       after the lift the second field is brought into view (the run the hold deferred).
     - K20 the focus moved to a half-hidden second field a moment before a press that moves no focus (Open Channel: on
       the content's side margin; Create Invoice: on the gap above that field) — the follower's / keepInView's run still
-      pending, or (Open Channel) the press made as soon as the follower's scroll is seen moving: nothing moves while
-      the finger is down; after the lift the run is made and the field is in view.
+      pending, or (Open Channel) the press made as soon as the follower's scroll is seen moving (for that row the
+      scene's follower scrolls slowly, so the press lands mid-scroll; its own duration is back after the press):
+      nothing moves while the finger is down; after the lift the run is made and the field is in view.
     - K21 a press while the zone is still opening (the keyboard rectangle came a moment before): at the lift the zone
       is at the height the press found (the opening runs on under the finger and comes back there), so Pay pressed
       then still acts once on the typed amount; after a press that moved no focus the zone takes the open height.
     - K22 PasswordDialog (two fields, its own rule scrolls on a field's focus): a press on the half-hidden second field
       moves no focus and no content while the finger is down (the premise of the report's closure for its scrolls);
-      the contrast row — the field given the focus at the press — shows the scene sees that scroll."""
+      the contrast row — the field given the focus at the press — shows the scene sees that scroll.
+    - K23 K18's drag again, last in the same scenes, after rows whose holds deferred a run (made at their lifts): the
+      content still stays where the finger put it (a deferred run's mark is cleared when the run is made)."""
 
     @classmethod
     def setUpClass(cls):
@@ -730,13 +741,16 @@ class TestTheHoldDefers(unittest.TestCase):
             tap(None, '0.003', kind='drag', at='gap', gapOf='amount', dy=400),
             tap(None, focus='search', dx=40, wait=400, **two),
             tap(None, '0.003', kind='field', second='search', focusBefore=50, at='margin'),
-            tap(None, '0.003', kind='field', second='search', focusBefore='moving', at='margin'),
-            tap(None, '0.003', keyboard=False, opening=50, at='gap', gapOf='search')])
+            tap(None, '0.003', kind='field', second='search', focusBefore='moving', at='margin', scrollDuration=2000),
+            tap(None, '0.003', keyboard=False, opening=50, at='gap', gapOf='search'),
+            tap(None, '0.003', kind='drag', at='gap', gapOf='amount', dy=400, again=True)])
         cls.invoice = run(_INVOICE, [tap('Pay...', '0.0015', keyboard=False, opening=50)])
         cls.receive = run_receive([
             tap(None, '150000', kind='drag', at='gap', gapOf='amount', dy=300),
             tap(None, focus='message', dx=40, wait=400, **two),
-            tap(None, focus='message', focusBefore=50, at='gap', **two)], free=300)
+            tap(None, focus='message', focusBefore=50, at='gap', **two),
+            # (`again`: read by nobody — the driver keys its results by the gesture, and this one repeats row 0)
+            tap(None, '150000', kind='drag', at='gap', gapOf='amount', dy=300, again=True)], free=300)
         cls.password = run(_PASSWORD, [tap(None, focus='pw1', kind='field', second='pw2'),
                                        tap(None, focus='pw1', kind='field', second='pw2', focusOnPress=True)],
                            free=300)
@@ -759,18 +773,17 @@ class TestTheHoldDefers(unittest.TestCase):
         self.assertEqual(True, self.receive[1]['lineInView'], self.receive[1])
 
     def test_k20_a_run_pending_at_the_press_waits_for_the_lift(self):
-        for r in (self.channel[2], self.channel[3], self.receive[2]):
-            self.assertEqual((True, True, r['contentY']), (r['atPress']['held'], r['atPress']['targetFocus'],
-                                                           r['contentYAtWait']), r)
-            self.assertEqual({'focus': True, 'bottomInView': True, 'top': True}, self._second_in_view(r), r)
-            self.assertNotEqual(r['contentY'], r['second']['contentY'], r)   # the deferred run made after the lift
-        # the state each row is about: 50 ms after the focus nothing had moved yet; the second row's press came while
-        # the follower's scroll was moving
-        self.assertEqual((True, False, True),
-                         (self.channel[2]['contentYAtFocus'] == self.channel[2]['contentY'],
-                          self.channel[3]['contentYAtFocus'] == self.channel[3]['contentY'],
-                          self.receive[2]['contentYAtFocus'] == self.receive[2]['contentY']),
-                         (self.channel[2], self.channel[3], self.receive[2]))
+        # per row: held, the second field focused at the press, how far the content moved while the finger was down
+        # (0), the second field in view after the lift, the content moved after the lift (the deferred run made), and
+        # the state the row is about — the content had already moved between the focus and the press: no (50 ms after
+        # the focus: the run still pending) / yes (the follower's scroll moving at the press)
+        rows = (self.channel[2], self.channel[3], self.receive[2])
+        got = [(r['atPress']['held'], r['atPress']['targetFocus'], r['contentYAtWait'] - r['contentY'],
+                self._second_in_view(r), r['second']['contentY'] != r['contentY'], r['contentYAtFocus'] != r['contentY'])
+               for r in rows]
+        seen = {'focus': True, 'bottomInView': True, 'top': True}
+        self.assertEqual([(True, True, 0, seen, True, False), (True, True, 0, seen, True, True),
+                          (True, True, 0, seen, True, False)], got, rows)
 
     def test_k21_a_press_while_the_zone_opens(self):
         # the press came while the zone was still between the window and the open zone; at the lift the zone is where
@@ -791,6 +804,14 @@ class TestTheHoldDefers(unittest.TestCase):
         self.assertEqual((True, True), (contrast['targetFocusAtWait'], contrast['contentYAtWait'] != contrast['contentY']),
                          contrast)
 
+
+    def test_k23_a_hold_after_deferring_ones_starts_nothing(self):
+        # K18's drag again, after the rows above it in the same scene deferred runs and had them made at their lifts:
+        # the mark of a deferred run is gone once the run is made, so this hold (which deferred nothing) starts nothing
+        rows = (self.channel[5], self.receive[3])
+        got = [(r['atPress']['held'], r['focusInViewBeforeLift'], r['contentYBeforeLift'], r['contentYAfterLift'],
+                r['kbOpenAfter'], r['log'] or r.get('calls', [])) for r in rows]
+        self.assertEqual([(True, False, 0, 0, True, [])] * 2, got, rows)
 
 class TestNotificationPopupLinter(unittest.TestCase):
     """linter: reads NotificationPopup.qml as text — its keyboard inputs are the zone's height and state only (plan v2,

@@ -3510,6 +3510,7 @@ class LNWallet(Logger):
         own_refusals_are_parts = fw_payment_key is None and not paysession.uses_trampoline
         refused_before = False  # a part of this session was refused by us
         extra_split_spent = False  # the one more split after a round whose every part was refused, nothing in flight
+        inflight_split_spent = False  # the same, with parts in flight (BR-447)
 
         # when encountering trampoline forwarding difficulties in the legacy case, we
         # sometimes need to fall back to a single trampoline forwarder, at the expense
@@ -3584,6 +3585,13 @@ class LNWallet(Logger):
                         # (is_active), and its path finding one that cannot add now (can_pay); a direct route has no
                         # can_pay, and a refusal of the route's shape (too long, expiry too far) does not depend on the
                         # channel: those can be met again, and a second round refused whole then ends at the raise above
+                        continue
+                    # Platurum (BR-447, track own-refusal-447): with parts in flight, once per payment as well, one more
+                    # split of the rest at once, before collecting what came back: the receiver holds those parts only
+                    # until its MPP timeout, and another channel may carry the rest. Path finding leaves out what cannot
+                    # add now, as above; a second round refused whole with parts in flight waits for them (below)
+                    if not inflight_split_spent:
+                        inflight_split_spent = True
                         continue
                 # 3. await a queue, collect resolved htlcs
                 htlc_log = await paysession.wait_for_one_htlc_to_resolve()

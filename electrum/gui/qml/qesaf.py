@@ -343,7 +343,10 @@ class AndroidDocuments(Documents):
             pm = self._activity.getPackageManager()
             info = pm.resolveContentProvider(self._String(authority), 0)
             if info is not None:
-                provider = info.loadLabel(pm).toString()
+                # BR-429: pyjnius already turns the returned CharSequence into a Python str (`.toString()` on it raised
+                # AttributeError and the name was always empty); a Java object is still asked for its string
+                label = info.loadLabel(pm)
+                provider = label if isinstance(label, str) else (label.toString() if label is not None else '')
         except Exception:
             _logger.info('could not read the name of a document provider')
         if not name:

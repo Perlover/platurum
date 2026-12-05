@@ -579,8 +579,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Нового канала ещё нет в копии. Кошелёк повторит сам."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Состояние каналов после последнего платежа ещё не записано. Кошелёк повторит сам."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Новое состояние каналов ещё не записано. Кошелёк повторит сам."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -810,8 +810,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Один из файлов копии не ответил вовремя: он может быть недоступен или отвечать медленно (файл в облаке). Проверьте доступ к нему и попробуйте снова."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Когда копия сохранялась в последний раз, шёл платёж: она может быть устаревшей, поэтому закрыть канал по ней нельзя."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Эта копия сохранена во время платежа или когда кошелёк обнаружил, что его состояние канала отстаёт: она может быть устаревшей, поэтому закрыть канал по ней нельзя."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -955,6 +955,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Кошелёк больше не отправляет свою транзакцию закрытия по сохранённой копии: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Эта транзакция закрытия подписана по сохранённой копии канала и затем отозвана: кошелёк её не отправляет, и отправлять её нельзя."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -987,6 +991,11 @@ msgstr "В настройках сети включён прокси: из-за 
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Файл копии — из списка на странице восстановления или в собственном месте копии этого кошелька — сейчас не читается. Проверьте доступ к нему или уберите копию, которой у вас больше нет: файл — из списка на странице восстановления, место — в Настройках → «Копия каналов»; кошелёк пробует снова при каждом открытии."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "В настройках сети включён прокси, поэтому {when} ({date}) кошелёк только попросит {node} закрыть канал. Сам он закроет канал, только если к тому времени прокси будет выключен, а {node} не ответит."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1415,6 +1424,10 @@ msgstr "Состояние сохранено {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Вернётся обычным путём: кошелёк попросит узел закрыть канал"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Этот файл и ещё один файл в списке сейчас не читаются: пока хотя бы один из них в списке, кошелёк не закрывает канал сам, и если убрать только этот, ничего не изменится. Дайте кошельку доступ к этим файлам или сначала добавьте файл копии, который читается, а потом уберите те, что не читаются. Без них кошелёк закроет канал, когда наступит срок, не проверив их, — если в одном из них более новая копия канала, узел может забрать всё в этом канале."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12442,6 +12455,10 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Когда копия сохранялась в последний раз, шёл платёж: она может быть устаревшей, поэтому закрыть канал по ней нельзя."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Копия ваших каналов хранится в местах, которые вы отмечаете в Настройках → «Копия каналов»: в ней ваши каналы и их последнее состояние, и кошелёк сам её обновляет. Если вы отметили место, начатое вами открытие канала ждёт, пока туда не запишется копия или пока вы не подтвердите, что сохранили её сами; если отмечено только «Поделиться вручную», кошелёк просит вас отправить копию сразу после открытия. Если вы потеряете этот телефон, ваша сид-фраза и копия в отмеченном вами месте вернут ваши средства Lightning: вы сможете сами закрыть канал, даже если узел партнёра по каналу не отвечает, — при условии, что эта копия актуальна. Копия, которую вы отправляете сами, позволяет только попросить узел партнёра закрыть канал."

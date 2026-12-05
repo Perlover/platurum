@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "En ny kanal er ikke i backuppen endnu. Tegnebogen prøver selv igen."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Kanaltilstanden efter den seneste betaling er ikke skrevet endnu. Tegnebogen prøver selv igen."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Den seneste kanaltilstand er ikke skrevet endnu. Tegnebogen prøver selv igen."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "En backupfil svarede ikke i tide: den er måske utilgængelig eller langsom (en fil i en sky). Tjek adgangen til den, og prøv igen."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "En betaling var i gang, da denne kopi sidst blev gemt: den kan være forældet, så kanalen kan ikke lukkes fra den."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Denne kopi blev gemt, mens en betaling var i gang, eller da tegnebogen opdagede, at dens egen kanaltilstand var bagud: den kan være forældet, så kanalen kan ikke lukkes fra den."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Tegnebogen sender ikke længere sin lukningstransaktion fra den gemte kopi: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Denne lukningstransaktion blev signeret fra en gemt kopi af kanalen og senere trukket tilbage: tegnebogen sender den ikke, og den må ikke sendes."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "En proxy er slået til i netværksindstillingerne: den kan få en funger
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "En backupfil – en på listen på gendannelsessiden eller denne tegnebogs eget backupsted – kan ikke læses lige nu. Tjek adgangen til den, eller fjern en backup, du ikke længere har: en fil fra listen på gendannelsessiden, et sted under Indstillinger → »Kanalbackup«; tegnebogen prøver igen, hver gang den åbnes."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "En proxy er slået til i netværksindstillingerne, så {when} ({date}) vil tegnebogen kun bede {node} om at lukke kanalen. Den lukker kun kanalen af sig selv, hvis proxyen til den tid er slået fra, og {node} ikke svarer."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "Tilstand gemt {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Kommer tilbage på den sædvanlige måde: tegnebogen beder noden om at lukke kanalen"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Denne fil og en anden fil på listen kan ikke læses lige nu: så længe en af dem er på listen, lukker tegnebogen ikke kanalen af sig selv, og hvis du kun fjerner denne, ændrer det ikke noget. Giv tegnebogen adgang til disse filer, eller tilføj først en backupfil, der kan læses, og fjern derefter dem, der ikke kan læses. Uden dem lukker tegnebogen kanalen ved fristen uden at kontrollere dem – hvis en af dem indeholder en nyere kopi af kanalen, kan noden tage alt i den."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "En betaling var i gang, da denne kopi sidst blev gemt: den kan være forældet, så kanalen kan ikke lukkes fra den."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Der tages backup af dine kanaler på de steder, du markerer under Indstillinger → »Kanalbackup«: backuppen af dine kanaler og deres seneste tilstand, som tegnebogen selv opdaterer. Når du markerer et sted, venter en kanalåbning, som du starter, til backuppen er skrevet der, eller til du bekræfter, at du selv har gemt den; er kun »Del manuelt« markeret, beder tegnebogen dig om at sende backuppen lige efter åbningen. Hvis du mister denne telefon, får du dine Lightning-midler tilbage med dine seedord og backuppen på et sted, du har markeret: du kan selv lukke en kanal, også selvom dens node ikke svarer, så længe den backup er opdateret. En backup, du selv sender, lader dig kun bede noden om at lukke kanalen."

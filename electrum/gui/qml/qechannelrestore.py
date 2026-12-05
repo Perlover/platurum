@@ -1046,8 +1046,10 @@ def depends_kind(uri: str, sources: Dict[str, dict], waiting: Set[str]) -> Optio
     yet (the next run reads it):
     - 'unreadable': read and failed; every waiting channel may be carried by another listed file and no other listed file
       failed — removed, the wallet closes at the deadline without checking it (the risk is said);
+    - 'unreadable_others' (BR-314): read and failed, and another listed file failed too — removing this one alone does
+      not unblock (still `unread`); the way out is to add a readable file first, then remove the failed ones;
     - 'unreadable_stuck': read and failed, and removing it does not unblock (no other file may carry a waiting channel —
-      `no_source` — or another listed file failed too — still `unread`);
+      `no_source`);
     - 'only': readable (or not read yet), it carries (or may carry) a waiting channel no OTHER listed file may carry —
       removed, the wallet has nothing to check and does not close by itself;
     - None: nothing waits, or another listed file may carry every waiting channel it carries (nothing changes)"""
@@ -1062,7 +1064,9 @@ def depends_kind(uri: str, sources: Dict[str, dict], waiting: Set[str]) -> Optio
     if e.get('read_ts') is not None and e.get('ok') is not True:
         other_failed = any(o.get('read_ts') is not None and o.get('ok') is not True for o in others)
         carried_elsewhere = all(any(may_carry(o, h) for o in others) for h in waiting)
-        return 'unreadable' if carried_elsewhere and not other_failed else 'unreadable_stuck'
+        if other_failed:  # BR-314: display only — `depends` (the removal gate) is the same as before
+            return 'unreadable_others'
+        return 'unreadable' if carried_elsewhere else 'unreadable_stuck'
     ids = set(e.get('ids') or [])
     carried = (waiting & ids) if e.get('ok') is True else set(waiting)  # never read well: it may carry any of them
     for h in carried:
@@ -1072,6 +1076,13 @@ def depends_kind(uri: str, sources: Dict[str, dict], waiting: Set[str]) -> Optio
 
 
 def depends_text(kind: Optional[str]) -> str:
+    if kind == 'unreadable_others':  # BR-314: the order of the steps, and the risk of the removal (as 'unreadable')
+        return _('This file and another file in the list cannot be read now: while either is in the list, the wallet '
+                 'does not close the channel by itself, and removing only this one does not change that. Give the '
+                 'wallet access to these files, or first add a backup file that can be read and then remove the ones '
+                 'that cannot be read. Without them, the wallet closes the channel at the deadline without checking '
+                 'them — if one of them holds a newer copy of the channel, the node can take everything in it.',
+                 context='ChannelBackup')
     if kind == 'unreadable_stuck':
         return _('This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, '
                  'and removing it does not let the wallet close the channel by itself either. Add a backup file that can '

@@ -1338,6 +1338,33 @@ class TestTheAndroidDocuments(_Case):
         self.assertEqual(((['wt', 'close'], b'new'), (['r', 'close'], b'new'), (['wt', 'close'], 'io')),
                          (written, read, (calls, refused)))
 
+    async def test_the_provider_s_label_reaches_the_place(self):  # BR-429 (track backup-texts-batch)
+        """pyjnius turns the CharSequence that PackageItemInfo.loadLabel returns into a Python str: describe() names
+        that label as the provider of the chosen document (the place's second line and its «Where»); a label still
+        handed over as a Java object is asked for its string"""
+        class Cursor:
+            def moveToFirst(self): return True
+            def getString(self, i): return 'backup.txt'
+            def close(self): pass
+
+        class Resolver:
+            def query(self, uri, projection, a, b, c): return Cursor()
+
+        class JavaLabel:
+            def toString(self): return 'Drive'
+
+        asked = []
+        got = []
+        for label in ('Nextcloud', JavaLabel()):
+            info = types.SimpleNamespace(loadLabel=lambda pm, label=label: label)
+            pm = types.SimpleNamespace(resolveContentProvider=lambda authority, flags: asked.append(authority) or info)
+            docs = self.docs(Resolver())
+            docs._activity.getPackageManager = lambda: pm
+            d = docs.describe('content://org.nextcloud.documents/document/backup.txt')
+            got.append((d.name, d.provider, d.local))
+        self.assertEqual((['org.nextcloud.documents'] * 2, [('backup.txt', 'Nextcloud', False), ('backup.txt', 'Drive', False)]),
+                         (asked, got))
+
     async def test_a_document_not_found_is_decided_by_the_evidence(self):  # item 11 (B F9)
         class Perm:
             def __init__(self, uri): self.uri = uri

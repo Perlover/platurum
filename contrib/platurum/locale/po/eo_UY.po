@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Nova kanalo ankoraŭ ne estas en la savkopio. La monujo reprovos mem."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "La stato de la kanalo post la lasta pago ankoraŭ ne estas skribita. La monujo reprovos mem."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "La plej nova stato de la kanalo ankoraŭ ne estas skribita. La monujo reprovos mem."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Savkopia dosiero ne respondis ĝustatempe: ĝi eble estas neatingebla aŭ malrapida (dosiero en nubo). Kontrolu la aliron al ĝi kaj reprovu."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Pago estis en progreso, kiam ĉi tiu kopio estis laste konservita: ĝi eble estas malaktuala, do la kanalo ne povas esti fermita per ĝi."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Ĉi tiu kopio estis konservita, dum pago estis en progreso, aŭ kiam la monujo trovis, ke ĝia propra stato de la kanalo postrestis: ĝi eble estas malaktuala, do la kanalo ne povas esti fermita per ĝi."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "La monujo ne plu sendas sian ferman transakcion el la konservita kopio: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Ĉi tiu ferma transakcio estis subskribita el konservita kopio de la kanalo kaj poste retirita: la monujo ne sendas ĝin, kaj oni ne rajtas sendi ĝin."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "Prokurilo estas ŝaltita en la retaj agordoj: ĝi povas igi funkciantan 
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Savkopia dosiero – unu el la listo en la restaŭra paĝo, aŭ la propra savkopia loko de ĉi tiu monujo – nun ne estas legebla. Kontrolu la aliron al ĝi, aŭ forigu savkopion, kiun vi ne plu havas: dosieron el la listo en la restaŭra paĝo, lokon en Agordoj → “Kanala savkopio”; la monujo reprovas ĉiufoje, kiam ĝi estas malfermita."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Prokurilo estas ŝaltita en la retaj agordoj, do {when} ({date}) la monujo nur petos {node} fermi la kanalon. Ĝi mem fermas la kanalon nur se ĝis tiam la prokurilo estas malŝaltita kaj {node} ne respondas."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "Stato konservita je {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Revenas laŭ la kutima vojo: la monujo petas la nodon fermi la kanalon"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Ĉi tiu dosiero kaj alia dosiero en la listo nun ne estas legeblaj: dum iu ajn el ili estas en la listo, la monujo ne mem fermas la kanalon, kaj forigi nur ĉi tiun ne ŝanĝas tion. Donu al la monujo aliron al ĉi tiuj dosieroj, aŭ unue aldonu savkopian dosieron, kiu estas legebla, kaj poste forigu tiujn, kiuj ne estas legeblaj. Sen ili, la monujo fermas la kanalon je la templimo sen kontroli ilin – se unu el ili enhavas pli novan kopion de la kanalo, la nodo povas preni ĉion en ĝi."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Pago estis en progreso, kiam ĉi tiu kopio estis laste konservita: ĝi eble estas malaktuala, do la kanalo ne povas esti fermita per ĝi."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Viaj kanaloj estas savkopiataj en la lokoj, kiujn vi markas en Agordoj → “Kanala savkopio”: la savkopio de viaj kanaloj kaj de ilia lasta stato, ĝisdatigata de la monujo mem. Kiam vi markas lokon, kanalmalfermo, kiun vi komencas, atendas, ĝis la savkopio estas skribita tie aŭ ĝis vi konfirmas, ke vi mem konservis ĝin; se nur “Kunhavigi permane” estas markita, la monujo petas vin sendi la savkopion tuj post la malfermo. Se vi perdos ĉi tiun telefonon, per viaj semvortoj kaj la savkopio en loko, kiun vi markis, vi rehavos viajn Lightning-monrimedojn: vi povas mem fermi kanalon, eĉ se ĝia nodo ne respondas, kondiĉe ke tiu savkopio estas ĝisdata. Savkopio, kiun vi mem sendas, nur ebligas al vi peti la nodon fermi la kanalon."

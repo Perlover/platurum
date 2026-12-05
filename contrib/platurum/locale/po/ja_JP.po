@@ -567,8 +567,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "新しいチャネルはまだバックアップに入っていません。ウォレットが自動で再試行します。"
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "最後の支払い後のチャネルの状態は、まだ書き込まれていません。ウォレットが自動で再試行します。"
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "最新のチャネル状態はまだ書き込まれていません。ウォレットが自動で再試行します。"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -794,8 +794,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "バックアップファイルが時間内に応答しませんでした：アクセスできないか、遅い可能性があります（クラウド上のファイル）。ファイルへのアクセスを確認して、もう一度お試しください。"
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "このコピーが最後に保存されたとき、支払いが進行中でした：コピーが古い可能性があるため、このコピーからチャネルをクローズすることはできません。"
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "このコピーは、支払いの進行中に、またはウォレットが自身のチャネル状態が遅れていることに気づいたときに保存されました：コピーが古い可能性があるため、このコピーからチャネルをクローズすることはできません。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -933,6 +933,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "ウォレットは、保存されたコピーからのクローズトランザクションをもう送信しません：{reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "このクローズトランザクションは、チャネルの保存されたコピーから署名され、その後取り下げられました：ウォレットはこれを送信しません。また、これを送信してはなりません。"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -965,6 +969,11 @@ msgstr "ネットワーク設定でプロキシがオンになっています：
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "バックアップファイル（復元ページのリストにあるもの、またはこのウォレット自身のバックアップの保存先）を現在読み取れません。アクセスを確認するか、もう手元にないバックアップを外してください：ファイルは復元ページのリストから、保存先は設定 → チャネルのバックアップで。ウォレットは開かれるたびに再試行します。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "ネットワーク設定でプロキシがオンになっているため、{when}（{date}）にウォレットは{node}にチャネルのクローズを依頼するだけです。ウォレットがチャネルを自動的にクローズするのは、その時点までにプロキシがオフになっていて、かつ{node}が応答しない場合だけです。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1369,6 +1378,10 @@ msgstr "状態の保存日時：{date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "通常の方法で戻ります：ウォレットがノードにチャネルのクローズを依頼します"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "このファイルとリスト内の別のファイルは現在読み取れません：どちらかがリストにある間、ウォレットはチャネルを自動的にクローズしません。また、このファイルだけをリストから外しても状況は変わりません。これらのファイルへのアクセスをウォレットに許可するか、まず読み取れるバックアップファイルを追加してから、読み取れないファイルをリストから外してください。これらのファイルがなければ、ウォレットはそれらを確認せずに期限にチャネルをクローズします。そのいずれかにチャネルのより新しいコピーが含まれている場合、ノードはチャネル内のすべてを取ることができます。"
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12288,6 +12301,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "このコピーが最後に保存されたとき、支払いが進行中でした：コピーが古い可能性があるため、このコピーからチャネルをクローズすることはできません。"
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "チャネルは、設定 → チャネルのバックアップでチェックした保存先にバックアップされます：チャネルとその最新の状態のバックアップで、ウォレット自身が更新します。保存先をチェックすると、自分で開始したチャネルのオープンは、バックアップがそこに書き込まれるまで、または自分で保存したことを確認するまで待機します。「手動で共有」のみの場合は、オープンの直後にバックアップを送信するようウォレットが求めます。このスマートフォンを失くした場合、シードの単語と、チェックした保存先にあるバックアップでライトニングの資金を取り戻せます：そのバックアップが最新である限り、チャネルのノードが応答しなくても、自分でチャネルをクローズできます。自分で送信したバックアップでは、ノードにチャネルのクローズを依頼することしかできません。"

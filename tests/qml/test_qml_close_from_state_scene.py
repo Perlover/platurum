@@ -430,8 +430,8 @@ def run(setting, theme, langs=('en_UK', 'ru_RU', 'de_DE', 'el_GR')):
 
 BUSY_EN = ('Checking the copy: the wallet reads the backup files again, tries Kestrel Mountain Lightning Node once more '
            'and looks at the blockchain. This can take a few minutes.')
-STALE_EN = ('A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be '
-            'closed from it.')
+STALE_EN = ('This copy was saved while a payment was in progress, or when the wallet found that its channel state was '
+            'behind: it may be out of date, so the channel cannot be closed from it.')  # BR-340
 
 
 class TestTheCloseDialog(unittest.TestCase):

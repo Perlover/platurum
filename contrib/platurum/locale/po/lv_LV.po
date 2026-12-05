@@ -579,8 +579,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Jauns kanāls vēl nav rezerves kopijā. Maciņš mēģinās vēlreiz pats."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Kanāla stāvoklis pēc pēdējā maksājuma vēl nav ierakstīts. Maciņš mēģinās vēlreiz pats."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Jaunākais kanāla stāvoklis vēl nav ierakstīts. Maciņš mēģinās vēlreiz pats."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -810,8 +810,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Rezerves kopijas fails neatbildēja laikā: tas var būt nepieejams vai lēns (fails mākonī). Pārbaudiet piekļuvi tam un mēģiniet vēlreiz."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Kad šī kopija pēdējo reizi tika saglabāta, notika maksājums: tā var būt novecojusi, tāpēc kanālu no tās aizvērt nevar."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Šī kopija tika saglabāta, kamēr notika maksājums, vai tad, kad maciņš konstatēja, ka tam kanāla stāvoklis ir atpalicis: tā var būt novecojusi, tāpēc kanālu no tās aizvērt nevar."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -955,6 +955,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Maciņš vairs nesūta savu aizvēršanas transakciju no saglabātās kopijas: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Šī aizvēršanas transakcija tika parakstīta no saglabātas kanāla kopijas un vēlāk atsaukta: maciņš to nesūta, un to nedrīkst nosūtīt."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -987,6 +991,11 @@ msgstr "Tīkla iestatījumos ir ieslēgts starpniekserveris: tā dēļ strādāj
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Rezerves kopijas failu — kādu no saraksta atjaunošanas lapā vai šī maciņa paša rezerves kopijas vietu — tagad nevar nolasīt. Pārbaudiet piekļuvi tam vai izņemiet rezerves kopiju, kuras jums vairs nav: failu — no saraksta atjaunošanas lapā, vietu — sadaļā Iestatījumi → Kanālu rezerves kopija; maciņš mēģina vēlreiz katru reizi, kad tiek atvērts."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Tīkla iestatījumos ir ieslēgts starpniekserveris, tāpēc {when} ({date}) maciņš tikai lūgs mezglu {node} aizvērt kanālu. Maciņš pats aizvērs kanālu tikai tad, ja līdz tam starpniekserveris būs izslēgts un mezgls {node} neatbildēs."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1415,6 +1424,10 @@ msgstr "Stāvoklis saglabāts {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Atgriezīsies parastajā veidā: maciņš lūdz mezglu aizvērt kanālu"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Šo failu un vēl vienu sarakstā esošu failu tagad nevar nolasīt: kamēr kaut viens no tiem ir sarakstā, maciņš pats kanālu neaizver, un, izņemot tikai šo failu, tas nemainās. Dodiet maciņam piekļuvi šiem failiem vai vispirms pievienojiet rezerves kopijas failu, ko var nolasīt, un pēc tam izņemiet tos, kurus nevar nolasīt. Bez tiem maciņš aizver kanālu termiņā, tos nepārbaudot — ja kādā no tiem ir jaunāka kanāla kopija, mezgls var paņemt visu, kas ir kanālā."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12436,6 +12449,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Kad šī kopija pēdējo reizi tika saglabāta, notika maksājums: tā var būt novecojusi, tāpēc kanālu no tās aizvērt nevar."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Jūsu kanāliem tiek veidota rezerves kopija vietās, kuras atzīmējat sadaļā Iestatījumi → Kanālu rezerves kopija: tā ir jūsu kanālu un to jaunākā stāvokļa rezerves kopija, ko atjaunina pats maciņš. Kad atzīmējat vietu, kanāla atvēršana, ko sākat jūs, gaida, līdz rezerves kopija tur ir ierakstīta vai līdz apstiprināsiet, ka to saglabājāt patstāvīgi; ja atzīmēts tikai „Dalīties manuāli“, maciņš lūdz jūs nosūtīt rezerves kopiju uzreiz pēc atvēršanas. Ja pazaudēsiet šo tālruni, ar jūsu sēklas vārdiem un rezerves kopiju vietā, kuru atzīmējāt, var atgūt jūsu Lightning līdzekļus: jūs varat aizvērt kanālu patstāvīgi, pat ja tā mezgls neatbild, ja vien šī rezerves kopija ir aktuāla. Rezerves kopija, ko nosūtāt patstāvīgi, ļauj tikai palūgt mezglam aizvērt kanālu."

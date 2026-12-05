@@ -575,8 +575,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Kênh mới chưa có trong bản sao lưu. Ví sẽ tự thử lại."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Trạng thái kênh sau lần thanh toán cuối chưa được ghi. Ví sẽ tự thử lại."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Trạng thái mới nhất của kênh chưa được ghi. Ví sẽ tự thử lại."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -802,8 +802,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Một tệp sao lưu không phản hồi kịp: tệp có thể không truy cập được hoặc chậm (tệp trên đám mây). Hãy kiểm tra quyền truy cập tệp rồi thử lại."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Lúc bản sao này được lưu lần cuối, có một khoản thanh toán đang diễn ra: bản sao có thể đã lỗi thời, nên không thể đóng kênh từ bản sao này."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Bản sao này được lưu khi có một khoản thanh toán đang diễn ra, hoặc khi ví phát hiện trạng thái kênh của mình đã bị tụt lại: bản sao có thể đã lỗi thời, nên không thể đóng kênh từ bản sao này."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -941,6 +941,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Ví không còn gửi giao dịch đóng kênh từ bản sao đã lưu nữa: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Giao dịch đóng kênh này được kí từ một bản sao đã lưu của kênh và sau đó đã bị rút lại: ví không gửi giao dịch này, và không được gửi giao dịch này."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -973,6 +977,11 @@ msgstr "Proxy đang bật trong cài đặt mạng: proxy có thể khiến mộ
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Một tệp sao lưu — một tệp trong danh sách trên trang khôi phục, hoặc nơi lưu bản sao lưu riêng của ví này — hiện không đọc được. Hãy kiểm tra quyền truy cập, hoặc bỏ bản sao lưu mà bạn không còn nữa: tệp thì bỏ khỏi danh sách trên trang khôi phục, nơi lưu thì bỏ trong Cài đặt → “Bản sao lưu kênh”; ví sẽ thử lại mỗi lần được mở."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Proxy đang bật trong cài đặt mạng, nên {when} ({date}) ví sẽ chỉ yêu cầu {node} đóng kênh. Ví chỉ tự đóng kênh nếu đến lúc đó proxy đã tắt và {node} không phản hồi."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1377,6 +1386,10 @@ msgstr "Trạng thái đã lưu {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Trở về theo cách thông thường: ví yêu cầu nút đóng kênh"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Tệp này và một tệp khác trong danh sách hiện không đọc được: trong khi bất kỳ tệp nào trong hai tệp còn trong danh sách, ví không tự đóng kênh, và chỉ bỏ tệp này khỏi danh sách cũng không thay đổi điều đó. Hãy cấp cho ví quyền truy cập các tệp này, hoặc trước tiên thêm một tệp sao lưu đọc được rồi mới bỏ các tệp không đọc được. Nếu không có các tệp này, ví sẽ đóng kênh vào thời hạn mà không kiểm tra chúng — nếu một trong hai tệp chứa bản sao mới hơn của kênh, nút có thể lấy mọi thứ trong kênh."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12330,6 +12343,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Lúc bản sao này được lưu lần cuối, có một khoản thanh toán đang diễn ra: bản sao có thể đã lỗi thời, nên không thể đóng kênh từ bản sao này."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Các kênh của bạn được sao lưu vào những nơi bạn đánh dấu trong Cài đặt → “Bản sao lưu kênh”: bản sao lưu các kênh của bạn và trạng thái mới nhất của chúng, do chính ví cập nhật. Khi bạn đánh dấu một nơi, việc mở kênh do bạn bắt đầu sẽ chờ đến khi bản sao lưu được ghi vào đó, hoặc đến khi bạn xác nhận rằng bạn đã tự lưu nó; nếu chỉ đánh dấu “Chia sẻ thủ công”, ví sẽ yêu cầu bạn gửi bản sao lưu ngay sau khi mở kênh. Nếu bạn mất điện thoại này, các từ hạt giống của bạn và bản sao lưu ở một nơi bạn đã đánh dấu sẽ giúp bạn lấy lại tiền Lightning: bạn có thể tự đóng một kênh, ngay cả khi nút của kênh đó không phản hồi, miễn là bản sao lưu đó đã được cập nhật mới nhất. Bản sao lưu bạn tự gửi chỉ cho phép bạn yêu cầu nút đóng kênh."

@@ -329,7 +329,7 @@ class QETxDetails(QObject, QtEventListener):
             # the line names the node the floor kept, never the channel id
             kept = lw.saved_state_signed(self._txid)
             if kept is not None:
-                from .qechanneldetails import from_state_progress_text, from_state_reason_text
+                from .qechanneldetails import from_state_progress_text
                 node_hex = kept.get('node') or ''
                 try:
                     alias = lw.lnpeermgr.get_node_alias(bytes.fromhex(node_hex)) if node_hex else None
@@ -338,7 +338,9 @@ class QETxDetails(QObject, QtEventListener):
                 node = alias or node_hex[:16] or kept['cid'][:16]
                 if kept['cid'] in lw.db.get_dict('imported_channel_proofs'):
                     return from_state_progress_text('proven', node)
-                return from_state_progress_text('withdrawn', node, reason=from_state_reason_text(kept.get('reason'), node))
+                # BR-321: no reason of the withdraw here — the copy is gone, and every reason's advice (Request
+                # Force-close, try again) points at a step no longer possible; the line stays non-empty
+                return from_state_progress_text('withdrawn_kept', node)
         except Exception:
             self._logger.exception('saved state: the transaction page')
             return _('This is the closing transaction of a channel from its saved copy: the wallet sends it by '

@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "En ny kanal finns inte i säkerhetskopian än. Plånboken försöker igen själv."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Kanalens tillstånd efter den senaste betalningen är inte skrivet än. Plånboken försöker igen själv."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Kanalens senaste tillstånd är inte skrivet än. Plånboken försöker igen själv."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "En fil med säkerhetskopia svarade inte i tid: den kan vara utom räckhåll eller långsam (en fil i ett moln). Kontrollera åtkomsten till den och försök igen."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "En betalning pågick när den här kopian sparades senast: den kan vara inaktuell, så kanalen kan inte stängas från den."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Den här kopian sparades medan en betalning pågick, eller när plånboken upptäckte att dess kanaltillstånd låg efter: den kan vara inaktuell, så kanalen kan inte stängas från den."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Plånboken skickar inte längre sin stängningstransaktion från den sparade kopian: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Den här stängningstransaktionen signerades från en sparad kopia av kanalen och drogs senare tillbaka: plånboken skickar den inte, och den får inte skickas."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "En proxy är på i nätverksinställningarna: den kan få en fungerande 
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "En fil med säkerhetskopia – en i listan på återställningssidan eller den här plånbokens egen plats för säkerhetskopian – kan inte läsas nu. Kontrollera åtkomsten till den, eller ta bort en säkerhetskopia som du inte längre har: en fil från listan på återställningssidan, en plats i Inställningar → ”Kanalsäkerhetskopia”; plånboken försöker igen varje gång den öppnas."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "En proxy är på i nätverksinställningarna, så {when} ({date}) ber plånboken bara {node} att stänga kanalen. Den stänger kanalen av sig själv bara om proxyn är avstängd till dess och {node} inte svarar."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "Tillstånd sparat {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Kommer tillbaka på vanligt sätt: plånboken ber noden att stänga kanalen"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Den här filen och en annan fil i listan kan inte läsas nu: medan någon av dem finns i listan stänger plånboken inte kanalen av sig själv, och det ändras inte om du bara tar bort den här. Ge plånboken åtkomst till filerna, eller lägg först till en fil med säkerhetskopia som kan läsas och ta sedan bort de filer som inte kan läsas. Utan dem stänger plånboken kanalen vid tidsgränsen utan att kontrollera dem – om en av dem innehåller en nyare kopia av kanalen kan noden ta allt i kanalen."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "En betalning pågick när den här kopian sparades senast: den kan vara inaktuell, så kanalen kan inte stängas från den."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Dina kanaler säkerhetskopieras till platserna du markerar i Inställningar → ”Kanalsäkerhetskopia”: säkerhetskopian av dina kanaler och av deras senaste tillstånd, som plånboken uppdaterar själv. När du markerar en plats väntar en kanalöppning som du startar tills säkerhetskopian har skrivits där, eller tills du bekräftar att du har sparat den själv; med enbart ”Dela manuellt” ber plånboken dig skicka säkerhetskopian direkt efter öppningen. Om du förlorar den här telefonen ger orden i din ordfras och säkerhetskopian på en plats du har markerat dig tillbaka dina Lightning-medel: du kan stänga en kanal själv, även om dess nod inte svarar, så länge den säkerhetskopian är uppdaterad. En säkerhetskopia som du skickar själv låter dig bara be noden att stänga kanalen."

@@ -50,6 +50,13 @@ T_DEP_ONLY = ('This is the only backup file the wallet checks before it closes t
 T_DEP_UNREADABLE_STUCK = ('This file cannot be read now: while it is in the list, the wallet does not close the channel by '
                           'itself, and removing it does not let the wallet close the channel by itself either. Add a '
                           'backup file that can be read, or give the wallet access to this one.')
+# BR-314 (track backup-texts-batch): another listed file cannot be read either — the order of the steps, and the risk
+T_DEP_UNREADABLE_OTHERS = ('This file and another file in the list cannot be read now: while either is in the list, the '
+                           'wallet does not close the channel by itself, and removing only this one does not change '
+                           'that. Give the wallet access to these files, or first add a backup file that can be read and '
+                           'then remove the ones that cannot be read. Without them, the wallet closes the channel at the '
+                           'deadline without checking them — if one of them holds a newer copy of the channel, the node '
+                           'can take everything in it.')
 T_DEP_UNREADABLE = ('This file cannot be read now: while it is in the list, the wallet does not close the channel by '
                     'itself. Without it, the wallet closes the channel at the deadline without checking this file — if '
                     'the file holds a newer copy of the channel, the node can take everything in it.')
@@ -64,6 +71,11 @@ def hm(ts):
 
 def T_BEFORE(when, deadline):
     return f'We will close the channel ourselves {when} ({hm(deadline)}) if Kestrel does not answer.'
+
+
+def T_BEFORE_PROXY(when, deadline):  # BR-318 (a) (track backup-texts-batch)
+    return (f'A proxy is on in the network settings, so {when} ({hm(deadline)}) the wallet will only ask Kestrel to close '
+            f'the channel. It closes the channel by itself only if the proxy is off by then and Kestrel does not answer.')
 
 
 T_PASSED = ('The deadline has passed: the wallet closes the channel from the saved copy at its next check, if Kestrel '
@@ -369,6 +381,43 @@ class TestTheDeadlineLine(_Wait):
                 d._fs_mark()
                 self.assertEqual(T_HELD(reason), d.fromStateDeadline)
         b.wallet.is_up_to_date = real
+
+    async def test_br318a_before_the_deadline_behind_a_proxy(self):
+        """BR-318 (a) (track backup-texts-batch): with a proxy on, the deadline run only asks the node
+        (lnworker._ss_deadline_behind_proxy), so the line before the deadline does not promise a closing; with the proxy
+        off again, the usual line"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        d = self.details()
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        d._now = lambda: t0 + 3600
+        b.network.proxy.enabled = True
+        d._fs_mark()
+        behind = d.fromStateDeadline
+        b.network.proxy.enabled = False
+        d._fs_mark()
+        plain = d.fromStateDeadline
+        self.assertEqual((T_BEFORE_PROXY('in about 23 hours', t0 + 86400), T_BEFORE('in about 23 hours', t0 + 86400)),
+                         (behind, plain))
+
+    async def test_br318a_after_the_deadline_behind_a_proxy_unchanged(self):
+        """BR-318 (a), where the proxy line stops (the batch's cold review, finding 1): once the deadline has passed,
+        with a proxy on, the line is the usual «passed» one, and after the run held with the refusal `proxy` it is the
+        held line with the proxy reason — the proxy variant belongs to the time BEFORE the deadline only"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        d = self.details()
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        b.network.proxy.enabled = True
+        d._now = lambda: t0 + 86400
+        d._fs_mark()
+        passed = d.fromStateDeadline
+        note = {'ts': t0 + 86400, 'trigger': 'deadline', 'refusal': 'proxy', 'state': None}
+        b._ss_update(cid.hex(), lambda e: e.__setitem__('auto', note))
+        d._fs_mark()
+        held = d.fromStateDeadline
+        b.network.proxy.enabled = False
+        self.assertEqual((T_PASSED, T_HELD(T_PROXY)), (passed, held))
 
     async def test_c_d2_do_not_close_by_itself(self):
         b, cb = self.restored()
@@ -897,7 +946,7 @@ class TestFix2TheRemovalTexts(_Wait):
         b.set_saved_state_choice(self.mine.channel_id, '7d', now=time.time())
         self.put(b, {'file://a': (t, False, [h]), 'file://z': (t, False, [])})
         r = self.restore()
-        self.assertEqual([('a', T_DEP_UNREADABLE_STUCK), ('z', T_DEP_UNREADABLE_STUCK)],
+        self.assertEqual([('a', T_DEP_UNREADABLE_OTHERS), ('z', T_DEP_UNREADABLE_OTHERS)],  # BR-314
                          [(x['name'], x['dependsText']) for x in r.sources])
 
     async def test_fix2_b_n1_contrast_another_readable_carrier(self):
@@ -943,7 +992,7 @@ class TestFix2TheCoreSaysAnswered(_Wait):
 class TestFix3AReadableCarrierAndTwoUnreadableFiles(_Wait):
     """re-review B-2 M1, its probe F shape on the real core: a.txt reads and carries the channel, y.txt and z.txt do not
     read. A readable carrier is left after removing either failed file, but the OTHER failed file still blocks (`unread`):
-    neither failed row may promise a closing at the deadline (the stuck text), and the removal of z.txt indeed leaves
+    neither failed row may promise a closing at the deadline (BR-314: the text of the steps in order), and the removal of z.txt indeed leaves
     the deadline run refused `unread`, nothing broadcast"""
 
     async def test_fix3_m1_the_other_failed_file_still_blocks(self):
@@ -961,6 +1010,6 @@ class TestFix3AReadableCarrierAndTwoUnreadableFiles(_Wait):
         r.forgetSource('file://z')
         out2 = await b.close_channel_from_saved_state(cid, trigger='deadline')
         self.assertEqual(('unread',
-                          [('a.txt', T_DEP_ONLY), ('y.txt', T_DEP_UNREADABLE_STUCK), ('z.txt', T_DEP_UNREADABLE_STUCK)],
+                          [('a.txt', T_DEP_ONLY), ('y.txt', T_DEP_UNREADABLE_OTHERS), ('z.txt', T_DEP_UNREADABLE_OTHERS)],
                           'unread', False, []),
                          (out1.refusal, rows, out2.refusal, out2.published, self.broadcast))

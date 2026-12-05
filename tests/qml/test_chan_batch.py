@@ -175,7 +175,7 @@ class TestReceiveLimitOneName(LoaderStateMixin):
 
 
 # by hand (fix round 1, the coordinator's addition): the send card row and the «Lightning» window's sentence
-SEND_ROW_KEY = 'The node lets through at once'
+SEND_ROW_KEY = 'The node lets through per payment'
 ONE_PAYMENT_KEY = ('One payment carries less: every channel keeps its reserve and channel fees, nodes limit each '
                    'payment, and offline channels take no part.')
 SEND_PHRASE_KEY = 'The node decides how much it lets through in one payment, sometimes less than half the channel.'

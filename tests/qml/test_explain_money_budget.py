@@ -10,7 +10,8 @@ recorded from the real QEWallet over real channels.
 
 Default mode unchanged (plan v2 E6, re-check R4): "Can send" and "Lightning" measure exactly what they measured on the
 base tree before this track (explain_money_b1_base: PHONE with the phone's fonts, IMAGE without), to 0.001 — but
-"Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11, and
+"Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11, and in
+vi_VN in sat (its BTC window did not move), whose send lines track texts-batch-2 rewrote (BR-190: «in one payment»), and
 "Lightning" in the languages whose sentence «… nodes limit each payment …» batch chan-batch (fix round 1, BR-180: no
 limit readable as «at a time») rewrote — both measured and printed beside the base, not held.
 
@@ -22,8 +23,9 @@ language must be covered, else the cell fails. Without it the languages the imag
 The bound is a guard, 4.0 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
 it opens only when the user wants to know — «пускай будет больше»; it was the brief's 3.0, then 3.5; batch chan-batch,
 BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
-numbers in its report) — and 4.3 for hy_AM and ta_IN in the «Can receive» window (track can-receive, BR-275: its
-«One channel.» item; BUDGET_OVER below); the cell prints every measured value.
+numbers in its report) — and 4.4 for hy_AM, 4.5 for ta_IN in the «Can receive» window (track can-receive, BR-275: its
+«One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words; BUDGET_OVER below); the cell prints
+every measured value.
 """
 import os
 
@@ -39,14 +41,22 @@ BUDGET = 4.0
 # window's honest «One channel.» item (three sentences) takes hy_AM and ta_IN to 4.222 / 4.287 and 4.134 / 4.287 with
 # the phone's fonts (sat / BTC; base 3.738 / 3.738, 3.681 / 3.834 — printed by this cell, measured on d4a4f883a + the
 # track's diff); the texts are not shortened, their guard is 4.3 —
-# for exactly these two languages in that window, every other window and language stays at BUDGET
-BUDGET_OVER = {('hy_AM', 'canReceive'): 4.3, ('ta_IN', 'canReceive'): 4.3}
+# for exactly these two languages in that window, every other window and language stays at BUDGET.
+# Track texts-batch-2, fix round 1 (F1; the owner's rule 25.11 — the texts are not shortened): BR-189's channel-fee word
+# and BR-190's «per payment» took hy_AM to 4.330 / 4.394 and ta_IN to 4.285 / 4.438 (sat / BTC, phone's fonts,
+# measured on 9b72c605e); each guard raised to its larger value rounded up to 0.1 — hy_AM 4.4, ta_IN 4.5
+BUDGET_OVER = {('hy_AM', 'canReceive'): 4.4, ('ta_IN', 'canReceive'): 4.5}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
 # the default "Lightning" window whose sentence «One payment carries less: … nodes limit each payment …» chan-batch's
 # fix round 1 rewrote (the coordinator's addition to BR-180): measured and printed beside the base, not held to it
 LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_VN'}
+# the default "Can send" window whose send lines track texts-batch-2 rewrote (BR-190: «in one payment», not «one time»;
+# «… less than the Lightning balance (%3) by %2»): measured and printed beside the base, not held to it — the guard
+# BUDGET still holds it. Keyed by (lang, unit): only the sat window moved; vi_VN BTC stays held to its base (fix
+# round 1, F4)
+SEND_LINE_CHANGED = {('vi_VN', 'sat')}
 # the languages whose scripts the image's fonts lack (Arabic, Persian, Armenian, Japanese, Tamil, Thai, Chinese)
 NOT_IN_IMAGE_FONTS = {'ar_SA', 'fa_IR', 'hy_AM', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
 
@@ -91,7 +101,8 @@ class TestBudget(ElectrumTestCase):
         for r in out['runs']:
             screens = round(r['contentHeight'] / r['flickHeight'], 3)
             table[(r['lang'], r['unit'], r['job'], r['topic'])] = screens
-            changed = ((r['topic'] == 'canSend' and r['lang'] in TITLE_CHANGED)
+            changed = ((r['topic'] == 'canSend'
+                        and (r['lang'] in TITLE_CHANGED or (r['lang'], r['unit']) in SEND_LINE_CHANGED))
                        or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
                 print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (

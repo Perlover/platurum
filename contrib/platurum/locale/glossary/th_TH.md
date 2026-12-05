@@ -14,10 +14,12 @@ Rules of this language (follow STYLE.md first):
   sentences inside one string are separated by a space. ":", "?", "!", "…" and "..." are kept as in the source.
 - **Latin letters, never translated**: sat, sats, BTC, mBTC, msat, Electrum, Tor, LNURL, PSBT, BOLT11, xpub, SegWit,
   CPFP, RBF, HTLC, CSV, SCID, Nostr, PIN, Wi-Fi, TrustedCoin, Google Authenticator, Mempool (the catalog's
-  "สระน้ำความทรงจำ" is a mistranslation and is not followed), Gossip, Trampoline, Submarine swap, Seed, the app's
+  "สระน้ำความทรงจำ" is a mistranslation and is not followed), Gossip (the term in prose; the label `Gossip` is translated,
+  see Terms), Trampoline, Submarine swap, Seed, the app's
   own name.
-- **Lightning**: stays in Latin letters. The catalog is not consistent (สายฟ้า in a few short labels, "Lightning" in
-  most sentences: "เครือข่าย Lightning", "ช่อง Lightning"); new strings follow the Latin form.
+- **Lightning**: stays in Latin letters in every entry ("เครือข่าย Lightning", "ช่อง Lightning"). Electrum's catalog says
+  สายฟ้า in a few short labels; the fork replaces them with "Lightning" (BR-199: the `Lightning` labels of the Network
+  page, Settings, wallet details and the main view; "Lightning Channel" = "ช่อง Lightning").
 - **Counts**: Thai has one plural form; the count placeholder is always kept. Classifier after the number:
   {} บล็อก, {} การยืนยัน, ธุรกรรม {} รายการ, {} โหนด, %1 เพียร์, %1 ช่อง, คำ %1 คำ, ประมาณ {} นาที, {} ที่แล้ว,
   ในอีก {}.
@@ -94,8 +96,8 @@ Rules of this language (follow STYLE.md first):
 | peer | เพียร์ | catalog |
 | route / routing | เส้นทาง / การกำหนดเส้นทาง | catalog |
 | trampoline routing | การกำหนดเส้นทางแบบ Trampoline | |
-| gossip | Gossip | |
-| map of the Lightning Network | แผนที่เครือข่าย Lightning | |
+| gossip | Gossip | in prose: "การกำหนดเส้นทางในเครื่อง (Gossip)"; the label `Gossip` (Network page, home chip) = "แผนที่เครือข่าย", its value line "แผนที่เครือข่าย %1%" |
+| map of the Lightning Network / network map | แผนที่เครือข่าย Lightning / แผนที่เครือข่าย | |
 | swap | การแลกเปลี่ยน (button: แลกเปลี่ยน) | catalog |
 | submarine swap | Submarine swap | |
 | swap provider | ผู้ให้บริการแลกเปลี่ยน | catalog |

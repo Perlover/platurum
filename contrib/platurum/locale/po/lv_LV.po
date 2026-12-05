@@ -9609,7 +9609,7 @@ msgid "By balance"
 msgstr "Pēc bilances"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Mezgla limits vienam maksājumam"
 
 msgctxt "ExplainMoney|"
@@ -9686,7 +9686,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "Tīkla karte"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12449,6 +12449,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Mezgla limits vienam maksājumam"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

@@ -419,6 +419,60 @@ class TestTheDeadlineLine(_Wait):
         b.network.proxy.enabled = False
         self.assertEqual((T_PASSED, T_HELD(T_PROXY)), (passed, held))
 
+    async def test_br433_a_the_restore_row_behind_a_proxy(self):
+        """BR-433 (track texts-batch-2): the restore page's row line (QEChannelBackupRestore.saved_text) before the
+        deadline — with a proxy on, the wallet will only ask the node (as the channel page's line, BR-318 a); with the
+        proxy off again, the usual line"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        r = self.restore()
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        r._now = lambda: t0 + 3600
+        b.network.proxy.enabled = True
+        behind = r.saved_text(cid)
+        b.network.proxy.enabled = False
+        plain = r.saved_text(cid)
+        self.assertEqual((T_BEFORE_PROXY('in about 23 hours', t0 + 86400), T_BEFORE('in about 23 hours', t0 + 86400)),
+                         (behind, plain))
+
+    async def test_br433_b_the_sheet_s_rows_behind_a_proxy(self):
+        """BR-433 (track texts-batch-2): the rows of the sheet «{node} does not answer» (QESavedStateChoice.rows) of a
+        channel that already waits — with a proxy on, the row's deadline line says the wallet will only ask; with the
+        proxy off again, the usual line"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        s = self.sheet([cid], 0)
+        s._now = lambda: t0 + 3600
+        b.network.proxy.enabled = True
+        behind = [row['reason'] for row in s.rows]
+        b.network.proxy.enabled = False
+        plain = [row['reason'] for row in s.rows]
+        self.assertEqual(('wait', [T_BEFORE_PROXY('in about 23 hours', t0 + 86400)],
+                          [T_BEFORE('in about 23 hours', t0 + 86400)]), (s.mode, behind, plain))
+
+    async def test_br433_c_the_line_after_the_wait_behind_a_proxy(self):
+        """BR-433 (track texts-batch-2): the sheet's result line after a wait was chosen (wait_result_text via
+        QESavedStateChoice.do_wait) — with a proxy on, it says the wallet will only ask the node; the same choice made
+        with the proxy off says the usual line"""
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        b.network.proxy.enabled = True
+        s = self.sheet([cid], time.time() - 1)
+        s.wait('1d')
+        s.authProceed()
+        deadline = b._ss_entry(cid.hex())['choice']['deadline_ts']
+        behind = (list(s.results), s.done)
+        b.cancel_saved_state_choice(cid)
+        b.network.proxy.enabled = False
+        s2 = self.sheet([cid], time.time() - 1)
+        s2.wait('1d')
+        s2.authProceed()
+        deadline2 = b._ss_entry(cid.hex())['choice']['deadline_ts']
+        self.assertEqual((([T_BEFORE_PROXY('in about 1 day', deadline)], True),
+                          ([T_BEFORE('in about 1 day', deadline2)], True)),
+                         (behind, (list(s2.results), s2.done)))
+
     async def test_c_d2_do_not_close_by_itself(self):
         b, cb = self.restored()
         cid = self.mine.channel_id

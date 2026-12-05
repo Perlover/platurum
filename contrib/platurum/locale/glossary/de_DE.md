@@ -20,7 +20,9 @@ German wallet apps.
   so the plural forms take the dative: "ungefähr {} Tagen", "über {} Jahren".
 - Swap: the catalog's label "Swap" is "Tausch", but in sentences and compounds it writes "Swap" ("Swap-Anbieter",
   "Swap-Betrag", "Swap-Gebühren"); this glossary follows the sentences.
-- Gossip: the catalog's network-page label is "Gerüchte"; in sentences it keeps "Gossip" ("Bitte Gossip aktivieren").
+- Gossip: the label `Gossip` (Network page row, home screen chip) names what it shows — "Karte des Netzwerks"
+  (BR-196: not "Gerüchte" = rumours, not "Netzwerkkarte" = a network card); in sentences it keeps "Gossip"
+  ("lokales Routing (Gossip)").
 
 ## Terms
 
@@ -73,7 +75,7 @@ German wallet apps.
 | sweep | entleeren | button: Entleeren / "Sweep..." = "Entleeren..." |
 | on-chain | On-Chain | "[Onchain]" = "[On-Chain]"; "On-chain only" = "Nur On-Chain" |
 | Lightning Network | Lightning-Netzwerk | |
-| network map / map of the Lightning Network | Netzwerkkarte / Karte des Lightning-Netzwerks | |
+| network map / map of the Lightning Network | Karte des Netzwerks / Karte des Lightning-Netzwerks | NOT "Netzwerkkarte" (= network card); Network page: "Karte des Netzwerks %1 %" |
 | network graph | Netzwerkgraph | |
 | channel | Kanal (pl. Kanäle) | |
 | open channel | Kanal öffnen | |
@@ -93,7 +95,7 @@ German wallet apps.
 | trampoline routing | Trampolin-Routing | |
 | trampoline node | Trampolin-Knoten | |
 | local routing (gossip) | lokales Routing (Gossip) | |
-| gossip (label) | Gerüchte | catalog label only |
+| gossip (label) | Karte des Netzwerks | the label `Gossip` (Network page, home chip); NOT "Gerüchte" (= rumours) |
 | route | Route | |
 | swap | Swap | catalog label "Tausch" |
 | submarine swap | Submarine-Swap | catalog "Submarine-Tausch" |

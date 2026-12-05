@@ -9571,7 +9571,7 @@ msgid "By balance"
 msgstr "Bakiyeye göre"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Düğüm tek ödemede geçirir"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Ağ haritası"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Düğüm tek ödemede geçirir"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

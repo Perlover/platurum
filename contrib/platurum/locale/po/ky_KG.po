@@ -9571,7 +9571,7 @@ msgid "By balance"
 msgstr "Баланс боюнча"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Түйүн бир төлөмдө өткөрөт"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr "Прокси"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Тармак картасы"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Түйүн бир төлөмдө өткөрөт"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

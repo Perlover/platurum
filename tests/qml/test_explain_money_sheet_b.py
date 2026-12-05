@@ -281,7 +281,7 @@ class TestChannelWindows(_Maps):
                     terms = got['Your side' if send else "The node's side"] - got.get('− in flight', 0) \
                         - got.get('− reserve', 0) - got.get('− channel fees', 0)
                     self.assertEqual(B, terms)
-                    limit = got['The node lets through at once' if send else 'Limit per payment']
+                    limit = got['The node lets through per payment' if send else 'Limit per payment']
                     self.assertEqual(min(B, limit), got[total_name])
                     self.assertEqual((card['P'] > 0, card['R'] > 0, card['F'] > 0),
                                      ('− in flight' in got, '− reserve' in got, '− channel fees' in got))

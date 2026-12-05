@@ -274,7 +274,11 @@ th_TH	ExplainMoney|	On-chain	บน-โซ๋	0	1
 th_TH	ExplainMoney|	Lightning	สายฟ้า	0	1
 th_TH	BalanceSummary|	On-chain	บน-โซ๋	0	1
 th_TH	BalanceSummary|	Lightning	สายฟ้า	0	1
+th_TH	NetworkOverview|	Lightning	สายฟ้า	0	1
 th_TH	ReceiveDetailsDialog|	Lightning	สายฟ้า	0	1
+th_TH	Preferences|	Lightning	สายฟ้า	0	1
+th_TH	WalletDetails|	Lightning	สายฟ้า	0	1
+th_TH	WalletMainView|	Lightning	สายฟ้า	0	1
 th_TH	FeeMethodComboBox|	Mempool	สระน้ำความทรงจำ 	0	1
 th_TH	History|	Mempool	สระน้ำความทรงจำ 	0	1
 tr_TR		ETA	ETA, Hesaplanan Varış Zamanı :	0	1

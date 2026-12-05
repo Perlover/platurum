@@ -9537,7 +9537,7 @@ msgid "By balance"
 msgstr "Egyenleg szerint"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Csomópontkorlát fizetésenként"
 
 msgctxt "ExplainMoney|"
@@ -9614,7 +9614,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "Hálózati térkép"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12362,6 +12362,10 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Csomópontkorlát fizetésenként"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

@@ -9176,11 +9176,11 @@ msgstr[5] "عند عودة القنوات غير المتصلة (%1): حتى %2.
 
 msgctxt "ExplainMoney|"
 msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
-msgstr "لا تمرّر العقدة أكثر من ذلك في دفعة واحدة: المبادلة لن تفيد هنا، تفيد قناة أخرى فقط."
+msgstr "لا تمرّر العقدة أكثر من ذلك في الدفعة الواحدة: المبادلة لن تفيد هنا، تفيد قناة أخرى فقط."
 
 msgctxt "ExplainMoney|"
 msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
-msgstr "لا تمرّر العُقد أكثر من ذلك في دفعة واحدة: المبادلة لن تفيد هنا، تفيد قناة أخرى فقط."
+msgstr "لا تمرّر العُقد أكثر من ذلك في الدفعة الواحدة: المبادلة لن تفيد هنا، تفيد قناة أخرى فقط."
 
 msgctxt "ExplainMoney|"
 msgid "A larger invoice needs another channel or a swap."
@@ -9193,7 +9193,7 @@ msgstr "لا يوجد الآن ما يُرسل عبر Lightning: لا توجد �
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
-msgstr "%1 على الأكثر في دفعة واحدة: أقل من رصيد Lightning (%3) بمقدار %2."
+msgstr "%1 على الأكثر في الدفعة الواحدة: أقل من رصيد Lightning (%3) بمقدار %2."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9460,7 +9460,7 @@ msgstr "حد العقدة."
 
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
-msgstr "تقرر العقدة كم تمرّر في دفعة واحدة، وأحيانًا أقل من نصف القناة."
+msgstr "تقرر العقدة كم تمرّر في الدفعة الواحدة، وأحيانًا أقل من نصف القناة."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -9742,7 +9742,7 @@ msgid "By balance"
 msgstr "حسب الرصيد"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "حد العقدة لكل عملية دفع"
 
 msgctxt "ExplainMoney|"
@@ -12618,6 +12618,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "حد العقدة لكل عملية دفع"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

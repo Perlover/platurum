@@ -17,7 +17,7 @@ usual term of Brazilian wallet apps.
 - **Instructions in sentences**: imperative with "você" forms ("Tente novamente", "Escaneie um código QR.",
   "Toque em Receber").
 - **Never translated** (Latin letters as is): sat, sats, BTC, mBTC, msat, Lightning, Lightning Network, Bitcoin,
-  Electrum, Tor, LNURL, PSBT, BOLT11, xpub, SegWit, CPFP, RBF, Nostr, HTLC, TrustedCoin, Mempool, Gossip, Proxy,
+  Electrum, Tor, LNURL, PSBT, BOLT11, xpub, SegWit, CPFP, RBF, Nostr, HTLC, TrustedCoin, Mempool, Gossip (in prose), Proxy,
   Backup, Keystore, Pubkey (label), HD, HW, 2FA, on-chain / onchain, Wi-Fi.
 - **Articles**: "a Lightning" (a rede), "a Electrum" (as the catalog mostly does), "o Platurum" (o app),
   "a PSBT", "o swap", "o log".
@@ -91,7 +91,7 @@ usual term of Brazilian wallet apps.
 | peer | par | catalog ("%1 pares", "par remoto") |
 | trampoline | trampolim | in sentences: "roteamento trampolim", "nó trampolim"; label "Trampoline" (catalog) |
 | routing / route | roteamento / rota | |
-| gossip | gossip | catalog |
+| gossip | gossip | in prose: "roteamento local (gossip)"; the label `Gossip` (Network page, home chip) = "Mapa da rede", its value line "mapa da rede %1%" |
 | network map (gossip) | mapa da rede / mapa da Lightning Network | |
 | network graph | grafo da rede | catalog "grafo" |
 | swap | swap (o swap); label "Troca" | catalog mixes; sentences use "swap" |

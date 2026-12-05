@@ -105,10 +105,10 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | total | total | |
 | server | server | catalog |
 | proxy | proxy | catalog |
-| gossip | gossip | catalog |
+| gossip | gossip | in prose: "perutean lokal (gossip)"; the label `Gossip` (Network page, home chip) = "Peta jaringan", its value line "peta jaringan %1%" |
 | trampoline routing | perutean trampoline | catalog "routing trampoline"; "perutean" for new strings |
 | route / path | rute / jalur | |
-| map of the Lightning Network | peta Jaringan Lightning | |
+| map of the Lightning Network / network map | peta Jaringan Lightning / peta jaringan | |
 | network graph | graf jaringan | |
 | label | label | catalog |
 | settings / preferences | Pengaturan | catalog |

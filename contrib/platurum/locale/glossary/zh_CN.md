@@ -77,7 +77,7 @@ Rules of this language (follow STYLE.md first):
 | trampoline | 蹦床 | |
 | trampoline routing | 蹦床路由 | |
 | trampoline node | 蹦床节点 | |
-| gossip | Gossip 协议 | |
+| gossip | Gossip 协议 | in prose: "本地路由（Gossip 协议）"; the label `Gossip` (Network page, home chip) = "网络地图", its value line "网络地图 %1%" |
 | local routing | 本地路由 | |
 | route / path | 路由 / 路径 | |
 | network graph | 网络图 | |

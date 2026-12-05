@@ -255,6 +255,7 @@ ChannelBackup	A backup file — one in the list on the restore page, or this wal
 ChannelBackup	A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer.	1	implementer	the wait of closing a channel from its saved state (BR-318 a)	whether the wallet publishes a commitment by itself at the deadline the person chose
 ChannelBackup	We will close the channel ourselves {when} ({date}) if {node} does not answer.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup	The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
+ChannelBackup	The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer.	1	implementer	the wait of closing a channel from its saved state (BR-437)	whether the wallet publishes a commitment by itself after the deadline the person chose (behind a proxy it only asks the node)
 ChannelBackup	The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup	If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 ChannelBackup	The fee of this copy is below the fees of today and cannot be raised: the transaction may wait long for a block.	1	regex		MONEY_RE: fee
@@ -1451,6 +1452,7 @@ AmountLimit|	Can send: %1	1	regex		MONEY_RE: send
 InvoiceDialog|	All on-chain funds	1	regex		MONEY_RE: funds
 InvoiceDialog|	not specified	1	agent	amount	invoice amount not specified
 InvoiceDialog|	Max	1	regex		MONEY_RE: Max
+InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again.	1	regex		MONEY_RE: amount
 InvoiceDialog|	Why?	0	agent		BR-164: a title / navigation word (the window "On-chain", the link "Why?" of the refusal), no claim about an amount
 InvoiceDialog|	Address	0	agent		address label
 InvoicePage|	Expired	1	agent	status	invoice expired

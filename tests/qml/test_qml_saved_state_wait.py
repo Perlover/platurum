@@ -80,6 +80,10 @@ def T_BEFORE_PROXY(when, deadline):  # BR-318 (a) (track backup-texts-batch)
 
 T_PASSED = ('The deadline has passed: the wallet closes the channel from the saved copy at its next check, if Kestrel '
             'still does not answer.')
+# BR-437 (track texts-batch-3): passed, the run has not answered yet, a proxy on — the run only asks the node
+T_PASSED_PROXY = ('The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will '
+                  'only ask Kestrel to close the channel. It closes the channel by itself only if the proxy is off by then '
+                  'and Kestrel does not answer.')
 
 
 def T_HELD(reason):
@@ -400,10 +404,11 @@ class TestTheDeadlineLine(_Wait):
         self.assertEqual((T_BEFORE_PROXY('in about 23 hours', t0 + 86400), T_BEFORE('in about 23 hours', t0 + 86400)),
                          (behind, plain))
 
-    async def test_br318a_after_the_deadline_behind_a_proxy_unchanged(self):
-        """BR-318 (a), where the proxy line stops (the batch's cold review, finding 1): once the deadline has passed,
-        with a proxy on, the line is the usual «passed» one, and after the run held with the refusal `proxy` it is the
-        held line with the proxy reason — the proxy variant belongs to the time BEFORE the deadline only"""
+    async def test_br437_after_the_deadline_behind_a_proxy(self):
+        """BR-437 (track texts-batch-3; was BR-318 a's «…_unchanged» cell): once the deadline has passed and the run has
+        not answered yet, with a proxy on, the channel page's line says the wallet will only ask the node (the run behind
+        a proxy only asks it); with the proxy off, the usual «passed» line; after the run held with the refusal `proxy`
+        it is the held line with the proxy reason"""
         b, cb = self.restored()
         cid, t0 = self.mine.channel_id, 1_800_000_000
         d = self.details()
@@ -412,12 +417,46 @@ class TestTheDeadlineLine(_Wait):
         d._now = lambda: t0 + 86400
         d._fs_mark()
         passed = d.fromStateDeadline
+        b.network.proxy.enabled = False
+        d._fs_mark()
+        plain = d.fromStateDeadline
+        b.network.proxy.enabled = True
         note = {'ts': t0 + 86400, 'trigger': 'deadline', 'refusal': 'proxy', 'state': None}
         b._ss_update(cid.hex(), lambda e: e.__setitem__('auto', note))
         d._fs_mark()
         held = d.fromStateDeadline
         b.network.proxy.enabled = False
-        self.assertEqual((T_PASSED, T_HELD(T_PROXY)), (passed, held))
+        self.assertEqual((T_PASSED_PROXY, T_PASSED, T_HELD(T_PROXY)), (passed, plain, held))
+
+    async def test_br437_b_the_restore_row_after_the_deadline_behind_a_proxy(self):
+        """BR-437 (track texts-batch-3): the restore page's row line (QEChannelBackupRestore.saved_text) after the
+        deadline, the run not answered yet — with a proxy on, the wallet will only ask the node; with the proxy off, the
+        usual «passed» line"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        r = self.restore()
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        r._now = lambda: t0 + 86400 + 60
+        b.network.proxy.enabled = True
+        behind = r.saved_text(cid)
+        b.network.proxy.enabled = False
+        plain = r.saved_text(cid)
+        self.assertEqual((T_PASSED_PROXY, T_PASSED), (behind, plain))
+
+    async def test_br437_c_the_sheet_s_rows_after_the_deadline_behind_a_proxy(self):
+        """BR-437 (track texts-batch-3): the rows of the sheet «{node} does not answer» (QESavedStateChoice.rows) of a
+        channel whose deadline has passed, the run not answered yet — with a proxy on, the row says the wallet will only
+        ask the node; with the proxy off, the usual «passed» line"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        s = self.sheet([cid], 0)
+        s._now = lambda: t0 + 86400 + 60
+        b.network.proxy.enabled = True
+        behind = [row['reason'] for row in s.rows]
+        b.network.proxy.enabled = False
+        plain = [row['reason'] for row in s.rows]
+        self.assertEqual(([T_PASSED_PROXY], [T_PASSED]), (behind, plain))
 
     async def test_br433_a_the_restore_row_behind_a_proxy(self):
         """BR-433 (track texts-batch-2): the restore page's row line (QEChannelBackupRestore.saved_text) before the

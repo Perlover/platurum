@@ -1002,6 +1002,11 @@ msgstr "Fristen er passert, men lommeboken lukket ikke kanalen av seg selv: {rea
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Fristen er passert. En proxy er slått på i nettverksinnstillingene, så ved neste kontroll vil lommeboken bare be {node} om å lukke kanalen. Den lukker kanalen av seg selv bare hvis proxyen er slått av innen da og {node} ikke svarer."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Fristen er passert: lommeboken lukker kanalen fra den lagrede kopien ved neste kontroll hvis {node} fortsatt ikke svarer."
 
@@ -9726,6 +9731,10 @@ msgstr "ikke angitt"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Maks"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Beløpet er lagret sammen med fakturaen, så det kan ikke endres her, og et nytt forsøk betaler det samme beløpet. Lim inn fakturaen på nytt for å betale et annet beløp."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

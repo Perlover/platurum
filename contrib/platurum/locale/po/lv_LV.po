@@ -1009,6 +1009,11 @@ msgstr "Termiņš ir pagājis, bet maciņš pats kanālu neaizvēra: {reason} Ta
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Termiņš ir pagājis. Tīkla iestatījumos ir ieslēgts starpniekserveris, tāpēc nākamajā pārbaudē maciņš tikai lūgs mezglu {node} aizvērt kanālu. Maciņš pats aizvērs kanālu tikai tad, ja līdz tam starpniekserveris būs izslēgts un mezgls {node} neatbildēs."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Termiņš ir pagājis: maciņš aizvērs kanālu no saglabātās kopijas nākamajā pārbaudē, ja mezgls {node} joprojām neatbildēs."
 
@@ -1209,7 +1214,7 @@ msgid "Send the channel backup: it now holds the new channel."
 msgstr "Nosūtiet kanālu rezerves kopiju: tagad tajā ir jaunais kanāls."
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
-msgstr "Tīkla kartē pagaidām neviens mezgls neatbilst nosacījumiem. Varat ielīmēt mezgla adresi."
+msgstr "Lightning tīkla kartē pagaidām neviens mezgls neatbilst nosacījumiem. Varat ielīmēt mezgla adresi."
 
 msgid "The map of the Lightning Network is still loading."
 msgstr "Lightning tīkla karte vēl tiek ielādēta."
@@ -9686,7 +9691,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Tīkla karte"
+msgstr "Lightning tīkla karte"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -9764,6 +9769,10 @@ msgstr "nav norādīts"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Summa ir saglabāta kopā ar rēķinu, tāpēc šeit to nevar mainīt, un jaunā mēģinājumā tiks samaksāta tā pati summa. Lai samaksātu citu summu, ielīmējiet rēķinu vēlreiz."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"
@@ -10066,7 +10075,7 @@ msgstr "Lightning"
 #, qt-format
 msgctxt "NetworkOverview|"
 msgid "network map %1%"
-msgstr "tīkla karte %1%"
+msgstr "Lightning tīkla karte %1%"
 
 #, qt-format
 msgctxt "NetworkOverview|"

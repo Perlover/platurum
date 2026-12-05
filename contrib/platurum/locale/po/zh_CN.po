@@ -987,6 +987,11 @@ msgstr "期限已过，但钱包没有自行关闭通道：{reason} 钱包每次
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "期限已过。网络设置中启用了代理，因此钱包在下次检查时只会请求 {node} 关闭通道。只有届时代理已关闭且 {node} 没有响应，钱包才会自行关闭通道。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "期限已过：如果 {node} 仍然没有响应，钱包会在下次检查时用已保存的副本关闭通道。"
 
@@ -7285,7 +7290,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "{} ago"
-msgstr ""
+msgstr "{}前"
 
 #, python-brace-format
 msgid "{} second"
@@ -7293,7 +7298,7 @@ msgid_plural "{} seconds"
 msgstr[0] "{} 秒"
 
 msgid "less than a minute"
-msgstr ""
+msgstr "不到一分钟"
 
 #, python-brace-format
 msgid "about {} minute"
@@ -7301,7 +7306,7 @@ msgid_plural "about {} minutes"
 msgstr[0] "大约 {} 分钟"
 
 msgid "about 1 hour"
-msgstr ""
+msgstr "大约 1 小时"
 
 #, python-brace-format
 msgid "about {} hour"
@@ -7309,7 +7314,7 @@ msgid_plural "about {} hours"
 msgstr[0] "大约 {} 小时"
 
 msgid "about 1 day"
-msgstr ""
+msgstr "大约 1 天"
 
 #, python-brace-format
 msgid "about {} day"
@@ -7317,7 +7322,7 @@ msgid_plural "about {} days"
 msgstr[0] "大约 {} 天"
 
 msgid "about 1 month"
-msgstr ""
+msgstr "大约 1 个月"
 
 #, python-brace-format
 msgid "about {} month"
@@ -7325,7 +7330,7 @@ msgid_plural "about {} months"
 msgstr[0] "大约 {} 个月"
 
 msgid "about 1 year"
-msgstr ""
+msgstr "大约 1 年"
 
 #, python-brace-format
 msgid "over {} year"
@@ -9630,6 +9635,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "金额已随发票一起保存，因此无法在此更改，再次尝试也会支付相同的金额。如需支付其他金额，请重新粘贴发票。"
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

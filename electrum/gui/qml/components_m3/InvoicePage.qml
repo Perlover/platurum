@@ -562,6 +562,21 @@ M3Page {
                             }
                         }
                     }
+                    // Platurum (BR-425): why the locked field (BR-389) does not change and how to pay another amount —
+                    // only while it is locked and the invoice can still be paid (not while paying, not paid, not past its
+                    // expiry time — a failed invoice keeps the status Failed past it, yet a new try is refused then; the
+                    // status Expired is only ever given past that time); outside amountEditor, so the disabled editor
+                    // does not mute it
+                    M3Text {
+                        objectName: 'amountTakenNote'
+                        Layout.fillWidth: true
+                        visible: root._amountTaken && !root._inProgress && !root._paid && !invoice.pastExpiry
+                        role: 'bodyMedium'
+                        color: m3.surfaceVariantOn
+                        wrapMode: Text.Wrap
+                        text: qsTranslate('InvoiceDialog', 'The amount is saved with the invoice, so it cannot be changed '
+                            + 'here and a new try pays the same amount. To pay another amount, paste the invoice again.')
+                    }
 
                     // description of the invoice
                     Rectangle {

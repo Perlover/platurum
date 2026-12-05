@@ -1001,6 +1001,11 @@ msgstr "Termín uplynul, ale peněženka kanál sama nezavřela: {reason} Zkusí
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Termín uplynul. V nastavení sítě je zapnutá proxy, proto peněženka při své příští kontrole uzel {node} pouze požádá o zavření kanálu. Kanál zavře sama jen tehdy, když bude proxy do té doby vypnutá a uzel {node} neodpoví."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Termín uplynul: peněženka zavře kanál z uložené kopie při své příští kontrole, pokud uzel {node} stále neodpovídá."
 
@@ -9720,6 +9725,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Částka je uložená spolu s fakturou, proto ji tady nelze změnit a nový pokus zaplatí stejnou částku. Chcete-li zaplatit jinou částku, vložte fakturu znovu."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

@@ -994,6 +994,11 @@ msgstr "La scadenza è passata, ma il portafoglio non ha chiuso il canale da sé
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "La scadenza è passata. Nelle impostazioni di rete è attivo un proxy, quindi al prossimo controllo il portafoglio chiederà soltanto a {node} di chiudere il canale. Chiude il canale da sé solo se entro allora il proxy è disattivato e {node} non risponde."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "La scadenza è passata: il portafoglio chiuderà il canale dalla copia salvata al prossimo controllo, se {node} continua a non rispondere."
 
@@ -9676,6 +9681,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Max"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "L'importo è salvato con la fattura, quindi qui non si può modificare e un nuovo tentativo paga lo stesso importo. Per pagare un altro importo, incolla di nuovo la fattura."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

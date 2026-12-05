@@ -995,6 +995,11 @@ msgstr "期限已過，但錢包沒有自行關閉通道：{reason} 錢包每次
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "期限已過。網路設定中啟用了代理，因此錢包在下次檢查時只會請求 {node} 關閉通道。只有屆時代理已關閉且 {node} 沒有回應，錢包才會自行關閉通道。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "期限已過：如果 {node} 仍然沒有回應，錢包會在下次檢查時用已儲存的副本關閉通道。"
 
@@ -9682,6 +9687,10 @@ msgstr "未指定"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "金額已與發票一起儲存，因此無法在此變更，再次嘗試也會支付相同的金額。如需支付其他金額，請重新貼上發票。"
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

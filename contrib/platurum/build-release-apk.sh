@@ -224,6 +224,19 @@ INSPECT='
             echo "play_init $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/__init__\.pyc?$" || true)"
             echo "### packaged release notes"
             tar -tf private.tar | sed -nE "s#^(\./)?electrum/platurum_release_notes/([0-9]+\.[0-9]+\.[0-9]+/[A-Za-z_]+\.txt)\$#release_note \2#p"
+            echo "### pyjnius (BR-426)"
+            # the lines of the packed jnius.so that carry the marker of the bound-methods patch; none: no
+            # libpybundle.so, or no jnius.so in it (no step stops the container: the count is judged outside)
+            so=$({ unzip -Z1 "$A" || true; } | { grep -E "^lib/[^/]+/libpybundle\.so$" || true; } | head -n1)
+            : > /tmp/jnius.so
+            if [ -n "$so" ]; then
+                { unzip -p "$A" "$so" | tar -xzOf - _python_bundle/site-packages/jnius/jnius.so > /tmp/jnius.so; } 2>/dev/null || true
+            fi
+            if [ -s /tmp/jnius.so ]; then
+                echo "bound_methods $({ grep -a -c PLATURUM_BOUND_METHODS /tmp/jnius.so || true; } | head -n1)"
+            else
+                echo "bound_methods none"
+            fi
 '
 
 count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
@@ -268,7 +281,28 @@ check_content() {
     # BR-260: the owner declared «advertising ID: No» in Play Console — no build declares Google's advertising-ID permission
     ! grep -qE "^(uses-permission(-sdk-23)?: name='|manifest: <uses-permission(-sdk-23)? android:name=\")com\.google\.android\.gms\.permission\.AD_ID" \
         <<<"$VERIFY_OUT" || die "the $KNAME declares com.google.android.gms.permission.AD_ID (the advertising ID: declared «No» in Play Console)"
+    check_bound_methods
     VERIFY_PKG="$pkg"; VERIFY_CODE="$code"; VERIFY_VERSION="$vname"
+}
+
+# BR-426: the pyjnius of the file is the one its tree's recipe asks for (WANT_BOUND, bound_methods_wanted) — a cache
+# that already holds a pyjnius build never reads the recipe, so a patch added there can be missing from the file (and
+# a cache built with it lingers into a tree without it). Run last: every other refusal keeps its own message.
+check_bound_methods() {
+    local bound
+    bound=$(count bound_methods)
+    [ -n "$bound" ] || die "the verification printed no 'bound_methods' line"
+    [[ "$bound" =~ ^[0-9]+$ ]] || die "bound_methods is '$bound': no jnius.so found in the $KNAME's libpybundle.so"
+    if [ "$WANT_BOUND" = 1 ]; then
+        [ "$bound" -ge 1 ] || die "bound_methods 0: the recipe lists bound-methods.patch, the $KNAME's jnius.so lacks its marker (a stale pyjnius in the build cache)"
+    else
+        [ "$bound" = 0 ] || die "bound_methods $bound: the $KNAME's jnius.so carries the marker of bound-methods.patch, the recipe does not list it"
+    fi
+}
+
+# $1: a tree. 1 when its pyjnius recipe lists bound-methods.patch (BR-426), else 0
+bound_methods_wanted() {
+    if grep -q "bound-methods.patch" "$1/contrib/android/p4a_recipes/pyjnius/__init__.py" 2>/dev/null; then echo 1; else echo 0; fi
 }
 
 # BR-260 (plan v2 D4): the variant ($VARIANT) on the file's dex and packed Python (VERIFY_OUT); a missing line fails both
@@ -430,6 +464,7 @@ if [ -n "$VERIFY_ONLY" ]; then
     # -B: no electrum/__pycache__ in this tree; -I: no script directory or PYTHON* environment
     WANT_CODE=$(python3 -I -B "$REPO/contrib/android/get_apk_versioncode.py" --release "$CODE_ARG") || die "no release versionCode"
     WANT_CATALOGS=$(fork_po_count "$REPO")
+    WANT_BOUND=$(bound_methods_wanted "$REPO")
     WANT_NOTES=$(release_notes_count "$REPO" "$V")
     if [ "$AAB" = 1 ]; then
         WANT_PERMS=$(expected_store_permissions "$REPO/contrib/android/buildozer_qml.spec") || die "no permission list of the spec"
@@ -606,6 +641,7 @@ grep -q '^    export APP_PACKAGE_NAME=wallet$' "$CLONE/contrib/android/make_apk.
 V=$(platurum_version "$CLONE") || die "could not read PLATURUM_VERSION of the clone"
 WANT_CODE=$(python3 -I -B "$CLONE/contrib/android/get_apk_versioncode.py" --release "$CODE_ARG") || die "no release versionCode for $V"
 WANT_CATALOGS=$(fork_po_count "$CLONE")
+WANT_BOUND=$(bound_methods_wanted "$CLONE")
 WANT_NOTES=$(release_notes_count "$CLONE" "$V")
 WANT_PERMS=""
 if [ "$AAB" = 1 ]; then

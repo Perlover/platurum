@@ -444,14 +444,22 @@ class QEInvoice(QObject, QtEventListener):
         self.set_status_timer()
 
     def set_status_timer(self):
-        if self.status != PR_EXPIRED:
+        # Platurum (BR-446): a failed invoice past its expiry time is shown as expired — the timer that reaches the
+        # expiry re-runs update_status, as for the status Expired (the stored status stays PR_FAILED)
+        if self.status != PR_EXPIRED and not self._failed_past_expiry():
             if self.expiration > 0 and self.expiration != LN_EXPIRY_NEVER:
                 interval = status_update_timer_interval(self.time + self.expiration)
                 if interval > 0:
                     self._timer.setInterval(interval)  # msec
                     self._timer.start()
         else:
-            self.update_status()  # status went to PR_EXPIRED
+            self.update_status()  # status went to PR_EXPIRED (BR-446: or a failed invoice went past its expiry time)
+
+    def _failed_past_expiry(self) -> bool:
+        """Platurum (BR-446): a failed invoice past its expiry time — the core keeps it PR_FAILED (only an unpaid one
+        becomes PR_EXPIRED, wallet.check_expired_status), yet refuses a new try of it as expired; the page shows it as
+        expired: «Pay...» off, the line and the expiry row as for the status Expired"""
+        return self.status == PR_FAILED and self.pastExpiry
 
     @pyqtSlot()
     def updateStatusString(self):
@@ -484,6 +492,13 @@ class QEInvoice(QObject, QtEventListener):
                 userinfo = _('Enter the amount you want to send')
 
             status = self.status
+
+            # Platurum (BR-446): a failed invoice past its expiry time cannot be paid (the core refuses it as expired):
+            # «Pay...» stays off and the line says so, whatever the amount (before the empty-amount return, so the
+            # same invoice pasted again does not ask for an amount)
+            if self._failed_past_expiry():
+                userinfo = userinfo_for_invoice_status(PR_EXPIRED)
+                return
 
             # unspecified amount. Platurum (BR-409): FAILED too — the same invoice pasted again after a failed attempt is
             # a new page in status Failed with an empty field: it asks for the amount, «Pay...» stays off

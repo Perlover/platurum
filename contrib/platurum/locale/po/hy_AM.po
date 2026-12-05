@@ -8346,7 +8346,7 @@ msgstr "Հին հեռախոսի ալիքները չեն կարող շարուն�
 
 msgctxt "ChannelBackup|"
 msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
-msgstr "Որքան կգա, երևում է փակումից հետո: պահուստային պատճենը ընթացիկ գումարներ չի պարունակում։ Ցանցի վճարը վերցվում է ալիքի միջոցներից։ Միջոցները գալիս են, երբ հանգույցը փակում է ալիքը, և ցանցը հաստատում է դա։"
+msgstr "Որքան կգա, երևում է փակումից հետո: պահուստային պատճենը ընթացիկ գումարներ չի պարունակում։ Ցանցային միջնորդավճարը վերցվում է ալիքի միջոցներից։ Միջոցները գալիս են, երբ հանգույցը փակում է ալիքը, և ցանցը հաստատում է դա։"
 
 msgctxt "ChannelBackup|"
 msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
@@ -8386,7 +8386,7 @@ msgstr "Ուղարկել փակման հարցում"
 
 msgctxt "ChannelBackup|"
 msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
-msgstr "Ցանցի վճարը վերցվում է ալիքի միջոցներից։ Ձեր մասը գալիս է այս դրամապանակի հաշվեկշռին։"
+msgstr "Ցանցային միջնորդավճարը վերցվում է ալիքի միջոցներից։ Ձեր մասը գալիս է այս դրամապանակի հաշվեկշռին։"
 
 msgctxt "ChannelBackup|"
 msgid "The backup is loaded. Nothing was sent."
@@ -8713,7 +8713,7 @@ msgstr "ընթացիկ վճարումներ չկային"
 
 msgctxt "CloseChannelDialog|"
 msgid "Comes back to this wallet, less the network fee"
-msgstr "Վերադառնում է այս դրամապանակ՝ հանած ցանցային վճարը"
+msgstr "Վերադառնում է այս դրամապանակ՝ հանած ցանցային միջնորդավճարը"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."

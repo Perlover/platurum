@@ -741,7 +741,10 @@ M3Page {
                         // Platurum (BR-352): a paid invoice has no row either (its expiry no longer means anything)
                         visible: !root._paid && invoice.expiration > 0 && invoice.expiration != root._lnExpiryNever
                             && invoice.time > 0
-                        headline: invoice.status == Invoice.Expired ? qsTr('Expired') : qsTr('Expires')
+                        // Platurum (BR-446): a failed invoice past its expiry time (the core keeps the status Failed,
+                        // yet refuses a new try as expired) reads «Expired» too
+                        headline: invoice.status == Invoice.Expired || (invoice.status == Invoice.Failed && invoice.pastExpiry)
+                            ? qsTr('Expired') : qsTr('Expires')
                         // Platurum (BR-353): local time written as the History tab writes an older date (ISO, the same
                         // in every language: the process locale is en_GB whatever the app's language, its short
                         // format was 02/12/2026)

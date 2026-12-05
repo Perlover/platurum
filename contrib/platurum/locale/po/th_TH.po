@@ -7331,7 +7331,7 @@ msgstr "ไม่มีข้อมูล"
 
 #, python-brace-format
 msgid "{} ago"
-msgstr "{} ที่แล้ว"
+msgstr "{}ที่แล้ว"
 
 #, python-brace-format
 msgid "{} second"
@@ -7339,7 +7339,7 @@ msgid_plural "{} seconds"
 msgstr[0] "{} วินาที"
 
 msgid "less than a minute"
-msgstr "น้อยกว่าหนึ่งนาที"
+msgstr "ไม่ถึง 1 นาที"
 
 #, python-brace-format
 msgid "about {} minute"

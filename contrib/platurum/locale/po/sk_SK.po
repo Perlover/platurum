@@ -7371,64 +7371,64 @@ msgstr ""
 
 #, python-brace-format
 msgid "{} ago"
-msgstr "{} dozadu"
+msgstr "pred {}"
 
 #, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
-msgstr[0] "{} sekundu"
-msgstr[1] "{} sekundy"
-msgstr[2] "{} sekúnd"
+msgstr[0] "{} sekundou"
+msgstr[1] "{} sekundami"
+msgstr[2] "{} sekundami"
 
 msgid "less than a minute"
-msgstr "menej ako minútu"
+msgstr "menej ako minútou"
 
 #, python-brace-format
 msgid "about {} minute"
 msgid_plural "about {} minutes"
-msgstr[0] "približne {} minútu"
-msgstr[1] "približne {} minúty"
-msgstr[2] "približne {} minút"
+msgstr[0] "približne {} minútou"
+msgstr[1] "približne {} minútami"
+msgstr[2] "približne {} minútami"
 
 msgid "about 1 hour"
-msgstr "približne 1 hodinu"
+msgstr "približne 1 hodinou"
 
 #, python-brace-format
 msgid "about {} hour"
 msgid_plural "about {} hours"
-msgstr[0] "približne {} hodinu"
-msgstr[1] "približne {} hodiny"
-msgstr[2] "približne {} hodín"
+msgstr[0] "približne {} hodinou"
+msgstr[1] "približne {} hodinami"
+msgstr[2] "približne {} hodinami"
 
 msgid "about 1 day"
-msgstr "približne 1 deň"
+msgstr "približne 1 dňom"
 
 #, python-brace-format
 msgid "about {} day"
 msgid_plural "about {} days"
-msgstr[0] "približne {} deň"
-msgstr[1] "približne {} dni"
-msgstr[2] "približne {} dní"
+msgstr[0] "približne {} dňom"
+msgstr[1] "približne {} dňami"
+msgstr[2] "približne {} dňami"
 
 msgid "about 1 month"
-msgstr "približne 1 mesiac"
+msgstr "približne 1 mesiacom"
 
 #, python-brace-format
 msgid "about {} month"
 msgid_plural "about {} months"
-msgstr[0] "približne {} mesiac"
-msgstr[1] "približne {} mesiace"
-msgstr[2] "približne {} mesiacov"
+msgstr[0] "približne {} mesiacom"
+msgstr[1] "približne {} mesiacmi"
+msgstr[2] "približne {} mesiacmi"
 
 msgid "about 1 year"
-msgstr "približne 1 rok"
+msgstr "približne 1 rokom"
 
 #, python-brace-format
 msgid "over {} year"
 msgid_plural "over {} years"
-msgstr[0] "viac ako {} rok"
-msgstr[1] "viac ako {} roky"
-msgstr[2] "viac ako {} rokov"
+msgstr[0] "viac ako {} rokom"
+msgstr[1] "viac ako {} rokmi"
+msgstr[2] "viac ako {} rokmi"
 
 #, python-brace-format
 msgid "in {} second"

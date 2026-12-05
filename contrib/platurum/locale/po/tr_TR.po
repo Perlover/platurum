@@ -7364,7 +7364,7 @@ msgstr[0] "{} saniye"
 msgstr[1] "{} saniye"
 
 msgid "less than a minute"
-msgstr "bir dakikadan az"
+msgstr "bir dakikadan kısa süre"
 
 #, python-brace-format
 msgid "about {} minute"
@@ -7405,8 +7405,8 @@ msgstr "yaklaşık 1 yıl"
 #, python-brace-format
 msgid "over {} year"
 msgid_plural "over {} years"
-msgstr[0] "{} yıldan fazla"
-msgstr[1] "{} yıldan fazla"
+msgstr[0] "{} yıldan uzun süre"
+msgstr[1] "{} yıldan uzun süre"
 
 #, python-brace-format
 msgid "in {} second"

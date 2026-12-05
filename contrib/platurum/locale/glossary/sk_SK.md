@@ -24,9 +24,10 @@ Slovak wallet apps.
 - Quotation marks for UI names: „…“ (catalog: „Príjemca“, „Ďalej“).
 - Plural forms (nplurals=3): form 0 = 1, form 1 = 2–4, form 2 = 0 and 5+ (genitive plural):
   1 blok / 2 bloky / 5 blokov; 1 potvrdenie / 2 potvrdenia / 5 potvrdení; 1 uzol / 2 uzly / 5 uzlov.
-- Time spans from `delta_time_str` are used inside "{} ago" = "{} dozadu" and "in {}" = "o {}", so they take the
-  accusative: "približne 1 minútu / 2 minúty / 5 minút", "približne 1 hodinu", "viac ako 2 roky / 5 rokov",
-  "menej ako minútu".
+- Time spans from `delta_time_str` are used ONLY inside "{} ago" = "pred {}" (the future has its own keys since
+  BR-213), so they take the instrumental (BR-444, as cs in BR-228; "{} dozadu" was a colloquial calque):
+  "pred približne 1 minútou / 2 minútami / 5 minútami", "pred približne 1 hodinou", "pred viac ako 2 rokmi",
+  "pred menej ako minútou".
 
 ## Terms
 

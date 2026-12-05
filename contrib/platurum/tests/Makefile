@@ -1,5 +1,6 @@
 # The wallet's Python tests on this machine: every target goes through the project's test queue ONCE (scripts/test-lock,
-# the installed shared-machine-tests skill) — run-tests.sh calls it; nothing here wraps a wrapped command again.
+# the project's own copy of the queue wrapper: no skill, no agent needed) — run-tests.sh calls it; nothing here wraps a
+# wrapped command again.
 #
 #   make -C contrib/platurum/tests test-full [REF=<commit>] [OUT=/abs/dir] [SHARDS=<fewer than the cap>]
 #                                   the whole tests/ in containers (the cap: SHARD_CAP in run-tests.sh), under the queue
@@ -20,7 +21,7 @@ ifeq ($(wildcard run-tests.sh),)
 $(error run this Makefile from its own directory: make -C contrib/platurum/tests <target>)
 endif
 
-# the project's shim; `override`: a command-line value cannot replace it and run a target outside the queue.
+# the project's queue wrapper; `override`: a command-line value cannot replace it and run a target outside the queue.
 # No tier passes `--memory-max=` to it: the run's scope holds only bash and the `docker run` clients — the tests run in
 # containers, the Docker daemon's children, outside the scope (TEST-LOCK.md law 6), so a scope ceiling would bound
 # nothing that weighs. The containers' weight is measured beside SHARD_CAP in run-tests.sh; PLATURUM_TEST_MEMORY can

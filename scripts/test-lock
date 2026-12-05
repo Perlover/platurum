@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
-# scripts/test-lock — this project's test queue: its SETTINGS, and nothing else. The wrapper lives in
-# ONE instance, in the installed shared-machine-tests skill (assets/test-lock.sh): this file finds it
-# and hands over. Never copy the wrapper into the project — copies go stale without a word.
-# Laws and reasons: that skill's references/TEST-LOCK.md.
+# scripts/test-lock — this project's test queue. It is the reference wrapper of the shared-machine-tests
+# skill, COPIED into the project with the project's settings below (`adopt.py init`; `adopt.py init
+# --refresh` brings the copy up to date and keeps them). It needs neither Claude Code nor any skill: it
+# runs in an open-source checkout, in CI, on another machine. It waits for the project's queue, runs the
+# runner, and — in tree mode — frees the queue only when the run's whole process tree has ended. Laws and
+# reasons: the skill's references/TEST-LOCK.md.
 #
-#   scripts/test-lock <runner> [args…]     every test run of the project, e.g. scripts/test-lock npx vitest run
-#   scripts/test-lock --memory-max=8G -- <runner> [args…]   a ceiling for THIS entry (a versioned recipe's choice)
-#   scripts/test-lock --which              the wrapper this shim would run (for the project's proving cell)
+# Needs bash. The QUEUE needs bash 4.1+ and util-linux flock; tree mode also needs systemd-run --user;
+# choom is optional. Where the queue cannot run it says so in one line and runs the runner WITHOUT it:
+# the queue protects a shared machine, it is not a condition for running the tests anywhere else.
+#
+#   scripts/test-lock <runner> [args…]                     e.g. scripts/test-lock npx vitest run
+#   scripts/test-lock --memory-max=8G -- <runner> [args…]  a ceiling for THIS entry (a versioned recipe's choice)
+#
+# Exit code: the runner's own, untouched — or 75 with a "TEST-LOCK REFUSED" line on stderr when the
+# runner never started. The LINE is the proof of a refusal: a runner may exit 75 by itself.
+# shared-machine-tests reference wrapper, version 3
+# shared-machine-tests wrapper interface: 2
+# (the line above is what the 2026-12-04 project shims look for: the reference, while its literal is the
+# placeholder, still takes their options, so an adopted project keeps testing until `adopt.py init --refresh`)
 set -u
 
 # --- This project's settings (TEST-LOCK.md, "Adopting it in a project") — literals, never environment.
@@ -16,46 +28,391 @@ memory_max=                      # laws 6, 8: empty, or a ceiling from a MEASURE
 tree_grace=30                    # law 6: seconds a run's leftovers may take to end by themselves
 oom_first=yes                     # "Optional tools": yes = the run is the OOM killer's first choice (choom)
 
-# --- Finding the ONE wrapper: an explicit SHARED_MACHINE_TESTS_SKILL_DIR (a decision — a broken one is
-# an error, never a silent switch to another install), else the Claude install, else the Codex one. The
-# FIRST install found decides: one of another interface is a refusal, never a fallback to the next —
-# two installs of different versions are a fault to fix (`make sync` in both collections).
-interface=2
-if [ -n "${SHARED_MACHINE_TESTS_SKILL_DIR:-}" ]; then
-  candidates=("$SHARED_MACHINE_TESTS_SKILL_DIR")
-else
-  candidates=("${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/shared-machine-tests"
-              "$HOME/.claude/skills/shared-machine-tests"
-              "${CODEX_HOME:-$HOME/.codex}/skills/shared-machine-tests")
-fi
-wrapper=''
-for dir in "${candidates[@]}"; do
-  if [ -f "$dir/assets/test-lock.sh" ]; then wrapper=$dir/assets/test-lock.sh; break; fi
-done
-if [ -z "$wrapper" ]; then
-  printf 'TEST-LOCK REFUSED: the shared-machine-tests skill is not installed on this machine (looked at: %s); tests never run outside the queue — install the skill, or point SHARED_MACHINE_TESTS_SKILL_DIR at it — the runner did not start.\n' "${candidates[*]}" >&2
+# Up to the capability decision below, everything is plain bash 3 — an old bash must get as far as
+# saying that it cannot queue, and run the tests anyway.
+refuse() {
+  printf 'TEST-LOCK REFUSED: %s%s — the runner did not start.\n' "$1" "${lock:+ (queue $lock)}" >&2
   exit 75
-fi
-if ! grep -qx "# shared-machine-tests wrapper interface: $interface" "$wrapper" 2>/dev/null; then
-  printf 'TEST-LOCK REFUSED: %s does not speak this shim'"'"'s interface %s — bring the installs up to date (`make sync` in both skill collections, with the right CODEX_HOME for Codex), or refresh this shim from the skill'"'"'s assets/project-shim.sh — the runner did not start.\n' "$wrapper" "$interface" >&2
-  exit 75
-fi
-if [ "${1:-}" = --which ]; then
-  printf '%s\n' "$wrapper"
-  exit 0
-fi
-# A per-entry ceiling: `--memory-max=…` before `--`, written into a versioned recipe (the tiers of one
-# project differ by gigabytes); it overrides the project's literal for this call only.
-per_call=()
+}
+say() { printf 'test queue: %s\n' "$*" >&2; }
+self_path() {
+  readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || realpath -- "${BASH_SOURCE[0]}" 2>/dev/null \
+    || printf '%s\n' "${BASH_SOURCE[0]}"
+}
+
+# The settings are the literals above — never options from outside and never the environment, so a stray
+# argument or variable cannot move a run into another queue, loosen tree mode or lift a ceiling (laws 2,
+# 8). From outside only a per-entry ceiling, written into a versioned recipe. The other options are the
+# wrapper's own: its guard, its signal reset, and the memory verdict on fixture files for its tests.
+orig=("$@")
+guard_state='' memory_report='' signals_reset=''
+# Interface 2 (the old shim's options) is taken by the REFERENCE only — the skill's own file, whose literal is
+# still the placeholder — never by a project's copy, whose literals no argument may change.
+legacy=() legacy_ok=''
+case "$lock" in */CHANGE-ME-tests.lock) legacy_ok=1 ;; esac
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --memory-max=*) per_call+=("$1"); shift ;;
+    --memory-max=*) memory_max=${1#*=} ;;
+    --guard-state=*) guard_state=${1#*=} ;;
+    --memory-report=*) memory_report=${1#*=} ;;
+    --signals-reset) signals_reset=1 ;;
+    --lock=* | --tree-mode=* | --tree-grace=* | --oom-first=* | --wait=*)
+      [ -n "$legacy_ok" ] || refuse "unknown option '$1': this wrapper takes [--memory-max=<size> --] <runner …>; the project's settings are the literals at its top"
+      legacy+=("$1")
+      case "$1" in
+        --lock=*) lock=${1#*=} ;;
+        --tree-mode=*) tree_mode=${1#*=} ;;
+        --tree-grace=*) tree_grace=${1#*=} ;;
+        --oom-first=*) oom_first=${1#*=} ;;
+        --wait=*) wait_default=${1#*=} ;;
+      esac ;;
     --) shift; break ;;
+    --*) refuse "unknown option '$1': this wrapper takes [--memory-max=<size> --] <runner …>; the project's settings are the literals at its top" ;;
     *) break ;;
   esac
+  shift
 done
-# The wrapper's internal switches never come from outside: a stray one would turn this run into a
-# silent success that ran nothing (TEST_LOCK_MEMORY_REPORT) or into a run outside the queue.
-unset TEST_LOCK_MEMORY_REPORT TEST_LOCK_GUARD TEST_LOCK_STATE
-exec bash "$wrapper" --lock="$lock" --tree-mode="$tree_mode" --memory-max="$memory_max" \
-  --tree-grace="$tree_grace" --oom-first="$oom_first" ${per_call[@]+"${per_call[@]}"} -- "$@"
+# Two per-run knobs stay in the environment and only lengthen or shorten a wait: TEST_LOCK_WAIT,
+# TEST_TREE_GRACE; TEST_TREE_MODE=required only tightens.
+tree_grace=${TEST_TREE_GRACE:-$tree_grace}
+wait_s=${TEST_LOCK_WAIT:-${wait_default:-3600}}
+
+# The run's memory verdict from a cgroup directory — read only, never runs or stops anything. The
+# guard calls it with the run's cgroup; the wrapper's own tests call it alone, on fixture files, through
+# --memory-report=<dir>. `oom` counts hits of THIS cgroup's limit; `oom_kill` counts its processes
+# killed by any OOM killer (a parent cgroup's limit included), so only `oom` names a cause.
+memory_verdict() {
+  local dir=$1 events oom='' kills='' peak
+  if events=$(cat "$dir/memory.events" 2>/dev/null); then
+    oom=$(awk '$1 == "oom" {print $2}' <<< "$events")
+    kills=$(awk '$1 == "oom_kill" {print $2}' <<< "$events")
+  fi
+  peak=$(cat "$dir/memory.peak" 2>/dev/null)
+  if [[ $peak =~ ^[0-9]+$ ]]; then peak="$((peak / 1048576)) MiB"; else peak="not available"; fi
+  if ! [[ $oom =~ ^[0-9]+$ && $kills =~ ^[0-9]+$ ]]; then
+    if [ -n "$memory_max" ] || [ -n "${TEST_LOCK_REPORT_PEAK:-}" ]; then
+      say "the run's memory counters are unavailable (peak: $peak)"
+    fi
+  elif [ "$oom" -gt 0 ] && [ -n "$memory_max" ]; then
+    say "THE RUN HIT ITS MEMORY CEILING (MemoryMax=$memory_max): the OOM killer killed $kills process(es)" \
+        "inside the run — a memory verdict, not a test verdict. Peak: $peak."
+  elif [ "$kills" -gt 0 ]; then
+    say "the OOM killer killed $kills process(es) of the run; the source of the limit or memory pressure" \
+        "is not established (not this run's own ceiling) — a memory verdict, not a test verdict. Peak: $peak."
+  elif [ -n "${TEST_LOCK_REPORT_PEAK:-}" ]; then
+    say "run peak memory: $peak"
+  fi
+}
+
+if [ -n "$memory_report" ]; then
+  memory_verdict "$memory_report"
+  exit 0
+fi
+
+# The settings, checked before anything else — also where the queue cannot run: a broken setting is a
+# fault of the project's wiring, on every machine.
+case "$lock" in
+  '' | */CHANGE-ME-tests.lock) refuse "the project's queue literal is not set (lock=$lock): \`adopt.py init --lock=/tmp/<project>-tests.lock\` writes it (law 2)" ;;
+  *:*) refuse "the lock path must not contain ':' ($lock)" ;;
+esac
+case "$tree_mode" in auto | required | off) ;; *) refuse "tree_mode must be auto, required or off, got '$tree_mode'" ;; esac
+case "$oom_first" in yes | no) ;; *) refuse "oom_first must be yes or no, got '$oom_first'" ;; esac
+[ "$#" -gt 0 ] || refuse "no runner command given"
+[[ $wait_s =~ ^[0-9]+([.][0-9]+)?$ ]] || refuse "TEST_LOCK_WAIT must be seconds, got '$wait_s'"
+[[ $tree_grace =~ ^[0-9]+$ ]] || refuse "TEST_TREE_GRACE must be whole seconds, got '$tree_grace'"
+case "${TEST_TREE_MODE:-}" in
+  '') ;;
+  required) tree_mode=required ;;   # the environment may only make tree mode stricter
+  *) refuse "TEST_TREE_MODE may only be 'required', got '${TEST_TREE_MODE}'" ;;
+esac
+
+# Identities for the project's own cleanup (law 6, "Runners inside containers": label containers with
+# them): the queue's is stable, the run's is new for every run — inherited values are never trusted.
+# ONE algorithm on every machine — SHA-256 of the lock's canonical path and a newline, whichever of
+# sha256sum, shasum or openssl is at hand — and one POSIX normalization (the lock's directory through
+# `cd -P`), so two sessions with different tools name one queue alike. No SHA-256 tool: no identities
+# (the project's cleanup then touches nothing) and, like a missing flock, no queue. The guard keeps
+# the ones its own wrapper exported; the outside never trusts inherited ones.
+identities() {
+  local dir canon h t
+  dir=$(cd -P -- "$(dirname -- "$lock")" 2>/dev/null && pwd -P) || dir=''
+  if [ -n "$dir" ]; then canon="${dir%/}/$(basename -- "$lock")"; else canon=$lock; fi
+  h=$(printf '%s\n' "$canon" | sha256sum 2>/dev/null) \
+    || h=$(printf '%s\n' "$canon" | shasum -a 256 2>/dev/null) \
+    || h=$(printf '%s\n' "$canon" | openssl dgst -sha256 2>/dev/null) || h=''
+  h=${h##*= }; h=${h%% *}   # "<hex>  -" (sha256sum, shasum) or "SHA2-256(stdin)= <hex>" (openssl)
+  case "$h" in '' | *[!0-9a-f]*) return 1 ;; esac
+  [ "${#h}" -eq 64 ] || return 1
+  queue_id=${h:0:12}
+  t=$(date +%s%N 2>/dev/null)
+  case "$t" in '' | *[!0-9]*) t="$(date +%s)$RANDOM" ;; esac
+  export TEST_LOCK_QUEUE_ID="$queue_id"
+  export TEST_LOCK_RUN_ID="$queue_id-$$-$t"
+}
+
+# A process started with `&` from a non-interactive shell inherits SIGINT/SIGQUIT IGNORED, and bash can
+# neither trap nor reset a signal ignored on entry: the wrapper's forwarding traps would stay silent
+# and the run would ignore a cancel. So, before any trap is set: re-exec once with the default
+# dispositions (GNU env). Where that cannot be done, it says so and goes on — never refuses for it.
+# (`trap -p` is the reliable test: no trap is set yet, so any line is a signal ignored on entry. Reading
+# /proc/<pid>/status from a child is not — bash ignores SIGQUIT for itself while it waits for one.)
+sig_ignored=$(trap -p INT QUIT)
+if [ -n "$sig_ignored" ]; then
+  if [ -z "$signals_reset" ] && env --default-signal=INT,QUIT true 2>/dev/null; then
+    exec env --default-signal=INT,QUIT bash "$(self_path)" --signals-reset ${orig[@]+"${orig[@]}"}
+  fi
+  say "WARNING: SIGINT/SIGQUIT are ignored in this process and cannot be reset here: a Ctrl-C may not reach the run"
+fi
+unset sig_ignored
+
+# --oom-first=yes (TEST-LOCK.md, "Optional tools"): the run becomes the OOM killer's first choice
+# (`choom -n 1000`, inherited by its children) — it changes WHO dies under pressure, not WHETHER.
+runner_prefix=()
+if [ "$oom_first" = yes ]; then
+  if command -v choom >/dev/null 2>&1; then
+    runner_prefix=(choom -n 1000 --)
+  else
+    [ -n "$guard_state" ] || say "WARNING: oom_first=yes but choom (util-linux) is not found: the run keeps its OOM score"
+  fi
+fi
+
+# ============================ inside the run's scope: the guard =================================
+# Started by systemd-run as the scope's first process (`--guard-state=<file>`, the wrapper's own option). It records that the runner is starting, runs
+# it in the foreground, waits for the rest of the tree, gives the memory verdict and records its own.
+# It is the smallest process of the run, so an OOM kill usually takes a bigger one (OOMPolicy=continue
+# keeps systemd from stopping the scope); when it does not survive, the wrapper says so.
+if [ -n "$guard_state" ]; then
+  state=$guard_state
+  cg=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
+  # The guard stops whatever shares its cgroup — so it acts ONLY inside a scope of its own. Started
+  # anywhere else (an option passed by hand), it would take its caller's processes for the run's.
+  case "$cg" in
+    */tl-*.scope) ;;
+    *) refuse "the guard runs only inside the run's own scope (tl-…), not in ${cg#/sys/fs/cgroup}" ;;
+  esac
+  # …and only as the FIRST and ONLY process of that scope, with the fresh state file its wrapper made: a
+  # guard started inside ANOTHER run's scope (a nested call) would take that run's processes for its own.
+  while read -r p; do
+    [ "$p" = "$$" ] || refuse "the guard is not the only process of its scope (${cg#/sys/fs/cgroup}): not its own run"
+  done < "$cg/cgroup.procs" || refuse "cannot read the guard's scope ${cg#/sys/fs/cgroup}"
+  [ -f "$state" ] && [ ! -s "$state" ] || refuse "the guard's state file is not the fresh one its wrapper made"
+  # The runner and the tree get INT/TERM themselves (terminal group, or the outer wrapper's
+  # `systemctl kill`); the guard stays to finish the tree and the verdicts.
+  trap ':' INT TERM HUP
+  printf 'started %s\n' "${cg#/sys/fs/cgroup}" > "$state" \
+    || { say "cannot write the run's state file $state"; exit 75; }
+  if [ -n "$memory_max" ] && [ "$(cat "$cg/memory.max" 2>/dev/null || echo max)" = max ]; then
+    say "WARNING: memory ceiling $memory_max is NOT enforced here (no memory controller for this user)"
+  fi
+  ${runner_prefix[@]+"${runner_prefix[@]}"} "$@"
+  rc=$?
+  others() {   # the run's processes but the guard; 2 = the cgroup cannot be read (never "empty")
+    local p
+    others_pids=()
+    [ -r "$cg/cgroup.procs" ] || return 2
+    while read -r p; do [ "$p" = "$$" ] || others_pids+=("$p"); done < "$cg/cgroup.procs" || return 2
+  }
+  wait_tree() {   # $1 = seconds: 0 = only the guard left, 1 = not by the deadline, 2 = unreadable
+    local i
+    for ((i = 0; i <= $1 * 5; i++)); do
+      others || return 2
+      [ "${#others_pids[@]}" -eq 0 ] && return 0
+      [ "$i" -lt $(($1 * 5)) ] && sleep 0.2
+    done
+    return 1
+  }
+  wait_tree "$tree_grace"
+  case $? in
+    2) say "cannot read the run's cgroup ($cg): the wrapper's backstop waits for the tree" ;;
+    1)
+      say "${#others_pids[@]} process(es) of the run outlived the runner by ${tree_grace}s: TERM"
+      kill -TERM "${others_pids[@]}" 2>/dev/null
+      if ! wait_tree 10; then
+        say "still alive after TERM: KILL ${others_pids[*]}"
+        kill -KILL "${others_pids[@]}" 2>/dev/null
+        wait_tree 10 || say "WARNING: process(es) left in the run's scope after KILL: ${others_pids[*]}"
+      fi
+      ;;
+  esac
+  memory_verdict "$cg"
+  printf 'verdict %s\n' "$rc" >> "$state"
+  exit "$rc"
+fi
+
+# ============================ outside: can the queue run here? ===================================
+# A machine without bash 4.1 or flock (macOS, Git Bash, a minimal container) runs the tests WITHOUT the
+# queue, with one line saying so: a project is testable wherever it is checked out. An explicit
+# tree_mode=required (or TEST_TREE_MODE=required) is a condition the project or the caller set: it refuses.
+unset TEST_LOCK_QUEUE_ID TEST_LOCK_RUN_ID
+no_queue=''
+if [ "${BASH_VERSINFO[0]}" -lt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 1 ]; }; then
+  no_queue="bash $BASH_VERSION (the queue needs 4.1+)"
+elif ! command -v flock >/dev/null 2>&1; then
+  no_queue="flock (util-linux) is not found"
+elif ! identities; then
+  no_queue="no SHA-256 tool (sha256sum, shasum or openssl) names the queue"
+fi
+if [ -n "$no_queue" ]; then
+  [ "$tree_mode" = required ] && refuse "tree mode is required and the queue cannot run here: $no_queue"
+  [ -n "${TEST_LOCK_QUEUE_ID:-}" ] || identities || true
+  say "WARNING: $no_queue: the run goes WITHOUT the project's queue${memory_max:+ and without its memory ceiling ($memory_max)};" \
+      "nothing keeps parallel runs off this machine (TEST-LOCK.md, \"Running elsewhere\")."
+  exec ${runner_prefix[@]+"${runner_prefix[@]}"} "$@"
+fi
+
+# ============================ outside: the queue =================================================
+# Who holds the queue NOW: processes whose descriptor on the lock carries a `lock:` line in fdinfo.
+# `lslocks` cannot tell: after `flock <fd>` it shows the exited flock process. A SNAPSHOT for the
+# message only — "nobody found" never means "free"; only flock decides that.
+holders() {
+  local canon fdpath pid
+  canon=$(readlink -f -- "$lock" 2>/dev/null) || canon=$lock
+  for fdpath in $(find /proc/[0-9]*/fd -lname "$canon" 2>/dev/null); do
+    pid=${fdpath#/proc/}; pid=${pid%%/*}
+    grep -qs '^lock:' "/proc/$pid/fdinfo/${fdpath##*/}" && ps -o pid=,etime=,args= -p "$pid"
+  done
+}
+
+# Re-entry: a wrapped command that calls a wrapped command of a queue it already holds would wait
+# for itself. TEST_LOCK_HELD is the ':'-separated set of queues this process tree holds.
+case ":${TEST_LOCK_HELD:-}:" in
+  *":$lock:"*) refuse "re-entry: this process tree already holds $lock; wrap the leaf runner only, once" ;;
+esac
+
+# Tree mode is decided BEFORE waiting, by a probe that is the real launch in miniature: the same
+# properties and the cgroup v2 files the guard needs. A `required` that cannot be met refuses at once.
+props=(-p OOMPolicy=continue)
+[ -n "$memory_max" ] && props+=(-p "MemoryMax=$memory_max" -p MemorySwapMax=0)
+probe='cg=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
+for f in cgroup.procs cgroup.events; do [ -r "$cg/$f" ] || { echo "no cgroup v2 $f at $cg"; exit 1; }; done'
+tree=no
+if [ "$tree_mode" != off ]; then
+  if ! command -v systemd-run >/dev/null 2>&1; then
+    why="systemd-run not found"
+  elif why=$(systemd-run --user --scope --quiet "${props[@]}" -- bash -c "$probe" 2>&1); then
+    tree=yes
+  else
+    why=$(printf '%s' "$why" | head -n 1)
+  fi
+  if [ "$tree" = no ]; then
+    [ "$tree_mode" = required ] && refuse "tree mode is required and unavailable here: $why"
+    say "WARNING: tree mode unavailable ($why): the queue frees when the runner exits, and" \
+        "descendants that did not inherit the lock may outlive it (TEST-LOCK.md, law 6)."
+  fi
+fi
+if [ "$tree" = no ] && [ -n "$memory_max" ]; then
+  say "WARNING: the run's memory ceiling ($memory_max) is NOT applied: tree mode is" \
+      "$([ "$tree_mode" = off ] && echo off || echo unavailable)."
+fi
+
+# A DYNAMIC descriptor (bash picks one from 10 up): a fixed number could overwrite a descriptor this
+# process inherited, such as the gate worker's fd 9 that keeps the project's exclusive lock held.
+exec {test_lock_fd}>>"$lock" || refuse "cannot open $lock"
+if ! flock -n "$test_lock_fd"; then
+  now=$(holders)
+  printf 'test queue busy (%s): waiting up to %ss. Holding it now (a snapshot):\n%s\n' \
+    "$lock" "$wait_s" "${now:-  none visible to this user}" >&2
+  if ! flock -w "$wait_s" "$test_lock_fd"; then
+    now=$(holders | tr -s ' \n' ' ')
+    refuse "the queue was not free within ${wait_s}s; holding it now: ${now:-none visible to this user}"
+  fi
+fi
+
+export TEST_LOCK_HELD="${TEST_LOCK_HELD:+$TEST_LOCK_HELD:}$lock"
+
+if [ "$tree" = no ]; then
+  # Plain mode: the runner REPLACES this shell and inherits the locked descriptor — the queue stays
+  # held until the last inherited copy closes; non-inheriting descendants are not covered.
+  exec ${runner_prefix[@]+"${runner_prefix[@]}"} "$@"
+fi
+
+# ---- Tree mode. Scopes of this queue are named tl-<queue id>-<pid>.
+unit="tl-$queue_id-$$.scope"
+populated() {   # $1 = cgroup path under /sys/fs/cgroup: 0 = has processes, 1 = empty or gone, 2 = unknown
+  local line
+  [ -n "$1" ] || return 1
+  [ -e "/sys/fs/cgroup$1" ] || return 1
+  line=$(grep '^populated ' "/sys/fs/cgroup$1/cgroup.events" 2>/dev/null) || return 2
+  [ "$line" = "populated 0" ] && return 1
+  return 0
+}
+wait_empty() {   # $1 = cgroup, $2 = seconds: 0 = empty by the deadline
+  local i
+  for ((i = 0; i <= $2 * 5; i++)); do
+    populated "$1"; [ $? -eq 1 ] && return 0
+    [ "$i" -lt $(($2 * 5)) ] && sleep 0.2
+  done
+  return 1
+}
+stop_unit() {   # $1 = unit, $2 = its cgroup: TERM, 10 s, KILL, 10 s — bounded, never forever
+  local sig
+  for sig in TERM KILL; do
+    systemctl --user kill --signal="$sig" "$1" 2>/dev/null
+    wait_empty "$2" 10 && return 0
+  done
+  return 1
+}
+# The queue is OURS now, so a populated scope of this queue belongs to no live run: an earlier run's
+# tree whose wrapper was killed (SIGKILL cannot be trapped). It ends before this run starts, or this
+# run does not start. Anything that cannot be read is a refusal, never "nothing left".
+units=$(systemctl --user list-units --all --type=scope --plain --no-legend "tl-$queue_id-*.scope" 2>&1) \
+  || refuse "cannot list this queue's earlier scopes: $(printf '%s' "$units" | head -n 1)"
+for orphan in $(printf '%s\n' "$units" | awk 'NF {print ($1 == "●" ? $2 : $1)}'); do
+  orphan_cg=$(systemctl --user show -p ControlGroup --value "$orphan" 2>&1) \
+    || refuse "cannot read the cgroup of this queue's earlier scope $orphan"
+  populated "$orphan_cg"
+  case $? in
+    1) continue ;;
+    2) refuse "cannot tell whether this queue's earlier scope $orphan is empty ($orphan_cg)" ;;
+  esac
+  # The scope's name carries its wrapper's pid. Alive, it is a LIVE run: holding the queue should have made
+  # that impossible, so this run does not really hold it (a stand-in flock, a lock file recreated) — refuse,
+  # never stop another run's tree. A reused pid only costs a refusal.
+  # A zombie is dead (its descriptors are gone); a state that cannot be read counts as alive.
+  owner=${orphan%.scope}; owner=${owner##*-}
+  if [[ $owner =~ ^[0-9]+$ ]] && [ -e "/proc/$owner" ]; then
+    owner_state=$(cat "/proc/$owner/stat" 2>/dev/null); owner_state=${owner_state##*) }; owner_state=${owner_state%% *}
+    case "$owner_state" in
+      Z | X | x) ;;
+      *) refuse "a LIVE run of this queue owns $orphan (its wrapper, pid $owner, is running): this run does not hold the queue" ;;
+    esac
+  fi
+  say "an earlier run of this queue left processes behind ($orphan): stopping them first"
+  stop_unit "$orphan" "$orphan_cg" \
+    || refuse "an earlier run of this queue left processes that do not stop ($orphan, $orphan_cg)"
+done
+
+state=$(mktemp "${TMPDIR:-/tmp}/test-lock-state.XXXXXX") || refuse "cannot create the run's state file"
+trap 'rm -- "$state" 2>/dev/null' EXIT
+self=$(self_path)
+# An async child of a non-interactive shell ignores INT/QUIT; `trap -` gives the run a normal Ctrl-C
+# (systemd-run resets ignored signals by itself on systemd 255; this does not depend on it).
+(
+  trap - INT QUIT
+  exec systemd-run --user --scope --quiet --unit="$unit" "${props[@]}" -- \
+    bash "$self" --guard-state="$state" ${legacy[@]+"${legacy[@]}"} --memory-max="$memory_max" -- "$@"
+) 0<&0 &
+child=$!
+forward() { systemctl --user kill --signal="$1" "$unit" 2>/dev/null; }
+trap 'forward INT' INT
+trap 'forward TERM' TERM
+trap 'forward HUP' HUP
+while :; do
+  wait "$child"; rc=$?
+  kill -0 "$child" 2>/dev/null || break
+done
+run_cg=$(awk '$1 == "started" {print $2; exit}' "$state" 2>/dev/null)
+if [ -z "$run_cg" ]; then
+  # The scope or the guard never got as far as the runner: nothing ran, and nothing may stay.
+  systemctl --user kill --signal=KILL "$unit" 2>/dev/null
+  refuse "the run's scope did not start (systemd-run exit $rc)"
+fi
+grep -q '^verdict ' "$state" 2>/dev/null \
+  || say "the guard did not deliver its verdict (exit $rc): the cause is unknown"
+# The guard waited for the tree; this is the backstop for a guard that could not.
+if ! wait_empty "$run_cg" $((tree_grace + 5)); then
+  stop_unit "$unit" "$run_cg" \
+    || say "WARNING: the run's scope $unit still has processes after KILL; the next run of this" \
+           "queue in tree mode refuses until it is empty."
+fi
+exit "$rc"

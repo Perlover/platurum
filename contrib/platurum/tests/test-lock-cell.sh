@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # test-lock-cell.sh — the proving cell of this project's PART of the test queue (shared-machine-tests TEST-LOCK.md,
-# "Adopting it in a project", step 6). The wrapper's own properties (two runs, the timeout, fd 9, re-entry, the run
-# tree, cancels with a competitor waiting, the memory ceiling, another queue) are the skill's regression and are NOT
-# proved again here. What is: the ROUTES of the real entry points with a stub runner (each reaches its
-# runner through the shim, nothing reaches one around it); the effective caps; the project's OWN cleanup of its
+# "Adopting it in a project", step 6). scripts/test-lock is the project's UNCHANGED copy of the reference wrapper: its own
+# properties (two runs, the timeout, fd 9, re-entry, the run tree, cancels with a competitor waiting, the memory ceiling,
+# another queue) are the reference's regression and are NOT proved again here. What is: the copy RUNS without any skill
+# and without Claude Code, through the queue (W); the ROUTES of the real entry points with a stub runner (each reaches its
+# runner through the copy, nothing reaches one around it); the effective caps; the project's OWN cleanup of its
 # containers (law 6, "Runners inside containers"); the heavy-work RESOURCE lock its entry takes (law 9).
 # Runs on the HOST (systemd --user, flock, docker; the image electrum-m3-qml:6.10, no network) and only through
 # `make -C contrib/platurum/tests test-lock-cell` — inside the project's queue; it refuses outside it. It lives outside
 # tests/, so the containerised suite never collects it.
 #
 # Every inner run uses TEMPORARY lock files in the cell's temp directory: fixture repositories carry copies of the
-# product files with only the shim's `lock=` line changed, and PLATURUM_LOCK / PLATURUM_LOCK_WAIT point the heavy-work
+# product files with only the copy's `lock=` line changed, and PLATURUM_LOCK / PLATURUM_LOCK_WAIT point the heavy-work
 # lock at a temp file with a short wait. The real queue and the real heavy-work lock are never opened by an inner run.
 # The routes, caps and lock rows start their runs with a stub `docker` first on PATH (it records how the leaf starts a
 # container and starts none); the cleanup rows use the real Docker with fake tests: ok, wait (passes after a pause),
@@ -36,8 +37,19 @@ unset PLATURUM_TEST_MEMORY
 Q=$T/q.lock
 : > "$Q"; : > "$PLATURUM_LOCK"
 QID=$(readlink -f -- "$Q" | sha256sum | cut -c1-12)   # the queue's id computed here, independently of the wrapper
+# Every scope this cell stops is named tl-$QID-* (its finish, K1): the id of the cell's OWN temporary queue. It must not be the
+# id of the queue the cell runs in (the project's), or that cleanup could reach real runs — refuse before anything.
+if [ -z "${TEST_LOCK_QUEUE_ID:-}" ] || [ "$QID" = "$TEST_LOCK_QUEUE_ID" ]; then
+  echo "test-lock-cell: the temporary queue's id $QID is not distinct from the project's queue (${TEST_LOCK_QUEUE_ID:-unknown}): refusing" >&2
+  rm -rf -- "$T"; exit 2
+fi
 STAND=platurum-testlock-cell-stand-$$
 BG=()
+unbg() {   # PID: reaped — it may belong to anyone now; finish() never signals it
+  local p keep=()
+  for p in "${BG[@]}"; do [ "$p" = "$1" ] || keep+=("$p"); done
+  BG=("${keep[@]}")
+}
 
 finish() {
   local p ids
@@ -94,7 +106,7 @@ bg() {   # name command…
   BG+=($!)
   eval "PID_$name=$!"
 }
-wrc() { wait "$2"; eval "$1=\$?"; }   # VAR PID: the exit code of a background run (in THIS shell)
+wrc() { wait "$2"; eval "$1=\$?"; unbg "$2"; }   # VAR PID: the exit code of a background run (in THIS shell)
 # a holder of a lock, outside every run, in its own process group (killing flock alone would leave its child holding)
 hold() {   # var lock seconds [release-time file]
   ( trap - INT QUIT; exec setsid flock "$2" bash -c 'sleep "$1"; [ -z "$2" ] || date +%s%N > "$2"' sh "$3" "${4:-}" ) &
@@ -102,7 +114,7 @@ hold() {   # var lock seconds [release-time file]
   eval "$1=$!"
   waitfor 10 bash -c '! flock -n "$1" true' sh "$2" > /dev/null
 }
-unhold() { kill -TERM -- "-$1" 2>/dev/null; wait "$1" 2>/dev/null; }
+unhold() { kill -TERM -- "-$1" 2>/dev/null; wait "$1" 2>/dev/null; unbg "$1"; }
 
 # --- the stub runner: a `docker` that records how the leaf starts a container and starts none
 cat > "$T/stub/docker" <<'STUB'
@@ -137,7 +149,7 @@ export STUB_DOCKER_LOG=$T/stub.log
 stubbed() { env PATH="$STUBPATH" "$@"; }   # a command whose `docker` is the stub
 runs_in() { grep -c '^run ' "$1" 2>/dev/null; }
 
-# --- fixtures: repositories with copies of the product files; only the shim's literal differs
+# --- fixtures: repositories with copies of the product files; only the copy's literal differs
 declare -A TESTS=(
   [ok]='def test_ok():
     import time; time.sleep(1)'
@@ -177,6 +189,33 @@ docker run -d --name "$STAND" --network none --user "$(id -u):$(id -g)" "$image"
 # ================= L: the shipped value =================
 ok_eq L1 "the cell runs inside the project's queue: TEST_LOCK_HELD is the committed literal" "$TEST_LOCK_HELD" /tmp/platurum-tests.lock
 
+# ================= W: the tests RUN without any skill and without Claude Code (BR-423, the owner's item 3) =================
+# The fixture's copy (the product file, only its literal on the temp queue) in a CLEAN environment: env -i, an empty HOME,
+# no CLAUDE_CONFIG_DIR / CODEX_HOME / SHARED_MACHINE_TESTS_SKILL_DIR, called from outside any checkout. Only what a
+# plain login has besides: PATH, TMPDIR, XDG_RUNTIME_DIR (systemd --user, for tree mode), and the cell's own held queue.
+bare() {   # bare <out-name> <command…>: the copy in that environment, stdout/stderr to $T/io/<out-name>.{out,err}
+  local name=$1 home; shift
+  home=$(mktemp -d)
+  ( cd "$home" && env -i HOME="$home" PATH="$PATH" TMPDIR="$TMPDIR" ${XDG_RUNTIME_DIR:+XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"} \
+      TEST_LOCK_HELD="$TEST_LOCK_HELD" ${TEST_LOCK_WAIT_BARE:+TEST_LOCK_WAIT="$TEST_LOCK_WAIT_BARE"} \
+      "$F/ok/scripts/test-lock" "$@" ) > "$T/io/$name.out" 2> "$T/io/$name.err"
+}
+bare w1 sh -c 'echo ok; flock -n "$1" true; echo "competitor=$?"; echo "held=$TEST_LOCK_HELD"' sh "$Q"; rc=$?
+ok_eq W1 "the copy runs the runner with no skill and no Claude Code in reach: ok, rc 0, inside the queue (a competing flock on it is refused)" \
+  "$rc $(tr '\n' ' ' < "$T/io/w1.out")" "0 ok competitor=1 held=/tmp/platurum-tests.lock:$Q "
+hold HW "$Q" 2 "$T/w2.rel"
+TEST_LOCK_WAIT_BARE=30 bare w2 sh -c 'echo ok; date +%s%N'; rc=$?
+wrc rc_hw "$HW"
+ok_eq W2 "the same, with the queue held: it waits (its busy line), then runs after the holder released" \
+  "$rc $(cnt "$T/io/w2.err" '^test queue busy') $(sed -n 1p "$T/io/w2.out") $(before "$(cat "$T/w2.rel" 2>/dev/null)" "$(sed -n 2p "$T/io/w2.out")")" \
+  "0 1 ok yes"
+hold HW "$Q" 30
+TEST_LOCK_WAIT_BARE=1 bare w3 sh -c 'echo ok'; rc=$?
+unhold "$HW"
+ok_eq W3 "the same, the queue held past the wait: its refusal line, rc 75, the runner never started" \
+  "$rc $(cnt "$T/io/w3.err" '^TEST-LOCK REFUSED: the queue was not free within 1s') $(cnt "$T/io/w3.out" '^ok$')" \
+  "75 1 0"
+
 # ================= R: the routes of the real entry points, with the stub runner =================
 : > "$STUB_DOCKER_LOG"
 stubbed make -C "$F/c13/contrib/platurum/tests" test-full SHARDS=3 OUT="$T/out/r1" > "$T/io/r1.out" 2>&1; rc=$?
@@ -188,7 +227,7 @@ stubbed make -C "$F/ok/contrib/platurum/tests" test-files FILES=tests/test_ok.py
 ok_eq R2 "make test-files: one container, inside the queue, with the wrapper's ids, WITHOUT the heavy-work lock" \
   "$rc $(runs_in "$STUB_DOCKER_LOG") $(grep -c "^run held=/tmp/platurum-tests.lock:$Q run_id=\(\S*\) queue_id=$QID label_run=\1 label_queue=$QID heavy=0 " "$STUB_DOCKER_LOG")" \
   "0 1 1"
-# the REAL release Makefile beside the fixture's shim and heavy-lock.sh; release-key.sh is a stub that records where it ran
+# the REAL release Makefile beside the fixture's copy and heavy-lock.sh; release-key.sh is a stub that records where it ran
 mkdir -p "$F/ok/contrib/platurum/release"
 cp -p "$repo/contrib/platurum/release/Makefile" "$F/ok/contrib/platurum/release/Makefile"
 printf '%s\n' 'printf "%s %s %s\n" "${TEST_LOCK_HELD:-none}" "$*" "$(flock -n "$PLATURUM_LOCK" true; echo $?)" >> "$CANARY"' \
@@ -199,7 +238,7 @@ ok_eq R3 "make selftest (release): release-key.sh selftest runs once, inside the
 mkdir -p "$T/out/r4"
 env -u TEST_LOCK_HELD -u TEST_LOCK_RUN_ID -u TEST_LOCK_QUEUE_ID bash "$F/ok/contrib/platurum/tests/run-shards.sh" "$T/out/r4" \
   > /dev/null 2> "$T/io/r4.err"; rc=$?
-ok_eq R4 "nothing reaches a runner around the shim: the leaf started outside the queue refuses, writes nothing" \
+ok_eq R4 "nothing reaches a runner around the copy: the leaf started outside the queue refuses, writes nothing" \
   "$rc $(cnt "$T/io/r4.err" '^PLATURUM-TESTS REFUSED: run-shards.sh runs only inside the test queue') $(absent "$T/out/r4/run.events")" \
   "75 1 absent"
 
@@ -304,7 +343,7 @@ label=$(run_label "$T/out/k1")
 waitfor 30 container_up "platurum-tests-$label-0" > /dev/null
 lp=$(leaf_pid "$T/out/k1")
 unit=$(sed -n "s|.*/\(tl-$QID-[0-9]*\.scope\)\$|\1|p" "/proc/${lp:-none}/cgroup" 2>/dev/null)   # this temp queue's scope only
-wrapper=$(pgrep -P "$PID_k1" -f 'test-lock\.sh --lock=' | head -n 1)
+wrapper=$(pgrep -P "$PID_k1" -f '^bash [^ ]*/scripts/test-lock ' | head -n 1)   # the copy itself is the wrapper
 [ -n "$wrapper" ] && kill -KILL "$wrapper"
 wrc rc_k "$PID_k1"
 [ -n "$unit" ] && systemctl --user kill --signal=KILL "$unit"

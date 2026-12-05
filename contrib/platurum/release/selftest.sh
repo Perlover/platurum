@@ -4454,14 +4454,18 @@ ok_eq PU8 "answer y: the question shown, exit code, committed, the record" \
     "$(pu_ts pus4 | grep -c '^Commit: versionCode 100020 of 1.0.2 to the internal testing track of app.platurum.wallet? \[y/N\] ') $RC $(pu_calls | awk '{ print $NF }') $(absent "$PU/r/pus4/Platurum-1.0.2-aab/play-upload.txt")" \
     "1 0 commit present"
 # B3: Ctrl-C at the question (SIGINT to the product, as a terminal sends it): the edit deleted, nothing left
+# The SIGINT goes to the pid of the product THIS run started, never to a command-line pattern: its own launcher writes
+# its pid and then execs python into that very pid.
 pu_rel "$PU/r/pus10" 1.0.2 100020 "$PC2"
 pu_mark
+PU_PIDF="$PU/pus10.pid"; rm -f -- "$PU_PIDF"
+printf '%s\n' "printf '%s\\n' \"\$\$\" > $(printf '%q' "$PU_PIDF")" "exec python3 -I -B $(printf '%q' "$PUPY") \"\$@\"" > "$PU/launch-pid.sh"
 ( for i in $(seq 600); do
-      if tr -d '\r' < "$T/tty/pus10.typescript" 2>/dev/null | grep -qF '[y/N] '; then pkill -INT -f -- "-B $PUPY v1.0.2"; exit 0; fi
+      if tr -d '\r' < "$T/tty/pus10.typescript" 2>/dev/null | grep -qF '[y/N] ' && [ -s "$PU_PIDF" ]; then kill -INT "$(cat "$PU_PIDF")"; exit 0; fi
       sleep 0.05
   done ) &
 PU_KILLER=$!
-pu_tty pus10 "NO-SUCH-PROMPT=/dev/null" -- v1.0.2 --key-dir "$PU/keys" --out-root "$PU/r/pus10" "${STUBARGS[@]}"
+RK_SCRIPT="$PU/launch-pid.sh"; rk_tty pus10 "NO-SUCH-PROMPT=/dev/null" -- v1.0.2 --key-dir "$PU/keys" --out-root "$PU/r/pus10" "${STUBARGS[@]}"
 wait "$PU_KILLER"
 ok_eq PU7 "SIGINT at the question: exit code 130, the edit deleted, no commit, no record, the private dir gone" \
     "$RC $(pu_calls | awk '{ print $NF }') $(pu_calls | grep -c commit) $(absent "$PU/r/pus10/Platurum-1.0.2-aab/play-upload.txt") $(find "$T/tmp" -maxdepth 1 -name 'platurum-play.*' | wc -l)" \

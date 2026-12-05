@@ -1002,6 +1002,11 @@ msgstr "Tidsgränsen har passerat, men plånboken stängde inte kanalen av sig s
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Tidsgränsen har passerat. En proxy är på i nätverksinställningarna, så vid nästa kontroll ber plånboken bara {node} att stänga kanalen. Den stänger kanalen av sig själv bara om proxyn är avstängd till dess och {node} inte svarar."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Tidsgränsen har passerat: plånboken stänger kanalen från den sparade kopian vid nästa kontroll, om {node} fortfarande inte svarar."
 
@@ -9726,6 +9731,10 @@ msgstr "inte angivet"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Max"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Beloppet sparas tillsammans med fakturan, så det går inte att ändra här och ett nytt försök betalar samma belopp. Om du vill betala ett annat belopp klistrar du in fakturan igen."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

@@ -1002,6 +1002,11 @@ msgstr "Η προθεσμία πέρασε, αλλά το πορτοφόλι δ�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Η προθεσμία πέρασε. Στις ρυθμίσεις δικτύου είναι ενεργός ένας μεσολαβητής (proxy), οπότε, στον επόμενο έλεγχο που θα κάνει, το πορτοφόλι απλώς θα ζητήσει από τον κόμβο {node} να κλείσει το κανάλι· δεν θα το κλείσει. Το ίδιο το πορτοφόλι κλείνει το κανάλι μόνο αν ως τότε ο μεσολαβητής έχει απενεργοποιηθεί και ο κόμβος {node} δεν απαντά."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Η προθεσμία πέρασε: το πορτοφόλι κλείνει το κανάλι από το αποθηκευμένο αντίγραφο στον επόμενο έλεγχό του, αν ο κόμβος {node} εξακολουθεί να μην απαντά."
 
@@ -9726,6 +9731,10 @@ msgstr "δεν έχει καθοριστεί"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Μέγιστο"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Το ποσό είναι αποθηκευμένο μαζί με το παραστατικό Lightning, οπότε δεν μπορεί να αλλάξει εδώ και μια νέα προσπάθεια πληρώνει το ίδιο ποσό. Για να πληρώσετε άλλο ποσό, επικολλήστε ξανά το παραστατικό Lightning."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

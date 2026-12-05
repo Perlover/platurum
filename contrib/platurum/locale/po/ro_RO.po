@@ -1009,6 +1009,11 @@ msgstr "Termenul a trecut, dar portofelul nu a închis singur canalul: {reason} 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Termenul a trecut. În setările de rețea este activat un proxy, așa că la următoarea verificare portofelul doar îi va cere nodului {node} să închidă canalul. Portofelul închide singur canalul doar dacă până atunci proxy-ul este dezactivat și nodul {node} nu răspunde."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Termenul a trecut: portofelul închide canalul din copia salvată la următoarea verificare, dacă nodul {node} tot nu răspunde."
 
@@ -9770,6 +9775,10 @@ msgstr "nespecificat"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Suma este salvată odată cu factura, așa că nu poate fi schimbată aici, iar o nouă încercare plătește aceeași sumă. Ca să plătești altă sumă, lipește din nou factura."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

@@ -994,6 +994,11 @@ msgstr "Die Frist ist abgelaufen, aber die Geldbörse hat den Kanal nicht von se
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Die Frist ist abgelaufen. In den Netzwerkeinstellungen ist ein Proxy eingeschaltet, daher wird die Geldbörse bei ihrer nächsten Prüfung nur darum bitten, dass {node} den Kanal schließt. Sie schließt den Kanal nur dann von selbst, wenn der Proxy bis dahin ausgeschaltet ist und {node} nicht antwortet."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Die Frist ist abgelaufen: Die Geldbörse schließt den Kanal bei ihrer nächsten Prüfung aus der gespeicherten Kopie, wenn {node} weiterhin nicht antwortet."
 
@@ -1191,7 +1196,7 @@ msgid "Send the channel backup: it now holds the new channel."
 msgstr "Senden Sie das Kanal-Backup: Es enthält jetzt den neuen Kanal."
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
-msgstr "Noch erfüllt kein Knoten in der Netzwerkkarte die Bedingungen. Sie können die Adresse eines Knotens einfügen."
+msgstr "Noch erfüllt kein Knoten auf der Karte des Netzwerks die Bedingungen. Sie können die Adresse eines Knotens einfügen."
 
 msgid "The map of the Lightning Network is still loading."
 msgstr "Die Karte des Lightning-Netzwerks wird noch geladen."
@@ -7313,7 +7318,7 @@ msgstr[0] "{} Sekunde"
 msgstr[1] "{} Sekunden"
 
 msgid "less than a minute"
-msgstr ""
+msgstr "weniger als einer Minute"
 
 #, python-brace-format
 msgid "about {} minute"
@@ -9673,6 +9678,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Max"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Der Betrag ist zusammen mit der Rechnung gespeichert, daher lässt er sich hier nicht ändern, und bei einem neuen Versuch wird derselbe Betrag bezahlt. Um einen anderen Betrag zu bezahlen, fügen Sie die Rechnung erneut ein."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

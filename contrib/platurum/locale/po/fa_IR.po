@@ -1002,6 +1002,11 @@ msgstr "مهلت تمام شده است، اما کیف پول خودش کانا
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "مهلت تمام شده است. در تنظیمات شبکه یک پراکسی روشن است، پس کیف پول در بررسی بعدی فقط از {node} می‌خواهد کانال را ببندد. کیف پول فقط در صورتی خودش کانال را می‌بندد که تا آن موقع پراکسی خاموش شده باشد و {node} پاسخ ندهد."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "مهلت تمام شده است: اگر {node} همچنان پاسخ ندهد، کیف پول در بررسی بعدی کانال را از روی نسخهٔ ذخیره‌شده می‌بندد."
 
@@ -9726,6 +9731,10 @@ msgstr "تعیین‌نشده"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "حداکثر"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "مقدار همراه صورت‌حساب ذخیره شده است، پس اینجا نمی‌توان آن را تغییر داد و تلاش دوباره همان مقدار را پرداخت می‌کند. برای پرداخت مقدار دیگری، صورت‌حساب را دوباره بچسبانید."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

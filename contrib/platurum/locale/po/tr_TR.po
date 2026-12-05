@@ -1002,6 +1002,11 @@ msgstr "Son tarih geçti, ancak cüzdan kanalı kendiliğinden kapatmadı: {reas
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Son tarih geçti. Ağ ayarlarında bir vekil sunucu açık, bu yüzden cüzdan bir sonraki kontrolünde {node} düğümünden yalnızca kanalı kapatmasını isteyecek. Cüzdan kanalı kendiliğinden yalnızca o zamana kadar vekil sunucu kapatılmışsa ve {node} düğümü yanıt vermezse kapatır."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Son tarih geçti: {node} düğümü hâlâ yanıt vermezse cüzdan kanalı bir sonraki kontrolünde kaydedilen kopyadan kapatır."
 
@@ -9726,6 +9731,10 @@ msgstr "belirtilmemiş"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Miktar faturayla birlikte kaydedildi, bu yüzden burada değiştirilemez ve yeni bir deneme aynı miktarı öder. Başka bir miktar ödemek için faturayı yeniden yapıştırın."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

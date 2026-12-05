@@ -1016,6 +1016,11 @@ msgstr "Rok je potekel, vendar denarnica kanala ni zaprla sama: {reason} Poskusi
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Rok je potekel. V omrežnih nastavitvah je vklopljen posredniški strežnik, zato bo denarnica ob naslednjem preverjanju vozlišče {node} samo prosila, naj zapre kanal. Kanal zapre sama le, če bo posredniški strežnik do takrat izklopljen in se vozlišče {node} ne bo odzvalo."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Rok je potekel: denarnica bo kanal zaprla iz shranjene kopije ob naslednjem preverjanju, če se vozlišče {node} še vedno ne odzove."
 
@@ -9814,6 +9819,10 @@ msgstr "ni določeno"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Največ"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Znesek je shranjen skupaj z računom, zato ga tukaj ni mogoče spremeniti, z novim poskusom pa boste plačali isti znesek. Če želite plačati drug znesek, znova prilepite račun."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

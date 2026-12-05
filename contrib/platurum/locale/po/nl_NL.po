@@ -994,6 +994,11 @@ msgstr "De deadline is verstreken, maar de portemonnee heeft het kanaal niet van
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "De deadline is verstreken. In de netwerkinstellingen staat een proxy aan, dus bij de volgende controle zal de portemonnee {node} alleen vragen om het kanaal te sluiten. De portemonnee sluit het kanaal alleen vanzelf als de proxy tegen die tijd uit staat en {node} niet antwoordt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "De deadline is verstreken: de portemonnee sluit het kanaal vanuit de opgeslagen kopie bij de volgende controle als {node} nog steeds niet antwoordt."
 
@@ -1191,7 +1196,7 @@ msgid "Send the channel backup: it now holds the new channel."
 msgstr "Verstuur de kanaalback-up: daar staat nu het nieuwe kanaal in."
 
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
-msgstr "Nog geen enkele node op de netwerkkaart voldoet aan de voorwaarden. Je kunt het adres van een node plakken."
+msgstr "Nog geen enkele node op de kaart van het netwerk voldoet aan de voorwaarden. Je kunt het adres van een node plakken."
 
 msgid "The map of the Lightning Network is still loading."
 msgstr "De kaart van het Lightning-netwerk wordt nog geladen."
@@ -9673,6 +9678,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Max"
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Het bedrag is samen met de factuur opgeslagen, dus het kan hier niet worden gewijzigd en bij een nieuwe poging wordt hetzelfde bedrag betaald. Plak de factuur opnieuw om een ander bedrag te betalen."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

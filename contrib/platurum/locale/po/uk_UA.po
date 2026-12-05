@@ -1009,6 +1009,11 @@ msgstr "Строк минув, але гаманець не закрив кан�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Строк минув. У налаштуваннях мережі ввімкнено проксі, тому під час наступної перевірки гаманець лише попросить {node} закрити канал. Сам він закриє канал, лише якщо на той час проксі буде вимкнено і {node} не відповість."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
 msgstr "Строк минув: гаманець закриє канал за збереженою копією під час наступної перевірки, якщо {node} так і не відповість."
 
@@ -9761,6 +9766,10 @@ msgstr "не вказано"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
+msgstr "Суму збережено разом із рахунком, тому змінити її тут не можна, і повторна спроба сплатить ту саму суму. Щоб сплатити іншу суму, вставте рахунок знову."
 
 msgctxt "InvoiceDialog|"
 msgid "Why?"

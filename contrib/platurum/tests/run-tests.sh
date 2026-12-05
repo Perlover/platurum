@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run-tests.sh — THE entry point of the wallet's Python test suite on this machine (Docker, no network), through the
-# project's test queue (scripts/test-lock, the shared-machine-tests skill) — called by make -C contrib/platurum/tests.
+# project's test queue (scripts/test-lock, the project's own copy of the wrapper) — called by make -C contrib/platurum/tests.
 #
 #   run-tests.sh full  [--ref REF] [--out DIR] [--shards N]     the whole `tests/` in N containers (at most SHARD_CAP)
 #   run-tests.sh files [--ref REF] [--out DIR] <path>…          the given test files, dirs or node ids, ONE container

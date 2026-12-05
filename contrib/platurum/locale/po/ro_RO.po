@@ -9615,7 +9615,7 @@ msgid "By balance"
 msgstr "După sold"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Limita nodului per plată"
 
 msgctxt "ExplainMoney|"
@@ -9692,7 +9692,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Harta rețelei"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12455,6 +12455,10 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Limita nodului per plată"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

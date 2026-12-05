@@ -1418,7 +1418,7 @@ M3BottomSheet {
                     CalcRow {
                         objectName: 'explainCardLimit'
                         visible: cardBox.arith
-                        name: root._t(cardBox.send ? qsTranslate('ExplainMoney', 'The node lets through at once')
+                        name: root._t(cardBox.send ? qsTranslate('ExplainMoney', 'The node lets through per payment')
                                                    : qsTranslate('ExplainMoney', 'Limit per payment'))
                         amount: cardBox.arith ? root._aloneMsat(cardBox.card.N) : ''
                     }

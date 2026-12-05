@@ -9571,7 +9571,7 @@ msgid "By balance"
 msgstr "По баланса"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Лимит на възела за едно плащане"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Карта на мрежата"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Лимит на възела за едно плащане"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

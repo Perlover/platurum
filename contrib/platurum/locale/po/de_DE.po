@@ -9518,7 +9518,7 @@ msgid "By balance"
 msgstr "Nach Guthaben"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Knotenlimit pro Zahlung"
 
 msgctxt "ExplainMoney|"
@@ -9595,7 +9595,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "Karte des Netzwerks"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12343,6 +12343,10 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Knotenlimit pro Zahlung"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

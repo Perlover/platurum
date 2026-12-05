@@ -9659,7 +9659,7 @@ msgid "By balance"
 msgstr "Po stanju"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Meja vozlišča na plačilo"
 
 msgctxt "ExplainMoney|"
@@ -9736,7 +9736,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Zemljevid omrežja"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12511,6 +12511,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Meja vozlišča na plačilo"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

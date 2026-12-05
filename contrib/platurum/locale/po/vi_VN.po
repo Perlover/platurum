@@ -8976,11 +8976,11 @@ msgstr[0] "Khi kênh ngoại tuyến (%1) trở lại: tối đa %2."
 
 msgctxt "ExplainMoney|"
 msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
-msgstr "Nút không cho qua thêm trong một lần thanh toán: hoán đổi không giúp được, chỉ thêm kênh mới được."
+msgstr "Nút không cho qua thêm trong một khoản thanh toán: hoán đổi không giúp được, chỉ thêm kênh mới được."
 
 msgctxt "ExplainMoney|"
 msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
-msgstr "Các nút không cho qua thêm trong một lần thanh toán: hoán đổi không giúp được, chỉ thêm kênh mới được."
+msgstr "Các nút không cho qua thêm trong một khoản thanh toán: hoán đổi không giúp được, chỉ thêm kênh mới được."
 
 msgctxt "ExplainMoney|"
 msgid "A larger invoice needs another channel or a swap."
@@ -8993,7 +8993,7 @@ msgstr "Hiện không có gì để gửi qua Lightning: không có kênh nào �
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
-msgstr "Tối đa %1 mỗi lần thanh toán: ít hơn số dư Lightning (%3) %2."
+msgstr "Tối đa %1 trong một khoản thanh toán: ít hơn số dư Lightning (%3) một khoản %2."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9250,7 +9250,7 @@ msgstr "Giới hạn của nút."
 
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
-msgstr "Nút tự quyết định cho qua bao nhiêu trong một lần thanh toán, đôi khi ít hơn nửa kênh."
+msgstr "Nút tự quyết định cho qua bao nhiêu trong một khoản thanh toán, đôi khi ít hơn nửa kênh."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -9527,7 +9527,7 @@ msgid "By balance"
 msgstr "Theo số dư"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Giới hạn của nút mỗi khoản thanh toán"
 
 msgctxt "ExplainMoney|"
@@ -9604,7 +9604,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Bản đồ mạng"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12343,6 +12343,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Giới hạn của nút mỗi khoản thanh toán"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

@@ -9571,7 +9571,7 @@ msgid "By balance"
 msgstr "Laŭ bilanco"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Nodlimo por unu pago"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr "Prokurilo"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Klaĉo"
+msgstr "Reta mapo"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Nodlimo por unu pago"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

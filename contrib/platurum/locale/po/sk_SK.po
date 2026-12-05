@@ -9606,7 +9606,7 @@ msgid "By balance"
 msgstr "Podľa zostatku"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Limit uzla na platbu"
 
 msgctxt "ExplainMoney|"
@@ -9683,7 +9683,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "Mapa siete"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12446,6 +12446,10 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Limit uzla na platbu"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

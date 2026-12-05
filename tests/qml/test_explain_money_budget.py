@@ -10,7 +10,8 @@ recorded from the real QEWallet over real channels.
 
 Default mode unchanged (plan v2 E6, re-check R4): "Can send" and "Lightning" measure exactly what they measured on the
 base tree before this track (explain_money_b1_base: PHONE with the phone's fonts, IMAGE without), to 0.001 — but
-"Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11, and
+"Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11, and in
+vi_VN, whose send lines track texts-batch-2 rewrote (BR-190: «in one payment»), and
 "Lightning" in the languages whose sentence «… nodes limit each payment …» batch chan-batch (fix round 1, BR-180: no
 limit readable as «at a time») rewrote — both measured and printed beside the base, not held.
 
@@ -47,6 +48,10 @@ TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
 # the default "Lightning" window whose sentence «One payment carries less: … nodes limit each payment …» chan-batch's
 # fix round 1 rewrote (the coordinator's addition to BR-180): measured and printed beside the base, not held to it
 LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_VN'}
+# the default "Can send" window whose send lines track texts-batch-2 rewrote (BR-190: «in one payment», not «one time»;
+# «… less than the Lightning balance (%3) by %2»): measured and printed beside the base, not held to it — the guard
+# BUDGET still holds it
+SEND_LINE_CHANGED = {'vi_VN'}
 # the languages whose scripts the image's fonts lack (Arabic, Persian, Armenian, Japanese, Tamil, Thai, Chinese)
 NOT_IN_IMAGE_FONTS = {'ar_SA', 'fa_IR', 'hy_AM', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
 
@@ -91,7 +96,7 @@ class TestBudget(ElectrumTestCase):
         for r in out['runs']:
             screens = round(r['contentHeight'] / r['flickHeight'], 3)
             table[(r['lang'], r['unit'], r['job'], r['topic'])] = screens
-            changed = ((r['topic'] == 'canSend' and r['lang'] in TITLE_CHANGED)
+            changed = ((r['topic'] == 'canSend' and r['lang'] in TITLE_CHANGED | SEND_LINE_CHANGED)
                        or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
                 print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (

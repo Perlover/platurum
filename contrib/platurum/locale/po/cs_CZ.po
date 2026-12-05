@@ -7326,64 +7326,64 @@ msgstr ""
 
 #, python-brace-format
 msgid "{} ago"
-msgstr ""
+msgstr "před {}"
 
 #, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
-msgstr[0] "{} sekundu"
-msgstr[1] "{} sekundy"
-msgstr[2] "{} sekund"
+msgstr[0] "{} sekundou"
+msgstr[1] "{} sekundami"
+msgstr[2] "{} sekundami"
 
 msgid "less than a minute"
-msgstr ""
+msgstr "méně než minutou"
 
 #, python-brace-format
 msgid "about {} minute"
 msgid_plural "about {} minutes"
-msgstr[0] "přibližně {} minutu"
-msgstr[1] "přibližně {} minuty"
-msgstr[2] "přibližně {} minut"
+msgstr[0] "přibližně {} minutou"
+msgstr[1] "přibližně {} minutami"
+msgstr[2] "přibližně {} minutami"
 
 msgid "about 1 hour"
-msgstr ""
+msgstr "přibližně 1 hodinou"
 
 #, python-brace-format
 msgid "about {} hour"
 msgid_plural "about {} hours"
-msgstr[0] "přibližně {} hodinu"
-msgstr[1] "přibližně {} hodiny"
-msgstr[2] "přibližně {} hodin"
+msgstr[0] "přibližně {} hodinou"
+msgstr[1] "přibližně {} hodinami"
+msgstr[2] "přibližně {} hodinami"
 
 msgid "about 1 day"
-msgstr ""
+msgstr "přibližně 1 dnem"
 
 #, python-brace-format
 msgid "about {} day"
 msgid_plural "about {} days"
-msgstr[0] "přibližně {} den"
+msgstr[0] "přibližně {} dnem"
 msgstr[1] "přibližně {} dny"
-msgstr[2] "přibližně {} dnů"
+msgstr[2] "přibližně {} dny"
 
 msgid "about 1 month"
-msgstr ""
+msgstr "přibližně 1 měsícem"
 
 #, python-brace-format
 msgid "about {} month"
 msgid_plural "about {} months"
-msgstr[0] "přibližně {} měsíc"
-msgstr[1] "přibližně {} měsíce"
-msgstr[2] "přibližně {} měsíců"
+msgstr[0] "přibližně {} měsícem"
+msgstr[1] "přibližně {} měsíci"
+msgstr[2] "přibližně {} měsíci"
 
 msgid "about 1 year"
-msgstr ""
+msgstr "přibližně 1 rokem"
 
 #, python-brace-format
 msgid "over {} year"
 msgid_plural "over {} years"
-msgstr[0] "více než {} rok"
-msgstr[1] "více než {} roky"
-msgstr[2] "více než {} let"
+msgstr[0] "více než {} rokem"
+msgstr[1] "více než {} lety"
+msgstr[2] "více než {} lety"
 
 #, python-brace-format
 msgid "in {} second"
@@ -9565,7 +9565,7 @@ msgid "By balance"
 msgstr "Podle zůstatku"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Limit uzlu na platbu"
 
 msgctxt "ExplainMoney|"
@@ -9642,7 +9642,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Mapa sítě"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12402,6 +12402,10 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Limit uzlu na platbu"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

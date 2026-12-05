@@ -8389,7 +8389,7 @@ msgstr "ไม่มีข้อมูล (ช่องไม่ได้เป�
 
 msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
-msgstr ""
+msgstr "ช่อง Lightning"
 
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
@@ -9525,7 +9525,7 @@ msgid "By balance"
 msgstr "ตามยอดคงเหลือ"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "ขีดจำกัดของโหนดต่อการชำระ"
 
 msgctxt "ExplainMoney|"
@@ -9602,7 +9602,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "แผนที่เครือข่าย"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -9975,7 +9975,7 @@ msgstr "%1 ที่ความลึกประมาณ %2"
 
 msgctxt "NetworkOverview|"
 msgid "Lightning"
-msgstr ""
+msgstr "Lightning"
 
 #, qt-format
 msgctxt "NetworkOverview|"
@@ -10740,7 +10740,7 @@ msgstr "ใช้จ่ายเงินที่ยังไม่ได้ร
 
 msgctxt "Preferences|"
 msgid "Lightning"
-msgstr ""
+msgstr "Lightning"
 
 #, qt-format
 msgctxt "Preferences|"
@@ -11255,7 +11255,7 @@ msgstr "ฮาร์ดแวร์"
 
 msgctxt "WalletDetails|"
 msgid "Lightning"
-msgstr ""
+msgstr "Lightning"
 
 msgctxt "WalletDetails|"
 msgid "Seed"
@@ -11423,7 +11423,7 @@ msgstr "ประวัติ"
 
 msgctxt "WalletMainView|"
 msgid "Lightning"
-msgstr ""
+msgstr "Lightning"
 
 msgctxt "WalletMainView|"
 msgid "On-chain only"
@@ -12341,6 +12341,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "ขีดจำกัดของโหนดต่อการชำระ"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

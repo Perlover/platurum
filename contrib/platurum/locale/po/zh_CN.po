@@ -9475,7 +9475,7 @@ msgid "By balance"
 msgstr "按余额"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "节点单笔放行"
 
 msgctxt "ExplainMoney|"
@@ -9552,7 +9552,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "网络地图"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12288,6 +12288,10 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "节点单笔放行"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

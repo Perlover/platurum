@@ -26,8 +26,9 @@ Greek wallet apps.
   "παραστατικό Lightning").
 - **bitcoin** as the coin in sentences: "bitcoin" (invariable, Latin), as the catalog writes "Bitcoin".
 - Quotation marks for UI names and quoted words: «…».
-- Time spans of `delta_time_str` are used after "πριν από {}" / "σε {}", so they take the accusative
-  ("περίπου 1 μήνα", "πάνω από {} χρόνια").
+- Time spans of `delta_time_str` are used only after "πριν από {}" (the future has its own keys since BR-213), so
+  they take the accusative ("περίπου 1 μήνα"); more than N years = "{} και πλέον χρόνια" (BR-444: «πριν από πάνω
+  από N χρόνια» read clumsy).
 - **Block** = "μπλοκ" (invariable: 1 μπλοκ, 6 μπλοκ).
 - **Change**: the catalog's fixed phrase "διευθύνσεις εναλλαγής" (change addresses) is kept; the change MONEY of a
   transaction is "ρέστα" ("εκροή ρέστων", "Αποστολή ρέστων στο Lightning"), never "αλλαγή".

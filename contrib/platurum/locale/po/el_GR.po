@@ -7405,8 +7405,8 @@ msgstr "περίπου 1 χρόνο"
 #, python-brace-format
 msgid "over {} year"
 msgid_plural "over {} years"
-msgstr[0] "πάνω από {} χρόνο"
-msgstr[1] "πάνω από {} χρόνια"
+msgstr[0] "{} και πλέον χρόνο"
+msgstr[1] "{} και πλέον χρόνια"
 
 #, python-brace-format
 msgid "in {} second"

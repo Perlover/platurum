@@ -125,13 +125,16 @@ for every build of the version (the store build and the site build).
    name what failed ("a node where opening a channel failed"), not "a failed node". Describe what the person saw
    before and sees now, not how the code decides ("the button is no longer greyed out after Max", not "the coins Max
    counts now fund the channel"); a line of about 100 characters at most.
-5. **Write ru_RU.txt** (the writer of en does it): the terms of `contrib/platurum/locale/glossary/ru_RU.md` and of the
-   previous version's `ru_RU.txt`; a no-break space (U+00A0) after one-letter prepositions and conjunctions.
+5. **Write ru_RU.txt** (the writer of en does it): the terms of `contrib/platurum/locale/glossary/ru_RU.md` and the
+   catalog, never of an earlier version's notes (step 6); a no-break space (U+00A0) after one-letter prepositions and
+   conjunctions.
 6. **Translate the other 33 with translator subagents** (Constraints: no outside service). Groups of 7–10 languages
    per subagent. Give each a brief file with: the en
    text; what each line MEANS (the change behind it, so it translates the meaning); the format rules above; "exactly
-   the same number of lines in the same order"; the terms: `contrib/platurum/locale/glossary/<lang>.md`, the previous
-   version's `<lang>.txt`, the catalog `contrib/platurum/locale/po/<lang>.po` (grep the words the app itself shows);
+   the same number of lines in the same order"; the terms: `contrib/platurum/locale/glossary/<lang>.md` and the
+   catalog `contrib/platurum/locale/po/<lang>.po` (grep the words the app itself shows) — never an earlier version's
+   `<lang>.txt`, because a term the glossary fixed later stays wrong in old notes and a translator copying it brings the
+   old word back (BR-420 renamed th "channel" to «ช่องทาง», the th notes of 1.0.1–1.0.3 still said «ช่อง»: BR-455);
    the no-break-space conventions of the previous version's file (Slavic one-letter prepositions; French before
    `: ; ? !` and inside « »), written as the placeholder `⍽` (U+237D) and replaced by U+00A0 afterwards with a small
    script (an invisible character typed by a model is easy to lose). Ask for at most 480 characters per file: the

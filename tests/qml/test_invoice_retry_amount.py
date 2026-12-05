@@ -435,7 +435,8 @@ ApplicationWindow {
                                 fiatText: f.fiatfield.text, fiatEnabled: f.fiatfield.enabled,
                                 fiatFocus: f.fiatfield.activeFocus,
                                 payEnabled: b.enabled, payText: b.text,
-                                limitEnabled: l ? l.enabled : null,
+                                limitEnabled: l ? l.enabled : null, limitShown: l ? l.visible : null,
+                                statusStyle: page._statusStyle,
                                 limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null,
                                 enterShown: shown('Enter the amount you want to send'),
                                 expiryRow: x ? x.headline : null,
@@ -481,7 +482,7 @@ def _texts():
     try:
         t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
-        for name in ('exp1h', 'exp1hFail', 'exp1hFail13'):   # C12, C13: made now, expiring one hour later
+        for name in ('exp1h', 'exp1hFail', 'exp1hFail13', 'exp1h14', 'exp1hFail14'):   # C12-C14: made now, expiring one hour later
             t[name] = bolt11(amount_msat=None, expiry=3600)
         t['addr'] = outside_address()
         t['addrMax'] = outside_address()
@@ -542,6 +543,14 @@ JOBS = [
     dict(name='c13', text='exp1hFail13',
          steps=[['type', '100000'], ['pay', 'fail'], ['state'], ['clock', 7200], ['press'], ['state'], ['repaste'],
                 ['type', '20000'], ['press'], ['state']]),
+    # C14 (BR-450): a failed attempt (the status card before and after the clock passes the expiry), then the same
+    # invoice pasted again with the clock still on: the «Can send» line (20 000) tapped where it stands, the state read
+    dict(name='c14', text='exp1hFail14', canSend=20_000,
+         steps=[['type', '100000'], ['pay', 'fail'], ['clock', 7200], ['repaste'], ['tap', 'amountLimitSend'],
+                ['state']]),
+    # C14 (BR-450), the Expired reference: an unpaid invoice, the clock past its expiry, pasted again, the same tap
+    dict(name='c14exp', text='exp1h14', canSend=20_000,
+         steps=[['clock', 7200], ['repaste'], ['tap', 'amountLimitSend'], ['state']]),
 ]
 
 
@@ -826,6 +835,27 @@ class TestRetryAmount(unittest.TestCase):
         self.assertEqual(('Expires', 'Expired', 'Expires'),
                          (pay[4]['expiryRow'], ex[2]['expiryRow'], back[2]['expiryRow']))
 
+
+    # --- BR-450 (track light-batch-5): shown as expired by one rule — the status card, the editor, «Can send» ---
+    def test_c14_status_card_error_as_expired(self):
+        """C14 (BR-450): the status card of a failed invoice — 'warn' after the failure (before its expiry), 'error' with
+        the clock past the expiry (as an Expired invoice's: C12's unpaid one past its expiry, status 1)"""
+        pay, ck, ex = self.step('c14', 1), self.step('c14', 2), self.step('c12exp', 3)
+        self.assertEqual(([100_000_000], 'warn', (5, 'error'), (1, 'error')),
+                         (pay[2], pay[4]['statusStyle'], (ck[3], ck[2]['statusStyle']), (ex[3], ex[2]['statusStyle'])))
+
+    def test_c14_pasted_again_not_editable(self):
+        """C14 (BR-450): pasted again past its expiry (status Failed 5) the page opens as an Expired one (status 1): no
+        editor (not in edit mode, the field disabled), no «Can send» line under it, the status card 'error'; a tap where
+        that line would be puts no amount (none entered, the field empty)"""
+        expect = (False, False, False, 'error', None, '')
+        for job, status in (('c14', 5), ('c14exp', 1)):
+            with self.subTest(job=job):
+                rp = self.step(job, len(self.out[job]['steps']) - 3)
+                st = self.step(job, len(self.out[job]['steps']) - 1)[1]
+                self.assertEqual((status,) + expect,
+                                 (rp[2], rp[1]['editmode'], rp[1]['fieldEnabled'], rp[1]['limitShown'],
+                                  rp[1]['statusStyle'], st['overrideMsat'], st['fieldText']))
 
 if __name__ == '__main__':
     unittest.main()

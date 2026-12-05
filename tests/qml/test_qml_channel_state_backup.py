@@ -64,7 +64,7 @@ def reading(ids=(), h=H1, seq=1, node=NODE_A, states=None, unknown=False):
 AHEAD_EN = ('{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close '
             'the channel from this phone: ask the node to close it.')
 CONFLICT_EN = '{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.'
-PENDING_STATE_EN = 'The channel state after the last payment is not written yet. The wallet will retry by itself.'
+PENDING_STATE_EN = 'The latest channel state is not written yet. The wallet will retry by itself.'  # BR-340
 
 
 class Flaky(qesaf.PlainDocuments):

@@ -56,8 +56,11 @@ def from_state_reason_text(code: Optional[str], node: str, *, delivered: bool = 
         return _('A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check '
                  'access to it and try again.', context='ChannelBackup')
     texts = {
-        'stale': lambda: _('A payment was in progress when this copy was last saved: it may be out of date, so the '
-                           'channel cannot be closed from it.', context='ChannelBackup'),
+        # BR-340: `stale` is written during a payment AND by a channel that learned it is behind (BR-334) — the restoring
+        # device cannot tell which, so the line names both
+        'stale': lambda: _('This copy was saved while a payment was in progress, or when the wallet found that its '
+                           'channel state was behind: it may be out of date, so the channel cannot be closed from it.',
+                           context='ChannelBackup'),
         'final': lambda: _('The saved state of this channel must not be published. Only {node} can close the channel '
                            'now.', context='ChannelBackup'),
         'gap': lambda: _('A newer backup of this wallet has no saved state for this channel, so this copy cannot be '
@@ -149,6 +152,12 @@ def from_state_progress_text(code: str, node: str, *, left: int = 0, reason: str
                            context='ChannelBackup'),
         'withdrawn': lambda: _('The wallet no longer sends its closing transaction from the saved copy: {reason}',
                                context='ChannelBackup'),
+        # BR-321: a txid kept after its entry is gone (the copy removed, a newer signature): no reason of the withdraw —
+        # each one points at a step that is no longer possible; the line must stay non-empty (it keeps Broadcast and
+        # Share closed: QETxDetails._refuse_saved_state)
+        'withdrawn_kept': lambda: _('This closing transaction was signed from a saved copy of the channel and later '
+                                    'withdrawn: the wallet does not send it, and it must not be sent.',
+                                    context='ChannelBackup'),
         # BR-297 (plan v1 D4): the node's revoked commitment is confirmed — the wallet sweeps its to_local
         'justice': lambda: _('{node} published an old state of the channel. The wallet takes the funds of that state, as '
                              'the protocol allows.', context='ChannelBackup'),
@@ -209,14 +218,19 @@ def deadline_reason_text(code: Optional[str], node: str, *, up_to_date: bool = T
     return from_state_reason_text(code, node)
 
 
-def deadline_text(choice, auto, node: str, now: float, *, up_to_date: bool = True) -> str:
+def deadline_text(choice, auto, node: str, now: float, *, up_to_date: bool = True, proxy: bool = False) -> str:
     """the deadline line (plan v2 D7′): before the deadline / passed, not run yet / passed, the run did not close;
-    '' without a choice"""
+    '' without a choice. `proxy` (BR-318 a): a proxy is on now — the deadline run then only asks the node (lnworker
+    `_ss_deadline_behind_proxy`), so the line before the deadline does not promise a closing"""
     if not choice:
         return ''
     deadline = int(choice['deadline_ts'])
     if now < deadline:
         when = age(deadline, since_date=datetime.fromtimestamp(now))
+        if proxy:
+            return _('A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close '
+                     'the channel. It closes the channel by itself only if the proxy is off by then and {node} does not '
+                     'answer.', context='ChannelBackup').format(when=when, date=format_time(deadline), node=node)
         return _('We will close the channel ourselves {when} ({date}) if {node} does not answer.',
                  context='ChannelBackup').format(when=when, date=format_time(deadline), node=node)
     auto = auto or {}
@@ -851,7 +865,12 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             up_to_date = self._wallet.wallet.is_up_to_date()
         except Exception:
             up_to_date = False
-        return deadline_text(check.choice, check.auto, self._node_name(), self._now(), up_to_date=up_to_date)
+        try:  # BR-318 (a): behind a proxy the deadline run only asks the node
+            proxy = bool(self._wallet.wallet.lnworker._ss_proxy_on())
+        except Exception:
+            proxy = False
+        return deadline_text(check.choice, check.auto, self._node_name(), self._now(), up_to_date=up_to_date,
+                             proxy=proxy)
 
     @pyqtSlot()
     def refreshDeadline(self):

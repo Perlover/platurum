@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Жаңы канал али камдык көчүрмөдө жок. Капчык өзү кайра аракет кылат."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Акыркы төлөмдөн кийинки каналдын абалы али жазыла элек. Капчык өзү кайра аракет кылат."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Каналдын акыркы абалы али жазыла элек. Капчык өзү кайра аракет кылат."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Камдык көчүрмө файлы өз убагында жооп берген жок: ал жеткиликсиз же жай болушу мүмкүн (булуттагы файл). Ага жетүү мүмкүнчүлүгүн текшерип, кайра аракет кылыңыз."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Бул көчүрмө акыркы жолу сакталганда төлөм жүрүп жаткан: ал эскирген болушу мүмкүн, ошондуктан каналды ал боюнча жабууга болбойт."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Бул көчүрмө төлөм жүрүп жатканда же капчык өзүндөгү канал абалы артта калганын байкаганда сакталган: ал эскирген болушу мүмкүн, ошондуктан каналды ал боюнча жабуу мүмкүн эмес."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Капчык сакталган көчүрмө боюнча өзүнүн жабуу транзакциясын мындан ары жөнөтпөйт: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Бул жабуу транзакциясына каналдын сакталган көчүрмөсү боюнча кол коюлган жана кийин ал кайтарылып алынган: капчык аны жөнөтпөйт жана аны жөнөтүүгө болбойт."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "Тармак ырастоолорунда прокси күйгүзүл�
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Камдык көчүрмө файлы — калыбына келтирүү барагындагы тизмедегилердин бири же бул капчыктын өз камдык көчүрмө жери — азыр окулбайт. Ага кирүү мүмкүнчүлүгүн текшериңиз же сизде мындан ары жок камдык көчүрмөнү алып салыңыз: файлды — калыбына келтирүү барагындагы тизмеден, жерди — Ырастоолор → Каналдардын камдык көчүрмөсү бөлүмүнөн; капчык ар бир ачылганда кайра аракет кылат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "Тармак ырастоолорунда прокси күйгүзүлгөн, ошондуктан {when} ({date}) капчык {node} түйүнүнөн каналды жабууну гана сурайт. Капчык каналды ошого чейин прокси өчүрүлгөн болсо жана {node} түйүнү жооп бербесе гана өзү жабат."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "Абал сакталган: {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Кадимки жол менен кайтат: капчык түйүндөн каналды жабууну суранат"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Бул файл жана тизмедеги дагы бир файл азыр окулбайт: алардын жок дегенде бирөөсү тизмеде турганда капчык каналды өзү жаппайт, ал эми бул файлды гана алып салуу муну өзгөртпөйт. Капчыкка бул файлдарга кирүү мүмкүнчүлүгүн бериңиз же адегенде окула турган камдык көчүрмө файлын кошуп, андан кийин окулбаган файлдарды тизмеден алып салыңыз. Аларсыз капчык аларды текшербестен, мөөнөттө каналды жабат — эгер алардын биринде каналдын жаңыраак көчүрмөсү болсо, түйүн каналдагы бардык нерсени ала алат."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Бул көчүрмө акыркы жолу сакталганда төлөм жүрүп жаткан: ал эскирген болушу мүмкүн, ошондуктан каналды ал боюнча жабууга болбойт."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Каналдарыңыздын камдык көчүрмөсү сиз Ырастоолор → Каналдардын камдык көчүрмөсү бөлүмүндө белгилеген жерлерде сакталат: бул каналдарыңыздын жана алардын акыркы абалынын камдык көчүрмөсү, аны капчыктын өзү жаңыртат. Бир жерди белгилегениңизде, сиз баштаган канал ачуу камдык көчүрмө ал жерге жазылганга чейин же аны өзүңүз сактаганыңызды тастыктаганыңызга чейин күтөт; «Кол менен бөлүшүү» гана болсо, капчык ачуудан кийин дароо камдык көчүрмөнү жөнөтүүнү сизден сурайт. Бул телефонду жоготсоңуз, Seed сөздөрүңүз жана сиз белгилеген жердеги камдык көчүрмө Lightning каражатыңызды кайтарат: ошол камдык көчүрмө актуалдуу болгон шартта, каналдын түйүнү жооп бербесе да, каналды өзүңүз жаба аласыз. Өзүңүз жөнөткөн камдык көчүрмө менен түйүндөн каналды жабууну сурана гана аласыз."

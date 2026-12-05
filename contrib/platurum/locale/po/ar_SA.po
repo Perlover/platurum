@@ -583,8 +583,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "لم تُضف قناة جديدة إلى النسخة الاحتياطية بعد. ستعيد المحفظة المحاولة بنفسها."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "حالة القناة بعد آخر دفعة لم تُكتب بعد. ستعيد المحفظة المحاولة بنفسها."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "لم تُكتب أحدث حالة للقناة بعد. ستعيد المحفظة المحاولة بنفسها."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -820,8 +820,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "لم يستجب أحد ملفات النسخ الاحتياطية في الوقت المحدد: قد يكون بعيد المنال أو بطيئًا (ملف في سحابة). تحقق من الوصول إليه وحاول مرة أخرى."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "كانت هناك دفعة قيد التنفيذ عندما حُفظت هذه النسخة آخر مرة: قد تكون قديمة، لذا لا يمكن إغلاق القناة منها."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "حُفظت هذه النسخة أثناء تنفيذ دفعة، أو عندما وجدت المحفظة أن حالة القناة لديها متأخرة: قد تكون قديمة، لذا لا يمكن إغلاق القناة منها."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -974,6 +974,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "لم تعد المحفظة ترسل حوالة الإغلاق الخاصة بها من النسخة المحفوظة: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "وُقّعت حوالة الإغلاق هذه من نسخة محفوظة من القناة ثم أُلغيت لاحقًا: لا ترسلها المحفظة، ويجب ألا تُرسَل."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -1006,6 +1010,11 @@ msgstr "الوكيل مفعّل في إعدادات الشبكة: قد يجعل 
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "ملف نسخة احتياطية — أحد الملفات في القائمة في صفحة الاستعادة، أو مكان النسخة الاحتياطية الخاص بهذه المحفظة — لا يمكن قراءته الآن. تحقق من الوصول إليه، أو أزل نسخة احتياطية لم تعد لديك: الملف من القائمة في صفحة الاستعادة، والمكان من الإعدادات → «النسخة الاحتياطية للقنوات»؛ تعيد المحفظة المحاولة في كل مرة تُفتح فيها."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "الوكيل مفعّل في إعدادات الشبكة، لذا {when} ({date}) ستكتفي المحفظة بأن تطلب من {node} إغلاق القناة. ولا تُغلق القناة من تلقاء نفسها إلا إذا كان الوكيل موقفًا بحلول ذلك الوقت ولم يستجب {node}."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1470,6 +1479,10 @@ msgstr "حُفظت الحالة في {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "تعود بالطريقة المعتادة: تطلب المحفظة من العقدة إغلاق القناة"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "لا يمكن قراءة هذا الملف وملف آخر في القائمة الآن: ما دام أيٌّ منهما في القائمة، لا تُغلق المحفظة القناة من تلقاء نفسها، وإزالة هذا الملف وحده لا تغيّر ذلك. امنح المحفظة الوصول إلى هذين الملفين، أو أضف أولًا ملف نسخة احتياطية يمكن قراءته ثم أزِل الملفات التي لا يمكن قراءتها. وبدونها، تُغلق المحفظة القناة عند انتهاء المهلة دون التحقق منها — وإذا كان أحدها يحوي نسخة أحدث من القناة، فيمكن للعقدة أن تأخذ كل ما فيها."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12605,6 +12618,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "كانت هناك دفعة قيد التنفيذ عندما حُفظت هذه النسخة آخر مرة: قد تكون قديمة، لذا لا يمكن إغلاق القناة منها."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "تُحفظ نسخة احتياطية لقنواتك في الأماكن التي تحددها في الإعدادات → «النسخة الاحتياطية للقنوات»: النسخة الاحتياطية لقنواتك ولأحدث حالة لها، وتحدّثها المحفظة بنفسها. عندما تحدد مكانًا، فإن فتح القناة الذي تبدؤه أنت ينتظر حتى تُكتب النسخة الاحتياطية هناك، أو حتى تؤكد أنك حفظتها بنفسك؛ وإذا لم تحدد إلا «مشاركة يدوية»، تطلب منك المحفظة إرسال النسخة الاحتياطية مباشرة بعد الفتح. إذا فقدت هذا الهاتف، فبكلمات عبارة الاسترداد والنسخة الاحتياطية في مكان حددته تستعيد أموال Lightning: يمكنك إغلاق قناة بنفسك، حتى لو لم تستجب عقدتها، ما دامت تلك النسخة الاحتياطية محدّثة. أما النسخة الاحتياطية التي ترسلها بنفسك فلا تتيح لك إلا أن تطلب من العقدة إغلاق القناة."

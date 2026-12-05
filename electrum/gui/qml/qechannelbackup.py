@@ -809,7 +809,8 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         elif new_ids:
             sub = _('A new channel is not in the backup yet. The wallet will retry by itself.', context='ChannelBackup')
         elif state_only_behind(p, package):  # BR-267 [card.pending.state]
-            sub = _('The channel state after the last payment is not written yet. The wallet will retry by itself.',
+            # BR-340: not only a payment changes the state (a channel that learned it is behind writes `stale` too)
+            sub = _('The latest channel state is not written yet. The wallet will retry by itself.',
                     context='ChannelBackup')
         else:
             sub = _('The backup has changed and is not written yet. The wallet will retry by itself.',

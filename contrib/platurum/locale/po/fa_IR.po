@@ -577,8 +577,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "یک کانال جدید هنوز در پشتیبان نیست. کیف پول خودش دوباره تلاش می‌کند."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "وضعیت کانال پس از آخرین پرداخت هنوز نوشته نشده است. کیف پول خودش دوباره تلاش می‌کند."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "تازه‌ترین وضعیت کانال هنوز نوشته نشده است. کیف پول خودش دوباره تلاش می‌کند."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -806,8 +806,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "یک فایل پشتیبان به‌موقع پاسخ نداد: ممکن است در دسترس نباشد یا کند باشد (فایلی در فضای ابری). دسترسی به آن را بررسی کنید و دوباره تلاش کنید."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "وقتی این نسخه آخرین بار ذخیره شد، یک پرداخت در جریان بود: ممکن است قدیمی باشد، پس نمی‌توان کانال را از روی آن بست."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "این نسخه وقتی ذخیره شد که یک پرداخت در جریان بود، یا وقتی که کیف پول دید وضعیتی که خودش از کانال دارد عقب‌تر است: ممکن است قدیمی باشد، پس نمی‌توان کانال را از روی آن بست."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -948,6 +948,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "کیف پول دیگر تراکنش بستن خود را از روی نسخهٔ ذخیره‌شده نمی‌فرستد: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "این تراکنش بستن از روی نسخهٔ ذخیره‌شدهٔ کانال امضا شد و بعداً پس گرفته شد: کیف پول آن را نمی‌فرستد، و نباید فرستاده شود."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -980,6 +984,11 @@ msgstr "در تنظیمات شبکه یک پراکسی روشن است: پراک
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "یک فایل پشتیبان — یکی از فهرست صفحهٔ بازیابی، یا مکان پشتیبانِ خودِ این کیف پول — اکنون خوانده نمی‌شود. دسترسی به آن را بررسی کنید، یا پشتیبانی را که دیگر ندارید حذف کنید: فایل را از فهرست صفحهٔ بازیابی، و مکان را در تنظیمات → «پشتیبان کانال‌ها»؛ کیف پول هر بار که باز می‌شود دوباره تلاش می‌کند."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "در تنظیمات شبکه یک پراکسی روشن است، پس کیف پول {when} ({date}) فقط از {node} می‌خواهد کانال را ببندد. کیف پول فقط در صورتی خودش کانال را می‌بندد که تا آن موقع پراکسی خاموش شده باشد و {node} پاسخ ندهد."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1396,6 +1405,10 @@ msgstr "وضعیت ذخیره‌شده در {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "به روش معمول برمی‌گردد: کیف پول از گره می‌خواهد کانال را ببندد"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "این فایل و یک فایل دیگر در فهرست اکنون قابل خواندن نیستند: تا وقتی هر کدام از آن‌ها در فهرست است، کیف پول خودش کانال را نمی‌بندد، و حذف فقط همین یکی از فهرست این را تغییر نمی‌دهد. به کیف پول دسترسی به این فایل‌ها را بدهید، یا اول یک فایل پشتیبان قابل خواندن اضافه کنید و سپس فایل‌هایی را که قابل خواندن نیستند از فهرست حذف کنید. بدون آن‌ها، کیف پول در پایان مهلت کانال را بدون بررسی آن‌ها می‌بندد — اگر یکی از آن‌ها نسخهٔ جدیدتری از کانال را داشته باشد، گره می‌تواند همه‌چیزِ این کانال را بردارد."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12386,6 +12399,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "وقتی این نسخه آخرین بار ذخیره شد، یک پرداخت در جریان بود: ممکن است قدیمی باشد، پس نمی‌توان کانال را از روی آن بست."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "از کانال‌های شما در مکان‌هایی که در تنظیمات → «پشتیبان کانال‌ها» علامت می‌زنید پشتیبان گرفته می‌شود: پشتیبان کانال‌های شما و آخرین وضعیت آن‌ها، که کیف پول خودش آن را به‌روز می‌کند. وقتی مکانی را علامت می‌زنید، باز کردن کانالی که خودتان آغاز می‌کنید منتظر می‌ماند تا پشتیبان در آنجا نوشته شود، یا تا تأیید کنید که خودتان آن را ذخیره کرده‌اید؛ اگر فقط «اشتراک‌گذاری دستی» علامت خورده باشد، کیف پول از شما می‌خواهد پشتیبان را بلافاصله پس از باز شدن بفرستید. اگر این گوشی را گم کنید، با کلمات سید خود و پشتیبانِ مکانی که علامت زده‌اید وجوه Lightning خود را بازمی‌گردانید: می‌توانید خودتان کانالی را ببندید، حتی اگر گرهٔ آن پاسخ ندهد، به شرط آنکه همان پشتیبان به‌روز باشد. اگر پشتیبان را خودتان بفرستید، فقط می‌توانید از گره بخواهید کانال را ببندد."

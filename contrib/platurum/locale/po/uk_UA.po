@@ -579,8 +579,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Нового каналу ще немає в копії. Гаманець повторить сам."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Стан каналу після останнього платежу ще не записано. Гаманець повторить сам."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Найновіший стан каналу ще не записано. Гаманець повторить сам."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -810,8 +810,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Файл копії не відповів вчасно: він може бути недоступним або повільним (файл у хмарі). Перевірте доступ до нього й спробуйте знову."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Коли цю копію зберігали востаннє, тривав платіж: вона може бути застарілою, тому закрити канал за нею не можна."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Цю копію збережено, коли тривав платіж або коли гаманець виявив, що його стан каналу відстав: вона може бути застарілою, тому закрити канал за нею не можна."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -955,6 +955,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Гаманець більше не надсилає свою транзакцію закриття за збереженою копією: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Цю транзакцію закриття підписано за збереженою копією каналу й пізніше відкликано: гаманець її не надсилає, і надсилати її не можна."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -987,6 +991,11 @@ msgstr "У налаштуваннях мережі ввімкнено прокс
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Файл копії — зі списку на сторінці відновлення або власне місце копії цього гаманця — зараз не читається. Перевірте доступ до нього або приберіть копію, якої у вас більше немає: файл — зі списку на сторінці відновлення, місце — в Налаштуваннях → «Резервна копія каналів»; гаманець пробує знову щоразу, коли його відкривають."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "У налаштуваннях мережі ввімкнено проксі, тому {when} ({date}) гаманець лише попросить {node} закрити канал. Сам він закриє канал, лише якщо на той час проксі буде вимкнено і {node} не відповість."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1415,6 +1424,10 @@ msgstr "Стан збережено {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Повернеться звичайним шляхом: гаманець попросить вузол закрити канал"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Цей файл і ще один файл у списку зараз не читаються: поки будь-який із них у списку, гаманець не закриває канал сам, і якщо прибрати тільки цей файл, це нічого не змінить. Дайте гаманцю доступ до цих файлів або спершу додайте файл копії, який читається, а потім приберіть ті, що не читаються. Без них гаманець закриє канал, коли настане строк, не перевіривши їх, — якщо в одному з них новіша копія каналу, вузол може забрати все, що є в каналі."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12433,6 +12446,10 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Коли цю копію зберігали востаннє, тривав платіж: вона може бути застарілою, тому закрити канал за нею не можна."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Ваші канали резервно копіюються в місця, які ви позначаєте в Налаштуваннях → «Резервна копія каналів»: копія ваших каналів і їхнього останнього стану, яку гаманець оновлює сам. Коли ви позначаєте місце, відкриття каналу, яке ви починаєте, чекає, доки копію не буде записано туди, або доки ви не підтвердите, що зберегли її самі; якщо позначено лише «Поширити вручну», гаманець просить вас надіслати копію одразу після відкриття. Якщо ви втратите цей телефон, ваша сід-фраза й копія в позначеному вами місці повернуть вам кошти Lightning: ви зможете самі закрити канал, навіть якщо його вузол не відповідає, за умови, що ця копія актуальна. Копія, яку ви надсилаєте самі, дає змогу лише попросити вузол закрити канал."

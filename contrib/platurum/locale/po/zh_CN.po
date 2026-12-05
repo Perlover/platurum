@@ -567,8 +567,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "新通道尚未进入备份。钱包将自动重试。"
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "最后一笔付款后的通道状态尚未写入。钱包将自动重试。"
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "通道的最新状态尚未写入。钱包将自动重试。"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -794,8 +794,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "某个备份文件未能及时响应：它可能无法访问或速度很慢（云端的文件）。请检查对它的访问后重试。"
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "此副本最后一次保存时有一笔付款正在进行：它可能已过时，因此不能用它关闭通道。"
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "此副本是在一笔付款进行中保存的，或是在钱包发现自己的通道状态已落后时保存的：它可能已过时，因此不能用它关闭通道。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -933,6 +933,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "钱包不再发送来自已保存副本的关闭交易：{reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "此关闭交易是用通道的已保存副本签名的，后来已被撤回：钱包不会发送它，也不得发送它。"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -965,6 +969,11 @@ msgstr "网络设置中启用了代理：它可能使正常工作的节点看起
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "某个备份文件——恢复页面列表中的某个文件，或此钱包自己的备份位置——现在无法读取。请检查对它的访问，或移除您已不再拥有的备份：文件从恢复页面的列表中移除，位置在设置 → “通道备份”中移除；钱包每次打开时都会重试。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "网络设置中启用了代理，因此到 {date}（{when}）时，钱包只会请求 {node} 关闭通道。只有届时代理已关闭且 {node} 没有响应，钱包才会自行关闭通道。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1369,6 +1378,10 @@ msgstr "状态保存于 {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "按常规方式返回：钱包请求节点关闭通道"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "此文件和列表中的另一个文件现在都无法读取：只要其中任何一个还在列表中，钱包就不会自行关闭通道，仅移除此文件也不会改变这一点。请让钱包能够访问这些文件，或先添加一个可以读取的备份文件，然后再移除无法读取的文件。没有它们，钱包会在期限到时关闭通道，而不核对它们——如果其中一个包含此通道更新的副本，节点可能拿走通道中的一切。"
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12275,6 +12288,10 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "此副本最后一次保存时有一笔付款正在进行：它可能已过时，因此不能用它关闭通道。"
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "您的通道会备份到您在设置 → “通道备份”中勾选的位置：这是您的通道及其最新状态的备份，由钱包自行更新。当您勾选某个位置时，您发起的通道开启会一直等待，直到备份写入该位置，或直到您确认已自行保存备份；如果只勾选了“手动分享”，钱包会在开启后立即请您发送备份。如果您丢失了这部手机，您的助记词和您勾选的位置中的备份可以让您找回闪电网络资金：只要该备份是最新的，即使该通道的远端节点没有响应，您也可以自行关闭通道。您自行发送的备份只能让您请求远端节点关闭通道。"

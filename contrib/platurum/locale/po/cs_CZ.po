@@ -571,8 +571,8 @@ msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Nový kanál ještě není v záloze. Peněženka to zkusí znovu sama."
 
 msgctxt "ChannelBackup"
-msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
-msgstr "Stav kanálu po poslední platbě ještě není zapsán. Peněženka to zkusí znovu sama."
+msgid "The latest channel state is not written yet. The wallet will retry by itself."
+msgstr "Nejnovější stav kanálu ještě není zapsán. Peněženka to zkusí znovu sama."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -802,8 +802,8 @@ msgid "A backup file did not answer in time: it may be out of reach or slow (a f
 msgstr "Soubor zálohy neodpověděl včas: může být nedostupný nebo pomalý (soubor v cloudu). Zkontrolujte přístup k němu a zkuste to znovu."
 
 msgctxt "ChannelBackup"
-msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
-msgstr "Když byla tato kopie naposledy uložena, probíhala platba: může být zastaralá, proto z ní kanál zavřít nelze."
+msgid "This copy was saved while a payment was in progress, or when the wallet found that its channel state was behind: it may be out of date, so the channel cannot be closed from it."
+msgstr "Tato kopie byla uložena, když probíhala platba, nebo když peněženka zjistila, že její vlastní stav kanálu zaostává: může být zastaralá, proto z ní kanál zavřít nelze."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -947,6 +947,10 @@ msgctxt "ChannelBackup"
 msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
 msgstr "Peněženka už neodesílá svou uzavírací transakci z uložené kopie: {reason}"
 
+msgctxt "ChannelBackup"
+msgid "This closing transaction was signed from a saved copy of the channel and later withdrawn: the wallet does not send it, and it must not be sent."
+msgstr "Tato uzavírací transakce byla podepsána z uložené kopie kanálu a později zrušena: peněženka ji neodesílá a nesmí být odeslána."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
@@ -979,6 +983,11 @@ msgstr "V nastavení sítě je zapnutá proxy: kvůli ní může fungující uze
 msgctxt "ChannelBackup"
 msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
 msgstr "Soubor zálohy – některý ze seznamu na stránce obnovení nebo vlastní místo zálohy této peněženky – teď nelze načíst. Zkontrolujte přístup k němu, nebo odeberte zálohu, kterou už nemáte: soubor ze seznamu na stránce obnovení, místo v Nastavení → „Záloha kanálů“; peněženka to zkusí znovu pokaždé, když se otevře."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings, so {when} ({date}) the wallet will only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then and {node} does not answer."
+msgstr "V nastavení sítě je zapnutá proxy, proto peněženka {when} ({date}) uzel {node} pouze požádá o zavření kanálu. Kanál zavře sama jen tehdy, když bude proxy do té doby vypnutá a uzel {node} neodpoví."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1407,6 +1416,10 @@ msgstr "Stav uložen {date}"
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Vrátí se obvyklou cestou: peněženka požádá uzel o zavření kanálu"
+
+msgctxt "ChannelBackup"
+msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
+msgstr "Tento soubor a další soubor v seznamu teď nelze načíst: dokud je kterýkoli z nich v seznamu, peněženka kanál sama nezavírá, a odebrání pouze tohoto souboru na tom nic nezmění. Dejte peněžence přístup k těmto souborům, nebo nejprve přidejte soubor zálohy, který lze načíst, a potom odeberte ty, které načíst nelze. Bez nich peněženka zavře kanál v termínu bez jejich kontroly – pokud některý z nich obsahuje novější kopii kanálu, uzel může vzít vše, co v něm je."
 
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
@@ -12389,6 +12402,10 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+#~ msgstr "Když byla tato kopie naposledy uložena, probíhala platba: může být zastaralá, proto z ní kanál zavřít nelze."
 
 #~ msgid "Your channels are backed up in the places you tick in Settings → Channel backup: the backup of your channels and of their latest state, updated by the wallet itself. When you tick a place, a channel opening you start waits until the backup is written there, or until you confirm you saved it yourself; with “Share manually” only, the wallet asks you to send the backup right after the opening. If you lose this phone, your seed words and the backup in a place you ticked get your Lightning funds back: you can close a channel yourself, even if its node does not answer, as long as that backup is up to date. A backup you send yourself only lets you ask the node to close the channel."
 #~ msgstr "Vaše kanály se zálohují do míst, která zaškrtnete v Nastavení → „Záloha kanálů“: záloha vašich kanálů a jejich posledního stavu, kterou peněženka aktualizuje sama. Když místo zaškrtnete, otevření kanálu, které sami spustíte, počká, dokud se tam záloha nezapíše, nebo dokud nepotvrdíte, že jste ji uložili sami; je-li zaškrtnuto jen „Sdílet ručně“, peněženka vás požádá o odeslání zálohy hned po otevření. Ztratíte-li tento telefon, slova vašeho seedu a záloha v místě, které jste zaškrtli, vám vrátí prostředky Lightning: kanál můžete zavřít sami, i když jeho uzel neodpovídá, pokud je tato záloha aktuální. Záloha, kterou odešlete sami, vám umožní jen požádat uzel o zavření kanálu."

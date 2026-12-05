@@ -9,12 +9,17 @@ recipe, so the build scripts check the marker in the APK/bundle against the reci
 
 - TestRecipeAndPatchLinter (LINTER: reads the recipe and the patch as text, executes neither): the patch is appended to
   the upstream list by an absolute path built from __file__; the three writers of the shared receiver are removed and no
-  added line writes one; the guard of the method-ID lookup and the static return; the marker.
+  added line writes one; both bound copies are NEW objects (`__new__`) given every field of their class, then returned
+  (fix round 1, review A F2: an alias `bm = self` writes the shared receiver again); the guard of the method-ID lookup
+  and the static return; the marker.
 - TestTheTwoWayCheck (behaviour): the real contrib/platurum/build-test-apk.sh and build-release-apk.sh (APK and --aab)
   --verify-only in a temporary repository, a stand-in docker printing a recorded verification (the recordings of
   tests/test_android_variant.py and tests/test_android_release_id.py) with the bound_methods line set per case; the tree's
   recipe lists the patch or not. Expected outcomes are the rules of plan v3 §3 (marker present exactly when the recipe
-  lists the patch; a missing line and `none` refused in both trees), written here as literals.
+  lists the patch; a missing line and `none` refused in both trees), written here as literals. A present marker is
+  MARKER_LINES, the count of real cured artefacts (fix round 1, review B F2). Fix round 1 (review B F1): the release
+  script's BUILD path too (tests/test_android_release_id.py's _ClonePrep), where it reads the expectation from the clone
+  after the checkout and the --with-diff are applied.
 """
 import ast
 import os
@@ -33,6 +38,21 @@ TEST_SCRIPT = os.path.join(ROOT, 'contrib', 'platurum', 'build-test-apk.sh')
 RECIPE_WITH = 'patches = PyjniusRecipe.patches + [os.path.join(os.path.dirname(__file__), "patches", "bound-methods.patch")]\n'
 RECIPE_WITHOUT = 'patches = PyjniusRecipe.patches\n'
 
+# the bound_methods count of a cured artefact (fix round 1, review B F2): 2 — measured 05.12.2026 on both cured test APKs
+# of this track, .apk-build/area-crash-v56-426/out/Platurum-test-2026-12-05-043850-x86_64-e1b188137-wd.apk (sha256
+# 1057f5aa…) and …-045258-arm64-v8a-e1b188137-wd.apk (sha256 8f1c5044…): the scripts' extraction (unzip -p
+# lib/<abi>/libpybundle.so | tar -xzOf - …/jnius/jnius.so | grep -a -c PLATURUM_BOUND_METHODS) prints 2 on each, as
+# their build records (the .txt next to each) do
+MARKER_LINES = '2'
+
+# the fields of pyjnius 1.7.0's two method classes (fix round 1, review A F2), from their cdef declarations in
+# jnius/jnius_export_class.pxi of the pinned 1.7.0.zip (sha512 a192c30e…, the recipe's): JavaMethod :780-789,
+# JavaMultipleMethod :1085-1090. A copy leaving one out calls with its __cinit__ default (NULL/None) instead
+JAVA_METHOD_FIELDS = ('j_method', 'j_cls', 'j_self', 'name', 'classname', 'definition', 'is_static', 'is_varargs',
+                      'definition_return', 'definition_args')
+JAVA_MULTIPLE_METHOD_FIELDS = ('j_self', 'definitions', 'static_methods', 'instance_methods', 'name', 'classname')
+COPY_FIELD = re.compile(r'\s*bm\.(\w+) = (.*)$')
+
 
 def patch_files():
     """{file: (removed lines, added lines)} of the unified diff"""
@@ -49,6 +69,23 @@ def patch_files():
             elif cur and line.startswith('+'):
                 files[cur][1].append(line[1:])
     return files
+
+
+def bound_copies(added):
+    """every run of consecutive `bm.<field> = <source>` lines among `added`: (the line before the run, the run's
+    (field, source) pairs sorted, the line after the run)"""
+    runs, i = [], 0
+    while i < len(added):
+        if not COPY_FIELD.match(added[i]):
+            i += 1
+            continue
+        j = i
+        while j < len(added) and COPY_FIELD.match(added[j]):
+            j += 1
+        runs.append((added[i - 1] if i else None, sorted(COPY_FIELD.match(l).groups() for l in added[i:j]),
+                     added[j] if j < len(added) else None))
+        i = j
+    return runs
 
 
 class TestRecipeAndPatchLinter(unittest.TestCase):
@@ -80,13 +117,30 @@ class TestRecipeAndPatchLinter(unittest.TestCase):
         self.assertIn('        if obj is None or self.is_static:', added)
         self.assertIn('        return jm._bound(self.j_self).__call__(*args, **kwargs)', added)
 
+    def test_the_bound_copies_are_new_objects_with_every_field(self):
+        """fix round 1 (review A F2): each copy is made by __new__, never an alias of the shared descriptor (`bm = self`
+        would write the shared receiver through `bm.j_self`: the defect itself), is given every field of its class —
+        each from the descriptor, the receiver from the caller — and is what the method returns"""
+        _removed, added = patch_files()['jnius/jnius_export_class.pxi']
+        receiver = {'j_self': 'j_self'}                 # JavaMethod._bound(self, LocalRef j_self)
+        receiver_multiple = {'j_self': 'jc.j_self'}     # JavaMultipleMethod.__get__: cdef JavaClass jc = obj
+        self.assertEqual([
+            ('        bm = JavaMethod.__new__(JavaMethod, self.definition)',
+             sorted((f, receiver.get(f, 'self.' + f)) for f in JAVA_METHOD_FIELDS),
+             '        return bm'),
+            ('        cdef JavaMultipleMethod bm = JavaMultipleMethod.__new__(JavaMultipleMethod, self.definitions)',
+             sorted((f, receiver_multiple.get(f, 'self.' + f)) for f in JAVA_MULTIPLE_METHOD_FIELDS),
+             '        return bm'),
+        ], bound_copies(added))
+
     def test_the_marker(self):
         _removed, added = patch_files()['jnius/jnius.pyx']
         self.assertIn('PLATURUM_BOUND_METHODS = 1', added)
 
 
 class TestTheTwoWayCheck(unittest.TestCase):
-    """behaviour: the real scripts' --verify-only, a stand-in docker (plan v3 §3, §5 K2; plan check v3 Nd)"""
+    """behaviour: the real scripts' --verify-only, a stand-in docker (plan v3 §3, §5 K2; plan check v3 Nd); the release
+    script's build path (fix round 1, review B F1)"""
     maxDiff = None
 
     def set_recipe(self, tree, with_patch):
@@ -130,15 +184,17 @@ class TestTheTwoWayCheck(unittest.TestCase):
     # the outcome of every case: (exit code, the text the output must contain); literals of plan v3 §3
     OK_TEST = (0, 'verify OK (play)')
     OK_RELEASE = (0, 'build-release-apk: verify OK: app.platurum.wallet 1.2.3')
+    OK_RELEASE_BUILD = (0, 'build-release-apk: OK')
     STALE = (1, 'bound_methods 0: the recipe lists bound-methods.patch')
-    FOREIGN = (1, 'bound_methods 1: the ')
+    FOREIGN = (1, f'bound_methods {MARKER_LINES}: the ')
     NO_LINE = (1, "the verification printed no 'bound_methods' line")
     NONE = (1, "bound_methods is 'none'")
 
     def cases(self, ok):
         return {
-            ('patched', '1'): ok, ('patched', '0'): self.STALE, ('patched', None): self.NO_LINE, ('patched', 'none'): self.NONE,
-            ('plain', '0'): ok, ('plain', '1'): self.FOREIGN, ('plain', None): self.NO_LINE, ('plain', 'none'): self.NONE,
+            ('patched', MARKER_LINES): ok, ('patched', '0'): self.STALE, ('patched', None): self.NO_LINE,
+            ('patched', 'none'): self.NONE,
+            ('plain', '0'): ok, ('plain', MARKER_LINES): self.FOREIGN, ('plain', None): self.NO_LINE, ('plain', 'none'): self.NONE,
         }
 
     @staticmethod
@@ -175,6 +231,52 @@ class TestTheTwoWayCheck(unittest.TestCase):
                     key = (kind[0] if kind else 'apk', tree, value)
                     got[key] = (r.returncode, text in r.stdout + r.stderr)
                     want[key] = (rc, True)
+        self.assertEqual(want, got)
+
+    def release_route(self, c, route):
+        """commits the route's recipe into _ClonePrep's repository; returns the run's arguments"""
+        def commit(with_patch, message):
+            self.set_recipe(c.repo, with_patch)
+            c.git('add', '-A', cwd=c.repo)
+            c.git('commit', '-q', '-m', message, cwd=c.repo)
+            return c.git('rev-parse', 'HEAD', cwd=c.repo).strip()
+        if route == 'committed':
+            commit(True, 'cured')
+            return ()
+        if route == 'with-diff':
+            commit(False, 'plain')
+            self.set_recipe(c.repo, True)   # the cure as the tree's uncommitted diff
+            return ('--with-diff', c.repo)
+        older = commit(False, 'plain')      # 'older-ref': an older commit, built from a tree whose HEAD lists the patch
+        commit(True, 'cured')
+        return ('--ref', older)
+
+    def test_the_release_build_path(self):
+        """fix round 1 (review B F1, its scratch cell TestReleaseBuildPathBoundMethods widened): the real
+        build-release-apk.sh BUILD path (tests/test_android_release_id.py's _ClonePrep: a stand-in build.sh, a stand-in
+        docker printing H1's recorded verification with the bound_methods line set per case) decides «want 1 / want 0»
+        from the recipe of the CLONE, after the checkout of the ref and after --with-diff is applied — not from the tree
+        the script runs in, not before the clone is made or the diff applied. Three routes: the recipe listing the patch
+        committed at the built ref (plan v3 D3: 1.0.3 as a branch from f48d72d9f + the cure); the built ref's recipe plain
+        and the cure arriving by --with-diff (that build before the branch is committed: --ref f48d72d9f --with-diff);
+        an older ref with the plain recipe built from a tree whose HEAD lists the patch. Outcomes: the rules of plan v3
+        §3 as in the --verify-only cases, the build's own success line for a pass."""
+        from tests.test_android_release_id import RELEASE_VERIFY_OUT, _ClonePrep
+        cases = {
+            ('committed', '0'): self.STALE, ('committed', MARKER_LINES): self.OK_RELEASE_BUILD,
+            ('with-diff', '0'): self.STALE, ('with-diff', MARKER_LINES): self.OK_RELEASE_BUILD,
+            ('older-ref', '0'): self.OK_RELEASE_BUILD, ('older-ref', MARKER_LINES): self.FOREIGN,
+        }
+        got, want = {}, {}
+        for (route, value), (rc, text) in cases.items():
+            with tempfile.TemporaryDirectory() as tmp:
+                c = _ClonePrep(os.path.realpath(tmp))
+                args = self.release_route(c, route)
+                with open(os.path.join(c.t, 'verify.out'), 'w', encoding='utf-8') as f:
+                    f.write(self.with_bound(RELEASE_VERIFY_OUT.format(catalogs=1), value))
+                r = c.run(*args)
+                got[(route, value)] = (r.returncode, text in r.stdout + r.stderr)
+                want[(route, value)] = (rc, True)
         self.assertEqual(want, got)
 
 

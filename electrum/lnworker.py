@@ -3580,7 +3580,11 @@ class LNWallet(Logger):
                         if extra_split_spent:
                             raise last_refusal
                         extra_split_spent = True
-                        continue  # once per payment: the next split leaves out what cannot add now
+                        # once per payment, one more split. It leaves out a channel whose peer is not connected
+                        # (is_active), and its path finding one that cannot add now (can_pay); a direct route has no
+                        # can_pay, and a refusal of the route's shape (too long, expiry too far) does not depend on the
+                        # channel: those can be met again, and a second round refused whole then ends at the raise above
+                        continue
                 # 3. await a queue, collect resolved htlcs
                 htlc_log = await paysession.wait_for_one_htlc_to_resolve()
                 while True:

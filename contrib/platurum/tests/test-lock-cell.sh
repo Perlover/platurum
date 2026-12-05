@@ -45,6 +45,11 @@ if [ -z "${TEST_LOCK_QUEUE_ID:-}" ] || [ "$QID" = "$TEST_LOCK_QUEUE_ID" ]; then
 fi
 STAND=platurum-testlock-cell-stand-$$
 BG=()
+unbg() {   # PID: reaped — it may belong to anyone now; finish() never signals it
+  local p keep=()
+  for p in "${BG[@]}"; do [ "$p" = "$1" ] || keep+=("$p"); done
+  BG=("${keep[@]}")
+}
 
 finish() {
   local p ids
@@ -101,7 +106,7 @@ bg() {   # name command…
   BG+=($!)
   eval "PID_$name=$!"
 }
-wrc() { wait "$2"; eval "$1=\$?"; }   # VAR PID: the exit code of a background run (in THIS shell)
+wrc() { wait "$2"; eval "$1=\$?"; unbg "$2"; }   # VAR PID: the exit code of a background run (in THIS shell)
 # a holder of a lock, outside every run, in its own process group (killing flock alone would leave its child holding)
 hold() {   # var lock seconds [release-time file]
   ( trap - INT QUIT; exec setsid flock "$2" bash -c 'sleep "$1"; [ -z "$2" ] || date +%s%N > "$2"' sh "$3" "${4:-}" ) &
@@ -109,7 +114,7 @@ hold() {   # var lock seconds [release-time file]
   eval "$1=$!"
   waitfor 10 bash -c '! flock -n "$1" true' sh "$2" > /dev/null
 }
-unhold() { kill -TERM -- "-$1" 2>/dev/null; wait "$1" 2>/dev/null; }
+unhold() { kill -TERM -- "-$1" 2>/dev/null; wait "$1" 2>/dev/null; unbg "$1"; }
 
 # --- the stub runner: a `docker` that records how the leaf starts a container and starts none
 cat > "$T/stub/docker" <<'STUB'

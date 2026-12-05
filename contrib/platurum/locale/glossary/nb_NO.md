@@ -101,10 +101,11 @@ catalog is small and leaves many strings in English), the usual term of Norwegia
 | swap provider | byttetilbyder | |
 | server | server | catalog |
 | proxy | proxy | catalog |
-| gossip | gossip | local routing |
+| gossip | gossip | in prose: "lokal ruting (gossip)"; the label `Gossip` (Network page, home chip) = "Nettverkskart" |
 | trampoline | trampoline | "trampoline routing" = trampoline-ruting |
 | routing / route / path | ruting / rute / sti | |
 | network graph / map | nettverksgraf / kart over Lightning-nettverket | |
+| network map | nettverkskart | the label `Gossip` "Nettverkskart", its value line "nettverkskart %1%"; "Ingen node i nettverkskartet …"; NOT "nettverkskort" (= network card) |
 | label | merkelapp | catalog "&Merkelapper"; device label = etikett (catalog) |
 | settings / preferences | innstillinger | catalog "Electrum-innstillinger" |
 | enabled / disabled | aktivert / deaktivert | catalog "aktivere / deaktivere" |

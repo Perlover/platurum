@@ -116,7 +116,7 @@ its term is wrong or it has none, the note says so and the usual term of Persian
 | server | سرور | catalog |
 | history server | سرور تاریخچه | |
 | proxy | پراکسی | |
-| gossip | گاسیپ | «مسیریابی محلی (گاسیپ)» |
+| gossip | گاسیپ | «مسیریابی محلی (گاسیپ)»; the label `Gossip` (Network page, home chip) = «نقشهٔ شبکه», its value line «نقشهٔ شبکه %1%» |
 | trampoline | ترامپولین | «مسیریابی ترامپولین», «گره ترامپولین» |
 | routing / route / path | مسیریابی / مسیر / مسیر | |
 | map of the Lightning Network | نقشهٔ شبکهٔ Lightning | |

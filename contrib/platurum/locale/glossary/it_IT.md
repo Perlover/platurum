@@ -66,9 +66,9 @@ usuale delle app wallet italiane (segnalato nella nota).
 | trampoline routing | instradamento trampolino | catalogo usa anche "percorso del trampolino"; scelto "instradamento" |
 | routing / route | instradamento / percorso | catalogo ("commissione massima di instradamento") |
 | local routing | instradamento locale | |
-| gossip | gossip | catalogo |
+| gossip | gossip | in prose: "instradamento locale (gossip)"; the label `Gossip` (Network page, home chip) = "Mappa della rete", its value line "mappa della rete %1%" |
 | network graph | grafo della rete | catalogo ("grafo Lightning Network") |
-| map of the Lightning Network | mappa della rete Lightning | |
+| map of the Lightning Network / network map | mappa della rete Lightning / mappa della rete | |
 | Lightning Network | rete Lightning | catalogo |
 | swap | scambio | catalogo ("Swap" → "Scambio") |
 | submarine swap | scambio submarine | catalogo ("Submarine scambio", "Submarine Swap") |

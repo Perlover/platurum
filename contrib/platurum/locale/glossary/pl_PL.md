@@ -97,7 +97,7 @@ Polish wallet apps.
 | on-chain | on-chain | as in Polish wallet apps: "środki on-chain", "transakcja on-chain" |
 | Lightning | Lightning | Latin letters |
 | Lightning Network | sieć Lightning | |
-| map of the Lightning Network / network graph | mapa sieci Lightning / graf sieci | |
+| map of the Lightning Network / network graph / network map | mapa sieci Lightning / graf sieci / mapa sieci | |
 | channel | kanał | catalog |
 | channel backup | kopia zapasowa kanału | catalog |
 | static channel backup | statyczna kopia zapasowa kanału | |
@@ -120,7 +120,7 @@ Polish wallet apps.
 | initiator | inicjator | |
 | short channel ID | krótki identyfikator kanału | |
 | trampoline | trampolina; routing trampolinowy; węzeł trampolinowy | |
-| gossip | gossip | label "Gossip" kept; "routing lokalny (gossip)" |
+| gossip | gossip | in prose: "routing lokalny (gossip)"; the label `Gossip` (Network page, home chip) = "Mapa sieci", its value line "mapa sieci %1%" |
 | swap | swap (swapy, swapów) | |
 | submarine swap | swap submarine | "Płatności submarine" for "Submarine Payments" |
 | swap provider | dostawca swapów | |

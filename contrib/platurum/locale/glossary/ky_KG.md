@@ -101,8 +101,9 @@ Most wallet terms are not in it; for those the usual term of Kyrgyz banking / wa
 | swap provider | своп провайдери | |
 | route / routing | маршрут / маршруттоо | |
 | trampoline (routing) | трамплин (маршруттоо) | |
-| gossip | gossip (жергиликтүү маршруттоо) | protocol name kept |
+| gossip | gossip (жергиликтүү маршруттоо) | protocol name kept in prose; the label `Gossip` (Network page, home chip) = "Тармак картасы" |
 | map / graph of the Lightning Network | Lightning тармагынын картасы / графы | |
+| network map | тармак картасы | the label `Gossip` "Тармак картасы", its value line "тармак картасы %1%"; "Тармак картасындагы бир да түйүн …" |
 | server | сервер | catalog "Сервери" |
 | proxy | прокси | |
 | Nostr relay | Nostr релейи | |

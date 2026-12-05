@@ -14,15 +14,17 @@ Czech wallet apps.
 - **Status after a colon** ("Proxy: enabled"): lower-case neuter participle/adverbial form that fits any subject:
   "povoleno", "zakázáno", "připojeno" (catalog: "enabled" = "povoleno", "disabled" = "zakázáno").
 - **Never translated** (Latin letters as is): sat, sats, BTC, mBTC, msat, Lightning, Bitcoin, Electrum, Tor, LNURL,
-  PSBT, BOLT11, xpub, SegWit, CPFP, RBF, Nostr, HTLC, TrustedCoin, Mempool, Gossip, Trampoline, Sweep, Proxy, Server,
+  PSBT, BOLT11, xpub, SegWit, CPFP, RBF, Nostr, HTLC, TrustedCoin, Mempool, Gossip (in prose), Trampoline, Sweep, Proxy, Server,
   Port, Seed, Wi-Fi, OTP, 2FA, HD, HW. The catalog keeps "Lightning" in Latin letters ("síť Lightning",
   "Lightning kanál", "Lightning zůstatek").
 - The app's name (Platurum, like Electrum) is treated as neuter: "Platurum se připojuje…, aby získalo…",
   "Platurum nedokázalo…". "In Platurum" = "v aplikaci Platurum".
 - Quotation marks for UI names: „…“ (straight quotes from the source may be kept where the catalog keeps them).
 - Plural forms (nplurals=3): form 0 = 1, form 1 = 2–4, form 2 = 0 and 5+ (genitive plural): 1 blok / 2 bloky / 5 bloků.
-- Time spans from `delta_time_str` are used inside "{} v minulosti" ("{} ago") and "za {}" ("in {}"), so they take
-  the accusative: "přibližně 1 minutu / 2 minuty / 5 minut", "přibližně 1 hodinu", "více než 2 roky / 5 let".
+- Time spans from `delta_time_str` are used only inside "{} ago" = "před {}" (BR-228; not "{} v minulosti"), so they
+  take the instrumental: "přibližně 1 minutou / 2 minutami / 5 minutami", "přibližně 1 hodinou", "více než 2 lety /
+  5 lety", "méně než minutou". The future is one whole key per bucket (BR-213: "in about 1 hour" = "za přibližně
+  1 hodinu", accusative after "za"), never "za {}" around these words.
 
 ## Terms
 
@@ -99,7 +101,7 @@ Czech wallet apps.
 | trampoline routing | směrování trampoline | catalog |
 | trampoline node | uzel trampoline | |
 | local routing (gossip) | lokální směrování (gossip) | |
-| gossip | Gossip | catalog label |
+| gossip | Gossip | the term in prose ("lokální směrování (gossip)"); the label `Gossip` (Network page, home chip) = "Mapa sítě", its value line "mapa sítě %1%" |
 | route | trasa | |
 | swap | swap (gen. swapu) | catalog |
 | submarine swap | submarine swap | catalog |

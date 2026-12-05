@@ -68,7 +68,7 @@ Rules of this language (follow STYLE.md first):
 | Lightning Network | ライトニングネットワーク | catalog |
 | network map / network graph | ネットワークマップ / ネットワークグラフ | "map of the Lightning Network" = ライトニングネットワークのマップ |
 | route / routing | ルート / ルーティング | |
-| gossip | ゴシップ | catalog |
+| gossip | ゴシップ | in prose: "ローカルルーティング（ゴシップ）"; the label `Gossip` (Network page, home chip) = "ネットワークマップ", its value line "ネットワークマップ %1%" (BR-196) |
 | trampoline / trampoline routing | トランポリン / トランポリンルーティング | catalog |
 | trampoline node | トランポリンノード | |
 | channel | チャネル | catalog |

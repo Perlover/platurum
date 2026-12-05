@@ -103,11 +103,11 @@ Rules of this language (follow STYLE.md first):
 | peer | 對等節點 | "remote peer" = 遠端節點 |
 | remote node / counterparty | 遠端節點 / 通道對手方 | |
 | trampoline / trampoline routing / trampoline node | 彈跳床 / 彈跳床路由 / 彈跳床節點 | |
-| gossip | Gossip 協定 | |
+| gossip | Gossip 協定 | in prose: "本地路由（Gossip 協定）"; the label `Gossip` (Network page, home chip) = "網路地圖", its value line "網路地圖 %1%" |
 | local routing | 本地路由 | |
 | route / path | 路由 / 路徑 | |
 | network graph | 網路圖 | |
-| map of the Lightning Network | Lightning 網路地圖 | |
+| map of the Lightning Network / network map | Lightning 網路地圖 / 網路地圖 | |
 | swap / submarine swap | 交換 / 潛艇交換 | |
 | Submarine Payments | 潛艇付款 | |
 | swap provider / swap server | 交換服務商 / 交換伺服器 | |

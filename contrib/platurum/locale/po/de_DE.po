@@ -9974,7 +9974,7 @@ msgstr "Lightning"
 #, qt-format
 msgctxt "NetworkOverview|"
 msgid "network map %1%"
-msgstr "Netzwerkkarte %1%"
+msgstr "Karte des Netzwerks %1 %"
 
 #, qt-format
 msgctxt "NetworkOverview|"

@@ -1,6 +1,6 @@
 import random
 import math
-from typing import List, Tuple, Dict, NamedTuple
+from typing import List, Tuple, Dict, NamedTuple, Optional
 
 from .lnutil import NoPathFound
 
@@ -73,6 +73,12 @@ def remove_duplicates(configs: List[SplitConfig]) -> List[SplitConfig]:
     return unique_configs
 
 
+def config_content(config: SplitConfig) -> tuple:
+    """Platurum (BR-441): what a configuration sends, comparable between two lists: per channel its sorted parts (the
+    comparison of remove_duplicates)"""
+    return tuple(sorted((c, tuple(sorted(amounts))) for c, amounts in config.items() if amounts))
+
+
 def remove_multiple_nodes(configs: List[SplitConfig]) -> List[SplitConfig]:
     return [config for config in configs if config.number_nonzero_nodes() == 1]
 
@@ -116,7 +122,8 @@ def suggest_splits(
         channels_with_funds: ChannelsFundsInfo,
         exclude_single_part_payments=False,
         exclude_multinode_payments=False,
-        exclude_single_channel_splits=False
+        exclude_single_channel_splits=False,
+        extra_part_cost_msat: Optional[Dict[Tuple[bytes, bytes], int]] = None,
 ) -> List[SplitConfigRating]:
     """Breaks amount_msat into smaller pieces and distributes them over the
     channels according to the funds they can send.
@@ -126,10 +133,15 @@ def suggest_splits(
 
     Single part payments can be excluded, since they represent legacy payments.
     Split configurations that send via multiple nodes can be excluded as well.
+
+    Platurum (BR-441): extra_part_cost_msat maps a channel to what every part after the first one on it costs on top
+    of its amount (the commitment fee of one more htlc); the parts of a channel plus that cost per extra part stay
+    within its funds. None: no such cost.
     """
 
     configs = []
     channel_keys = list(channels_with_funds.keys())
+    cost_of = extra_part_cost_msat or {}
 
     # generate multiple configurations to get more configurations (there is randomness in this loop)
     for _ in range(CANDIDATES_PER_LEVEL):
@@ -145,7 +157,8 @@ def suggest_splits(
                 for c in channel_keys:
                     amounts = config.get(c, [])
                     channel_funds, channel_slots = channels_with_funds[c]
-                    if sum(amounts) + amount <= channel_funds and len(amounts) < channel_slots:
+                    extra_cost = cost_of.get(c, 0) * len(amounts)
+                    if sum(amounts) + amount + extra_cost <= channel_funds and len(amounts) < channel_slots:
                         config.setdefault(c, []).append(amount)
                         break
                 # if we don't succeed to put the amount anywhere,
@@ -159,7 +172,8 @@ def suggest_splits(
                         if slots_left == 0:
                             # no slot left in that channel
                             continue
-                        funds_left = channel_funds - sum(amounts)
+                        # (never below zero: with an extra part cost, what is left can be less than that cost)
+                        funds_left = max(0, channel_funds - sum(amounts) - cost_of.get(c, 0) * len(amounts))
                         # it would be good to not fill the full channel if possible
                         add_amount = min(funds_left, distribute_amount)
                         if add_amount:

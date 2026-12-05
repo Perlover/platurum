@@ -77,7 +77,7 @@ from .lnutil import (
     get_compressed_pubkey_from_bech32, serialize_htlc_key, deserialize_htlc_key, PaymentFailure, generate_keypair,
     LnKeyFamily, LOCAL, REMOTE, MIN_FINAL_CLTV_DELTA_ACCEPTED, SENT, RECEIVED, HTLCOwner, UpdateAddHtlc, LnFeatures,
     ShortChannelID, HtlcLog, NoPathFound, InvalidGossipMsg, FeeBudgetExceeded, ImportedChannelBackupStorage,
-    RecipientUnavailable,
+    RecipientUnavailable, fee_for_htlc_output,
     channel_backup_body, is_keyed_channel_backup_body, channel_backup_key_from_xprv,
     encrypt_channel_backup_package, decrypt_channel_backup_package,
     decrypt_channel_backup_package_with_tail, channel_backup_records_hash, ChannelBackupNotForThisWallet,
@@ -99,7 +99,7 @@ from .lnrouter import (
 )
 from .lnwatcher import LNWatcher
 from .submarine_swaps import SwapManager
-from .mpp_split import suggest_splits, SplitConfigRating
+from .mpp_split import suggest_splits, SplitConfigRating, config_content
 from .trampoline import (
     create_trampoline_route_and_onion, is_legacy_relay, trampolines_by_id, hardcoded_trampoline_nodes,
     is_hardcoded_trampoline, decode_routing_info, encode_next_trampolines, decode_next_trampolines
@@ -4022,7 +4022,14 @@ class LNWallet(Logger):
         invoice_features: LnFeatures,
         r_tags: Sequence[Sequence[Sequence[Any]]],
         receiver_pubkey: bytes,
+        fee_budget_msat: Optional[int] = None,
     ) -> List['SplitConfigRating']:
+        """Platurum (BR-441, track pay-splits-441, plan v3 D1, D2, D3''): with fee_budget_msat (the fee budget of this
+        split, for amount_msat: an own payment to an MPP invoice, see create_routes_for_payment), the configurations a
+        channel can carry come first — split over what each channel can send minus its share of the fee budget (none on
+        a channel to the receiver: no route fee there), each extra part on a channel costing the commitment fee of one
+        more htlc — and after them every configuration of today's split that is not already among them: the reserve
+        orders the configurations, it never removes one. Without fee_budget_msat: today's split."""
         channels_with_funds = {
             (chan.channel_id, chan.node_id): ( int(chan.available_to_spend(HTLCOwner.LOCAL)), chan.htlc_slots_left(HTLCOwner.LOCAL))
             for chan in my_active_channels
@@ -4050,6 +4057,31 @@ class LNWallet(Logger):
                         and not have_direct_channel):
                     exclude_single_part_payments = True
 
+        reserved = []
+        if fee_budget_msat is not None:
+            reserved_funds, part_costs = {}, {}
+            for chan in my_active_channels:
+                key = (chan.channel_id, chan.node_id)
+                funds, slots = channels_with_funds[key]
+                reserve = 0 if chan.node_id == receiver_pubkey else funds * fee_budget_msat // (amount_msat + fee_budget_msat)
+                reserved_funds[key] = (funds - reserve, slots)
+                part_costs[key] = self._extra_htlc_cost_msat(chan)
+            try:
+                reserved = suggest_splits(
+                    amount_msat,
+                    reserved_funds,
+                    exclude_single_part_payments=exclude_single_part_payments,
+                    exclude_multinode_payments=exclude_multinode_payments,
+                    exclude_single_channel_splits=exclude_single_channel_splits,
+                    extra_part_cost_msat=part_costs,
+                )
+            except NoPathFound:
+                reserved = []
+            self.logger.info(f'suggest_split {amount_msat}: {len(reserved)} configurations within the fee reserve '
+                             f'(fee budget {fee_budget_msat} msat)')
+
+        # today's split. (When the reserved split returned configurations, the funds handed it sum to at least
+        # amount_msat; then so do these, and the one-part fill-up reaches amount_msat: this does not raise.)
         split_configurations = suggest_splits(
             amount_msat,
             channels_with_funds,
@@ -4057,9 +4089,24 @@ class LNWallet(Logger):
             exclude_multinode_payments=exclude_multinode_payments,
             exclude_single_channel_splits=exclude_single_channel_splits
         )
+        if reserved:
+            taken = {config_content(sc.config) for sc in reserved}
+            split_configurations = reserved + [
+                sc for sc in split_configurations if config_content(sc.config) not in taken]
 
         self.logger.info(f'suggest_split {amount_msat} returned {len(split_configurations)} configurations')
         return split_configurations
+
+    @staticmethod
+    def _extra_htlc_cost_msat(chan: Channel) -> int:
+        """Platurum (BR-441, plan v3 D2): what one more htlc beyond the first costs our balance on chan, on top of its
+        amount: available_to_spend counts the first (its output fee and the fee spike buffer with it); each further
+        non-dust htlc adds an output of HTLC_OUTPUT_WEIGHT to the spike buffer, at twice the feerate. Only the funder
+        pays it. Taken at the higher of the two next feerates (available_to_spend takes the lower of the two results)."""
+        if not chan.constraints.is_initiator:
+            return 0
+        feerate = max(chan.get_next_feerate(LOCAL), chan.get_next_feerate(REMOTE))
+        return 2 * fee_for_htlc_output(feerate=feerate)
 
     async def create_routes_for_payment(
             self, *,
@@ -4095,6 +4142,12 @@ class LNWallet(Logger):
             ]
         # try random order
         random.shuffle(my_active_channels)
+        # Platurum (BR-441, plan v3 D4'): the fee reserve of the split only for an own payment to an MPP invoice (not
+        # when forwarding, not with trampoline; without MPP the one part is routed over all channels, path finding
+        # checking that part exactly). budget is this round's: pay_to_node scales it with amount_msat.
+        own_mpp = (not we_are_forwarding and not self.uses_trampoline()
+                   and paysession.invoice_features.supports(LnFeatures.BASIC_MPP_OPT)
+                   and not self.config.TEST_FORCE_DISABLE_MPP)
         split_configurations = self.suggest_payment_splits(
             amount_msat=amount_msat,
             final_total_msat=paysession.amount_to_pay,
@@ -4102,6 +4155,7 @@ class LNWallet(Logger):
             invoice_features=paysession.invoice_features,
             r_tags=paysession.r_tags,
             receiver_pubkey=paysession.invoice_pubkey,
+            fee_budget_msat=budget.fee_msat if own_mpp else None,
         )
         for sc in split_configurations:
             is_mpp = sc.config.number_parts() > 1

@@ -17,8 +17,10 @@ The parser is a recorder subclass: `ln_max` is the Lightning figure canPay compa
 (the line under the field, «Pay on-chain instead?»). The Fx stub can be on with a made-up rate (one sat = 0.0001 EUR).
 Python reads of the invoice's amount refresh the object the page binds (QEInvoice.amount fills it in place): the cells
 that measure the page before such a refresh (C4, C4f, C6b, C10) read the QML state only until the step that refreshes.
-Every job: the QML messages that name InvoicePage.qml are recorded per job; none is allowed, except in C4 exactly one
-binding-loop warning on `_amountTaken` (the in-place refresh inside the field's own text handler — report, §3).
+QML messages: every message of level warning or above, from any file, is recorded over the whole run (BR-409); none is
+allowed except C4's one binding-loop warning on `_amountTaken` (the in-place refresh inside the field's own text
+handler — report, §3); C4 reads its own job's messages that name InvoicePage.qml.
+C9's `press` step clicks «Pay...» as it stands and records what was sent and what a slot raised.
 Expected values: sat / msat literals and texts typed by hand.
 """
 import json
@@ -51,8 +53,13 @@ from electrum.gui.qml.qetypes import QEAmount
 
 app = QGuiApplication(sys.argv[:1])
 app.setFont(QFont('Roboto'))
-qml_messages = []
-qInstallMessageHandler(lambda _t, _c, text: qml_messages.append(text))
+qml_messages = []   # every message, the whole run: [level, file:line, text] (QtMsgType: warning, critical, fatal kept)
+from PyQt6.QtCore import QtMsgType
+_LEVELS = {QtMsgType.QtWarningMsg: 'warning', QtMsgType.QtCriticalMsg: 'critical', QtMsgType.QtFatalMsg: 'fatal'}
+def _on_message(kind, ctx, text):
+    if kind in _LEVELS:
+        qml_messages.append([_LEVELS[kind], '%s:%s' % (ctx.file, ctx.line), text])
+qInstallMessageHandler(_on_message)
 python_errors = []
 def _hook(kind, value, tb):   # a slot's exception is recorded (without a hook PyQt aborts); at the top level: out
     text = ''.join(traceback.format_exception(kind, value, tb))
@@ -323,9 +330,14 @@ for job in args['jobs']:
             w.showPage()
             settle(0.6)
             r['steps'].append([kind, qstate(), invoice.status])
+        elif kind == 'press':   # «Pay...» clicked as it stands (enabled or not); nothing is waited for
+            n_sent, n_err = len(sent), len(python_errors)
+            click('pay')
+            settle(0.8)
+            r['steps'].append([kind, sent[n_sent:], python_errors[n_err:], qstate()])
         elif kind == 'state':
             r['steps'].append([kind, state()])
-    r['messages'] = [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]
+    r['messages'] = [m[2] for m in qml_messages[m0:] if 'InvoicePage.qml' in m[2]]
     out[job['name']] = r
     w.hidePage()
     settle(0.2)
@@ -333,6 +345,7 @@ for job in args['jobs']:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     settle(0.1)
 out['pythonErrors'] = python_errors
+out['qmlMessages'] = qml_messages
 print('JSON ' + json.dumps(out))
 sys.stdout.flush()
 os._exit(0)
@@ -391,6 +404,7 @@ ApplicationWindow {
         return find(page, function(it) { return it.variant === 'filled' && (it.text === 'Pay...' || it.text === 'Done') })
     }
     function named(name) { return find(page, function(it) { return it.objectName === name }) }
+    function shown(text) { return find(page, function(it) { return it.text === text && it.visible === true }) !== null }
     function maxSwitch() { return find(page, function(it) { return it.text === 'Max' && it.checkable !== undefined }) }
     function pointOf(name) {
         var it = name === 'field' ? field().btcfield : name === 'fiat' ? field().fiatfield
@@ -406,7 +420,8 @@ ApplicationWindow {
                                 fiatFocus: f.fiatfield.activeFocus,
                                 payEnabled: b.enabled, payText: b.text,
                                 limitEnabled: l ? l.enabled : null,
-                                limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null })
+                                limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null,
+                                enterShown: shown('Enter the amount you want to send') })
     }
 }
 '''
@@ -483,7 +498,8 @@ JOBS = [
     # C8: the first attempt
     dict(name='c8', text='ln11', steps=[['type', '30000'], ['pay', 'fail']]),
     # C9: pasted again after a failure
-    dict(name='c9', text='ln12', steps=[['type', '100000'], ['pay', 'fail'], ['repaste'], ['type', '20000'],
+    # (BR-409: «Pay...» pressed with the field still empty, then 20 000 typed)
+    dict(name='c9', text='ln12', steps=[['type', '100000'], ['pay', 'fail'], ['repaste'], ['press'], ['type', '20000'],
                                         ['pay', 'fail']]),
     # C10: on-chain pages that saved in place (an amount, Max)
     dict(name='c10', text='addr', steps=[['type', '50000'], ['save'], ['balance'], ['type', '60000'], ['state']]),
@@ -509,12 +525,19 @@ class TestRetryAmount(unittest.TestCase):
     def test_no_python_errors(self):
         self.assertEqual([], self.out['pythonErrors'])
 
+    def _loops(self):
+        return [m for m in self.out['qmlMessages'] if LOOP in m[2] and 'InvoicePage.qml' in m[2]]
+
     def test_no_page_messages(self):
-        """no QML message names InvoicePage.qml (no TypeError, ReferenceError, loop...) — C4 apart"""
-        for j in JOBS:
-            if j['name'] != 'c4':
-                with self.subTest(job=j['name']):
-                    self.assertEqual([], self.messages(j['name']))
+        """no QML message of level warning or above, from any file, over the whole run (the scene's load and the gaps
+        between jobs included) — except C4's one binding loop on `_amountTaken` (the allowed one, counted below)"""
+        loops = self._loops()
+        self.assertEqual([], [m for m in self.out['qmlMessages'] if m not in loops])
+
+    def test_whole_run_messages_see_the_c4_loop(self):
+        """the whole-run record holds exactly the one allowed message: C4's binding loop, a warning (the handler records
+        what C4 measures — the record is not blind)"""
+        self.assertEqual(['warning'], [m[0] for m in self._loops()])
 
     def test_c1_typed_smaller(self):
         """C1: after the failed 100 000 the field is locked and shows 100 000; the typing changes nothing; every check
@@ -617,13 +640,32 @@ class TestRetryAmount(unittest.TestCase):
         """C8: the first attempt sends the typed amount"""
         self.assertEqual([30_000_000], self.step('c8', 1)[2])
 
+    def test_c9_first_paste(self):
+        """C9 (first paste, status Unpaid): the empty page asks for the amount and «Pay...» is off"""
+        st = self.out['c9']['start']
+        self.assertEqual((False, '', True, True), (st['payEnabled'], st['fieldText'], st['fieldEnabled'], st['enterShown']))
+
     def test_c9_pasted_again(self):
-        """C9: the invoice pasted again after a failure is a new page that takes another amount and pays it. Its start
-        state is recorded as measured (BR-409, not fixed here): status Failed, «Pay...» enabled, the field empty"""
+        """C9 (BR-409): the invoice pasted again after a failure is a new page in status Failed (PR_FAILED, 5) with an
+        empty, editable field: it asks for the amount like a first paste and «Pay...» is off"""
         rp = self.step('c9', 2)
-        self.assertEqual((5, True, '', True, False), (rp[2], rp[1]['payEnabled'], rp[1]['fieldText'],
-                                                      rp[1]['fieldEnabled'], rp[1]['taken']))
-        self.assertEqual([20_000_000], self.step('c9', 4)[2])
+        self.assertEqual((5, False, '', True, False, True),
+                         (rp[2], rp[1]['payEnabled'], rp[1]['fieldText'], rp[1]['fieldEnabled'], rp[1]['taken'],
+                          rp[1]['enterShown']))
+
+    def test_c9_pasted_again_pressed_empty(self):
+        """C9 (BR-409): «Pay...» clicked with the field still empty sends nothing and raises nothing"""
+        pr = self.step('c9', 3)
+        self.assertEqual(([], [], False), (pr[1], pr[2], pr[3]['payEnabled']))
+
+    def test_c9_pasted_again_typed(self):
+        """C9 (BR-409): after 20 000 typed «Pay...» is on"""
+        ty = self.step('c9', 4)[2]
+        self.assertEqual((True, '20000'), (ty['payEnabled'], ty['fieldText']))
+
+    def test_c9_pasted_again_pays_the_typed_amount(self):
+        """C9: the pasted-again page takes another amount and pays it (20 000 sat)"""
+        self.assertEqual([20_000_000], self.step('c9', 5)[2])
 
     def test_c10_onchain_saved_in_place(self):
         """C10: an on-chain page whose invoice was saved in place stays editable (D1 is Lightning only), and the amount

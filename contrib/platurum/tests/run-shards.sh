@@ -104,7 +104,7 @@ for ((i = 1; i < n; i++)); do cp -a -- "$rundir/copies/0" "$rundir/copies/$i"; d
 
 # In each container: the test runner on the shard's files, then the container's own memory counters (memory.events
 # `oom` = hits of the container's OWN limit; `oom_kill` = processes killed by any OOM killer).
-runner=(timeout 3000 python3 -m pytest -q -p no:cacheprovider -rf)   # test-lock-ok: started below in this leaf's containers, and this leaf runs only inside scripts/test-lock (the guard above; heavy-lock.sh run for test-full)
+runner=(timeout 3000 python3 -m pytest -q -p no:cacheprovider -rf)   # test-lock-entry: run-tests.sh starts this leaf through scripts/test-lock (make test-full / test-files; heavy-lock.sh run for test-full); the guard above refuses it outside the queue
 in_container='"$@"
 rc=$?
 cg=/sys/fs/cgroup

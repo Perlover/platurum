@@ -463,51 +463,15 @@ ApplicationWindow
         }
     }
 
-    Item {
+    // Item as first child in Overlay that adjusts its size to the available screen space minus the virtual keyboard
+    // (e.g. to center dialogs in); see also ElDialog.resizeWithKeyboard property.
+    // Platurum (BR-427): controls/M3KeyboardZone.qml — the same states and timing, and it holds still while a press
+    // that began with the keyboard open is down (one tap on a button = its action)
+    M3KeyboardZone {
         id: _keyboardFreeZone
-        // Item as first child in Overlay that adjusts its size to the available
-        // screen space minus the virtual keyboard (e.g. to center dialogs in)
-        // see also ElDialog.resizeWithKeyboard property
         parent: Overlay.overlay
-        width: parent.width
-        height: parent.height
-
-        states: [
-            State {
-                name: 'visible'
-                when: Qt.inputMethod.keyboardRectangle.y
-                PropertyChanges {
-                    target: _keyboardFreeZone
-                    height: _keyboardFreeZone.parent.height - (Screen.desktopAvailableHeight - (Qt.inputMethod.keyboardRectangle.y/Screen.devicePixelRatio))
-                }
-            }
-        ]
-
-        transitions: [
-            Transition {
-                from: ''
-                to: 'visible'
-                NumberAnimation {
-                    properties: 'height'
-                    duration: 100
-                    easing.type: Easing.OutQuad
-                }
-            },
-            Transition {
-                from: 'visible'
-                to: ''
-                SequentialAnimation {
-                    PauseAnimation {
-                        duration: 200
-                    }
-                    NumberAnimation {
-                        properties: 'height'
-                        duration: 50
-                        easing.type: Easing.OutQuad
-                    }
-                }
-            }
-        ]
+        keyboardTop: Qt.inputMethod.keyboardRectangle.y / Screen.devicePixelRatio
+        screenHeight: Screen.desktopAvailableHeight
     }
 
     // Platurum (BR-44): the text input being typed into is scrolled into the zone above the on-screen keyboard, on

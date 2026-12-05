@@ -22,8 +22,11 @@ import QtQuick
 // M3TextArea: its cursor) and is not scrolled, nor is one that flicks sideways only (flickableDirection
 // HorizontalFlick: the SwipeView of the wizard); the part of the input in its view is what the ones further out show.
 // It acts when the focus moves to an input, when the keyboard opens, and when the zone has stopped changing (its
-// animation); never while typing, so scrolling by hand stays the user's. Without an on-screen keyboard (the desktop:
-// `keyboardVisible` stays false) it does nothing.
+// animation); never while typing, so scrolling by hand stays the user's. While the zone holds a press
+// (M3KeyboardZone.held, BR-427) nothing moves: a run that falls inside the hold (and our own scroll still moving when
+// the press began) is deferred to the hold's end; a hold that deferred nothing starts nothing (a press that moves no
+// focus — a drag of the content, a tap on text — leaves the content where the finger put it). Without an on-screen
+// keyboard (the desktop: `keyboardVisible` stays false) it does nothing.
 Item {
     id: root
 
@@ -39,6 +42,8 @@ Item {
 
     // the Flickables given room below their content in this keyboard session: [{flickable, bottomMargin}]
     property var _extended: []
+    // a run deferred by a held press (BR-427): made when the hold ends
+    property bool _deferred: false
 
     visible: false
     width: 0
@@ -198,13 +203,31 @@ Item {
 
     Connections {
         target: root.zone
+        // (a zone without `held` — the scenes' stand-ins — has no heldChanged)
+        ignoreUnknownSignals: true
         function onHeightChanged() { settle.restart() }
+        function onHeldChanged() {
+            if (root.zone.held === true) {
+                if (scrollAnimation.running) {
+                    scrollAnimation.stop()
+                    root._deferred = true
+                }
+            } else if (root._deferred) {
+                root._deferred = false
+                settle.restart()
+            }
+        }
     }
 
     Timer {
         id: settle
         interval: root.settleDelay
         onTriggered: {
+            // Platurum (BR-427): nothing moves under a press the zone holds (M3KeyboardZone): deferred to its end
+            if (root.zone && root.zone.held === true) {
+                root._deferred = true
+                return
+            }
             if (root.keyboardVisible)
                 root.follow()
             else

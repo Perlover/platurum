@@ -588,15 +588,30 @@ class TestKeyboardFieldsLinters(unittest.TestCase):
         self.assertEqual(sorted(["keyboardVisible: _keyboardFreeZone.state === 'visible'",
                                  'zone: _keyboardFreeZone', 'focusItem: app.activeFocusItem',
                                  'marginAbove: m3.space16', 'marginBelow: m3.space32']), lines)
-        self.assertIn("name: 'visible'", main)
+        # track keyboard-tap-427 (BR-427, plan v2 D1'): the zone is controls/M3KeyboardZone.qml, made once by main.qml
+        # and fed the keyboard's top and the screen's height; its states live in the component
+        zones = re.findall(r'\n    M3KeyboardZone \{\n(.*?)\n    \}\n', main, re.S)
+        self.assertEqual(1, len(zones))
+        self.assertEqual(sorted(['id: _keyboardFreeZone', 'parent: Overlay.overlay',
+                                 'keyboardTop: Qt.inputMethod.keyboardRectangle.y / Screen.devicePixelRatio',
+                                 'screenHeight: Screen.desktopAvailableHeight']),
+                         sorted(x.strip() for x in zones[0].split('\n')))
+        self.assertNotIn("name: 'visible'", main)
+        self.assertIn("name: 'visible'", _read(M3, 'controls', 'M3KeyboardZone.qml'))
 
     def test_the_open_channel_dialog(self):
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
         search = dlg[dlg.index('id: searchField'):dlg.index('id: searchTimer')]
         self.assertIn('\n                        riseToTop: true\n', search)
         self.assertEqual(1, dlg.count('riseToTop'))
-        self.assertIn("readonly property bool _searching: searchField.field.activeFocus && "
-                      "app.keyboardFreeZone.state === 'visible'\n", dlg)
+        # track keyboard-tap-427 (BR-427, plan v2 D4): the same expression, through a Binding that keeps the last value
+        # while the keyboard zone holds a press
+        self.assertIn('\n    property bool _searching: false\n    Binding {\n        target: root\n'
+                      "        property: '_searching'\n"
+                      "        value: searchField.field.activeFocus && app.keyboardFreeZone.state === 'visible'\n"
+                      '        when: app.keyboardFreeZone.held !== true\n'
+                      '        restoreMode: Binding.RestoreNone\n    }\n', dlg)
+        self.assertEqual(1, dlg.count('_searching:'))
         bar = dlg[dlg.index('\n        TxDialogButtonBar {\n'):]
         bar = bar[:bar.index('\n        }\n')]
         self.assertIn('\n            visible: !root._searching\n', bar)

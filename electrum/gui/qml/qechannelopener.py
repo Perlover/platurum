@@ -87,6 +87,7 @@ class QEChannelOpener(QObject, AuthMixin):
     openingChanged = pyqtSignal()
     _connectDone = pyqtSignal(str, bool, str)  # target, ok, text: from the asyncio thread to the Qt thread
     _openDone = pyqtSignal()  # the open thread ended: from it to the Qt thread
+    _maxEstimated = pyqtSignal(object)  # Platurum (BR-421): a Max estimate ended: from its thread to the Qt thread
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -104,7 +105,8 @@ class QEChannelOpener(QObject, AuthMixin):
         self._node_pubkey = None
         self._connect_str_resolved = None
 
-        self._updating_max = False
+        self._updating_max = False  # a Max estimate runs; written only in the Qt thread (BR-421)
+        self._maxEstimated.connect(self._on_max_estimated)
 
         # node suggestion and search: written only in the Qt thread (_on_work_done and the slots)
         self._rng = random.Random()
@@ -908,6 +910,7 @@ class QEChannelOpener(QObject, AuthMixin):
         self._updating_max = True
 
         def calc_max():
+            result = None
             try:
                 coins = funding_coins(self._wallet.wallet)  # Platurum (BR-372)
                 dummy_nodeid = ecc.GENERATOR.get_public_key_bytes(compressed=True)
@@ -923,11 +926,23 @@ class QEChannelOpener(QObject, AuthMixin):
                     built['tx'] = tx
                     return tx
 
-                amount, self._determine_max_message = self._wallet.determine_max(mktx=make_tx)
-                self._amount.satsInt = _channel_sat(built['tx']) if amount is not None and built['tx'] is not None else 0
+                amount, message = self._wallet.determine_max(mktx=make_tx)
+                result = (_channel_sat(built['tx']) if amount is not None and built['tx'] is not None else 0, message)
             finally:
-                self._updating_max = False
+                # Platurum (BR-421): nothing of this object is written on this thread — the end goes to the Qt thread
                 with ignore_if_destroyed(self):
-                    self.validate()
+                    self._maxEstimated.emit(result)
 
         threading.Thread(target=calc_max, daemon=True).start()
+
+    @pyqtSlot(object)
+    def _on_max_estimated(self, result):
+        """Platurum (BR-421): the end of a Max estimate — (the channel, the note) or None when it raised — on the Qt
+        thread, where the window's other writers of the amount run (the Max switch, the typed amount). It lands only
+        while Max is still on: a switch turned off since (and an amount typed, or nothing) does not want it, and the
+        confirmation must be built on what the field shows. One estimate at a time: the next «on» may start one"""
+        self._updating_max = False
+        if result is not None and self._amount.isMax:
+            self._determine_max_message = result[1]
+            self._amount.satsInt = result[0]
+        self.validate()

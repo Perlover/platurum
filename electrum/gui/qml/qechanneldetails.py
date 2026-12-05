@@ -221,7 +221,8 @@ def deadline_reason_text(code: Optional[str], node: str, *, up_to_date: bool = T
 def deadline_text(choice, auto, node: str, now: float, *, up_to_date: bool = True, proxy: bool = False) -> str:
     """the deadline line (plan v2 D7′): before the deadline / passed, not run yet / passed, the run did not close;
     '' without a choice. `proxy` (BR-318 a): a proxy is on now — the deadline run then only asks the node (lnworker
-    `_ss_deadline_behind_proxy`), so the line before the deadline does not promise a closing"""
+    `_ss_deadline_behind_proxy`), so the line before the deadline does not promise a closing, nor the line after it
+    before the run answers (BR-437)"""
     if not choice:
         return ''
     deadline = int(choice['deadline_ts'])
@@ -239,6 +240,10 @@ def deadline_text(choice, auto, node: str, now: float, *, up_to_date: bool = Tru
         return _('The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again '
                  'each time it is opened.', context='ChannelBackup').format(
             reason=deadline_reason_text(auto['refusal'], node, up_to_date=up_to_date))
+    if proxy:  # BR-437: passed, the run has not answered yet — behind a proxy it only asks the node (BR-318 a)
+        return _('The deadline has passed. A proxy is on in the network settings, so at its next check the wallet will '
+                 'only ask {node} to close the channel. It closes the channel by itself only if the proxy is off by then '
+                 'and {node} does not answer.', context='ChannelBackup').format(node=node)
     return _('The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} '
              'still does not answer.', context='ChannelBackup').format(node=node)
 

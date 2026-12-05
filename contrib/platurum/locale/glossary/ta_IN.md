@@ -97,7 +97,7 @@ Rules of this language (follow STYLE.md first):
 | route / routing | வழித்தடம் / வழிச்செலுத்தல் | |
 | trampoline routing | டிராம்போலின் வழிச்செலுத்தல் | |
 | trampoline node | டிராம்போலின் நோட் | |
-| gossip | காசிப் | local routing data |
+| gossip | காசிப் | in prose (local routing data): "உள்ளூர் வழிச்செலுத்தல் (காசிப்)"; the label `Gossip` (Network page, home chip) = "நெட்வொர்க் வரைபடம்" (network map), its value line "நெட்வொர்க் வரைபடம் %1%" |
 | swap | ஸ்வாப் | |
 | submarine swap | சப்மரைன் ஸ்வாப் | |
 | Submarine Payments | சப்மரைன் கட்டணங்கள் | |
@@ -105,6 +105,7 @@ Rules of this language (follow STYLE.md first):
 | fee | கட்டணம் | catalog |
 | fee rate / feerate | கட்டண விகிதம் | sat/vB, not an exchange rate |
 | mining fee | மைனிங் கட்டணம் | |
+| channel fees / fees (of a channel, money sheets) | சேனல் கட்டணச் செலவு / கட்டணச் செலவு | BR-189: «fees %1» = «கட்டணச் செலவு %1», «− channel fees» = «− சேனல் கட்டணச் செலவு»; a payment on the same sheet = பணப்பரிமாற்றம், never கட்டணம்: «Limit per payment» = «ஒரு பணப்பரிமாற்றத்துக்கான வரம்பு» |
 | relay fee | ரிலே கட்டணம் | |
 | bump fee | கட்டணத்தை உயர்த்து | |
 | historic rates | வரலாற்று மாற்று விகிதங்கள் | fiat exchange rates |

@@ -754,7 +754,7 @@ msgstr ""
 
 #: electrum/gui/qml/qechannelbackup.py:821
 #: electrum/gui/qml/qechannelbackup.py:854
-#: electrum/gui/qml/qechannelrestore.py:931
+#: electrum/gui/qml/qechannelrestore.py:932
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · {}"
@@ -956,7 +956,7 @@ msgid "The copy stays in {} and is no longer updated."
 msgstr ""
 
 #: electrum/gui/qml/qechannelbackup.py:2802
-#: electrum/gui/qml/qechannelrestore.py:616
+#: electrum/gui/qml/qechannelrestore.py:617
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
 msgstr ""
@@ -1330,7 +1330,7 @@ msgid "{} did not answer. Try again later."
 msgstr ""
 
 #: electrum/gui/qml/qechanneldetails.py:1153
-#: electrum/gui/qml/qechannelrestore.py:1446
+#: electrum/gui/qml/qechannelrestore.py:1449
 msgctxt "ChannelBackup"
 msgid "Close the channel from the saved copy?"
 msgstr ""
@@ -1408,7 +1408,7 @@ msgid "No access to the file."
 msgstr ""
 
 #: electrum/gui/qml/qechannelgate.py:744
-#: electrum/gui/qml/qechannelrestore.py:620
+#: electrum/gui/qml/qechannelrestore.py:621
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} does not answer."
@@ -1683,138 +1683,138 @@ msgctxt "ChannelBackup"
 msgid "Already closed · the funds come after the channel delay"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:508
+#: electrum/gui/qml/qechannelrestore.py:509
 msgctxt "ChannelBackup"
 msgid "One set of words — Lightning on one device"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:509
+#: electrum/gui/qml/qechannelrestore.py:510
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:618
+#: electrum/gui/qml/qechannelrestore.py:619
 msgctxt "ChannelBackup"
 msgid "Google Drive access was not given. Try again, or open a backup file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:679
+#: electrum/gui/qml/qechannelrestore.py:680
 msgctxt "ChannelBackup"
 msgid "There is no backup of this wallet in Google Drive."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:779
+#: electrum/gui/qml/qechannelrestore.py:780
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:796
+#: electrum/gui/qml/qechannelrestore.py:797
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:924
+#: electrum/gui/qml/qechannelrestore.py:925
 msgctxt "ChannelBackup"
 msgid "Not read yet"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:926
+#: electrum/gui/qml/qechannelrestore.py:927
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Read {date}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:928
+#: electrum/gui/qml/qechannelrestore.py:929
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Could not be read {date}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1034
+#: electrum/gui/qml/qechannelrestore.py:1035
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "State saved {date}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1038
+#: electrum/gui/qml/qechannelrestore.py:1039
 msgctxt "ChannelBackup"
 msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1080
+#: electrum/gui/qml/qechannelrestore.py:1081
 msgctxt "ChannelBackup"
 msgid "This file and another file in the list cannot be read now: while either is in the list, the wallet does not close the channel by itself, and removing only this one does not change that. Give the wallet access to these files, or first add a backup file that can be read and then remove the ones that cannot be read. Without them, the wallet closes the channel at the deadline without checking them — if one of them holds a newer copy of the channel, the node can take everything in it."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1087
+#: electrum/gui/qml/qechannelrestore.py:1088
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1091
+#: electrum/gui/qml/qechannelrestore.py:1092
 msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1094
+#: electrum/gui/qml/qechannelrestore.py:1095
 msgctxt "ChannelBackup"
 msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1175
+#: electrum/gui/qml/qechannelrestore.py:1176
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1256
+#: electrum/gui/qml/qechannelrestore.py:1257
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} answers"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1258
+#: electrum/gui/qml/qechannelrestore.py:1259
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The wallet cannot tell whether {node} answers"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1259
+#: electrum/gui/qml/qechannelrestore.py:1260
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{node} does not answer"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1265
+#: electrum/gui/qml/qechannelrestore.py:1266
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1267
+#: electrum/gui/qml/qechannelrestore.py:1268
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1337
+#: electrum/gui/qml/qechannelrestore.py:1340
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1355
+#: electrum/gui/qml/qechannelrestore.py:1358
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1360
+#: electrum/gui/qml/qechannelrestore.py:1363
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:1399
+#: electrum/gui/qml/qechannelrestore.py:1402
 msgctxt "ChannelBackup"
 msgid "Let the wallet close the channel by itself at the deadline?"
 msgstr ""
@@ -12674,7 +12674,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1421
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1422

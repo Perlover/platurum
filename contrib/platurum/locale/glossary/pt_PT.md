@@ -18,7 +18,7 @@ usual term of Portuguese (Portugal) wallet apps.
   "desativado", "conectado" (catalog "proxy ativado", "Conectado").
 - **Never translated** (Latin letters as is): sat, sats, BTC, mBTC, msat, satoshis, Lightning, Bitcoin, Electrum, Tor,
   LNURL, PSBT, BOLT11, BOLT-08, xpub, SegWit, CPFP, RBF, Nostr, HTLC, SCID, UTXO, OP_RETURN, SIGHASH_*, TrustedCoin,
-  Google Authenticator, Mempool (fee method), Wi-Fi, on-chain, gossip, dust, multisig, keystore, plugin, proxy.
+  Google Authenticator, Mempool (fee method), Wi-Fi, on-chain, gossip (in prose), dust, multisig, keystore, plugin, proxy.
 - **Lightning**: kept in Latin letters (the catalog keeps it: "fatura Lightning"); "a Lightning" (the network),
   "a rede Lightning" for "the Lightning Network", "saldo Lightning", "canal Lightning".
 - **Articles**: "o Electrum" (catalog), "o Platurum" (the app), "o swap", "a PSBT", "o registo".
@@ -100,8 +100,8 @@ usual term of Portuguese (Portugal) wallet apps.
 | connect / connected | conectar / conectado | catalog |
 | trampoline | trampolim | "encaminhamento trampolim", "nó trampolim" |
 | routing / route / path | encaminhamento / rota / caminho | catalog "Encaminhamento", "A calcular rota..." |
-| gossip | gossip | kept |
-| Lightning Network map | mapa da rede Lightning | |
+| gossip | gossip | kept in prose: "encaminhamento local (gossip)"; the label `Gossip` (Network page, home chip) = "Mapa da rede", its value line "mapa da rede %1%" |
+| Lightning Network map / network map | mapa da rede Lightning / mapa da rede | |
 | network graph | grafo da rede | |
 | swap | swap (o swap) | |
 | submarine swap | swap submarino | |

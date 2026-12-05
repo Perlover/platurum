@@ -9519,7 +9519,7 @@ msgid "By balance"
 msgstr "Menurut saldo"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Batas node per pembayaran"
 
 msgctxt "ExplainMoney|"
@@ -9596,7 +9596,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Peta jaringan"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12335,6 +12335,10 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Batas node per pembayaran"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

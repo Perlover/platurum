@@ -51,8 +51,8 @@ inconsistent, the usual term of Dutch wallet apps.
 | trampoline routing | trampolineroutering | |
 | trampoline node | trampolinenode | |
 | local routing (gossip) | lokale routering (gossip) | |
-| gossip | gossip | label in network page |
-| network map / network graph | netwerkkaart / netwerkgraaf | the "map of the Lightning Network" = `kaart van het Lightning-netwerk` |
+| gossip | gossip | in prose only; the label `Gossip` (Network page, home chip) = "Kaart van het netwerk" |
+| network map / network graph | kaart van het netwerk / netwerkgraaf | NOT "netwerkkaart" (= network card); Network page: "kaart van het netwerk %1%"; the "map of the Lightning Network" = `kaart van het Lightning-netwerk` |
 | route | route | "No route found" = `Geen route gevonden` |
 | swap | swap | |
 | submarine swap | submarine swap | catalog |

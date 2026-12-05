@@ -65,7 +65,7 @@ erróneo, el término habitual de las apps de carteras en España (se indica en 
 | trampoline routing | enrutamiento trampolín | catálogo usa "enrutamiento" |
 | routing / route | enrutamiento / ruta | catálogo |
 | local routing | enrutamiento local | |
-| gossip | gossip | el catálogo "Chismes" es un calco; en textos nuevos "gossip" |
+| gossip | gossip | en frases: "enrutamiento local (gossip)"; la etiqueta `Gossip` (página Red, chip de inicio) = "Mapa de la red", su línea de valor "mapa de la red %1%"; el catálogo "Chismes" es un calco |
 | network graph | grafo de la red | |
 | map of the Lightning Network | mapa de la red Lightning | |
 | Lightning Network | red Lightning | catálogo |

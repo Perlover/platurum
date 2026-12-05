@@ -122,7 +122,7 @@ French wallet apps.
 | trampoline routing | routage trampoline | |
 | trampoline node | nœud trampoline | |
 | local routing (gossip) | routage local (gossip) | |
-| gossip | gossip | protocol name; label "Gossip" |
+| gossip | gossip | protocol name in prose; the label `Gossip` (Network page, home chip) = "Carte du réseau", its value line "carte du réseau %1%" |
 | route | route | catalog "acheminer" for "route" (verb) |
 | routing hints | indications de routage | |
 | swap | échange | catalog |

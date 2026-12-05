@@ -99,7 +99,7 @@ one of Slovenian wallet and phone apps.
 | on-chain | na verigi | "sredstva na verigi", "plačilo na verigi" |
 | Lightning | Lightning | kept, after the noun |
 | Lightning Network | omrežje Lightning | |
-| map of the Lightning Network / network graph | zemljevid omrežja Lightning / graf omrežja | |
+| map of the Lightning Network / network graph / network map | zemljevid omrežja Lightning / graf omrežja / zemljevid omrežja | |
 | channel | kanal | |
 | open channel | Odpri kanal | button; history label "Odprtje kanala" |
 | close channel | Zapri kanal | button; history label "Zaprtje kanala" |
@@ -119,7 +119,7 @@ one of Slovenian wallet and phone apps.
 | remote node | oddaljeno vozlišče | |
 | peer | soležnik | channel peer = soležnik kanala |
 | trampoline | trampolin | "usmerjanje trampolin", "vozlišče trampolin" |
-| gossip | gossip | local routing; label kept "Gossip" |
+| gossip | gossip | in prose: "lokalno usmerjanje (gossip)"; the label `Gossip` (Network page, home chip) = "Zemljevid omrežja", its value line "zemljevid omrežja %1%" |
 | routing / route | usmerjanje / pot | |
 | swap | zamenjava | |
 | submarine swap | podmorska zamenjava | |

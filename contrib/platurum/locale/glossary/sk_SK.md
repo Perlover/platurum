@@ -102,7 +102,7 @@ Slovak wallet apps.
 | node ID | ID uzla | catalog |
 | remote node | vzdialený uzol | catalog |
 | peer | partner | catalog ("Connected to {} peers") |
-| gossip | gossip | catalog label "Gossip" = "Klebety"; in prose the term is kept: "lokálne smerovanie (gossip)" |
+| gossip | gossip | in prose the term is kept: "lokálne smerovanie (gossip)"; the label `Gossip` (Network page, home chip) = "Mapa siete", its value line "mapa siete %1%" — NOT the catalog's "Klebety" (= gossip-talk) |
 | trampoline routing | trampolínové smerovanie | |
 | trampoline node | trampolínový uzol | |
 | routing hints | smerovacie nápovedy | |

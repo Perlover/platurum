@@ -9571,8 +9571,8 @@ msgid "By balance"
 msgstr "Βάσει υπολοίπου"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
-msgstr "Ο κόμβος περνά ανά πληρωμή"
+msgid "The node lets through per payment"
+msgstr "Όριο κόμβου ανά πληρωμή"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -9648,7 +9648,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Χάρτης δικτύου"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Ο κόμβος περνά ανά πληρωμή"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

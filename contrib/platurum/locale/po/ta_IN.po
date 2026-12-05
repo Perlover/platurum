@@ -8951,12 +8951,12 @@ msgstr "நோடிடம் %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1 · limit per payment %2"
-msgstr "நோடிடம் %1 · ஒரு கட்டணத்துக்கான வரம்பு %2"
+msgstr "நோடிடம் %1 · ஒரு பணப்பரிமாற்றத்துக்கான வரம்பு %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1; you lack the channel fee, only small payments come in"
-msgstr "நோடிடம் %1; சேனல் கட்டணத்துக்கு உங்களிடம் போதவில்லை, சிறிய பணப்பரிமாற்றங்களே வரும்"
+msgstr "நோடிடம் %1; சேனல் கட்டணச் செலவுக்கு உங்களிடம் போதவில்லை, சிறிய பணப்பரிமாற்றங்களே வரும்"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -8981,7 +8981,7 @@ msgstr "ஒதுக்கீடு %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "fees %1"
-msgstr "கட்டணம் %1"
+msgstr "கட்டணச் செலவு %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -8991,7 +8991,7 @@ msgstr "உங்கள் %1 · நோட் வரம்பு %2"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1; the node lacks the channel fee, only small payments pass"
-msgstr "உங்கள் %1; நோடிடம் சேனல் கட்டணத்துக்குப் போதவில்லை, சிறிய பணப்பரிமாற்றங்களே செல்லும்"
+msgstr "உங்கள் %1; நோடிடம் சேனல் கட்டணச் செலவுக்குப் போதவில்லை, சிறிய பணப்பரிமாற்றங்களே செல்லும்"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9034,7 +9034,7 @@ msgstr "இப்போது Lightning வழியாக அனுப்ப �
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
-msgstr "ஒரே முறையில் அதிகபட்சம் %1: Lightning இருப்பை (%3) விட %2 குறைவு."
+msgstr "ஒரு பணப்பரிமாற்றத்தில் அதிகபட்சம் %1: Lightning இருப்பை (%3) விட %2 குறைவு."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9253,19 +9253,19 @@ msgstr "உங்களுக்கு வரும் பணம் நோட்
 
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
-msgstr "இருப்பு ஒதுக்கீடு, சேனல் கட்டணம்."
+msgstr "இருப்பு ஒதுக்கீடு, சேனல் கட்டணச் செலவு."
 
 msgctxt "ExplainMoney|"
 msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
-msgstr "நோடும் ஒதுக்கீடு வைத்திருக்கும்; சேனலை அது திறந்திருந்தால், கட்டணப் பணமும்."
+msgstr "நோடும் ஒதுக்கீடு வைத்திருக்கும்; சேனலை அது திறந்திருந்தால், கட்டணச் செலவுக்கான பணமும்."
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment."
-msgstr "ஒரு கட்டணத்துக்கான வரம்பு."
+msgstr "ஒரு பணப்பரிமாற்றத்துக்கான வரம்பு."
 
 msgctxt "ExplainMoney|"
 msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
-msgstr "சேனலின் ஒவ்வொரு பக்கமும் ஒரே நேரத்தில் சேனல் வழியே எவ்வளவு பணம் செல்லலாம் என்பதைத் தீர்மானிக்கும் — இது தொகை, கட்டணங்களின் எண்ணிக்கை அல்ல; உங்களுக்கு வரும் ஒவ்வொரு கட்டணமும் இரண்டு வரம்புகளில் சிறியதை மீற முடியாது."
+msgstr "சேனலின் ஒவ்வொரு பக்கமும் ஒரே நேரத்தில் சேனல் வழியே எவ்வளவு பணம் செல்லலாம் என்பதைத் தீர்மானிக்கும் — இது தொகை, பணப்பரிமாற்றங்களின் எண்ணிக்கை அல்ல; உங்களுக்கு வரும் ஒவ்வொரு பணப்பரிமாற்றமும் இரண்டு வரம்புகளில் சிறியதை மீற முடியாது."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -9285,7 +9285,7 @@ msgstr "ஆஃப்லைன், திறப்பில், மூடலி�
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
-msgstr "சேனல்தோறும் உங்களிடம் தங்கும்: ஒதுக்கீடு (சுமார் 1%), நீங்கள் திறந்தால் கட்டணப் பணம்."
+msgstr "சேனல்தோறும் ஒரு பகுதி உங்களிடம் தங்கும்: ஒதுக்கீடு (பொதுவாக சுமார் 1%), நீங்கள் திறந்திருந்தால் கட்டணச் செலவுக்கான பணம்."
 
 msgctxt "ExplainMoney|"
 msgid "Node's limit."
@@ -9293,7 +9293,7 @@ msgstr "நோட் வரம்பு."
 
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
-msgstr "ஒரு கட்டணத்தில் எவ்வளவு விடுவது என்பதை நோட் முடிவு செய்கிறது, சிலசமயம் சேனலின் பாதிக்கும் குறைவு."
+msgstr "ஒரு பணப்பரிமாற்றத்தில் எவ்வளவு விடுவது என்பதை நோட் முடிவு செய்கிறது, சிலசமயம் சேனலின் பாதிக்கும் குறைவு."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -9434,7 +9434,7 @@ msgstr "ஏன் குறைவு"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "ஒரு பணப்பரிமாற்றம் குறைவாகவே கொண்டுசெல்லும்: ஒவ்வொரு சேனலும் இருப்பு ஒதுக்கீட்டையும் சேனல் கட்டணங்களையும் வைத்திருக்கும், நோட்கள் ஒவ்வொரு பணப்பரிமாற்றத்தையும் வரம்பிடும், ஆஃப்லைன் சேனல்கள் பங்கேற்காது."
+msgstr "ஒரு பணப்பரிமாற்றம் குறைவாகவே கொண்டுசெல்லும்: ஒவ்வொரு சேனலும் இருப்பு ஒதுக்கீட்டையும் சேனல் கட்டணச் செலவையும் வைத்திருக்கும், நோட்கள் ஒவ்வொரு பணப்பரிமாற்றத்தையும் வரம்பிடும், ஆஃப்லைன் சேனல்கள் பங்கேற்காது."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9564,19 +9564,19 @@ msgstr "− ஒதுக்கீடு"
 
 msgctxt "ExplainMoney|"
 msgid "− channel fees"
-msgstr "− சேனல் கட்டணம்"
+msgstr "− சேனல் கட்டணச் செலவு"
 
 msgctxt "ExplainMoney|"
 msgid "By balance"
 msgstr "இருப்பின்படி"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "ஒரு பணப்பரிமாற்றத்தில் நோட் அனுமதிப்பது"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
-msgstr "ஒரு கட்டணத்துக்கான வரம்பு"
+msgstr "ஒரு பணப்பரிமாற்றத்துக்கான வரம்பு"
 
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
@@ -9648,7 +9648,7 @@ msgstr "ப்ராக்ஸி"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "காசிப்"
+msgstr "நெட்வொர்க் வரைபடம்"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "ஒரு பணப்பரிமாற்றத்தில் நோட் அனுமதிப்பது"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

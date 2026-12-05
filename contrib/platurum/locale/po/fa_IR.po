@@ -9571,7 +9571,7 @@ msgid "By balance"
 msgstr "طبق موجودی"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "سقف عبور گره در هر پرداخت"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr "پراکسی"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "گاسیپ"
+msgstr "نقشهٔ شبکه"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "سقف عبور گره در هر پرداخت"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

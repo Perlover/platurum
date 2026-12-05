@@ -96,7 +96,7 @@ has none, the usual term of Esperanto software and wallet apps.
 | counterparty | kontraŭpartio | |
 | trampoline / trampoline routing | trampolino / trampolina enkursigo | |
 | routing | enkursigo | |
-| gossip | klaĉo | network graph gossip |
+| gossip | klaĉo | in prose: "loka enkursigo (klaĉo)"; the label `Gossip` (Network page, home chip) = "Reta mapo", its value line "reta mapo %1%" |
 | network map / graph | reta mapo / reta grafeo | |
 | swap | interŝanĝo | |
 | submarine swap / reverse swap | submara interŝanĝo / inversa interŝanĝo | |

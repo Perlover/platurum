@@ -8956,7 +8956,7 @@ msgstr "հանգույցն ունի %1 · մեկ վճարման սահման %2"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1; you lack the channel fee, only small payments come in"
-msgstr "հանգույցն ունի %1, ձեզ չի բավականացնում ալիքի վճարը, գալիս են միայն փոքր վճարումներ"
+msgstr "հանգույցն ունի %1, դուք բավարար գումար չունեք ալիքի միջնորդավճարի համար, գալիս են միայն փոքր վճարումներ"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -8981,7 +8981,7 @@ msgstr "պահուստ %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "fees %1"
-msgstr "վճարներ %1"
+msgstr "միջնորդավճար %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -8991,7 +8991,7 @@ msgstr "ունեք %1 · հանգույցի սահմանը %2"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1; the node lacks the channel fee, only small payments pass"
-msgstr "ունեք %1, հանգույցին չի բավականացնում ալիքի վճարը, անցնում են միայն փոքր վճարումներ"
+msgstr "ունեք %1, հանգույցը բավարար գումար չունի ալիքի միջնորդավճարի համար, անցնում են միայն փոքր վճարումներ"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9253,11 +9253,11 @@ msgstr "Մուտքային վճարումը գումարը տեղափոխում 
 
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
-msgstr "Պահուստ և ալիքի վճարներ։"
+msgstr "Պահուստ և ալիքի միջնորդավճարներ։"
 
 msgctxt "ExplainMoney|"
 msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
-msgstr "Հանգույցն էլ է պահուստ պահում, իսկ եթե ալիքը նա է բացել, նաև վճարների գումար։"
+msgstr "Հանգույցն էլ է պահուստ պահում, իսկ եթե ալիքը նա է բացել, նաև միջնորդավճարների գումար։"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment."
@@ -9285,7 +9285,7 @@ msgstr "Անցանց, բացվող, փակվող, սառեցված ստացմա�
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
-msgstr "Ամեն ալիքում ձեզ է մնում պահուստը (սովորաբար մոտ 1%) և, եթե բացողը դուք եք, վճարների գումարը։"
+msgstr "Ամեն ալիքում ձեզ է մնում պահուստը (սովորաբար մոտ 1%) և, եթե բացողը դուք եք, միջնորդավճարների գումարը։"
 
 msgctxt "ExplainMoney|"
 msgid "Node's limit."
@@ -9434,7 +9434,7 @@ msgstr "Ինչու է պակաս"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Մեկ վճարումն ավելի փոքր գումար է տանում: ամեն ալիքում մնում են պահուստը և ալիքի վճարները, հանգույցները սահմանափակում են յուրաքանչյուր վճարման գումարը, իսկ անցանց ալիքները չեն մասնակցում։"
+msgstr "Մեկ վճարումն ավելի փոքր գումար է տանում: ամեն ալիքում մնում են պահուստը և ալիքի միջնորդավճարները, հանգույցները սահմանափակում են յուրաքանչյուր վճարման գումարը, իսկ անցանց ալիքները չեն մասնակցում։"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9564,14 +9564,14 @@ msgstr "− պահուստ"
 
 msgctxt "ExplainMoney|"
 msgid "− channel fees"
-msgstr "− ալիքի վճարներ"
+msgstr "− ալիքի միջնորդավճարներ"
 
 msgctxt "ExplainMoney|"
 msgid "By balance"
 msgstr "Ըստ հաշվեկշռի"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Հանգույցի սահմանը մեկ վճարման համար"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr "Պրոքսի"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Ցանցի քարտեզ"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12399,6 +12399,10 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Հանգույցի սահմանը մեկ վճարման համար"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

@@ -9571,7 +9571,7 @@ msgid "By balance"
 msgstr "Efter saldo"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "Nodens grænse pr. betaling"
 
 msgctxt "ExplainMoney|"
@@ -9648,7 +9648,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr "Gossip"
+msgstr "Kort over netværket"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -10027,7 +10027,7 @@ msgstr "Lightning"
 #, qt-format
 msgctxt "NetworkOverview|"
 msgid "network map %1%"
-msgstr "netværkskort %1%"
+msgstr "kort over netværket %1 %"
 
 #, qt-format
 msgctxt "NetworkOverview|"
@@ -12399,6 +12399,10 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "Nodens grænse pr. betaling"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

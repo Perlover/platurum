@@ -9488,7 +9488,7 @@ msgid "By balance"
 msgstr "残高ベース"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "支払いごとのノード上限"
 
 msgctxt "ExplainMoney|"
@@ -9565,7 +9565,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "ネットワークマップ"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12301,6 +12301,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "支払いごとのノード上限"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

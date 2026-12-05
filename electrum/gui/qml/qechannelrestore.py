@@ -459,8 +459,9 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         if pub.get('state') in ('signed', 'sent', 'not_accepted'):
             return from_state_progress_text(pub['state'], self._name_of(cid))
         if summary['choice']:
+            # BR-433: behind a proxy the deadline run only asks the node (BR-318 a)
             return deadline_text(summary['choice'], summary['auto'], self._name_of(cid), self._now(),
-                                 up_to_date=lw.wallet.is_up_to_date())
+                                 up_to_date=lw.wallet.is_up_to_date(), proxy=lw._ss_proxy_on())
         if summary['clean'] and summary['saved_at']:
             return state_saved_text(summary['saved_at'])
         return usual_way_text()
@@ -1165,12 +1166,12 @@ def saved_state_offer(lw, cids, since_ts: float, *, now: Optional[float] = None,
     return out
 
 
-def wait_result_text(code: Optional[str], choice, node: str, now: float) -> str:
+def wait_result_text(code: Optional[str], choice, node: str, now: float, *, proxy: bool = False) -> str:
     """plan v2 D6′: the line of a row after a wait was chosen — its deadline, `earlier`, or the reason (`earlier` never
-    goes through from_state_reason_text)"""
+    goes through from_state_reason_text); `proxy` (BR-433): a proxy is on now, the deadline line says so (BR-318 a)"""
     from .qechanneldetails import deadline_text, from_state_reason_text
     if code is None:
-        return deadline_text(choice, None, node, now)
+        return deadline_text(choice, None, node, now, proxy=proxy)
     if code == 'earlier':
         return _('A later deadline is already set: the wallet keeps it.', context='ChannelBackup')
     return from_state_reason_text(code, node)
@@ -1279,7 +1280,9 @@ class QESavedStateChoice(AuthMixin, QObject):
             name = _channel_label(cb, r['cid'])
             saved = state_saved_text(check.saved_at) if check.saved_at else ''
             if r['takes']:
-                reason = deadline_text(check.choice, check.auto, o['name'], self._now()) if check.choice else ''
+                # BR-433: behind a proxy the deadline run only asks the node (BR-318 a)
+                reason = deadline_text(check.choice, check.auto, o['name'], self._now(),
+                                       proxy=lw is not None and lw._ss_proxy_on()) if check.choice else ''
             else:
                 reason = from_state_reason_text(check.refusal, o['name'])
             out.append({'name': name, 'saved': saved, 'reason': reason})
@@ -1420,7 +1423,7 @@ class QESavedStateChoice(AuthMixin, QObject):
             codes.append(code)
             summary = lw.saved_state_summary(cid) if code is None else None
             results.append(self._label(cid, wait_result_text(code, (summary or {}).get('choice'), self._o()['name'],
-                                                             self._now())))
+                                                             self._now(), proxy=lw._ss_proxy_on())))
         if codes and all(c == 'reachable' for c in codes):
             # the node answered: the core's refusal is the verdict (fix2, re-review A N2 — a reach in the same whole
             # second before the request is refused by the core yet not seen by offer_live's precise time): the sheet

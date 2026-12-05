@@ -113,7 +113,7 @@ Hungarian wallet apps.
 | trampoline routing | trampoline útvonalválasztás | catalog |
 | trampoline node | trampoline csomópont | |
 | local routing (gossip) | helyi útvonalválasztás (gossip) | |
-| gossip (label) | Gossip adatok | catalog label; in sentences "gossip" |
+| gossip (label) | Hálózati térkép | the label `Gossip` (Network page, home chip), its value line "hálózati térkép %1%"; NOT the catalog's "Gossip adatok"; in sentences "gossip" |
 | route | útvonal | |
 | swap | csere / csereügylet | catalog label "Csere" |
 | submarine swap | submarine csere | catalog "Submarine csereügylet" |

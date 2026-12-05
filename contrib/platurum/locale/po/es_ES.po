@@ -9537,7 +9537,7 @@ msgid "By balance"
 msgstr "Por saldo"
 
 msgctxt "ExplainMoney|"
-msgid "The node lets through at once"
+msgid "The node lets through per payment"
 msgstr "El nodo deja pasar por pago"
 
 msgctxt "ExplainMoney|"
@@ -9614,7 +9614,7 @@ msgstr "Proxy"
 
 msgctxt "NetworkOverview|"
 msgid "Gossip"
-msgstr ""
+msgstr "Mapa de la red"
 
 msgctxt "HomeTab|"
 msgid "Recent"
@@ -12365,6 +12365,10 @@ msgstr "Solicitar secreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The node lets through at once"
+#~ msgstr "El nodo deja pasar por pago"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."

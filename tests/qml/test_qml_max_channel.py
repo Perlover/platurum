@@ -771,6 +771,19 @@ class TestLateEstimate(_MaxCase):
                 self.take()
                 self.assertEqual((1, self.EST, True, True, ''), (len(self.started),) + self.state())
 
+    async def test_an_end_posted_with_max_off_taken_with_max_on(self):  # review A F1 / review B F-B1 (order A')
+        """The mirror of order A: Max is OFF when the thread posts its end and ON again when the Qt thread takes it. The
+        end must land (the window is on Max, the guard dropped no second estimate): «Max still on» is judged where the end
+        is TAKEN, never where it is posted (reviewer A's predicted break M-A′ — the check at the emit — turned no other
+        cell red)"""
+        self.make_held()
+        self.tap_max(True)
+        self.tap_max(False)
+        self.release(0, take=False)  # the end posted with Max off; no Qt event since
+        self.tap_max(True)  # not taken yet: the guard holds, no second estimate
+        self.take()
+        self.assertEqual((1, self.EST, True, True, ''), (len(self.started),) + self.state())
+
     async def test_a_closed_window(self):  # the window closed (its opener deleted) while the estimate runs
         self.make([(5_000_000, 0)])
         opener = QEChannelOpener()  # an opener of its own: deleted here, not by the cleanup of make()

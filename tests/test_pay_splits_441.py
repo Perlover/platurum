@@ -26,6 +26,7 @@ from electrum.util import OldTaskGroup
 
 from . import ElectrumTestCase, test_lnpeer
 from .lnhelpers import low_fee_channel
+from .test_lnchannel import force_state_transition
 from .test_lnpeer_only_way_in import _refusal
 
 FORWARDS = {SimpleConfig.EXPERIMENTAL_LN_FORWARD_PAYMENTS: True}
@@ -232,7 +233,9 @@ class TestPaySplits441(test_lnpeer.TestPeer):
         every configuration that attempt proposes fits its channels (by hand: parts + the peer's fee + the extra htlcs
         within what the channel can send), and those configurations lead the list the split returns. Printed: all the
         configurations proposed and those that cannot be carried, and the same for the reserved ones. (v1's and v2's K1
-        counted every proposed configuration; v3 appends today's after the reserved ones, so the count moves to them.)"""
+        counted every proposed configuration; v3 appends today's after the reserved ones, so the count moves to them.)
+        Every reserved attempt returned configurations (review A I1 / B-1: counting the attempts alone stays green
+        when the reserved split always raises — then nothing is reserved, no configuration is checked, none leads)."""
         self._setup()
         self._premise_can_send()
         amount = owner_amount_msat()
@@ -255,6 +258,9 @@ class TestPaySplits441(test_lnpeer.TestPeer):
                   f'reserved attempts per split={attempts}; reserved={len(reserved_flat)} '
                   f'cannot be carried={dead(reserved_flat)}')
         self.assertEqual([1] * len(self.mpp_calls), attempts)
+        # per split, the reserved attempt returned configurations (None: it raised; []: none was left)
+        self.assertEqual([True] * len(self.mpp_calls),
+                         [bool(out) for calls in self.mpp_calls for has_cost, out in calls if has_cost])
         self.assertEqual(0, dead(reserved_flat))
         for lst, calls in zip(self.proposed, self.mpp_calls):
             res = next((out for has_cost, out in calls if has_cost), None) or []
@@ -542,6 +548,41 @@ class TestPaySplits441(test_lnpeer.TestPeer):
         self.assertEqual(self.mpp_excludes[1], self.mpp_excludes[0])
         self.assertIs(True, self.mpp_excludes[0]['exclude_single_part_payments'])
 
+    async def test_k8b_a_configuration_both_calls_propose_is_returned_once(self):
+        """K8b (plan v3 D3″, today's configurations «not already among» the reserved ones; review A P1: K8's two calls
+        share no configuration, so dropping the de-duplication turned no cell red). The owner-like model, an own MPP
+        payment of 4 000 000 msat to dave, the default fee budget. By hand, from outside the code:
+        - the budget: 4 000 000 * 10 000 // 1 000 000 = 40 000 msat (above the 10 000 msat cutoff);
+        - the one part is not excluded: 4 000 000 <= MPP_SPLIT_PART_MINAMT_MSAT = 5 000 000;
+        - every split into 2-4 parts has a part under MIN_PART_SIZE_MSAT = 10 000 000 (its parts sum to 4 000 000)
+          and is dropped, so a configuration is the one part of 4 000 000 on one channel, no extra part on any;
+        - that part fits every channel in both calls: today's funds 288 154 000 / 235 818 000 / 34 690 000; the reserved
+          ones can_send - can_send * 40 000 // 4 040 000 = 285 300 991 / 233 483 169 / 34 346 535 msat.
+        So each call proposes exactly the three one-part configurations, {bob: [4 000 000]}, {carol: [4 000 000]},
+        {edward: [4 000 000]} (asserted: 20 rounds of shuffled channels reach all three), and the split returns each of
+        them exactly once — three configurations, not six."""
+        self._setup()
+        self._premise_can_send()
+        amount = 4_000_000
+        budget = lnworker.PaymentFeeBudget.from_invoice_amount(invoice_amount_msat=amount, config=self.alice.config)
+        self.assertEqual(40_000, budget.fee_msat)  # premise, by hand above
+        one_part = [(('bob', (4_000_000,)),), (('carol', (4_000_000,)),), (('edward', (4_000_000,)),)]
+
+        def named(sc) -> tuple:
+            return tuple(sorted((self.name_of_key[k], tuple(sorted(v))) for k, v in sc.config.items() if v))
+        random.seed(0)
+        with self._split_calls():
+            self.alice.suggest_payment_splits(
+                amount_msat=amount, final_total_msat=amount, my_active_channels=list(self.chans.values()),
+                invoice_features=self.dave.features, r_tags=[], receiver_pubkey=self.dave.node_keypair.pubkey,
+                fee_budget_msat=budget.fee_msat)
+        calls = self.mpp_calls[0]
+        self.assertEqual([True, False], [has_cost for has_cost, _out in calls])
+        self.assertEqual([one_part, one_part], [sorted(named(sc) for sc in out) for _has_cost, out in calls])
+        returned = [named(sc) for sc in self.proposed[0]]
+        self._say(f'reserved={len(calls[0][1])} today={len(calls[1][1])} returned={len(returned)}: {returned}')
+        self.assertEqual(one_part, sorted(returned))
+
     # -- K5 (brief item 5): forwarding keeps what the split is given --
 
     async def test_k5_forwarding_hands_the_split_what_the_channels_can_send(self):
@@ -691,6 +732,30 @@ class TestPaySplits441(test_lnpeer.TestPeer):
         self._premise_can_send()
         seen = self._handed(545_111_000, self.dave.node_keypair.pubkey, fee_budget=50_000_000)
         self.assertEqual({'bob': 263_943_895, 'carol': 216_005_058, 'edward': 31_775_418}, seen[0][0])
+
+    async def test_k6f_the_extra_part_cost_takes_the_higher_next_feerate(self):
+        """K6f (plan D2: the extra part cost at the higher of the two next feerates; review A P2: every other cell has
+        both at 6000 sat/kw). alice's fee update on alice-bob in flight, the real channel state (lnchannel's update_fee
+        and the commitment exchange of test_lnchannel): (1) alice proposed 7500 sat/kw, not yet signed: bob's next
+        commitment has 7500, hers 6000; (2) that update signed and revoked on both sides, then alice proposes 6000 back:
+        hers next 7500, bob's 6000. In both the cost of every extra part handed for alice-bob is, by hand,
+        2 * 172 * 7500 = 2 580 000 msat; carol and edward keep 2 * 172 * 6000 = 2 064 000. (The lower feerate would
+        undercount every extra part on alice-bob by 2 * 172 * 1500 = 516 000 msat: available_to_spend takes the lower of
+        the two commitments.) A 100 000 000 msat payment to dave."""
+        self._setup()
+        ab, ba = self.chans['bob'], self.graph.channels[('bob', 'alice')][0]
+        expected = {'bob': 2_580_000, 'carol': 2_064_000, 'edward': 2_064_000}
+        costs = []
+        ab.update_fee(7500, True)
+        self.assertEqual((6000, 7500), (ab.get_next_feerate(LOCAL), ab.get_next_feerate(REMOTE)))  # premise (1)
+        costs.append(self._handed(100_000_000, self.dave.node_keypair.pubkey)[0][1])
+        ba.update_fee(7500, False)
+        force_state_transition(ab, ba)
+        ab.update_fee(6000, True)
+        self.assertEqual((7500, 6000), (ab.get_next_feerate(LOCAL), ab.get_next_feerate(REMOTE)))  # premise (2)
+        costs.append(self._handed(100_000_000, self.dave.node_keypair.pubkey)[0][1])
+        self._say(f'extra part cost handed: {costs}')
+        self.assertEqual([expected, expected], costs)
 
 
 def _k2_cell(seed: int):

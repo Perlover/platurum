@@ -22,7 +22,8 @@ move of 1 px (a finger is never still), the release.
 - K1 Pay..., K2 «Lightning» / «Onchain», K3 «Suggest a node» / «Open Channel...»: one tap with the keyboard open = one
   action on the typed amount, the button not moved; the keyboard closed afterwards, the zone back at the window.
 - K4 the same without the keyboard: one action, nothing held, the press watcher out of the delivery.
-- K5 a drag from «Suggest a node» with the keyboard open: no action, the content moved. K6 a tap on the dialog's empty
+- K5 a drag from «Suggest a node» with the keyboard open, down past the content's top: no action, the content at its
+  top while the finger is still down. K6 a tap on the dialog's empty
   title with the keyboard open: the keyboard closes, no action. K7 a press slid off the button: no action, the zone at
   the window after the lift. K8 a long press: one action. K9 a finger down first elsewhere and lifted while the
   button's finger is still down: one action, moved 0 (the hold lasts while either finger is down). K10 a press held
@@ -45,6 +46,7 @@ move of 1 px (a finger is never still), the release.
 - K17 the click opens a dialog (a stand-in of the confirmation): a press on its button 100 ms after the lift, while the
   zone still grows — one action, moved 0 when rounded to a pixel (the dialog's own enter animation, Material's scale-in,
   still runs under that press: sub-pixel).
+- K18-K22 (fix round 1, TestTheHoldDefers): what the hold does to the screens' own scrolling — see its docblock.
 Linter (reads a product source as text): TestNotificationPopupLinter — NotificationPopup.qml's keyboard inputs are the
 zone's height and state only (the plan's closure E3f).
 """
@@ -81,6 +83,9 @@ def _swipe_script():
             # the page writes Config.unitsToSats' result into it (PyQt refuses that QObject for a QEAmount-typed setter)
             ('    @pyqtProperty(QEAmount, notify=amountOverrideChanged)',
              '    @pyqtProperty(QObject, notify=amountOverrideChanged)'),
+            # PasswordDialog's strength line asks the daemon
+            ('    def fx(self): return self._fx\n',
+             '    def fx(self): return self._fx\n    @pyqtSlot(str, result=int)\n    def passwordStrength(self, p): return 0\n'),
     ):
         assert script.count(old) == 1, old
         script = script.replace(old, new)
@@ -168,6 +173,30 @@ _GESTURES = r'''
         return null
     }
     function _mid(item) { return item.mapToItem(app.contentItem, item.width / 2, item.height / 2) }
+    // the middle of the gap above the row of the content's column that holds `item` (the column's spacing)
+    function _gapAbove(item, fl) {
+        for (var row = item; row && row.parent; row = row.parent)
+            if (row.parent.parent === fl.contentItem)
+                return row.mapToItem(app.contentItem, row.width / 2, -8)
+        return null
+    }
+    // the middle of the strip left of the content's column, halfway down the part of `fl` above the keyboard
+    function _sideMargin(fl) {
+        var kids = fl.contentItem.children
+        for (var i = 0; i < kids.length; i++) {
+            if (kids[i].visible && kids[i].width > 0) {
+                var vb = Math.min(fl.height, _keyboardFreeZone.mapToItem(fl, 0, _keyboardFreeZone.height).y)
+                return fl.mapToItem(app.contentItem, kids[i].mapToItem(fl, 0, 0).x / 2, vb / 2)
+            }
+        }
+        return null
+    }
+    // `item` whole in the part of `fl` above the keyboard
+    function _inView(item, fl) {
+        var vb = Math.min(fl.height, _keyboardFreeZone.mapToItem(fl, 0, _keyboardFreeZone.height).y)
+        var t = item.mapToItem(fl, 0, 0).y
+        return t >= -0.5 && t + item.height <= vb + 0.5
+    }
     // one touch event; `still`: the ids of the other fingers that stay down (sent as stationary, as Android sends them)
     function _touch(phase, x, y, id, still) {
         var s = tc.touchEvent(app.contentItem)
@@ -183,6 +212,11 @@ _GESTURES = r'''
             return _all(_screenRoot(), function(x) { return x.riseToTop === true }, [])[0].field
         if (name === 'message')
             return _all(_screenRoot(), function(x) { return x.label === 'Message' && x.field !== undefined }, [])[0].field
+        if (name === 'pw1' || name === 'pw2') {
+            var label = name === 'pw1' ? 'Password' : 'Password (again)'
+            return _all(_screenRoot(), function(x) { return x.label === label && x.echoMode !== undefined
+                                                            && x.field !== undefined }, [])[0].field
+        }
         return _field().btcfield
     }
     // the field focused, the keyboard opened (every height the zone takes meanwhile recorded), the amount typed
@@ -218,6 +252,10 @@ _GESTURES = r'''
     function gesture(json) {
         var g = JSON.parse(json)
         var pre = _prepare(g)
+        if (g.opening !== undefined) {   // the keyboard opens `opening` ms before the press: the zone still animating
+            app.kbOpen = true
+            tc.wait(g.opening)
+        }
         var b = g.button ? _button(g.button) : null
         var clicks = 0
         var count = function() { clicks++ }
@@ -252,13 +290,32 @@ _GESTURES = r'''
             p = target.mapToItem(app.contentItem, target.width / 2, target.mapFromItem(fl, 0, (vtop + vbot) / 2).y)
             r.firstTopAtPress = _input(g.focus).mapToItem(fl, 0, 0).y
         }
+        if (g.focusBefore !== undefined) {   // the focus moved to the second field `focusBefore` ms before the press:
+            r.contentYAtFocus = fl.contentY  // the follower's / keepInView's run for it is still pending (or moving)
+            target.forceActiveFocus()
+            if (g.focusBefore === 'moving') {   // until the follower's scroll is seen moving the content
+                for (var w = 0; w < 200 && fl.contentY === r.contentYAtFocus; w++)
+                    tc.wait(5)
+            } else {
+                tc.wait(g.focusBefore)
+            }
+        }
+        if (g.at === 'gap')   // the press on the gap above a row of the content: nothing there takes a press or the focus
+            p = _gapAbove(g.gapOf ? _input(g.gapOf) : target, fl)
+        else if (g.at === 'margin')   // on the content's side margin in the middle of the view: inside the Flickable
+            p = _sideMargin(fl)       // whatever its contentY, nothing there takes a press or the focus
         r.y = p.y
         r.contentY = fl ? fl.contentY : null
         r.barShown = _shown('Open Channel...')
+        var pressHeights = []   // every height the zone takes from the press to the lift
+        var samplePress = function() { pressHeights.push(_keyboardFreeZone.height) }
         _touch('press', p.x, p.y, 0, g.kind === 'two' ? 1 : undefined)
+        _keyboardFreeZone.heightChanged.connect(samplePress)
         r.atPress = { held: _keyboardFreeZone.held === true, state: '' + _keyboardFreeZone.state,
                       zone: _keyboardFreeZone.height, focusOnButton: b ? b.activeFocus : null,
                       watchEnabled: watch ? watch.enabled : null, targetFocus: target ? target.activeFocus : null }
+        if (g.focusOnPress)   // the contrast of the PasswordDialog row: a field that took the focus at the press
+            target.forceActiveFocus()
         if (g.kind === 'two') {
             tc.wait(50)
             _touch('release', 4, 20, 1, 0)
@@ -274,6 +331,13 @@ _GESTURES = r'''
             r.zoneBeforeLift = _keyboardFreeZone.height
             r.stateBeforeLift = '' + _keyboardFreeZone.state
         } else {
+            if (g.dx) {   // a sideways move past the drag distance first, then the finger still
+                for (var k = 1; k <= 8; k++) {
+                    tc.wait(8)
+                    _touch('move', p.x + g.dx * k / 8, p.y)
+                }
+                p = Qt.point(p.x + g.dx, p.y)
+            }
             tc.wait(g.wait)
             r.movedBy = b ? _mid(b).y - p.y : null
             r.contentYAtWait = fl ? fl.contentY : null
@@ -281,6 +345,12 @@ _GESTURES = r'''
             r.barShownAtWait = _shown('Open Channel...')
             _touch('move', p.x, p.y + 1)
         }
+        // while the finger is still down
+        _keyboardFreeZone.heightChanged.disconnect(samplePress)
+        r.pressHeights = pressHeights
+        r.zoneAtLift = _keyboardFreeZone.height
+        r.contentYBeforeLift = fl ? fl.contentY : null
+        r.focusInViewBeforeLift = fl && app.activeFocusItem ? _inView(app.activeFocusItem, fl) : null
         // every height the zone takes from the lift to 400 ms after it
         var minAfterLift = _keyboardFreeZone.height
         var sample = function() { minAfterLift = Math.min(minAfterLift, _keyboardFreeZone.height) }
@@ -404,6 +474,17 @@ _OPEN_CHANNEL = r'''
     function _screenRoot() { return dialog.contentItem }
     function _field() {
         return _all(dialog.contentItem, function(x) { return x.btcfield !== undefined && x.textAsSats !== undefined }, [])[0]
+    }
+    function _reopen() { }
+'''
+
+# PasswordDialog with its two fields (a new password): its own rule scrolls on a field's focus, not held (review A F3)
+_PASSWORD = r'''
+    PasswordDialog { id: dialog; confirmPassword: true; Component.onCompleted: open() }
+    function _screenRoot() { return dialog.contentItem }
+    function _field() {
+        return _all(dialog.contentItem, function(x) { return x.label === 'Password' && x.echoMode !== undefined
+                                                             && x.field !== undefined }, [])[0]
     }
     function _reopen() { }
 '''
@@ -564,7 +645,7 @@ class TestGestures(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.channel = run(_OPEN_CHANNEL, [
-            tap('Suggest a node', '0.003', kind='drag', dy=-300), tap('Suggest a node', '0.003', kind='drag', dy=300),
+            tap('Suggest a node', '0.003', kind='drag', dy=300),
             tap('Suggest a node', '0.003', kind='slide', dx=150),
             tap('Max', focus='search')], height=TALL, free=TALL_FREE)
         cls.channel733 = run(_OPEN_CHANNEL, [tap(None, focus='search', kind='field', second='amount')])
@@ -574,15 +655,17 @@ class TestGestures(unittest.TestCase):
                                    tap(None, focus='message', kind='field', second='amount', scroll=30)], free=300)
 
     def test_k5_a_drag_scrolls_and_does_not_tap(self):
-        got = [(r['calls'], r['contentYAfterLift'] != r['contentY']) for r in self.channel[:2]]
-        self.assertEqual([([], True), ([], True)], got, self.channel[:2])
+        # read while the finger is still down (after the lift the keyboard is gone and the content fits the window): the
+        # 300 px down-drag is longer than the way to the content's top, which it reaches (StopAtBounds)
+        r = self.channel[0]
+        self.assertEqual(([], 0), (r['calls'], r['contentYBeforeLift']), r)
 
     def test_k6_the_empty_background_closes_the_keyboard(self):
         r = self.receive[0]
         self.assertEqual(([], False), (r['log'], r['kbOpenAfter']), r)
 
     def test_k7_a_press_slid_off_the_button(self):
-        r = self.channel[2]
+        r = self.channel[1]
         self.assertEqual(([], TALL, ''), (r['calls'], r['zoneAfter'], r['stateAfter']), r)
 
     def test_k9_a_second_finger_lifted_first(self):
@@ -594,7 +677,7 @@ class TestGestures(unittest.TestCase):
         self.assertEqual((True, HEIGHT, ''), (r['atPress']['held'], r['zoneBeforeLift'], r['stateBeforeLift']), r)
 
     def test_k14_the_search_bar_stays_hidden_under_the_press(self):
-        r = self.channel[3]
+        r = self.channel[2]
         # (with the search risen to the top of the view, the button under the finger is «Max», below the search)
         self.assertEqual(([['updateMaxAmount']], False, False, 0),
                          (r['calls'], r['barShown'], r['barShownAtWait'], r['movedBy']), r)
@@ -619,6 +702,94 @@ class TestGestures(unittest.TestCase):
         r = self.invoice[2]
         self.assertEqual(([['doPay', 150000], ['ok']], True, True, 0, 1),
                          (r['log'], r['okFound'], r.get('okHeld'), round(r.get('okMovedBy', 99)), r.get('oks')), r)
+
+
+class TestTheHoldDefers(unittest.TestCase):
+    """Fix round 1 (review A F1-F3, review B 1): what the hold does to the screens' own scrolling.
+    - K18 a press that moves no focus (a drag of the content from the gap above the focused amount, down past the
+      content's top, the keyboard open) leaves the content where the finger put it: still at its top after the lift
+      (the follower on Open Channel, keepInView on Create Invoice).
+    - K19 a press on a half-hidden second field that slides sideways past the drag distance (Qt then hands the press
+      to the field during the hold, so the focus moves while the zone is held): nothing moves while the finger is down;
+      after the lift the second field is brought into view (the run the hold deferred).
+    - K20 the focus moved to a half-hidden second field a moment before a press that moves no focus (Open Channel: on
+      the content's side margin; Create Invoice: on the gap above that field) — the follower's / keepInView's run still
+      pending, or (Open Channel) the press made as soon as the follower's scroll is seen moving: nothing moves while
+      the finger is down; after the lift the run is made and the field is in view.
+    - K21 a press while the zone is still opening (the keyboard rectangle came a moment before): at the lift the zone
+      is at the height the press found (the opening runs on under the finger and comes back there), so Pay pressed
+      then still acts once on the typed amount; after a press that moved no focus the zone takes the open height.
+    - K22 PasswordDialog (two fields, its own rule scrolls on a field's focus): a press on the half-hidden second field
+      moves no focus and no content while the finger is down (the premise of the report's closure for its scrolls);
+      the contrast row — the field given the focus at the press — shows the scene sees that scroll."""
+
+    @classmethod
+    def setUpClass(cls):
+        two = dict(kind='field', second='amount')
+        cls.channel = run(_OPEN_CHANNEL, [
+            tap(None, '0.003', kind='drag', at='gap', gapOf='amount', dy=400),
+            tap(None, focus='search', dx=40, wait=400, **two),
+            tap(None, '0.003', kind='field', second='search', focusBefore=50, at='margin'),
+            tap(None, '0.003', kind='field', second='search', focusBefore='moving', at='margin'),
+            tap(None, '0.003', keyboard=False, opening=50, at='gap', gapOf='search')])
+        cls.invoice = run(_INVOICE, [tap('Pay...', '0.0015', keyboard=False, opening=50)])
+        cls.receive = run_receive([
+            tap(None, '150000', kind='drag', at='gap', gapOf='amount', dy=300),
+            tap(None, focus='message', dx=40, wait=400, **two),
+            tap(None, focus='message', focusBefore=50, at='gap', **two)], free=300)
+        cls.password = run(_PASSWORD, [tap(None, focus='pw1', kind='field', second='pw2'),
+                                       tap(None, focus='pw1', kind='field', second='pw2', focusOnPress=True)],
+                           free=300)
+
+    def test_k18_a_drag_by_hand_stays(self):
+        got = [(r['atPress']['held'], r['focusInViewBeforeLift'], r['contentYBeforeLift'], r['contentYAfterLift'],
+                r['kbOpenAfter'], r['log'] or r.get('calls', [])) for r in (self.channel[0], self.receive[0])]
+        self.assertEqual([(True, False, 0, 0, True, [])] * 2, got, (self.channel[0], self.receive[0]))
+
+    def _second_in_view(self, r):
+        return {k: r['second'][k] for k in ('focus', 'bottomInView', 'top')}
+
+    def test_k19_a_sideways_move_hands_the_press_to_the_field(self):
+        for r in (self.channel[1], self.receive[1]):
+            # the focus moved during the hold; nothing moved under the finger
+            self.assertEqual((True, True, r['contentY']), (r['atPress']['held'], r['targetFocusAtWait'],
+                                                           r['contentYAtWait']), r)
+            self.assertEqual({'focus': True, 'bottomInView': True, 'top': True}, self._second_in_view(r), r)
+            self.assertNotEqual(r['contentY'], r['second']['contentY'], r)
+        self.assertEqual(True, self.receive[1]['lineInView'], self.receive[1])
+
+    def test_k20_a_run_pending_at_the_press_waits_for_the_lift(self):
+        for r in (self.channel[2], self.channel[3], self.receive[2]):
+            self.assertEqual((True, True, r['contentY']), (r['atPress']['held'], r['atPress']['targetFocus'],
+                                                           r['contentYAtWait']), r)
+            self.assertEqual({'focus': True, 'bottomInView': True, 'top': True}, self._second_in_view(r), r)
+            self.assertNotEqual(r['contentY'], r['second']['contentY'], r)   # the deferred run made after the lift
+        # the state each row is about: 50 ms after the focus nothing had moved yet; the second row's press came while
+        # the follower's scroll was moving
+        self.assertEqual((True, False, True),
+                         (self.channel[2]['contentYAtFocus'] == self.channel[2]['contentY'],
+                          self.channel[3]['contentYAtFocus'] == self.channel[3]['contentY'],
+                          self.receive[2]['contentYAtFocus'] == self.receive[2]['contentY']),
+                         (self.channel[2], self.channel[3], self.receive[2]))
+
+    def test_k21_a_press_while_the_zone_opens(self):
+        # the press came while the zone was still between the window and the open zone; at the lift the zone is where
+        # the press found it (the opening may run on under the finger, it comes back there), so Pay gets its one tap
+        pay, gap = self.invoice[0], self.channel[4]
+        got = [(r['atPress']['held'], r['atPress']['state'], FREE + 0.5 < r['zone'] < HEIGHT - 0.5,
+                abs(r['zoneAtLift'] - r['zone']) < 0.5) for r in (pay, gap)]
+        self.assertEqual([(True, 'visible', True, True)] * 2, got, (pay, gap))
+        self.assertEqual(([['doPay', 150000]], 0), (pay['log'], pay['movedBy']), pay)
+        # the press on the gap moved no focus: the keyboard stays, the zone then takes the open height
+        self.assertEqual((True, FREE), (gap['kbOpenAfter'], gap['zoneAfter']), gap)
+
+    def test_k22_password_dialog_the_field_takes_the_focus_at_the_lift(self):
+        r, contrast = self.password
+        self.assertEqual((True, False, r['contentY']),
+                         (r['atPress']['held'], r['targetFocusAtWait'], r['contentYAtWait']), r)
+        self.assertEqual(True, r['second']['focus'], r)
+        self.assertEqual((True, True), (contrast['targetFocusAtWait'], contrast['contentYAtWait'] != contrast['contentY']),
+                         contrast)
 
 
 class TestNotificationPopupLinter(unittest.TestCase):

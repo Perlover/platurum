@@ -298,6 +298,13 @@ class QEInvoice(QObject, QtEventListener):
         status = self._wallet.wallet.get_invoice_status(self._effectiveInvoice)
         return self._effectiveInvoice.get_status_str(status)
 
+    # Platurum (BR-425): past its expiry time, whatever the status — the core turns only an unpaid invoice into
+    # PR_EXPIRED (wallet.check_expired_status), a failed one stays PR_FAILED past its expiry. Re-read with the status
+    # (the expiry timer emits statusChanged)
+    @pyqtProperty(bool, notify=statusChanged)
+    def pastExpiry(self):
+        return bool(self._effectiveInvoice) and self._effectiveInvoice.has_expired()
+
     # Platurum (BR-193, plan lnurl-success D7): re-read with the status (payment_succeeded emits statusChanged)
     @pyqtProperty('QVariantMap', notify=statusChanged)
     def successAction(self):

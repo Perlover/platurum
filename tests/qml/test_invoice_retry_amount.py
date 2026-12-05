@@ -21,7 +21,10 @@ QML messages: every message of level warning or above, from any file, is recorde
 allowed except C4's one binding-loop warning on `_amountTaken` (the in-place refresh inside the field's own text
 handler — report, §3); C4 reads its own job's messages that name InvoicePage.qml.
 C9's `press` step clicks «Pay...» as it stands and records what was sent and what a slot raised.
-Expected values: sat / msat literals and texts typed by hand.
+C12's `clock` step (BR-425) moves the invoices' clock — BaseInvoice._get_cur_time, the core's own seam «for unit tests»,
+read by has_expired and so by the core's expiry status — by the step's seconds and calls QEInvoice.updateStatusString,
+the slot the invoice's real expiry timer calls; the clock is put back after every job.
+Expected values: sat / msat literals, statuses (PR_UNPAID 0, PR_EXPIRED 1, PR_FAILED 5) and texts typed by hand.
 """
 import json
 import os
@@ -162,8 +165,9 @@ from tests.explain_next_helpers import receive
 from electrum.payment_identifier import PaymentIdentifier
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.lnutil import NoPathFound, Direction
-from electrum.invoices import InvoiceError, PR_PAID
+from electrum.invoices import InvoiceError, PR_PAID, BaseInvoice
 from electrum import util
+real_cur_time = BaseInvoice.__dict__['_get_cur_time']   # the `clock` step's seam, put back after every job
 loop, stop_loop, loop_thread = util.create_and_start_event_loop()
 wallet = restore_wallet_from_text__for_unittest(args['seed'], path=None, config=config)['wallet']
 wallet.db.put('stored_height', 1010)
@@ -335,8 +339,14 @@ for job in args['jobs']:
             click('pay')
             settle(0.8)
             r['steps'].append([kind, sent[n_sent:], python_errors[n_err:], qstate()])
+        elif kind == 'clock':   # the invoices' clock moved by step[1] s, then the slot the expiry timer calls
+            BaseInvoice._get_cur_time = staticmethod(lambda off=step[1]: time.time() + off)
+            invoice.updateStatusString()
+            settle(0.6)
+            r['steps'].append([kind, step[1], qstate(), invoice.status])
         elif kind == 'state':
             r['steps'].append([kind, state()])
+    BaseInvoice._get_cur_time = real_cur_time
     r['messages'] = [m[2] for m in qml_messages[m0:] if 'InvoicePage.qml' in m[2]]
     out[job['name']] = r
     w.hidePage()
@@ -464,6 +474,8 @@ def _texts():
     try:
         t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
+        for name in ('exp1h', 'exp1hFail'):   # C12: made now, expiring one hour later
+            t[name] = bolt11(amount_msat=None, expiry=3600)
         t['addr'] = outside_address()
         t['addrMax'] = outside_address()
     finally:
@@ -511,6 +523,13 @@ JOBS = [
     dict(name='c10max', text='addrMax', steps=[['max'], ['save'], ['balance']]),
     # C11: the shared parser takes an invoice WITH an amount while an edit-mode page lives
     dict(name='c11', text='ln13', steps=[['type', '20000'], ['feed', 'with70k'], ['state'], ['pay', 'fail']]),
+    # C12 (BR-425): the amount saved, the invoice still unpaid (refused before the payment starts, as C4; the `state`
+    # read lets the page notice), then its clock two hours on and back
+    dict(name='c12exp', text='exp1h',
+         steps=[['type', '100000'], ['pay', 'refuse'], ['state'], ['clock', 7200], ['clock', 0]]),
+    # C12 (BR-425): a failed attempt, then the clock two hours on and back
+    dict(name='c12failexp', text='exp1hFail',
+         steps=[['type', '100000'], ['pay', 'fail'], ['clock', 7200], ['clock', 0]]),
 ]
 
 
@@ -727,6 +746,25 @@ class TestRetryAmount(unittest.TestCase):
                          ((paid['takenNote'], paid['taken']), (flight['takenNote'], flight['fieldEnabled']),
                           self.step('c5', 3)[1]['takenNote'], self.step('c7', 1)[4]['takenNote'],
                           self.step('c9', 2)[1]['takenNote'], self.step('c10', 2)[1]['takenNote']))
+
+    def test_c12_locked_note_hidden_once_expired(self):
+        """C12 (BR-425): an unpaid invoice whose amount is saved (the field locked), its clock past the expiry: the core
+        calls it expired (PR_EXPIRED) — the field stays locked and the line is gone (a new try cannot pay it); the clock
+        back before the expiry (PR_UNPAID): the line is there again"""
+        ex, back = self.step('c12exp', 3), self.step('c12exp', 4)
+        self.assertEqual(((1, True, False, None), (0, True, False, NOTE)),
+                         ((ex[3], ex[2]['taken'], ex[2]['fieldEnabled'], ex[2]['takenNote']),
+                          (back[3], back[2]['taken'], back[2]['fieldEnabled'], back[2]['takenNote'])))
+
+    def test_c12_locked_note_hidden_once_failed_and_past_expiry(self):
+        """C12 (BR-425): after a failed attempt (PR_FAILED, the field locked, the line there) the clock past the expiry:
+        the core keeps PR_FAILED (it turns only an unpaid invoice into PR_EXPIRED), yet a Lightning try of it is refused
+        as expired, on this page or pasted again — the line is gone, the field stays locked; the clock back: the line"""
+        pay, ex, back = self.step('c12failexp', 1), self.step('c12failexp', 2), self.step('c12failexp', 3)
+        self.assertEqual(([100_000_000], NOTE, (5, True, False, None), (5, True, False, NOTE)),
+                         (pay[2], pay[4]['takenNote'],
+                          (ex[3], ex[2]['taken'], ex[2]['fieldEnabled'], ex[2]['takenNote']),
+                          (back[3], back[2]['taken'], back[2]['fieldEnabled'], back[2]['takenNote'])))
 
 
 if __name__ == '__main__':

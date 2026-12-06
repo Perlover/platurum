@@ -1,0 +1,12 @@
+{
+ "id": "s1-balance-div10",
+ "layer": "py",
+ "scenario": "S1",
+ "check": "s1.home.onchain.amount",
+ "br": "BR-458",
+ "why": "brief D2: a Python fault, not QML arithmetic on a QEAmount (BR-292): the on-chain balance Home shows is a tenth",
+ "target": "electrum/gui/qml/qewallet.py",
+ "old": "        self._confirmedbalance.satsInt = c+x\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s1-balance-div10'\n        self._confirmedbalance.satsInt = (c+x)//10\n",
+ "expect": "got '250 000'"
+}

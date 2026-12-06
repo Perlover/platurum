@@ -1,0 +1,139 @@
+12-05 03:59:11.427   367   404 I netd    : tetherGetStats() -> {[]} <0.65ms>
+12-05 03:59:11.427   571   857 W BestClock: java.time.DateTimeException: Missing network time fix
+12-05 03:59:11.428   571  1009 I ActivityManager: Process WebViewLoader-x86_64 (pid 1074) has died: psvc PER 
+12-05 03:59:11.429   571   604 I libprocessgroup: Successfully killed process cgroup uid 1037 pid 1074 in 0ms
+12-05 03:59:11.431   571   591 D DisplayManagerService: Drop pending events for gone uid 1037
+12-05 04:00:24.843  1731  2293 I AiAiEcho: EchoSearch: WidgetFetcherImpl is initialized with [28] widgets [reason=package added for userId: 0]
+12-05 04:00:24.844   367  4816 I resolv  : res_nsend: used send_dg 0 terrno: 110
+12-05 04:00:24.877   571   855 I ActivityManager: Force stopping app.platurum.test.electrum appid=10192 user=0: from pid 4837
+12-05 04:00:24.878   571   855 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_10192/cgroup.freeze
+12-05 04:00:24.878   571   855 W libprocessgroup: Failed to apply Frozen process profile: No such file or directory
+12-05 04:00:26.254   940  1030 D SplashScreenView: Branding: view: android.view.View{62e3cd6 G.ED..... ......I. 0,0-0,0 #10204ef android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-05 04:00:26.256   368   368 D Zygote  : Forked child process 4909
+12-05 04:00:26.260   571   603 I ActivityManager: Start proc 4909:app.platurum.test.electrum/u0a192 for next-top-activity {app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:00:26.260   571  1010 D CoreBackPreview: Window{87c99a2 u0 Splash Screen app.platurum.test.electrum}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@55917dd, mPriority=0, mIsAnimationCallback=false}
+12-05 04:00:26.265  1731  2636 W AiAiAutofill: Failed to set whitelist for augmented autofill service.
+12-05 04:00:26.265  1731  2636 W AiAiAutofill: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 04:00:26.293   940  1035 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-05 04:00:26.296  4909  4909 I m.test.electrum: Late-enabling -Xcheck:jni
+12-05 04:00:26.309   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-05 04:00:26.315  4909  4909 I m.test.electrum: Using CollectorTypeCC GC.
+12-05 04:04:32.274  4909  4957 I python  : 242.39 | I | storage.WalletStorage | saved /data/user/0/app.platurum.test.electrum/files/data/wallets/c426test
+12-05 04:04:32.274  4909  4957 I python  : 242.39 | D | util.profiler | JsonDB.write_and_force_consolidation 0.0071 sec
+12-05 04:04:32.318  4909  6657 F m.test.electrum: java_vm_ext.cc:591] JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0xa1a6 (stale reference with serial number 1 v. current 2)
+12-05 04:04:32.318  4909  6657 F m.test.electrum: java_vm_ext.cc:591]     in call to CallObjectMethodA
+12-05 04:04:32.442  4909  4990 D EGL_emulation: app_time_stats: avg=744.91ms min=9.82ms max=10525.64ms count=15
+12-05 04:04:32.716  4909  6657 F m.test.electrum: runtime.cc:691]   (no managed stack frames)
+12-05 04:04:32.716  4909  6657 F m.test.electrum: runtime.cc:691] 
+12-05 04:04:32.716  4909  6657 F m.test.electrum: runtime.cc:699] JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0xa1a6 (stale reference with serial number 1 v. current 2)
+12-05 04:04:32.716  4909  6657 F m.test.electrum: runtime.cc:699]     in call to CallObjectMethodA
+--------- beginning of crash
+12-05 04:04:32.716  4909  6657 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 6657 (Thread-39), pid 4909 (m.test.electrum)
+12-05 04:04:32.759   571  1119 D OomAdjuster: Not killing cached processes
+12-05 04:04:32.880  6672  6672 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-05 04:04:33.260  6672  6672 F DEBUG   : uid: 10192
+12-05 04:04:33.260  6672  6672 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-05 04:04:33.260  6672  6672 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0xa1a6 (stale reference with serial number 1 v. current 2)
+12-05 04:04:33.260  6672  6672 F DEBUG   :     in call to CallObjectMethodA'
+12-05 04:04:33.260  6672  6672 F DEBUG   :     rax 0000000000000000  rbx 0000792f530fd688  rcx 0000793293324610  rdx 0000000000000006
+12-05 04:04:33.487     0     0 I init    : Untracked pid 6674 exited with status 0
+12-05 04:04:33.488     0     0 I init    : Untracked pid 6674 did not have an associated service entry and will not be reaped
+12-05 04:04:33.349   571  2683 I ActivityManager: Process app.platurum.test.electrum (pid 4909) has died: fg  TOP 
+12-05 04:04:33.353   571  2373 I ImeTracker: app.platurum.test.electrum:69f689d0: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-05 04:04:33.503     0     0 I binder  : undelivered transaction 403728, process died.
+12-05 04:06:22.143   571   999 D CoreBackPreview: Window{e3f5fee u0 Splash Screen app.platurum.test.electrum}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c2b9b1c, mPriority=0, mIsAnimationCallback=false}
+12-05 04:06:22.148   368   368 D Zygote  : Forked child process 7047
+12-05 04:06:22.150   571   603 I ActivityManager: Start proc 7047:app.platurum.test.electrum/u0a192 for next-top-activity {app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:06:22.153  7031  7031 I Monkey  : ## Network stats: elapsed time=24ms (0ms mobile, 0ms wifi, 24ms not connected)
+12-05 04:06:22.153  7031  7031 I app_process: System.exit called, status: 0
+12-05 04:06:22.153  7031  7031 I AndroidRuntime: VM exiting with result code 0.
+12-05 04:06:22.186  7047  7047 I m.test.electrum: Late-enabling -Xcheck:jni
+12-05 04:06:22.187   940  1035 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-05 04:06:22.193   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-05 04:10:08.132  1729  2451 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService }
+12-05 04:10:08.134  1729  2451 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService }
+12-05 04:10:08.136  7047  8175 F m.test.electrum: java_vm_ext.cc:591] JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0xfe66 (deleted reference at index 2035)
+12-05 04:10:08.136  7047  8175 F m.test.electrum: java_vm_ext.cc:591]     in call to CallObjectMethodA
+12-05 04:10:08.178  1729  8109 W MediaProvider: Ignoring mutation of  _data from com.android.providers.media
+12-05 04:10:08.417  7047  8175 F m.test.electrum: runtime.cc:691]   native: #30 pc 00305750  /data/app/~~T_jt3bZBMzg3z1Osgr6poA==/app.platurum.test.electrum-zoO4ZqY6sAwOcXBPH1jLsA==/lib/x86_64/libpython3.11.so (???)
+12-05 04:10:08.417  7047  8175 F m.test.electrum: runtime.cc:691]   native: #31 pc 00253431  /data/app/~~T_jt3bZBMzg3z1Osgr6poA==/app.platurum.test.electrum-zoO4ZqY6sAwOcXBPH1jLsA==/lib/x86_64/libpython3.11.so (???)
+12-05 04:10:08.418  7047  8175 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 8175 (Thread-96), pid 7047 (m.test.electrum)
+12-05 04:10:08.421  7047  7154 I python  : 225.66 | I | gui.qml.qechannelbackup | channel backup: place f6 written and read back: number 5, 1 records
+12-05 04:10:08.455  7047  7088 I python  : 225.69 | D | lnpeer.Peer.[c426test, 025e7b356f-bc8443bd] | Received COMMITMENT_SIGNED
+12-05 04:10:08.753  8198  8198 F DEBUG   : uid: 10192
+12-05 04:10:08.753  8198  8198 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-05 04:10:08.753  8198  8198 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0xfe66 (deleted reference at index 2035)
+12-05 04:10:08.753  8198  8198 F DEBUG   :     in call to CallObjectMethodA'
+12-05 04:10:08.753  8198  8198 F DEBUG   :     rax 0000000000000000  rbx 0000792f5a5fa688  rcx 0000793293324610  rdx 0000000000000006
+12-05 04:10:09.133     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-05 04:10:09.135     0     0 I binder  : undelivered transaction 474897, process died.
+12-05 04:10:08.982   571   855 I ActivityManager: Process app.platurum.test.electrum (pid 7047) has died: fg +50 FGS 
+12-05 04:10:08.983   571  2691 I ImeTracker: app.platurum.test.electrum:7f57b197: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-05 04:10:08.983   571  2691 I ImeTracker: app.platurum.test.electrum:7f57b197: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 04:10:09.976  8229  8229 I AndroidRuntime: VM exiting with result code 0.
+12-05 04:10:09.982   368   368 D Zygote  : Forked child process 8247
+12-05 04:10:09.982   571   603 I ActivityManager: Start proc 8247:app.platurum.test.electrum/u0a192 for next-top-activity {app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:10:09.993   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-05 04:10:10.020  8247  8247 I m.test.electrum: Late-enabling -Xcheck:jni
+12-05 04:10:10.034  8247  8247 I m.test.electrum: Using CollectorTypeCC GC.
+12-05 04:10:10.035  8247  8247 W m.test.electrum: Unexpected CPU variant for x86: x86_64.
+12-05 04:10:50.767  1729  8570 W MediaProvider: Ignoring mutation of _size from com.android.providers.media
+12-05 04:10:50.768  1729  8570 D MediaProvider: Identical paths /storage/emulated/0/Download/c426-h.txt; not moving
+12-05 04:10:50.776  8247  8603 F m.test.electrum: java_vm_ext.cc:591] JNI DETECTED ERROR IN APPLICATION: can't call android.os.ParcelFileDescriptor android.content.ContentResolver.openFileDescriptor(android.net.Uri, java.lang.String) on null object
+12-05 04:10:50.776  8247  8603 F m.test.electrum: java_vm_ext.cc:591]     in call to CallObjectMethodA
+12-05 04:10:50.777  1538  7126 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 25 uptime_millis: 25 exec_start_elapsed_seconds: 748 [CONTEXT service_id=218 ]
+12-05 04:10:53.519  8247  8603 F m.test.electrum: runtime.cc:691]   (no managed stack frames)
+12-05 04:10:53.519  8247  8603 F m.test.electrum: runtime.cc:691] 
+12-05 04:10:53.519  8247  8603 F m.test.electrum: runtime.cc:699] JNI DETECTED ERROR IN APPLICATION: can't call android.os.ParcelFileDescriptor android.content.ContentResolver.openFileDescriptor(android.net.Uri, java.lang.String) on null object
+12-05 04:10:53.519  8247  8603 F m.test.electrum: runtime.cc:699]     in call to CallObjectMethodA
+12-05 04:10:53.519  8247  8603 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 8603 (Thread-98), pid 8247 (m.test.electrum)
+12-05 04:10:53.573  8625  8625 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-05 04:10:53.574   223   223 I tombstoned: received crash request for pid 8603
+12-05 04:10:53.777  8625  8625 F DEBUG   : uid: 10192
+12-05 04:10:53.777  8625  8625 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-05 04:10:53.777  8625  8625 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: can't call android.os.ParcelFileDescriptor android.content.ContentResolver.openFileDescriptor(android.net.Uri, java.lang.String) on null object
+12-05 04:10:53.777  8625  8625 F DEBUG   :     in call to CallObjectMethodA'
+12-05 04:10:53.777  8625  8625 F DEBUG   :     rax 0000000000000000  rbx 0000792f64512878  rcx 0000793293324610  rdx 0000000000000006
+12-05 04:10:54.016     0     0 I binder  : undelivered transaction 500160, process died.
+12-05 04:10:53.867   368   368 I Zygote  : Process 8247 exited due to signal 6 (Aborted)
+12-05 04:10:53.867   571   586 I ActivityManager: Process app.platurum.test.electrum (pid 8247) has died: fg  TOP 
+12-05 04:10:53.867   571  2683 I ImeTracker: app.platurum.test.electrum:49db3250: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-05 04:10:53.867   571  2683 I ImeTracker: app.platurum.test.electrum:49db3250: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 04:10:54.966   940   995 V WindowManagerShell: Transition requested: android.os.BinderProxy@868bd94 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=app.platurum.test.electrum/org.kivy.android.PythonActivity } baseActivity=ComponentInfo{app.platurum.test.electrum/org.kivy.android.PythonActivity} topActivity=ComponentInfo{app.platurum.test.electrum/org.kivy.android.PythonActivity} origActivity=null realActivity=ComponentInfo{app.platurum.test.electrum/org.kivy.android.PythonActivity} numActivities=1 lastActiveTime=752749 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2d4003d} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{884e032 org.kivy.android.PythonActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-05 04:10:54.966   368   368 D Zygote  : Forked child process 8678
+12-05 04:10:54.968   571   603 I ActivityManager: Start proc 8678:app.platurum.test.electrum/u0a192 for next-top-activity {app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:10:54.969  8662  8662 I Monkey  : ## Network stats: elapsed time=17ms (0ms mobile, 0ms wifi, 17ms not connected)
+12-05 04:10:54.970  8662  8662 I app_process: System.exit called, status: 0
+12-05 04:10:54.970  8662  8662 I AndroidRuntime: VM exiting with result code 0.
+12-05 04:10:55.007  8678  8678 I m.test.electrum: Late-enabling -Xcheck:jni
+12-05 04:10:55.009   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-05 04:10:55.020  8678  8678 I m.test.electrum: Using CollectorTypeCC GC.
+12-05 04:11:31.228  8678  8714 I python  :  35.79 | I | storage.WalletStorage | saved /data/user/0/app.platurum.test.electrum/files/data/wallets/c426test
+12-05 04:11:31.229  8678  8714 I python  :  35.79 | D | util.profiler | JsonDB.write_and_force_consolidation 0.0078 sec
+12-05 04:11:31.243  8678  8938 F m.test.electrum: java_vm_ext.cc:591] JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0x140c2 (deleted reference at index 2566)
+12-05 04:11:31.243  8678  8938 F m.test.electrum: java_vm_ext.cc:591]     in call to CallObjectMethodA
+12-05 04:11:31.255  8678  8705 I python  :  35.82 | W | gui.qml.qeapp | file:///data/data/app.platurum.test.electrum/files/app/electrum/gui/qml/components_m3/ChannelsTab.qml:278:21: QML M3Button: Binding loop detected for property "enabled":
+12-05 04:11:38.892  8678  8938 F m.test.electrum: runtime.cc:691]   (no managed stack frames)
+12-05 04:11:38.892  8678  8938 F m.test.electrum: runtime.cc:691] 
+12-05 04:11:38.892  8678  8938 F m.test.electrum: runtime.cc:699] JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0x140c2 (deleted reference at index 2566)
+12-05 04:11:38.892  8678  8938 F m.test.electrum: runtime.cc:699]     in call to CallObjectMethodA
+12-05 04:11:38.892  8678  8938 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 8938 (Thread-19), pid 8678 (m.test.electrum)
+12-05 04:11:38.947  9024  9024 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-05 04:11:38.947   223   223 I tombstoned: received crash request for pid 8938
+12-05 04:11:39.147  9024  9024 F DEBUG   : uid: 10192
+12-05 04:11:39.147  9024  9024 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-05 04:11:39.147  9024  9024 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: JNI ERROR (app bug): jobject is an invalid global reference: 0x140c2 (deleted reference at index 2566)
+12-05 04:11:39.147  9024  9024 F DEBUG   :     in call to CallObjectMethodA'
+12-05 04:11:39.147  9024  9024 F DEBUG   :     rax 0000000000000000  rbx 0000792f4cdfa688  rcx 0000793293324610  rdx 0000000000000006
+12-05 04:11:39.218   571  1119 I WindowManager: WIN DEATH: Window{1414cf3 u0 app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:11:39.218   571  1119 W InputManager-JNI: Input channel object '1414cf3 app.platurum.test.electrum/org.kivy.android.PythonActivity (client)' was disposed without first being removed with the input manager!
+12-05 04:11:39.219   571  2556 I ActivityManager: Process app.platurum.test.electrum (pid 8678) has died: prcp CRE 
+12-05 04:11:39.226   571   591 D DisplayManagerService: Drop pending events for gone uid 10192
+12-05 04:11:39.227   571   604 I libprocessgroup: Successfully killed process cgroup uid 10192 pid 8678 in 8ms
+12-05 04:11:40.154  9055  9055 I AndroidRuntime: VM exiting with result code 0.
+12-05 04:11:40.156   368   368 D Zygote  : Forked child process 9071
+12-05 04:11:40.156   571   603 I ActivityManager: Start proc 9071:app.platurum.test.electrum/u0a192 for next-top-activity {app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:11:40.159   431   431 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-05 04:11:40.213  9071  9071 I m.test.electrum: Late-enabling -Xcheck:jni
+12-05 04:11:40.226  1220  1220 W FrameTracker: Missed App frame:UNKNOWN: 76, 119616, 0, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>
+12-05 04:11:40.227  1220  1220 W FrameTracker: Missed SF frame:UNKNOWN: 76, 119616, 0, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>

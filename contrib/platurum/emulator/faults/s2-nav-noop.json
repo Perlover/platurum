@@ -1,0 +1,11 @@
+{
+ "id": "s2-nav-noop",
+ "layer": "qml",
+ "scenario": "S2",
+ "check": "s2.nav.history.current",
+ "br": "BR-458",
+ "why": "a tap on a navigation item no longer switches the tab (the tap still lands: s2.tap.inside stays green)",
+ "target": "electrum/gui/qml/components_m3/controls/M3NavigationBar.qml",
+ "old": "onClicked: root.activated(index)",
+ "new": "onClicked: {} /* PLATURUM-FAULT s2-nav-noop */"
+}

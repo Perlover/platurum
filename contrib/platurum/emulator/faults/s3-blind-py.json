@@ -1,0 +1,12 @@
+{
+ "id": "s3-blind-py",
+ "layer": "harness",
+ "scenario": "S3",
+ "check": "s3.py_traceback",
+ "br": "BR-458",
+ "why": "the Python error detector is blinded: the run's allowlist swallows the crash reporter's line and the traceback",
+ "harness": {
+  "allowlist_append": "exception caught by crash reporter|^Traceback"
+ },
+ "expect": "detector blind"
+}

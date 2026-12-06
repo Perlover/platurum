@@ -1,0 +1,11 @@
+{
+ "id": "s3-stim-qml",
+ "layer": "qml",
+ "scenario": "S3",
+ "check": "s3.qml_error",
+ "br": "BR-458",
+ "why": "S3's stimulus (always applied by S3, reverted at its end): Home calls a function that does not exist",
+ "target": "electrum/gui/qml/components_m3/HomeTab.qml",
+ "old": "        // the tab is created by a wallet load (Wallets.qml replaceRoot): an opening\n        if (Daemon.currentWallet)\n            root._openingDue(true)\n",
+ "new": "        // the tab is created by a wallet load (Wallets.qml replaceRoot): an opening\n        if (Daemon.currentWallet)\n            root._openingDue(true)\n        platurumPlantedS3()  // PLATURUM-FAULT s3-stim-qml\n"
+}

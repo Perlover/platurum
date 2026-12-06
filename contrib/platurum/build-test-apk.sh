@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # Build a Platurum TEST APK (debug, signed with a debug key you keep) in a private clone, and verify it.
 #
-# usage: contrib/platurum/build-test-apk.sh ARCH [--variant play|libre] [--ref REF] [--with-diff TREE] [--seed-cache DIR]
-#        contrib/platurum/build-test-apk.sh [--variant play|libre] --verify-only FILE
+# usage: contrib/platurum/build-test-apk.sh ARCH [--variant play|libre] [--emulator] [--ref REF] [--with-diff TREE] [--seed-cache DIR]
+#        contrib/platurum/build-test-apk.sh [--variant play|libre] [--emulator] --verify-only FILE
 #        contrib/platurum/build-test-apk.sh --check-badging FILE
 #   ARCH          arm64-v8a (phones) | x86_64 (emulator)
 #   --variant     play (default: the owner's phone, Google Play, the website — with the cloud place's Google code) or libre
 #                 (F-Droid: no Google code); BR-260. The APK's name ends in -libre for libre. The verification proves it on the
 #                 APK: play — the Authorization API and the glue class in the dex, the cloud's Python packed; libre — no
 #                 com/google/android/gms, no AndroidX, no glue, no cloud Python
+#   --emulator    (BR-458) the build for the emulator harness, x86_64 only: the probe of contrib/platurum/emulator/testkit/
+#                 (of the tree this script is in) is copied into the clone as electrum/gui/qml/testkit/; the APK's name ends
+#                 in -emu. The verification of EVERY test APK counts the probe in the packed archive (testkit, testkit_marker)
+#                 and the harness's fault marker (fault_markers): without --emulator the probe must be absent, with it present;
+#                 a fault marker is refused in every build (faults are overlaid on an installed build, never built in)
 #   --verify-only only run the verification below on FILE (a test APK signed with the debug key of the build area) as the
 #                 variant and exit: nothing is built, locked or stored
 #   --ref REF     git ref of this repository to build (default: platurum); the clone is made from the tree
@@ -64,7 +69,7 @@ check_versioncode_floor() {
 }
 
 # ---------- arguments ----------
-ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; CHECK_BADGING=""; VARIANT="play"; VERIFY_ONLY=""
+ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; CHECK_BADGING=""; VARIANT="play"; VERIFY_ONLY=""; EMULATOR=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --variant) [ $# -ge 2 ] || die "--variant needs a value"; VARIANT="$2"; shift 2 ;;
@@ -73,7 +78,8 @@ while [ $# -gt 0 ]; do
         --ref) [ $# -ge 2 ] || die "--ref needs a value"; REF="$2"; shift 2 ;;
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
-        -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
+        --emulator) EMULATOR=1; shift ;;
+        -h|--help) sed -n '2,45p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -91,6 +97,7 @@ if [ -n "$VERIFY_ONLY" ]; then
     [ -f "$VERIFY_ONLY" ] || die "--verify-only is not a file: $VERIFY_ONLY"
 else
 case "$ARCH" in arm64-v8a|x86_64) ;; *) die "ARCH must be arm64-v8a or x86_64, got '$ARCH'" ;; esac
+[ "$EMULATOR" = 0 ] || [ "$ARCH" = x86_64 ] || die "--emulator builds only x86_64 (the emulator), got '$ARCH'"
 fi
 
 step "check inputs"
@@ -178,6 +185,24 @@ if [ -n "$WITH_DIFF" ]; then
     echo "copied $n untracked files"
 fi
 
+TESTKIT_SHA=""
+if [ "$EMULATOR" = 1 ]; then
+    step "add the emulator probe (BR-458) from $SCRIPT_DIR/emulator/testkit"
+    TK_SRC="$SCRIPT_DIR/emulator/testkit"
+    TK_DEST="$CLONE/electrum/gui/qml/testkit"
+    [ -f "$TK_SRC/__init__.py" ] && [ ! -L "$TK_SRC" ] || die "no probe at $TK_SRC"
+    [ ! -e "$TK_DEST" ] || die "$TK_DEST already exists in the build tree: REF or the diff carries the probe in a product path"
+    # the probe stays in the persistent clone only while this script runs, whatever its end (review round 1 R7): a
+    # build.sh started by hand in the clone afterwards must not pack it
+    trap 'rm -rf -- "$TK_DEST"' EXIT
+    mkdir "$TK_DEST"
+    n=0
+    while IFS= read -r -d '' f; do cp -- "$f" "$TK_DEST/"; n=$((n + 1)); done \
+        < <(find "$TK_SRC" -maxdepth 1 -type f -name '*.py' -print0 | sort -z)
+    TESTKIT_SHA=$(cd "$TK_DEST" && find . -type f -name '*.py' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
+    echo "probe: $n files, sha256 $TESTKIT_SHA"
+fi
+
 step "check the clone builds the Platurum test identity"
 grep -q '^export APP_PACKAGE_DOMAIN=app\.platurum\.test$' "$CLONE/contrib/android/make_apk.sh" \
     || die "make_apk.sh in the build tree does not set APP_PACKAGE_DOMAIN=app.platurum.test (wrong ref?)"
@@ -255,6 +280,18 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         echo "androidx_dex $({ grep -l -a "Landroidx/" classes*.dex || true; } | wc -l)"
         echo "glue_dex $({ grep -l -a "Lorg/electrum/cloud/DriveAuth;" classes*.dex || true; } | wc -l)"
         cd /tmp
+        echo "### harness (BR-458)"
+        # the probe of the emulator harness and its fault marker, read on the DECOMPRESSED archive (private.tar is
+        # gzip: tar reads it by itself; a failing tar stops this container); scan_control counts a name every build
+        # packs (ELECTRUM_VERSION, in every buildable ref: 10 lines on 9d7a4c174 of 19.11, on v1.0.0 and on
+        # 4f6017481; review round 1 R5), so a scan that read nothing is refused instead of passing as 0
+        tar -xOf private.tar > /tmp/private.raw
+        echo "testkit $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/testkit/" || true)"
+        echo "testkit_init $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/testkit/__init__\.pyc?$" || true)"
+        echo "testkit_marker $(grep -a -c PLATURUM-TESTKIT-PROBE /tmp/private.raw || true)"
+        echo "fault_markers $(cat /tmp/private.raw /tmp/dex/classes*.dex | grep -a -c PLATURUM-FAULT || true)"
+        echo "scan_control $(grep -a -c ELECTRUM_VERSION /tmp/private.raw || true)"
+        rm -f /tmp/private.raw
         echo "### pyjnius (BR-426)"
         # the lines of the packed jnius.so that carry the marker of the bound-methods patch; none: no libpybundle.so,
         # or no jnius.so in it (every step may fail without stopping the container: the count is judged outside)
@@ -275,12 +312,28 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
     ' verify "$APK_NAME") || die "verification container failed"
 echo "$VERIFY_OUT"
 
+count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
+# BR-458: the emulator probe and the harness's fault marker, judged first
+for v in testkit testkit_init testkit_marker fault_markers scan_control; do
+    [[ "$(count "$v")" =~ ^[0-9]+$ ]] || die "the verification printed no '$v' line"
+done
+[ "$(count scan_control)" -ge 1 ] || die "scan_control 0: the scan of the packed archive read nothing"
+[ "$(count fault_markers)" = 0 ] || die "fault_markers $(count fault_markers): a fault of the emulator harness is packed (faults are never built in)"
+if [ "$EMULATOR" = 1 ]; then
+    [ "$(count testkit)" -ge 1 ] || die "testkit 0: --emulator, but the probe (electrum/gui/qml/testkit/) is not packed"
+    [ "$(count testkit_init)" = 1 ] || die "testkit_init $(count testkit_init): --emulator, expected the probe's __init__ packed once"
+    [ "$(count testkit_marker)" -ge 1 ] || die "testkit_marker 0: --emulator, but the probe's marker is not in the packed archive"
+else
+    [ "$(count testkit)" = 0 ] || die "testkit $(count testkit): the emulator probe (electrum/gui/qml/testkit/) is packed in a build without --emulator"
+    [ "$(count testkit_marker)" = 0 ] || die "testkit_marker $(count testkit_marker): the emulator probe's marker is packed in a build without --emulator"
+fi
+echo "harness: testkit $(count testkit), testkit_marker $(count testkit_marker), fault_markers $(count fault_markers), scan_control $(count scan_control) (emulator build: $EMULATOR)"
+
 PKG=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$VERIFY_OUT")
 LABEL=$(sed -n "s/^application-label:'\(.*\)'$/\1/p" <<<"$VERIFY_OUT")
 APK_CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' <<<"$VERIFY_OUT" | tr -d ': ' | tr 'A-F' 'a-f')
 KEY_CERT=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$VERIFY_OUT" | head -n1 | tr -d ': ' | tr 'A-F' 'a-f')
 SIGNERS=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' <<<"$VERIFY_OUT" || true)
-count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
 case "$PKG" in org.electrum.*) die "package '$PKG' is in the org.electrum domain (would clash with Electrum or switch its network)" ;; esac
 [ "$PKG" = "$EXPECT_PACKAGE" ] || die "package is '$PKG', expected '$EXPECT_PACKAGE'"
 [ "$LABEL" = "$EXPECT_LABEL" ] || die "application-label is '$LABEL', expected '$EXPECT_LABEL'"
@@ -341,7 +394,8 @@ fi
 step "store APK in $OUT_DIR"
 SHORT=$(git -C "$CLONE" rev-parse --short=9 HEAD)
 DIRTY=""; [ -z "$WITH_DIFF" ] || DIRTY="-wd"
-DEST="$OUT_DIR/Platurum-test-$STAMP-$ARCH-$SHORT$DIRTY$VSUFFIX.apk"
+ESUFFIX=""; [ "$EMULATOR" = 0 ] || ESUFFIX="-emu"
+DEST="$OUT_DIR/Platurum-test-$STAMP-$ARCH-$SHORT$DIRTY$VSUFFIX$ESUFFIX.apk"
 [ ! -e "$DEST" ] || die "$DEST already exists"
 cp "$APK" "$DEST"
 SIZE=$(stat -c %s "$DEST")
@@ -350,6 +404,7 @@ SHA=$(sha256sum "$DEST" | cut -d' ' -f1)
     echo "apk: $DEST"
     echo "source apk name: $APK_NAME"
     echo "ref: $REF  commit: $COMMIT  with-diff: ${WITH_DIFF:-none}  arch: $ARCH  variant: $VARIANT"
+    if [ "$EMULATOR" = 1 ]; then echo "emulator: yes  testkit sha256: $TESTKIT_SHA"; else echo "emulator: no"; fi
     echo "build seconds: $BUILD_SECS  build exit: $BUILD_RC  log: $LOG"
     echo "size bytes: $SIZE  sha256: $SHA"
     echo "package: $PKG  label: $LABEL"

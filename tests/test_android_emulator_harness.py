@@ -1,0 +1,885 @@
+"""Platurum (BR-458, track emu-harness, plan v1 + plan check edits): the emulator harness's own logic, on the desktop.
+
+Behaviour (the harness's modules run; no emulator):
+- TestBr31: the sat display rule the harness types from BR-31 — BR-31's own examples, as literals.
+- TestFaults: a fault's anchor must occur exactly once at REF (else `stale fault <id>`, exit 4); a Python fault's marker
+  must survive COMPILATION (E8: a bare string statement and a dead branch are dropped by the compiler, an assignment is
+  kept; the check's third form, a constant in a condition, is KEPT by the test image's Python (electrum-m3-qml:6.10,
+  image c6e3d6559d8c) — measured by this track's first run on ec9dd25fb — so it is not a row here); prepare() on a throwaway git repository; check_apk() on synthetic APKs (E13).
+- TestDetectors: the recorded real crashes of track crash-v56-426 (D6) — the control's four deaths, pids 4909 7047 8247
+  8678 (that track's report §7), and none in the cure's logcat; blinded by an allowlist line; the app-log kinds.
+- TestRedaction (E5): what reaches the evidence on disk carries neither the run's seed words nor a run of three BIP39
+  words, whatever the probe's `secure` flag says; a secure tree keeps no text at all.
+- TestVerdict (E7): the proof record's fields; the result and exit code.
+- TestLiveness (acceptance 2): a fault the app did not load (another file on the device, the shipped .pyc run, the
+  module never imported) is a harness error, never a survivor; a revert must restore the packed bytes.
+- TestEntryRefusals (E19): `prove` takes exactly one scenario.
+Review round 1 (coord68's decisions R1–R11 on reviews A and B):
+- TestProofJudge (R2, R6): the REAL runner.prove() and smoke() driven by a scripted context (reviewer B's judge driver,
+  ported): only an assertion red on the named check, with the packed sha restored and green after it, is proven — a
+  timeout, a missing element, a detector-only red, a detector hit outside S3, a sha mismatch, a red after the revert are
+  not; a fault not loaded is an error. In smoke one retry for an assertion red only (never a detector hit, a missing
+  element or a timeout), and verdict.txt shows it.
+- TestEvidenceRedaction (R3): every sink of the evidence — Ctx.save_evidence (the tree), Ctx.write_text (S4's
+  uiautomator dump), Ctx.write_verdict (messages, detector lines, errors, measurements) and `emu.py redact-log` (the
+  logcat copy) — with the run's seed and with ANOTHER seed shown one word per item (M3SeedWords): no word of either on
+  disk, no screenshot of a screen whose text was masked; ordinary texts and the verdict's form stay.
+- TestSessionBoundCleanup (R1; linter + behaviour): run.sh's own `timeout` form (cut from its TEXT, the bound alone set to
+  2 s, or 5 s for the runner row) over the REAL session.sh with a stand-in docker whose step hangs: the trap runs at the
+  bound — every container of the run removed, the work dir gone, the logcat copied redacted — for a docker client that
+  ignores TERM inside the boot's `docker exec`, for a hang inside the stand, and (review round 2) for a docker client
+  that ignores TERM inside the runner's `docker exec` (emu.py run), after the stand.
+- TestCleanLeavesLiveRuns (R8): `make clean` removes a work dir whose entry.sh is gone, keeps one whose entry.sh lives.
+- TestS1Floor (R10): S1 refuses a stand that did not fund W1 as stand.sh does (2 500 000 sat) before reading Home.
+Linters (they read files as TEXT — labelled each):
+- TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
+  exists in the tree (untracked included).
+- TestNoHostAdbLinter (N3): the host scripts never call adb; the runner refuses outside a container (behaviour).
+- TestMarkerLiteralLinter (N5): the probe's files and the product tree never carry the fault-marker literal.
+- TestReleaseTagBuildsThroughTheBuilderLinter: release-tag.sh builds only through build-release-apk.sh.
+- TestFaultFilesLinter: every fault file of the harness loads and its anchor occurs once in the tree's file.
+- TestContainerFlagsLinter (R4): every `docker run` of contrib/platurum/emulator/ runs as the caller's uid, drops all
+  capabilities, sets no-new-privileges, has no network or only the emulator's namespace, and publishes no port.
+"""
+import io
+import json
+import marshal
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+import types
+import unittest
+import zipfile
+from decimal import Decimal
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
+sys.path.insert(0, EMU)
+
+from emutest import br31, detectors, faults, redact, verdict  # noqa: E402
+
+MARK = 'PLATURUM-' + 'FAULT'
+CONTROL_DEATHS = [4909, 7047, 8247, 8678]   # crash-v56-426 report §7: 1 while places were added + control8's 3
+
+
+def fixture(name):
+    with open(os.path.join(EMU, 'fixtures', name), encoding='utf-8') as f:
+        return f.read().split('\n')
+
+
+class TestBr31(unittest.TestCase):
+    def test_the_examples_of_br31(self):
+        got = {
+            '23 BTC': br31.format_sat(br31.btc_to_sat('23')),
+            '1234.56789012 BTC': br31.format_sat(br31.btc_to_sat('1234.56789012')),
+            '1.5 BTC': br31.format_sat(br31.btc_to_sat('1.5')),
+            '0.2 BTC': br31.format_sat(br31.btc_to_sat('0.2')),
+            '20 000 sat': br31.format_sat(20000),
+            '0.025 BTC (S1)': br31.format_sat(br31.btc_to_sat('0.025')),
+        }
+        self.assertEqual({'23 BTC': '23 00 000 000', '1234.56789012 BTC': '1234 56 789 012', '1.5 BTC': '1 50 000 000',
+                          '0.2 BTC': '20 000 000', '20 000 sat': '20 000', '0.025 BTC (S1)': '2 500 000'}, got)
+
+    def test_spaces_of_every_kind_and_exact_sats(self):
+        self.assertEqual('2 500 000', br31.normalize(' 2 500 000 '))
+        with self.assertRaises(ValueError):
+            br31.btc_to_sat('0.000000001')
+
+
+def _fault(**kw):
+    f = {'id': 'f1', 'layer': 'py', 'scenario': 'S1', 'check': 'c', 'br': 'BR-458', 'why': 'w',
+         'target': 'electrum/x.py', 'old': 'a = 1\n', 'new': f"_m = '{MARK} f1'\na = 2\n"}
+    f.update(kw)
+    return f
+
+
+class TestFaults(unittest.TestCase):
+    def test_the_anchor_must_occur_exactly_once(self):
+        got = {}
+        for label, src in (('once', 'a = 1\n'), ('absent', 'b = 1\n'), ('twice', 'a = 1\na = 1\n')):
+            try:
+                faults.apply(src, _fault())
+                got[label] = 'applied'
+            except faults.StaleFault as e:
+                got[label] = (str(e).split(':')[0], e.found, e.exit_code)
+        self.assertEqual({'once': 'applied', 'absent': ('stale fault f1', 0, 4), 'twice': ('stale fault f1', 2, 4)}, got)
+
+    def test_e8_the_marker_must_survive_compilation(self):
+        rows = {
+            'an assignment': (f"_m = '{MARK} f1'\na = 2\n", True),
+            'a bare string statement after code': (f"a = 2\n'{MARK} f1'\n", False),
+            'a dead branch (if False)': (f"a = 2\nif False:\n    _m = '{MARK} f1'\n", False),
+        }
+        got = {}
+        for label, (new, _ok) in rows.items():
+            try:
+                faults.apply('a = 1\n', _fault(new=new))
+                got[label] = True
+            except faults.FaultError:
+                got[label] = False
+        self.assertEqual({k: ok for k, (_n, ok) in rows.items()}, got)
+
+    def test_load_refuses_a_fault_without_its_marker_or_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rows = {'no marker': _fault(new='a = 2\n'), 'no check': _fault(check=''), 'qml layer on a .py': _fault(layer='qml'),
+                    'a harness fault without its effect': _fault(layer='harness'), 'well formed': _fault()}
+            got = {}
+            for label, f in rows.items():
+                p = os.path.join(tmp, 'f1.json')
+                with open(p, 'w') as fh:
+                    json.dump(f, fh)
+                try:
+                    faults.load(p)
+                    got[label] = 'ok'
+                except faults.FaultError:
+                    got[label] = 'refused'
+        self.assertEqual({'no marker': 'refused', 'no check': 'refused', 'qml layer on a .py': 'refused',
+                          'a harness fault without its effect': 'refused', 'well formed': 'ok'}, got)
+
+    def _repo(self, tmp, content):
+        repo = os.path.join(tmp, 'repo')
+        os.makedirs(os.path.join(repo, 'electrum'))
+        with open(os.path.join(repo, 'electrum', 'x.py'), 'w') as f:
+            f.write(content)
+        for cmd in (['git', 'init', '-q'], ['git', 'add', '-A'],
+                    ['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 't']):
+            subprocess.run(cmd, cwd=repo, check=True, capture_output=True, timeout=60)
+        return repo
+
+    def test_prepare_reads_ref_not_the_work_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo(tmp, 'a = 1\n')
+            with open(os.path.join(repo, 'electrum', 'x.py'), 'w') as f:
+                f.write('a = 1\na = 1\n')           # the work tree differs; REF is what counts
+            metas = faults.prepare(repo, 'HEAD', [_fault()], os.path.join(tmp, 'out'))
+            with open(os.path.join(tmp, 'out', 'f1', 'faulted'), 'rb') as f:
+                faulted = f.read()
+            self.assertEqual((f"_m = '{MARK} f1'\na = 2\n".encode(), faults.sha256(faulted)),
+                             (faulted, metas['f1']['faulted_sha256']))
+            repo2 = self._repo(os.path.join(tmp, 'two'), 'b = 1\n')
+            with self.assertRaises(faults.StaleFault):
+                faults.prepare(repo2, 'HEAD', [_fault()], os.path.join(tmp, 'out2'))
+
+    def _apk(self, path, entries):
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode='w:gz') as t:
+            for name, data in entries.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('assets/private.tar', buf.getvalue())
+
+    def test_e13_the_apk_must_carry_refs_bytes(self):
+        qml = {'id': 'q', 'layer': 'qml', 'target': 'electrum/a.qml', 'original_sha256': faults.sha256(b'Item {}\n')}
+        py = {'id': 'p', 'layer': 'py', 'target': 'electrum/b.py'}
+        got = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = os.path.join(tmp, 'x.apk')
+            for label, entries, metas in (
+                    ('same qml', {'electrum/a.qml': b'Item {}\n'}, {'q': dict(qml)}),
+                    ('other qml', {'electrum/a.qml': b'Item { x: 1 }\n'}, {'q': dict(qml)}),
+                    ('py as .pyc', {'electrum/b.pyc': b'\x00pyc'}, {'p': dict(py)}),
+                    ('py as source', {'electrum/b.pyc': b'\x00pyc', 'electrum/b.py': b'x = 1\n'}, {'p': dict(py)})):
+                self._apk(apk, entries)
+                try:
+                    out = faults.check_apk(apk, metas)
+                    got[label] = sorted(k for k in list(out.values())[0] if k.startswith('packed'))
+                except faults.FaultError:
+                    got[label] = 'refused'
+        self.assertEqual({'same qml': ['packed_sha256'], 'other qml': 'refused', 'py as .pyc': ['packed_pyc_sha256'],
+                          'py as source': 'refused'}, got)
+
+
+class TestDetectors(unittest.TestCase):
+    def test_d6_the_recorded_crashes(self):
+        al = detectors.load_allowlist(os.path.join(EMU, 'allowlist.txt'))
+        blind = detectors.load_allowlist(['Fatal signal|has died'])
+        self.assertEqual({'control': CONTROL_DEATHS, 'cure': [], 'control, blinded': []},
+                         {'control': detectors.deaths(fixture('crash-v56-426-control.logcat.txt'), al),
+                          'cure': detectors.deaths(fixture('crash-v56-426-cure.logcat.txt'), al),
+                          'control, blinded': detectors.deaths(fixture('crash-v56-426-control.logcat.txt'), blind)})
+
+    def test_logcat_kinds_and_a_pid_the_harness_stopped(self):
+        lines = ['12-05 04:04:32.716  4909  6657 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 6657 '
+                 '(Thread-39), pid 4909 (m.test.electrum)',
+                 '12-05 04:04:33.349   571  2683 I ActivityManager: Process app.platurum.test.electrum (pid 4909) has died: fg',
+                 '12-05 04:05:00.000   571   571 I ActivityManager: Process app.platurum.test.electrum (pid 5000) has died: fg',
+                 '12-05 04:05:01.000   571   571 I ActivityManager: Process com.google.android.gms (pid 1591) has died: cch',
+                 '12-05 04:05:02.000  5000  5001 E art     : JNI DETECTED ERROR IN APPLICATION: x',
+                 '12-05 04:05:03.000   571   571 E ActivityManager: ANR in app.platurum.test.electrum']
+        got = [k for k, _l in detectors.scan_logcat(lines, [], stopped_pids={5000})]
+        self.assertEqual(['fatal_signal', 'death', 'jni', 'anr'], got)
+
+    def test_app_log_kinds(self):
+        lines = ['20261205T040623.663057Z |     INFO | gui.qml.qeapp | fine',
+                 '20261205T040623.663057Z |  WARNING | gui.qml.qeapp | file:///x/HomeTab.qml:1126: ReferenceError: '
+                 'platurumPlantedS3 is not defined',
+                 '20261205T040623.663057Z |  WARNING | gui.qml.qeapp | file:///x/ChannelsTab.qml:178:21: QML M3Button: '
+                 'Binding loop detected for property "enabled":',
+                 '20261205T040623.663057Z |    ERROR | gui.qml.qeapp.Exception_Hook | exception caught by crash reporter',
+                 'Traceback (most recent call last):',
+                 'RuntimeError: planted by the emulator harness (S3)']
+        self.assertEqual(['qml', 'error', 'traceback'], [k for k, _l in detectors.scan_applog(lines, [])])
+        self.assertEqual([], detectors.scan_applog(lines, detectors.load_allowlist(
+            ['platurumPlantedS3', 'exception caught by crash reporter|^Traceback'])))
+
+
+class TestRedaction(unittest.TestCase):
+    def setUp(self):
+        self.words = redact.load_wordlist(os.path.join(ROOT, 'electrum', 'wordlist', 'english.txt'))
+
+    def tree(self, secure, texts):
+        return {'ok': True, 'secure': secure, 'result': {'items': [{'id': i, 'text': t} for i, t in enumerate(texts)]}}
+
+    def test_e5_nothing_of_the_seed_reaches_the_disk(self):
+        seed = ['zebra', 'quartz', 'olympic']        # the run's own invented words (each a BIP39 word)
+        texts = ['1. zebra', 'olympic', 'abandon ability able about', 'Open Channel', '2 500 000', 'Quartz']
+        clean = redact.redact_tree(self.tree(False, texts), seed, self.words)
+        disk = json.dumps(clean)
+        got = {w: w in disk.lower() for w in seed + ['abandon', 'ability']}
+        self.assertEqual({w: False for w in seed + ['abandon', 'ability']}, got)
+        self.assertEqual(['Open Channel', '2 500 000'], [clean['result']['items'][i]['text'] for i in (3, 4)])
+        secure = redact.redact_tree(self.tree(True, texts), seed, self.words)
+        self.assertEqual([redact.MASK] * len(texts), [it['text'] for it in secure['result']['items']])
+
+
+class TestVerdict(unittest.TestCase):
+    def test_e7_the_proof_record_hashes_its_inputs(self):
+        rec = verdict.harness_record(EMU, ['S1', 'S3'], ['s1-balance-div10', 's3-blind-qml'])
+        self.assertEqual({'emutest', 'testkit', 'allowlist', 'scenario_files', 'fault_files'}, set(rec))
+        self.assertEqual((['S1', 'S3'], ['s1-balance-div10', 's3-blind-qml']),
+                         (sorted(rec['scenario_files']), sorted(rec['fault_files'])))
+        self.assertTrue(all(re.fullmatch('[0-9a-f]{64}', h) for h in
+                            [rec['emutest'], rec['testkit'], rec['allowlist'], *rec['scenario_files'].values(),
+                             *rec['fault_files'].values()]))
+        with tempfile.TemporaryDirectory() as tmp:
+            a = os.path.join(tmp, 'a')
+            os.makedirs(a)
+            open(os.path.join(a, 'x.py'), 'w').write('x = 1\n')
+            h1 = verdict.tree_hash(a)
+            open(os.path.join(a, 'x.py'), 'w').write('x = 2\n')
+            self.assertNotEqual(h1, verdict.tree_hash(a))
+
+    def test_result_and_validation(self):
+        green = [{'id': 'S1', 'status': 'green', 'checks': []}]
+        red = [{'id': 'S1', 'status': 'red', 'checks': []}]
+        self.assertEqual([('green', 0), ('red', 1), ('error', 3), ('red', 1), ('green', 0)],
+                         [verdict.overall(green, [], []), verdict.overall(red, [], []),
+                          verdict.overall(green, [], ['boom']), verdict.overall(green, [{'status': 'survivor'}], []),
+                          verdict.overall(green, [{'status': 'proven'}], [])])
+        v = {'format': 1, 'target': 'prove', 'run': 'r', 'ref': 'c', 'apk': {'path': 'p', 'sha256': 's'}, 'images': {},
+             'harness': {k: 'h' for k in verdict.HARNESS_FIELDS}, 'scenarios': green, 'proofs': [{'fault': 'f'}],
+             'result': 'green', 'exit': 0}
+        self.assertEqual(['proof f: check missing', 'proof f: red missing', 'proof f: reverted missing',
+                          'proof f: green_after missing', 'proof f: status missing'], verdict.validate(v))
+
+
+class TestLiveness(unittest.TestCase):
+    """acceptance 2: a fault that did not load is a harness ERROR, never a survivor — the runner's liveness checks on
+    the probe's `loaded` answer (a stand-in for the probe; the checks themselves are the runner's)"""
+
+    PY = {'id': 'p', 'layer': 'py', 'target': 'electrum/gui/qml/qewallet.py', 'faulted_sha256': 'f' * 64,
+          'packed_pyc_sha256': 'c' * 64}
+    QML = {'id': 'q', 'layer': 'qml', 'target': 'electrum/gui/qml/components_m3/HomeTab.qml', 'faulted_sha256': 'e' * 64,
+           'packed_sha256': 'd' * 64}
+
+    def ctx(self, files, modules):
+        from emutest import runner
+        return type('Ctx', (), {'faults': {'p': self.PY, 'q': self.QML},
+                                'loaded': lambda self, fids: {'files': files, 'modules': modules},
+                                'check_overlaid': runner.Ctx.check_overlaid,
+                                'check_reverted': runner.Ctx.check_reverted})()
+
+    def test_not_loaded_is_a_harness_error(self):
+        from emutest.device import HarnessError
+        src = {'electrum.gui.qml.qewallet': {'loader': 'SourceFileLoader',
+                                             'origin': '/data/x/files/app/electrum/gui/qml/qewallet.py'}}
+        rows = {
+            'loaded as overlaid': ({'electrum/gui/qml/qewallet.py': 'f' * 64}, src, 'ok'),
+            'another file on the device': ({'electrum/gui/qml/qewallet.py': '0' * 64}, src, 'error'),
+            'the shipped .pyc ran': ({'electrum/gui/qml/qewallet.py': 'f' * 64},
+                                     {'electrum.gui.qml.qewallet': {'loader': 'SourcelessFileLoader',
+                                                                    'origin': '/x/qewallet.pyc'}}, 'error'),
+            'not imported at all': ({'electrum/gui/qml/qewallet.py': 'f' * 64}, {'electrum.gui.qml.qewallet': None}, 'error'),
+        }
+        got = {}
+        for label, (files, mods, _w) in rows.items():
+            try:
+                self.ctx(files, mods).check_overlaid(['p'])
+                got[label] = 'ok'
+            except HarnessError as e:
+                got[label] = 'error' if 'not loaded' in str(e) else str(e)
+        self.assertEqual({k: w for k, (_f, _m, w) in rows.items()}, got)
+
+    def test_a_revert_must_restore_the_packed_bytes(self):
+        sourceless = {'electrum.gui.qml.qewallet': {'loader': 'SourcelessFileLoader', 'origin': '/x/qewallet.pyc'}}
+        rows = {
+            'restored': ({'electrum/gui/qml/qewallet.py': None, 'electrum/gui/qml/qewallet.pyc': 'c' * 64,
+                          'electrum/gui/qml/components_m3/HomeTab.qml': 'd' * 64}, sourceless, True),
+            'the .py left behind': ({'electrum/gui/qml/qewallet.py': 'f' * 64, 'electrum/gui/qml/qewallet.pyc': 'c' * 64,
+                                     'electrum/gui/qml/components_m3/HomeTab.qml': 'd' * 64}, sourceless, False),
+            'the QML not restored': ({'electrum/gui/qml/qewallet.py': None, 'electrum/gui/qml/qewallet.pyc': 'c' * 64,
+                                      'electrum/gui/qml/components_m3/HomeTab.qml': 'e' * 64}, sourceless, False),
+        }
+        got = {label: self.ctx(f, m).check_reverted(['p', 'q'])[0] for label, (f, m, _w) in rows.items()}
+        self.assertEqual({k: w for k, (_f, _m, w) in rows.items()}, got)
+
+
+class TestEntryRefusals(unittest.TestCase):
+    def run_entry(self, *args):
+        r = subprocess.run(['bash', os.path.join(EMU, 'entry.sh'), *args], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stderr
+
+    def test_e19_prove_takes_one_scenario(self):
+        got = {k: (lambda r: (r[0], text in r[1]))(self.run_entry(*a)) for k, (a, text) in {
+            'prove without ONLY': (('prove', 'HEAD', ''), 'prove needs ONLY='),
+            'prove with two': (('prove', 'HEAD', 'S1,S2'), 'prove takes ONE scenario'),
+            'an unknown scenario': (('smoke', 'HEAD', 'S9'), "unknown scenario 'S9'"),
+            'an unknown target': (('audit', 'HEAD', ''), 'target must be smoke or prove'),
+        }.items()}
+        self.assertEqual({k: (2, True) for k in got}, got)
+
+
+class TestPackagedPathLinter(unittest.TestCase):
+    """linter: reads contrib/android/buildozer_qml.spec as text"""
+
+    def test_n1_the_probe_lives_where_no_build_packs(self):
+        import configparser
+        c = configparser.ConfigParser(allow_no_value=True)
+        c.read(os.path.join(ROOT, 'contrib', 'android', 'buildozer_qml.spec'), encoding='utf-8')
+        excluded = [d.strip() for d in c.get('app', 'source.exclude_dirs').replace('\n', ',').split(',') if d.strip()]
+        self.assertIn('contrib', excluded)
+        self.assertFalse(os.path.exists(os.path.join(ROOT, 'electrum', 'gui', 'qml', 'testkit')))
+        self.assertTrue(os.path.isfile(os.path.join(EMU, 'testkit', '__init__.py')))
+
+
+class TestNoHostAdbLinter(unittest.TestCase):
+    """linter: reads the harness's host scripts as text (N3); plus one behaviour: the runner refuses outside a container"""
+
+    def test_n3_the_host_scripts_never_call_adb(self):
+        def code(text):   # comment lines are not calls
+            return '\n'.join(l for l in text.split('\n') if not l.lstrip().startswith('#'))
+
+        hits = {}
+        for name in ('entry.sh', 'run.sh', 'stand.sh', 'clean.sh', 'Makefile'):
+            with open(os.path.join(EMU, name), encoding='utf-8') as f:
+                hits[name] = len(re.findall(r'(?<![\w/.-])adb\s', code(f.read())))
+        with open(os.path.join(EMU, 'session.sh'), encoding='utf-8') as f:
+            text = code(f.read())
+        inside = re.search(r"docker exec \"\$EMU\" bash -c '(.*?)\n'", text, re.S).group(1)
+        hits['session.sh outside its docker exec'] = len(re.findall(r'(?<![\w/.-])adb\s', text.replace(inside, '')))
+        self.assertEqual({k: 0 for k in hits}, hits)
+
+    def test_n3_the_device_layer_refuses_outside_a_container(self):
+        from emutest import device
+        with mock.patch('os.path.exists', side_effect=lambda p: False if p == '/.dockerenv' else os.path.lexists(p)):
+            with self.assertRaises(device.HarnessError):
+                device.Device(tempfile.gettempdir(), '/nonexistent')
+
+
+class TestMarkerLiteralLinter(unittest.TestCase):
+    """linter: reads the probe's files and the product tree as text (N5)"""
+
+    def test_n5_no_marker_literal_in_the_probe_or_the_product(self):
+        hits = []
+        for base in (os.path.join(EMU, 'testkit'), os.path.join(ROOT, 'electrum')):
+            for dirpath, _dirs, files in os.walk(base):
+                for n in files:
+                    if n.endswith(('.py', '.qml')):
+                        with open(os.path.join(dirpath, n), encoding='utf-8', errors='replace') as f:
+                            if MARK in f.read():
+                                hits.append(os.path.relpath(os.path.join(dirpath, n), ROOT))
+        self.assertEqual([], hits)
+
+
+class TestReleaseTagBuildsThroughTheBuilderLinter(unittest.TestCase):
+    """linter: reads contrib/platurum/release/release-tag.sh as text"""
+
+    def test_release_tag_never_builds_by_itself(self):
+        with open(os.path.join(ROOT, 'contrib', 'platurum', 'release', 'release-tag.sh'), encoding='utf-8') as f:
+            text = f.read()
+        self.assertEqual((0, 1), (len(re.findall(r'contrib/android/build\.sh|make_apk\.sh', text)),
+                                  len(re.findall(r'^BUILDER="\$REPO/contrib/platurum/build-release-apk\.sh"$', text, re.M))))
+
+
+class TestFaultFilesLinter(unittest.TestCase):
+    """linter: reads the product files the faults name as text"""
+
+    def test_every_fault_loads_and_its_anchor_is_unique_in_the_tree(self):
+        got = {}
+        for n in sorted(os.listdir(os.path.join(EMU, 'faults'))):
+            f = faults.load(os.path.join(EMU, 'faults', n))
+            if f['layer'] == 'harness':
+                got[f['id']] = 'harness'
+                continue
+            with open(os.path.join(ROOT, f['target']), encoding='utf-8') as fh:
+                got[f['id']] = fh.read().count(f['old'])
+        self.assertEqual({'s1-balance-div10': 1, 's2-nav-noop': 1, 's3-stim-qml': 1, 's3-stim-py': 1,
+                          's3-blind-death': 'harness', 's3-blind-qml': 'harness', 's3-blind-py': 'harness',
+                          's4-br53': 1, 's4-keys-rotated': 'harness'}, got)
+
+
+# --- review round 1 ---------------------------------------------------------------------------------------------------
+
+def _runner():
+    from emutest import runner
+    return runner
+
+
+class _JudgeCtx:
+    """a scripted context for runner.prove()/smoke(): each run_scenario call returns the next prepared result"""
+
+    def __init__(self, runs, layer='qml', overlaid_error=False, sha_ok=True):
+        self.runs = list(runs)
+        self.calls = 0
+        target = 'electrum/a.qml' if layer == 'qml' else 'electrum/a.py'
+        self.faults = {'f': {'layer': layer, 'target': target, 'harness': {'typing': 'rotated'}}}
+        self.options = {}
+        self.overlaid_error = overlaid_error
+        self.sha_ok = sha_ok
+
+    def run_scenario(self, scen):
+        self.calls += 1
+        return self.runs.pop(0)
+
+    def overlay(self, fid):
+        pass
+
+    def revert(self, fid):
+        pass
+
+    def boot(self, py_targets=()):
+        pass
+
+    def check_overlaid(self, fids):
+        if self.overlaid_error:
+            from emutest.device import HarnessError
+            raise HarnessError('fault f not loaded')
+        return {}
+
+    def check_reverted(self, fids):
+        return self.sha_ok, {}
+
+
+class TestProofJudge(unittest.TestCase):
+    """behaviour (R2, R6): the real runner.prove() and smoke() over scripted scenario results (acceptance 2; D4)"""
+
+    NAMED = 'x.named'
+    DET = [{'kind': 'fatal_signal', 'line': 'Fatal signal 6'}]
+
+    def scen(self):
+        return types.SimpleNamespace(TITLE='t', FAULTS={'f': self.NAMED}, BOOTS=False, DETECTORS=True)
+
+    def green(self):
+        return {'checks': [_runner().Check(self.NAMED, True)], 'detectors': []}
+
+    def red(self, kind='assert', detectors=()):
+        return {'checks': [_runner().Check(self.NAMED, False, 'm', kind=kind)], 'detectors': list(detectors)}
+
+    def prove(self, runs, sid='S1', **kw):
+        runner = _runner()
+        ctx = _JudgeCtx(runs, **kw)
+        with mock.patch.object(runner, 'load_scenario', lambda _sid: self.scen()):
+            scens, proofs = runner.prove(ctx, sid)
+        return proofs[0]['status'], verdict.overall(scens, proofs, [])[1]
+
+    def smoke(self, runs):
+        runner = _runner()
+        ctx = _JudgeCtx(runs)
+        with mock.patch.object(runner, 'load_scenario', lambda _sid: self.scen()):
+            out, _ = runner.smoke(ctx, ['S1'])
+        return out[0], ctx.calls
+
+    def test_r2_only_an_assertion_red_with_the_revert_proven_is_a_proof(self):
+        g, r, det = self.green, self.red, self.DET
+        rows = {
+            'P1 assertion red, sha ok, green after': (dict(runs=[g(), r(), g()]), ('proven', 0)),
+            'P2 timeout red': (dict(runs=[g(), r('timeout'), g()]), ('not proven', 1)),
+            'P3 missing-element red': (dict(runs=[g(), r('missing'), g()]), ('not proven', 1)),
+            'P4 detector-only red, the named check green': (
+                dict(runs=[g(), {'checks': [_runner().Check(self.NAMED, True)], 'detectors': det}, g()]), ('survivor', 1)),
+            'P5 assertion red + a detector hit, not S3': (dict(runs=[g(), r(detectors=det), g()]), ('not proven', 1)),
+            'P6 assertion red + a detector hit, S3': (dict(runs=[g(), r(detectors=det), g()], sid='S3'), ('proven', 0)),
+            'P7 the revert restored other bytes': (dict(runs=[g(), r(), g()], sha_ok=False), ('not proven', 1)),
+            'P8 red again after the revert': (dict(runs=[g(), r(), r()]), ('not proven', 1)),
+            'P9 the fault was not loaded': (dict(runs=[g(), r(), g()], overlaid_error=True), ('error', 3)),
+            'P10 the named check absent': (dict(runs=[g(), {'checks': [], 'detectors': []}, g()]), ('not proven', 1)),
+        }
+        got = {label: self.prove(**kw) for label, (kw, _w) in rows.items()}
+        self.assertEqual({label: w for label, (_kw, w) in rows.items()}, got)
+
+    def test_r6_smoke_retries_an_assertion_red_once_and_nothing_else(self):
+        g, r, det = self.green, self.red, self.DET
+        rows = {
+            'D4a a detector hit, then green': ([r(detectors=det), g()], ('red', 1, False)),
+            'D4b an assertion red, then green': ([r(), g()], ('green', 2, True)),
+            'D4c a missing element, then green': ([r('missing'), g()], ('red', 1, False)),
+            'D4d a timeout, then green': ([r('timeout'), g()], ('red', 1, False)),
+        }
+        got = {}
+        for label, (runs, _w) in rows.items():
+            entry, calls = self.smoke(runs)
+            got[label] = (entry['status'], calls, bool(entry.get('retried')))
+        self.assertEqual({label: w for label, (_r, w) in rows.items()}, got)
+
+    def test_r6_the_verdict_text_shows_the_retry(self):
+        entry, _calls = self.smoke([self.red(), self.green()])
+        v = {'result': 'green', 'exit': 0, 'target': 'smoke', 'run': 'r', 'ref': 'c', 'apk': {'path': 'a.apk', 'sha256': 's'},
+             'scenarios': [entry]}
+        self.assertEqual('S1: green  (retried once; first: m)', verdict.text(v).split('\n')[2])
+
+
+class _Shot:
+    def __init__(self):
+        self.taken = []
+
+    def screenshot(self, path):
+        self.taken.append(os.path.basename(path))
+        with open(path, 'wb') as f:
+            f.write(b'\x89PNG stand-in')
+
+
+class TestEvidenceRedaction(unittest.TestCase):
+    """behaviour (R3): the runner's evidence sinks and the logcat copy, on the run's seed and on another seed"""
+
+    # invented, each a BIP39 word: the run's seed (stand.sh writes it per run) and a seed that is not the run's
+    RUN_SEED = 'velvet harbor glimpse tunnel orchard piano saddle meadow lizard fossil canyon mosquito'.split()
+    OTHER_SEED = 'abandon ability able about above absent absorb abstract absurd abuse access accident'.split()
+
+    def seed_page(self, words):
+        """the probe's tree of a seed shown as M3SeedWords lays it out: «1.», «velvet», «2.», «harbor», …"""
+        its = [{'class': 'M3Card', 'depth': 0}]
+        for i, w in enumerate(words):
+            its += [{'class': 'M3Text', 'depth': 2, 'text': f'{i + 1}.'}, {'class': 'M3Text', 'depth': 2, 'text': w}]
+        return {'ok': True, 'secure': False, 'result': {'items': its}}
+
+    def ctx(self, evidence):
+        runner = _runner()
+        c = runner.Ctx.__new__(runner.Ctx)
+        c.evidence, c.evidence_n = evidence, 0
+        c.stand = types.SimpleNamespace(seed_words=list(self.RUN_SEED))
+        c.wordlist = redact.load_wordlist(os.path.join(ROOT, 'electrum', 'wordlist', 'english.txt'))
+        c.probe = types.SimpleNamespace(tree=lambda: self.seed_page(self.OTHER_SEED))
+        c.dev = _Shot()
+        return c
+
+    def test_r3_no_seed_word_reaches_the_disk_through_any_sink(self):
+        home = {'ok': True, 'secure': False, 'result': {'items': [
+            {'class': 'Label', 'depth': 1, 'text': t} for t in ('w1', 'Open Channel', '2 500 000', 'sat')]}}
+        xml = ('<hierarchy><node index="0" text="velvet" class="android.widget.TextView" package="p" content-desc="" />'
+               '<node index="1" text="abandon" /><node index="2" text="ability" /><node index="3" text="able" />'
+               '<node index="4" text="" content-desc="Search a node by name" /></hierarchy>')
+        v = {'format': verdict.FORMAT, 'target': 'smoke', 'run': 'r', 'ref': 'c' * 40,
+             'apk': {'path': '/apks/x.apk', 'sha256': 'a' * 64}, 'images': {'emulator': 'e', 'stand': 's'},
+             'harness': {k: 'h' for k in verdict.HARNESS_FIELDS}, 'device': {},
+             'measurements': {'V2_search_field': {'displayText': 'velvet'}},
+             'errors': ['boot: the dialog showed harbor glimpse'],
+             'scenarios': [{'id': 'S2', 'title': 'harness-tap-navigation', 'status': 'red', 'retried': True,
+                            'first_messages': ['got tunnel'],
+                            'checks': [{'id': 's2.nav.history.current', 'status': 'red', 'kind': 'assert',
+                                        'diagnostic': False, 'message': "expected the History tab current, got the "
+                                        "texts at the top: ['abandon', 'ability', 'able', 'about']"}],
+                            'detectors': [{'kind': 'error', 'line': '2026 | ERROR | gui | orchard piano'}]}],
+             'proofs': [], 'result': 'red', 'exit': 1}
+        control_line = ('12-05 04:04:32.716  4909  6657 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid '
+                        '6657 (Thread-39), pid 4909 (m.test.electrum)')
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = os.path.join(tmp, 'evidence')
+            os.makedirs(ev)
+            c = self.ctx(ev)
+            c.save_evidence('seed-page', reply=self.seed_page(self.RUN_SEED))
+            c.save_evidence('other-seed')                 # the probe's own tree: the other seed, one word per item
+            c.save_evidence('home', reply=home)
+            c.write_text('s4-uia-dump-windows.xml', xml, xml=True)
+            text = c.write_verdict(v)
+            # the logcat copy, as session.sh's cleanup makes it
+            work = os.path.join(tmp, 'work')
+            os.makedirs(work)
+            with open(os.path.join(work, 'logcat.txt'), 'w') as f:
+                f.write(f'{control_line}\nI python  : words saddle meadow\nI python  : abandon ability able about\n')
+            with open(os.path.join(work, 'seed.txt'), 'w') as f:
+                f.write(json.dumps(' '.join(self.RUN_SEED)) + '\n')
+            r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'redact-log',
+                                '--src', os.path.join(work, 'logcat.txt'), '--dst', os.path.join(ev, 'logcat.txt'),
+                                '--seed', os.path.join(work, 'seed.txt'),
+                                '--wordlist', os.path.join(ROOT, 'electrum', 'wordlist', 'english.txt')],
+                               capture_output=True, text=True, timeout=60)
+            disk = {}
+            for n in sorted(os.listdir(ev)):
+                with open(os.path.join(ev, n), encoding='utf-8', errors='replace') as f:
+                    disk[n] = f.read()
+            with open(os.path.join(ev, 'verdict.json'), encoding='utf-8') as f:
+                problems = verdict.validate(json.load(f))
+        hits = {n: sorted(w for w in self.RUN_SEED + self.OTHER_SEED if re.search(rf'(?i)\b{w}\b', body))
+                for n, body in disk.items()}
+        self.assertEqual({n: [] for n in disk}, hits)
+        self.assertEqual((0, ['01-seed-page.tree.json', '02-other-seed.tree.json', '03-home.png', '03-home.tree.json',
+                              'logcat.txt', 's4-uia-dump-windows.xml', 'verdict.json', 'verdict.txt'], ['03-home.png']),
+                         (r.returncode, sorted(disk), c.dev.taken))
+        kept = {
+            'the ordinary screen': ['w1', 'Open Channel', '2 500 000', 'sat'] == [
+                it['text'] for it in json.loads(disk['03-home.tree.json'])['result']['items']],
+            'the numbers of the seed page': '"12."' in disk['01-seed-page.tree.json'],
+            'the dump\'s markup and its other text': 'class="android.widget.TextView"' in disk['s4-uia-dump-windows.xml']
+            and 'content-desc="Search a node by name"' in disk['s4-uia-dump-windows.xml'],
+            'the verdict\'s form': problems == [],
+            'the check id and the message around the masked words': 's2.nav.history.current' in disk['verdict.txt']
+            and 'expected the History tab current, got the texts at the' in disk['verdict.txt'],
+            'the printed text is the file': text == disk['verdict.txt'],
+            'the logcat line of a death': control_line in disk['logcat.txt'].split('\n'),
+        }
+        self.assertEqual({k: True for k in kept}, kept)
+
+
+_FAKE_DOCKER = r'''#!/bin/bash
+# a stand-in docker for the bound cell: running containers are files in $FAKE/running, every call is logged; the step
+# named by $HANG hangs (exec:<name>: the container's first exec, the boot; runner:<name>: its exec of the runner,
+# `emu.py run` — both ignore TERM, as a client that outlives it; run:<name> dies on TERM)
+printf '%s\n' "$*" >> "$FAKE/calls.log"
+hang() {
+    echo "$2 $$" >> "$FAKE/hang.pids"
+    [ "$1" = ignore ] && trap '' TERM
+    exec sleep 600 </dev/null >/dev/null 2>&1
+}
+case "$1" in
+    ps) f=${4#label=platurum.emu.run}; f=${f#=}
+        for c in "$FAKE"/running/*; do
+            [ -e "$c" ] || continue
+            n=$(basename "$c")
+            { [ -z "$f" ] || [[ $n == pemu-$f-* ]]; } && echo "$n"
+        done ;;
+    run) name=""; rm=""
+        for a in "$@"; do [ "$prev" = --name ] && name=$a; [ "$a" = --rm ] && rm=1; prev=$a; done
+        [ "$HANG" != "run:$name" ] || hang term "$name"
+        [ -n "$rm" ] || touch "$FAKE/running/$name"
+        echo "$name" ;;
+    exec) [ "$HANG" != "exec:$2" ] || hang ignore "$2"
+        [ "$HANG" != "runner:$2" ] || [[ "$*" != *" /harness/emu.py run "* ]] || hang ignore "$2"
+        echo "android 14, sdk 34" ;;
+    rm) name=${!#}
+        rm -f "$FAKE/running/$name"
+        # a removed container ends its exec sessions: their clients return
+        [ -f "$FAKE/hang.pids" ] && awk -v n="$name" '$1 == n {print $2}' "$FAKE/hang.pids" | xargs -r kill -KILL 2>/dev/null
+        true ;;
+    logs) echo 'TCP server listening' ;;
+    *) exit 0 ;;
+esac
+'''
+
+
+class TestSessionBoundCleanup(unittest.TestCase):
+    """linter + behaviour (R1): the timeout form is cut from run.sh's TEXT; the session that runs under it is the real
+    session.sh (and stand.sh) with a stand-in docker on PATH"""
+
+    RUN = 'cellrun-1'
+
+    def timeout_form(self):
+        with open(os.path.join(EMU, 'run.sh'), encoding='utf-8') as f:
+            text = f.read()
+        m = re.search(r'heavy-lock\.sh" run -- (timeout [^\n\\]*?)\s*\\\n\s*bash "\$HERE/session\.sh"', text)
+        return m.group(1).split()
+
+    def session_at_the_bound(self, hang, bound='2s'):
+        form = self.timeout_form()
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = os.path.join(tmp, 'fake')
+            os.makedirs(os.path.join(fake, 'running'))
+            os.makedirs(os.path.join(tmp, 'bin'))
+            with open(os.path.join(tmp, 'bin', 'docker'), 'w') as f:
+                f.write(_FAKE_DOCKER)
+            os.chmod(os.path.join(tmp, 'bin', 'docker'), 0o755)
+            w = os.path.join(tmp, f'pemu-{self.RUN}')
+            os.makedirs(os.path.join(w, 'ref', 'electrum', 'wordlist'))
+            os.makedirs(os.path.join(w, 'stand'))
+            shutil.copy(os.path.join(ROOT, 'electrum', 'wordlist', 'english.txt'),
+                        os.path.join(w, 'ref', 'electrum', 'wordlist', 'english.txt'))
+            with open(os.path.join(w, 'stand', 'seed.txt'), 'w') as f:
+                f.write('"velvet harbor glimpse"\n')
+            for n in ('w1', 'w1-addresses.json'):     # what the stand's W1 step leaves: the runner row passes the stand
+                with open(os.path.join(w, 'stand', n), 'w') as f:
+                    f.write('["bcrt1qcellinvented"]')
+            with open(os.path.join(w, 'logcat.txt'), 'w') as f:
+                f.write('I ActivityManager: Start proc\nI python  : velvet\n')
+            ev = os.path.join(tmp, 'evidence')
+            os.makedirs(ev)
+            os.makedirs(os.path.join(tmp, 'apks'))
+            open(os.path.join(tmp, 'apks', 'x.apk'), 'w').close()
+            env = {**os.environ, 'PATH': os.path.join(tmp, 'bin') + os.pathsep + os.environ['PATH'], 'FAKE': fake,
+                   'HANG': hang.replace('RUN', self.RUN), 'HOME': tmp}
+            argv = form[:-1] + [bound, 'bash', os.path.join(EMU, 'session.sh'), self.RUN, w,
+                                os.path.join(tmp, 'apks', 'x.apk'), ev, '--target', 'smoke', '--scenarios', 'S1']
+            try:
+                with open(os.path.join(tmp, 'out.log'), 'w') as out:
+                    p = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
+                    rc = p.wait(timeout=150)
+            finally:
+                pids = []
+                if os.path.exists(os.path.join(fake, 'hang.pids')):
+                    pids = [int(l.split()[1]) for l in open(os.path.join(fake, 'hang.pids')) if l.strip()]
+                alive = [pid for pid in pids if os.path.exists(f'/proc/{pid}')
+                         and 'sleep' in open(f'/proc/{pid}/cmdline', 'rb').read().decode(errors='replace')]
+                for pid in alive:
+                    os.kill(pid, signal.SIGKILL)
+            calls = open(os.path.join(fake, 'calls.log')).read().split('\n')
+            log = open(os.path.join(tmp, 'out.log')).read()
+            copied = open(os.path.join(ev, 'logcat.txt')).read() if os.path.exists(os.path.join(ev, 'logcat.txt')) else None
+            return form, {
+                'exit (124: timed out, the session ended by itself)': rc,
+                'the hanging step was reached': len(pids),
+                'the trap removed the emulator container': f'rm -f pemu-{self.RUN}-emu' in calls,
+                # no container of a run exists before the session (none to sweep): every `rm -f` is the trap's
+                'the containers the trap removed': sorted(c[len('rm -f '):] for c in calls if c.startswith('rm -f ')),
+                'containers still running': sorted(os.listdir(os.path.join(fake, 'running'))),
+                'the trap said what is left': f'cleaned: 0 containers of the run left' in log,
+                'the work dir left behind': os.path.exists(w),
+                'the logcat copied, redacted': copied,
+                'clients still hanging after the session': len(alive),
+            }
+
+    def expected(self, removed=('pemu-cellrun-1-emu',)):
+        return {'exit (124: timed out, the session ended by itself)': 124, 'the hanging step was reached': 1,
+                'the trap removed the emulator container': True, 'the containers the trap removed': list(removed),
+                'containers still running': [], 'the trap said what is left': True,
+                'the work dir left behind': False, 'the logcat copied, redacted': 'I ActivityManager: Start proc\n'
+                'I python  : [redacted]\n', 'clients still hanging after the session': 0}
+
+    def test_r1_a_docker_exec_that_outlives_term(self):
+        form, got = self.session_at_the_bound('exec:pemu-RUN-emu')
+        self.assertEqual(('45m', self.expected()), (form[-1], got))
+
+    def test_r1_a_hang_inside_the_stand(self):
+        form, got = self.session_at_the_bound('run:pemu-RUN-btc')
+        self.assertEqual(('45m', self.expected()), (form[-1], got))
+
+    def test_r1_the_runner_exec_that_outlives_term(self):
+        # review round 2: the runner step (`docker exec … emu.py run`), reached after the boot exec and the whole stand
+        # through the stand-in — a bound of 5 s, so a loaded machine still reaches it first; the stand's two
+        # long-running containers exist by then and the trap removes them with the emulator's
+        form, got = self.session_at_the_bound('runner:pemu-RUN-emu', bound='5s')
+        self.assertEqual(('45m', self.expected(removed=('pemu-cellrun-1-btc', 'pemu-cellrun-1-emu', 'pemu-cellrun-1-ex'))),
+                         (form[-1], got))
+
+
+class TestContainerFlagsLinter(unittest.TestCase):
+    """linter (R4): reads every file of contrib/platurum/emulator/ as text; each `docker run` with its arrays and
+    variables of the same file expanded"""
+
+    REQUIRED = {
+        'own uid': r'--user "\$\(id -u\):\$\(id -g\)"',
+        'all capabilities dropped': r'--cap-drop ALL(\s|$)',
+        'no-new-privileges': r'--security-opt no-new-privileges(\s|$)',
+        'no network, or the emulator\'s': r'--network (none|container:pemu-\$RUN-emu)(\s|$)',
+    }
+    FORBIDDEN = {
+        'a published port': r'(?<!\S)(-p|-P|--publish|--publish-all)(\s|=)',
+        'docker.sock': r'docker\.sock',
+        'privileged': r'--privileged',
+        'the home dir mounted': r'-v "?(\$HOME|~)',
+    }
+
+    def expand(self, text):
+        joined = re.sub(r'\\\n', ' ', text)
+        arrays = {m.group(1): ' '.join(m.group(2).split()) for m in re.finditer(r'^(\w+)=\((.*?)\)\s*$', joined, re.S | re.M)}
+        scalars = {m.group(1): m.group(2) for m in re.finditer(r'^(\w+)="([^"]*)"\s*$', joined, re.M)}
+        lines = []
+        for line in joined.split('\n'):
+            if line.lstrip().startswith('#'):
+                continue
+            for k, v in arrays.items():
+                line = line.replace(f'"${{{k}[@]}}"', v)
+            for k, v in scalars.items():
+                line = line.replace(f'"${k}"', v)
+            lines.append(line)
+        return lines
+
+    def test_r4_every_container_of_the_harness_is_locked(self):
+        found = {}
+        for dirpath, _dirs, files in os.walk(EMU):
+            for n in sorted(files):
+                path = os.path.join(dirpath, n)
+                with open(path, encoding='utf-8', errors='replace') as f:
+                    text = f.read()
+                if 'docker run' not in text or n.endswith('.md'):
+                    continue
+                for line in self.expand(text):
+                    i = line.find('docker run ')
+                    if i < 0:
+                        continue
+                    cmd = line[i:]
+                    name = re.search(r'--name "?([^" ]+)', cmd)
+                    key = f'{os.path.relpath(path, EMU)} {name.group(1) if name else "?"}'
+                    found[key] = sorted([k for k, rx in self.REQUIRED.items() if not re.search(rx, cmd)] +
+                                        [k for k, rx in self.FORBIDDEN.items() if re.search(rx, cmd)])
+        self.assertEqual({'session.sh pemu-$RUN-emu': [], 'stand.sh pemu-$RUN-btc': [], 'stand.sh pemu-$RUN-ex': [],
+                          'stand.sh pemu-$RUN-cli': [], 'stand.sh pemu-$RUN-gossip': []}, found)
+
+
+class TestCleanLeavesLiveRuns(unittest.TestCase):
+    """behaviour (R8): the real clean.sh with a stand-in docker, a lock file and a work-dir root of the cell"""
+
+    def test_r8_a_run_whose_entry_lives_keeps_its_work_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, 'bin'))
+            with open(os.path.join(tmp, 'bin', 'docker'), 'w') as f:
+                f.write('#!/bin/bash\nexit 0\n')
+            os.chmod(os.path.join(tmp, 'bin', 'docker'), 0o755)
+            with open(os.path.join(tmp, 'entry.sh'), 'w') as f:
+                f.write('sleep 30\nexit 0\n')
+            live = subprocess.Popen(['bash', os.path.join(tmp, 'entry.sh')])
+            try:
+                with open('/proc/sys/kernel/pid_max') as f:
+                    gone = int(f.read()) + 1                 # no process can have it
+                shm = os.path.join(tmp, 'shm')
+                dirs = {'a queued run (its entry.sh lives)': live.pid, 'a run killed hard (no such pid)': gone,
+                        'a dead run whose pid now names another process': os.getpid()}
+                for label, pid in dirs.items():
+                    os.makedirs(os.path.join(shm, f'pemu-4f6017481-20261206-010203-{pid}'))
+                r = subprocess.run(['bash', os.path.join(EMU, 'clean.sh')], capture_output=True, text=True, timeout=60,
+                                   env={**os.environ, 'PATH': os.path.join(tmp, 'bin') + os.pathsep + os.environ['PATH'],
+                                        'PLATURUM_LOCK': os.path.join(tmp, 'lock'), 'PEMU_SHM': shm})
+                left = {label: os.path.exists(os.path.join(shm, f'pemu-4f6017481-20261206-010203-{pid}'))
+                        for label, pid in dirs.items()}
+            finally:
+                live.kill()
+                live.wait()
+        self.assertEqual((0, {'a queued run (its entry.sh lives)': True, 'a run killed hard (no such pid)': False,
+                              'a dead run whose pid now names another process': False}), (r.returncode, left))
+
+
+class TestS1Floor(unittest.TestCase):
+    """behaviour (R10): the real scenario S1 with a stand-in context (the stand's sum, the tree of Home)"""
+
+    def run_s1(self, btc, shown):
+        runner = _runner()
+        s1 = runner.load_scenario('S1')
+        its = [{'class': 'Item', 'name': 'homePartOnchain', 'depth': 0}] + [{'class': 'Label', 'depth': 1, 'text': t}
+                                                                            for t in shown]
+        booted = []
+        ctx = types.SimpleNamespace(
+            options={}, faults={}, stand=types.SimpleNamespace(w1_confirmed_btc=lambda: Decimal(btc)),
+            boot=lambda py_targets=(): booted.append(1), tree=lambda: its, save_evidence=lambda name: name,
+            dev=types.SimpleNamespace(pid=lambda: 1, app_log=lambda pid: ['x |     INFO | y | Entering main loop']))
+        from emutest.device import HarnessError
+        try:
+            checks = s1.run(ctx)
+            named = [c for c in checks if c.id == 's1.home.onchain.amount'][0]
+            return ('green' if named.ok else 'red'), len(booted)
+        except HarnessError:
+            return 'harness error', len(booted)
+
+    def test_r10_s1_needs_the_stands_funding_before_home(self):
+        got = {'funded 0.025 BTC as stand.sh does, Home shows it': self.run_s1('0.025', ['2 500 000', 'sat']),
+               'the stand funded nothing, Home shows 0': self.run_s1('0', ['0', 'sat'])}
+        self.assertEqual({'funded 0.025 BTC as stand.sh does, Home shows it': ('green', 1),
+                          'the stand funded nothing, Home shows 0': ('harness error', 0)}, got)
+
+
+if __name__ == '__main__':
+    unittest.main()

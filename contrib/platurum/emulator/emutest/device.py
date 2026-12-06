@@ -1,0 +1,290 @@
+"""The device side, run INSIDE the emulator container (adb is local there; plan check N3: never on the host).
+
+adb, run-as file access, the app's start and stop, the probe client, the cache wipes, overlays and their revert.
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import subprocess
+import time
+
+ADB = '/opt/android/android-sdk/platform-tools/adb'
+PKG = 'app.platurum.test.electrum'
+ACTIVITY = f'{PKG}/org.kivy.android.PythonActivity'
+APP_DIR = 'files/app'          # p4a extracts private.tar here (the app's cwd)
+DATA_DIR = 'files/data'        # Electrum's user dir on Android
+TESTKIT_DIR = f'{DATA_DIR}/testkit'
+QML_CACHE = 'cache/qmlcache'   # Qt's disk cache under the app's cache dir (V11)
+
+
+class HarnessError(Exception):
+    """the harness failed (exit 3): never a red scenario, never a survivor"""
+
+
+def _q(arg: str) -> str:
+    if "'" in arg:
+        raise HarnessError(f'quote in a device command: {arg!r}')
+    return arg
+
+
+class Device:
+    def __init__(self, raw_dir: str, logcat_path: str):
+        # plan check N3: adb only inside the emulator container — on the host it could reach a phone the owner plugged in
+        if not os.path.exists('/.dockerenv'):
+            raise HarnessError('the device layer runs only inside the emulator container (no /.dockerenv here)')
+        self.raw_dir = raw_dir
+        self.logcat_path = logcat_path
+        self.stopped_pids = set()
+        os.makedirs(raw_dir, exist_ok=True)
+
+    # --- adb ---
+    def adb(self, *args, data: bytes = None, timeout=60, check=True) -> bytes:
+        r = subprocess.run([ADB, *args], input=data, capture_output=True, timeout=timeout)
+        if check and r.returncode != 0:
+            raise HarnessError(f'adb {" ".join(args)[:120]}: exit {r.returncode}: {r.stderr.decode(errors="replace")[:300]}')
+        return r.stdout
+
+    def shell(self, cmd: str, timeout=60, check=True) -> str:
+        return self.adb('shell', cmd, timeout=timeout, check=check).decode(errors='replace').replace('\r', '')
+
+    def runas(self, cmd: str, timeout=60, check=True) -> bytes:
+        return self.adb('exec-out', f"run-as {PKG} sh -c '{_q(cmd)}'", timeout=timeout, check=check)
+
+    def put(self, rel: str, data: bytes):
+        """writes the app's file through run-as (stdin of `adb shell -T`: no terminal, the bytes as they are — measured:
+        `adb exec-in` wrote nothing and exited 0), then checks the file's sha256 on the device"""
+        d = os.path.dirname(rel)
+        self.adb('shell', '-T', f"run-as {PKG} sh -c 'mkdir -p {_q(d)} && cat > {_q(rel)}.tmp && mv {_q(rel)}.tmp {_q(rel)}'",
+                 data=data)
+        got = self.runas(f'sha256sum {rel}').split(b' ')[0].decode(errors='replace')
+        if got != hashlib.sha256(data).hexdigest():
+            raise HarnessError(f'writing {rel} on the device failed (sha256 {got[:12]} != {hashlib.sha256(data).hexdigest()[:12]})')
+
+    def get(self, rel: str):
+        out = self.runas(f'if [ -f {rel} ]; then echo Y; cat {rel}; else echo N; fi')
+        if out.startswith(b'N'):
+            return None
+        return out[2:]
+
+    def exists(self, rel: str) -> bool:
+        return self.runas(f'[ -e {rel} ] && echo Y || echo N').strip() == b'Y'
+
+    # --- the app ---
+    def pid(self):
+        out = self.shell(f'pidof {PKG}', check=False).strip()
+        return int(out.split()[0]) if out else None
+
+    def force_stop(self):
+        p = self.pid()
+        if p:
+            self.stopped_pids.add(p)
+        self.shell(f'am force-stop {PKG}')
+        for _ in range(50):
+            if self.pid() is None:
+                return
+            time.sleep(0.2)
+        raise HarnessError('the app did not stop')
+
+    def start(self, timeout=60) -> int:
+        self.shell(f'am start -n {ACTIVITY}')
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            p = self.pid()
+            if p:
+                return p
+            time.sleep(0.5)
+        raise HarnessError('the app did not start')
+
+    def wipe_caches(self, py_targets=()) -> dict:
+        """before every start after an overlay or a revert (plan v1 P4, E12): the bytecode cache of each overlaid
+        module and Qt's QML disk cache; returns how many files each wipe removed"""
+        counts = {}
+        for target in py_targets:
+            d, stem = os.path.split(target)
+            pat = f'{APP_DIR}/{d}/__pycache__/{stem[:-3]}.*.pyc'
+            n = int(self.runas(f'n=0; for f in {pat}; do [ -e "$f" ] && rm -f "$f" && n=$((n+1)); done; echo $n').strip() or 0)
+            counts[target] = n
+        n = self.runas(f'if [ -d {QML_CACHE} ]; then find {QML_CACHE} -type f | wc -l; rm -rf {QML_CACHE}; else echo 0; fi')
+        counts['qmlcache'] = int(n.strip() or 0)
+        return counts
+
+    def qml_cache_files(self) -> int:
+        n = self.runas(f'if [ -d {QML_CACHE} ]; then find {QML_CACHE} -type f | wc -l; else echo 0; fi')
+        return int(n.strip() or 0)
+
+    def app_log_name(self, pid: int):
+        out = self.runas(f'find {DATA_DIR} -name "electrum_log_*_{pid}.log" -o -name "electrum_log_*_{pid}_*.log"')
+        names = sorted(x for x in out.decode(errors='replace').split('\n') if x.strip())
+        return names[-1] if names else None
+
+    def app_log(self, pid: int) -> list:
+        name = self.app_log_name(pid)
+        if not name:
+            return []
+        return (self.get(name) or b'').decode(errors='replace').split('\n')
+
+    def logcat_offset(self) -> int:
+        try:
+            return os.path.getsize(self.logcat_path)
+        except FileNotFoundError:
+            return 0
+
+    def logcat_since(self, offset: int) -> list:
+        with open(self.logcat_path, 'rb') as f:
+            f.seek(offset)
+            return f.read().decode(errors='replace').split('\n')
+
+    # --- input (real Android input, plan v1 P3) ---
+    def tap(self, x: float, y: float):
+        self.shell(f'input tap {int(round(x))} {int(round(y))}')
+
+    def input_text(self, text: str):
+        if not re.fullmatch(r'[A-Za-z0-9]+', text):
+            raise HarnessError('input_text takes letters and digits only')
+        self.shell(f'input text {text}')
+
+    def keyevent(self, code: str):
+        self.shell(f'input keyevent {code}')
+
+    def screenshot(self, path: str):
+        """`adb exec-out screencap -p` (a FLAG_SECURE window comes out black; the runner photographs neither a secure
+        window nor a screen whose text the redaction masked — runner.Ctx.save_evidence)"""
+        with open(path, 'wb') as f:
+            f.write(self.adb('exec-out', 'screencap -p', timeout=30, check=False))
+
+    def uia_dump(self) -> str:
+        self.shell('rm -f /sdcard/uia.xml', check=False)
+        self.shell('timeout 30 uiautomator dump /sdcard/uia.xml', timeout=40, check=False)
+        return self.shell('cat /sdcard/uia.xml', check=False)
+
+
+class Probe:
+    """the client of the probe's file protocol (testkit/probe.py)"""
+
+    def __init__(self, dev: Device):
+        self.dev = dev
+        self.seq = int(time.time() * 1000) % 10**9
+
+    def call(self, cmd: str, timeout=20.0, **args) -> dict:
+        self.seq += 1
+        seq = self.seq
+        body = json.dumps({'cmd': cmd, **args}).encode()
+        tmp = f'{TESTKIT_DIR}/cmd/.{seq}.tmp'
+        self.dev.adb('shell', '-T', f"run-as {PKG} sh -c 'cat > {tmp} && mv {tmp} {TESTKIT_DIR}/cmd/{seq}.json'", data=body)
+        out = f'{TESTKIT_DIR}/out/{seq}.json'
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            b = self.dev.get(out)
+            if b:
+                try:
+                    reply = json.loads(b)
+                except ValueError:
+                    time.sleep(0.2)
+                    continue
+                self.dev.runas(f'rm -f {out}')
+                with open(os.path.join(self.dev.raw_dir, f'{seq}-{cmd}.json'), 'wb') as f:
+                    f.write(b)
+                if not reply.get('ok'):
+                    raise HarnessError(f'probe {cmd}: {reply.get("error")}')
+                return reply
+            time.sleep(0.3)
+        raise HarnessError(f'probe {cmd}: no answer in {timeout:.0f}s (the build carries no probe, or its gates refused)')
+
+    def wait_ready(self, timeout=90.0) -> dict:
+        """the probe answers once the app started it (its dirs exist only after the gates)"""
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if self.dev.exists(f'{TESTKIT_DIR}/cmd'):
+                return self.call('hello', timeout=max(5.0, timeout - (time.time() - t0)))
+            time.sleep(1)
+        raise HarnessError('the probe did not start (no build probe, or a gate refused: see the app log "testkit refused")')
+
+    def tree(self) -> dict:
+        return self.call('tree')
+
+
+# --- the tree ---
+def items(reply: dict) -> list:
+    return (reply.get('result') or {}).get('items', [])
+
+
+def subtree(its: list, idx: int) -> list:
+    d = its[idx]['depth']
+    out = []
+    for it in its[idx + 1:]:
+        if it['depth'] <= d:
+            break
+        out.append(it)
+    return out
+
+
+def ancestors(its: list, idx: int) -> list:
+    out = []
+    d = its[idx]['depth']
+    for it in reversed(its[:idx]):
+        if it['depth'] < d:
+            out.append(it)
+            d = it['depth']
+    return out
+
+
+def find(its: list, *, name=None, text=None, cls=None, visible_only=True) -> list:
+    out = []
+    for i, it in enumerate(its):
+        if visible_only and it.get('opacity', 1) <= 0.01:
+            continue
+        if name is not None and it.get('name') != name:
+            continue
+        if text is not None and it.get('text') != text:
+            continue
+        if cls is not None and cls not in it.get('class', ''):
+            continue
+        out.append(i)
+    return out
+
+
+def center(it: dict):
+    x, y, w, h = it['rect']
+    return x + w / 2, y + h / 2
+
+
+class Mapper:
+    """scene coordinates -> the physical pixels `adb input tap` takes: (scene + window position) * dpr + correction;
+    the correction is measured once per session by a tap on an inert item (plan v1 P3, V5)"""
+
+    def __init__(self, window: dict):
+        self.x = window['x']
+        self.y = window['y']
+        self.dpr = window['dpr']
+        self.dx = 0.0
+        self.dy = 0.0
+
+    def physical(self, sx, sy):
+        return (sx + self.x) * self.dpr + self.dx, (sy + self.y) * self.dpr + self.dy
+
+
+def wifi_route_ok(dev: Device) -> bool:
+    out = dev.shell('ip route show table all', check=False)
+    return any('10.0.2.0/24' in l and 'wlan0' in l and l.split()[0] != 'local' and 'broadcast' not in l
+               for l in out.split('\n'))
+
+
+def wifi_reset(dev: Device, tries=3) -> bool:
+    """a start where DHCP left wlan0 without the IPv4 route (crash-v56-426's wifi-reset.sh, ported)"""
+    for _ in range(tries):
+        if wifi_route_ok(dev):
+            return True
+        dev.shell('svc wifi disable', check=False)
+        time.sleep(3)
+        dev.shell('svc wifi enable', check=False)
+        for _ in range(15):
+            if wifi_route_ok(dev):
+                return True
+            time.sleep(2)
+    return wifi_route_ok(dev)
+
+
+def b64(data: bytes) -> str:
+    return base64.b64encode(data).decode()

@@ -43,6 +43,8 @@
 # link, and what the container printed (and what the verification containers print, stdout and stderr) reaches the
 # terminal as printable ASCII only. No builder container may exist when it starts.
 # Nothing here signs: signing is a separate step (contrib/platurum/release/). The checks (offline container, read-only):
+# first, for the APK and the bundle's universal APK (BR-458): the emulator probe and the harness's fault marker are not
+# packed (testkit, testkit_marker, fault_markers 0 on the decompressed archive and the dex; scan_control >= 1);
 # APK: no signature (no META-INF/*.SF|RSA|DSA|EC, no APK signing block), zipalign -c -P 16 4; package
 # app.platurum.wallet, label Platurum, versionName = PLATURUM_VERSION, versionCode = get_apk_versioncode.py --release,
 # not debuggable; BuildConfig and the resource table in app.platurum.wallet; the same packaged QML, catalogs (one per
@@ -222,6 +224,16 @@ INSPECT='
             echo "fork_catalog_ru $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum\.mo$" || true)"
             echo "play_python $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/" || true)"
             echo "play_init $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/__init__\.pyc?$" || true)"
+            echo "### harness (BR-458)"
+            # the emulator probe and the harness fault marker on the DECOMPRESSED archive (private.tar is gzip: tar
+            # reads it by itself; a failing tar stops this container); scan_control: a name every build packs
+            # (ELECTRUM_VERSION, in every buildable ref; review round 1 R5)
+            tar -xOf private.tar > /tmp/private.raw
+            echo "testkit $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/testkit/" || true)"
+            echo "testkit_marker $(grep -a -c PLATURUM-TESTKIT-PROBE /tmp/private.raw || true)"
+            echo "fault_markers $(cat /tmp/private.raw /tmp/dex/classes*.dex | grep -a -c PLATURUM-FAULT || true)"
+            echo "scan_control $(grep -a -c ELECTRUM_VERSION /tmp/private.raw || true)"
+            rm -f /tmp/private.raw
             echo "### packaged release notes"
             tar -tf private.tar | sed -nE "s#^(\./)?electrum/platurum_release_notes/([0-9]+\.[0-9]+\.[0-9]+/[A-Za-z_]+\.txt)\$#release_note \2#p"
             echo "### pyjnius (BR-426)"
@@ -245,6 +257,20 @@ count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
 # echo that file's bytes on stderr: its stdout is captured into VERIFY_OUT as before, its stderr goes through term to
 # this stderr — `VERIFY_OUT=$( { docker run … 2>&1 1>&3 3>&- | term >&2; } 3>&1 )`: fd 3 is the capture, the
 # substitution returns only after term ended, and pipefail keeps docker's exit code.
+
+# BR-458 (track emu-harness, plan v1 P10): no release carries the emulator probe or a fault of its harness. Judged FIRST,
+# before the signature and the identity: a file that carries either is refused as that, whatever else it is.
+check_harness() {
+    local v
+    for v in testkit testkit_marker fault_markers scan_control; do
+        [[ "$(count "$v")" =~ ^[0-9]+$ ]] || die "the verification printed no '$v' line"
+    done
+    [ "$(count scan_control)" -ge 1 ] || die "scan_control 0: the scan of the packed archive read nothing"
+    [ "$(count testkit)" = 0 ] || die "testkit $(count testkit): the emulator probe (electrum/gui/qml/testkit/) is packed in the $KNAME"
+    [ "$(count testkit_marker)" = 0 ] || die "testkit_marker $(count testkit_marker): the emulator probe's marker is packed in the $KNAME"
+    [ "$(count fault_markers)" = 0 ] || die "fault_markers $(count fault_markers): a fault of the emulator harness is packed in the $KNAME"
+    echo "harness: testkit 0, testkit_marker 0, fault_markers 0, scan_control $(count scan_control)"
+}
 
 # the content of the aapt sections (VERIFY_OUT): identity, resources, dex, packaged QML and catalogs.
 # $1: PLATURUM_VERSION, $2: versionCode, $3: the number of catalogs. Sets VERIFY_PKG, VERIFY_CODE, VERIFY_VERSION.
@@ -347,6 +373,7 @@ verify_apk() {
 '"$INSPECT"'
         ' verify "$apk_name" 2>&1 1>&3 3>&- | term >&2; } 3>&1 ) || die "verification container failed"
     printf '%s\n' "$VERIFY_OUT" | term
+    check_harness
     # unsigned first: a signed file is not the output of a release-unsigned build
     [ "$(count v1_sig_entries)" = 0 ] || die "the APK is signed: $(count v1_sig_entries) v1 signature entries in META-INF"
     [ "$(count sig_block_magic)" = 0 ] || die "the APK is signed: it carries an APK signing block"
@@ -431,6 +458,7 @@ verify_aab() {
     printf '%s\n' "$VERIFY_OUT" | term
     [ "$(grep -c '^bundletool-jar-sha256 ' <<<"$VERIFY_OUT")" = 1 ] && [ "$(count bundletool-jar-sha256)" = "$BUNDLETOOL_SHA256" ] \
         || die "the bundletool jar is not $BUNDLETOOL_SHA256"
+    check_harness
     [ "$(count bundle_sig_entries)" = 0 ] || die "the bundle is signed: $(count bundle_sig_entries) signature entries in META-INF"
     [ "$(count validate_rc)" = 0 ] || die "bundletool validate refused the bundle"
     [ "$(count bundle_abis)" = "$ARCH " ] || die "the bundle's native code is for '$(count bundle_abis)', expected '$ARCH' only"

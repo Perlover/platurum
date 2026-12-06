@@ -1,0 +1,12 @@
+{
+ "id": "s3-blind-qml",
+ "layer": "harness",
+ "scenario": "S3",
+ "check": "s3.qml_error",
+ "br": "BR-458",
+ "why": "the QML error detector is blinded: the run's allowlist swallows the planted error",
+ "harness": {
+  "allowlist_append": "platurumPlantedS3"
+ },
+ "expect": "detector blind"
+}

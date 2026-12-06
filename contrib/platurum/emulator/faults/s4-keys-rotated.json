@@ -1,0 +1,12 @@
+{
+ "id": "s4-keys-rotated",
+ "layer": "harness",
+ "scenario": "S4",
+ "check": "s4.search.text",
+ "br": "BR-59",
+ "why": "plan check E16: the harness taps Gboard's keys in a rotated order (the first letter last), the scramble of BR-59",
+ "harness": {
+  "typing": "rotated"
+ },
+ "expect": "got 'estrelk'"
+}

@@ -1,0 +1,538 @@
+"""The runner inside the emulator container: install, provision, boot, the scenarios, `prove`, the verdict.
+
+Order of one session (plan v1 §4 + plan check E13, E19): install → provision → start → probe → calibrate → per scenario
+[overlay → cache wipe → start → `loaded` = overlay] → checks → [revert → sha verified → `loaded` = the shipped .pyc] →
+detectors over the scenario's window → verdict.
+"""
+import importlib.util
+import json
+import os
+import shutil
+import time
+import traceback
+
+from . import detectors, redact, verdict
+from .device import (APP_DIR, DATA_DIR, PKG, Device, HarnessError, Mapper, Probe, center, find, items,
+                     wifi_reset)
+from .faults import sha256
+from .stand import Stand
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # contrib/platurum/emulator (/harness)
+WALLET = 'w1'
+DATA_ABS = f'/data/user/0/{PKG}/{DATA_DIR}'
+
+
+class Check:
+    """one check's outcome. kind: 'assert' (a value compared — the only red a proof accepts), 'missing' (an element
+    not found), 'timeout'"""
+
+    def __init__(self, cid, ok, message='', kind='assert', diagnostic=False):
+        self.id, self.ok, self.message, self.kind, self.diagnostic = cid, ok, message, kind, diagnostic
+        self.evidence = None
+
+    def as_dict(self):
+        d = {'id': self.id, 'status': 'green' if self.ok else 'red', 'kind': self.kind, 'diagnostic': self.diagnostic}
+        if self.message:
+            d['message'] = self.message
+        if self.evidence:
+            d['evidence'] = self.evidence
+        return d
+
+
+def load_scenario(sid: str):
+    path = os.path.join(HERE, 'scenarios', f'{sid.lower()}.py')
+    spec = importlib.util.spec_from_file_location(f'scenario_{sid.lower()}', path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def module_name(target: str) -> str:
+    return target[:-3].replace('/', '.')
+
+
+class Ctx:
+    def __init__(self, args):
+        self.args = args
+        self.work = args.work
+        self.evidence = args.evidence
+        self.raw = os.path.join(self.work, 'raw')       # /dev/shm: the probe's raw replies never reach the disk (E5)
+        self.dev = Device(self.raw, os.path.join(self.work, 'logcat.txt'))
+        self.probe = Probe(self.dev)
+        self.stand = Stand(self.work)
+        self.mapper = None
+        self.options = {}                                # a harness fault's effect during one run
+        self.allowlist_lines = open(os.path.join(HERE, 'allowlist.txt'), encoding='utf-8').read().split('\n')
+        with open(os.path.join(self.work, 'faults', 'index.json'), encoding='utf-8') as f:
+            self.faults = json.load(f)
+        self.wordlist = redact.load_wordlist(os.path.join(self.work, 'ref', 'electrum', 'wordlist', 'english.txt'))
+        self.app_pid = None
+        self.measure = {}                                # the V-questions' measurements of this session
+        self.evidence_n = 0
+
+    # --- allowlist (a harness fault may append to the run's copy) ---
+    def allowlist(self):
+        extra = [self.options['allowlist_append']] if 'allowlist_append' in self.options else []
+        return detectors.load_allowlist(self.allowlist_lines + extra)
+
+    # --- the app ---
+    def install(self):
+        self.dev.adb('install', '-r', self.args.apk, timeout=300)
+        self.dev.shell(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS', check=False)
+
+    def measure_without_probe(self):
+        """one start with the probe's key ABSENT (V9 on the device: the gate refuses and says so; V11: whether Qt writes
+        a QML disk cache when the probe does not switch it off)"""
+        self.provision(testkit=False)
+        self.dev.start()
+        time.sleep(25)
+        pid = self.dev.pid()
+        log = '\n'.join(self.dev.app_log(pid)) if pid else ''
+        q = self.dev.runas('find . -name "*.qmlc" -o -name "*.jsc" | wc -l', check=False)
+        self.measure['V9_gate_refusal_logged'] = 'testkit refused: platurum_testkit is not True' in log
+        self.measure['V9_probe_dir_created'] = self.dev.exists(f'{DATA_DIR}/testkit')
+        self.measure['V11_qmlc_jsc_files_without_probe'] = int(q.strip() or b'0')
+        where = self.dev.runas('find . \\( -name "*.qmlc" -o -name "*.jsc" \\) -exec dirname {} \\; | sort | uniq -c',
+                               check=False)
+        self.measure['V11_where_without_probe'] = where.decode(errors='replace').strip().split('\n')[:5]
+        self.dev.force_stop()
+        self.measure['V11_wipe_after_run_without_probe'] = self.dev.wipe_caches()
+        q = self.dev.runas('find . -name "*.qmlc" -o -name "*.jsc" | wc -l', check=False)
+        self.measure['V11_qmlc_jsc_files_after_that_wipe'] = int(q.strip() or b'0')
+
+    def provision(self, testkit=True):
+        """the regtest config (with the probe's key) and W1, as track crash-v56-426's app-push.sh put them; never
+        android_always_allow_screenshots (plan check E5)"""
+        self.dev.force_stop()
+        self.dev.runas(f'mkdir -p {DATA_DIR}/wallets {DATA_DIR}/regtest/wallets')
+        config = {'regtest': True, 'server': '10.0.2.2:51001:t', 'oneserver': True, 'auto_connect': False,
+                  'config_version': 3, 'platurum_terms_of_use_accepted': 1, 'use_exchange_rate': False,
+                  'use_gossip': True,
+                  'current_wallet': f'{DATA_ABS}/regtest/wallets/{WALLET}'}
+        if testkit:
+            config['platurum_testkit'] = True
+        body = json.dumps(config).encode()
+        self.dev.put(f'{DATA_DIR}/config', body)
+        self.dev.put(f'{DATA_DIR}/regtest/config', body)
+        w1 = self.stand.file('w1')
+        self.dev.put(f'{DATA_DIR}/regtest/wallets/{WALLET}', w1)
+        self.dev.put(f'{DATA_DIR}/wallets/{WALLET}', w1)
+        # the gossip map in both places: the app's network reads files/data/gossip_db (measured by track channel-window
+        # and again here, session 8: «0 nodes» with the regtest path alone)
+        self.dev.put(f'{DATA_DIR}/regtest/gossip_db', self.stand.file('gossip_db'))
+        self.dev.put(f'{DATA_DIR}/gossip_db', self.stand.file('gossip_db'))
+        self.dev.runas(f'chmod 600 {DATA_DIR}/config {DATA_DIR}/regtest/config {DATA_DIR}/regtest/wallets/{WALLET} '
+                       f'{DATA_DIR}/wallets/{WALLET}')
+
+    def tree(self):
+        return items(self.probe.tree())
+
+    def wait_for(self, pred, timeout, step=1.0):
+        """polls the tree until pred(items) returns a truthy value; returns it, or None at the deadline"""
+        t0 = time.time()
+        while True:
+            its = self.tree()
+            v = pred(its)
+            if v:
+                return v
+            if time.time() - t0 > timeout:
+                return None
+            time.sleep(step)
+
+    def tap_item(self, it):
+        x, y = self.mapper.physical(*center(it))
+        self.dev.tap(x, y)
+
+    def calibrate(self, it):
+        """one tap on an inert item: the probe's tap log gives where it landed in the scene (plan v1 P3, V5)"""
+        before = self.probe.call('taps', since=0)['result']['count']
+        want = center(it)
+        self.tap_item(it)
+        t0 = time.time()
+        while time.time() - t0 < 10:
+            got = self.probe.call('taps', since=before)['result']['taps']
+            if got:
+                dx, dy = got[0]['x'] - want[0], got[0]['y'] - want[1]
+                self.mapper.dx -= dx * self.mapper.dpr
+                self.mapper.dy -= dy * self.mapper.dpr
+                self.measure['V5'] = {'window': [self.mapper.x, self.mapper.y], 'dpr': self.mapper.dpr,
+                                      'scene_offset_of_a_tap': [round(dx, 2), round(dy, 2)]}
+                return
+            time.sleep(0.5)
+        raise HarnessError('calibration: the probe saw no tap')
+
+    def start_app(self, py_targets=()):
+        """stop, wipe the caches, start, wait for the probe (plan v1 P4); the wipes' counts are kept (E12, V11, V12)"""
+        self.dev.force_stop()
+        wiped = self.dev.wipe_caches(py_targets)
+        self.app_pid = self.dev.start()
+        hello = self.probe.wait_ready()['result']
+        self.measure.setdefault('wipes', []).append({'py_targets': list(py_targets), 'removed': wiped,
+                                                     'qml_disk_cache_disabled_by_probe': hello.get('qml_disk_cache_disabled')})
+        return hello, wiped
+
+    def measure_after(self):
+        """the cheap V-questions of inventory §2.10, once per session"""
+        m = self.measure
+        m['V11_qmlcache_files_now'] = self.dev.qml_cache_files()
+        # the app writes only under its data dir: no .qmlc/.jsc anywhere there = no QML disk cache that could serve old code
+        q = self.dev.runas('find . -name "*.qmlc" -o -name "*.jsc" | wc -l', check=False)
+        m['V11_qmlc_jsc_files_in_app_data'] = int(q.strip() or b'0')
+        pyc = self.dev.runas(f'find {APP_DIR} -path "*__pycache__*" -name "*.pyc" | wc -l', check=False)
+        m['V12_pycache_files_now'] = int((pyc.strip() or b'0'))
+        m['V8_abilist'] = self.dev.shell('getprop ro.product.cpu.abilist', check=False).strip()
+        m['V8_ndk_translation'] = self.dev.shell('getprop ro.dalvik.vm.native.bridge', check=False).strip()
+        n = self.dev.shell('dumpsys notification --noredact', check=False)
+        m['V6_noredact'] = {'android.title lines': n.count('android.title='), 'android.text lines': n.count('android.text=')}
+
+    def boot(self, py_targets=()):
+        """the app started and W1 unlocked; returns (hello, wiped)"""
+        hello, wiped = self.start_app(py_targets)
+        dialog = self.wait_for(lambda its: find(its, text='Open Wallet') or find(its, text='Not loaded'), 90)
+        if not dialog:
+            raise HarnessError('boot: neither the «Open Wallet» dialog nor the wallet list in 90 s')
+        its = self.tree()
+        if not find(its, text='Open Wallet'):
+            # the list of wallets (a dialog closed earlier): open W1 from it
+            if self.mapper is None:
+                raise HarnessError('boot: the wallet list before any calibration')
+            w1 = [i for i in find(its, text=WALLET) if 'M3ListItem' in its[i]['class']]
+            if not w1:
+                raise HarnessError('boot: W1 is not in the wallet list')
+            self.tap_item(its[w1[0]])
+            if not self.wait_for(lambda its: find(its, text='Open Wallet'), 20):
+                raise HarnessError('boot: no «Open Wallet» dialog after a tap on W1')
+        its = self.tree()
+        w = self.probe.call('hello')['result']['window']
+        if self.mapper is None:
+            self.mapper = Mapper(w)
+            # an inert text in the MIDDLE of the dialog: an uncalibrated tap misses by the status bar (measured: ~49
+            # scene px up), and a miss above the dialog's title closes it
+            notice = [i for i, it in enumerate(its) if 'password' in (it.get('text') or '').lower()
+                      and len(it.get('text') or '') > 12]
+            if not notice:
+                raise HarnessError('boot: no notice text in the «Open Wallet» dialog to calibrate on')
+            self.calibrate(its[notice[0]])
+        for attempt in range(2):
+            self.type_password()
+            its = self.tree()
+            unlock = [i for i in find(its, text='Unlock') if its[i].get('enabled', True)]
+            if not unlock:
+                raise HarnessError('boot: no enabled Unlock button')
+            self.tap_item(its[unlock[-1]])
+            def outcome(its):
+                if find(its, name='homePartOnchain'):
+                    return ['home']
+                if find(its, text='Invalid Password'):
+                    return ['invalid']
+                return None
+            got = self.wait_for(outcome, 90)
+            if got == ['home']:
+                return hello, wiped
+            if got == ['invalid']:
+                self.measure.setdefault('unlock_invalid_password', 0)
+                self.measure['unlock_invalid_password'] += 1
+                continue
+            raise HarnessError('boot: Home did not appear in 90 s after Unlock')
+        raise HarnessError('boot: «Invalid Password» twice (the digits typed through adb did not arrive whole)')
+
+    def password_field(self, its):
+        """the dialog's text input: the first TextField under the OpenWalletDialog popup"""
+        start = [i for i, it in enumerate(its) if it.get('name') == 'OpenWalletDialog' or
+                 it.get('title') == 'Open Wallet']
+        for i in range(start[0] if start else 0, len(its)):
+            if 'TextField' in its[i].get('class', '') or 'TextInput' in its[i].get('class', ''):
+                return i
+        return None
+
+    def type_password(self):
+        """the digits through `adb input text` (inventory §2.5 rule 2), checked: the masked text must be as long as the
+        password; otherwise the field is cleared and the digits typed again (each retry counted in the verdict)"""
+        want = len(self.stand.password)
+        for attempt in range(3):
+            its = self.tree()
+            f = self.password_field(its)
+            if f is None:
+                raise HarnessError('boot: no password field')
+            self.tap_item(its[f])
+            time.sleep(0.8)
+            for _ in range(12):
+                self.dev.keyevent('67')
+            self.dev.input_text(self.stand.password)
+            time.sleep(0.8)
+            its = self.tree()
+            f = self.password_field(its)
+            n = len(its[f].get('displayText', '')) if f is not None else -1
+            if n == want:
+                if attempt:
+                    self.measure.setdefault('password_retyped', 0)
+                    self.measure['password_retyped'] += attempt
+                return
+            self.measure.setdefault('password_lengths_seen', []).append(n)
+        raise HarnessError(f'boot: the password field never held {want} characters after `adb input text`')
+
+    def ensure_home(self):
+        try:
+            if find(self.tree(), name='homePartOnchain'):
+                return
+        except HarnessError:
+            pass
+        self.boot()
+
+    # --- the evidence on disk: every text through redaction (E5, review round 1 R3) ---
+    def save_evidence(self, name, reply=None, screenshot=True):
+        """on a failed check: the tree (redacted) and a screenshot — none of a secure window, none of a screen whose
+        text needed redaction (a picture cannot be redacted); returns the evidence's relative name"""
+        self.evidence_n += 1
+        base = f'{self.evidence_n:02d}-{name}'
+        if reply is None:
+            try:
+                reply = self.probe.tree()
+            except HarnessError:
+                reply = None
+        clean = {}
+        if reply is not None:
+            clean = redact.redact_tree(reply, self.stand.seed_words, self.wordlist)
+            with open(os.path.join(self.evidence, base + '.tree.json'), 'w', encoding='utf-8') as f:
+                json.dump(clean, f, indent=1)
+        if screenshot and not clean.get('secure') and not clean.get('redacted'):
+            self.dev.screenshot(os.path.join(self.evidence, base + '.png'))
+        return base
+
+    def write_text(self, name, body, xml=False):
+        """a text for the evidence (S4's uiautomator dumps, a traceback): redacted (a dump keeps its markup)"""
+        seed = self.stand.seed_words
+        clean = redact.redact_xml(body, seed, self.wordlist) if xml else redact.redact_lines(body, seed, self.wordlist)
+        with open(os.path.join(self.evidence, name), 'w', encoding='utf-8') as f:
+            f.write(clean)
+
+    def write_verdict(self, v):
+        """verdict.json and verdict.txt, every text of them redacted; returns the text (it is printed, and a caller's
+        log is on disk too)"""
+        clean = redact.redact_obj(v, self.stand.seed_words, self.wordlist)
+        verdict.write(clean, self.evidence)
+        return verdict.text(clean)
+
+    # --- overlays (plan v1 P4) ---
+    def overlay(self, fid):
+        meta = self.faults[fid]
+        with open(os.path.join(self.work, 'faults', fid, 'faulted'), 'rb') as f:
+            self.dev.put(f'{APP_DIR}/{meta["target"]}', f.read())
+
+    def revert(self, fid):
+        meta = self.faults[fid]
+        if meta['layer'] == 'qml':
+            with open(os.path.join(self.work, 'faults', fid, 'original'), 'rb') as f:
+                self.dev.put(f'{APP_DIR}/{meta["target"]}', f.read())
+        else:
+            self.dev.runas(f'rm -f {APP_DIR}/{meta["target"]}')
+
+    def loaded(self, fids):
+        metas = [self.faults[f] for f in fids]
+        paths = [m['target'] for m in metas] + [m['target'] + 'c' for m in metas if m['layer'] == 'py']
+        mods = [module_name(m['target']) for m in metas if m['layer'] == 'py']
+        return self.probe.call('loaded', paths=paths, modules=mods)['result']
+
+    def check_overlaid(self, fids):
+        """liveness: the file the app loads is the fault's, and a Python fault was loaded from its source"""
+        got = self.loaded(fids)
+        for fid in fids:
+            m = self.faults[fid]
+            if got['files'].get(m['target']) != m['faulted_sha256']:
+                raise HarnessError(f'fault {fid} not loaded: {m["target"]} on the device is not the overlay')
+            if m['layer'] == 'py':
+                mod = got['modules'].get(module_name(m['target'])) or {}
+                if mod.get('loader') != 'SourceFileLoader' or not str(mod.get('origin')).endswith(m['target']):
+                    raise HarnessError(f'fault {fid} not loaded: module loaded by {mod.get("loader")} from {mod.get("origin")}')
+        return got
+
+    def check_reverted(self, fids):
+        got = self.loaded(fids)
+        ok = True
+        for fid in fids:
+            m = self.faults[fid]
+            if m['layer'] == 'qml':
+                ok &= got['files'].get(m['target']) == m['packed_sha256']
+            else:
+                mod = got['modules'].get(module_name(m['target'])) or {}
+                ok &= got['files'].get(m['target']) is None
+                ok &= got['files'].get(m['target'] + 'c') == m['packed_pyc_sha256']
+                ok &= mod.get('loader') == 'SourcelessFileLoader'
+        return ok, got
+
+    # --- one scenario ---
+    def run_scenario(self, scen):
+        """runs scen.run(ctx); returns {'checks': [...], 'detectors': [...]}"""
+        off = self.dev.logcat_offset()
+        log_marks = {}
+        pid = self.dev.pid()
+        if pid:
+            log_marks[pid] = len(self.dev.app_log(pid))
+        self.dev.stopped_pids.clear()
+        checks = []
+        try:
+            checks = scen.run(self)
+        finally:
+            hits = []
+            if getattr(scen, 'DETECTORS', True):
+                al = self.allowlist()
+                hits += [{'kind': k, 'line': l} for k, l in
+                         detectors.scan_logcat(self.dev.logcat_since(off), al, stopped_pids=self.dev.stopped_pids)]
+                for p in sorted(set(list(log_marks) + [x for x in [self.dev.pid()] if x])):
+                    lines = self.dev.app_log(p)[log_marks.get(p, 0):]
+                    hits += [{'kind': k, 'line': l} for k, l in detectors.scan_applog(lines, al)]
+        return {'checks': checks, 'detectors': hits}
+
+
+def check_status(result) -> str:
+    named = [c for c in result['checks'] if not c.diagnostic]
+    if result['detectors'] or any(not c.ok for c in named):
+        return 'red'
+    return 'green'
+
+
+def scenario_entry(sid, scen, result, retried=None):
+    entry = {'id': sid, 'title': scen.TITLE, 'status': check_status(result),
+             'checks': [c.as_dict() for c in result['checks']], 'detectors': result['detectors']}
+    if retried:
+        entry['retried'] = True
+        entry['first_messages'] = retried
+    return entry
+
+
+def smoke(ctx, sids):
+    out = []
+    for sid in sids:
+        scen = load_scenario(sid)
+        try:
+            res = ctx.run_scenario(scen)
+        except HarnessError as e:
+            # a harness failure is this scenario's (status error, exit 3), the others keep their results
+            out.append({'id': sid, 'title': scen.TITLE, 'status': 'error', 'note': str(e), 'checks': [],
+                        'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')})
+            continue
+        failed = [c for c in res['checks'] if not c.diagnostic and not c.ok]
+        if check_status(res) == 'red' and not res['detectors'] and all(c.kind == 'assert' for c in failed):
+            # D4: one retry, for an assertion red only, written into the verdict; a detector hit, a missing element or
+            # a timeout is never retried
+            first = [c.message for c in failed]
+            res = ctx.run_scenario(scen)
+            out.append(scenario_entry(sid, scen, res, retried=first))
+        else:
+            out.append(scenario_entry(sid, scen, res))
+    return out, []
+
+
+def prove(ctx, sid):
+    """baseline green, then per named fault: overlay → red on ITS check with an assertion → revert → sha → green"""
+    scen = load_scenario(sid)
+    scenarios = []
+    proofs = []
+    base = ctx.run_scenario(scen)
+    scenarios.append(scenario_entry(sid, scen, base))
+    if check_status(base) != 'green':
+        scenarios[-1]['note'] = 'baseline red: nothing to prove'
+        return scenarios, proofs
+    for fid, check_id in scen.FAULTS.items():
+        meta = ctx.faults[fid]
+        proof = {'fault': fid, 'scenario': sid, 'check': check_id, 'layer': meta['layer']}
+        product = meta['layer'] != 'harness'
+        py = [meta['target']] if meta['layer'] == 'py' else []
+        try:
+            if product:
+                ctx.overlay(fid)
+                if getattr(scen, 'BOOTS', False):
+                    ctx.options = {'overlaid': [fid]}
+                else:
+                    ctx.boot(py_targets=py)
+                    proof['loaded'] = ctx.check_overlaid([fid])
+                    ctx.options = {}
+            else:
+                ctx.options = dict(meta['harness'])
+            res = ctx.run_scenario(scen)
+            if product and getattr(scen, 'BOOTS', False):
+                proof['loaded'] = ctx.check_overlaid([fid])
+            named = [c for c in res['checks'] if c.id == check_id]
+            c = named[0] if named else None
+            proof['red'] = {'status': 'missing' if c is None else ('green' if c.ok else 'red'),
+                            'kind': None if c is None else c.kind, 'message': '' if c is None else c.message}
+            proof['other_checks'] = [x.as_dict() for x in res['checks'] if x.id != check_id]
+            proof['detectors'] = res['detectors']
+        except HarnessError as e:
+            proof['status'] = 'error'
+            proof['error'] = str(e)
+            proof.setdefault('red', {})
+        finally:
+            ctx.options = {}
+            if product:
+                ctx.revert(fid)
+        try:
+            if product:
+                ctx.boot(py_targets=py)
+                ok, got = ctx.check_reverted([fid])
+                proof['reverted'] = {'sha_ok': ok, 'loaded': got}
+            else:
+                proof['reverted'] = {'sha_ok': True, 'note': 'a harness fault: nothing on the device'}
+            again = ctx.run_scenario(scen)
+            proof['green_after'] = check_status(again)
+        except HarnessError as e:
+            proof['status'] = 'error'
+            proof['error'] = proof.get('error') or str(e)
+            proof.setdefault('reverted', {'sha_ok': None})
+            proof.setdefault('green_after', 'error')
+        if 'status' not in proof:
+            r = proof['red']
+            if r['status'] == 'green':
+                proof['status'] = 'survivor'
+            elif r['status'] == 'red' and r['kind'] == 'assert' and (sid == 'S3' or not proof['detectors']) \
+                    and proof['reverted']['sha_ok'] and proof['green_after'] == 'green':
+                proof['status'] = 'proven'
+            else:
+                proof['status'] = 'not proven'
+        proofs.append(proof)
+    return scenarios, proofs
+
+
+def run(args):
+    ctx = Ctx(args)
+    errors = []
+    scenarios, proofs = [], []
+    device = {}
+    try:
+        if not wifi_reset(ctx.dev):
+            raise HarnessError('the emulator has no route to 10.0.2.0/24 (Wi-Fi reset tried)')
+        ctx.install()
+        ctx.measure_without_probe()
+        ctx.provision()
+        if args.target == 'smoke':
+            scenarios, proofs = smoke(ctx, args.scenarios)
+        else:
+            scenarios, proofs = prove(ctx, args.scenarios[0])
+        ctx.measure_after()
+        boot = os.path.join(ctx.work, 'boot.txt')
+        if os.path.exists(boot):
+            ctx.measure['V7_cold_boot'] = open(boot).read().strip()
+        device = {'android': ctx.dev.shell('getprop ro.build.version.release').strip(),
+                  'sdk': ctx.dev.shell('getprop ro.build.version.sdk').strip(),
+                  'model': 'pixel_6 AVD', 'keyboard': 'hw.keyboard=no (Gboard)',
+                  'checkjni': detectors.CHECKJNI in '\n'.join(ctx.dev.logcat_since(0))}
+        if not device['checkjni']:
+            errors.append('CheckJNI is off (no «Late-enabling -Xcheck:jni» in logcat): the run is invalid')
+    except HarnessError as e:
+        errors.append(str(e))
+        ctx.save_evidence('harness-error')
+    except Exception as e:
+        errors.append(f'{type(e).__name__}: {e}')
+        ctx.write_text('harness-traceback.txt', traceback.format_exc())
+    result, code = verdict.overall(scenarios, proofs, errors)
+    fault_ids = sorted(ctx.faults)
+    v = {
+        'format': verdict.FORMAT, 'target': args.target, 'run': args.run, 'ref': args.ref,
+        'apk': {'path': args.apk, 'sha256': args.apk_sha256},
+        'images': {'emulator': args.emu_image, 'stand': args.stand_image},
+        'harness': {**verdict.harness_record(HERE, args.scenarios, fault_ids), 'commit': args.harness_commit},
+        'device': device, 'measurements': ctx.measure, 'errors': errors,
+        'scenarios': scenarios, 'proofs': proofs, 'result': result, 'exit': code,
+    }
+    print(ctx.write_verdict(v))
+    return code

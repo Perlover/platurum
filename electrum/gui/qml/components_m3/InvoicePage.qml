@@ -222,11 +222,12 @@ M3Page {
         fiatValue.value = Daemon.fx.rateKnown ? v : ''
     }
 
-    // status card: colors and icon by the status, as the icon styles of InvoiceDialog.qml:57-71
-    readonly property string _statusStyle: invoice.status == Invoice.Failed || invoice.status == Invoice.Unknown
-        ? 'warn'
-        : invoice.status == Invoice.Expired
-            ? 'error'
+    // status card: colors and icon by the status, as the icon styles of InvoiceDialog.qml:57-71. Platurum (BR-450): an
+    // invoice shown as expired (the status Expired, or a failed one past its expiry time: invoice.shownExpired) is 'error'
+    readonly property string _statusStyle: invoice.shownExpired
+        ? 'error'
+        : invoice.status == Invoice.Failed || invoice.status == Invoice.Unknown
+            ? 'warn'
             : _inProgress
                 ? 'progress'
                 : _paid
@@ -430,8 +431,9 @@ M3Page {
                         id: amountEditor
                         Layout.fillWidth: true
                         visible: root._editmode
-                        // BR-389: no other amount once the invoice holds one (an attempt saved it)
-                        enabled: !(invoice.status == Invoice.Expired && root._invoice_amount.isEmpty) && !root._amountTaken
+                        // BR-389: no other amount once the invoice holds one (an attempt saved it). BR-450: shown as
+                        // expired (a failed invoice past its expiry time too) — as for the status Expired
+                        enabled: !(invoice.shownExpired && root._invoice_amount.isEmpty) && !root._amountTaken
                         spacing: m3.space8
 
                         // M3: the amount pair of the classic (BtcField + FiatField) as one control, M3AmountField
@@ -742,9 +744,8 @@ M3Page {
                         visible: !root._paid && invoice.expiration > 0 && invoice.expiration != root._lnExpiryNever
                             && invoice.time > 0
                         // Platurum (BR-446): a failed invoice past its expiry time (the core keeps the status Failed,
-                        // yet refuses a new try as expired) reads «Expired» too
-                        headline: invoice.status == Invoice.Expired || (invoice.status == Invoice.Failed && invoice.pastExpiry)
-                            ? qsTr('Expired') : qsTr('Expires')
+                        // yet refuses a new try as expired) reads «Expired» too — BR-450: the one rule, invoice.shownExpired
+                        headline: invoice.shownExpired ? qsTr('Expired') : qsTr('Expires')
                         // Platurum (BR-353): local time written as the History tab writes an older date (ISO, the same
                         // in every language: the process locale is en_GB whatever the app's language, its short
                         // format was 02/12/2026)
@@ -918,7 +919,8 @@ M3Page {
 
     Component.onCompleted: {
         root._isOwnInvoice()  // BR-392: taken before any payment
-        if (invoice.amount.isEmpty && invoice.status != Invoice.Expired) {
+        // Platurum (BR-450): an invoice shown as expired (a failed one past its expiry time too) opens without the editor
+        if (invoice.amount.isEmpty && !invoice.shownExpired) {
             root._editmode = true
         } else if (invoice.amount.isMax) {
             amountMax.checked = true

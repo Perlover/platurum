@@ -24,7 +24,8 @@ C9's `press` step clicks «Pay...» as it stands and records what was sent and w
 C12's `clock` step (BR-425) moves the invoices' clock — BaseInvoice._get_cur_time, the core's own seam «for unit tests»,
 read by has_expired and so by the core's expiry status — by the step's seconds and calls QEInvoice.updateStatusString,
 the slot the invoice's real expiry timer calls; the clock is put back after every job.
-Expected values: sat / msat literals, statuses (PR_UNPAID 0, PR_EXPIRED 1, PR_FAILED 5) and texts typed by hand.
+Expected values: sat / msat literals, statuses (PR_UNPAID 0, PR_EXPIRED 1, PR_PAID 3, PR_INFLIGHT 4, PR_FAILED 5) and
+texts typed by hand.
 """
 import json
 import os
@@ -435,7 +436,8 @@ ApplicationWindow {
                                 fiatText: f.fiatfield.text, fiatEnabled: f.fiatfield.enabled,
                                 fiatFocus: f.fiatfield.activeFocus,
                                 payEnabled: b.enabled, payText: b.text,
-                                limitEnabled: l ? l.enabled : null,
+                                limitEnabled: l ? l.enabled : null, limitShown: l ? l.visible : null,
+                                statusStyle: page._statusStyle,
                                 limitFiatShown: lf ? lf.visible : null, limitFiatEnabled: lf ? lf.enabled : null,
                                 enterShown: shown('Enter the amount you want to send'),
                                 expiryRow: x ? x.headline : null,
@@ -481,7 +483,8 @@ def _texts():
     try:
         t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
-        for name in ('exp1h', 'exp1hFail', 'exp1hFail13'):   # C12, C13: made now, expiring one hour later
+        for name in ('exp1h', 'exp1hFail', 'exp1hFail13', 'exp1h14', 'exp1hFail14',   # C12-C14: made now, expiring
+                     'exp1hFailOpen14', 'exp1hPaid14', 'exp1hHold14'):                # one hour later
             t[name] = bolt11(amount_msat=None, expiry=3600)
         t['addr'] = outside_address()
         t['addrMax'] = outside_address()
@@ -542,6 +545,25 @@ JOBS = [
     dict(name='c13', text='exp1hFail13',
          steps=[['type', '100000'], ['pay', 'fail'], ['state'], ['clock', 7200], ['press'], ['state'], ['repaste'],
                 ['type', '20000'], ['press'], ['state']]),
+    # C14 (BR-450): a failed attempt (the status card before and after the clock passes the expiry), then the same
+    # invoice pasted again with the clock still on: the «Can send» line (20 000) tapped where it stands, the state read
+    dict(name='c14', text='exp1hFail14', canSend=20_000,
+         steps=[['type', '100000'], ['pay', 'fail'], ['clock', 7200], ['repaste'], ['tap', 'amountLimitSend'],
+                ['state']]),
+    # C14 (BR-450), the Expired reference: an unpaid invoice, the clock past its expiry, pasted again, the same tap
+    dict(name='c14exp', text='exp1h14', canSend=20_000,
+         steps=[['clock', 7200], ['repaste'], ['tap', 'amountLimitSend'], ['state']]),
+    # C14 (BR-450, review F2): a failed attempt, the same invoice pasted again BEFORE its expiry (a new page, editable),
+    # the state read; then the clock past the expiry with that page open, the «Can send» line (20 000) tapped where it
+    # stands, the state read
+    dict(name='c14open', text='exp1hFailOpen14', canSend=20_000,
+         steps=[['type', '100000'], ['pay', 'fail'], ['repaste'], ['state'], ['clock', 7200],
+                ['tap', 'amountLimitSend'], ['state']]),
+    # C14 (BR-450, review F1): a paid invoice, then a payment held in flight — each with the clock past the expiry, the
+    # state read (the held payment released at the end)
+    dict(name='c14paid', text='exp1hPaid14', steps=[['type', '40000'], ['pay', 'ok'], ['clock', 7200], ['state']]),
+    dict(name='c14hold', text='exp1hHold14',
+         steps=[['type', '100000'], ['pay', 'hold'], ['clock', 7200], ['state'], ['release']]),
 ]
 
 
@@ -805,12 +827,15 @@ class TestRetryAmount(unittest.TestCase):
 
     def test_c13_failed_past_expiry_pasted_again(self):
         """C13 (BR-446): the same invoice pasted again past its expiry (a new page, status Failed 5): «Pay...» off, the
-        row «Expired», the expired line instead of «Enter the amount»; an amount typed there leaves «Pay...» off, a click
-        sends nothing"""
+        row «Expired», the expired line instead of «Enter the amount»; an amount typed where the field stands goes
+        nowhere (BR-450, review F3: the page opens without the editor) — the field stays empty and no amount is entered —
+        «Pay...» stays off, a click sends nothing"""
         rp, ty, pr, st = self.step('c13', 6), self.step('c13', 7)[2], self.step('c13', 8), self.step('c13', 9)[1]
-        self.assertEqual(((5, False, 'Expired', False), (False, 'Expired'), ([], []), (False, self.EXPIRED_LINE)),
+        self.assertEqual(((5, False, 'Expired', False), (False, 'Expired', ''), ([], []),
+                          (False, self.EXPIRED_LINE, None)),
                          ((rp[2], rp[1]['payEnabled'], rp[1]['expiryRow'], rp[1]['enterShown']),
-                          (ty['payEnabled'], ty['expiryRow']), (pr[1], pr[2]), (st['canPay'], st['userinfo'])))
+                          (ty['payEnabled'], ty['expiryRow'], ty['fieldText']), (pr[1], pr[2]),
+                          (st['canPay'], st['userinfo'], st['overrideMsat'])))
 
     def test_c13_unpaid_past_expiry_as_today(self):
         """C13 (BR-446): an unpaid invoice past its expiry (C12's, the core's status Expired 1): «Pay...» off, the row
@@ -826,6 +851,49 @@ class TestRetryAmount(unittest.TestCase):
         self.assertEqual(('Expires', 'Expired', 'Expires'),
                          (pay[4]['expiryRow'], ex[2]['expiryRow'], back[2]['expiryRow']))
 
+
+    # --- BR-450 (track light-batch-5): shown as expired by one rule — the status card, the editor, «Can send» ---
+    def test_c14_status_card_error_as_expired(self):
+        """C14 (BR-450): the status card of a failed invoice — 'warn' after the failure (before its expiry), 'error' with
+        the clock past the expiry (as an Expired invoice's: C12's unpaid one past its expiry, status 1)"""
+        pay, ck, ex = self.step('c14', 1), self.step('c14', 2), self.step('c12exp', 3)
+        self.assertEqual(([100_000_000], 'warn', (5, 'error'), (1, 'error')),
+                         (pay[2], pay[4]['statusStyle'], (ck[3], ck[2]['statusStyle']), (ex[3], ex[2]['statusStyle'])))
+
+    def test_c14_pasted_again_not_editable(self):
+        """C14 (BR-450): pasted again past its expiry (status Failed 5) the page opens as an Expired one (status 1): no
+        editor (not in edit mode, the field disabled), no «Can send» line under it, the status card 'error'; a tap where
+        that line would be puts no amount (none entered, the field empty)"""
+        expect = (False, False, False, 'error', None, '')
+        for job, status in (('c14', 5), ('c14exp', 1)):
+            with self.subTest(job=job):
+                rp = self.step(job, len(self.out[job]['steps']) - 3)
+                st = self.step(job, len(self.out[job]['steps']) - 1)[1]
+                self.assertEqual((status,) + expect,
+                                 (rp[2], rp[1]['editmode'], rp[1]['fieldEnabled'], rp[1]['limitShown'],
+                                  rp[1]['statusStyle'], st['overrideMsat'], st['fieldText']))
+
+    def test_c14_open_page_crosses_expiry_not_editable(self):
+        """C14 (BR-450, review F2): a failed invoice pasted again BEFORE its expiry opens editable (status Failed 5: in
+        edit mode, the field and the «Can send» line enabled); the expiry passing while that page is open turns it into
+        an expired page — the field and the «Can send» line disabled, the status card 'error' — and a tap on that line
+        puts no amount (the field empty, none entered)"""
+        b, ck, st = self.step('c14open', 3)[1], self.step('c14open', 4), self.step('c14open', 6)[1]
+        self.assertEqual(((5, True, True, True), (5, False, False, 'error'), ('', None)),
+                         ((b['status'], b['editmode'], b['fieldEnabled'], b['limitEnabled']),
+                          (ck[3], ck[2]['fieldEnabled'], ck[2]['limitEnabled'], ck[2]['statusStyle']),
+                          (st['fieldText'], st['overrideMsat'])))
+
+    def test_c14_paid_and_in_flight_past_expiry_not_shown_expired(self):
+        """C14 (BR-450, review F1): shown as expired is the status Expired or a FAILED invoice past its expiry — never a
+        paid invoice nor a payment in flight. Each with the clock past the expiry: the paid one (status Paid 3) keeps its
+        card 'done', «Done», no expiry row and the line «Paid!»; the one in flight (In flight 4) keeps its card
+        'progress', the row «Expires» and the line «Payment in progress...»"""
+        pk, ps = self.step('c14paid', 2), self.step('c14paid', 3)[1]
+        hk, hs = self.step('c14hold', 2), self.step('c14hold', 3)[1]
+        self.assertEqual(((3, 'done', 'Done', None), 'Paid!', (4, 'progress', 'Expires'), 'Payment in progress...'),
+                         ((pk[3], pk[2]['statusStyle'], pk[2]['payText'], pk[2]['expiryRow']), ps['userinfo'],
+                          (hk[3], hk[2]['statusStyle'], hk[2]['expiryRow']), hs['userinfo']))
 
 if __name__ == '__main__':
     unittest.main()

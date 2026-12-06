@@ -305,6 +305,13 @@ class QEInvoice(QObject, QtEventListener):
     def pastExpiry(self):
         return bool(self._effectiveInvoice) and self._effectiveInvoice.has_expired()
 
+    # Platurum (BR-450): the ONE rule «shown as expired» — the status Expired, or a failed invoice past its expiry time
+    # (BR-446, _failed_past_expiry); every consumer reads this: the page's status card, amount editor, edit mode and
+    # expiry row, the expiry timer, update_status, the «Why?» sheet's explainPay. Re-read with the status
+    @pyqtProperty(bool, notify=statusChanged)
+    def shownExpired(self):
+        return self.status == PR_EXPIRED or self._failed_past_expiry()
+
     # Platurum (BR-193, plan lnurl-success D7): re-read with the status (payment_succeeded emits statusChanged)
     @pyqtProperty('QVariantMap', notify=statusChanged)
     def successAction(self):
@@ -446,7 +453,7 @@ class QEInvoice(QObject, QtEventListener):
     def set_status_timer(self):
         # Platurum (BR-446): a failed invoice past its expiry time is shown as expired — the timer that reaches the
         # expiry re-runs update_status, as for the status Expired (the stored status stays PR_FAILED)
-        if self.status != PR_EXPIRED and not self._failed_past_expiry():
+        if not self.shownExpired:
             if self.expiration > 0 and self.expiration != LN_EXPIRY_NEVER:
                 interval = status_update_timer_interval(self.time + self.expiration)
                 if interval > 0:
@@ -495,8 +502,9 @@ class QEInvoice(QObject, QtEventListener):
 
             # Platurum (BR-446): a failed invoice past its expiry time cannot be paid (the core refuses it as expired):
             # «Pay...» stays off and the line says so, whatever the amount (before the empty-amount return, so the
-            # same invoice pasted again does not ask for an amount)
-            if self._failed_past_expiry():
+            # same invoice pasted again does not ask for an amount). BR-450: by the one rule shownExpired — for the status
+            # Expired this is the line its own branch below gave (userinfo_for_invoice_status)
+            if self.shownExpired:
                 userinfo = userinfo_for_invoice_status(PR_EXPIRED)
                 return
 
@@ -588,7 +596,9 @@ class QEInvoice(QObject, QtEventListener):
         status = self.status
         if amount.isEmpty and status == PR_UNPAID:
             return gone('empty')
-        if status not in (PR_UNPAID, PR_FAILED):
+        # Platurum (BR-450): a failed invoice past its expiry time is shown as expired — the sheet closes, as for the
+        # status Expired (it never keeps the «short by» figures of an invoice that can no longer be paid)
+        if status not in (PR_UNPAID, PR_FAILED) or self.shownExpired:
             return gone('status')
         wallet = self._wallet.wallet
         S = self.get_max_spendable_onchain()

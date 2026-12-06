@@ -25,9 +25,10 @@ Review round 1 (coord68's decisions R1–R11 on reviews A and B):
   logcat copy) — with the run's seed and with ANOTHER seed shown one word per item (M3SeedWords): no word of either on
   disk, no screenshot of a screen whose text was masked; ordinary texts and the verdict's form stay.
 - TestSessionBoundCleanup (R1; linter + behaviour): run.sh's own `timeout` form (cut from its TEXT, the bound alone set to
-  2 s) over the REAL session.sh with a stand-in docker whose step hangs: the trap runs at the bound — the emulator
-  container removed, the work dir gone, the logcat copied redacted — for a docker client that ignores TERM inside a
-  long `docker exec` and for a hang inside the stand.
+  2 s, or 5 s for the runner row) over the REAL session.sh with a stand-in docker whose step hangs: the trap runs at the
+  bound — every container of the run removed, the work dir gone, the logcat copied redacted — for a docker client that
+  ignores TERM inside the boot's `docker exec`, for a hang inside the stand, and (review round 2) for a docker client
+  that ignores TERM inside the runner's `docker exec` (emu.py run), after the stand.
 - TestCleanLeavesLiveRuns (R8): `make clean` removes a work dir whose entry.sh is gone, keeps one whose entry.sh lives.
 - TestS1Floor (R10): S1 refuses a stand that did not fund W1 as stand.sh does (2 500 000 sat) before reading Home.
 Linters (they read files as TEXT — labelled each):
@@ -639,7 +640,8 @@ class TestEvidenceRedaction(unittest.TestCase):
 
 _FAKE_DOCKER = r'''#!/bin/bash
 # a stand-in docker for the bound cell: running containers are files in $FAKE/running, every call is logged; the step
-# named by $HANG hangs (exec:<name> ignores TERM, as a client that outlives it; run:<name> dies on TERM)
+# named by $HANG hangs (exec:<name>: the container's first exec, the boot; runner:<name>: its exec of the runner,
+# `emu.py run` — both ignore TERM, as a client that outlives it; run:<name> dies on TERM)
 printf '%s\n' "$*" >> "$FAKE/calls.log"
 hang() {
     echo "$2 $$" >> "$FAKE/hang.pids"
@@ -659,6 +661,7 @@ case "$1" in
         [ -n "$rm" ] || touch "$FAKE/running/$name"
         echo "$name" ;;
     exec) [ "$HANG" != "exec:$2" ] || hang ignore "$2"
+        [ "$HANG" != "runner:$2" ] || [[ "$*" != *" /harness/emu.py run "* ]] || hang ignore "$2"
         echo "android 14, sdk 34" ;;
     rm) name=${!#}
         rm -f "$FAKE/running/$name"
@@ -683,7 +686,7 @@ class TestSessionBoundCleanup(unittest.TestCase):
         m = re.search(r'heavy-lock\.sh" run -- (timeout [^\n\\]*?)\s*\\\n\s*bash "\$HERE/session\.sh"', text)
         return m.group(1).split()
 
-    def session_at_the_bound(self, hang):
+    def session_at_the_bound(self, hang, bound='2s'):
         form = self.timeout_form()
         with tempfile.TemporaryDirectory() as tmp:
             fake = os.path.join(tmp, 'fake')
@@ -699,6 +702,9 @@ class TestSessionBoundCleanup(unittest.TestCase):
                         os.path.join(w, 'ref', 'electrum', 'wordlist', 'english.txt'))
             with open(os.path.join(w, 'stand', 'seed.txt'), 'w') as f:
                 f.write('"velvet harbor glimpse"\n')
+            for n in ('w1', 'w1-addresses.json'):     # what the stand's W1 step leaves: the runner row passes the stand
+                with open(os.path.join(w, 'stand', n), 'w') as f:
+                    f.write('["bcrt1qcellinvented"]')
             with open(os.path.join(w, 'logcat.txt'), 'w') as f:
                 f.write('I ActivityManager: Start proc\nI python  : velvet\n')
             ev = os.path.join(tmp, 'evidence')
@@ -707,7 +713,7 @@ class TestSessionBoundCleanup(unittest.TestCase):
             open(os.path.join(tmp, 'apks', 'x.apk'), 'w').close()
             env = {**os.environ, 'PATH': os.path.join(tmp, 'bin') + os.pathsep + os.environ['PATH'], 'FAKE': fake,
                    'HANG': hang.replace('RUN', self.RUN), 'HOME': tmp}
-            argv = form[:-1] + ['2s', 'bash', os.path.join(EMU, 'session.sh'), self.RUN, w,
+            argv = form[:-1] + [bound, 'bash', os.path.join(EMU, 'session.sh'), self.RUN, w,
                                 os.path.join(tmp, 'apks', 'x.apk'), ev, '--target', 'smoke', '--scenarios', 'S1']
             try:
                 with open(os.path.join(tmp, 'out.log'), 'w') as out:
@@ -728,15 +734,19 @@ class TestSessionBoundCleanup(unittest.TestCase):
                 'exit (124: timed out, the session ended by itself)': rc,
                 'the hanging step was reached': len(pids),
                 'the trap removed the emulator container': f'rm -f pemu-{self.RUN}-emu' in calls,
+                # no container of a run exists before the session (none to sweep): every `rm -f` is the trap's
+                'the containers the trap removed': sorted(c[len('rm -f '):] for c in calls if c.startswith('rm -f ')),
+                'containers still running': sorted(os.listdir(os.path.join(fake, 'running'))),
                 'the trap said what is left': f'cleaned: 0 containers of the run left' in log,
                 'the work dir left behind': os.path.exists(w),
                 'the logcat copied, redacted': copied,
                 'clients still hanging after the session': len(alive),
             }
 
-    def expected(self):
+    def expected(self, removed=('pemu-cellrun-1-emu',)):
         return {'exit (124: timed out, the session ended by itself)': 124, 'the hanging step was reached': 1,
-                'the trap removed the emulator container': True, 'the trap said what is left': True,
+                'the trap removed the emulator container': True, 'the containers the trap removed': list(removed),
+                'containers still running': [], 'the trap said what is left': True,
                 'the work dir left behind': False, 'the logcat copied, redacted': 'I ActivityManager: Start proc\n'
                 'I python  : [redacted]\n', 'clients still hanging after the session': 0}
 
@@ -747,6 +757,14 @@ class TestSessionBoundCleanup(unittest.TestCase):
     def test_r1_a_hang_inside_the_stand(self):
         form, got = self.session_at_the_bound('run:pemu-RUN-btc')
         self.assertEqual(('45m', self.expected()), (form[-1], got))
+
+    def test_r1_the_runner_exec_that_outlives_term(self):
+        # review round 2: the runner step (`docker exec … emu.py run`), reached after the boot exec and the whole stand
+        # through the stand-in — a bound of 5 s, so a loaded machine still reaches it first; the stand's two
+        # long-running containers exist by then and the trap removes them with the emulator's
+        form, got = self.session_at_the_bound('runner:pemu-RUN-emu', bound='5s')
+        self.assertEqual(('45m', self.expected(removed=('pemu-cellrun-1-btc', 'pemu-cellrun-1-emu', 'pemu-cellrun-1-ex'))),
+                         (form[-1], got))
 
 
 class TestContainerFlagsLinter(unittest.TestCase):

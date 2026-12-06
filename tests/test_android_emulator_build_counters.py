@@ -6,6 +6,9 @@ build carries the emulator probe, and no build carries a fault of the harness â€
   per case): without --emulator the probe is refused (testkit, testkit_marker), with it required (testkit, testkit_init,
   testkit_marker); a fault marker is refused in both; a scan that read nothing (scan_control 0) and a missing line are
   refused. E20: --emulator with arm64-v8a is refused before anything is built or locked.
+- TestEmulatorProbeLeavesTheClone (behaviour, review round 1 R7): the real build-test-apk.sh x86_64 --emulator in a
+  temporary repository and build area, failing right after the probe is copied into the clone: the persistent clone
+  keeps no electrum/gui/qml/testkit/.
 - TestReleaseScriptVerdicts (behaviour): the real build-release-apk.sh --verify-only (APK and --aab) on the release
   recordings of tests/test_android_release_id.py: any probe or fault marker refused, and judged FIRST (before the
   signature and the identity: a signed recording that also carries the probe is refused as the probe).
@@ -146,6 +149,52 @@ class TestTestScriptVerdicts(unittest.TestCase):
     def test_e20_emulator_is_x86_64_only(self):
         rc, out = self.run_script(_test_recording(), 'arm64-v8a', '--emulator', '--ref', 'HEAD')
         self.assertEqual((1, True, False), (rc, '--emulator builds only x86_64' in out, 'take lock' in out))
+
+
+class TestEmulatorProbeLeavesTheClone(unittest.TestCase):
+    """behaviour (review round 1 R7, its cell owed by round 2): the real build-test-apk.sh x86_64 --emulator, run from a
+    temporary repository (the script copied in byte for byte, a probe of two files beside it as
+    contrib/platurum/emulator/testkit/) into a temporary build area with a stand-in docker. The repository has no
+    contrib/android/, so the run fails at the step right after the probe is copied into the clone; the persistent clone
+    must not keep the probe (a build.sh started by hand in it afterwards would pack it)."""
+
+    PROBE = {'__init__.py': "TESTKIT_CELL = 'invented'\n", 'probe.py': 'def tree():\n    return []\n'}
+
+    def test_r7_a_failed_emulator_build_leaves_no_probe_in_the_clone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = os.path.join(tmp, 'tree')
+            os.makedirs(os.path.join(tree, 'contrib', 'platurum', 'emulator', 'testkit'))
+            os.makedirs(os.path.join(tree, 'electrum', 'gui', 'qml'))     # the probe's parent in the clone
+            with open(os.path.join(tree, 'electrum', 'gui', 'qml', '__init__.py'), 'w') as f:
+                f.write('')
+            for n, body in self.PROBE.items():
+                with open(os.path.join(tree, 'contrib', 'platurum', 'emulator', 'testkit', n), 'w') as f:
+                    f.write(body)
+            shutil.copy(TEST_SCRIPT, os.path.join(tree, 'contrib', 'platurum', 'build-test-apk.sh'))
+            for cmd in (['git', 'init', '-q'], ['git', 'add', '-A'],
+                        ['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 't']):
+                subprocess.run(cmd, cwd=tree, check=True, capture_output=True, timeout=60)
+            area = os.path.join(tmp, 'area')
+            os.makedirs(area)
+            open(os.path.join(area, 'android_debug.keystore'), 'w').close()
+            docker = _StandIn(tmp)
+            r = subprocess.run(['bash', os.path.join(tree, 'contrib', 'platurum', 'build-test-apk.sh'), 'x86_64', '--emulator',
+                                '--ref', 'HEAD'], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL,
+                               env=docker.env(PLATURUM_BUILD_DIR=area, PLATURUM_LOCK=os.path.join(tmp, 'lock')))
+            out = r.stdout + r.stderr
+            clone = os.path.join(area, 'src')
+            probe = os.path.join(clone, 'electrum', 'gui', 'qml', 'testkit')
+            got = {
+                'exit': r.returncode,
+                'the probe copied into the clone (files)': re.findall(r'^probe: (\d+) files, sha256 ', out, re.M),
+                'the step the run failed at': re.findall(r"FAILED at step '([^']*)'", out),
+                'the clone kept, checked out at the ref': os.path.isfile(os.path.join(clone, 'contrib', 'platurum',
+                                                                                     'build-test-apk.sh')),
+                'the probe left in the clone': sorted(os.listdir(probe)) if os.path.exists(probe) else None,
+            }
+        self.assertEqual({'exit': 1, 'the probe copied into the clone (files)': ['2'],
+                          'the step the run failed at': ['check the clone builds the Platurum test identity'],
+                          'the clone kept, checked out at the ref': True, 'the probe left in the clone': None}, got)
 
 
 class TestReleaseScriptVerdicts(unittest.TestCase):

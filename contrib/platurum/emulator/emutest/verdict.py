@@ -1,8 +1,8 @@
 """The verdict of a run: verdict.json (machine) and verdict.txt (a person), plus the proof record of `prove`.
 
 The record hashes everything a proof depends on (plan check E7 = decision D5): the scenario file, each fault file, the
-trees of emutest/ and testkit/, allowlist.txt, the APK, the REF commit and the image IDs — a change of any of them
-invalidates the proof.
+trees of emutest/ and testkit/, allowlist.txt, the stand (stand.sh + stand/, BR-459 plan v2 D11), the APK, the REF commit
+and the image IDs — a change of any of them invalidates the proof. A record without `harness.stand` predates BR-459.
 """
 import hashlib
 import json
@@ -11,7 +11,7 @@ import os
 FORMAT = 1
 STATUSES = ('green', 'red', 'error', 'skipped')
 REQUIRED = ('format', 'target', 'run', 'ref', 'apk', 'images', 'harness', 'scenarios', 'result', 'exit')
-HARNESS_FIELDS = ('emutest', 'testkit', 'allowlist', 'scenario_files', 'fault_files')
+HARNESS_FIELDS = ('emutest', 'testkit', 'allowlist', 'stand', 'scenario_files', 'fault_files')
 
 
 def file_hash(path: str) -> str:
@@ -35,11 +35,20 @@ def tree_hash(root: str) -> str:
     return h.hexdigest()
 
 
+def stand_hash(emulator_dir: str) -> str:
+    """the stand a proof ran on: stand.sh and the tree of stand/ (BR-459 D11 — BR-462 edits stand.sh)"""
+    h = hashlib.sha256()
+    h.update(file_hash(os.path.join(emulator_dir, 'stand.sh')).encode() + b'\0')
+    h.update(tree_hash(os.path.join(emulator_dir, 'stand')).encode())
+    return h.hexdigest()
+
+
 def harness_record(emulator_dir: str, scenario_ids, fault_ids) -> dict:
     return {
         'emutest': tree_hash(os.path.join(emulator_dir, 'emutest')),
         'testkit': tree_hash(os.path.join(emulator_dir, 'testkit')),
         'allowlist': file_hash(os.path.join(emulator_dir, 'allowlist.txt')),
+        'stand': stand_hash(emulator_dir),
         'scenario_files': {s: file_hash(os.path.join(emulator_dir, 'scenarios', f'{s.lower()}.py')) for s in scenario_ids},
         'fault_files': {f: file_hash(os.path.join(emulator_dir, 'faults', f'{f}.json')) for f in fault_ids},
     }

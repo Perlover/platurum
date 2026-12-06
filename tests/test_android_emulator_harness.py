@@ -30,7 +30,8 @@ Review round 1 (coord68's decisions R1–R11 on reviews A and B):
   ignores TERM inside the boot's `docker exec`, for a hang inside the stand, and (review round 2) for a docker client
   that ignores TERM inside the runner's `docker exec` (emu.py run), after the stand.
 - TestCleanLeavesLiveRuns (R8): `make clean` removes a work dir whose entry.sh is gone, keeps one whose entry.sh lives.
-- TestS1Floor (R10): S1 refuses a stand that did not fund W1 as stand.sh does (2 500 000 sat) before reading Home.
+- TestS1Floor (R10; BR-459 D1): S1 refuses a stand whose W1 bitcoind does not hold at the stand's floor (the funding
+  less the channel and the funding transaction's fee) before reading Home.
 Linters (they read files as TEXT — labelled each):
 - TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
   exists in the tree (untracked included).
@@ -41,6 +42,7 @@ Linters (they read files as TEXT — labelled each):
 - TestContainerFlagsLinter (R4): every `docker run` of contrib/platurum/emulator/ runs as the caller's uid, drops all
   capabilities, sets no-new-privileges, has no network or only the emulator's namespace, and publishes no port.
 """
+import hashlib
 import io
 import json
 import marshal
@@ -253,7 +255,7 @@ class TestRedaction(unittest.TestCase):
 class TestVerdict(unittest.TestCase):
     def test_e7_the_proof_record_hashes_its_inputs(self):
         rec = verdict.harness_record(EMU, ['S1', 'S3'], ['s1-balance-div10', 's3-blind-qml'])
-        self.assertEqual({'emutest', 'testkit', 'allowlist', 'scenario_files', 'fault_files'}, set(rec))
+        self.assertEqual({'emutest', 'testkit', 'allowlist', 'stand', 'scenario_files', 'fault_files'}, set(rec))
         self.assertEqual((['S1', 'S3'], ['s1-balance-div10', 's3-blind-qml']),
                          (sorted(rec['scenario_files']), sorted(rec['fault_files'])))
         self.assertTrue(all(re.fullmatch('[0-9a-f]{64}', h) for h in
@@ -341,7 +343,7 @@ class TestEntryRefusals(unittest.TestCase):
         got = {k: (lambda r: (r[0], text in r[1]))(self.run_entry(*a)) for k, (a, text) in {
             'prove without ONLY': (('prove', 'HEAD', ''), 'prove needs ONLY='),
             'prove with two': (('prove', 'HEAD', 'S1,S2'), 'prove takes ONE scenario'),
-            'an unknown scenario': (('smoke', 'HEAD', 'S9'), "unknown scenario 'S9'"),
+            'an unknown scenario': (('smoke', 'HEAD', 'S99'), "unknown scenario 'S99'"),
             'an unknown target': (('audit', 'HEAD', ''), 'target must be smoke or prove'),
         }.items()}
         self.assertEqual({k: (2, True) for k in got}, got)
@@ -423,7 +425,9 @@ class TestFaultFilesLinter(unittest.TestCase):
                 got[f['id']] = fh.read().count(f['old'])
         self.assertEqual({'s1-balance-div10': 1, 's2-nav-noop': 1, 's3-stim-qml': 1, 's3-stim-py': 1,
                           's3-blind-death': 'harness', 's3-blind-qml': 'harness', 's3-blind-py': 'harness',
-                          's4-br53': 1, 's4-keys-rotated': 'harness'}, got)
+                          's4-br53': 1, 's4-keys-rotated': 'harness',
+                          's5-history-no-refresh': 1, 's6-finalizer-half': 1, 's7-dopay-noop': 1,
+                          's8-no-hold-on-create': 1, 's9-no-bg-notify': 1}, got)
 
 
 # --- review round 1 ---------------------------------------------------------------------------------------------------
@@ -662,7 +666,13 @@ case "$1" in
         echo "$name" ;;
     exec) [ "$HANG" != "exec:$2" ] || hang ignore "$2"
         [ "$HANG" != "runner:$2" ] || [[ "$*" != *" /harness/emu.py run "* ]] || hang ignore "$2"
-        echo "android 14, sdk 34" ;;
+        # BR-459 (Ф1): the stand's daemons answer as REF's CLI does
+        case "$*" in
+            *" getbalance"*) echo '{"confirmed": "0.025", "lightning": "0"}' ;;
+            *" nodeid"*) echo "020303030303030303030303030303030303030303030303030303030303030303@127.0.0.1:9735" ;;
+            *" list_channels"*) echo '[{"state": "OPEN", "remote_pubkey": "0202020202020202020202020202020202020202020202020202020202020202", "channel_point": "aa:0", "capacity": 2000000, "local_balance": 500000, "remote_balance": 1500000}]' ;;
+            *) echo "android 14, sdk 34" ;;
+        esac ;;
     rm) name=${!#}
         rm -f "$FAKE/running/$name"
         # a removed container ends its exec sessions: their clients return
@@ -702,9 +712,13 @@ class TestSessionBoundCleanup(unittest.TestCase):
                         os.path.join(w, 'ref', 'electrum', 'wordlist', 'english.txt'))
             with open(os.path.join(w, 'stand', 'seed.txt'), 'w') as f:
                 f.write('"velvet harbor glimpse"\n')
-            for n in ('w1', 'w1-addresses.json'):     # what the stand's W1 step leaves: the runner row passes the stand
+            for n in ('w1', 'w1-addresses.json', 'w1-change.json', 'w1.tmp',     # what the stand's W1 steps leave
+                      'cli/regtest/wallets/default_wallet', 'b/regtest/wallets/default_wallet'):
+                os.makedirs(os.path.dirname(os.path.join(w, 'stand', n)), exist_ok=True)
                 with open(os.path.join(w, 'stand', n), 'w') as f:
                     f.write('["bcrt1qcellinvented"]')
+            with open(os.path.join(w, 'stand', 'w1.sha256'), 'w') as f:   # the hand-over's verdict on w1.tmp
+                f.write(hashlib.sha256(b'["bcrt1qcellinvented"]').hexdigest() + '\n')
             with open(os.path.join(w, 'logcat.txt'), 'w') as f:
                 f.write('I ActivityManager: Start proc\nI python  : velvet\n')
             ev = os.path.join(tmp, 'evidence')
@@ -762,8 +776,9 @@ class TestSessionBoundCleanup(unittest.TestCase):
         # review round 2: the runner step (`docker exec … emu.py run`), reached after the boot exec and the whole stand
         # through the stand-in — a bound of 5 s, so a loaded machine still reaches it first; the stand's two
         # long-running containers exist by then and the trap removes them with the emulator's
-        form, got = self.session_at_the_bound('runner:pemu-RUN-emu', bound='5s')
-        self.assertEqual(('45m', self.expected(removed=('pemu-cellrun-1-btc', 'pemu-cellrun-1-emu', 'pemu-cellrun-1-ex'))),
+        form, got = self.session_at_the_bound('runner:pemu-RUN-emu', bound='20s')
+        self.assertEqual(('45m', self.expected(removed=('pemu-cellrun-1-b', 'pemu-cellrun-1-btc', 'pemu-cellrun-1-emu',
+                                                        'pemu-cellrun-1-ex'))),
                          (form[-1], got))
 
 
@@ -776,6 +791,7 @@ class TestContainerFlagsLinter(unittest.TestCase):
         'all capabilities dropped': r'--cap-drop ALL(\s|$)',
         'no-new-privileges': r'--security-opt no-new-privileges(\s|$)',
         'no network, or the emulator\'s': r'--network (none|container:pemu-\$RUN-emu)(\s|$)',
+        'the run\'s label': r'--label "platurum\.emu\.run=\$RUN"',
     }
     FORBIDDEN = {
         'a published port': r'(?<!\S)(-p|-P|--publish|--publish-all)(\s|=)',
@@ -818,7 +834,9 @@ class TestContainerFlagsLinter(unittest.TestCase):
                     found[key] = sorted([k for k, rx in self.REQUIRED.items() if not re.search(rx, cmd)] +
                                         [k for k, rx in self.FORBIDDEN.items() if re.search(rx, cmd)])
         self.assertEqual({'session.sh pemu-$RUN-emu': [], 'stand.sh pemu-$RUN-btc': [], 'stand.sh pemu-$RUN-ex': [],
-                          'stand.sh pemu-$RUN-cli': [], 'stand.sh pemu-$RUN-gossip': []}, found)
+                          'stand.sh pemu-$RUN-cli': [], 'stand.sh pemu-$RUN-gossip': [], 'stand.sh pemu-$RUN-seed': [],
+                          'stand.sh pemu-$RUN-bmk': [], 'stand.sh pemu-$RUN-b': [], 'stand.sh pemu-$RUN-w1': [],
+                          'stand.sh pemu-$RUN-handover': []}, found)
 
 
 class TestCleanLeavesLiveRuns(unittest.TestCase):
@@ -856,14 +874,15 @@ class TestCleanLeavesLiveRuns(unittest.TestCase):
 class TestS1Floor(unittest.TestCase):
     """behaviour (R10): the real scenario S1 with a stand-in context (the stand's sum, the tree of Home)"""
 
-    def run_s1(self, btc, shown):
+    def run_s1(self, btc, shown, floor=472_400):
         runner = _runner()
         s1 = runner.load_scenario('S1')
         its = [{'class': 'Item', 'name': 'homePartOnchain', 'depth': 0}] + [{'class': 'Label', 'depth': 1, 'text': t}
                                                                             for t in shown]
         booted = []
         ctx = types.SimpleNamespace(
-            options={}, faults={}, stand=types.SimpleNamespace(w1_confirmed_btc=lambda: Decimal(btc)),
+            options={}, faults={}, stand=types.SimpleNamespace(w1_confirmed_btc=lambda: Decimal(btc),
+                                                               w1_floor_sat=lambda: floor),
             boot=lambda py_targets=(): booted.append(1), tree=lambda: its, save_evidence=lambda name: name,
             dev=types.SimpleNamespace(pid=lambda: 1, app_log=lambda pid: ['x |     INFO | y | Entering main loop']))
         from emutest.device import HarnessError
@@ -875,10 +894,13 @@ class TestS1Floor(unittest.TestCase):
             return 'harness error', len(booted)
 
     def test_r10_s1_needs_the_stands_funding_before_home(self):
-        got = {'funded 0.025 BTC as stand.sh does, Home shows it': self.run_s1('0.025', ['2 500 000', 'sat']),
-               'the stand funded nothing, Home shows 0': self.run_s1('0', ['0', 'sat'])}
-        self.assertEqual({'funded 0.025 BTC as stand.sh does, Home shows it': ('green', 1),
-                          'the stand funded nothing, Home shows 0': ('harness error', 0)}, got)
+        # the floor: 2 500 000 funded − 2 000 000 channel − 27 600 fee (the dev session's stand, 06.12)
+        got = {'bitcoind holds the stand\'s floor, Home shows it': self.run_s1('0.004724', ['472 400', 'sat']),
+               'the stand funded nothing, Home shows 0': self.run_s1('0', ['0', 'sat'], floor=0),
+               'bitcoind holds other than the floor': self.run_s1('0.025', ['2 500 000', 'sat'])}
+        self.assertEqual({'bitcoind holds the stand\'s floor, Home shows it': ('green', 1),
+                          'the stand funded nothing, Home shows 0': ('harness error', 0),
+                          'bitcoind holds other than the floor': ('harness error', 0)}, got)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,114 @@
+"""Peer B of the stand family Ф1 as the runner sees it (BR-459, plan v2 D4' + re-check E13): REF's Electrum daemon in
+the stand, its JSON-RPC on the shared namespace's 127.0.0.1 (the port and credentials in stand/f1.json). The Lightning
+oracle of S7–S9: B's request status, B's channel balance, B's `lnpay` — never a figure of the app.
+
+Settled reads (D4'(d), E13). `get_balance`/`list_channels.local_balance` count an HTLC only once it is settled at the
+oldest unrevoked ctn, while `local_unsettled_sent`/`remote_unsettled_sent` reach 0 already at `update_fulfill` — before
+the balance moves. So both counters at 0 is necessary but not enough: the decisive signal is two reads `SETTLE_GAP`
+apart with the same ctns (and the counters at 0). Until then nothing is compared; at the bound the oracle did not
+answer (OracleTimeout → a check of kind `timeout`, never an assertion).
+B's ctns never decrease across the session (D4'(f), V8): a lower read is a HarnessError (B rolled back or replaced).
+"""
+import base64
+import json
+import time
+import urllib.error
+import urllib.request
+
+from .device import HarnessError
+
+PR_PAID = 3          # electrum/invoices.py (REF): the request status «Paid»
+SETTLE_GAP = 2.0     # seconds between the two reads that must agree
+SETTLE_BOUND = 60.0
+
+
+class OracleTimeout(Exception):
+    """the oracle did not answer within its bound"""
+
+
+class Peer:
+    def __init__(self, port: int, user: str, password: str, *, host='127.0.0.1', call=None, sleep=time.sleep,
+                 clock=time.time):
+        self.url = f'http://{host}:{port}/'
+        self.auth = base64.b64encode(f'{user}:{password}'.encode()).decode()
+        self._call = call or self._http
+        self.sleep, self.clock = sleep, clock
+        self.last_ctns = None          # (local, remote) of the last read: never lower afterwards
+        self.n = 0
+
+    def _http(self, method, params, timeout):
+        self.n += 1
+        body = json.dumps({'jsonrpc': '2.0', 'id': self.n, 'method': method, 'params': params}).encode()
+        req = urllib.request.Request(self.url, data=body, headers={'Authorization': 'Basic ' + self.auth,
+                                                                   'Content-Type': 'application/json'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+
+    def call(self, method, timeout=60, **params):
+        try:
+            reply = self._call(method, params, timeout)
+        except (urllib.error.URLError, OSError, TimeoutError) as e:
+            raise OracleTimeout(f'B {method}: {type(e).__name__}: {e}')
+        if reply.get('error'):
+            raise HarnessError(f'B {method}: {reply["error"].get("message")}')
+        return reply['result']
+
+    # --- the channel, settled ---
+    def channel(self) -> dict:
+        chans = self.call('list_channels')
+        if len(chans) != 1:
+            raise HarnessError(f'B holds {len(chans)} channels, the stand made one')
+        c = chans[0]
+        ctns = (c['local_ctn'], c['remote_ctn'])
+        if self.last_ctns is not None and (ctns[0] < self.last_ctns[0] or ctns[1] < self.last_ctns[1]):
+            raise HarnessError(f'B\'s channel went back: ctns {self.last_ctns} → {ctns} (B rolled back or replaced)')
+        self.last_ctns = ctns
+        return c
+
+    def settled(self, bound=SETTLE_BOUND) -> dict:
+        """B's channel once nothing is in flight: counters at 0 and the same ctns on two reads SETTLE_GAP apart"""
+        t0 = self.clock()
+        prev = None
+        while True:
+            c = self.channel()
+            quiet = c['local_unsettled_sent'] == 0 and c['remote_unsettled_sent'] == 0
+            key = (c['local_ctn'], c['remote_ctn'])
+            if quiet and prev == key:
+                return c
+            prev = key if quiet else None
+            if self.clock() - t0 > bound:
+                raise OracleTimeout(f'B\'s channel did not settle in {bound:.0f} s (last: unsettled '
+                                    f'{c["local_unsettled_sent"]}/{c["remote_unsettled_sent"]}, ctns {key})')
+            self.sleep(SETTLE_GAP)
+
+    def balance_sat(self, bound=SETTLE_BOUND) -> int:
+        """B's side of the channel in sat (msat // 1000, as list_channels gives it), read settled"""
+        return int(self.settled(bound)['local_balance'])
+
+    # --- requests, payments, peers ---
+    def add_request(self, btc: str, memo: str) -> dict:
+        return self.call('add_request', amount=btc, memo=memo, lightning=True)
+
+    def request(self, key: str) -> dict:
+        return self.call('get_request', request_id=key)
+
+    def lnpay(self, bolt11: str, timeout=90) -> dict:
+        return self.call('lnpay', timeout=timeout, invoice=bolt11)
+
+    def peers(self) -> list:
+        return self.call('list_peers')
+
+    def has_peer(self, node_id: str) -> bool:
+        return any(p.get('node_id') == node_id for p in self.peers())
+
+    def wait_live(self, node_id: str, bound=90.0) -> dict:
+        """the live gate (D4'(c)): W1 connected to B and the channel's peer_state GOOD, else HarnessError"""
+        t0 = self.clock()
+        while True:
+            c = self.channel()
+            if self.has_peer(node_id) and c.get('peer_state') == 'GOOD':
+                return c
+            if self.clock() - t0 > bound:
+                raise HarnessError(f'the app does not hold a live channel with B after {bound:.0f} s '
+                                   f'(W1 among B\'s peers: {self.has_peer(node_id)}, peer_state {c.get("peer_state")})')
+            self.sleep(2.0)

@@ -1,0 +1,12 @@
+{
+ "id": "s6-finalizer-half",
+ "layer": "py",
+ "scenario": "S6",
+ "check": "s6.chain.output_to_payee",
+ "br": "BR-459",
+ "why": "critic §2c: the finalizer builds the transaction with half the amount while ConfirmTx still shows the whole (effectiveAmount reads the amount, not the tx): the payee gets 25 000",
+ "target": "electrum/gui/qml/qetxfinalizer.py",
+ "old": "            amount = '!' if self._amount.isMax else self._amount.satsInt\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s6-finalizer-half'\n            amount = '!' if self._amount.isMax else self._amount.satsInt // 2\n",
+ "expect": "got 25 000"
+}

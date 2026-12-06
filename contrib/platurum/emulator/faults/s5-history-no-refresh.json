@@ -1,0 +1,12 @@
+{
+ "id": "s5-history-no-refresh",
+ "layer": "py",
+ "scenario": "S5",
+ "check": "s5.home.recent.unconfirmed",
+ "br": "BR-459",
+ "why": "plan v2 D7': the history model no longer refreshes itself when the wallet is updated (the inventory's QML fault would survive: qetransactionlistmodel.py refreshes on wallet_updated) — an incoming transaction never reaches Home's Recent while Home stays shown",
+ "target": "electrum/gui/qml/qetransactionlistmodel.py",
+ "old": "                self.initModel()  # refresh if dirty\n",
+ "new": "                _platurum_fault = 'PLATURUM-FAULT s5-history-no-refresh'\n",
+ "expect": "no row «+123 456» on Home"
+}

@@ -7,6 +7,7 @@ detectors over the scenario's window → verdict.
 import importlib.util
 import json
 import os
+import re
 import shutil
 import time
 import traceback
@@ -19,6 +20,7 @@ from .stand import Stand
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # contrib/platurum/emulator (/harness)
 WALLET = 'w1'
+FEE_POLICY = 'feerate:5000'      # 5 sat/vB (fee_policy.py FEERATE_STATIC_VALUES): S6's rate, no slider touches (D9')
 DATA_ABS = f'/data/user/0/{PKG}/{DATA_DIR}'
 
 
@@ -67,6 +69,7 @@ class Ctx:
             self.faults = json.load(f)
         self.wordlist = redact.load_wordlist(os.path.join(self.work, 'ref', 'electrum', 'wordlist', 'english.txt'))
         self.app_pid = None
+        self.unlocked = False                            # W1 unlocked once in this session: no provision after it (V4)
         self.measure = {}                                # the V-questions' measurements of this session
         self.evidence_n = 0
 
@@ -102,30 +105,46 @@ class Ctx:
 
     def provision(self, testkit=True):
         """the regtest config (with the probe's key) and W1, as track crash-v56-426's app-push.sh put them; never
-        android_always_allow_screenshots (plan check E5)"""
+        android_always_allow_screenshots (plan check E5). BR-459: never after W1 was unlocked in this session — the app
+        then owns the channel, and the stand's file is an older state (plan v2 §2 V4); ONE copy of W1, the regtest one
+        the app opens (D12); the fee policy as a nested key, the form SimpleConfig reads (E2: 5 sat/vB for S6)"""
+        if getattr(self, 'unlocked', False):
+            raise HarnessError('provision after W1 was unlocked: the app owns the channel, the stand\'s W1 is older')
         self.dev.force_stop()
         self.dev.runas(f'mkdir -p {DATA_DIR}/wallets {DATA_DIR}/regtest/wallets')
         config = {'regtest': True, 'server': '10.0.2.2:51001:t', 'oneserver': True, 'auto_connect': False,
                   'config_version': 3, 'platurum_terms_of_use_accepted': 1, 'use_exchange_rate': False,
-                  'use_gossip': True,
+                  'use_gossip': True, 'fee_policy': {'default': FEE_POLICY},
                   'current_wallet': f'{DATA_ABS}/regtest/wallets/{WALLET}'}
         if testkit:
             config['platurum_testkit'] = True
         body = json.dumps(config).encode()
         self.dev.put(f'{DATA_DIR}/config', body)
         self.dev.put(f'{DATA_DIR}/regtest/config', body)
-        w1 = self.stand.file('w1')
+        w1 = self.stand.w1()          # the verified hand-over file (E11); put() checks the device copy's sha256
         self.dev.put(f'{DATA_DIR}/regtest/wallets/{WALLET}', w1)
-        self.dev.put(f'{DATA_DIR}/wallets/{WALLET}', w1)
         # the gossip map in both places: the app's network reads files/data/gossip_db (measured by track channel-window
         # and again here, session 8: «0 nodes» with the regtest path alone)
         self.dev.put(f'{DATA_DIR}/regtest/gossip_db', self.stand.file('gossip_db'))
         self.dev.put(f'{DATA_DIR}/gossip_db', self.stand.file('gossip_db'))
-        self.dev.runas(f'chmod 600 {DATA_DIR}/config {DATA_DIR}/regtest/config {DATA_DIR}/regtest/wallets/{WALLET} '
-                       f'{DATA_DIR}/wallets/{WALLET}')
+        self.dev.runas(f'chmod 600 {DATA_DIR}/config {DATA_DIR}/regtest/config {DATA_DIR}/regtest/wallets/{WALLET}')
 
     def tree(self):
-        return items(self.probe.tree())
+        its = items(self.probe.tree())
+        self.count_seed_words(its)
+        return its
+
+    def count_seed_words(self, its):
+        """D8': a single word of the run's seed on a screen (it would mask a label and drop a screenshot); counted per
+        tree, the first one kept by the item's class and index, never the word"""
+        seed = {w.lower() for w in self.stand.seed_words}
+        for i, it in enumerate(its):
+            for k in ('text', 'displayText', 'placeholderText', 'title'):
+                if any(w.lower() in seed for w in re.findall(r'[A-Za-z]+', it.get(k) or '')):
+                    if not getattr(self, 'seed_hits', None):
+                        self.seed_hits = {'trees': 0, 'first': {'class': it.get('class'), 'index': i}}
+                    self.seed_hits['trees'] += 1
+                    return
 
     def wait_for(self, pred, timeout, step=1.0):
         """polls the tree until pred(items) returns a truthy value; returns it, or None at the deadline"""
@@ -228,6 +247,8 @@ class Ctx:
                 return None
             got = self.wait_for(outcome, 90)
             if got == ['home']:
+                self.unlocked = True
+                self.check_wallet_path()
                 return hello, wiped
             if got == ['invalid']:
                 self.measure.setdefault('unlock_invalid_password', 0)
@@ -235,6 +256,39 @@ class Ctx:
                 continue
             raise HarnessError('boot: Home did not appear in 90 s after Unlock')
         raise HarnessError('boot: «Invalid Password» twice (the digits typed through adb did not arrive whole)')
+
+    def check_wallet_path(self):
+        """D12 + N2: every `wallet path …` line of this boot (storage.py) names the regtest copy, at least one"""
+        lines = [l for l in self.dev.app_log(self.dev.pid() or 0) if 'wallet path ' in l]
+        bad = [l for l in lines if not l.rstrip().endswith(f'/regtest/wallets/{WALLET}')]
+        if not lines or bad:
+            raise HarnessError(f'boot: the app opened {"no wallet" if not lines else "another path"} '
+                               f'({len(lines)} wallet path lines, {len(bad)} not the regtest W1)')
+
+    # --- Ф1 (BR-459, plan v2 D3', D4') ---
+    def f1_before_install(self):
+        """D4'(a): the CLI copy of W1 can no longer act, and B holds the channel the stand made"""
+        st = self.stand
+        if st.w1_daemon_alive():
+            raise HarnessError(f'Ф1: W1\'s CLI daemon still answers on port {st.f1["w1_rpc_port"]}')
+        if st.cli_dir_present():
+            raise HarnessError('Ф1: the CLI copy\'s data dir (stand/cli) is still there')
+        if st.b.has_peer(st.f1['w1_node']):
+            raise HarnessError('Ф1: B is connected to W1 before the app runs (a live CLI copy)')
+        c = st.b.settled()
+        want = ('OPEN', st.f1['channel_sat'], st.f1['push_sat'], st.f1['w1_node'])
+        got = (c['state'], c['capacity'], c['local_balance'], c['remote_pubkey'])
+        if got != want:
+            raise HarnessError(f'Ф1: B\'s channel is not the stand\'s: state/capacity/B side/peer {got[:3]}, expected {want[:3]}')
+
+    def f1_after_measure(self):
+        """D4'(b) (V10): the start without the probe left W1 locked: B never saw it"""
+        if self.stand.b.has_peer(self.stand.f1['w1_node']):
+            raise HarnessError('Ф1: W1 reached B while the app ran without the probe (the wallet was not locked)')
+
+    def ln_gate(self):
+        """D4'(c): the app holds a live channel with B — W1 among B's peers and peer_state GOOD within 90 s"""
+        return self.stand.b.wait_live(self.stand.f1['w1_node'])
 
     def password_field(self, its):
         """the dialog's text input: the first TextField under the OpenWalletDialog popup"""
@@ -501,8 +555,10 @@ def run(args):
     try:
         if not wifi_reset(ctx.dev):
             raise HarnessError('the emulator has no route to 10.0.2.0/24 (Wi-Fi reset tried)')
+        ctx.f1_before_install()
         ctx.install()
         ctx.measure_without_probe()
+        ctx.f1_after_measure()
         ctx.provision()
         if args.target == 'smoke':
             scenarios, proofs = smoke(ctx, args.scenarios)
@@ -518,6 +574,13 @@ def run(args):
                   'checkjni': detectors.CHECKJNI in '\n'.join(ctx.dev.logcat_since(0))}
         if not device['checkjni']:
             errors.append('CheckJNI is off (no «Late-enabling -Xcheck:jni» in logcat): the run is invalid')
+        if getattr(ctx, 'seed_hits', None):
+            h = ctx.seed_hits
+            ctx.measure['seed_words_on_screens'] = h['trees']
+            errors.append(f'a word of the run\'s seed on {h["trees"]} screen(s), first at item {h["first"]["index"]} '
+                          f'({h["first"]["class"]}): the stand\'s denylist misses a word the app shows')
+        else:
+            ctx.measure['seed_words_on_screens'] = 0
     except HarnessError as e:
         errors.append(str(e))
         ctx.save_evidence('harness-error')

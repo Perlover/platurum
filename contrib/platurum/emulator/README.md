@@ -6,8 +6,8 @@ scenario turns RED on its named check, then green again after the revert. Releas
 probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
-make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S4; exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S4>   # one scenario per session
+make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S9 (in number order); exit 0 only when all are green
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S9>   # one scenario per session
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict
 make -C contrib/platurum/emulator clean                              # leftovers; refused while a session runs, keeps a queued run's dir
 ```
@@ -25,14 +25,14 @@ is exit 3, a red scenario or an unproven fault exit 1.
 | `Makefile`, `entry.sh` | targets; argument checks, `heavy-lock.sh check`, the faults checked on REF, the test queue |
 | `run.sh` | inside the queue: build (or reuse) the APK, compare its QML fault targets with REF, the session under the heavy lock |
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
-| `stand.sh`, `stand/mkgossip.py` | bitcoind + electrumx, W1 from an invented seed funded 0.025 BTC, the invented gossip db of S4 |
+| `stand.sh`, `stand/` | bitcoind + electrumx (Ф0), W1 from an invented seed funded 0.025 BTC; Ф1: peer B (REF's daemon, `lightning_listen`) and a channel W1–B of 0.02 BTC opened by a CLI daemon of W1 pushing 0.005 BTC, then handed to the app (`stand/handover.py`); the seed chosen by `stand/seedpick.py`; S4's invented gossip db (`stand/mkgossip.py`) |
 | `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
-| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict |
+| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left) |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
-| `scenarios/s1.py`…`s4.py` | one file per scenario: its checks, its named faults, its stimuli |
+| `scenarios/s1.py`…`s9.py` | one file per scenario: its checks, its named faults, its stimuli |
 | `faults/<id>.json` | one fault: target, the old text (exactly once), the new text with the marker, the check it must turn red |
 | `allowlist.txt` | log lines the detectors ignore, each with its reason; hashed into every proof |
-| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control) |
+| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells) |
 
 ## The probe (testkit)
 
@@ -66,11 +66,31 @@ keys are tapped (S4).
 | S2 tap-navigation | `s2.nav.history.current` ← `s2-nav-noop` | Ф0 |
 | S3 error-detectors | `s3.fixture.deaths` ← `s3-blind-death`; `s3.qml_error` ← `s3-blind-qml`; `s3.py_traceback` ← `s3-blind-py` | Ф0 + stimuli |
 | S4 text-entry | `s4.search.composing` ← `s4-br53`; `s4.search.text` ← `s4-keys-rotated` | Ф0 + Ф10 gossip |
+| S5 onchain-receive-arrives | `s5.home.recent.unconfirmed` ← `s5-history-no-refresh` | Ф0: the stand pays W1 `0.00123456`; Home's newest Recent row «+123 456» within 10 s, Home untouched until the read |
+| S6 onchain-send-confirmtx | `s6.chain.output_to_payee` ← `s6-finalizer-half` | Ф0: `bitcoin:` intent for 0.0005 to a miner address; bitcoind: one new tx paying the payee 50 000 sat |
+| S7 ln-pay-fixed-amount | `s7.b.paid` ← `s7-dopay-noop` | Ф1: B's request by a `lightning:` intent; B: request «Paid», B's side +50 000 (read settled) |
+| S8 hold-on-create-paid-away | `s8.away.paid` ← `s8-no-hold-on-create` | Ф1: a 120 sat request made in the app, its page closed, HOME; B pays at +180 s: success, B's side −120 |
+| S9 ln-received-background-notification | `s9.notif.received` ← `s9-no-bg-notify` | Ф1: a 210 sat request, HOME, B pays at +60 s; `dumpsys notification`: id 100…109 «Payment received: 210 sat» posted after the payment |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
 the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
-timeout is never retried. `prove` never retries. S1 refuses (harness error) a stand whose bitcoind does not hold the
-0.025 BTC stand.sh funds W1 with.
+timeout is never retried. `prove` never retries. S1 refuses (harness error) a stand whose bitcoind does not hold for W1
+the stand's floor (0.025 BTC funded, less the 0.02 BTC channel and the funding transaction's fee read from bitcoind).
+S7–S9 start with a live gate (B sees the app's W1 and the channel's peer is GOOD within 90 s, else a harness error);
+B's balance is read only settled (no HTLC in flight and two reads 2 s apart with the same ctns); B's ctns never go back.
+
+**Ф1's ownership rule.** The channel is the app's alone once it holds W1: the stand stops W1's CLI daemon and waits for
+its container to be gone (a 60 s bound that fails the stand, never `rm -f`) before the wallet file is touched; the
+peer address is rewritten and the file encrypted offline (`--network none`); a scratch copy of it is read back (the
+address, the encryption, the channel's ctns = B's) and its sha256 travels in `stand/f1.json`; the CLI's data dir is
+removed. Before install the runner refuses a live W1 daemon port, the CLI dir, W1 among B's peers or a channel other
+than the stand's; after the start without the probe, W1 must not have reached B; `provision` is refused once W1 was
+unlocked in the session (the stand's file is an older state then), and only the regtest copy of W1 is put on the
+device (every boot's `wallet path` line must name it).
+
+**The seed.** `stand/seedpick.py` draws REF's seeds until none of its words is a word of the app's interface strings
+(`qsTr`, `qsTranslate`'s text, `_()`, `ngettext`) or of the gossip aliases; any word of the run's seed seen on a polled
+screen is a verdict error (`seed_words_on_screens`), named by the item's class and index, never by the word.
 
 ## Evidence
 
@@ -80,7 +100,9 @@ the build log, and per failed check the probe's tree and a screenshot. The probe
 the logcat and the emulator's log (line by line) — is redacted against the run's invented seed and any run of three
 BIP39 words, inside one text and across consecutive items of a tree (a seed page shows one word per item); a screen
 whose text was masked, or a secure one, is not photographed. The verdict records the sha256 of the APK, the scenario and fault files, the trees of
-`emutest/` and `testkit/`, `allowlist.txt`, REF and the image IDs: a change of any of them invalidates a proof.
+`emutest/` and `testkit/`, `allowlist.txt`, the stand (`stand.sh` + `stand/`), REF and the image IDs: a change of any of
+them invalidates a proof. A record without `harness.stand` predates BR-459 and is not a proof for any later tip
+(`make verdict` reports it as `harness.stand missing`).
 
 ## Measured 05.12–06.12.2026 on `ec9dd25fb` (the questions V1–V10 of the inventory, §2.10; V11, V12 added)
 
@@ -105,6 +127,25 @@ google_apis x86_64, pixel_6 AVD, `hw.keyboard=no`), the harness of track emu-har
 
 Sessions: smoke S1–S4 ≈ 3 min after boot; `prove` S1 7 min, S2 6 min, S3 13 min, S4 25 min (all within the 45-minute
 bound).
+
+## Measured 06.12.2026 by track emu-money-1 (BR-459): Ф1 and S5–S9
+
+The emulator build of `ab3eebf3f` (`…-035751-x86_64-ab3eebf3f-emu.apk`), image `2725a5ee2970` (electrum-android-emu:2,
+API 34), stand image `c6e3d6559d8c`. Evidence: `.apk-build/emulator-runs/ab3eebf3f-20261206-*`.
+
+| | question | answer, measured |
+|---|---|---|
+| M1 | how long does the stand take with Ф1? | 80–143 s from the stand's start to the runner (11 sessions of 06.12; the stand alone, without an emulator: 112 s) |
+| M2 | does B accept W1's channel? | yes, with `lightning_listen` set (a listening node has no recoverable channels); W1's CLI opens 0.02 BTC pushing 0.005 BTC, both sides OPEN after 1–3 blocks |
+| M3 | does the app reach B after the hand-over? | yes, at the rewritten `10.0.2.2:9735`: B lists W1's node, `peer_state GOOD`, within the live gate's first read |
+| M4 | the seed's denylist | 356 words (354 from the interface strings + 2 of the gossip aliases); 5 and 14 draws on two runs; no seed word on any polled screen (`seed_words_on_screens = 0` in every verdict) |
+| M5 | the shade and the process by `dumpsys` | `NotificationRecord(… pkg= id=`, `when=`, `android.text=String (…)`, `curProcState=`, `isFrozen=` as hold-on-create read them; excerpts in `fixtures/`; the device's `date +%s%3N` works |
+| M6 | S8 under its fault | no hold notification; B's `lnpay` at +180 s fails at once (`success: false`), B's side unchanged; with the hold: id 2 «Waiting for 1 payment» within 0.1 s, `isFrozen=false` in all 44 samples |
+| M7 | S6's fee rate | the config's `feerate:5000` gives ConfirmTx «Target 5 sat/vB»; bitcoind reads 5.36–5.67 sat/vB (the app's fee is computed for an estimated size above the real one) |
+| M8 | S7's first press after S6 | in three smokes the first press on Pay... reached the window inside the button and doPay never logged «About to pay»; the next press paid. S7 presses again (≤ 3) when no new «About to pay» appears within 6 s and shows the count as `s7.presses_ignored` in every verdict (red when > 0); never seen in `prove S7` (S7 right after boot). Cause not found |
+
+Sessions on that image (the final runs): smoke S1–S9 11.1 min (runner 9.0 min); `prove` S1 5.5 min, S2 4.0, S3 11.1,
+S4 7.5, S5 4.2, S6 4.2, S7 4.7, S8 15.6, S9 8.8 (all within the 45-minute bound).
 
 ## Image (BR-460), measured 06.12.2026 on `ab3eebf3f`
 

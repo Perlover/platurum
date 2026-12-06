@@ -1,0 +1,12 @@
+{
+ "id": "s7-dopay-noop",
+ "layer": "qml",
+ "scenario": "S7",
+ "check": "s7.b.paid",
+ "br": "BR-459",
+ "why": "critic §2k: Pay on a Lightning invoice logs «About to pay» and pays nothing (PaymentFlow.doPay)",
+ "target": "electrum/gui/qml/components_m3/PaymentFlow.qml",
+ "old": "                invoice.payLightningInvoice()\n",
+ "new": "                /* PLATURUM-FAULT s7-dopay-noop */ // invoice.payLightningInvoice()\n",
+ "expect": "B's request unpaid"
+}

@@ -4,6 +4,8 @@
   check-apk  host, after the build or its reuse: the APK's QML fault targets equal REF's (E13); the APK's sha256
   run        inside the emulator container (session.sh): the scenarios, `prove`, the verdict
   verdict    host: print a verdict and validate its form
+  redact-log host, the session's cleanup: a log of the run copied to the evidence, redacted line by line (review round
+             1 R3); no wordlist, no copy
 """
 import argparse
 import hashlib
@@ -98,6 +100,16 @@ def cmd_verdict(a):
     return 2 if problems else v['exit']
 
 
+def cmd_redact_log(a):
+    from emutest import redact
+    if not os.path.isfile(a.wordlist):
+        print(f'emulator: {a.src} not copied: no BIP39 list at {a.wordlist}', file=sys.stderr)
+        return 2
+    seed = redact.load_seed(a.seed) if os.path.isfile(a.seed) else []
+    redact.redact_file(a.src, a.dst, seed, redact.load_wordlist(a.wordlist))
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(prog='emu.py')
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -120,8 +132,12 @@ def main():
     s.add_argument('--scenarios', nargs='+', required=True)
     s = sub.add_parser('verdict')
     s.add_argument('--evidence', default='')
+    s = sub.add_parser('redact-log')
+    for k in ('--src', '--dst', '--seed', '--wordlist'):
+        s.add_argument(k, required=True)
     a = p.parse_args()
-    return {'prepare': cmd_prepare, 'check-apk': cmd_check_apk, 'run': cmd_run, 'verdict': cmd_verdict}[a.cmd](a)
+    return {'prepare': cmd_prepare, 'check-apk': cmd_check_apk, 'run': cmd_run, 'verdict': cmd_verdict,
+            'redact-log': cmd_redact_log}[a.cmd](a)
 
 
 if __name__ == '__main__':

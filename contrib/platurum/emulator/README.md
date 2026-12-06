@@ -9,11 +9,12 @@ probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S4; exit 0 only when all are green
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S4>   # one scenario per session
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict
-make -C contrib/platurum/emulator clean                              # leftovers; refused while a session runs
+make -C contrib/platurum/emulator clean                              # leftovers; refused while a session runs, keeps a queued run's dir
 ```
 
 Run it in the background. Each target queues itself in the project's test queue (`scripts/test-lock`) and holds the
-machine's heavy-work lock only for its emulator session, at most 45 minutes. A stale fault (its old text not found
+machine's heavy-work lock only for its emulator session, at most 45 minutes: at the bound the session's whole process
+group is signalled and its trap removes the containers and copies the logs before the lock is released. A stale fault (its old text not found
 exactly once at REF) stops the target with `stale fault <id>` and exit 4 before any queue or emulator; a harness failure
 is exit 3, a red scenario or an unproven fault exit 1.
 
@@ -25,7 +26,7 @@ is exit 3, a red scenario or an unproven fault exit 1.
 | `run.sh` | inside the queue: build (or reuse) the APK, compare its QML fault targets with REF, the session under the heavy lock |
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
 | `stand.sh`, `stand/mkgossip.py` | bitcoind + electrumx, W1 from an invented seed funded 0.025 BTC, the invented gossip db of S4 |
-| `images.env` | the ONE pin of the images, by ID (replaced by BR-460's recipe) |
+| `images.env` | the ONE pin of the images, by ID, and of the system image the AVD is made from (replaced by BR-460's recipe) |
 | `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
 | `scenarios/s1.py`…`s4.py` | one file per scenario: its checks, its named faults, its stimuli |
@@ -67,14 +68,18 @@ keys are tapped (S4).
 | S4 text-entry | `s4.search.composing` ← `s4-br53`; `s4.search.text` ← `s4-keys-rotated` | Ф0 + Ф10 gossip |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
-the retry is written into the verdict; a detector hit is never retried. `prove` never retries.
+the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
+timeout is never retried. `prove` never retries. S1 refuses (harness error) a stand whose bitcoind does not hold the
+0.025 BTC stand.sh funds W1 with.
 
 ## Evidence
 
 `<main checkout>/.apk-build/emulator-runs/<commit>-<stamp>-<target>/`: `verdict.json`, `verdict.txt`, `logcat.txt`,
 the build log, and per failed check the probe's tree and a screenshot. The probe's raw replies stay in
-`/dev/shm/pemu-<run>` and die with the run; what is copied to disk is redacted against the run's invented seed and any
-run of three BIP39 words. The verdict records the sha256 of the APK, the scenario and fault files, the trees of
+`/dev/shm/pemu-<run>` and die with the run. Every text copied to disk — the trees, the uiautomator dumps, the verdict,
+the logcat and the emulator's log (line by line) — is redacted against the run's invented seed and any run of three
+BIP39 words, inside one text and across consecutive items of a tree (a seed page shows one word per item); a screen
+whose text was masked, or a secure one, is not photographed. The verdict records the sha256 of the APK, the scenario and fault files, the trees of
 `emutest/` and `testkit/`, `allowlist.txt`, REF and the image IDs: a change of any of them invalidates a proof.
 
 ## Measured 05.12–06.12.2026 on `ec9dd25fb` (the questions V1–V10 of the inventory, §2.10; V11, V12 added)

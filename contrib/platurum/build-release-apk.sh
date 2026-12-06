@@ -227,11 +227,12 @@ INSPECT='
             echo "### harness (BR-458)"
             # the emulator probe and the harness fault marker on the DECOMPRESSED archive (private.tar is gzip: tar
             # reads it by itself; a failing tar stops this container); scan_control: a name every build packs
+            # (ELECTRUM_VERSION, in every buildable ref; review round 1 R5)
             tar -xOf private.tar > /tmp/private.raw
             echo "testkit $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/testkit/" || true)"
             echo "testkit_marker $(grep -a -c PLATURUM-TESTKIT-PROBE /tmp/private.raw || true)"
             echo "fault_markers $(cat /tmp/private.raw /tmp/dex/classes*.dex | grep -a -c PLATURUM-FAULT || true)"
-            echo "scan_control $(grep -a -c install_build_extensions /tmp/private.raw || true)"
+            echo "scan_control $(grep -a -c ELECTRUM_VERSION /tmp/private.raw || true)"
             rm -f /tmp/private.raw
             echo "### packaged release notes"
             tar -tf private.tar | sed -nE "s#^(\./)?electrum/platurum_release_notes/([0-9]+\.[0-9]+\.[0-9]+/[A-Za-z_]+\.txt)\$#release_note \2#p"

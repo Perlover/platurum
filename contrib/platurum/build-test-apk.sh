@@ -192,6 +192,9 @@ if [ "$EMULATOR" = 1 ]; then
     TK_DEST="$CLONE/electrum/gui/qml/testkit"
     [ -f "$TK_SRC/__init__.py" ] && [ ! -L "$TK_SRC" ] || die "no probe at $TK_SRC"
     [ ! -e "$TK_DEST" ] || die "$TK_DEST already exists in the build tree: REF or the diff carries the probe in a product path"
+    # the probe stays in the persistent clone only while this script runs, whatever its end (review round 1 R7): a
+    # build.sh started by hand in the clone afterwards must not pack it
+    trap 'rm -rf -- "$TK_DEST"' EXIT
     mkdir "$TK_DEST"
     n=0
     while IFS= read -r -d '' f; do cp -- "$f" "$TK_DEST/"; n=$((n + 1)); done \
@@ -280,13 +283,14 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         echo "### harness (BR-458)"
         # the probe of the emulator harness and its fault marker, read on the DECOMPRESSED archive (private.tar is
         # gzip: tar reads it by itself; a failing tar stops this container); scan_control counts a name every build
-        # packs, so a scan that read nothing is refused instead of passing as 0
+        # packs (ELECTRUM_VERSION, in every buildable ref: 10 lines on 9d7a4c174 of 19.11, on v1.0.0 and on
+        # 4f6017481; review round 1 R5), so a scan that read nothing is refused instead of passing as 0
         tar -xOf private.tar > /tmp/private.raw
         echo "testkit $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/testkit/" || true)"
         echo "testkit_init $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/testkit/__init__\.pyc?$" || true)"
         echo "testkit_marker $(grep -a -c PLATURUM-TESTKIT-PROBE /tmp/private.raw || true)"
         echo "fault_markers $(cat /tmp/private.raw /tmp/dex/classes*.dex | grep -a -c PLATURUM-FAULT || true)"
-        echo "scan_control $(grep -a -c install_build_extensions /tmp/private.raw || true)"
+        echo "scan_control $(grep -a -c ELECTRUM_VERSION /tmp/private.raw || true)"
         rm -f /tmp/private.raw
         echo "### pyjnius (BR-426)"
         # the lines of the packed jnius.so that carry the marker of the bound-methods patch; none: no libpybundle.so,

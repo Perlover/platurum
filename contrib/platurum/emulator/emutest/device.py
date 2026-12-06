@@ -149,7 +149,8 @@ class Device:
         self.shell(f'input keyevent {code}')
 
     def screenshot(self, path: str):
-        """the emulator console's screenshot reaches FLAG_SECURE windows too; screencap is the fallback"""
+        """`adb exec-out screencap -p` (a FLAG_SECURE window comes out black; the runner photographs neither a secure
+        window nor a screen whose text the redaction masked — runner.Ctx.save_evidence)"""
         with open(path, 'wb') as f:
             f.write(self.adb('exec-out', 'screencap -p', timeout=30, check=False))
 

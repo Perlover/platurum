@@ -87,13 +87,14 @@ def text(v: dict) -> str:
     for e in v.get('errors', []):
         out.append(f'HARNESS ERROR: {e}')
     for s in v['scenarios']:
-        out.append(f'{s["id"]}: {s["status"]}' + (f'  ({s["note"]})' if s.get('note') else ''))
+        # a retry is the scenario's (runner.smoke writes `retried` and `first_messages` on the scenario's entry)
+        retry = ('  (retried once; first: ' + '; '.join(s.get('first_messages') or []) + ')') if s.get('retried') else ''
+        out.append(f'{s["id"]}: {s["status"]}{retry}' + (f'  ({s["note"]})' if s.get('note') else ''))
         for c in s.get('checks', []):
             tag = ' [diagnostic]' if c.get('diagnostic') else ''
             msg = f' — {c["message"]}' if c.get('message') else ''
             ev = f'  evidence: {c["evidence"]}' if c.get('evidence') else ''
-            retry = '  (retried once; first: ' + c['first_message'] + ')' if c.get('retried') else ''
-            out.append(f'  {c["id"]}: {c["status"]}{tag}{msg}{retry}{ev}')
+            out.append(f'  {c["id"]}: {c["status"]}{tag}{msg}{ev}')
         for d in s.get('detectors', []):
             out.append(f'  detector {d["kind"]}: {d["line"][:200]}')
     for p in v.get('proofs', []):

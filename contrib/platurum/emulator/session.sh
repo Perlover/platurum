@@ -5,7 +5,10 @@
 # group by its NUMBER (plan check E14), all capabilities dropped, limits; a fresh AVD in /dev/shm (-no-snapshot), logcat
 # to a file for the whole session; then the stand (stand.sh) in the emulator's namespace; then the runner
 # (emutest, inside the emulator container: adb is local there, never on the host — plan check N3).
-# Every container carries the label platurum.emu.run=<run>; the trap removes them and the work dir on any exit.
+# Every container carries the label platurum.emu.run=<run>; the trap removes them and the work dir on any exit, the
+# 45-minute bound included (review round 1 R1): run.sh's `timeout` signals this script's whole process group, and the
+# long `docker exec` steps run as `… & wait $!`, so a signal reaches the trap at once even while a step hangs. The logs
+# reach the evidence redacted line by line (R3: emu.py redact-log).
 # usage: session.sh <run id> <work dir> <apk> <evidence dir> <runner args…>
 set -Eeuo pipefail
 RUN=$1; W=$2; APK=$3; EVID=$4; shift 4
@@ -18,11 +21,14 @@ say() { echo "== [$(date '+%F %T')] session: $*"; }
 cleanup() {
     local rc=$?
     set +e
-    if docker inspect "$EMU" >/dev/null 2>&1; then
-        docker cp "$EMU:/work/logcat.txt" "$EVID/logcat.txt" >/dev/null 2>&1
-        docker cp "$EMU:/work/emulator.log" "$EVID/emulator.log" >/dev/null 2>&1
-    fi
+    trap '' INT TERM     # a second signal must not cut the cleanup short
     for c in $(docker ps -aq --filter "label=platurum.emu.run=$RUN"); do docker rm -f "$c" >/dev/null 2>&1; done
+    # /work of the emulator container is $W: its logs are read here, after the writers are gone
+    for f in logcat.txt emulator.log; do
+        [ -f "$W/$f" ] || continue
+        python3 -I -B "$HERE/emu.py" redact-log --src "$W/$f" --dst "$EVID/$f" --seed "$W/stand/seed.txt" \
+            --wordlist "$W/ref/electrum/wordlist/english.txt" || say "$f not copied (its redaction failed)"
+    done
     rm -rf -- "$W"
     say "cleaned: $(docker ps -aq --filter "label=platurum.emu.run=$RUN" | wc -l) containers of the run left"
     exit $rc
@@ -40,7 +46,7 @@ say "emulator container $EMU ($EMU_IMAGE)"
 APKDIR=$(dirname "$APK")
 docker run -d --name "$EMU" --label "platurum.emu.run=$RUN" --network none --user "$(id -u):$(id -g)" \
     --device /dev/kvm --group-add "$(stat -c %g /dev/kvm)" --security-opt no-new-privileges --cap-drop ALL \
-    --memory 8g --pids-limit 4096 --shm-size 2g -e HOME=/work -w /work \
+    --memory 8g --pids-limit 4096 --shm-size 2g -e HOME=/work -e "EMU_SYSTEM_IMAGE=$EMU_SYSTEM_IMAGE" -w /work \
     -v "$W":/work -v "$APKDIR":/apks:ro -v "$HERE":/harness:ro -v "$EVID":/evidence \
     --entrypoint sleep "$EMU_IMAGE" infinity >/dev/null
 T0=$(date +%s)
@@ -51,19 +57,20 @@ docker exec "$EMU" bash -c '
   export ANDROID_AVD_HOME=/work/avd
   mkdir -p $ANDROID_AVD_HOME
   echo no | /opt/android/android-sdk/cmdline-tools/bin/avdmanager -s create avd -n p \
-      -k "system-images;android-34;google_apis;x86_64" -d pixel_6 -p /work/avd/p.avd --force >/work/avdmanager.log 2>&1 \
+      -k "${EMU_SYSTEM_IMAGE//\//;}" -d pixel_6 -p /work/avd/p.avd --force >/work/avdmanager.log 2>&1 \
       || { cat /work/avdmanager.log; exit 1; }
   c=/work/avd/p.avd/config.ini
   sed -i "/^hw.ramSize/d; /^hw.keyboard/d" $c
   printf "hw.ramSize=4096\nhw.keyboard=no\n" >> $c
-  sed -i "s#^image.sysdir.1=.*#image.sysdir.1=/opt/android/android-sdk/system-images/android-34/google_apis/x86_64/#" $c
+  sed -i "s#^image.sysdir.1=.*#image.sysdir.1=/opt/android/android-sdk/$EMU_SYSTEM_IMAGE/#" $c
   nohup emulator -avd p -no-window -no-audio -gpu swangle -no-snapshot -no-metrics > /work/emulator.log 2>&1 &
-  adb wait-for-device
+  timeout 300 adb wait-for-device
   nohup adb logcat -v threadtime > /work/logcat.txt 2>&1 &
   for i in $(seq 1 300); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ] && break; sleep 2; done
   [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]
   echo "android $(adb shell getprop ro.build.version.release | tr -d "\r"), sdk $(adb shell getprop ro.build.version.sdk | tr -d "\r")"
-'
+' &
+wait $!
 say "booted in $(( $(date +%s) - T0 ))s"
 echo "boot_seconds $(( $(date +%s) - T0 ))" > "$W/boot.txt"
 
@@ -73,7 +80,8 @@ bash "$HERE/stand.sh" "$RUN" "$W"
 say "runner: $*"
 set +e
 docker exec "$EMU" python3 -I -B /harness/emu.py run --run "$RUN" --apk "/apks/$(basename "$APK")" \
-    --work /work --evidence /evidence "$@"
+    --work /work --evidence /evidence "$@" &
+wait $!
 RC=$?
 set -e
 say "runner exit $RC"

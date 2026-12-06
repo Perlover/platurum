@@ -6,6 +6,8 @@ import os
 import urllib.request
 from decimal import Decimal
 
+from .redact import load_seed
+
 RPC_URL = 'http://127.0.0.1:18443/'
 RPC_AUTH = base64.b64encode(b'u:p').decode()
 
@@ -27,8 +29,7 @@ class Stand:
         self.dir = os.path.join(work, 'stand')
         with open(os.path.join(self.dir, 'w1-addresses.json'), encoding='utf-8') as f:
             self.addresses = json.load(f)
-        with open(os.path.join(self.dir, 'seed.txt'), encoding='utf-8') as f:
-            self.seed_words = f.read().strip().strip('"').split()
+        self.seed_words = load_seed(os.path.join(self.dir, 'seed.txt'))
         self.password = '135791'
 
     def file(self, name) -> bytes:

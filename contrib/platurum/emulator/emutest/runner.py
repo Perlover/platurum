@@ -279,8 +279,10 @@ class Ctx:
             pass
         self.boot()
 
+    # --- the evidence on disk: every text through redaction (E5, review round 1 R3) ---
     def save_evidence(self, name, reply=None, screenshot=True):
-        """on a failed check: the tree (redacted, E5) and a screenshot; returns the evidence's relative name"""
+        """on a failed check: the tree (redacted) and a screenshot — none of a secure window, none of a screen whose
+        text needed redaction (a picture cannot be redacted); returns the evidence's relative name"""
         self.evidence_n += 1
         base = f'{self.evidence_n:02d}-{name}'
         if reply is None:
@@ -288,13 +290,28 @@ class Ctx:
                 reply = self.probe.tree()
             except HarnessError:
                 reply = None
+        clean = {}
         if reply is not None:
             clean = redact.redact_tree(reply, self.stand.seed_words, self.wordlist)
             with open(os.path.join(self.evidence, base + '.tree.json'), 'w', encoding='utf-8') as f:
                 json.dump(clean, f, indent=1)
-        if screenshot and not (reply or {}).get('secure'):
+        if screenshot and not clean.get('secure') and not clean.get('redacted'):
             self.dev.screenshot(os.path.join(self.evidence, base + '.png'))
         return base
+
+    def write_text(self, name, body, xml=False):
+        """a text for the evidence (S4's uiautomator dumps, a traceback): redacted (a dump keeps its markup)"""
+        seed = self.stand.seed_words
+        clean = redact.redact_xml(body, seed, self.wordlist) if xml else redact.redact_lines(body, seed, self.wordlist)
+        with open(os.path.join(self.evidence, name), 'w', encoding='utf-8') as f:
+            f.write(clean)
+
+    def write_verdict(self, v):
+        """verdict.json and verdict.txt, every text of them redacted; returns the text (it is printed, and a caller's
+        log is on disk too)"""
+        clean = redact.redact_obj(v, self.stand.seed_words, self.wordlist)
+        verdict.write(clean, self.evidence)
+        return verdict.text(clean)
 
     # --- overlays (plan v1 P4) ---
     def overlay(self, fid):
@@ -394,9 +411,11 @@ def smoke(ctx, sids):
             out.append({'id': sid, 'title': scen.TITLE, 'status': 'error', 'note': str(e), 'checks': [],
                         'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')})
             continue
-        if check_status(res) == 'red' and not res['detectors']:
-            # D4: one retry, for an assertion only, written into the verdict; a detector hit is never retried
-            first = [c.message for c in res['checks'] if not c.ok]
+        failed = [c for c in res['checks'] if not c.diagnostic and not c.ok]
+        if check_status(res) == 'red' and not res['detectors'] and all(c.kind == 'assert' for c in failed):
+            # D4: one retry, for an assertion red only, written into the verdict; a detector hit, a missing element or
+            # a timeout is never retried
+            first = [c.message for c in failed]
             res = ctx.run_scenario(scen)
             out.append(scenario_entry(sid, scen, res, retried=first))
         else:
@@ -504,8 +523,7 @@ def run(args):
         ctx.save_evidence('harness-error')
     except Exception as e:
         errors.append(f'{type(e).__name__}: {e}')
-        with open(os.path.join(args.evidence, 'harness-traceback.txt'), 'w') as f:
-            f.write(traceback.format_exc())
+        ctx.write_text('harness-traceback.txt', traceback.format_exc())
     result, code = verdict.overall(scenarios, proofs, errors)
     fault_ids = sorted(ctx.faults)
     v = {
@@ -516,6 +534,5 @@ def run(args):
         'device': device, 'measurements': ctx.measure, 'errors': errors,
         'scenarios': scenarios, 'proofs': proofs, 'result': result, 'exit': code,
     }
-    verdict.write(v, args.evidence)
-    print(verdict.text(v))
+    print(ctx.write_verdict(v))
     return code

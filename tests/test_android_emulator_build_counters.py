@@ -213,7 +213,8 @@ def pyc(source):
 class TestCounterCommandsOnSyntheticApks(unittest.TestCase):
     """linter (the commands are cut out of the scripts' text) + behaviour (they run, on host tools, on synthetic APKs)"""
 
-    BASE = {'electrum/gui/qml/__init__.pyc': pyc('def install_build_extensions():\n    return []\n'),
+    # ELECTRUM_VERSION: the name scan_control counts, packed by every build (review round 1 R5)
+    BASE = {'electrum/version.pyc': pyc("ELECTRUM_VERSION = '4.8.4'\n"),
             'electrum/gui/qml/components_m3/HomeTab.qml': b'Item {\n    width: 10\n}\n'}
 
     def counts(self, script, apk):

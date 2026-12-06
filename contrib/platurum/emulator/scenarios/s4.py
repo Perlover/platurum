@@ -74,8 +74,7 @@ def keys(ctx):
     ctx.measure['V2_plain_dump_ime_nodes'] = plain.count(f'package="{IME_PKG}"')
     ctx.measure['V2_windows_dump_ime_nodes'] = xml.count(f'package="{IME_PKG}"')
     for name, body in (('s4-uia-dump.xml', plain), ('s4-uia-dump-windows.xml', xml)):
-        with open(os.path.join(ctx.evidence, name), 'w', encoding='utf-8') as f:
-            f.write(body)   # V2's evidence (the app's Qt window gives uiautomator no text)
+        ctx.write_text(name, body, xml=True)   # V2's evidence, redacted (the app's Qt window gives uiautomator no text)
     shown = [l.strip() for l in ctx.dev.shell('dumpsys input_method', check=False).split('\n')
              if 'mInputShown' in l or 'mCurMethodId' in l or 'mServedView' in l][:4]
     ctx.measure['V2_input_method'] = shown

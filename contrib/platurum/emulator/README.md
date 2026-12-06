@@ -26,7 +26,7 @@ is exit 3, a red scenario or an unproven fault exit 1.
 | `run.sh` | inside the queue: build (or reuse) the APK, compare its QML fault targets with REF, the session under the heavy lock |
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
 | `stand.sh`, `stand/mkgossip.py` | bitcoind + electrumx, W1 from an invented seed funded 0.025 BTC, the invented gossip db of S4 |
-| `images.env` | the ONE pin of the images, by ID, and of the system image the AVD is made from (replaced by BR-460's recipe) |
+| `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
 | `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
 | `scenarios/s1.py`…`s4.py` | one file per scenario: its checks, its named faults, its stimuli |
@@ -105,3 +105,38 @@ google_apis x86_64, pixel_6 AVD, `hw.keyboard=no`), the harness of track emu-har
 
 Sessions: smoke S1–S4 ≈ 3 min after boot; `prove` S1 7 min, S2 6 min, S3 13 min, S4 25 min (all within the 45-minute
 bound).
+
+## Image (BR-460), measured 06.12.2026 on `ab3eebf3f`
+
+```
+make -C contrib/platurum/emulator image [NOCACHE=all|sdk]     # build it; prints the image ID and whether images.env pins it
+make -C contrib/platurum/emulator smoke REF=<commit> API=35    # a run on Android 15; API=34 or none: Android 14
+```
+
+`Dockerfile.emu`, its context `image/` alone (fetch.sh, unpack.sh, package-xml.sh, verify.sh): `debian:trixie-slim` by
+digest, Debian's packages from one dated snapshot of snapshot.debian.org (python3 for the runner, a JRE for avdmanager,
+the emulator's libraries), and five archives straight from dl.google.com, each pinned by url, size and Google's sha1
+(download) and by sha256 and revision (unpack, no network) — a different archive or revision stops the build at its
+step. No sdkmanager: it would resolve «latest». So `package-xml.sh` writes what sdkmanager would have written beside each
+package (avdmanager knows a system image only by its `package.xml`, ABI lists included — without them it fails with a
+bare `null`). The last step makes an AVD from each system image as session.sh does, as a non-root uid, with no network.
+`image.sh` holds the heavy-work lock for the build and keeps the log in `<main checkout>/.apk-build/emulator-image/`.
+A rebuild with the cache dropped gives the same packages but a NEW image ID (Docker records the build's times): re-pin
+`EMU_IMAGE` in images.env and run `smoke` on both versions before relying on it.
+
+| | API 34 | API 35 |
+|---|---|---|
+| system image | Android 14, `system-images;android-34;google_apis;x86_64` r14 (as in `electrum-android-emu:1`), build UE1A.230829.050 | Android 15, `…android-35…` r9, build AE3A.240806.043 |
+| SDK beside it | emulator 37.3.10, platform-tools 37.0.3, cmdline-tools 20.0 | same |
+| `smoke` S1–S4 | green (`.apk-build/emulator-runs/ab3eebf3f-20261206-035750-smoke`) | green (`…-040723-smoke`); `prove S1` proven (`…-041151-prove`) |
+| cold boot (`booted in`) | 104 s; 69 s with no app (a probe session) | 69 s, 63 s; 50 s with no app |
+| navigation | gestures (`navigation_mode` 2), navigation bar inset `[0,2274][1080,2400]` | gestures (`navigation_mode` 2); no `navigationBars` inset source found by the same query |
+| status bar inset | `[0,0][1080,63]` | `[0,0][1080,63]` |
+| V5: a tap's offset in scene px | `[0.1, -23.86]` — the window starts below the status bar | `[0.1, -0.05]` — the app is drawn edge to edge (under the status bar); the harness's calibration absorbs both |
+| S4's search field (scene px) | `y` 80 | `y` 104 — the content moved down by the inset the app now applies itself |
+| Gboard | 12.4.05 (preload); uiautomator `--windows` sees 160 IME nodes, all 26 letters | 14.2.09 (preload); 148 IME nodes, all 26 letters |
+| notification shade | a swipe down from the top edge opens it (focus `NotificationShade`); `cmd statusbar expand-notifications` leaves the focus on the launcher | same |
+
+Image: `sha256:2725a5ee2970…`, 9876 MB (the recipe-less `electrum-android-emu:1`: 14 GB, kept on disk). Build time: about
+3½ minutes cold on this machine — downloads and apt 86 s, unpacking 77 s, the copy into the image, the check and the
+export about 45 s (the steps of the first builds, 06.12); from the cache 1 s.

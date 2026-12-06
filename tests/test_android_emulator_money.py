@@ -8,6 +8,12 @@ Behaviour (the harness's modules run):
   from a temporary tree written here, never the product's.
 - TestHandover (C12, D3' + E11, E12): the address rewrite on a plain wallet JSON; the read-back's verdict on one channel
   (address set, peer, ctns mirrored with B); the sha256 tie of the verified file.
+- TestHandoverOnRefFiles (C12 + E12, fix round 1): `verify()` on wallet files REF's code writes here — encrypted by the
+  stand's own CLI command (storage AND keystore) it is verified; encrypted by `WalletStorage.set_password` alone it is
+  refused.
+- TestStandW1 (E11, fix round 1): the stand refuses a `w1` whose sha256 is not the one `f1.json` recorded.
+- TestSeedGuard (D8', fix round 1): a word of the run's seed on a polled screen tree turns the session's verdict into
+  an ERROR naming the item's class and index; screens without one leave it green.
 - TestPeerSettled (C7, D4'(d) + E13): B's balance is read only on two agreeing quiet reads; counters at 0 with a ctn
   that still moves is not settled; a ctn that goes back is a harness error.
 - TestF1Gates (C3, C4, C15): no provision after the unlock; the preconditions before install, after the start without
@@ -123,6 +129,122 @@ class TestHandover(unittest.TestCase):
         self.assertEqual({'as handed: 10.0.2.2, W1 local/remote = B remote/local': True,
                           'the original encrypted, the rewrite elsewhere': 'refused', 'behind B': 'refused',
                           'two channels': 'refused'}, got)
+
+
+PW = '135791'                       # the stand's digits password (stand.sh PW, Stand.password)
+# REF's own recorded regtest wallet with one OPEN channel (Electrum 4.6.0, seed version 60; tests/test_storage_upgrade)
+LN_WALLET = os.path.join(ROOT, 'tests', 'test_storage_upgrade', 'client_4_6_0_with_unfulfilled_htlcs')
+
+
+class TestHandoverOnRefFiles(unittest.TestCase):
+    """C12 + E12 (fix round 1, review F2/MR3): handover.verify() and read_encrypted() on real files. The CLI's file is
+    REF's recorded regtest channel wallet with the CLI's stored peer address; handover.rewrite moves it to 10.0.2.2; then
+    once REF's CLI `password --encrypt_file true` (stand.sh's command: storage AND keystore), once
+    `WalletStorage.set_password` alone (storage only) on REF's upgraded JSON."""
+
+    def setUp(self):
+        import asyncio
+        from electrum import constants
+        saved = constants.net
+        self.addCleanup(setattr, constants, 'net', saved)                # read_encrypted sets regtest process-wide
+        self.addCleanup(asyncio.set_event_loop_policy, None)             # and REF's loop policy
+        constants.BitcoinRegtest.set_as_network()
+
+    def make_files(self, tmp):
+        from electrum.storage import StorageEncryptionVersion, WalletStorage
+        from electrum.wallet_db import WalletDB
+        with open(LN_WALLET, encoding='utf-8') as f:
+            db = json.load(f)
+        (ch,) = db['channels'].values()
+        ch['peer_network_addresses'] = {'127.0.0.1:9735': 1795550611}    # as W1's CLI daemon stores B
+        cli = os.path.join(tmp, 'cli-wallet')
+        with open(cli, 'w', encoding='utf-8') as f:
+            json.dump(db, f)
+        plain = os.path.join(tmp, 'w1.plain')
+        self.assertEqual(1, handover.rewrite(cli, plain))
+        both = os.path.join(tmp, 'w1.both')
+        with open(plain, 'rb') as f, open(both, 'wb') as g:
+            g.write(f.read())
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'run_electrum'), '--regtest', '-D',
+                            os.path.join(tmp, 'd'), '--offline', '-w', both, 'password', '--password', '',
+                            '--new_password', PW, '--encrypt_file', 'true'], capture_output=True, text=True,
+                           timeout=300, cwd=tmp)
+        self.assertEqual(0, r.returncode, r.stderr[-2000:])
+        with open(plain, encoding='utf-8') as f:
+            upgraded = WalletDB(f.read(), storage=None, upgrade=True).dump()
+        storage_only = os.path.join(tmp, 'w1.storage-only')
+        st = WalletStorage(storage_only)
+        st.set_password(PW, StorageEncryptionVersion.USER_PASSWORD)
+        st.write(upgraded)
+        return both, storage_only
+
+    def test_c12_e12_verify_on_files_written_by_ref(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            both, storage_only = self.make_files(tmp)
+            b_json = os.path.join(tmp, 'b-channels.json')
+            with open(b_json, 'w', encoding='utf-8') as f:           # B's side of the recorded channel: ctns 4/4
+                json.dump([{'remote_pubkey': W1_NODE, 'local_ctn': 4, 'remote_ctn': 4}], f)
+            got = {}
+            for n, (name, path) in enumerate({'storage and keystore (the CLI, as stand.sh)': both,
+                                              'storage only (WalletStorage.set_password)': storage_only}.items()):
+                out = os.path.join(tmp, f'{n}.sha256')
+                with open(path, 'rb') as f:
+                    sha = hashlib.sha256(f.read()).hexdigest()
+                try:
+                    handover.verify(path, PW, b_json, W1_NODE, out)
+                    with open(out, encoding='utf-8') as f:
+                        got[name] = ('verified', f.read() == sha + '\n')
+                except handover.HandoverError as e:
+                    got[name] = str(e)
+        self.assertEqual({'storage and keystore (the CLI, as stand.sh)': ('verified', True),
+                          'storage only (WalletStorage.set_password)':
+                              "W1 is not encrypted as the stand encrypts it: "
+                              "{'storage_encrypted_with_password': True, 'keystore_encrypted': False}"}, got)
+
+
+class TestStandW1(unittest.TestCase):
+    """E11 (fix round 1, review F2/MR1): the stand hands the app only the file the hand-over verified"""
+    ABC_SHA256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'    # sha256(b'abc'), FIPS 180-2
+
+    def stand_dir(self, work, w1):
+        s = os.path.join(work, 'stand')
+        os.makedirs(s, exist_ok=True)
+        for name, body in {'w1-addresses.json': '["bcrt1qexample"]', 'w1-change.json': '[]',
+                           'seed.txt': '"zebra hollow"',
+                           'f1.json': json.dumps({'w1_sha256': self.ABC_SHA256,
+                                                  'b_rpc': {'port': 1, 'user': 'stand', 'password': 'stand-b'}})}.items():
+            write(s, name, body)
+        with open(os.path.join(s, 'w1'), 'wb') as f:
+            f.write(w1)
+        return s
+
+    def test_e11_w1_is_refused_unless_it_is_the_verified_file(self):
+        from emutest.stand import Stand
+
+        def outcome(f):
+            try:
+                return f()
+            except HarnessError:
+                return 'harness error'
+
+        def replaced_after_the_start(work):
+            s = Stand(work)
+            with open(os.path.join(work, 'stand', 'w1'), 'wb') as f:
+                f.write(b'abd')
+            return s.w1()
+
+        got = {}
+        with tempfile.TemporaryDirectory() as work:
+            self.stand_dir(work, b'abc')
+            got['the verified file'] = outcome(lambda: Stand(work).w1())
+        with tempfile.TemporaryDirectory() as work:
+            self.stand_dir(work, b'abd')
+            got['another file at the start'] = outcome(lambda: Stand(work).w1())
+        with tempfile.TemporaryDirectory() as work:
+            self.stand_dir(work, b'abc')
+            got['replaced after the start'] = outcome(lambda: replaced_after_the_start(work))
+        self.assertEqual({'the verified file': b'abc', 'another file at the start': 'harness error',
+                          'replaced after the start': 'harness error'}, got)
 
 
 class _Script:
@@ -251,6 +373,66 @@ class TestF1Gates(unittest.TestCase):
         got = {k: _outcome(lambda log=log: _ctx(log=log).check_wallet_path()) for k, log in cases.items()}
         self.assertEqual({'the regtest copy': 'passes', 'the regtest copy twice': 'passes',
                           'the old second copy too': 'harness error', 'no wallet opened': 'harness error'}, got)
+
+
+SEED = ['zebra', 'hollow', 'tiger', 'glimpse', 'orbit', 'velvet', 'canyon', 'mystery', 'pulse', 'harbor', 'ripple',
+        'saddle']                                          # invented for this cell
+
+
+class TestSeedGuard(unittest.TestCase):
+    """D8' (fix round 1, review F2/MR2): runner.run() on screens polled through the real Ctx.tree(); the device's steps
+    and the scenarios are stood in for, the verdict is the one run() builds"""
+
+    def session(self, screens):
+        from emutest import detectors, runner
+        seen = {}
+
+        class Ctx(runner.Ctx):
+            def __init__(self, args):
+                self.args, self.work, self.evidence = args, args.work, args.evidence
+                self.stand = types.SimpleNamespace(seed_words=list(SEED))
+                trees = [{'result': {'items': its}} for its in screens]
+                self.probe = types.SimpleNamespace(tree=lambda: trees.pop(0))
+                self.dev = types.SimpleNamespace(shell=lambda cmd, **kw: '14',
+                                                 logcat_since=lambda t: [f'I/art: {detectors.CHECKJNI}'])
+                self.faults, self.measure, self.options = {}, {}, {}
+                self.unlocked, self.evidence_n = False, 0
+
+            def f1_before_install(self, *a, **kw):
+                pass
+            install = measure_without_probe = f1_after_measure = provision = measure_after = f1_before_install
+
+            def write_verdict(self, v):
+                seen['verdict'] = v
+                return 'verdict captured'
+
+        def smoke(ctx, sids):                     # a scenario polling every screen through the runner's tree()
+            for _ in screens:
+                ctx.tree()
+            return [], []
+
+        args = types.SimpleNamespace(work='/nonexistent', evidence='/nonexistent', target='smoke', scenarios=['S5'],
+                                     run='r', ref='HEAD', apk='/a.apk', apk_sha256='0' * 64, emu_image='e',
+                                     stand_image='s', harness_commit='c')
+        with mock.patch.object(runner, 'Ctx', Ctx), mock.patch.object(runner, 'smoke', smoke), \
+                mock.patch.object(runner, 'wifi_reset', lambda dev: True):
+            code = runner.run(args)
+        v = seen['verdict']
+        return v['result'], code, v['errors'], v['measurements']['seed_words_on_screens']
+
+    def test_d8_a_seed_word_on_a_screen_is_a_verdict_error(self):
+        label = {'class': 'QQuickText', 'text': 'Open Wallet', 'depth': 0}
+        got = {
+            'no seed word on any screen': self.session([[label], [label, {'class': 'M3Text', 'text': 'Payment received'}]]),
+            'a seed word on two screens': self.session([
+                [label],
+                [label, {'class': 'M3Text', 'text': 'Tiger at 04:10'}],
+                [{'class': 'QQuickTextField', 'text': '', 'placeholderText': 'canyon'}]]),
+        }
+        self.assertEqual({'no seed word on any screen': ('green', 0, [], 0),
+                          'a seed word on two screens': (
+                              'error', 3, ["a word of the run's seed on 2 screen(s), first at item 1 (M3Text): the "
+                                           "stand's denylist misses a word the app shows"], 2)}, got)
 
 
 class TestProvisionedConfig(unittest.TestCase):

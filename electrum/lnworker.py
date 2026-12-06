@@ -3538,6 +3538,7 @@ class LNWallet(Logger):
             while True:
                 added = 0  # parts of this round added to a channel
                 last_refusal = None  # type: Optional[PaymentFailure]  # what we refused last in this round
+                drained_to_empty = False  # this round's collection without waiting (BR-461) took the last part in flight
                 if (amount_to_send := paysession.get_outstanding_amount_to_send()) > 0:
                     remaining_fee_budget_msat = (budget.fee_msat * amount_to_send) // amount_to_pay
                     # splitting the amount of the payment between our channels requires the correct
@@ -3619,9 +3620,10 @@ class LNWallet(Logger):
                         if paysession.number_htlcs_inflight >= 1:
                             inflight_split_spent = True
                             continue
-                # 3. await a queue, collect resolved htlcs. Not with nothing in flight (only after the collection
-                # above): nothing would come
-                if paysession.number_htlcs_inflight >= 1:
+                        drained_to_empty = True
+                # 3. await a queue, collect resolved htlcs. Not in a round whose collection above took the last part in
+                # flight: nothing would come (the attempts check below follows, as after this collection)
+                if not drained_to_empty:
                     htlc_log = await paysession.wait_for_one_htlc_to_resolve()
                     while True:
                         await collect(htlc_log)

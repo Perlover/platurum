@@ -1011,6 +1011,134 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             raise Done()
         await self._run(scenario)
 
+    # -- R11–R13 (BR-461, fix round 1 of track drain-before-resplit-461): what the collection without waiting meets
+    #    besides the receiver's MPP timeout, and the wait of step 3 skipped only after it --
+
+    async def test_r11_a_success_already_back_ends_the_payment_before_the_split_made_at_once(self):
+        """R11 (review B F1 of BR-461): the start of R7, but dave takes p3 alone as the whole payment — when alice asks
+        for round 2's split, the cell puts on dave's channel with carol a just-in-time opening fee equal to p1, so what
+        dave holds covers the invoice's amount less that fee, and he settles p3. Round 2's route search waits until that
+        success is back in alice's queue (produced and asserted below). Expected: alice collects the success before
+        splitting again, and the payment ends paid after TWO splits — nothing more is sent, so nothing is paid twice:
+        what alice added in all is the invoice's amount once (p1, which bob failed, and p3). At return the payment
+        session is gone. Printed: how it ended."""
+        self._setup()
+        p1 = 20_000_000
+        p3 = 30_000_000
+        self._part_in_flight_then_round_refused_on_alice_bob(p1, p3)
+        self._round_waits_for_queued(2, 1)
+        chan_dc = self.graph.channels[('dave', 'carol')][0]
+        forget_hints = self.at_split[1]
+
+        def at_split_1():
+            forget_hints()
+            chan_dc.jit_opening_fee = p1
+        self.at_split[1] = at_split_1
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p3, include_routing_hints=True)
+            result, log = await self._pay_bounded(invoice)
+            session_at_return = (lnaddr.paymenthash + lnaddr.payment_secret) in self.alice._paysessions
+            codes = [h.failure_msg.code_name() for h in (log or []) if not h.success]
+            print(f'R11: result={result} failed htlcs={codes} splits={self.split_calls} tried={self.tried} '
+                  f'session at return={session_at_return}')
+            self.assertEqual(1, self.queued, "precondition: dave's settling of p3 back in the queue during round 2")
+            self.assertEqual([p1 + p3, p1], self.split_calls)
+            self.assertEqual([('ab', p1, ADDED), ('ac', p3, ADDED)]
+                             + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
+            self.assertEqual(p1 + p3, sum(a for _n, a, outcome in self.tried if outcome == ADDED))
+            self.assertIs(True, result)
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'], codes)
+            self.assertIs(False, session_at_return)
+            self.assertEqual(PR_PAID, self.dave.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_r12_a_final_answer_of_the_receiver_already_back_ends_the_payment_with_it(self):
+        """R12 (review B F2 of BR-461): the start of R7, but when alice asks for round 2's split dave forgets the
+        invoice (the cell makes his lookup of the payment he is to receive find nothing), so he fails p3 with
+        incorrect_or_unknown_payment_details — a final answer of the receiver other than his MPP timeout. Round 2's
+        route search waits until that failure is back in alice's queue (produced and asserted below). Expected: alice
+        collects it before splitting again, and the payment ends with it after TWO splits, nothing more sent; at return
+        nothing of the payment unresolved, the payment session gone, and dave's answer told as the reason. Printed: how
+        it ended."""
+        self._setup()
+        p1 = 20_000_000
+        p3 = 30_000_000
+        self._part_in_flight_then_round_refused_on_alice_bob(p1, p3)
+        self._round_waits_for_queued(2, 1)
+        forget_hints = self.at_split[1]
+        dave_payment_info = self.dave.get_payment_info
+
+        def at_split_1():
+            forget_hints()
+            self.dave.get_payment_info = lambda payment_hash, *, direction: (
+                None if direction == RECEIVED else dave_payment_info(payment_hash, direction=direction))
+        self.at_split[1] = at_split_1
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p3, include_routing_hints=True)
+            result, log = await self._pay_bounded(invoice)
+            in_flight_at_return = self.alice.has_unresolved_sent_htlcs(lnaddr.paymenthash)
+            session_at_return = (lnaddr.paymenthash + lnaddr.payment_secret) in self.alice._paysessions
+            told_at_return = self._told_at_return(lnaddr.paymenthash)
+            codes = [h.failure_msg.code_name() for h in (log or []) if not h.success]
+            print(f'R12: result={result} failed htlcs={codes} splits={self.split_calls} tried={self.tried} '
+                  f'in flight at return={in_flight_at_return} session at return={session_at_return} '
+                  f'told={told_at_return}')
+            self.assertEqual(1, self.queued, "precondition: dave's failure of p3 back in the queue during round 2")
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE', 'INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS'], codes)
+            self.assertEqual([p1 + p3, p1], self.split_calls)
+            self.assertEqual([('ab', p1, ADDED), ('ac', p3, ADDED)]
+                             + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
+            self.assertIs(False, result)
+            self.assertIs(False, in_flight_at_return)
+            self.assertIs(False, session_at_return)
+            self.assertEqual(['payment destination reported error: INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS'],
+                             told_at_return)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_r13_nothing_to_send_and_nothing_in_flight_waits_without_holding_the_event_loop(self):
+        """R13 (reviews A F1, B F3 of BR-461): step 3's wait is skipped only in a round whose collection without waiting
+        took the last part in flight; on every other path it is as on the base. Here pay_to_node is called as a
+        forwarding (fw_payment_key) with nothing to send (amount_to_pay 0) and nothing in flight, the attempts not
+        limited, alice's PAYMENT_TIMEOUT lowered by the cell (it bounds a loop that never yields: the attempts check
+        ends it then). The cell gives the event loop a given number of turns and counts those after which the call is
+        still under way. Expected, as on the base: the call waits in step 3, so after every turn it is still under way
+        (the count equals the turns given); cancelled then, it recorded no attempt. A round loop that never yields
+        gives the cell no turn before it ends at the attempts check: the count is then nothing."""
+        self._setup()
+        self.alice.PAYMENT_TIMEOUT = 1  # seconds: what a round loop that never yields spins before the attempts check
+        turns = 5
+
+        async def scenario():
+            lnaddr, _invoice = self.prepare_invoice(self.dave, amount_msat=1_000_000, include_routing_hints=True)
+            call = asyncio.ensure_future(self.alice.pay_to_node(
+                node_pubkey=self.dave.node_keypair.pubkey, payment_hash=lnaddr.paymenthash,
+                payment_secret=lnaddr.payment_secret, amount_to_pay=0,
+                min_final_cltv_delta=lnaddr.get_min_final_cltv_delta(), r_tags=lnaddr.get_routing_info(),
+                invoice_features=lnaddr.get_features(), fw_payment_key='forwarding-of-nothing',
+                budget=PaymentFeeBudget.from_invoice_amount(invoice_amount_msat=1_000_000, config=self.alice.config)))
+            under_way = 0  # turns after which the call was still under way
+            for _ in range(turns):
+                await asyncio.sleep(0)
+                if call.done():
+                    break
+                under_way += 1
+            ended = 'under way' if not call.done() else repr(call.exception())
+            call.cancel()
+            try:
+                await call
+            except (asyncio.CancelledError, PaymentFailure):
+                pass
+            attempts = self.alice.logs[lnaddr.paymenthash.hex()]
+            print(f'R13: turns given={turns} under way after={under_way} the call={ended} attempts={attempts}')
+            self.assertEqual((turns, 'under way'), (under_way, ended))
+            self.assertEqual([], attempts)
+            raise Done()
+        await self._run(scenario)
+
     # -- K4: the slot count of a channel --
 
     async def test_k4_a_part_refused_for_the_slot_count_does_not_end_the_payment(self):

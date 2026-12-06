@@ -1657,13 +1657,25 @@ class PaySession(Logger):
     async def wait_for_one_htlc_to_resolve(self) -> HtlcLog:
         self.logger.info(f"waiting... amount_inflight={self._amount_inflight}. nhtlcs_inflight={self._nhtlcs_inflight}")
         htlc_log = await self.sent_htlcs_q.get()
+        self._count_resolved(htlc_log)
+        return htlc_log
+
+    def take_resolved_htlc_nowait(self) -> Optional[HtlcLog]:
+        """Platurum (BR-461): an htlc of the session that has already resolved, without waiting; None if none has"""
+        try:
+            htlc_log = self.sent_htlcs_q.get_nowait()
+        except asyncio.QueueEmpty:
+            return None
+        self._count_resolved(htlc_log)
+        return htlc_log
+
+    def _count_resolved(self, htlc_log: HtlcLog) -> None:
         self._amount_inflight -= htlc_log.amount_msat
         self._nhtlcs_inflight -= 1
         if not htlc_log.success:
             self.num_failed_htlcs += 1
         if self._amount_inflight < 0 or self._nhtlcs_inflight < 0:
             raise Exception(f"amount_inflight={self._amount_inflight}, nhtlcs_inflight={self._nhtlcs_inflight}. both should be >= 0 !")
-        return htlc_log
 
     def add_new_htlc(self, sent_htlc_info: SentHtlcInfo):
         self._nhtlcs_inflight += 1
@@ -3512,6 +3524,13 @@ class LNWallet(Logger):
         extra_split_spent = False  # the one more split after a round whose every part was refused, nothing in flight
         inflight_split_spent = False  # the same, with parts in flight (BR-447)
 
+        async def collect(htlc_log: HtlcLog) -> None:
+            """a resolved htlc of the session: into the log, then handled (may end the payment: raises)"""
+            log.append(htlc_log)
+            await self._process_htlc_log(
+                paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion),
+                is_forwarding=fw_payment_key is not None)
+
         # when encountering trampoline forwarding difficulties in the legacy case, we
         # sometimes need to fall back to a single trampoline forwarder, at the expense
         # of privacy
@@ -3519,6 +3538,7 @@ class LNWallet(Logger):
             while True:
                 added = 0  # parts of this round added to a channel
                 last_refusal = None  # type: Optional[PaymentFailure]  # what we refused last in this round
+                drained_to_empty = False  # this round's collection without waiting (BR-461) took the last part in flight
                 if (amount_to_send := paysession.get_outstanding_amount_to_send()) > 0:
                     remaining_fee_budget_msat = (budget.fee_msat * amount_to_send) // amount_to_pay
                     # splitting the amount of the payment between our channels requires the correct
@@ -3587,28 +3607,35 @@ class LNWallet(Logger):
                         # channel: those can be met again, and a second round refused whole then ends at the raise above
                         continue
                     # Platurum (BR-447, track own-refusal-447): with parts in flight, once per payment as well, one more
-                    # split of the rest at once, before collecting what came back: the receiver holds those parts only
-                    # until its MPP timeout, and another channel may carry the rest. Path finding leaves out what cannot
-                    # add now, as above; a second round refused whole with parts in flight waits for them (below)
+                    # split of the rest at once: the receiver holds those parts only until its MPP timeout, and another
+                    # channel may carry the rest. Path finding leaves out what cannot add now, as above; a second round
+                    # refused whole with parts in flight waits for them (below)
                     if not inflight_split_spent:
-                        inflight_split_spent = True
-                        continue
-                # 3. await a queue, collect resolved htlcs
-                htlc_log = await paysession.wait_for_one_htlc_to_resolve()
-                while True:
-                    log.append(htlc_log)
-                    await self._process_htlc_log(
-                        paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion),
-                        is_forwarding=fw_payment_key is not None)
-                    if paysession.number_htlcs_inflight < 1:
-                        break
-                    # wait a bit, more failures might come
-                    try:
-                        htlc_log = await util.wait_for2(
-                            paysession.wait_for_one_htlc_to_resolve(),
-                            timeout=paysession.TIMEOUT_WAIT_FOR_NEXT_RESOLVED_HTLC)
-                    except asyncio.TimeoutError:
-                        break
+                        # (BR-461, track drain-before-resplit-461) but first what has already come back is collected,
+                        # without waiting: the receiver's MPP timeout ends the payment here, before a part goes to it,
+                        # and the split knows what the other failures taught. If parts are still in flight then, the
+                        # split is made; if none is, the payment goes on as after the collection below
+                        while (htlc_log := paysession.take_resolved_htlc_nowait()) is not None:
+                            await collect(htlc_log)
+                        if paysession.number_htlcs_inflight >= 1:
+                            inflight_split_spent = True
+                            continue
+                        drained_to_empty = True
+                # 3. await a queue, collect resolved htlcs. Not in a round whose collection above took the last part in
+                # flight: nothing would come (the attempts check below follows, as after this collection)
+                if not drained_to_empty:
+                    htlc_log = await paysession.wait_for_one_htlc_to_resolve()
+                    while True:
+                        await collect(htlc_log)
+                        if paysession.number_htlcs_inflight < 1:
+                            break
+                        # wait a bit, more failures might come
+                        try:
+                            htlc_log = await util.wait_for2(
+                                paysession.wait_for_one_htlc_to_resolve(),
+                                timeout=paysession.TIMEOUT_WAIT_FOR_NEXT_RESOLVED_HTLC)
+                        except asyncio.TimeoutError:
+                            break
 
                 # max attempts or timeout
                 if (attempts is not None and len(log) >= attempts) or (attempts is None and time.time() - paysession.start_time > self.PAYMENT_TIMEOUT):

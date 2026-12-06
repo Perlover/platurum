@@ -1,0 +1,5 @@
+# the device's real output (emulator image e1ea5b82a47f, API 34), 06.12.2026, track emu-money-1 dev session
+$ date +%s
+1796529843
+$ date +%s%3N
+1796529843786

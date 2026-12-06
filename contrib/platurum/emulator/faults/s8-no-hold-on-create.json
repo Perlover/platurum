@@ -1,0 +1,12 @@
+{
+ "id": "s8-no-hold-on-create",
+ "layer": "py",
+ "scenario": "S8",
+ "check": "s8.away.paid",
+ "br": "BR-459",
+ "why": "BR-157 undone: a Lightning request created in front no longer holds the wallet; away from the app (its page closed) the peers pause and the process freezes, B's payment fails",
+ "target": "electrum/gui/qml/qewallet.py",
+ "old": "        note_request_for_payment_hold(self.wallet, key, self._logger)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s8-no-hold-on-create'\n",
+ "expect": "lnpay success False"
+}

@@ -1,0 +1,12 @@
+{
+ "id": "s9-no-bg-notify",
+ "layer": "py",
+ "scenario": "S9",
+ "check": "s9.notif.received",
+ "br": "BR-459",
+ "why": "BR-167 undone: a Lightning payment received while the app is away is announced only once it is seen again (TxNotifier._on_request_status returns when not seen)",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        self.logger.info('a Lightning payment received')  # no amount here; the message is logged plain where it goes\n",
+ "new": "        self.logger.info('a Lightning payment received')  # no amount here; the message is logged plain where it goes\n        _platurum_fault = 'PLATURUM-FAULT s9-no-bg-notify'\n        if not self.seen:\n            return\n",
+ "expect": "0 notifications «Payment received: 210 sat»"
+}

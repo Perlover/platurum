@@ -1,3 +1,50 @@
+# Platurum
+
+Platurum is a non-custodial Bitcoin and Lightning wallet for Android, based on
+[Electrum](https://github.com/spesmilo/electrum). Your keys stay on your phone.
+
+- Website: <https://platurum.app>
+- Google Play: <https://play.google.com/store/apps/details?id=app.platurum.wallet>
+- APK with its checksum and certificate: <https://platurum.app/advanced/download/>
+- License: MIT (see [LICENCE](LICENCE)); Electrum's copyright notice is kept.
+- Publisher and developer: Perlover Traffic s.r.o.
+
+Platurum is a separate app built on Electrum's open-source code. The Electrum developers are
+not involved in it and do not endorse it.
+
+## What is different from Electrum
+
+- A new Android interface (Material 3, light and dark), in 35 languages — `electrum/gui/qml/`.
+- Lightning routing: the wallet finds routes itself, without trampoline.
+- Channel backups to a place you choose (a file, a synced folder, Google Drive in the Play build),
+  including each channel's latest state, so that you can close a channel yourself if the other
+  node does not respond.
+
+The full list, in plain words: <https://platurum.app/advanced/differences/>.
+
+## Building
+
+The Android app is built with Electrum's Docker-based Android build (`contrib/android/`, see
+[its README](contrib/android/Readme.md)). Platurum's own scripts wrap it:
+
+- `contrib/platurum/build-test-apk.sh ARCH` — a test APK (debug key, its own package name);
+- `contrib/platurum/build-release-apk.sh ARCH [--aab] [--variant play|libre]` — an unsigned
+  release APK or the Google Play bundle; `libre` has no Google code;
+- `contrib/platurum/release/` — signing and release tooling (see its README).
+
+Release tags are `vX.Y.Z` (for example `v1.0.3`). How to check a downloaded APK:
+<https://platurum.app/advanced/download/>.
+
+## Reporting a problem
+
+Bugs and questions: [GitHub issues](https://github.com/Perlover/platurum/issues).
+A security problem: please report it privately through this repository's
+**Security → Report a vulnerability**.
+
+---
+
+*The rest of this file is Electrum's original README.*
+
 # Electrum - Lightweight Bitcoin client
 
 ```

@@ -15,6 +15,10 @@ RUN=$1; W=$2; APK=$3; EVID=$4; shift 4
 HERE=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
 # shellcheck source=images.env
 . "$HERE/images.env"
+# the Android version of the run (BR-460): PLATURUM_EMU_API, exported by `make smoke|prove API=<level>` after api.sh
+# checked it (unset: images.env's EMU_API_DEFAULT); the AVD is made from the system image images.env pins for it
+EMU_API=$(bash "$HERE/api.sh" "${PLATURUM_EMU_API:-}")
+EMU_SYSTEM_IMAGE=$(bash "$HERE/api.sh" --system-image "$EMU_API")
 EMU="pemu-$RUN-emu"
 say() { echo "== [$(date '+%F %T')] session: $*"; }
 
@@ -42,11 +46,11 @@ for c in $(docker ps -aq --filter "label=platurum.emu.run"); do
     docker rm -f "$c" >/dev/null
 done
 
-say "emulator container $EMU ($EMU_IMAGE)"
+say "emulator container $EMU ($EMU_IMAGE), API $EMU_API: $EMU_SYSTEM_IMAGE"
 APKDIR=$(dirname "$APK")
 docker run -d --name "$EMU" --label "platurum.emu.run=$RUN" --network none --user "$(id -u):$(id -g)" \
     --device /dev/kvm --group-add "$(stat -c %g /dev/kvm)" --security-opt no-new-privileges --cap-drop ALL \
-    --memory 8g --pids-limit 4096 --shm-size 2g -e HOME=/work -e "EMU_SYSTEM_IMAGE=$EMU_SYSTEM_IMAGE" -w /work \
+    --memory 8g --pids-limit 4096 --shm-size 2g -e HOME=/work -e "EMU_SYSTEM_IMAGE=$EMU_SYSTEM_IMAGE" -e "EMU_API=$EMU_API" -w /work \
     -v "$W":/work -v "$APKDIR":/apks:ro -v "$HERE":/harness:ro -v "$EVID":/evidence \
     --entrypoint sleep "$EMU_IMAGE" infinity >/dev/null
 T0=$(date +%s)
@@ -68,7 +72,9 @@ docker exec "$EMU" bash -c '
   nohup adb logcat -v threadtime > /work/logcat.txt 2>&1 &
   for i in $(seq 1 300); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ] && break; sleep 2; done
   [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]
-  echo "android $(adb shell getprop ro.build.version.release | tr -d "\r"), sdk $(adb shell getprop ro.build.version.sdk | tr -d "\r")"
+  sdk=$(adb shell getprop ro.build.version.sdk | tr -d "\r")
+  echo "android $(adb shell getprop ro.build.version.release | tr -d "\r"), sdk $sdk"
+  [ "$sdk" = "$EMU_API" ] || { echo "the emulator reports sdk $sdk, the run asked for API $EMU_API ($EMU_SYSTEM_IMAGE)"; exit 1; }
 ' &
 wait $!
 say "booted in $(( $(date +%s) - T0 ))s"

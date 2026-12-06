@@ -1,0 +1,30 @@
+12-05 04:22:35.793   564   595 W ActivityManager: com.google.android.networkstack inode == 0 (b/152760674)
+12-05 04:22:35.793   564   595 W ActivityManager: com.google.android.gms inode == 0 (b/152760674)
+12-05 04:22:35.793   564  1033 I ActivityManager: Process WebViewLoader-x86_64 (pid 1083) has died: psvc PER 
+12-05 04:22:35.793   564   583 D DisplayManagerService: Drop pending events for gone uid 1037
+12-05 04:22:35.793   564   874 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 0]
+12-05 04:23:47.608  1828  3300 I AiAiEcho: AppIndexer Package:[app.platurum.test.electrum] UserProfile:[0] Enabled:[true].
+12-05 04:23:47.608  1828  3300 I AiAiEcho: AppFetcherImplV2 updateApps package:[app.platurum.test.electrum], userId:[0], reason:[package is updated.].
+12-05 04:23:47.632   564  1840 I ActivityManager: Force stopping app.platurum.test.electrum appid=10192 user=0: from pid 4793
+12-05 04:23:47.632   564  1840 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_10192/cgroup.freeze
+12-05 04:23:47.632   564  1840 W libprocessgroup: Failed to apply Frozen process profile: No such file or directory
+12-05 04:23:49.052  4851  4851 I Monkey  : ## Network stats: elapsed time=32ms (0ms mobile, 0ms wifi, 32ms not connected)
+12-05 04:23:49.057   370   370 D Zygote  : Forked child process 4869
+12-05 04:23:49.057   564   595 I ActivityManager: Start proc 4869:app.platurum.test.electrum/u0a192 for next-top-activity {app.platurum.test.electrum/org.kivy.android.PythonActivity}
+12-05 04:23:49.061  1828  2652 W AiAiAutofill: Failed to set whitelist for augmented autofill service.
+12-05 04:23:49.061  1828  2652 W AiAiAutofill: java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-05 04:23:49.086   564   595 W ActivityManager: Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-05 04:23:49.088   943  1032 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-05 04:23:49.092  4869  4869 I m.test.electrum: Late-enabling -Xcheck:jni
+12-05 04:23:49.106  4869  4869 I m.test.electrum: Using CollectorTypeCC GC.
+12-05 04:23:49.106  4869  4869 W m.test.electrum: Unexpected CPU variant for x86: x86_64.
+12-05 04:25:56.732     0     0 I binder  : 1612:564 dead process or thread
+12-05 04:25:56.734     0     0 I binder  : 564:1612 transaction call to 1765:0 failed 357781/29202/0, size 0-0 line 3830
+12-05 04:25:56.565   564  1612 I ActivityManager: Process com.google.process.gservices (pid 1765) has died: cch+35 CEM 
+12-05 04:25:56.566   564   596 I libprocessgroup: Successfully killed process cgroup uid 10128 pid 1765 in 0ms
+12-05 04:25:56.567   370   370 I Zygote  : Process 1765 exited due to signal 9 (Killed)
+12-05 04:32:56.632  1591  1629 I PhenotypeProcessReaper: Killing process to refresh experiment configuration
+12-05 04:32:56.632  1591  1629 I Process : Sending signal. PID: 1591 SIG: 9
+12-05 04:32:56.645   564  2368 I ActivityManager: Process com.google.android.gms (pid 1591) has died: cch+5 CEM 
+12-05 04:32:56.645   564   596 I libprocessgroup: Successfully killed process cgroup uid 10128 pid 1591 in 0ms
+12-05 04:32:56.646   370   370 I Zygote  : Process 1591 exited due to signal 9 (Killed)

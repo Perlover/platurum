@@ -357,9 +357,16 @@ fork_catalogs {catalogs}
 fork_catalog_ru 1
 play_python 5
 play_init 1
+### harness (BR-458)
+testkit 0
+testkit_marker 0
+fault_markers 0
+scan_control 2
 ### pyjnius (BR-426)
 bound_methods 0
 """
+# (BR-458, track emu-harness, plan v1 P10 + check E9/E10/E17: the harness section as the scripts print it for a build
+# without the probe, added by hand; scan_control 2 measured 05.12.2026 on the test APK …-210824-arm64-v8a-ec9dd25fb)
 # (BR-426, track crash-v56-426: the pyjnius section as the scripts' extraction counts it in H1's jnius.so — 0, measured
 # on the recorded APK 05.12.2026; H1 predates the bound-methods patch)
 # (BR-260, track cloud-play: the variant's six lines as the release play build of 1022ef8dd + the track printed them,

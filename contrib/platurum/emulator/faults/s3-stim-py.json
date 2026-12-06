@@ -1,0 +1,11 @@
+{
+ "id": "s3-stim-py",
+ "layer": "py",
+ "scenario": "S3",
+ "check": "s3.py_traceback",
+ "br": "BR-458",
+ "why": "S3's stimulus (always applied by S3, reverted at its end): the history model's initModel, a slot Home calls, raises",
+ "target": "electrum/gui/qml/qetransactionlistmodel.py",
+ "old": "        # only (re)construct if dirty or forced\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s3-stim-py'\n        raise RuntimeError('planted by the emulator harness (S3)')\n        # only (re)construct if dirty or forced\n"
+}

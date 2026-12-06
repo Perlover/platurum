@@ -1,0 +1,12 @@
+{
+ "id": "s3-blind-death",
+ "layer": "harness",
+ "scenario": "S3",
+ "check": "s3.fixture.deaths",
+ "br": "BR-458",
+ "why": "the death detector is blinded: the run's allowlist swallows the fatal signal and the system's «has died»",
+ "harness": {
+  "allowlist_append": "Fatal signal|has died"
+ },
+ "expect": "detector blind"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "s4-br53",
+ "layer": "qml",
+ "scenario": "S4",
+ "check": "s4.search.composing",
+ "br": "BR-53",
+ "why": "plan check E1 (critic §3.10): the search no longer reacts while Gboard composes a word (text instead of displayText)",
+ "target": "electrum/gui/qml/components_m3/OpenChannelDialog.qml",
+ "old": "onTriggered: channelopener.searchText = searchField.displayText",
+ "new": "onTriggered: channelopener.searchText = searchField.text /* PLATURUM-FAULT s4-br53 */"
+}

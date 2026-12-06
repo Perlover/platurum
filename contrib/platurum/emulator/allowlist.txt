@@ -1,0 +1,3 @@
+# Platurum (BR-458): log lines the emulator harness's detectors ignore — one regular expression per line (Python re,
+# searched anywhere in the line). Every entry says why it is harmless and where it was seen. Hashed into every proof
+# record (a change invalidates the proofs). Empty on purpose until a run shows a harmless line.

@@ -1,0 +1,68 @@
+# Platurum (BR-460): the emulator image of the test harness — Android 14 (API 34) and Android 15 (API 35), google_apis
+# x86_64, the emulator, platform-tools and cmdline-tools (avdmanager) at /opt/android/android-sdk. Built ONLY by
+# `make -C contrib/platurum/emulator image` (image.sh: under the heavy-work lock, the context is image/ alone).
+#
+# Every input is pinned, so a later build gets the same bytes or fails loudly:
+#   - the base image by digest; Debian's packages from ONE snapshot of snapshot.debian.org (apt pinned to it);
+#   - each SDK archive by URL, size and Google's sha1 (fetch.sh) and by sha256 (unpack.sh), the package inside it by
+#     its revision (source.properties). Archives come straight from dl.google.com — no sdkmanager resolves «latest».
+# The network is used only by the download steps (apt, fetch.sh); every other step runs with --network=none.
+# To move a pin: take the archive's url, size and sha1 from Google's index (repository2-3.xml, and
+# sys-img/google_apis/sys-img2-3.xml for a system image), build, copy the printed sha256 into the unpack line.
+
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS base
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+    && echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261201T000000Z/ trixie main' \
+        > /etc/apt/sources.list \
+    && printf 'Package: *\nPin: origin "snapshot.debian.org"\nPin-Priority: 1001\n' > /etc/apt/preferences.d/snapshot \
+    && printf 'Acquire::Retries "5";\nAPT::Install-Recommends "false";\n' > /etc/apt/apt.conf.d/80platurum
+
+FROM base AS tools
+RUN apt-get update -qq && apt-get install -y -qq --allow-downgrades ca-certificates curl unzip >/dev/null \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---- downloads: url, size, Google's sha1 ----
+FROM tools AS fetch
+COPY --chmod=755 fetch.sh /usr/local/bin/fetch.sh
+RUN fetch.sh https://dl.google.com/android/repository/commandlinetools-linux-14742923_latest.zip 172789259 48833c34b761c10cb20bcd16582129395d121b27
+RUN fetch.sh https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip 9571024 e1579b288a7ae4e9bc28dedec6a154d78b3c04ed
+RUN fetch.sh https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip 350068887 5f7314368fc6c05c937f6991bb4106214dc389e7
+RUN fetch.sh https://dl.google.com/android/repository/sys-img/google_apis/x86_64-34_r14.zip 1563721130 e0f6c9a0691aa27bd597d0deb1bcfdc943ac8ca7
+RUN fetch.sh https://dl.google.com/android/repository/sys-img/google_apis/x86_64-35_r09.zip 1738815903 0103e6dab21290c4b9d16550a3ce99476f884eef
+
+# ---- the SDK, no network: archive, its sha256, the package path, its revision ----
+FROM tools AS sdk
+COPY --chmod=755 unpack.sh /usr/local/bin/unpack.sh
+RUN --network=none --mount=type=bind,from=fetch,source=/dl,target=/dl \
+    unpack.sh commandlinetools-linux-14742923_latest.zip 04453066b540409d975c676d781da1477479dde3761310f1a7eb92a1dfb15af7 cmdline-tools 20.0 \
+    && unpack.sh platform-tools_r37.0.3-linux.zip 214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1 platform-tools 37.0.3 \
+    && unpack.sh emulator-linux_x64-16970787.zip a4405349d8a9c52136ab7861e5331dc40e85574bd91cb8889a298a2ff4c52e26 emulator 37.3.10 \
+    && unpack.sh x86_64-34_r14.zip 783a40134baf4f3012d4464fbe1571b1612a0dbd2e7a44d14bd8328923443833 'system-images;android-34;google_apis;x86_64' 14 \
+    && unpack.sh x86_64-35_r09.zip c67b9ba0ff5bc0eb6d046871bfa228af14d4d47b02f0cdae94f048e511b7566e 'system-images;android-35;google_apis;x86_64' 9
+# what sdkmanager would have written beside each package (avdmanager knows a system image only by it)
+COPY --chmod=755 package-xml.sh /usr/local/bin/package-xml.sh
+RUN --network=none \
+    package-xml.sh platform-tools 37.0.3 'Android SDK Platform-Tools' \
+    && package-xml.sh emulator 37.3.10 'Android Emulator' \
+    && package-xml.sh 'system-images;android-34;google_apis;x86_64' 14 'Google APIs Intel x86_64 Atom System Image' 34 7 google_apis 'Google APIs' x86_64 \
+    && package-xml.sh 'system-images;android-35;google_apis;x86_64' 9 'Google APIs Intel x86_64 Atom System Image' 35 13 google_apis 'Google APIs' x86_64
+
+# ---- the image: python3 for the runner (stdlib only), a JRE for avdmanager, the emulator's libraries ----
+FROM base
+RUN apt-get update -qq && apt-get install -y -qq --allow-downgrades \
+        python3 openjdk-21-jre-headless \
+        libpulse0 libnss3 libnspr4 libxkbfile1 libx11-6 libx11-xcb1 libxcb1 libgl1 libegl1 libasound2t64 libxcb-cursor0 \
+        libxcomposite1 libxcursor1 libxi6 libxtst6 libxrender1 libxext6 libxkbcommon0 libxkbcommon-x11-0 libdbus-1-3 \
+        libbsd0 libxdamage1 libxfixes3 libxrandr2 libxshmfence1 libdrm2 libgbm1 libfontconfig1 libfreetype6 >/dev/null \
+    && rm -rf /var/lib/apt/lists/* \
+    && dpkg-query -W -f '${Package} ${Version}\n' python3 openjdk-21-jre-headless libc6
+COPY --from=sdk /opt/android/android-sdk /opt/android/android-sdk
+ENV ANDROID_HOME=/opt/android/android-sdk ANDROID_SDK_ROOT=/opt/android/android-sdk \
+    PATH=/opt/android/android-sdk/platform-tools:/opt/android/android-sdk/emulator:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+COPY --chmod=755 verify.sh /usr/local/bin/verify-emu-image.sh
+# the harness runs it as the caller's uid (session.sh: --user); by default a uid that exists on no host account. The
+# check runs as that uid too, so it sees the SDK as a session does: read-only, and nothing it writes stays in the image
+USER 10001:10001
+WORKDIR /tmp
+RUN --network=none verify-emu-image.sh system-images/android-34/google_apis/x86_64 system-images/android-35/google_apis/x86_64

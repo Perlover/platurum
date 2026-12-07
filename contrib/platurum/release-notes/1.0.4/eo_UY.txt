@@ -1,0 +1,6 @@
+• Lightning-pago, kiu ne povas esti plenumita, tuj ĉesas kaj montras la kialon, anstataŭ silente atendi.
+• Granda Lightning-pago nun estas dividata tiel, ke la partoj eniru en viajn kanalojn.
+• Lightning-kanalojn nun eblas malfermi per pli malgrandaj sumoj.
+• La fenestro por malfermi kanalon ĝisdatigas la disponeblan sumon, kiam alvenas mono.
+• Kiam la klavaro estas malfermita, nun sufiĉas unu tuŝeto sur butono.
+• Tekstoj korektitaj en pluraj lingvoj.

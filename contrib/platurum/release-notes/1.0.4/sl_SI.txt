@@ -1,0 +1,6 @@
+• Plačilo Lightning, ki ga ni mogoče izvesti, se takoj ustavi in pove razlog, namesto da bi tiho čakalo.
+• Veliko plačilo Lightning se zdaj razdeli tako, da ga vaši kanali lahko prenesejo.
+• Kanale Lightning je zdaj mogoče odpreti z manjšimi zneski.
+• Okno za odpiranje kanala posodobi razpoložljivi znesek, ko prispejo sredstva.
+• Ko je tipkovnica odprta, zadošča en dotik gumba.
+• Popravljena besedila v več jezikih.

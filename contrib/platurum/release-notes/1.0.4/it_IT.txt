@@ -1,0 +1,6 @@
+• Un pagamento Lightning che non può essere completato si interrompe subito e ne indica il motivo, invece di restare in attesa in silenzio.
+• Un pagamento Lightning di importo elevato ora viene diviso per rientrare nei tuoi canali.
+• I canali Lightning si possono aprire con importi più piccoli.
+• La finestra di apertura del canale aggiorna l'importo disponibile quando arrivano fondi.
+• Con la tastiera aperta basta toccare una sola volta un pulsante.
+• Testi corretti in diverse lingue.

@@ -1,0 +1,6 @@
+• Ha egy Lightning fizetés nem teljesíthető, azonnal leáll, és megmondja az okát, ahelyett, hogy csendben várakozna.
+• Egy nagy Lightning fizetés mostantól úgy oszlik részekre, hogy a részek beférjenek a csatornáidba.
+• Lightning csatornát most kisebb összeggel is lehet nyitni.
+• A csatornanyitó ablak frissíti az elérhető összeget, amikor pénz érkezik a tárcába.
+• Nyitott billentyűzetnél mostantól elég egyetlen koppintás a gombra.
+• Szövegjavítások több nyelven.

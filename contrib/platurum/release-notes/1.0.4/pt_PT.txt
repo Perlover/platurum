@@ -1,0 +1,6 @@
+• Um pagamento Lightning que não pode ser concluído é agora interrompido de imediato e indica o motivo, em vez de ficar à espera sem explicação.
+• Um pagamento Lightning grande é agora dividido para caber nos seus canais.
+• Os canais Lightning podem ser abertos com quantias menores.
+• A janela de abertura de canal atualiza a quantia disponível quando chega dinheiro.
+• Com o teclado aberto, basta tocar uma vez num botão.
+• Textos corrigidos em vários idiomas.

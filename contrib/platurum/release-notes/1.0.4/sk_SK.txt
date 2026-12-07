@@ -1,0 +1,6 @@
+• Platba Lightning, ktorú nemožno uskutočniť, sa hneď zastaví a ukáže dôvod, namiesto tichého čakania.
+• Veľká platba Lightning sa teraz rozdelí tak, aby sa zmestila do vašich kanálov.
+• Kanály Lightning sa teraz dajú otvoriť s menšou sumou.
+• Okno na otvorenie kanála aktualizuje dostupnú sumu, keď prídu prostriedky.
+• Pri otvorenej klávesnici stačí ťuknúť na tlačidlo raz.
+• Opravené texty v niekoľkých jazykoch.

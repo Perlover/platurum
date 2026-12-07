@@ -1,0 +1,6 @@
+• Lightning maksājums, ko nevar izpildīt, uzreiz apstājas un parāda iemeslu, nevis klusi gaida.
+• Lielu Lightning maksājumu tagad sadala tā, lai daļas ietilptu jūsu kanālos.
+• Lightning kanālus tagad var atvērt ar mazākām summām.
+• Kanāla atvēršanas logs atjaunina pieejamo summu, kad maciņā ienāk līdzekļi.
+• Kad tastatūra ir atvērta, tagad pietiek vienreiz pieskarties pogai.
+• Laboti teksti vairākās valodās.

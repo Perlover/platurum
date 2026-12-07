@@ -1,0 +1,6 @@
+• O plată Lightning care nu poate fi finalizată se oprește acum imediat și arată motivul, în loc să aștepte în tăcere.
+• O plată Lightning mare este acum împărțită astfel încât să încapă în canalele tale.
+• Canalele Lightning se pot deschide cu sume mai mici.
+• Fereastra de deschidere a canalului actualizează suma disponibilă când sosesc bani.
+• Cu tastatura deschisă, e de ajuns o singură apăsare pe un buton.
+• Texte corectate în mai multe limbi.

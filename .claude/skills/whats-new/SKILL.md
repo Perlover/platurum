@@ -135,6 +135,8 @@ for every build of the version (the store build and the site build).
    catalog `contrib/platurum/locale/po/<lang>.po` (grep the words the app itself shows) — never an earlier version's
    `<lang>.txt`, because a term the glossary fixed later stays wrong in old notes and a translator copying it brings the
    old word back (BR-420 renamed th "channel" to «ช่องทาง», the th notes of 1.0.1–1.0.3 still said «ช่อง»: BR-455);
+   the glossary also decides how "Lightning" is written — not Latin in every script (ja ライトニング, zh_CN 闪电网络 /
+   闪电通道; on 1.0.4 a brief saying "Lightning stays Latin" was caught only by a translator);
    the no-break-space conventions of the previous version's file (Slavic one-letter prepositions; French before
    `: ; ? !` and inside « »), written as the placeholder `⍽` (U+237D) and replaced by U+00A0 afterwards with a small
    script (an invisible character typed by a model is easy to lose). Ask for at most 480 characters per file: the

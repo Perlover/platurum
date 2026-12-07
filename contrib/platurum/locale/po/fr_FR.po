@@ -1530,6 +1530,9 @@ msgstr "Solde insuffisant"
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Une partie du montant est encore en route ; cette facture pourra être payée à nouveau une fois cette partie libérée."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr ""
 
@@ -5475,6 +5478,21 @@ msgstr "Adresse .onion, mais aucun proxy configuré"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Le nom d'hôte ne peut pas être résolu (échec de getaddrinfo)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Vos canaux ne peuvent pas envoyer ce montant pour l'instant : il n'y a pas assez de place en eux pour ce montant avec les frais, ou un canal n'est pas prêt."
+
+msgid "No route was found for part of the amount."
+msgstr "Aucune route n'a été trouvée pour une partie du montant."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Le destinataire n'a pas reçu la totalité du montant à temps et a renvoyé les parties."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Des nœuds en chemin n'ont pas pu transmettre le paiement (un échec temporaire). Réessayez plus tard."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "La raison est inconnue : l'application a été fermée pendant que le paiement était en route."
+
 msgid "Outdated channel backups"
 msgstr "Sauvegardes de canaux obsolètes"
 
@@ -5534,6 +5552,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "La facture nous demande de risquer de verrouiller des fonds pendant une durée déraisonnable."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Le reste du montant ne peut pas encore être envoyé ; en attente du retour des parties en route."
 
 msgid "This is a watching-only wallet."
 msgstr ""

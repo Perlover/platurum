@@ -1536,6 +1536,9 @@ msgstr "Saldo insuficiente"
 msgid "Paid!"
 msgstr "Pago!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Parte da quantia ainda está a caminho; esta fatura poderá ser paga novamente assim que essa parte for libertada."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Não é possível pagar menos do que a quantia especificada na fatura"
 
@@ -5481,6 +5484,21 @@ msgstr "Endereço .onion, mas nenhum proxy configurado"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Não foi possível resolver o nome do anfitrião (getaddrinfo falhou)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Os seus canais não conseguem enviar esta quantia neste momento: não há espaço suficiente neles para ela com as taxas, ou um canal não está pronto."
+
+msgid "No route was found for part of the amount."
+msgstr "Não foi encontrada nenhuma rota para parte da quantia."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "O destinatário não recebeu a quantia completa a tempo e devolveu as partes."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Os nós pelo caminho não conseguiram encaminhar o pagamento (uma falha temporária). Tente novamente mais tarde."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "O motivo é desconhecido: a aplicação foi fechada enquanto o pagamento estava a caminho."
+
 msgid "Outdated channel backups"
 msgstr "Cópias de segurança de canais desatualizadas"
 
@@ -5540,6 +5558,9 @@ msgstr "Quantia em falta"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "A fatura quer que arrisquemos bloquear fundos durante um tempo excessivamente longo."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "O resto da quantia ainda não pode ser enviado; a aguardar que as partes a caminho regressem."
 
 msgid "This is a watching-only wallet."
 msgstr "Esta é uma carteira apenas para visualização."

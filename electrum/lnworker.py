@@ -1546,6 +1546,37 @@ def _route_fee_msat(route: 'LNPaymentRoute', amount_msat: int) -> int:
     return amt - amount_msat
 
 
+# Platurum (BR-476/BR-442, track pay-honest-end, plan v2 D2): why part of a payment's amount was not sent
+_UNSENT_OWN = 'own'  # our own channels refused a part
+_UNSENT_NO_ROUTE_PART = 'no_route_part'  # no route for the rest while parts were really unresolved
+_UNSENT_NO_ROUTE_WHOLE = 'no_route_whole'  # no route, nothing unresolved
+_UNSENT_FEE_BUDGET = 'fee_budget'
+# the classes of an end that is not decided by an unsent amount
+_FAILED_RELEASED = 'released'  # the recipient's MPP timeout
+_FAILED_ON_THE_WAY = 'on_the_way'  # the attempts or the time used up, or a failure whose sender is unknown
+_FAILED_UNKNOWN = 'unknown'  # nothing kept: the session that chose a reason did not run in this process
+
+
+def _payment_failure_text(cls: str) -> str:
+    """the words a payment failure of class `cls` is told in (translated now, not at import: plan v2 E10)"""
+    if cls == _UNSENT_OWN:
+        return _('Your channels cannot send this amount right now: not enough room in them for it with the fees, '
+                 'or a channel is not ready.')
+    if cls == _UNSENT_NO_ROUTE_PART:
+        return _('No route was found for part of the amount.')
+    if cls == _UNSENT_NO_ROUTE_WHOLE:
+        return str(NoPathFound())
+    if cls == _UNSENT_FEE_BUDGET:
+        return str(FeeBudgetExceeded())
+    if cls == _FAILED_RELEASED:
+        return _('The recipient did not receive the whole amount in time and returned the parts.')
+    if cls == _FAILED_ON_THE_WAY:
+        return _('Nodes on the way could not pass the payment on (a temporary failure). Try again later.')
+    if cls == _FAILED_UNKNOWN:
+        return _('The reason is unknown: the app was closed while the payment was on the way.')
+    raise ValueError(cls)
+
+
 class PaySession(Logger):
 
     # how long we wait for another htlc to resolve after receiving a failure for one sent htlc.
@@ -1592,6 +1623,11 @@ class PaySession(Logger):
         self._nhtlcs_inflight = 0
         self.num_failed_htlcs = 0
         self.is_active = True  # is still trying to send new htlcs?
+        # Platurum (BR-476/BR-442, track pay-honest-end): why part of the amount is not sent (one of _UNSENT_*), set when
+        # a round leaves part of it unsent, None again once a round leaves nothing to send; our own refusal is not
+        # replaced by a no-route within that streak
+        self.unsent_cause = None  # type: Optional[str]
+        self.waiting_for_parts = False  # the session waits for parts in flight with part of the amount unsent (D4)
 
     def diagnostic_name(self):
         pkey = sha256(self.payment_key)
@@ -2265,9 +2301,13 @@ class LNWallet(Logger):
         # chain tip to its end (its pay session comes only after that wait). Not inflight_payments: a mark there can
         # outlive every payment (a hash marked at load whose status is PR_PAID already, or of a forwarded HTLC).
         self._paying = set()  # type: Set[bytes]
-        # Platurum (BR-394, plan hint-fail-394 D4): the reason of a payment that ended at the recipient's only way in
-        # while parts of it were still in flight, until _set_sent_payment_failed tells it, once the last part failed
-        self._recipient_unavailable_reasons = {}  # type: Dict[bytes, str]
+        # Platurum (BR-394, plan hint-fail-394 D4; BR-442, track pay-honest-end D2): the reason a payment of ours ended
+        # with, chosen when its session ended, kept while parts of it are still in flight until _set_sent_payment_failed
+        # tells it, once the last part failed (or dropped when one is fulfilled after all)
+        self._payment_failure_reasons = {}  # type: Dict[bytes, str]
+        # (pay-honest-end D4, check E12) the payment hashes whose session waits for parts in flight with part of the
+        # amount unsent: read by the GUI from its own thread
+        self._waiting_for_parts = set()  # type: Set[bytes]
         self.sent_htlcs_info = dict()                   # type: Dict[SentHtlcKey, SentHtlcInfo]
         self.received_mpp_htlcs = self.db.get_dict('received_mpp_htlcs')   # type: Dict[str, ReceivedMPPStatus]  # payment_key -> ReceivedMPPStatus
         self._channel_sending_capacity_lock = asyncio.Lock()
@@ -2571,7 +2611,7 @@ class LNWallet(Logger):
     def get_payments_with_unresolved_sent_htlcs(self) -> Set[bytes]:
         # set of payment hashes
         out = set()
-        for chan in self.channels.values():
+        for chan in list(self.channels.values()):  # (a copy: the GUI reads this too — pay-honest-end D3, check E12)
             if chan.is_redeemed():
                 continue  # skip channel
             for htlc in chan.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=LOCAL):
@@ -3337,7 +3377,7 @@ class LNWallet(Logger):
         if self.has_unresolved_sent_htlcs(payment_hash):
             raise PaymentFailure(_("A previous attempt to pay this invoice did not clear"))
         # (not before the refusals above: parts of an earlier attempt still in flight need the reason they keep)
-        self._recipient_unavailable_reasons.pop(payment_hash, None)
+        self._payment_failure_reasons.pop(payment_hash, None)
         info = PaymentInfo(
             payment_hash=payment_hash,
             amount_msat=amount_to_pay,
@@ -3379,9 +3419,13 @@ class LNWallet(Logger):
         except (PaymentFailure, ChannelDBNotLoaded) as e:
             self.logger.info(f'payment failure: {e!r}')
             reason = str(e)
-            if isinstance(e, RecipientUnavailable):
-                # told when the last part in flight failed, if some still are (Platurum, BR-394)
-                self._recipient_unavailable_reasons[payment_hash] = reason
+            # Platurum (BR-394; pay-honest-end D2/E4): told when the last part in flight failed, if some still are. The
+            # reason pay_to_node chose for a session of ours is kept already and wins; this is the fallback
+            self._payment_failure_reasons.setdefault(payment_hash, reason)
+        except Exception:
+            # (pay-honest-end E14) on a failure only, never on a cancellation (BaseException): today's text, kept
+            self._payment_failure_reasons.setdefault(payment_hash, reason)
+            raise
         finally:
             self._paying.discard(payment_hash)  # Platurum (BR-141)
             self.logger.info(f"pay_invoice ending session for RHASH={payment_hash.hex()}. {success=}")
@@ -3523,13 +3567,23 @@ class LNWallet(Logger):
         refused_before = False  # a part of this session was refused by us
         extra_split_spent = False  # the one more split after a round whose every part was refused, nothing in flight
         inflight_split_spent = False  # the same, with parts in flight (BR-447)
+        # Platurum (BR-476/BR-442, track pay-honest-end, plan v2 D2 + check E5): a session of our own payment (not
+        # forwarding, not trampoline) keeps the reason it ends with, in words, for the user
+        own_payment = fw_payment_key is None and fwd_trampoline_onion is None and not paysession.uses_trampoline
+        ending_htlc = None  # type: Optional[HtlcLog]  # the htlc whose handling ended the payment
+        gave_up = False  # the attempts or the time of the payment used up
 
         async def collect(htlc_log: HtlcLog) -> None:
             """a resolved htlc of the session: into the log, then handled (may end the payment: raises)"""
+            nonlocal ending_htlc
             log.append(htlc_log)
-            await self._process_htlc_log(
-                paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion),
-                is_forwarding=fw_payment_key is not None)
+            try:
+                await self._process_htlc_log(
+                    paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion),
+                    is_forwarding=fw_payment_key is not None)
+            except PaymentFailure:
+                ending_htlc = htlc_log
+                raise
 
         # when encountering trampoline forwarding difficulties in the legacy case, we
         # sometimes need to fall back to a single trampoline forwarder, at the expense
@@ -3585,15 +3639,37 @@ class LNWallet(Logger):
                                     continue
                                 added += 1
                         except (NoPathFound, FeeBudgetExceeded) as e:
+                            # (pay-honest-end D2) why the rest is not sent; our own refusal in this round, or before
+                            # in the same streak, stays the cause. Parts really unresolved: a failure already back but
+                            # not collected yet is not in flight (plan v2, the PART/WHOLE note)
+                            unresolved = paysession.number_htlcs_inflight - paysession.sent_htlcs_q.qsize()
+                            if last_refusal is not None:
+                                paysession.unsent_cause = _UNSENT_OWN
+                            elif paysession.unsent_cause != _UNSENT_OWN:
+                                paysession.unsent_cause = (
+                                    _UNSENT_FEE_BUDGET if isinstance(e, FeeBudgetExceeded)
+                                    else _UNSENT_NO_ROUTE_PART if unresolved >= 1 else _UNSENT_NO_ROUTE_WHOLE)
                             # what we refused may fit once a part in flight comes back: we wait for it below (not
                             # here, holding the lock); without a refusal before, or with nothing in flight, as before
                             if not (own_refusals_are_parts and refused_before and paysession.number_htlcs_inflight >= 1):
+                                if unresolved >= 1:
+                                    # (BR-476, plan v2 D1) the end at once: the parts in flight resolve on their own,
+                                    # the invoice stays in flight until they have, and the reason is kept meanwhile
+                                    paysession.logger.info(
+                                        f"pay_to_node: {e!r} for the rest: ending, {unresolved} part(s) in flight "
+                                        f"resolve on their own")
                                 raise
                             paysession.logger.info(f"pay_to_node: {e!r} after a refused part: waiting for the parts in flight")
                     # invoice_status is triggered in self.set_invoice_status when it actually changes.
                     # It is also triggered here to update progress for a lightning payment in the GUI
                     # (e.g. attempt counter)
                     util.trigger_callback('invoice_status', self.wallet, payment_hash.hex(), PR_INFLIGHT)
+                    # (pay-honest-end D2) a round that left part of the amount unsent after our own refusal: that is the
+                    # cause; a round that left nothing to send ends the streak
+                    if paysession.get_outstanding_amount_to_send() <= 0:
+                        paysession.unsent_cause = None
+                    elif last_refusal is not None:
+                        paysession.unsent_cause = _UNSENT_OWN
                 if last_refusal is not None:
                     if added:
                         continue  # the added parts changed what our channels can send: split the rest again at once
@@ -3624,7 +3700,15 @@ class LNWallet(Logger):
                 # 3. await a queue, collect resolved htlcs. Not in a round whose collection above took the last part in
                 # flight: nothing would come (the attempts check below follows, as after this collection)
                 if not drained_to_empty:
+                    # (pay-honest-end D4, check E15) a wait with part of the amount unsent — after no route following
+                    # our refusal (R3), or after a second round refused whole with parts in flight — is told to the
+                    # GUI while it lasts; a wait with everything sent is the ordinary one
+                    waits_with_unsent = own_refusals_are_parts and paysession.get_outstanding_amount_to_send() > 0
+                    if waits_with_unsent:
+                        self._set_waiting_for_parts(paysession, True)
                     htlc_log = await paysession.wait_for_one_htlc_to_resolve()
+                    if waits_with_unsent:
+                        self._set_waiting_for_parts(paysession, False)
                     while True:
                         await collect(htlc_log)
                         if paysession.number_htlcs_inflight < 1:
@@ -3639,10 +3723,20 @@ class LNWallet(Logger):
 
                 # max attempts or timeout
                 if (attempts is not None and len(log) >= attempts) or (attempts is None and time.time() - paysession.start_time > self.PAYMENT_TIMEOUT):
+                    gave_up = True
                     raise PaymentFailure('Giving up after %d attempts'%len(log))
         except PaymentSuccess:
             pass
+        except PaymentFailure as e:
+            if own_payment:
+                # (pay-honest-end D2) chosen once, here; the parts still in flight do not change it
+                reason = self._payment_end_reason(paysession, e, ending_htlc=ending_htlc, gave_up=gave_up)
+                self._payment_failure_reasons[payment_hash] = reason
+                paysession.logger.info(f"pay_to_node: the payment failed: {reason}")
+            raise
         finally:
+            if paysession.waiting_for_parts:
+                self._set_waiting_for_parts(paysession, False)
             paysession.is_active = False
             if paysession.can_be_deleted():
                 self._paysessions.pop(payment_key)
@@ -4995,6 +5089,8 @@ class LNWallet(Logger):
 
     def _set_sent_payment_succeeded(self, payment_hash: bytes) -> None:
         key = payment_hash.hex()
+        # (pay-honest-end D2) a part held after the session failed may still be fulfilled: the payment is not failed
+        self._payment_failure_reasons.pop(payment_hash, None)
         info = self.get_payment_info(payment_hash, direction=SENT)
         if info is not None and info.status != PR_PAID:
             self.set_invoice_status(key, PR_PAID)
@@ -5004,15 +5100,76 @@ class LNWallet(Logger):
         key = payment_hash.hex()
         if self.has_unresolved_sent_htlcs(payment_hash):
             self.logger.debug(f"not setting payment {payment_hash.hex()} failed yet, still has pending htlcs")
+            # Platurum (BR-476, track pay-honest-end D3): the invoice page reads the kept reason again (it stays in
+            # flight until the parts resolve)
+            if key in self.inflight_payments:
+                util.trigger_callback('invoice_status', self.wallet, key, PR_INFLIGHT)
             return
         info = self.get_payment_info(payment_hash, direction=SENT)
         # note: if a htlc got fulfilled, htlc_fulfilled has set the status to PR_PAID already
         if info is not None and (info.status == PR_UNPAID and key in self.inflight_payments):
             # invoice status is PR_INFLIGHT, set it to PR_UNPAID
             self.set_invoice_status(key, PR_UNPAID)
-            # Platurum (BR-394): the reason pay_invoice gave while parts were still in flight
-            kept_reason = self._recipient_unavailable_reasons.pop(payment_hash, '')
-            util.trigger_callback('payment_failed', self.wallet, key, reason or kept_reason)
+            # Platurum (BR-394; BR-442, track pay-honest-end D2 + check E4): the reason chosen when the session ended
+            # wins over the caller's; with none at all the session did not run in this process (an app restart)
+            kept_reason = self._payment_failure_reasons.pop(payment_hash, '')
+            util.trigger_callback('payment_failed', self.wallet, key,
+                                  kept_reason or reason or _payment_failure_text(_FAILED_UNKNOWN))
+
+    def _payment_end_reason(
+            self, paysession: PaySession, e: PaymentFailure, *, ending_htlc: Optional[HtlcLog], gave_up: bool,
+    ) -> str:
+        """Platurum (BR-476/BR-442, track pay-honest-end, plan v2 D2 + E1): the reason, in the user's words, that a
+        session of our own payment ended with e. First a final answer: the recipient's only way in (BR-394) or the
+        recipient's own answer (other than its MPP timeout); then why part of the amount was never sent; then how the
+        payment ended."""
+        if isinstance(e, RecipientUnavailable):
+            return str(e)
+        if ending_htlc is not None:
+            failure_msg, route, sender_idx = ending_htlc.failure_msg, ending_htlc.route, ending_htlc.sender_idx
+            code = failure_msg.code if failure_msg is not None else None
+            if (code != OnionFailureCode.MPP_TIMEOUT and sender_idx is not None and route
+                    and sender_idx + 1 >= len(route)):
+                return str(e)
+        if paysession.unsent_cause is not None:
+            return _payment_failure_text(paysession.unsent_cause)
+        if ending_htlc is not None:
+            if ending_htlc.failure_msg is not None and ending_htlc.failure_msg.code == OnionFailureCode.MPP_TIMEOUT:
+                return _payment_failure_text(_FAILED_RELEASED)
+            if ending_htlc.sender_idx is None:
+                return _payment_failure_text(_FAILED_ON_THE_WAY)
+        if gave_up:
+            return _payment_failure_text(_FAILED_ON_THE_WAY)
+        return str(e) or _payment_failure_text(_FAILED_ON_THE_WAY)
+
+    def _set_waiting_for_parts(self, paysession: PaySession, waiting: bool) -> None:
+        """Platurum (pay-honest-end D4): the session waits for parts in flight with part of the amount unsent, or no
+        longer; the invoice page is told to read it again"""
+        paysession.waiting_for_parts = waiting
+        if waiting:
+            self._waiting_for_parts.add(paysession.payment_hash)
+        else:
+            self._waiting_for_parts.discard(paysession.payment_hash)
+        util.trigger_callback('invoice_status', self.wallet, paysession.payment_hash.hex(), PR_INFLIGHT)
+
+    def held_payment_failure(self, payment_hash: bytes) -> Optional[str]:
+        """Platurum (BR-476, track pay-honest-end D3 + check E3): the reason our payment failed with, while parts of
+        it are still in flight after its session ended; None while it is being paid, when nothing is unresolved, or
+        when no reason is kept (after a restart its outcome is not known). Read from the GUI's thread."""
+        if payment_hash in self._paying:
+            return None
+        reason = self._payment_failure_reasons.get(payment_hash)
+        if not reason:
+            return None
+        return reason if self.has_unresolved_sent_htlcs(payment_hash) else None
+
+    def payment_wait_note(self, payment_hash: bytes) -> Optional[str]:
+        """Platurum (pay-honest-end D4 + check E12): what the invoice page says while the session of our payment
+        waits for parts in flight with part of the amount unsent; None otherwise. Read from the GUI's thread."""
+        if payment_hash not in self._waiting_for_parts:
+            return None
+        return (_('Payment in progress...') + ' '
+                + _('The rest of the amount cannot be sent yet; waiting for the parts on the way to come back.'))
 
     def htlc_fulfilled(self, chan: Channel, payment_hash: bytes, htlc_id: int):
         """Called when an HTLC *WE proposed* becomes irrevocably fulfilled."""

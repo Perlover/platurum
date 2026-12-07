@@ -1555,6 +1555,9 @@ msgstr "Sold insuficient"
 msgid "Paid!"
 msgstr "Plătit!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "O parte din sumă este încă pe drum; această factură poate fi plătită din nou după ce acea parte este eliberată."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Nu poți plăti mai puțin decât suma specificată în factură"
 
@@ -5502,6 +5505,21 @@ msgstr "Adresă .onion, dar niciun proxy configurat"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Numele gazdei nu poate fi rezolvat (getaddrinfo a eșuat)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Canalele tale nu pot trimite această sumă acum: nu au destul loc pentru ea împreună cu comisioanele sau un canal nu este pregătit."
+
+msgid "No route was found for part of the amount."
+msgstr "Nu s-a găsit nicio rută pentru o parte din sumă."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Destinatarul nu a primit toată suma la timp și a returnat părțile."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Nodurile de pe traseu nu au putut transmite plata mai departe (o eroare temporară). Încearcă din nou mai târziu."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Motivul este necunoscut: aplicația a fost închisă în timp ce plata era pe drum."
+
 msgid "Outdated channel backups"
 msgstr "Copii de rezervă învechite ale canalelor"
 
@@ -5561,6 +5579,9 @@ msgstr "Lipsește suma"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Factura ne cere să riscăm blocarea fondurilor pentru un timp nerezonabil de lung."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Restul sumei nu poate fi trimis încă; se așteaptă întoarcerea părților aflate pe drum."
 
 msgid "This is a watching-only wallet."
 msgstr "Acesta este un portofel doar pentru vizualizare."

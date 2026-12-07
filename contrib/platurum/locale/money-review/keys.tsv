@@ -382,6 +382,7 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Enter the amount you want to send	1	regex		MONEY_RE: amount
 	Insufficient balance	1	regex		MONEY_RE: Insufficient
 	Paid!	1	regex		MONEY_RE: Paid
+	Part of the amount is still on the way; this invoice can be paid again once it is released.	1	regex		MONEY_RE: amount
 	Cannot pay less than the amount specified in the invoice	1	regex		MONEY_RE: pay
 	Connecting to Lightning peers...	0	agent		peer connection progress
 	Connecting to Lightning peer...	0	agent		peer connection progress
@@ -581,6 +582,11 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Don't know any addresses for node:	0	agent		node address error
 	.onion address, but no proxy configured	0	agent		proxy error
 	Hostname does not resolve (getaddrinfo failed)	0	agent		DNS error
+	Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready.	1	regex		MONEY_RE: send
+	No route was found for part of the amount.	1	regex		MONEY_RE: amount
+	The recipient did not receive the whole amount in time and returned the parts.	1	regex		MONEY_RE: receive
+	Nodes on the way could not pass the payment on (a temporary failure). Try again later.	1	regex		MONEY_RE: payment
+	The reason is unknown: the app was closed while the payment was on the way.	1	regex		MONEY_RE: payment
 	Outdated channel backups	0	agent		channel backup notice
 	This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum.	1	regex		MONEY_RE: funds
 	Please import new backups, exported by the wallet these channels belong to.	0	agent		channel backup notice
@@ -601,6 +607,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	A previous attempt to pay this invoice did not clear	1	regex		MONEY_RE: pay
 	Missing amount	1	regex		MONEY_RE: amount
 	Invoice wants us to risk locking funds for unreasonably long.	1	regex		MONEY_RE: Invoice
+	The rest of the amount cannot be sent yet; waiting for the parts on the way to come back.	1	regex		MONEY_RE: amount
 	This is a watching-only wallet.	0	agent		wallet type
 	You already have a newer version of this backup in your wallet.	0	agent		backup import notice
 	The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub.	0	agent		backup import notice

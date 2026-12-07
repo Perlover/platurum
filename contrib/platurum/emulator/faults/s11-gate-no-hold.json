@@ -1,0 +1,12 @@
+{
+ "id": "s11-gate-no-hold",
+ "layer": "py",
+ "scenario": "S11",
+ "check": "s11.mempool.empty",
+ "br": "BR-462",
+ "why": "BR-259 open gate undone: an opening that is not truly recoverable is sent at once instead of waiting in gate.hold for its backup (inventory open-gate-waits-for-file)",
+ "target": "electrum/lnworker.py",
+ "old": "                    await gate.hold(chan, funding_tx)\n",
+ "new": "                    _platurum_fault = 'PLATURUM-FAULT s11-gate-no-hold'\n                    await self.finish_held_opening(chan, send=True, mark_sent=lambda: gate.mark_sent(chan))\n",
+ "expect": "the held opening's funding in the mempool, W1's outpoints spent"
+}

@@ -1,0 +1,17 @@
+  Granted Uri Permissions:
+  * UID 10192 holds:
+    UriPermission{ee54d9d content://com.android.externalstorage.documents/document/primary%3ADownload%2Fplaturum-channels-c52ffffac05e%20(2).txt [user 0]}
+      targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=app.platurum.test.electrum
+      mode=0x3 owned=0x3 global=0x0 persistable=0x3 persisted=0x3 persistedCreate=1796599009044
+      readOwners:
+        * ActivityRecord{31138cb u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t12}
+      writeOwners:
+        * ActivityRecord{31138cb u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t12}
+    UriPermission{b19df5c content://com.android.externalstorage.documents/document/primary%3ADownload%2Fplaturum-channels-c52ffffac05e%20(3).txt [user 0]}
+      targetUserId=0 sourcePkg=com.android.externalstorage targetPkg=app.platurum.test.electrum
+      mode=0x3 owned=0x3 global=0x0 persistable=0x3 persisted=0x0
+      readOwners:
+        * ActivityRecord{31138cb u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t12}
+      writeOwners:
+        * ActivityRecord{31138cb u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t12}
+

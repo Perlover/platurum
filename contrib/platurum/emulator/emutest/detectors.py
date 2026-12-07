@@ -70,15 +70,43 @@ def deaths(lines, allowlist) -> list:
     return pids
 
 
+TRACEBACK = 'Traceback (most recent call last)'
+
+
+def traceback_final(block) -> str:
+    """the final exception line of a traceback block (the header up to the next record of the log): its last line
+    that is not indented and is no header or chaining sentence"""
+    final = ''
+    for line in block:
+        s = line.rstrip()
+        if not s or s[0].isspace() or s.startswith(TRACEBACK) or s.startswith('During handling of the above') \
+                or s.startswith('The above exception was the direct cause'):
+            continue
+        final = s
+    return final
+
+
 def scan_applog(lines, allowlist):
     """hits in the app's log: (kind, line) — 'error' (an ERROR line), 'traceback', 'qml' (a QML error with its .qml
-    location, logged by the GUI as a warning)"""
+    location, logged by the GUI as a warning).
+    BR-462 (amendment A1): a traceback is judged by its BLOCK — the header and the lines up to the next record (a
+    chained traceback is one block) — and passes only when `traceback: <its final exception line>` matches an
+    allowlist entry (the allowlist's `^traceback: ` entries name an exception class; no log line starts so)"""
+    lines = list(lines)
     hits = []
-    for line in lines:
-        if allowed(line, allowlist):
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if line.startswith(TRACEBACK):
+            block = [line]
+            while i < len(lines) and not _APPLOG.match(lines[i]):
+                block.append(lines[i])
+                i += 1
+            if not allowed('traceback: ' + traceback_final(block), allowlist):
+                hits.append(('traceback', line))
             continue
-        if line.startswith('Traceback (most recent call last)'):
-            hits.append(('traceback', line))
+        if allowed(line, allowlist):
             continue
         m = _APPLOG.match(line)
         if not m:

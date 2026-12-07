@@ -1,0 +1,12 @@
+{
+ "id": "s12-no-notify",
+ "layer": "py",
+ "scenario": "S12",
+ "check": "s12.notif.breach",
+ "br": "BR-462",
+ "why": "BR-135 undone: the breach is punished but the person is never told (post_penalty_notification posts nothing; the predicted break of the plan check: preload_java_classes lost)",
+ "target": "electrum/channel_watch.py",
+ "old": "    posted = bool(job_service.postPenaltyNotification(context, 'Platurum', notification_text()))\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s12-no-notify'\n    _logger.info(_platurum_fault)\n    posted = False\n",
+ "expect": "no notification id 3 posted after the check began"
+}

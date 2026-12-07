@@ -1,0 +1,12 @@
+{
+ "id": "s10-backup-key-xpub",
+ "layer": "py",
+ "scenario": "S10",
+ "check": "s10.file.decoded",
+ "br": "BR-462",
+ "why": "BR-258 undone in writer AND reader: the backup key comes from the xpub (_channel_backup_key) — REF's own read-back still agrees, only a decoder pinned to a good tag sees it (critic §3.3)",
+ "target": "electrum/lnworker.py",
+ "old": "        return channel_backup_key_from_xprv(self.wallet.keystore.get_master_private_key(password))\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s10-backup-key-xpub'\n        import hashlib as _hashlib\n        return _hashlib.sha256(self.wallet.get_fingerprint().encode()).digest()\n",
+ "expect": "the pinned decoder opens neither file with the seed's key (unreadable)"
+}

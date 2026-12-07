@@ -4,9 +4,9 @@
  "scenario": "S3",
  "check": "s3.py_traceback",
  "br": "BR-458",
- "why": "the Python error detector is blinded: the run's allowlist swallows the crash reporter's line and the traceback",
+ "why": "the Python error detector is blinded: the run's allowlist swallows the crash reporter's line and the traceback (BR-462 A1: a traceback is judged by its block's final line, so the run's allowlist names the planted exception's)",
  "harness": {
-  "allowlist_append": "exception caught by crash reporter|^Traceback"
+  "allowlist_append": "exception caught by crash reporter|^traceback: RuntimeError: planted by the emulator harness \\(S3\\)$"
  },
  "expect": "detector blind"
 }

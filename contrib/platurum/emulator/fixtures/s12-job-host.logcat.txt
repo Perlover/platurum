@@ -1,0 +1,12 @@
+12-06 23:13:16.922   576  2534 I ActivityManager: Process app.platurum.test.electrum (pid 7926) has died: prev LAST
+12-06 23:13:19.854   576   607 I ActivityManager: Start proc 8968:app.platurum.test.electrum/u0a192 for service {app.platurum.test.electrum/org.electrum.watch.ChannelWatchJobService}
+12-06 23:13:20.037  8968  8968 I ChannelWatchJob: starting the background process
+12-06 23:13:20.045   576   607 I ActivityManager: Start proc 8986:app.platurum.test.electrum:channelwatch/u0a192 for service {app.platurum.test.electrum/org.electrum.watch.ChannelWatchService}
+12-06 23:13:20.083  8986  8986 I um:channelwatch: Late-enabling -Xcheck:jni
+12-06 23:13:21.539  8986  9005 I channelwatch:   1.16 | I | network | connecting to 10.0.2.2:51001:t as new interface
+12-06 23:13:32.564  8986  9005 I channelwatch:  12.19 | I | channel_watch | channels checked: 1 channels, 0 penalties broadcast
+12-06 23:13:32.564  8986  9005 I channelwatch:  12.19 | I | network | stopping network
+12-06 23:13:32.662  8986  9004 I channelwatch:  12.29 | I | channel_watch | done: {"broadcast_calls": 0, "channels": 1, "finished": 1796598812, "new_breaches": 0, "penalties": 0, "seconds": 11, "started": 1796598801}
+12-06 23:13:32.679   576  2487 I ActivityManager: Process app.platurum.test.electrum:channelwatch (pid 8986) has died: prcl TRNB
+12-06 23:13:32.680  8968  8968 I ChannelWatchJob: the job is done: the background process exited
+12-06 23:14:24.270   576   607 I ActivityManager: Start proc 9033:com.android.settings/1000 for content provider {com.android.settings/com.android.settings.slices.SettingsSliceProvider}

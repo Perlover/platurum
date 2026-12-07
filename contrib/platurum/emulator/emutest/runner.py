@@ -71,6 +71,7 @@ class Ctx:
         self.app_pid = None
         self.unlocked = False                            # W1 unlocked once in this session: no provision after it (V4)
         self.measure = {}                                # the V-questions' measurements of this session
+        self.last_teardown = None                        # BR-462 F5: B's settlement after the last scenario, if it failed
         self.evidence_n = 0
 
     # --- allowlist (a harness fault may append to the run's copy) ---
@@ -286,6 +287,28 @@ class Ctx:
         if self.stand.b.has_peer(self.stand.f1['w1_node']):
             raise HarnessError('Ф1: W1 reached B while the app ran without the probe (the wallet was not locked)')
 
+    # --- Ф6 (BR-462, plan v2 D1 and its lens-8 table) ---
+    def f6_before_install(self):
+        """the CLI copy of W1 reached no Ci, and each Ci holds its ONE channel at the stand's point, OPEN, at the state
+        the stand left (its ctn after the revoking payment) — nothing moved a Ф6 channel between the stand and the app"""
+        st = self.stand
+        for e in st.f6:
+            c = st.c[e['i']]
+            if c.has_peer(st.f1['w1_node']):
+                raise HarnessError(f'Ф6: C{e["i"]} is connected to W1 before the app runs (a live CLI copy)')
+            ch = c.settled()
+            got = (ch['state'], ch['capacity'], ch['local_ctn'], ch['remote_pubkey'])
+            want = ('OPEN', e['capacity'], e['ctn_after'], st.f1['w1_node'])
+            if got != want:
+                raise HarnessError(f'Ф6: C{e["i"]}\'s channel is not the stand\'s: state/capacity/ctn {got[:3]}, '
+                                   f'expected {want[:3]}')
+
+    def f6_after_measure(self):
+        """(V10) the start without the probe left W1 locked: no Ci saw it"""
+        for e in self.stand.f6:
+            if self.stand.c[e['i']].has_peer(self.stand.f1['w1_node']):
+                raise HarnessError(f'Ф6: W1 reached C{e["i"]} while the app ran without the probe')
+
     def ln_gate(self):
         """D4'(c): the app holds a live channel with B — W1 among B's peers and peer_state GOOD within 90 s"""
         return self.stand.b.wait_live(self.stand.f1['w1_node'])
@@ -424,9 +447,15 @@ class Ctx:
             log_marks[pid] = len(self.dev.app_log(pid))
         self.dev.stopped_pids.clear()
         checks = []
+        self.last_teardown = None
         try:
             checks = scen.run(self)
         finally:
+            # BR-462 F5 (plan v2 D8): B settled FIRST, before the detectors and before anything may stop the app (the next
+            # scenario's boot, prove's revert) — a payment in flight is never cut by a force-stop. Its failure is kept
+            # beside the scenario's own outcome, never in its place
+            if getattr(scen, 'SETTLES_B', False):
+                self.last_teardown = self.settle_b()
             hits = []
             if getattr(scen, 'DETECTORS', True):
                 al = self.allowlist()
@@ -435,7 +464,15 @@ class Ctx:
                 for p in sorted(set(list(log_marks) + [x for x in [self.dev.pid()] if x])):
                     lines = self.dev.app_log(p)[log_marks.get(p, 0):]
                     hits += [{'kind': k, 'line': l} for k, l in detectors.scan_applog(lines, al)]
-        return {'checks': checks, 'detectors': hits}
+        return {'checks': checks, 'detectors': hits, 'teardown': self.last_teardown}
+
+    def settle_b(self):
+        """B's channel read settled (peer.settled); None, or what kept it from settling"""
+        try:
+            self.stand.b.settled()
+            return None
+        except HarnessError as e:                       # OracleTimeout included (F4)
+            return f'B did not settle after the scenario: {e}'
 
 
 def check_status(result) -> str:
@@ -451,6 +488,8 @@ def scenario_entry(sid, scen, result, retried=None):
     if retried:
         entry['retried'] = True
         entry['first_messages'] = retried
+    if result.get('teardown'):
+        entry['teardown'] = result['teardown']
     return entry
 
 
@@ -462,8 +501,11 @@ def smoke(ctx, sids):
             res = ctx.run_scenario(scen)
         except HarnessError as e:
             # a harness failure is this scenario's (status error, exit 3), the others keep their results
-            out.append({'id': sid, 'title': scen.TITLE, 'status': 'error', 'note': str(e), 'checks': [],
-                        'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')})
+            entry = {'id': sid, 'title': scen.TITLE, 'status': 'error', 'note': str(e), 'checks': [],
+                     'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')}
+            if ctx.last_teardown:
+                entry['teardown'] = ctx.last_teardown
+            out.append(entry)
             continue
         failed = [c for c in res['checks'] if not c.diagnostic and not c.ok]
         if check_status(res) == 'red' and not res['detectors'] and all(c.kind == 'assert' for c in failed):
@@ -477,9 +519,25 @@ def smoke(ctx, sids):
     return out, []
 
 
+FAULT_ONLY = 'fault-only.txt'   # BR-462 E11: written into the work dir by entry.sh for `prove ONLY=S<n>:<fault id>`
+
+
+def chosen_faults(ctx, scen, sid) -> dict:
+    """the named faults this prove runs: all of the scenario's, or the one entry.sh chose (a work-dir file)"""
+    path = os.path.join(ctx.work, FAULT_ONLY)
+    if not os.path.exists(path):
+        return dict(scen.FAULTS)
+    fid = open(path, encoding='utf-8').read().strip()
+    if fid not in scen.FAULTS:
+        raise HarnessError(f'prove {sid}: fault {fid!r} is not one of the scenario\'s ({sorted(scen.FAULTS)})')
+    ctx.measure['fault_only'] = fid
+    return {fid: scen.FAULTS[fid]}
+
+
 def prove(ctx, sid):
     """baseline green, then per named fault: overlay → red on ITS check with an assertion → revert → sha → green"""
     scen = load_scenario(sid)
+    faults = chosen_faults(ctx, scen, sid)
     scenarios = []
     proofs = []
     base = ctx.run_scenario(scen)
@@ -487,7 +545,7 @@ def prove(ctx, sid):
     if check_status(base) != 'green':
         scenarios[-1]['note'] = 'baseline red: nothing to prove'
         return scenarios, proofs
-    for fid, check_id in scen.FAULTS.items():
+    for fid, check_id in faults.items():
         meta = ctx.faults[fid]
         proof = {'fault': fid, 'scenario': sid, 'check': check_id, 'layer': meta['layer']}
         product = meta['layer'] != 'harness'
@@ -512,6 +570,8 @@ def prove(ctx, sid):
                             'kind': None if c is None else c.kind, 'message': '' if c is None else c.message}
             proof['other_checks'] = [x.as_dict() for x in res['checks'] if x.id != check_id]
             proof['detectors'] = res['detectors']
+            if res.get('teardown'):
+                proof['teardown'] = res['teardown']
         except HarnessError as e:
             proof['status'] = 'error'
             proof['error'] = str(e)
@@ -547,6 +607,14 @@ def prove(ctx, sid):
     return scenarios, proofs
 
 
+def no_proof_error(sid, scenarios, proofs):
+    """BR-462 E11: a prove that proved nothing is never green (an empty fault filter, a red baseline): an error"""
+    if proofs:
+        return None
+    return f'prove {sid} made no proof' + (' (baseline not green)' if scenarios and scenarios[0]['status'] != 'green'
+                                           else '')
+
+
 def run(args):
     ctx = Ctx(args)
     errors = []
@@ -556,14 +624,19 @@ def run(args):
         if not wifi_reset(ctx.dev):
             raise HarnessError('the emulator has no route to 10.0.2.0/24 (Wi-Fi reset tried)')
         ctx.f1_before_install()
+        ctx.f6_before_install()
         ctx.install()
         ctx.measure_without_probe()
         ctx.f1_after_measure()
+        ctx.f6_after_measure()
         ctx.provision()
         if args.target == 'smoke':
             scenarios, proofs = smoke(ctx, args.scenarios)
         else:
             scenarios, proofs = prove(ctx, args.scenarios[0])
+            e = no_proof_error(args.scenarios[0], scenarios, proofs)
+            if e:
+                errors.append(e)
         ctx.measure_after()
         boot = os.path.join(ctx.work, 'boot.txt')
         if os.path.exists(boot):

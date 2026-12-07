@@ -21,6 +21,7 @@ ID = 'S9'
 TITLE = 'ln-received-background-notification'
 FAULTS = {'s9-no-bg-notify': 's9.notif.received'}
 STIMULI = ()
+SETTLES_B = True
 SAT = 210
 PAY_AT_S = 60
 READ_S = 10

@@ -27,6 +27,7 @@ ID = 'S8'
 TITLE = 'hold-on-create-paid-away'
 FAULTS = {'s8-no-hold-on-create': 's8.away.paid'}
 STIMULI = ()
+SETTLES_B = True
 SAT = 120
 PAY_AT_S = 180
 AFTER_S = 40
@@ -75,6 +76,10 @@ def run(ctx):
     if after is not None:
         checks.append(judge(paid, before, after))
     if not paid:
+        # the leftover is paid only once B sees the channel live again (fix round 1): `come_back`'s fixed sleep can
+        # end before the resumed peers re-establish it — B's lnpay then fails without an HTLC, pay_leftovers swallows
+        # that, and the unpaid request's hold blocks the next run (prove's green-after: a harness error)
+        ctx.ln_gate()
         away.pay_leftovers(ctx, [bolt11])
         b.balance_sat()
     first = [s for s in samples if s['hold']]

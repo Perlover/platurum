@@ -58,6 +58,7 @@ German wallet apps.
 | bump fee | Gebühr erhöhen | |
 | fee estimates | Gebührenschätzungen | |
 | invoice | Rechnung | |
+| Lightning invoice (title) | Lightning-Rechnung | BR-478: a hyphenated compound, as «Lightning-Kanäle» |
 | payment request | Zahlungsaufforderung | |
 | request | Anfrage | |
 | label (user note) | Beschreibung | "<no label>" = "<keine Beschreibung>" |

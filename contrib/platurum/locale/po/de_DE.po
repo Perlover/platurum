@@ -9691,7 +9691,7 @@ msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
-msgstr ""
+msgstr "Lightning-Rechnung"
 
 #, qt-format
 msgctxt "AmountLimit|"

@@ -15,7 +15,7 @@ usual term of Portuguese (Portugal) wallet apps.
   para a Lightning").
 - **Progress texts**: "a" + infinitive, European style ("A sincronizar...", "A conectar...", "A recolher o registo...").
 - **Status after a colon** ("Proxy: enabled"): lower-case masculine singular participle, no article: "ativado",
-  "desativado", "conectado" (catalog "proxy ativado", "Conectado").
+  "desativado" (catalog "proxy ativado"); the connection status says "ligado" / "desligado" (BR-478, row below).
 - **Never translated** (Latin letters as is): sat, sats, BTC, mBTC, msat, satoshis, Lightning, Bitcoin, Electrum, Tor,
   LNURL, PSBT, BOLT11, BOLT-08, xpub, SegWit, CPFP, RBF, Nostr, HTLC, SCID, UTXO, OP_RETURN, SIGHASH_*, TrustedCoin,
   Google Authenticator, Mempool (fee method), Wi-Fi, on-chain, gossip (in prose), dust, multisig, keystore, plugin, proxy.
@@ -98,12 +98,14 @@ usual term of Portuguese (Portugal) wallet apps.
 | short channel ID | ID curto do canal | |
 | peer | par | catalog ("Conectado a {} pares", "par remoto") |
 | connect / connected | conectar / conectado | catalog |
+| Connected / Disconnected / Connecting (status: Home chip, Settings, server) | Ligado / Desligado / A ligar | BR-478: the status words of European Portuguese (as Android pt-PT); verbs in sentences keep "conectar" |
 | trampoline | trampolim | "encaminhamento trampolim", "nó trampolim" |
 | routing / route / path | encaminhamento / rota / caminho | catalog "Encaminhamento", "A calcular rota..." |
 | gossip | gossip | kept in prose: "encaminhamento local (gossip)"; the label `Gossip` (Network page, home chip) = "Mapa da rede", its value line "mapa da rede %1%" |
 | Lightning Network map / network map | mapa da rede Lightning / mapa da rede | |
 | network graph | grafo da rede | |
 | swap | swap (o swap) | |
+| Swap (button) | Trocar | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | swap submarino | |
 | Submarine Payments | Pagamentos submarinos | feature name |
 | swap provider / swap server | fornecedor de swap / servidor de swap | |

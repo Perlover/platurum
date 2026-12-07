@@ -80,6 +80,8 @@ Rules of this language (follow STYLE.md first):
 | capacity | 容量 | catalog |
 | liquidity / incoming liquidity | 流動性 / 受信流動性 | catalog: 流動性 |
 | can send / can receive | 送信可能 / 受け取り可能 | catalog |
+| Paid! | 支払い済み！ | full-width ！ after Japanese text (BR-478) |
+| Connected / Disconnected / Connecting (status) | 接続済み / 未接続 / 接続中 | BR-478: a status, not the event «接続されました» |
 | node | ノード | catalog |
 | node id | ノードID | catalog |
 | peer / remote peer | ピア / リモートピア | catalog |

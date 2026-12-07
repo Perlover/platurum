@@ -99,6 +99,8 @@ inconsistent, the usual term of Turkish wallet apps (noted).
 | short channel ID / SCID alias | kısa kanal kimliği / SCID takma adı | catalog "Kanal Kimliği" |
 | initiator | başlatan | |
 | node | düğüm | catalog "düğüm" ("%d düğüme bağlanıldı"); a few catalog labels say "Node" |
+| Save (button) | Kaydet | BR-478: the verb, not Electrum's noun «Kayıt» |
+| Lightning Node ID (label) | Lightning düğüm kimliği | BR-478: not Electrum's «Lightning Node ID'si» |
 | node ID | düğüm kimliği | |
 | remote node / remote peer | uzak düğüm / uzak eş | |
 | peer | eş | as Bitcoin Core Turkish "Eşler" |

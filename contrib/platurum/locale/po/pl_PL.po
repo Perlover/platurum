@@ -8708,7 +8708,7 @@ msgstr "Kanału, który otworzy do ciebie inny węzeł, nie da się odzyskać z 
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Wymień"
 
 msgctxt "Channels|"
 msgid "Open Channel"

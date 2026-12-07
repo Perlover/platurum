@@ -158,3 +158,4 @@
 | Text size / As on the phone / %1 % (Settings › Appearance) | Размер на текста / Като на телефона / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Тема на иконите / Кехлибарена нишка / Плетена линия / Лента / Плътен силует / Нова тема всеки ден | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
 | Share full log file (Settings › Advanced) | Споделяне на пълния лог файл | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |
+| You can send / You can receive (Channels summary) | Може да се изпрати / Може да се получи | BR-478: the same words as «Can send / Can receive» of Home and the explanation sheet |

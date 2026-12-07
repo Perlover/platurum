@@ -7896,7 +7896,7 @@ msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "Save"
-msgstr ""
+msgstr "Kaydet"
 
 msgctxt "AddressDetailsPage|"
 msgid "Cancel"
@@ -8660,7 +8660,7 @@ msgstr "Alabileceğiniz"
 
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
-msgstr ""
+msgstr "Lightning düğüm kimliği"
 
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
@@ -9817,7 +9817,7 @@ msgstr "Öde..."
 
 msgctxt "InvoiceDialog|"
 msgid "Save"
-msgstr ""
+msgstr "Kaydet"
 
 msgctxt "InvoicePage|"
 msgid "Hide"
@@ -9881,7 +9881,7 @@ msgstr ""
 
 msgctxt "LightningPaymentPage|"
 msgid "Save"
-msgstr ""
+msgstr "Kaydet"
 
 msgctxt "LightningPaymentPage|"
 msgid "Cancel"
@@ -11224,7 +11224,7 @@ msgstr ""
 
 msgctxt "TxDetailsPage|"
 msgid "Save"
-msgstr ""
+msgstr "Kaydet"
 
 msgctxt "TxDetailsPage|"
 msgid "Cancel"
@@ -11268,7 +11268,7 @@ msgstr "Paylaş..."
 
 msgctxt "TxDetails|"
 msgid "Save"
-msgstr ""
+msgstr "Kaydet"
 
 msgctxt "TxDetails|"
 msgid "Remove..."
@@ -11366,7 +11366,7 @@ msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "Save"
-msgstr ""
+msgstr "Kaydet"
 
 msgctxt "WalletDetailsPage|"
 msgid "Cancel"

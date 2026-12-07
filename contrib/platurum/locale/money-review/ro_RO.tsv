@@ -1063,3 +1063,8 @@ ChannelBackup	The deadline has passed. A proxy is on in the network settings, so
 	The rest of the amount cannot be sent yet; waiting for the parts on the way to come back.	both	29408f86c619946f6798e14f81566f18dc8a746b9c486f93414fe308aa19aaee	fork	OK	other	The rest of the amount cannot be sent yet; the return of the parts that are on the way is being awaited.
 	Part of the amount is still on the way; this invoice can be paid again once it is released.	both	338dbfe255da140d90554d925fecbc4faa6419ae58c20fc4758059dbff8be7d7	fork	OK	other	A part of the amount is still on the way; this invoice can be paid again after that part is released.
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	both	7b1443d7379547757e4fbd4fa456fe5111b4e9ce1f59a0754aecbc5e833089cd	fork	OK		The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.
+Channels|	You can send	both	daf9a18495f532d16f84bb810a1f1c8ef1c7b8c1013845c15ed5ea890229f17f	fork	OK		(he/she/it) can send [or: one can send]
+AddressDetails|	Balance	both	b870b1b48724de514d08b9c2a633a26d96a5a7397440c783c055a1fd55460120	fork	OK		Balance
+	Balance	both	b870b1b48724de514d08b9c2a633a26d96a5a7397440c783c055a1fd55460120	fork	OK		Balance
+Channels|	You can receive	both	89bcc0c9e66f41316eefc123bd9be3093584cdb8fbd8bc367b69f5b968c041f2	fork	OK		(he/she/it) can receive [or: one can receive]
+BalanceSummary|	Balance	both	b870b1b48724de514d08b9c2a633a26d96a5a7397440c783c055a1fd55460120	fork	OK		Balance

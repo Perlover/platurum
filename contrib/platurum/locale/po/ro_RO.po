@@ -1817,7 +1817,7 @@ msgid "Plugins"
 msgstr ""
 
 msgid "Network"
-msgstr ""
+msgstr "Rețea"
 
 msgid "Lightning Network"
 msgstr ""
@@ -1905,7 +1905,7 @@ msgid "Label"
 msgstr ""
 
 msgid "Balance"
-msgstr ""
+msgstr "Sold"
 
 msgid "Tx"
 msgstr ""
@@ -7914,7 +7914,7 @@ msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Balance"
-msgstr ""
+msgstr "Sold"
 
 msgctxt "AddressDetails|"
 msgid "Transactions"
@@ -8094,7 +8094,7 @@ msgstr "Android a dat portofelului acces doar la acest fișier, așa că portofe
 
 msgctxt "ChannelBackup|"
 msgid "File"
-msgstr ""
+msgstr "Fișier"
 
 msgctxt "ChannelBackup|"
 msgid "Last written"
@@ -8691,11 +8691,11 @@ msgstr[2] "Aveți %1 de canale deschise"
 
 msgctxt "Channels|"
 msgid "You can send"
-msgstr "Poți trimite"
+msgstr "Poate trimite"
 
 msgctxt "Channels|"
 msgid "You can receive"
-msgstr "Poți primi"
+msgstr "Poate primi"
 
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
@@ -9696,7 +9696,7 @@ msgstr "Încă nu există tranzacții în acest portofel"
 
 msgctxt "BalanceSummary|"
 msgid "Balance"
-msgstr ""
+msgstr "Sold"
 
 msgctxt "BalanceSummary|"
 msgid "On-chain"
@@ -10070,7 +10070,7 @@ msgstr "Nu"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
-msgstr ""
+msgstr "Rețea"
 
 msgctxt "NetworkOverview|"
 msgid "On-chain"
@@ -10454,7 +10454,7 @@ msgstr ""
 
 msgctxt "PasswordDialog|"
 msgid "Enter Password"
-msgstr ""
+msgstr "Introduceți parola"
 
 msgctxt "PasswordDialog|"
 msgid "Password"
@@ -10973,7 +10973,7 @@ msgstr "Mai multe"
 
 msgctxt "SettingsTab|"
 msgid "Network"
-msgstr ""
+msgstr "Rețea"
 
 msgctxt "SettingsTab|"
 msgid "Disconnected"
@@ -11293,7 +11293,7 @@ msgstr "Minată la"
 
 msgctxt "TxDetails|"
 msgid "Transaction ID"
-msgstr ""
+msgstr "ID-ul tranzacției"
 
 msgctxt "TxDetails|"
 msgid "Sign..."
@@ -11960,7 +11960,7 @@ msgstr "Colectează chei"
 
 msgctxt "main|"
 msgid "Network"
-msgstr ""
+msgstr "Rețea"
 
 msgctxt "main|"
 msgid "Error"
@@ -12051,7 +12051,7 @@ msgstr[2] "Te rugăm să notezi pe hârtie aceste %1 de cuvinte (ordinea este im
 
 msgctxt "WCCreateSeed|"
 msgid "This seed will allow you to recover your wallet in case of computer failure."
-msgstr ""
+msgstr "Aceste cuvinte secrete îți vor permite să recuperezi portofelul în caz de probleme cu calculatorul."
 
 msgctxt "WCCreateSeed|"
 msgid "WARNING"

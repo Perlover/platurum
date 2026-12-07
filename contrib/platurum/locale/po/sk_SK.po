@@ -8702,7 +8702,7 @@ msgstr "Kanál, ktorý k vám otvorí iný uzol, nemožno obnoviť zo seedu: pe�
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Vymeniť"
 
 msgctxt "Channels|"
 msgid "Open Channel"

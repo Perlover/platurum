@@ -8607,7 +8607,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
-msgstr ""
+msgstr "Lightning-knooppunt-ID"
 
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
@@ -8619,7 +8619,7 @@ msgstr "Een kanaal dat een andere node naar je opent, kan niet met je seed worde
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Wisselen"
 
 msgctxt "Channels|"
 msgid "Open Channel"
@@ -8627,7 +8627,7 @@ msgstr ""
 
 msgctxt "Channels|"
 msgid "Lightning Channels"
-msgstr ""
+msgstr "Lightning-kanalen"
 
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"

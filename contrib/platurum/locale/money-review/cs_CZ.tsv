@@ -1082,3 +1082,6 @@ InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed her
 	Part of the amount is still on the way; this invoice can be paid again once it is released.	both	c09ece3ea1111a5010615844d946d1a6f92a86ca22e47fa215922b101b51f968	fork	OK	other	Part of the amount is still on the way; it will be possible to pay this invoice again as soon as this part is released.
 	No route was found for part of the amount.	both	81e65b468bc3a89ce9b8d6a2efb131e0a9630cccc4ecc4b4cbb16310c1e8e325	fork	OK	other	For part of the amount no route was found.
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	both	b136aa07f64a1e10ba3c6acbe64771c3ce8aee3c43cecd42349b011652f82b1d	fork	OK		The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.
+InvoiceDialog|	Lightning Invoice	both	256fe894be35cd7d737eeefde747b5361773077f1c0140d9a716e79c0dc45c2a	fork	OK		Lightning invoice
+Channels|	Swap	both	b2af797bdd3edd54c8b39f640874a072f466f3e2b99e9b31524b3f023444387a	fork	OK		To exchange [infinitive; or: to replace / to swap]
+Channels|	You can receive	both	942eeb56589ce92050ab7c55bdb326133f4365a0c9d79e8a803d05ee9dc21441	fork	OK		You (plural/formal) can receive [or: can accept]

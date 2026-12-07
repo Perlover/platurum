@@ -98,7 +98,8 @@ lipsește sau este greșit, termenul obișnuit al aplicațiilor-portofel române
 | block header | antet de bloc | |
 | frozen | înghețat | catalog („ai înghețat”) |
 | Freeze / Unfreeze | Îngheață / Dezgheață | |
-| balance | sold | catalogul are și „Balanţă” la etichete; în texte noi „sold” |
+| balance | sold | și etichetele (BR-478: „Balanţă” al catalogului Electrum înlocuit cu „Sold”) |
+| (letters) | ș ț (comma below) | BR-478: never ş ţ with a cedilla (Electrum's «Balanţă», «Reţea»); the Balance labels say «Sold» |
 | amount | sumă | catalog |
 | capacity | capacitate | |
 | liquidity | lichiditate | |
@@ -156,3 +157,4 @@ lipsește sau este greșit, termenul obișnuit al aplicațiilor-portofel române
 | Text size / As on the phone / %1 % (Settings › Appearance) | Dimensiunea textului / Ca pe telefon / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema pictogramelor / Șuviță de chihlimbar / Linie împletită / Panglică / Siluetă plină / O temă nouă în fiecare zi | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
 | Share full log file (Settings › Advanced) | Partajează fișierul jurnal complet | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |
+| You can send / You can receive (Channels summary) | Poate trimite / Poate primi | BR-478: the same words as «Can send / Can receive» of Home and the explanation sheet |

@@ -76,6 +76,7 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | peer | rekan | catalog ("Terhubung ke {} rekan", "rekan jarak jauh") |
 | channel counterparty | mitra saluran | |
 | swap | swap | catalog ("penyedia swap") |
+| Swap (button) | Tukar | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | swap provider | penyedia swap | catalog |
 | submarine swap | submarine swap | |
 | Submarine Payments | Pembayaran Submarine | feature name |
@@ -122,6 +123,7 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | Save / Edit / Delete | Simpan / Ubah / Hapus | |
 | Connect (button) | Hubungkan | |
 | Connecting | Menghubungkan | |
+| Connected / Disconnected / Connecting (status label: Home chip, Settings, server list) | Terhubung / Terputus / Menghubungkan | BR-478: a status label standing alone starts with a capital, as its neighbours; after a colon it is lower case (rule above) |
 | Auto-connect | Sambung otomatis | |
 | Error / Warning | Kesalahan / Peringatan | catalog |
 | Cancel / Back / Next | Batal / Kembali / Berikutnya | catalog |

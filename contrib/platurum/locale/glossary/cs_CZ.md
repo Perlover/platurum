@@ -104,6 +104,8 @@ Czech wallet apps.
 | gossip | Gossip | the term in prose ("lokální směrování (gossip)"); the label `Gossip` (Network page, home chip) = "Mapa sítě", its value line "mapa sítě %1%" |
 | route | trasa | |
 | swap | swap (gen. swapu) | catalog |
+| Share (button) | Sdílet | BR-478: Electrum's context-free "Share" is the SLIP39 share «Podíl»; the button of the share windows says «Sdílet» |
+| Swap (button) | Vyměnit | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | submarine swap | catalog |
 | swap provider | poskytovatel swapu | catalog |
 | preimage | předobraz | catalog |
@@ -138,3 +140,4 @@ Czech wallet apps.
 | Text size / As on the phone / %1 % (Settings › Appearance) | Velikost textu / Jako v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Motiv ikon / Jantarový pramen / Pletená linka / Stuha / Plná silueta / Každý den nový motiv | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
 | Share full log file (Settings › Advanced) | Sdílet úplný soubor logu | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |
+| Lightning Invoice (title) | Faktura Lightning | BR-478: as the catalog's sentences («faktura Lightning»), not «Lightning Faktura» |

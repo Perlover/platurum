@@ -70,6 +70,8 @@ erróneo, el término habitual de las apps de carteras en España (se indica en 
 | map of the Lightning Network | mapa de la red Lightning | |
 | Lightning Network | red Lightning | catálogo |
 | swap | swap (masculino) | catálogo ("Comisión del swap", "proveedor de swap") |
+| Open Channel (button, title) | Abrir canal | BR-478: sentence case, not the catalog's «Abrir Canal»; a sentence that names the button quotes it the same: «Abrir canal» |
+| Swap (button) | Intercambiar | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | swap submarino | catálogo |
 | swap provider | proveedor de swap | catálogo |
 | swap server | servidor de swap | |

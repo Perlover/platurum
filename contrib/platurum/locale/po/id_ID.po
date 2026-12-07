@@ -2997,7 +2997,7 @@ msgid "Server is lagging ({} blocks)"
 msgstr ""
 
 msgid "Connected"
-msgstr ""
+msgstr "Terhubung"
 
 msgid "Not connected"
 msgstr ""
@@ -8625,7 +8625,7 @@ msgstr "Saluran yang dibuka node lain ke Anda tidak dapat dipulihkan dari benih 
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Tukar"
 
 msgctxt "Channels|"
 msgid "Open Channel"
@@ -10875,7 +10875,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Connected"
-msgstr ""
+msgstr "Terhubung"
 
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
@@ -11729,7 +11729,7 @@ msgstr "Terhubung @%1"
 
 msgctxt "ServerConfig|"
 msgid "Connected"
-msgstr ""
+msgstr "Terhubung"
 
 msgctxt "ServerConfig|"
 msgid "Other known servers"

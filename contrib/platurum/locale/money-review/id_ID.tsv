@@ -1078,3 +1078,4 @@ InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed her
 	Nodes on the way could not pass the payment on (a temporary failure). Try again later.	both	3e7eaa6172bf70a5e8fa77808ff9638f24981d3bbfb00bfbe0198d160d07094d	fork	OK	other	Nodes along the route could not forward the payment (temporary failure). Try again later.
 	No route was found for part of the amount.	both	fab2249eefad8bf170def29dd085216f4843dccebe16d31db07990ea85e50de9	fork	OK	other	No route was found for part of the amount.
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	both	50d3c7bcfff168cc7e096bdf0fc1295824e515eb105e2940ac483949b5baefb4	fork	OK		The node refuses to open the channel: this node only accepts larger channels. Try a larger amount or another node.
+Channels|	Swap	both	18cf0c7ca6e4262b609d54896fc8de95f6f010abe367cfa02c4c1c3615925be9	fork	OK		Exchange [base form/imperative; or: swap / trade]

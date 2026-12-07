@@ -55,6 +55,8 @@ inconsistent, the usual term of Dutch wallet apps.
 | network map / network graph | kaart van het netwerk / netwerkgraaf | NOT "netwerkkaart" (= network card); Network page: "kaart van het netwerk %1%"; the "map of the Lightning Network" = `kaart van het Lightning-netwerk` |
 | route | route | "No route found" = `Geen route gevonden` |
 | swap | swap | |
+| Lightning Node ID / Lightning Channels | Lightning-knooppunt-ID / Lightning-kanalen | BR-478: a compound with a hyphen, as «Lightning-factuur» |
+| Swap (button) | Wisselen | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | submarine swap | catalog |
 | swap provider | swapaanbieder | catalog "swap aanbieder" |
 | swap server | swapserver | |

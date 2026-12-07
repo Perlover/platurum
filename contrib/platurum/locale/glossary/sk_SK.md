@@ -114,6 +114,7 @@ Slovak wallet apps.
 | payment request | žiadosť o platbu | catalog |
 | request (receive) | žiadosť | catalog |
 | swap | swap (gen. swapu) | |
+| Swap (button) | Vymeniť | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | submarine swap | |
 | Submarine Payments | Submarine platby | |
 | swap provider | poskytovateľ swapu | |

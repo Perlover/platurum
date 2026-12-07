@@ -94,7 +94,7 @@ TEXTS = {
     'th_TH': ('ข้อความ', 'ลายเซ็น', 'คีย์สโตร์', 'ถูกต้อง!', 'ไม่ถูกต้อง!'),
     'tr_TR': ('Mesaj', 'İmza', 'Anahtar deposu', 'Geçerli!', 'Geçersiz!'),
     'uk_UA': ('Повідомлення', 'Підпис', 'Сховище ключів', 'Дійсний!', 'Недійсний!'),
-    'vi_VN': ('Tin nhắn.', 'Chữ kí', 'Kho khoá', 'Hợp lệ!', 'Không hợp lệ!'),
+    'vi_VN': ('Tin nhắn', 'Chữ kí', 'Kho khoá', 'Hợp lệ!', 'Không hợp lệ!'),  # «Message»: the fork's entry since BR-478
     'zh_CN': ('消息', '签名', '密钥库', '有效!', '无效！'),
     'zh_TW': ('訊息', '簽章', '密鑰庫', '有效！', '無效！'),
 }

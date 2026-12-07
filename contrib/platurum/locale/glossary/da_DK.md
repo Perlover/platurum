@@ -103,6 +103,7 @@ bekræftelse"); where they have none, the usual term of Danish wallet apps.
 | refund transaction | refusionstransaktion | |
 | commitment transaction | commitment-transaktion | |
 | swap | swap (swappen, swaps) | "Lightning swap" = Lightning-swap |
+| Swap (button) | Byt | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | submarine swap | technical term kept; "Submarine Payments" = Submarine-betalinger |
 | swap provider | swap-udbyder | |
 | server | server | catalog |

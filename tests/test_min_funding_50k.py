@@ -7,8 +7,10 @@ is a PeerInTests whose on_open_channel answers with a scripted `error` / `warnin
 expected values are literals typed from the plan (the owner's 50 000, BOLT-derived floors computed by hand, the user
 texts T1–T3 of plan v2 D5), never read from the code under test.
 - TestTheMinimum (K1): the constant is the owner's number.
-- TestValidateParams (K2, E2, E11): the minimum, the reserve cap of each side, the in-flight floor, both sides.
-- TestRealOpening (K2b, E3): a real 50 000 opening between two real wallets completes, reserves 546 / 546.
+- TestValidateParams (K2, E2, E11, round 1 B1): the minimum, the reserve cap of each side, the in-flight floor (45 %
+  in whole sat), both sides.
+- TestRealOpening (K2b, E3, round 1 A1/A2): a real 50 000 opening between two real wallets completes, reserves
+  546 / 546, the pending-id set empty on both sides; a warning with the all-zero id does not end an opening (guard).
 - TestQtCoins (K4): the coins menu of the desktop UTXO list offers a channel from 50 000.
 - TestRefusal (K5, E5, E6, E12): the node's error / warning during an opening ends it at once with the plain text;
   the classifier and the cleaning on long and dirty texts; the pending-id set is empty after every end; a warning
@@ -119,6 +121,19 @@ class TestValidateParams(ElectrumTestCase):
                                  self.verdict(funding_sat=50_000, is_local=is_local, reserve_sat=546,
                                               max_htlc_value_in_flight_msat=22_499_999))
 
+    def test_the_in_flight_floor_in_whole_sat(self):  # round 1, B1: a 45 % peer that counts in whole sat
+        # a peer that takes its 45 % in whole sat (Eclair's default, from memory) offers floor(funding · 45 / 100) sat,
+        # below the exact 45 % in msat at every amount that is not a multiple of 20 sat; by hand: 50 010 · 0.45 =
+        # 22 504.5 -> 22 504 sat, 109 632 · 0.45 = 49 334.4 -> 49 334, 199 999 · 0.45 = 89 999.55 -> 89 999
+        for funding_sat, floor_msat in ((50_010, 22_504_000), (109_632, 49_334_000), (199_999, 89_999_000)):
+            for is_local, side in ((True, 'LOCAL'), (False, 'REMOTE')):
+                with self.subTest(funding_sat=funding_sat, is_local=is_local):
+                    self.assertIsNone(self.verdict(funding_sat=funding_sat, is_local=is_local, reserve_sat=546,
+                                                   max_htlc_value_in_flight_msat=floor_msat))
+                    self.assertEqual(f'{side}. max_htlc_value_in_flight_msat is too small: {floor_msat - 1}',
+                                     self.verdict(funding_sat=funding_sat, is_local=is_local, reserve_sat=546,
+                                                  max_htlc_value_in_flight_msat=floor_msat - 1))
+
     def test_the_in_flight_floor_from_200_000_is_unchanged(self):  # guards, E11 (the 90 000 000 cap kept)
         for funding_sat, reserve in ((200_000, 2_000), (1_000_000, 10_000)):
             for is_local, side in ((True, 'LOCAL'), (False, 'REMOTE')):
@@ -171,6 +186,15 @@ class _Pair(ElectrumTestCase):
         return 'opened', chan
 
 
+class _WarnsFirst(PeerInTests):
+    """a node that sends a general warning (the all-zero id, e.g. about gossip) and then accepts the opening as usual"""
+
+    async def on_open_channel(self, payload):
+        data = b'gossip: a channel_update we could not use'
+        self.send_message('warning', channel_id=bytes(32), data=data, len=len(data))
+        return await super().on_open_channel(payload)
+
+
 class TestRealOpening(_Pair):
 
     async def test_a_50_000_channel_opens(self):  # K2b (E3)
@@ -180,6 +204,15 @@ class TestRealOpening(_Pair):
             if kind == 'opened' else (kind, str(got))
         self.assertEqual(('opened', 50_000, 546, 546), outcome)
         self.assertEqual(set(), getattr(self.p_ab, '_openings_awaiting_accept', None))  # E5, success
+        # round 1, A2: the node's side — an incoming opening never enters the set (plan v2 D5), so nothing stays there
+        self.assertEqual(set(), getattr(self.p_ba, '_openings_awaiting_accept', None))
+
+    async def test_an_all_zero_warning_does_not_end_the_opening(self):  # guard, round 1 A1: plan v2 D5
+        # a warning with the all-zero id stays log-only: the opening that follows it completes
+        self.make_pair(_WarnsFirst)
+        kind, got = await asyncio.wait_for(self.open(200_000), 30)
+        self.assertEqual(('opened', 200_000), (kind, got.get_capacity()) if kind == 'opened' else (kind, str(got)))
+        self.assertEqual(set(), getattr(self.p_ab, '_openings_awaiting_accept', None))
 
 
 class _Refuser(PeerInTests):

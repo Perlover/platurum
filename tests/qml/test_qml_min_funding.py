@@ -12,8 +12,9 @@ synchronizer's answer, as tests/qml/test_qml_bg_notify.py does). The expected va
 - TestArrivingMoney (BR-489): Q1 a coin arriving with Max on moves the estimate, the warning and the validity — with
   «Spend unconfirmed» on at once, off only once the coins confirm (E8); Q2 a burst while an estimate runs makes exactly
   one more; Q2b (E13) emits 100 ms apart do not postpone the refresh past the burst; Q3 a typed amount is never
-  written; Q4 the Channels page's note follows; Q5 a window closed or switched before the window's timer fires;
-  Q6 balanceChanged from another thread; Q7 the confirmation already open keeps its own amount.
+  written, and «Open Channel...» (canFund) is notified when the coin lets it be pressed; Q4 the Channels page's note
+  follows; Q5 a window closed or switched before the window's timer fires; Q6 balanceChanged from another thread;
+  Q7 the confirmation already open keeps its own amount.
 - TestTheRefusalReachesTheWindow (K6, guard): the window shows the opening's error text as it is.
 """
 import asyncio
@@ -162,13 +163,18 @@ class TestArrivingMoney(_MaxCase):
         self.assertGreater(at_emit[-1], at_emit[0])  # an estimate started before the last emit
 
     async def test_q3_a_typed_amount_is_never_written(self):  # guard (typed above both minimums: 250 000)
-        await self.started([(40_000, 0)])
+        # round 1, B4 (plan v2 Q3 «canFund notified»): the first coin is not above the reserve 10 000, so «Open
+        # Channel...» waits (canFund False); the coin that arrives lets it be pressed, and the window says so
+        await self.started([(5_000, 0)])
         self.opener.amount = QEAmount(amount_sat=250_000)
+        can_fund_before = self.opener.canFund
+        notified = []  # canFund as the window's binding reads it at each fundsChanged (its notify signal)
+        self.opener.fundsChanged.connect(lambda: notified.append(self.opener.canFund))
         self.arrive('c5', 60_000)
         await self.pump(lambda: False, 0.8)
-        self.assertEqual((250_000, False, True, 0),
+        self.assertEqual((250_000, False, True, 0, False, True),
                          (self.opener.amount.satsInt, self.opener.amount.isMax, self.opener.valid,
-                          len(self.estimates)))
+                          len(self.estimates), can_fund_before, notified[-1] if notified else 'never notified'))
 
     async def test_q4_the_channels_pages_note_follows(self):  # guard
         await self.started([])

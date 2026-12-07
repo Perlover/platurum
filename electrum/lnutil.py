@@ -285,8 +285,11 @@ class ChannelConfig(StoredObject):
             raise Exception(f"{conf_name}. to_self_delay too high: {self.to_self_delay} > {MAXIMUM_REMOTE_TO_SELF_DELAY_ACCEPTED}")
         # Platurum (BR-488, plan v2 D8 + edit E1): the floor upstream chose for peers that allow 45 % of the channel in
         # flight (1063f0daa, #8712), now for every size: from 200 000 sat it is the same 90 000 000 msat as before; below
-        # it the old 100 % floor refused those peers. It limits only what can be in flight at once, never our safety.
-        if self.max_htlc_value_in_flight_msat < min(funding_sat * 1000 * 45 // 100, 90_000_000):
+        # it the old 100 % floor refused those peers. 45 % in WHOLE sat (fix round 1, B1): a peer that counts its share
+        # in sat (Eclair, from memory) offers floor(funding_sat * 45 / 100) sat, less than the exact msat share at every
+        # amount that is not a multiple of 20 sat (50 010 -> 22 504 sat, not 22 504.5); 50 000 still gives 22 500 sat.
+        # It limits only what can be in flight at once, never our safety.
+        if self.max_htlc_value_in_flight_msat < min(funding_sat * 45 // 100 * 1000, 90_000_000):
             raise Exception(f"{conf_name}. max_htlc_value_in_flight_msat is too small: {self.max_htlc_value_in_flight_msat}")
         if is_local:
             # stricter checks on our own config (make sure we ourselves do the sane thing,

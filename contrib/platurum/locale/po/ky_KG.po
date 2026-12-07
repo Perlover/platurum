@@ -1536,6 +1536,9 @@ msgstr "Баланс жетишсиз"
 msgid "Paid!"
 msgstr "Төлөндү!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Сумманын бир бөлүгү дагы эле жолдо; ал бошотулгандан кийин бул эсепти кайра төлөөгө болот."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Эсепте көрсөтүлгөн суммадан азыраак төлөөгө болбойт"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion дареги, бирок прокси орнотулган эме
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Хост аты аныкталбайт (getaddrinfo ишке ашкан жок)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Каналдарыңыз азыр бул сумманы жөнөтө албайт: аларда бул сумма үчүн комиссиялары менен кошо орун жетишсиз, же бир канал даяр эмес."
+
+msgid "No route was found for part of the amount."
+msgstr "Сумманын бир бөлүгү үчүн маршрут табылган жок."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Алуучу толук сумманы өз убагында алган жок жана бөлүктөрүн кайтарып берди."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Жолдогу түйүндөр төлөмдү ары өткөрө алышкан жок (убактылуу ката). Кийинчерээк кайра аракет кылыңыз."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Себеби белгисиз: төлөм жолдо турганда колдонмо жабылып калган."
+
 msgid "Outdated channel backups"
 msgstr "Эскирген каналдын камдык көчүрмөлөрү"
 
@@ -5540,6 +5558,9 @@ msgstr "Сумма көрсөтүлгөн эмес"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Эсеп бизден каражатты негизсиз узак убакытка бөгөттөө тобокелдигине барууну талап кылат."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Сумманын калганын азырынча жөнөтүүгө болбойт; жолдогу бөлүктөрдүн кайтып келишин күтүүдө."
 
 msgid "This is a watching-only wallet."
 msgstr "Бул байкоо үчүн гана капчык."

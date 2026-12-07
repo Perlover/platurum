@@ -1536,6 +1536,9 @@ msgstr "Utilstrekkelig saldo"
 msgid "Paid!"
 msgstr "Betalt!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "En del av beløpet er fortsatt underveis; denne fakturaen kan betales på nytt når den delen er frigitt."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Kan ikke betale mindre enn beløpet som er angitt i fakturaen"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion-adresse, men ingen proxy er konfigurert"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Vertsnavnet kan ikke slås opp (getaddrinfo mislyktes)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Kanalene dine kan ikke sende dette beløpet akkurat nå: det er ikke nok plass i dem til beløpet med gebyrene, eller en kanal er ikke klar."
+
+msgid "No route was found for part of the amount."
+msgstr "Fant ingen rute for en del av beløpet."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Mottakeren mottok ikke hele beløpet i tide og returnerte delene."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Noder underveis kunne ikke sende betalingen videre (en midlertidig feil). Prøv igjen senere."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Årsaken er ukjent: appen ble lukket mens betalingen var underveis."
+
 msgid "Outdated channel backups"
 msgstr "Utdaterte kanalsikkerhetskopier"
 
@@ -5540,6 +5558,9 @@ msgstr "Mangler beløp"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fakturaen vil at vi skal risikere å låse midler urimelig lenge."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Resten av beløpet kan ikke sendes ennå; venter på at delene som er underveis, kommer tilbake."
 
 msgid "This is a watching-only wallet."
 msgstr "Dette er en overvåkingslommebok."

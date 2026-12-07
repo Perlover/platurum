@@ -1517,6 +1517,9 @@ msgstr "ยอดคงเหลือไม่เพียงพอ"
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "จำนวนเงินบางส่วนยังอยู่ระหว่างทาง ใบแจ้งหนี้นี้จะชำระได้อีกครั้งเมื่อส่วนนั้นถูกปล่อยคืน"
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr ""
 
@@ -5460,6 +5463,21 @@ msgstr "ที่อยู่ .onion แต่ไม่ได้กำหนด�
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "ไม่สามารถแปลงชื่อโฮสต์ได้ (getaddrinfo ล้มเหลว)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "ขณะนี้ช่องทางของคุณไม่สามารถส่งจำนวนเงินนี้ได้: ช่องทางมีที่ว่างไม่พอสำหรับจำนวนเงินนี้รวมค่าธรรมเนียม หรือมีช่องทางหนึ่งที่ยังไม่พร้อม"
+
+msgid "No route was found for part of the amount."
+msgstr "ไม่พบเส้นทางสำหรับจำนวนเงินบางส่วน"
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "ผู้รับไม่ได้รับจำนวนเงินทั้งหมดทันเวลาและได้ส่งคืนส่วนย่อยแล้ว"
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "โหนดระหว่างทางไม่สามารถส่งต่อการชำระเงินได้ (ขัดข้องชั่วคราว) โปรดลองอีกครั้งภายหลัง"
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "ไม่ทราบสาเหตุ: แอปถูกปิดขณะที่การชำระเงินอยู่ระหว่างทาง"
+
 msgid "Outdated channel backups"
 msgstr "ข้อมูลสำรองของช่องทางล้าสมัย"
 
@@ -5519,6 +5537,9 @@ msgstr "ไม่มีจำนวนเงิน"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "ใบแจ้งหนี้ต้องการให้เราเสี่ยงล็อกเงินไว้นานเกินสมควร"
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "ยังส่งจำนวนเงินส่วนที่เหลือไม่ได้ กำลังรอให้ส่วนที่อยู่ระหว่างทางกลับมา"
 
 msgid "This is a watching-only wallet."
 msgstr "นี่คือกระเป๋าเงินแบบดูอย่างเดียว"

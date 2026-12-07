@@ -9,10 +9,13 @@ it was added or refused (with the refusal's text)."""
 import asyncio
 import copy
 import time
+from unittest import mock
 
 from electrum import util
-from electrum.invoices import PR_PAID, PR_FAILED
-from electrum.lnutil import LnFeatures, PaymentFailure, PaymentFeeBudget, LOCAL, REMOTE, RECEIVED
+from electrum import lnworker as lnworker_module
+from electrum.invoices import PR_PAID, PR_FAILED, PR_INFLIGHT, PR_UNPAID, LN_EXPIRY_NEVER
+from electrum.lnutil import LnFeatures, PaymentFailure, PaymentFeeBudget, LOCAL, REMOTE, RECEIVED, SENT
+from electrum.lnworker import PaymentInfo
 from electrum.mpp_split import SplitConfig, SplitConfigRating
 from electrum.simple_config import SimpleConfig
 from electrum.util import OldTaskGroup
@@ -304,7 +307,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(2, len(self.split_calls))
             self.assertEqual([('ab', amount // 2, 'Channel cannot send update_add_htlc')] * 2
                              + [('ac', amount // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
-            self.assertEqual('Channel cannot send update_add_htlc', await self._reason(lnaddr.paymenthash))
+            # pay-honest-end (plan v2 expected-red row 1): our own refusal in words
+            self.assertEqual(self.T1, await self._reason(lnaddr.paymenthash))
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -312,9 +316,10 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
     async def test_k2f_no_path_after_a_refused_round_with_nothing_in_flight_ends_at_once(self):
         """K2f (brief item 2; plan v2 D4': R3 waits only with parts in flight): as K2a, with alice-carol frozen for
         sending (set by the cell), so the one more split finds no path. A part was refused before, but nothing is in
-        flight: nothing can come back. Expected: the payment ends at once with 'No path found' after TWO splits — it
-        does not wait on an empty queue, which would never return (the cell's bound then gives 'hung'); nothing in any
-        channel."""
+        flight: nothing can come back. Expected: the payment ends at once on finding no path, after TWO splits — it
+        does not wait on an empty queue, which would never return (the cell's bound then gives 'hung'); the reason told
+        is our own limit (T1; pay-honest-end plan v2 D2: our refusal stays the cause), not 'No path found'; nothing in
+        any channel."""
         self._setup()
         amount = 30_000_000
         self.chan_ac.set_frozen_for_sending(True)
@@ -327,7 +332,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual((False, []), (result, log))
             self.assertEqual(2, len(self.split_calls))
             self.assertEqual([('ab', amount // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
-            self.assertEqual('No path found', await self._reason(lnaddr.paymenthash))
+            # pay-honest-end (plan v2 expected-red rows 2-4): our own refusal stays the cause, not «no route»
+            self.assertEqual(self.T1, await self._reason(lnaddr.paymenthash))
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -485,8 +491,9 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         for the parts in flight (R3). Round 4 (given; the liquidity hints of rounds 1–2 forgotten first, as in K2e) — all
         60 000 000 msat in two parts over alice-bob, after whose routes were found alice stops sending updates on
         alice-bob too: refused whole, nothing in flight. Expected: neither the split of round 3 nor the wait spent the
-        one more split — a fifth split is made; it finds no path (neither channel can add) and the payment ends with
-        that, nothing left in any channel."""
+        one more split — a fifth split is made; it finds no path (neither channel can add) and the payment ends there,
+        nothing left in any channel; the reason told is our own limit (T1; pay-honest-end plan v2 D2), not 'No path
+        found'."""
         self._setup()
         amount = 60_000_000
         self.assertEqual(5, self.chan_ab.htlc_slots_left(LOCAL))
@@ -512,7 +519,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertIs(False, result)  # not 'hung'
             self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'] * 5, [h.failure_msg.code_name() for h in log])
             self.assertEqual(5, len(self.split_calls))
-            self.assertEqual('No path found', await self._reason(lnaddr.paymenthash))
+            # pay-honest-end (plan v2 expected-red rows 2-4): our own refusal stays the cause, not «no route»
+            self.assertEqual(self.T1, await self._reason(lnaddr.paymenthash))
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -531,7 +539,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         (given; the liquidity hints of rounds 1–3 forgotten first, as in K2e) — all 60 000 000 msat in two parts over
         alice-bob, after whose routes were found alice stops sending updates on alice-bob too: refused whole, nothing in
         flight. Expected: the wait of round 3 did not spend the one more split — a fifth split is made (the wallet's
-        own); it finds no path (neither channel can add) and the payment ends with that, nothing left in any channel."""
+        own); it finds no path (neither channel can add) and the payment ends there, nothing left in any channel; the
+        reason told is our own limit (T1; pay-honest-end plan v2 D2), not 'No path found'."""
         self._setup()
         amount = 60_000_000
         self.assertEqual(5, self.chan_ab.htlc_slots_left(LOCAL))
@@ -565,7 +574,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertIs(False, result)  # not 'hung'
             self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'] * 5, codes)
             self.assertEqual(5, len(self.split_calls))
-            self.assertEqual('No path found', await self._reason(lnaddr.paymenthash))
+            # pay-honest-end (plan v2 expected-red rows 2-4): our own refusal stays the cause, not «no route»
+            self.assertEqual(self.T1, await self._reason(lnaddr.paymenthash))
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -801,7 +811,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         dave's failure of p3 is back in alice's queue (dave's MPP_EXPIRY of the harness; the cell produces it and asserts
         it below). Expected: alice collects that failure before splitting again, and the payment ends with it after TWO
         splits — no part goes to dave after his MPP timeout. At return: nothing of the payment unresolved, the invoice
-        failed (not in flight, so a retry is not refused), the payment session gone, the reason told: MPP_TIMEOUT.
+        failed (not in flight, so a retry is not refused), the payment session gone, the reason told: our own limit
+        (T1; pay-honest-end plan v2 D2 + E2: the rest left unsent after our refusal outranks dave's MPP_TIMEOUT).
         Printed: how it ended."""
         self._setup()
         p1 = 20_000_000
@@ -823,7 +834,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertIs(False, in_flight_at_return)
             self.assertEqual(PR_FAILED, status_at_return)
             self.assertIs(False, session_at_return)
-            self.assertEqual(['MPP_TIMEOUT'], told_at_return)
+            # pay-honest-end (plan v2 expected-red row 5, E2): the rest unsent after our refusal is the cause
+            self.assertEqual([self.T1], told_at_return)
             self.assertEqual(2, len(self.split_calls))
             self.assertEqual([('ab', p1, ADDED), ('ac', p3, ADDED)]
                              + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
@@ -989,8 +1001,9 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
 
     async def test_r10b_everything_back_still_counts_the_attempts(self):
         """R10b (BR-461 plan-check E2: the attempts check after a collection without waiting): R10, the payment limited
-        to 5 attempts. Expected: the five failures collected before round 4 use them up — the payment ends there with
-        'Giving up after 5 attempts', after THREE splits, nothing of it unresolved at return."""
+        to 5 attempts. Expected: the five failures collected before round 4 use them up — the payment gives up there,
+        after THREE splits, nothing of it unresolved at return; the reason told is our own limit (T1; pay-honest-end
+        plan v2 D2 + E2: the rest left unsent after our refusal outranks 'Giving up after 5 attempts')."""
         amount = self._r10_start()
 
         async def scenario():
@@ -1005,7 +1018,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(3, len(self.split_calls))
             self.assertIs(False, in_flight_at_return)
             self.assertIs(False, result)
-            self.assertEqual(['Giving up after 5 attempts'], told_at_return)
+            # pay-honest-end (plan v2 expected-red row 6, E2): the rest unsent after our refusal is the cause
+            self.assertEqual([self.T1], told_at_return)
             self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'] * 5, codes)
             self.assertEqual(10, len(self.tried))
             raise Done()
@@ -1231,7 +1245,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
     async def test_k8_a_forwarding_session_still_ends_at_the_refusal(self):
         """K8: pay_to_node called as the forwarding of a payment does (fw_payment_key given; no trampoline setting, no
         trampoline onion), with the split of K1. Expected (as on the base): PaymentFailure at the refused second part,
-        alice-carol never tried."""
+        alice-carol never tried. pay-honest-end (plan v2 D2 + E5; review A F1): a forwarding session is not a payment of
+        our own — it keeps no reason for the user (nothing would ever drop it)."""
         self._setup()
         can_send_ab = self.chan_ab.available_to_spend(LOCAL)
         p1 = can_send_ab // 2
@@ -1258,6 +1273,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertTrue(str(ctx.exception).startswith('Not enough balance. can send: '), str(ctx.exception))
             self.assertEqual([('ab', p1, ADDED), ('ab', p2)], [self.tried[0], self.tried[1][:2]])
             self.assertEqual(2, len(self.tried))
+            self.assertEqual({}, self.alice._payment_failure_reasons)
             raise Done()
         await self._run(scenario)
 
@@ -1298,3 +1314,391 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(PR_PAID, self.dave.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
             raise Done()
         await self._run(scenario)
+
+    # -- pay-honest-end (BR-476 + BR-442; plan v2 + E11-E15): the reason a payment fails with, kept until the last part
+    #    resolves and told in words; the invoice page's line while parts are held or waited for. Expected texts: the
+    #    English masters below, typed by hand from plan v2 D2/D4 (never read from the code) --
+
+    T1 = ('Your channels cannot send this amount right now: not enough room in them for it with the fees, '
+          'or a channel is not ready.')
+    T2 = 'No route was found for part of the amount.'
+    T3 = 'The recipient did not receive the whole amount in time and returned the parts.'
+    T4 = 'Nodes on the way could not pass the payment on (a temporary failure). Try again later.'
+    T5 = 'The reason is unknown: the app was closed while the payment was on the way.'
+    T7 = ('Payment in progress... The rest of the amount cannot be sent yet; waiting for the parts on the way to come '
+          'back.')
+
+    def _held(self, payment_hash):
+        """what the wallet tells the invoice page while the session is over and parts are held (None on the base,
+        which has no such reading: the cells then fail on their assertion, not on a missing attribute)"""
+        return getattr(self.alice, 'held_payment_failure', lambda h: None)(payment_hash)
+
+    def _wait_note(self, payment_hash):
+        """what the wallet tells the invoice page while its session waits for parts with part of the amount unsent
+        (None on the base)"""
+        return getattr(self.alice, 'payment_wait_note', lambda h: None)(payment_hash)
+
+    def _record_at_invoice_status(self, payment_hash, read) -> list:
+        """read(payment_hash) at every invoice_status of alice's wallet for that hash, in order (the listener runs on
+        the loop's thread, at the moment of the trigger)"""
+        seen = []
+
+        def on_status(*args):
+            wallet, key, _status = args[-3:]
+            if wallet is self.alice.wallet and key == payment_hash.hex():
+                seen.append(read(payment_hash))
+        self._on_status = on_status  # (callbacks are held weakly)
+        util.register_callback(on_status, ['invoice_status'])
+        self.addCleanup(util.unregister_callback, on_status)
+        return seen
+
+    def _k9_held(self) -> int:
+        """K9's shape, the brief's regtest case: p1 over alice-bob fails at bob (temporary channel failure; no other
+        path for it: alice-bob frozen for sending when alice asks for her second split), p2 over alice-carol reaches
+        dave, who holds it for the rest until his MPP timeout. Returns the invoice amount"""
+        self._setup()
+        p1 = 20_000_000
+        p2 = self.chan_ac.available_to_spend(LOCAL) - 1_000_000
+        self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])]})
+        self._bob_refuses_the_first(1)
+        self.at_split[1] = lambda: self.chan_ab.set_frozen_for_sending(True)
+        return p1 + p2
+
+    async def test_h1_no_route_for_the_rest_ends_at_once_and_keeps_its_reason_until_the_held_part_resolves(self):
+        """H1 (brief items 1-3; plan v2 D1-D3, E6): K9's shape. Expected: the payment ends at once (one failure in the
+        log, nothing told yet), the invoice stays in flight while dave holds p2, and the page's reading is the reason
+        «No route was found for part of the amount.» — already at the last trigger before pay_invoice returns (so the
+        line shows at once, not at the next part's resolution). After dave's MPP timeout that same reason is told once
+        (on the base: an empty reason), the invoice is failed, nothing is kept; a retry is allowed and, alice-bob still
+        frozen and alice-carol too small for the whole amount, ends with 'No path found' (nothing in flight)."""
+        amount = self._k9_held()
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount, include_routing_hints=True)
+            h = lnaddr.paymenthash
+            at_trigger = self._record_at_invoice_status(h, self._held)
+            result, log = await self._pay_bounded(invoice)
+            held_at_trigger = list(at_trigger)
+            told_at_return = self._told_at_return(h)
+            status_at_return = self.alice.get_invoice_status(invoice)
+            unresolved_at_return = self.alice.has_unresolved_sent_htlcs(h)
+            held_at_return = self._held(h)
+            told = await self._reason(h)
+            self.assertEqual(self.T2, told)
+            self.assertEqual(self.T2, held_at_return)
+            self.assertEqual(self.T2, held_at_trigger[-1] if held_at_trigger else None)
+            self.assertIs(False, result)
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'], [x.failure_msg.code_name() for x in log])
+            self.assertEqual([], told_at_return)
+            self.assertEqual(PR_INFLIGHT, status_at_return)
+            self.assertIs(True, unresolved_at_return)
+            self.assertEqual([], await self._no_htlc_of_alice_left(h))
+            self.assertEqual(PR_FAILED, self.alice.get_invoice_status(invoice))
+            self.assertEqual({}, getattr(self.alice, '_payment_failure_reasons', None))
+            self.assertIsNone(self._held(h))
+            result2, _log2 = await self._pay_bounded(invoice)
+            self.assertIs(False, result2)
+            self.assertEqual([self.T2, 'No path found'], [r for k, r in self.reasons if k == h.hex()])
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h11_nothing_kept_while_a_part_is_held_reads_as_in_progress(self):
+        """H11 (plan v2 D3 + E3): K9's shape; at return the kept reason is dropped, as after a restart of the app (the
+        session that chose it did not run in this process). Expected: the page's reading is None (the page keeps
+        «Payment in progress...»: the outcome is not known) although a part is held and nothing is being paid; once
+        dave's MPP timeout fails it, the reason told is the one for an unknown outcome."""
+        amount = self._k9_held()
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount, include_routing_hints=True)
+            h = lnaddr.paymenthash
+            result, _log = await self._pay_bounded(invoice)
+            self.assertIs(False, result)
+            self.assertEqual(self.T2, self._held(h))  # (the state is produced: a reason kept, a part held)
+            self.alice._payment_failure_reasons.clear()
+            self.assertIs(True, self.alice.has_unresolved_sent_htlcs(h))
+            self.assertIsNone(self._held(h))
+            self.assertEqual(self.T5, await self._reason(h))
+            raise Done()
+        await self._run(scenario)
+
+    def _k2b_shape(self) -> int:
+        """K2b's shape — the owner's: two parts over alice-bob that together are all it can send (the second refused by
+        alice's balance check) and nearly all of alice-carol in one; the rest finds no path, alice waits for the parts
+        in flight (R3), dave fails them after his MPP timeout. Returns the invoice amount"""
+        self._setup()
+        can_send_ab = self.chan_ab.available_to_spend(LOCAL)
+        p1 = can_send_ab // 2
+        p2 = can_send_ab - p1
+        p3 = self.chan_ac.available_to_spend(LOCAL) - 1_000_000
+        self._given_splits({0: [(self.chan_ab, [p1, p2]), (self.chan_ac, [p3])]})
+        return p1 + p2 + p3
+
+    async def test_h2_the_owners_shape_ends_with_our_own_limit_not_the_receivers_timeout(self):
+        """H2 (brief item 2, BR-442; plan v2 D2 winner (2)): K2b's shape. Expected: the reason told is our own limit in
+        words, not 'MPP_TIMEOUT' (the base)."""
+        amount = self._k2b_shape()
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount, include_routing_hints=True)
+            result, log = await self._pay_bounded(invoice)
+            self.assertEqual(self.T1, await self._reason(lnaddr.paymenthash))
+            self.assertIs(False, result)
+            self.assertEqual(['MPP_TIMEOUT'], [x.failure_msg.code_name() for x in log])
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h9_the_wait_for_held_parts_with_the_rest_unsent_is_told_while_it_lasts(self):
+        """H9 (brief item 3; plan v2 D4): K2b's shape. Expected: while alice waits for the parts in flight with the rest
+        unsent (R3), the page's reading is «Payment in progress... The rest of the amount cannot be sent yet; …»
+        (recorded at the trigger of the wait); after the payment ended it is None."""
+        amount = self._k2b_shape()
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount, include_routing_hints=True)
+            h = lnaddr.paymenthash
+            notes = self._record_at_invoice_status(h, self._wait_note)
+            result, _log = await self._pay_bounded(invoice)
+            self.assertIn(self.T7, notes)
+            self.assertIsNone(notes[-1])
+            self.assertIsNone(self._wait_note(h))
+            self.assertIs(False, result)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h9b_the_wait_note_is_gone_once_the_wait_returns_and_the_payment_goes_on(self):
+        """H9b (plan-recheck E11): K2g's shape — round 3 finds no path after alice's refusals while bob's five failures
+        are held, so alice waits (R3) with the rest unsent; bob's answers come, the wait returns, round 4 follows.
+        Expected: the wait note was read during round 3's wait, and when alice asks for round 4's split it is None."""
+        self._setup()
+        amount = 60_000_000
+        self.assertEqual(5, self.chan_ab.htlc_slots_left(LOCAL))
+        self._given_splits({0: [(self.chan_ab, [10_000_000] * 6)],
+                            1: [(self.chan_ac, [10_000_000])],
+                            2: [(self.chan_ac, [5_000_000, 5_000_000])],
+                            3: [(self.chan_ab, [amount // 2, amount // 2])]})
+        bob_answers = asyncio.Event()
+        self._refuses_the_first('bob', 5, hold_until=bob_answers)
+        self.before_part[6] = lambda: self.chan_ac.set_can_send_ctx_updates(False)
+        self.at_split[2] = bob_answers.set
+        self.before_part[7] = lambda: self.chan_ab.set_can_send_ctx_updates(False)
+        at_round_4 = []
+        hashes = []
+
+        def round_4():
+            self.alice.network.path_finder.reset_liquidity_hints()
+            at_round_4.append(self._wait_note(hashes[0]))
+        self.at_split[3] = round_4
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount, include_routing_hints=True)
+            hashes.append(lnaddr.paymenthash)
+            notes = self._record_at_invoice_status(lnaddr.paymenthash, self._wait_note)
+            result, _log = await self._pay_bounded(invoice)
+            self.assertIn(self.T7, notes)
+            self.assertEqual([None], at_round_4)
+            self.assertEqual(5, len(self.split_calls))
+            self.assertIs(False, result)
+            raise Done()
+        await self._run(scenario)
+
+    def _bob_delays_the_first(self, seconds: float):
+        """bob forwards the first htlc he is asked to forward to dave only after `seconds` (longer than dave's MPP
+        timeout, MockLNWallet.MPP_EXPIRY of tests/lnhelpers.py): dave holds the other part alone meanwhile"""
+        bob = self.graph.workers['bob']
+        orig = bob._maybe_forward_htlc
+        state = {'n': 0}
+
+        async def fwd(*, incoming_chan, htlc, processed_onion):
+            state['n'] += 1
+            if state['n'] == 1:
+                await asyncio.sleep(seconds)
+            return await orig(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+        bob._maybe_forward_htlc = fwd
+
+    async def _reason_after_all(self, payment_hash):
+        """the reason told once nothing of payment_hash is unresolved any more (bounded, as _no_htlc_of_alice_left)"""
+        await self._no_htlc_of_alice_left(payment_hash)
+        return await self._reason(payment_hash)
+
+    async def test_h3_the_whole_amount_sent_and_the_receiver_timing_out_tells_it_returned_the_parts(self):
+        """H3 (plan v2 D2 RELEASED): the whole amount goes in one round (p1 over alice-bob, p2 over alice-carol); bob
+        forwards p1 only after dave's MPP timeout has failed p2. Expected: the reason told is «The recipient did not
+        receive the whole amount in time …», not an empty one (the base: the session ended while p1 was still at bob,
+        and the last part's failure told nothing). Also (plan v2 D4 / I4; review B §1): alice's wait for the parts is the
+        ordinary one — everything was sent in the one round — so at no invoice_status of the payment does the page read
+        the line of a wait with the rest unsent."""
+        self._setup()
+        p1, p2 = 20_000_000, 30_000_000
+        self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])]})
+        self._bob_delays_the_first(4)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p2, include_routing_hints=True)
+            notes = self._record_at_invoice_status(lnaddr.paymenthash, self._wait_note)
+            result, log = await self._pay_bounded(invoice)
+            self.assertEqual(self.T3, await self._reason_after_all(lnaddr.paymenthash))
+            self.assertIs(False, result)
+            self.assertEqual('MPP_TIMEOUT', log[-1].failure_msg.code_name())
+            # the ordinary wait: one round, both parts added in it
+            self.assertEqual(1, len(self.split_calls))
+            self.assertEqual([('ab', p1, ADDED), ('ac', p2, ADDED)], self.tried)
+            self.assertNotEqual([], notes, 'precondition: the page was told to read its line during the payment')
+            self.assertEqual([], [n for n in notes if n is not None])
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h5_a_refusal_whose_rest_was_sent_after_all_does_not_stay_the_cause(self):
+        """H5 (plan v2 D2: the cause cleared when a round leaves nothing to send): round 1 — two parts over alice-bob
+        that together are all it can send: the second is refused by alice (balance), the first goes; round 2 (given) —
+        the refused amount over alice-carol, added: nothing is left to send. Bob forwards the first part only after
+        dave's MPP timeout. Expected: the reason told is the receiver's timeout in words, not our own limit."""
+        self._setup()
+        can_send_ab = self.chan_ab.available_to_spend(LOCAL)
+        p1 = can_send_ab // 2
+        p2 = can_send_ab - p1
+        self._given_splits({0: [(self.chan_ab, [p1, p2])], 1: [(self.chan_ac, [p2])]})
+        self._bob_delays_the_first(4)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p2, include_routing_hints=True)
+            result, _log = await self._pay_bounded(invoice)
+            self.assertEqual(self.T3, await self._reason_after_all(lnaddr.paymenthash))
+            self.assertEqual([('ab', p1, ADDED), ('ab', p2), ('ac', p2, ADDED)],
+                             [self.tried[0], self.tried[1][:2], self.tried[2] if len(self.tried) > 2 else None])
+            self.assertIs(False, result)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h4_attempts_used_up_tell_a_temporary_failure_on_the_way(self):
+        """H4 (plan v2 D2 ON_THE_WAY, attempts): K9's split without the freeze, the payment limited to one attempt:
+        bob's failure of p1 uses it up while dave holds p2. Expected: once p2 resolves, the reason told is the temporary
+        failure on the way in words, not an empty one (the base: the session ended while dave held p2, and p2's failure
+        told nothing)."""
+        self._setup()
+        p1, p2 = 20_000_000, 30_000_000
+        self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])]})
+        self._bob_refuses_the_first(1)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p2, include_routing_hints=True)
+            result, _log = await self._pay_bounded(invoice, attempts=1)
+            self.assertEqual(self.T4, await self._reason_after_all(lnaddr.paymenthash))
+            self.assertIs(False, result)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h10_a_failure_whose_sender_is_unknown_tells_a_temporary_failure_on_the_way(self):
+        """H10 (plan v2 E9, D2 ON_THE_WAY, the «no sender» branch): K9's split without the freeze; alice cannot decode
+        bob's failure of p1 (decode_onion_error raises for it, as for a garbled onion error), so its sender is unknown
+        and the payment ends there while dave holds p2. Expected: the reason told is the temporary failure on the way
+        in words, not an empty one (the base: the session ended while dave held p2, and p2's failure told nothing)."""
+        self._setup()
+        p1, p2 = 20_000_000, 30_000_000
+        self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])]})
+        self._bob_refuses_the_first(1)
+        orig = lnworker_module.decode_onion_error
+        calls = {'n': 0}
+
+        def garbled(*args, **kwargs):
+            calls['n'] += 1
+            if calls['n'] == 1:
+                raise ValueError('garbled onion error (set by the cell)')
+            return orig(*args, **kwargs)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p2, include_routing_hints=True)
+            with mock.patch.object(lnworker_module, 'decode_onion_error', garbled):
+                result, log = await self._pay_bounded(invoice)
+                self.assertEqual(self.T4, await self._reason_after_all(lnaddr.paymenthash))
+            # two of alice's htlcs failed, each decoded once: p1 (garbled by the cell), then p2 (dave's MPP timeout)
+            self.assertEqual(2, calls['n'])
+            self.assertEqual(['INVALID_ONION_PAYLOAD'], [x.failure_msg.code_name() for x in log])
+            self.assertIs(False, result)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h12_no_route_while_the_last_failure_is_back_but_not_collected_is_no_route_for_the_whole(self):
+        """H12 (plan v2 D2, the PART/WHOLE note: a failure already back but not collected yet is not in flight; review B
+        §2): round 1 (given) — p1 over alice-bob, p2 over alice-carol; after p2's route was found alice freezes
+        alice-carol for sending (set by the cell; p2 is still added). Bob cannot forward p1 (temporary channel failure:
+        alice's path finding then holds that bob cannot send p1 on to dave); carol holds p2 until alice asks for her
+        second split, then cannot forward it either. Round 2 (given) — p1 in one part over alice-bob, the only channel
+        alice can send on: its route search waits until carol's failure is back in alice's queue (produced and asserted
+        below), then finds no path. No part was ever refused by alice. Expected: the payment ends at once, nothing of it
+        unresolved — p2's failure is back, only not collected — so the reason told at return is the one for no route
+        for the whole amount, 'No path found', not «No route was found for part of the amount.»; the invoice failed."""
+        self._setup()
+        p1, p2 = 20_000_000, 30_000_000
+        self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])], 1: [(self.chan_ab, [p1])]})
+        self.before_part[1] = lambda: self.chan_ac.set_frozen_for_sending(True)
+        self._refuses_the_first('bob', 1)
+        carol_answers = asyncio.Event()
+        self._refuses_the_first('carol', 1, hold_until=carol_answers)
+        self.at_split[1] = carol_answers.set
+        self._round_waits_for_queued(2, 1)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p2, include_routing_hints=True)
+            h = lnaddr.paymenthash
+            result, log = await self._pay_bounded(invoice)
+            in_flight_at_return = self.alice.has_unresolved_sent_htlcs(h)
+            status_at_return = self.alice.get_invoice_status(invoice)
+            told_at_return = self._told_at_return(h)
+            codes = [x.failure_msg.code_name() for x in (log or []) if not x.success]
+            self.assertEqual(1, self.queued, "precondition: carol's failure of p2 back in alice's queue during round 2")
+            self.assertEqual(p1, self._bob_dave_cannot_send())  # why round 2 finds no path
+            self.assertEqual({'bob': 1, 'carol': 1}, self.refused_by)
+            self.assertEqual([('ab', p1, ADDED), ('ac', p2, ADDED)], self.tried)
+            self.assertEqual(2, len(self.split_calls))
+            self.assertIs(False, result)
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'], codes)  # bob's; carol's was never collected
+            self.assertIs(False, in_flight_at_return)
+            self.assertEqual(PR_FAILED, status_at_return)
+            self.assertEqual(['No path found'], told_at_return)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h6b_an_unexpected_error_while_a_part_is_held_keeps_its_own_text_not_the_restart_one(self):
+        """H6b (plan v2 E4/E14): K9's split without the freeze; handling bob's failure of p1 raises an error that is not
+        a payment failure (set by the cell), while dave holds p2. pay_invoice lets it through. Expected: once p2
+        resolves, the reason told is pay_invoice's own «unknown», not the text for a restarted app nor an empty one."""
+        self._setup()
+        p1, p2 = 20_000_000, 30_000_000
+        self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])]})
+        self._bob_refuses_the_first(1)
+        orig = self.alice._process_htlc_log
+
+        async def broken(**kwargs):
+            if not kwargs['htlc_log'].success:
+                raise RuntimeError('broken (set by the cell)')
+            return await orig(**kwargs)
+        self.alice._process_htlc_log = broken
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p2, include_routing_hints=True)
+            with self.assertRaises(RuntimeError):
+                await self.alice.pay_invoice(invoice)
+            self.assertEqual('unknown', await self._reason_after_all(lnaddr.paymenthash))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h6_a_last_part_failing_with_nothing_kept_tells_the_reason_is_unknown(self):
+        """H6 (plan v2 D2, E3/E4): a payment in flight whose session did not run in this process (nothing kept, as after
+        a restart) and nothing unresolved: its failure is told with the text for an unknown outcome, not an empty one"""
+        self._setup()
+        h = bytes(range(32))
+        self.alice.save_payment_info(PaymentInfo(
+            payment_hash=h, amount_msat=1000, direction=SENT, status=PR_UNPAID, min_final_cltv_delta=144,
+            expiry_delay=LN_EXPIRY_NEVER, invoice_features=LnFeatures(0)))
+        self.alice.set_invoice_status(h.hex(), PR_INFLIGHT)
+        self.alice._set_sent_payment_failed(h)
+        self.assertEqual(self.T5, await self._reason(h))
+
+    async def test_h7_a_held_part_fulfilled_after_all_drops_the_kept_reason(self):
+        """H7 (plan v2 D2 store): a reason kept for a payment, then a part of it fulfilled: nothing is kept any more"""
+        self._setup()
+        h = bytes(range(32))
+        self.alice._payment_failure_reasons[h] = self.T2
+        self.alice._set_sent_payment_succeeded(h)
+        self.assertEqual({}, self.alice._payment_failure_reasons)

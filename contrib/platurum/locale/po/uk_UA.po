@@ -1555,6 +1555,9 @@ msgstr "Недостатній баланс"
 msgid "Paid!"
 msgstr "Сплачено!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Частина суми ще в дорозі; цей рахунок можна буде сплатити знову, коли вона звільниться."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Не можна сплатити менше за суму, вказану в рахунку"
 
@@ -5502,6 +5505,21 @@ msgstr "Адреса .onion, але проксі не налаштовано"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Ваші канали зараз не можуть надіслати цю суму: у них не вистачає місця для неї разом із комісіями, або один із каналів не готовий."
+
+msgid "No route was found for part of the amount."
+msgstr "Не знайдено маршруту для частини суми."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Одержувач не отримав усю суму вчасно й повернув її частини."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Вузли на шляху не змогли передати платіж далі (тимчасовий збій). Спробуйте пізніше."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Причина невідома: застосунок було закрито, поки платіж був у дорозі."
+
 msgid "Outdated channel backups"
 msgstr "Застарілі резервні копії каналів"
 
@@ -5561,6 +5579,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Рахунок вимагає ризикувати блокуванням коштів на невиправдано довгий час."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Решту суми поки не можна надіслати; очікуємо повернення частин, що в дорозі."
 
 msgid "This is a watching-only wallet."
 msgstr ""

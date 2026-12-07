@@ -1536,6 +1536,9 @@ msgstr "Անբավարար հաշվեկշիռ"
 msgid "Paid!"
 msgstr "Վճարված է!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Գումարի մի մասը դեռ ճանապարհին է, այս հաշիվ-ֆակտուրան կրկին կարելի կլինի վճարել, երբ այդ մասն ազատվի։"
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Չի կարելի վճարել հաշիվ-ֆակտուրայում նշված գումարից պակաս"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion հասցե, բայց պրոքսի կարգավորված չէ"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Հոսթի անունը չի լուծվում (getaddrinfo-ն ձախողվեց)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Ձեր ալիքները հիմա չեն կարող ուղարկել այս գումարը: դրանցում բավարար տեղ չկա դրա համար՝ միջնորդավճարների հետ միասին, կամ ալիքներից մեկը պատրաստ չէ։"
+
+msgid "No route was found for part of the amount."
+msgstr "Գումարի մի մասի համար երթուղի չի գտնվել։"
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Ստացողը ժամանակին չստացավ ամբողջ գումարը և վերադարձրեց մասերը։"
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Ճանապարհին գտնվող հանգույցները չկարողացան փոխանցել վճարումը (ժամանակավոր խափանում)։ Նորից փորձեք ավելի ուշ։"
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Պատճառն անհայտ է: հավելվածը փակվել էր, մինչ վճարումը ճանապարհին էր։"
+
 msgid "Outdated channel backups"
 msgstr "Ալիքների հնացած պահուստային պատճեններ"
 
@@ -5540,6 +5558,9 @@ msgstr "Գումարը բացակայում է"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Հաշիվ-ֆակտուրան պահանջում է, որ մենք ռիսկի դիմենք՝ միջոցներն անհիմն երկար ժամանակով կողպելով։"
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Գումարի մնացած մասը դեռ հնարավոր չէ ուղարկել, սպասվում է ճանապարհին գտնվող մասերի վերադարձը։"
 
 msgid "This is a watching-only wallet."
 msgstr "Սա միայն դիտման դրամապանակ է։"

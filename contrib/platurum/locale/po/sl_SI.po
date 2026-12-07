@@ -1574,6 +1574,9 @@ msgstr "Nezadostno stanje"
 msgid "Paid!"
 msgstr "Plačano!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Del zneska je še vedno na poti; ko se sprosti, bo ta račun mogoče znova plačati."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Ni mogoče plačati manj od zneska, navedenega v računu"
 
@@ -5523,6 +5526,21 @@ msgstr "Naslov .onion, vendar posredniški strežnik ni nastavljen"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Imena gostitelja ni mogoče razrešiti (getaddrinfo ni uspel)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Vaši kanali tega zneska trenutno ne morejo poslati: v njih ni dovolj prostora zanj skupaj s provizijami ali pa eden od kanalov ni pripravljen."
+
+msgid "No route was found for part of the amount."
+msgstr "Za del zneska pot ni bila najdena."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Prejemnik celotnega zneska ni prejel pravočasno in je vrnil dele."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Vozlišča na poti plačila niso mogla posredovati naprej (začasna napaka). Poskusite znova pozneje."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Razlog ni znan: aplikacija je bila zaprta, medtem ko je bilo plačilo na poti."
+
 msgid "Outdated channel backups"
 msgstr "Zastarele varnostne kopije kanalov"
 
@@ -5582,6 +5600,9 @@ msgstr "Manjka znesek"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Račun od nas zahteva, da tvegamo zaklepanje sredstev za nerazumno dolgo."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Preostanka zneska še ni mogoče poslati; čakam, da se deli na poti vrnejo."
 
 msgid "This is a watching-only wallet."
 msgstr "To je denarnica samo za opazovanje."

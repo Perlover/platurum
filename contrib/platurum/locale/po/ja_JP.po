@@ -1509,6 +1509,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "金額の一部がまだ送金途中です。その部分が解放されると、この請求書をもう一度支払えます。"
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "請求書に指定された金額未満を支払うことはできません"
 
@@ -5449,6 +5452,21 @@ msgstr ""
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "あなたのチャネルでは現在この金額を送金できません：手数料を含めた金額を通すだけの余裕がチャネルにないか、準備ができていないチャネルがあります。"
+
+msgid "No route was found for part of the amount."
+msgstr "金額の一部についてルートが見つかりませんでした。"
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "受取人は時間内に全額を受け取れず、各部分を返却しました。"
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "ルート上のノードが支払いを転送できませんでした（一時的な障害）。後でもう一度お試しください。"
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "原因は不明です：支払いの送金途中にアプリが閉じられました。"
+
 msgid "Outdated channel backups"
 msgstr "古いチャネルバックアップ"
 
@@ -5508,6 +5526,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "残りの金額はまだ送金できません。送金途中の部分が戻るのを待っています。"
 
 msgid "This is a watching-only wallet."
 msgstr ""

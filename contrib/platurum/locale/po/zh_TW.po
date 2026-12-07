@@ -1517,6 +1517,9 @@ msgstr "餘額不足"
 msgid "Paid!"
 msgstr "已支付！"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "部分金額仍在傳送中；待其釋放後，即可再次支付此發票。"
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "支付金額不得低於發票指定的金額"
 
@@ -5460,6 +5463,21 @@ msgstr ".onion 位址，但未設定代理"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "無法解析主機名稱（getaddrinfo 失敗）"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "您的通道目前無法發送這筆金額：通道中沒有足夠的空間容納這筆金額及手續費，或有通道尚未就緒。"
+
+msgid "No route was found for part of the amount."
+msgstr "無法為部分金額找到路徑。"
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "收款方未及時收到全部金額，並退回了各部分。"
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "途中的節點無法繼續轉送付款（暫時性故障）。請稍後再試。"
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "原因不明：付款仍在傳送中時，應用程式被關閉了。"
+
 msgid "Outdated channel backups"
 msgstr "過時的通道備份"
 
@@ -5519,6 +5537,9 @@ msgstr "缺少金額"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "此發票要求我們承擔資金被鎖定過久的風險。"
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "其餘金額暫時無法發送；正在等待傳送中的部分返回。"
 
 msgid "This is a watching-only wallet."
 msgstr "這是僅限觀看錢包。"

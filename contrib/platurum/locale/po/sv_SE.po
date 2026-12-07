@@ -1536,6 +1536,9 @@ msgstr ""
 msgid "Paid!"
 msgstr "Betalt!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "En del av beloppet är fortfarande på väg; när den har frigjorts kan den här fakturan betalas igen."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Kan inte betala mindre än det belopp som anges i fakturan"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion-adress, men ingen proxy är konfigurerad"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Värdnamnet kan inte slås upp (getaddrinfo misslyckades)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Dina kanaler kan inte skicka det här beloppet just nu: det finns inte tillräckligt med utrymme i dem för det inklusive avgifterna, eller så är en kanal inte redo."
+
+msgid "No route was found for part of the amount."
+msgstr "Ingen rutt hittades för en del av beloppet."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Mottagaren tog inte emot hela beloppet i tid och returnerade delarna."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Noder längs vägen kunde inte skicka betalningen vidare (ett tillfälligt fel). Försök igen senare."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Orsaken är okänd: appen stängdes medan betalningen var på väg."
+
 msgid "Outdated channel backups"
 msgstr "Föråldrade kanalsäkerhetskopior"
 
@@ -5540,6 +5558,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fakturan vill att vi riskerar att låsa medel orimligt länge."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Resten av beloppet kan inte skickas än; väntar på att delarna som är på väg kommer tillbaka."
 
 msgid "This is a watching-only wallet."
 msgstr "Detta är en bevakningsplånbok."

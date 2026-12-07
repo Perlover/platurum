@@ -1536,6 +1536,9 @@ msgstr "போதுமான இருப்பு இல்லை"
 msgid "Paid!"
 msgstr "செலுத்தப்பட்டது!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "தொகையின் ஒரு பகுதி இன்னும் வழியில் உள்ளது; அது விடுவிக்கப்பட்டதும் இந்த விலைப்பட்டியலை மீண்டும் செலுத்தலாம்."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "விலைப்பட்டியலில் குறிப்பிட்ட தொகையை விடக் குறைவாகச் செலுத்த முடியாது"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion முகவரி, ஆனால் ப்ராக்ஸி அ�
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "ஹோஸ்ட் பெயரைக் கண்டறிய முடியவில்லை (getaddrinfo தோல்வியடைந்தது)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "உங்கள் சேனல்களால் இப்போது இந்தத் தொகையை அனுப்ப முடியாது: கட்டணங்களுடன் சேர்த்து இந்தத் தொகைக்கு அவற்றில் போதுமான இடம் இல்லை, அல்லது ஒரு சேனல் தயாராக இல்லை."
+
+msgid "No route was found for part of the amount."
+msgstr "தொகையின் ஒரு பகுதிக்கு வழித்தடம் கிடைக்கவில்லை."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "பெறுநர் முழுத் தொகையையும் உரிய நேரத்தில் பெறவில்லை, பகுதிகளைத் திருப்பி அனுப்பிவிட்டார்."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "வழியிலுள்ள நோட்களால் பணப்பரிமாற்றத்தை முன்னனுப்ப முடியவில்லை (தற்காலிகத் தோல்வி). பின்னர் மீண்டும் முயலவும்."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "காரணம் தெரியவில்லை: பணப்பரிமாற்றம் வழியில் இருந்தபோது செயலி மூடப்பட்டது."
+
 msgid "Outdated channel backups"
 msgstr "பழைய சேனல் காப்புப்பிரதிகள்"
 
@@ -5540,6 +5558,9 @@ msgstr "தொகை இல்லை"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "இந்த விலைப்பட்டியல் நியாயமற்ற அளவு நீண்ட காலத்திற்கு நிதியைப் பூட்டும் அபாயத்தை நம்மிடம் கேட்கிறது."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "மீதமுள்ள தொகையை இன்னும் அனுப்ப முடியாது; வழியிலுள்ள பகுதிகள் திரும்பி வரும் வரை காத்திருக்கிறது."
 
 msgid "This is a watching-only wallet."
 msgstr "இது பார்வைக்கு மட்டும் வாலட்."

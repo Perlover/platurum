@@ -36,7 +36,7 @@ another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the 
 | `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
 | `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12) |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
-| `scenarios/s1.py`…`s9.py` | one file per scenario: its checks, its named faults, its stimuli |
+| `scenarios/s1.py`…`s12.py` | one file per scenario: its checks, its named faults, its stimuli |
 | `faults/<id>.json` | one fault: target, the old text (exactly once), the new text with the marker, the check it must turn red |
 | `allowlist.txt` | log lines the detectors ignore, each with its reason; hashed into every proof |
 | `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown) |
@@ -204,8 +204,9 @@ export about 45 s (the steps of the first builds, 06.12); from the cache 1 s.
 ## Measured 07.12.2026 by track emu-safety-1 (BR-462): Ф6, the pinned decoder, S10–S12
 
 The emulator build of `6ad340eec` (`…-230959-x86_64-6ad340eec-emu.apk`), image `2725a5ee2970` (API 34), stand image
-`c6e3d6559d8c`. Evidence: `.apk-build/emulator-runs/6ad340eec-20261207-*` (the final series: smoke `…-051032-smoke`,
-proves `…-055954` … `…-100735`); the premises in the track's report (P1–P8).
+`c6e3d6559d8c`. Evidence: `.apk-build/emulator-runs/6ad340eec-20261207-*` (the final series, after fix round 1: smoke
+`…-131407-smoke`; proves S1–S6 `…-055954` … `…-081330`, S7 `…-105046`, S8 `…-125414`, S9 `…-112313`, S10 `…-093505`, S11
+`…-095220`, S12 `…-100735`); the premises in the track's report (P1–P8).
 
 | | question | answer, measured |
 |---|---|---|

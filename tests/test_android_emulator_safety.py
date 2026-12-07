@@ -7,8 +7,11 @@ Behaviour (the harness's modules run):
 - TestOracleTimeoutIsHarness (F4): an OracleTimeout escaping a scenario is that scenario's error in a smoke, the others
   keep their results.
 - TestSettleInFinally (F5): B is settled after a scenario that raised, before the error leaves run_scenario; a settle that
-  fails is kept beside the scenario's own error.
+  fails is kept beside the scenario's own error; the REAL scenario modules, each made to fail, leave B settled after
+  exactly S7–S11 (BR-462 F5, plan v1's F5 row).
 - TestPeerAtPoint (D8): with a point the oracle reads that channel among several; without one, one channel only.
+- TestF6Gates (plan v2 E5(b), fix round 1 A-2): before the install a Ci reached by W1, or holding its channel at another
+  ctn than the stand left or not OPEN, is a harness error; after the start without the probe, W1 among a Ci's peers is.
 - TestFaultOnly (E11): entry.sh's grammar of `ONLY=S<n>:<fault id>` (refusals before any queue), the work-dir file the
   runner reads, and a prove that proved nothing being an error.
 - TestS12Judges, TestS11Judge, TestChooser: the named checks of S11/S12 judged on given values.
@@ -185,6 +188,28 @@ class TestSettleInFinally(unittest.TestCase):
         _ctx(lambda: calls.append(1)).run_scenario(scen)
         self.assertEqual([], calls)
 
+    def test_f5_the_real_scenarios_that_leave_b_settled(self):
+        """every file of scenarios/ loaded as the runner loads it, its run() made to fail at once: the scenarios after
+        which run_scenario settled B before the error left. Expected from BR-462's F5 (S7–S9) and plan v1's F5 row (S7–S11,
+        kept by v2) — every scenario that pays or is paid over B's channel; the scenarios expected: entry.sh's list"""
+        runner = _runner()
+        sdir = os.path.join(EMU, 'scenarios')
+        sids = sorted((n[:-3].upper() for n in os.listdir(sdir) if re.fullmatch(r's\d+\.py', n)), key=lambda s: int(s[1:]))
+        settled = []
+        for sid in sids:
+            scen = runner.load_scenario(sid)
+            calls = []
+
+            def failing(ctx, sid=sid):
+                raise HarnessError(f'{sid}: made to fail at its start')
+            scen.run = failing
+            with self.assertRaises(HarnessError):
+                _ctx(lambda: calls.append('settled') or {}).run_scenario(scen)
+            if calls:
+                settled.append(sid)
+        self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12'],
+                          ['S7', 'S8', 'S9', 'S10', 'S11']), (sids, settled))
+
 
 def chan(point, local, ctn=5):
     return {'channel_point': point, 'local_balance': local, 'local_ctn': ctn, 'remote_ctn': ctn,
@@ -209,6 +234,56 @@ class TestPeerAtPoint(unittest.TestCase):
                 got[name] = 'harness error'
         self.assertEqual({'at its point': 500_000, 'no point, two channels': 'harness error',
                           'the point absent': 'harness error', 'no point, one channel': 500_000}, got)
+
+
+def _gate(f):
+    try:
+        f()
+        return 'passes'
+    except HarnessError:
+        return 'harness error'
+
+
+OTHER = '03' + 'ee' * 32        # a node of no stand
+
+
+class TestF6Gates(unittest.TestCase):
+    """runner.Ctx's Ф6 gates on two Ci oracles that answer by method (a gate that skips a call reads the same answers):
+    the record is the stand's f6.json shape, each Ci's channel as the stand left it unless a case changes C2's"""
+    RECORD = [{'i': 1, 'channel_point': 'c1:0', 'capacity': 300_000, 'ctn_after': 4},
+              {'i': 2, 'channel_point': 'c2:1', 'capacity': 300_000, 'ctn_after': 4}]
+
+    def ctx(self, c2_peers=(), **c2_channel):
+        runner = _runner()
+        c = runner.Ctx.__new__(runner.Ctx)
+
+        def oracle(e, peers, changed):
+            ch = dict(chan(e['channel_point'], 150_000, ctn=e['ctn_after']), capacity=e['capacity'], remote_pubkey=W1)
+            ch.update(changed)
+            answers = {'list_peers': [{'node_id': n} for n in peers], 'list_channels': [ch]}
+            return peermod.Peer(1, 'u', 'p', point=e['channel_point'], call=lambda m, p, t: {'result': answers[m]},
+                                sleep=lambda s: None, clock=lambda: 0.0)
+        c1, c2 = self.RECORD
+        c.stand = types.SimpleNamespace(f1={'w1_node': W1}, f6=self.RECORD,
+                                        c={1: oracle(c1, (), {}), 2: oracle(c2, c2_peers, c2_channel)})
+        return c
+
+    def test_e5b_before_install(self):
+        cases = {'as the stand leaves them': dict(c2_peers=(OTHER,)),
+                 'C2 is connected to W1 (a live CLI copy)': dict(c2_peers=(OTHER, W1)),
+                 'C2 still at the captured state': dict(local_ctn=3, remote_ctn=3),
+                 'C2 moved past the stand\'s state': dict(local_ctn=5, remote_ctn=5),
+                 'C2\'s channel is force-closing': dict(state='FORCE_CLOSING')}
+        got = {k: _gate(lambda kw=kw: self.ctx(**kw).f6_before_install()) for k, kw in cases.items()}
+        self.assertEqual({'as the stand leaves them': 'passes', 'C2 is connected to W1 (a live CLI copy)': 'harness error',
+                          'C2 still at the captured state': 'harness error',
+                          'C2 moved past the stand\'s state': 'harness error',
+                          'C2\'s channel is force-closing': 'harness error'}, got)
+
+    def test_v10_after_the_start_without_the_probe(self):
+        got = {'no Ci saw W1': _gate(lambda: self.ctx(c2_peers=(OTHER,)).f6_after_measure()),
+               'W1 reached C2': _gate(lambda: self.ctx(c2_peers=(OTHER, W1)).f6_after_measure())}
+        self.assertEqual({'no Ci saw W1': 'passes', 'W1 reached C2': 'harness error'}, got)
 
 
 class TestFaultOnly(unittest.TestCase):

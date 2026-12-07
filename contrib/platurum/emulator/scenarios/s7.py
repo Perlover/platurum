@@ -25,6 +25,7 @@ ID = 'S7'
 TITLE = 'ln-pay-fixed-amount'
 FAULTS = {'s7-dopay-noop': 's7.b.paid'}
 STIMULI = ()
+SETTLES_B = True
 AMOUNT_SAT = 50_000
 AMOUNT_BTC = '0.0005'
 MEMO = 's7 xqz'      # BR-462 F1: no BIP39 word (a seed word on a screen is a verdict error; «coffee» is one)

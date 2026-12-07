@@ -1555,6 +1555,9 @@ msgstr "Niewystarczające saldo"
 msgid "Paid!"
 msgstr "Zapłacono!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Część kwoty jest nadal w drodze; ten rachunek będzie można opłacić ponownie, gdy ta część zostanie zwolniona."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Nie można zapłacić mniej niż kwota podana w rachunku"
 
@@ -5502,6 +5505,21 @@ msgstr "Adres .onion, ale nie skonfigurowano proxy"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Nie można rozwiązać nazwy hosta (getaddrinfo nie powiodło się)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Twoje kanały nie mogą teraz wysłać tej kwoty: brakuje w nich miejsca na tę kwotę wraz z prowizjami albo któryś kanał nie jest gotowy."
+
+msgid "No route was found for part of the amount."
+msgstr "Nie znaleziono trasy dla części kwoty."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Odbiorca nie otrzymał całej kwoty na czas i zwrócił jej części."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Węzły po drodze nie mogły przekazać płatności dalej (tymczasowy błąd). Spróbuj ponownie później."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Przyczyna jest nieznana: aplikacja została zamknięta, gdy płatność była w drodze."
+
 msgid "Outdated channel backups"
 msgstr "Nieaktualne kopie zapasowe kanałów"
 
@@ -5561,6 +5579,9 @@ msgstr "Brak kwoty"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Rachunek wymaga od nas ryzyka zablokowania środków na nierozsądnie długi czas."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Reszty kwoty nie można jeszcze wysłać; oczekiwanie na powrót części, które są w drodze."
 
 msgid "This is a watching-only wallet."
 msgstr "To jest portfel tylko do obserwacji."

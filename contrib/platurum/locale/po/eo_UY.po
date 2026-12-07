@@ -1536,6 +1536,9 @@ msgstr "Nesufiĉa bilanco"
 msgid "Paid!"
 msgstr "Pagita!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Parto de la sumo ankoraŭ estas survoje; ĉi tiu fakturo povos esti pagita denove, kiam tiu parto estos liberigita."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Ne eblas pagi malpli ol la sumo indikita en la fakturo"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion-adreso, sed neniu prokurilo agordita"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "La gastiga nomo ne solviĝas (getaddrinfo malsukcesis)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Viaj kanaloj nun ne povas sendi ĉi tiun sumon: ne estas sufiĉe da loko en ili por ĝi kun la honorarioj, aŭ iu kanalo ne estas preta."
+
+msgid "No route was found for part of the amount."
+msgstr "Neniu vojo estis trovita por parto de la sumo."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "La ricevonto ne ricevis la tutan sumon ĝustatempe kaj redonis la partojn."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Nodoj survoje ne povis plusendi la pagon (provizora eraro). Reprovu poste."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "La kialo estas nekonata: la aplikaĵo estis fermita, dum la pago estis survoje."
+
 msgid "Outdated channel backups"
 msgstr "Malaktualaj kanalaj savkopioj"
 
@@ -5540,6 +5558,9 @@ msgstr "Mankas la sumo"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "La fakturo postulas, ke ni riskus ŝlosi monrimedojn dum nerazone longa tempo."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "La resto de la sumo ankoraŭ ne povas esti sendita; oni atendas, ke la survojaj partoj revenu."
 
 msgid "This is a watching-only wallet."
 msgstr "Ĉi tio estas nur-observa monujo."

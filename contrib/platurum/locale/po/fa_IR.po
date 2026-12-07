@@ -1536,6 +1536,9 @@ msgstr "موجودی کافی نیست"
 msgid "Paid!"
 msgstr "پرداخت شد!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "بخشی از مقدار هنوز در راه است؛ پس از آزاد شدن آن بخش، این صورت‌حساب دوباره قابل پرداخت است."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "نمی‌توان کمتر از مقدار تعیین‌شده در صورت‌حساب پرداخت کرد"
 
@@ -5481,6 +5484,21 @@ msgstr "آدرس .onion است، اما هیچ پراکسی‌ای پیکربن�
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "نام میزبان قابل تبدیل به آدرس نیست (getaddrinfo ناموفق بود)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "کانال‌های شما اکنون نمی‌توانند این مقدار را ارسال کنند: در آن‌ها جای کافی برای آن همراه با کارمزدها نیست، یا یکی از کانال‌ها آماده نیست."
+
+msgid "No route was found for part of the amount."
+msgstr "برای بخشی از مقدار مسیری پیدا نشد."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "گیرنده کل مقدار را به‌موقع دریافت نکرد و بخش‌ها را بازگرداند."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "گره‌های سر راه نتوانستند پرداخت را به جلو منتقل کنند (خطای موقت). بعداً دوباره تلاش کنید."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "علت نامشخص است: هنگامی که پرداخت در راه بود، برنامه بسته شد."
+
 msgid "Outdated channel backups"
 msgstr "پشتیبان‌های قدیمی کانال"
 
@@ -5540,6 +5558,9 @@ msgstr "مقدار مشخص نشده است"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "این صورت‌حساب ما را در معرض خطر قفل شدن وجوه برای مدتی غیرمعقول طولانی قرار می‌دهد."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "باقی‌ماندهٔ مقدار هنوز قابل ارسال نیست؛ در انتظار بازگشت بخش‌های در راه."
 
 msgid "This is a watching-only wallet."
 msgstr "این یک کیف پول فقط‌مشاهده‌ای است."

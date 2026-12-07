@@ -16,7 +16,7 @@ through the docker CLI's standard input. `Makefile` next to the script runs the 
 
 On the maintainer's own computer, alone, with nothing of the build machine:
 
-1. `git clone` the code repository from git.perlover.com and `cd` into it.
+1. `git clone` the code repository (<https://github.com/Perlover/platurum>) and `cd` into it.
 2. Prerequisites: git, GNU make and Docker Engine running as root (the usual `docker.io` / `docker-ce` packages, this
    user in the `docker` group). Rootless Docker and Docker Desktop map uids differently; `create` then refuses or fails.
 3. Review what you cloned: `git log -1` is the commit you mean, and in `contrib/platurum/release/release-key.sh` the

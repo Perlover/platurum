@@ -1536,6 +1536,9 @@ msgstr "Ανεπαρκές υπόλοιπο"
 msgid "Paid!"
 msgstr "Πληρώθηκε!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Μέρος του ποσού βρίσκεται ακόμη καθ' οδόν· αυτό το παραστατικό θα μπορεί να πληρωθεί ξανά μόλις αποδεσμευτεί αυτό το μέρος."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Δεν μπορείτε να πληρώσετε λιγότερο από το ποσό που ορίζεται στο παραστατικό"
 
@@ -5481,6 +5484,21 @@ msgstr "Διεύθυνση .onion, αλλά δεν έχει ρυθμιστεί �
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Το όνομα κεντρικού υπολογιστή δεν επιλύεται (αποτυχία getaddrinfo)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Τα κανάλια σας δεν μπορούν να στείλουν αυτό το ποσό αυτή τη στιγμή: δεν υπάρχει αρκετός χώρος σε αυτά για το ποσό μαζί με τις χρεώσεις ή κάποιο κανάλι δεν είναι έτοιμο."
+
+msgid "No route was found for part of the amount."
+msgstr "Δεν βρέθηκε διαδρομή για μέρος του ποσού."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Ο παραλήπτης δεν έλαβε ολόκληρο το ποσό εγκαίρως και επέστρεψε τα μέρη."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Κόμβοι στη διαδρομή δεν μπόρεσαν να προωθήσουν την πληρωμή (προσωρινή αποτυχία). Δοκιμάστε ξανά αργότερα."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Η αιτία είναι άγνωστη: η εφαρμογή έκλεισε ενώ η πληρωμή ήταν καθ' οδόν."
+
 msgid "Outdated channel backups"
 msgstr "Παλιά αντίγραφα ασφαλείας καναλιών"
 
@@ -5540,6 +5558,9 @@ msgstr "Λείπει το ποσό"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Το παραστατικό μάς ζητά να ρισκάρουμε το κλείδωμα κεφαλαίων για παράλογα μεγάλο διάστημα."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Το υπόλοιπο μέρος του ποσού δεν μπορεί να σταλεί ακόμη· αναμονή για την επιστροφή των μερών που είναι καθ' οδόν."
 
 msgid "This is a watching-only wallet."
 msgstr "Αυτό είναι πορτοφόλι μόνο παρακολούθησης."

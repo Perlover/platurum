@@ -1536,6 +1536,9 @@ msgstr "Utilstrækkelig saldo"
 msgid "Paid!"
 msgstr "Betalt!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "En del af beløbet er stadig undervejs; denne faktura kan betales igen, når delen er frigivet."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Kan ikke betale mindre end beløbet angivet i fakturaen"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion-adresse, men ingen proxy er konfigureret"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Værtsnavnet kan ikke opløses (getaddrinfo mislykkedes)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Dine kanaler kan ikke sende dette beløb lige nu: der er ikke plads nok i dem til det med gebyrerne, eller en kanal er ikke klar."
+
+msgid "No route was found for part of the amount."
+msgstr "Der blev ikke fundet nogen rute for en del af beløbet."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Modtageren modtog ikke hele beløbet i tide og sendte delene tilbage."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Noder undervejs kunne ikke sende betalingen videre (en midlertidig fejl). Prøv igen senere."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Årsagen er ukendt: appen blev lukket, mens betalingen var undervejs."
+
 msgid "Outdated channel backups"
 msgstr "Forældede kanalbackups"
 
@@ -5540,6 +5558,9 @@ msgstr "Beløb mangler"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fakturaen vil have os til at risikere, at midler låses urimeligt længe."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Resten af beløbet kan ikke sendes endnu; venter på, at delene undervejs kommer tilbage."
 
 msgid "This is a watching-only wallet."
 msgstr "Dette er en kigge-tegnebog."

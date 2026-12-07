@@ -1610,6 +1610,9 @@ msgstr "الرصيد غير كافٍ"
 msgid "Paid!"
 msgstr "تم الدفع!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "جزء من المبلغ لا يزال في الطريق؛ يمكن دفع هذه الفاتورة مرة أخرى بعد تحرير هذا الجزء."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "لا يمكن دفع أقل من المبلغ المحدد في الفاتورة"
 
@@ -5563,6 +5566,21 @@ msgstr "عنوان .onion، لكن لم يُضبط أي وكيل"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "تعذّر تحليل اسم المضيف (فشل getaddrinfo)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "لا تستطيع قنواتك إرسال هذا المبلغ الآن: لا توجد فيها مساحة كافية له مع الرسوم، أو أن إحدى القنوات غير جاهزة."
+
+msgid "No route was found for part of the amount."
+msgstr "لم يُعثر على مسار لجزء من المبلغ."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "لم يستلم المستلم المبلغ كاملًا في الوقت المحدد، وأعاد الأجزاء."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "لم تتمكن العُقد على الطريق من تمرير الدفعة (عطل مؤقت). حاول مرة أخرى لاحقًا."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "السبب غير معروف: أُغلق التطبيق بينما كانت الدفعة في الطريق."
+
 msgid "Outdated channel backups"
 msgstr "نسخ احتياطية قديمة للقنوات"
 
@@ -5622,6 +5640,9 @@ msgstr "المبلغ مفقود"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "الفاتورة تطلب منا المخاطرة بقفل الأموال لمدة طويلة بشكل غير معقول."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "لا يمكن إرسال بقية المبلغ بعد؛ في انتظار عودة الأجزاء التي في الطريق."
 
 msgid "This is a watching-only wallet."
 msgstr "هذه محفظة للمشاهدة فقط."

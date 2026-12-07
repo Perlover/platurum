@@ -517,7 +517,7 @@ Item {
                 M3SwitchRow {
                     visible: root._isAndroid
                     headline: qsTranslate('Preferences', 'Write a log file, to send it to the developers if something goes wrong')
-                    headlineMaxLines: 3
+                    headlineMaxLines: 100   // BR-231: never cut (ru, hy, ky need more than 3 lines)
                     checked: Config.writeLogsToDisk
                     onUserToggled: (checked) => { Config.writeLogsToDisk = checked }
                 }

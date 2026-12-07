@@ -1536,6 +1536,9 @@ msgstr "Yetersiz bakiye"
 msgid "Paid!"
 msgstr "Ödendi!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Miktarın bir kısmı hâlâ yolda; serbest bırakıldığında bu fatura yeniden ödenebilir."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Faturada belirtilen miktardan daha az ödenemez"
 
@@ -5481,6 +5484,21 @@ msgstr ".onion adresi, ancak vekil sunucu yapılandırılmamış"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Ana bilgisayar adı çözümlenemiyor (getaddrinfo başarısız)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Kanallarınız şu anda bu miktarı gönderemiyor: içlerinde ücretlerle birlikte bu miktar için yeterli yer yok ya da kanallardan biri hazır değil."
+
+msgid "No route was found for part of the amount."
+msgstr "Miktarın bir kısmı için rota bulunamadı."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Alıcı miktarın tamamını zamanında almadı ve parçaları geri gönderdi."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Yol üzerindeki düğümler ödemeyi iletemedi (geçici bir hata). Daha sonra yeniden deneyin."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Neden bilinmiyor: ödeme yoldayken uygulama kapatıldı."
+
 msgid "Outdated channel backups"
 msgstr "Eski kanal yedekleri"
 
@@ -5540,6 +5558,9 @@ msgstr "Miktar eksik"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fatura, paranın makul olmayan uzunlukta bir süre kilitlenmesi riskini almamızı istiyor."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Miktarın geri kalanı henüz gönderilemiyor; yoldaki parçaların geri dönmesi bekleniyor."
 
 msgid "This is a watching-only wallet."
 msgstr "Bu bir yalnızca izleme cüzdanıdır."

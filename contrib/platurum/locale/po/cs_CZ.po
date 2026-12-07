@@ -1547,6 +1547,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Část částky je stále na cestě; tuto fakturu půjde znovu zaplatit, jakmile se tato část uvolní."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr ""
 
@@ -5491,6 +5494,21 @@ msgstr ""
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Vaše kanály teď nemohou tuto částku odeslat: není v nich pro ni spolu s poplatky dost místa, nebo některý kanál není připraven."
+
+msgid "No route was found for part of the amount."
+msgstr "Pro část částky nebyla nalezena žádná trasa."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Příjemce nedostal celou částku včas a části vrátil."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Uzly po cestě nemohly platbu předat dál (dočasná chyba). Zkuste to znovu později."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Důvod není znám: aplikace byla zavřena, zatímco byla platba na cestě."
+
 msgid "Outdated channel backups"
 msgstr "Zastaralé zálohy kanálů"
 
@@ -5550,6 +5568,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Zbytek částky zatím nelze odeslat; čeká se, až se části na cestě vrátí."
 
 msgid "This is a watching-only wallet."
 msgstr ""

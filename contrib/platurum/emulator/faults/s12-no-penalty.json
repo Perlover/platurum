@@ -1,0 +1,12 @@
+{
+ "id": "s12-no-penalty",
+ "layer": "py",
+ "scenario": "S12",
+ "check": "s12.chain.penalty",
+ "br": "BR-462",
+ "why": "BR-135 undone: the background check finds the breach but broadcasts no penalty",
+ "target": "electrum/channel_watch.py",
+ "old": "                    await network.broadcast_transaction(tx)\n",
+ "new": "                    _platurum_fault = 'PLATURUM-FAULT s12-no-penalty'\n                    _logger.info(_platurum_fault)\n                    raise Exception('penalty withheld')\n",
+ "expect": "the revoked commitment's to_local output unspent after the check and a block"
+}

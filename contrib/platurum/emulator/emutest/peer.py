@@ -22,18 +22,22 @@ SETTLE_GAP = 2.0     # seconds between the two reads that must agree
 SETTLE_BOUND = 60.0
 
 
-class OracleTimeout(Exception):
-    """the oracle did not answer within its bound"""
+class OracleTimeout(HarnessError):
+    """the oracle did not answer within its bound. A HarnessError (BR-462 F4): one escaping a scenario is that scenario's
+    error, its results kept, never the run's"""
 
 
 class Peer:
     def __init__(self, port: int, user: str, password: str, *, host='127.0.0.1', call=None, sleep=time.sleep,
-                 clock=time.time):
+                 clock=time.time, point=None):
         self.url = f'http://{host}:{port}/'
         self.auth = base64.b64encode(f'{user}:{password}'.encode()).decode()
         self._call = call or self._http
         self.sleep, self.clock = sleep, clock
         self.last_ctns = None          # (local, remote) of the last read: never lower afterwards
+        # BR-462 (plan v2 D8): the channel this oracle reads, by its funding outpoint (the stand's Ф1 channel; S11 opens
+        # more channels to B). None: the peer must hold exactly one channel (BR-459's rule)
+        self.point = point
         self.n = 0
 
     def _http(self, method, params, timeout):
@@ -56,9 +60,15 @@ class Peer:
     # --- the channel, settled ---
     def channel(self) -> dict:
         chans = self.call('list_channels')
-        if len(chans) != 1:
-            raise HarnessError(f'B holds {len(chans)} channels, the stand made one')
-        c = chans[0]
+        if self.point is None:
+            if len(chans) != 1:
+                raise HarnessError(f'B holds {len(chans)} channels, the stand made one')
+            c = chans[0]
+        else:
+            at = [c for c in chans if c.get('channel_point') == self.point]
+            if len(at) != 1:
+                raise HarnessError(f'B holds {len(at)} channels at the stand\'s point (of {len(chans)})')
+            c = at[0]
         ctns = (c['local_ctn'], c['remote_ctn'])
         if self.last_ctns is not None and (ctns[0] < self.last_ctns[0] or ctns[1] < self.last_ctns[1]):
             raise HarnessError(f'B\'s channel went back: ctns {self.last_ctns} → {ctns} (B rolled back or replaced)')

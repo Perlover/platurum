@@ -1,17 +1,19 @@
-"""Platurum (BR-459, plan v2 D3' + re-check E11, E12): W1's hand-over from the stand's CLI daemon to the app.
+"""Platurum (BR-459, plan v2 D3' + re-check E11, E12; BR-462 plan v2 D1, D8/F6): W1's hand-over from the stand's CLI
+daemon to the app.
 
 Run by stand.sh in a `--network none` container of the stand image, REF's tree at /ref, AFTER W1's CLI daemon has
 stopped and its container is gone:
 
   rewrite <plain wallet> <out>
-      the channel's stored peer address (per channel `peer_network_addresses`, lnchannel.py) 127.0.0.1:9735 →
-      10.0.2.2:9735 (the emulator's name for the stand's loopback); JSON-scoped, every channel; refuses an encrypted
-      file, a channel without that address, or any other address left
-  verify <encrypted wallet> <password> <B's list_channels JSON> <W1's node id> <out sha256 file>
+      each channel's stored peer address (per channel `peer_network_addresses`, lnchannel.py) 127.0.0.1:<port> →
+      10.0.2.2:<port> (the emulator's name for the stand's loopback; a port of the stand's peers, PORTS);
+      JSON-scoped, every channel; refuses an encrypted file, a channel without exactly one such address, or any other
+      address left
+  verify <encrypted wallet> <password> <peers JSON> <W1's node id> <out sha256 file>
       on a SCRATCH copy of the encrypted file (its sha256 compared with the file's before it is read): storage
       encrypted with the password and keystore encryption on (as the CLI `password --encrypt_file true` leaves it —
-      E12); one channel; its address keys exactly {10.0.2.2:9735}; its peer = B; W1's local/remote ctn = B's
-      remote/local ctn (the file is not behind B). Writes the sha256 the app must receive (E11).
+      E12); then check_channels against the stand's peers — [{'node': its node id, 'port': its Lightning port,
+      'channels': its `list_channels`}] (B and Ф6's C1–C5). Writes the sha256 the app must receive (E11).
 
 The stand never opens W1's network: everything here is REF's own storage code, offline.
 """
@@ -22,8 +24,9 @@ import shutil
 import sys
 import tempfile
 
-OLD = '127.0.0.1:9735'
-NEW = '10.0.2.2:9735'
+PORTS = range(9735, 9741)           # B 9735, Ф6's C1–C5 9736–9740 (stand.sh)
+OLD_HOST = '127.0.0.1'
+NEW_HOST = '10.0.2.2'
 
 
 class HandoverError(Exception):
@@ -38,11 +41,13 @@ def rewrite_db(db: dict) -> int:
     n = 0
     for cid, ch in chans.items():
         addrs = ch.get('peer_network_addresses') or {}
-        if OLD not in addrs:
-            raise HandoverError(f'channel {cid[:8]}: no stored address {OLD} (has {sorted(addrs)})')
-        addrs[NEW] = addrs.pop(OLD)
-        if set(addrs) != {NEW}:
-            raise HandoverError(f'channel {cid[:8]}: other addresses left: {sorted(set(addrs) - {NEW})}')
+        olds = [f'{OLD_HOST}:{p}' for p in PORTS if f'{OLD_HOST}:{p}' in addrs]
+        if len(olds) != 1:
+            raise HandoverError(f'channel {cid[:8]}: not exactly one stored stand address (has {sorted(addrs)})')
+        new = NEW_HOST + olds[0][len(OLD_HOST):]
+        addrs[new] = addrs.pop(olds[0])
+        if set(addrs) != {new}:
+            raise HandoverError(f'channel {cid[:8]}: other addresses left: {sorted(set(addrs) - {new})}')
         n += 1
     return n
 
@@ -60,20 +65,35 @@ def rewrite(src: str, dst: str) -> int:
     return n
 
 
-def check_channels(chans: list, b_channels: list, w1_node: str):
-    """chans: [(peer node id hex, address keys, local ctn, remote ctn)] read from W1's file; b_channels: B's
-    `list_channels`. Raises unless W1 holds one channel, to B, at 10.0.2.2:9735, not behind B."""
-    if len(chans) != 1 or len(b_channels) != 1:
-        raise HandoverError(f'expected one channel on each side, W1 has {len(chans)}, B has {len(b_channels)}')
-    node, addrs, lctn, rctn = chans[0]
-    b = b_channels[0]
-    if set(addrs) != {NEW}:
-        raise HandoverError(f'the handed file stores the peer at {sorted(addrs)}, expected [{NEW!r}]')
-    if b['remote_pubkey'] != w1_node:
-        raise HandoverError('B\'s channel is not with W1')
-    if (lctn, rctn) != (b['remote_ctn'], b['local_ctn']):
-        raise HandoverError(f'the handed file is not at B\'s state: W1 ctn local/remote {lctn}/{rctn}, '
-                            f'B remote/local {b["remote_ctn"]}/{b["local_ctn"]}')
+def check_channels(chans: list, peers: list, w1_node: str):
+    """chans: [(peer node id hex, address keys, local ctn, remote ctn)] read from W1's file; peers: the stand's peers,
+    [{'node', 'port', 'channels': its `list_channels`}]. Raises unless W1 holds exactly one channel per peer — to THAT
+    peer's node id (BR-462 F6: the node is compared, not assumed), stored at 10.0.2.2:<its port>, not behind it — and
+    each peer holds exactly one channel, with W1."""
+    if len(chans) != len(peers):
+        raise HandoverError(f'W1 holds {len(chans)} channels, the stand made {len(peers)}')
+    by_node = {p['node']: p for p in peers}
+    if len(by_node) != len(peers):
+        raise HandoverError('two peers of the stand share a node id')
+    seen = set()
+    for node, addrs, lctn, rctn in chans:
+        p = by_node.get(node)
+        if p is None:
+            raise HandoverError(f'a channel of the handed file is with node {node[:10]}…, not a peer of the stand')
+        if node in seen:
+            raise HandoverError(f'two channels of the handed file with node {node[:10]}…')
+        seen.add(node)
+        want = f'{NEW_HOST}:{p["port"]}'
+        if set(addrs) != {want}:
+            raise HandoverError(f'the handed file stores node {node[:10]}… at {sorted(addrs)}, expected [{want!r}]')
+        if len(p['channels']) != 1:
+            raise HandoverError(f'peer {node[:10]}… holds {len(p["channels"])} channels, the stand made one')
+        c = p['channels'][0]
+        if c['remote_pubkey'] != w1_node:
+            raise HandoverError(f'the channel of peer {node[:10]}… is not with W1')
+        if (lctn, rctn) != (c['remote_ctn'], c['local_ctn']):
+            raise HandoverError(f'the handed file is not at the state of peer {node[:10]}…: W1 ctn local/remote '
+                                f'{lctn}/{rctn}, the peer remote/local {c["remote_ctn"]}/{c["local_ctn"]}')
     return True
 
 
@@ -110,7 +130,7 @@ def read_encrypted(path: str, password: str):
     return chans, flags
 
 
-def verify(enc: str, password: str, b_json: str, w1_node: str, out_sha: str):
+def verify(enc: str, password: str, peers_json: str, w1_node: str, out_sha: str):
     want = sha256_file(enc)
     tmp = tempfile.mkdtemp()
     scratch = os.path.join(tmp, 'w1')
@@ -120,9 +140,9 @@ def verify(enc: str, password: str, b_json: str, w1_node: str, out_sha: str):
     chans, flags = read_encrypted(scratch, password)
     if not (flags['storage_encrypted_with_password'] and flags['keystore_encrypted']):
         raise HandoverError(f'W1 is not encrypted as the stand encrypts it: {flags}')
-    with open(b_json, encoding='utf-8') as f:
-        b_channels = json.load(f)
-    check_channels(chans, b_channels, w1_node)
+    with open(peers_json, encoding='utf-8') as f:
+        peers = json.load(f)
+    check_channels(chans, peers, w1_node)
     if sha256_file(enc) != want:
         raise HandoverError('the handed file changed while it was verified')
     with open(out_sha, 'w') as f:
@@ -134,7 +154,7 @@ def verify(enc: str, password: str, b_json: str, w1_node: str, out_sha: str):
 def main(argv):
     try:
         if argv[0] == 'rewrite':
-            print(f'handover: {rewrite(argv[1], argv[2])} channel(s) now at {NEW}')
+            print(f'handover: {rewrite(argv[1], argv[2])} channel(s) now at {NEW_HOST}')
         elif argv[0] == 'verify':
             print(f'handover: verified, sha256 {verify(*argv[1:6])[:12]}…')
         else:

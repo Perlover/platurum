@@ -27,6 +27,7 @@ FAULTS = {'s7-dopay-noop': 's7.b.paid'}
 STIMULI = ()
 AMOUNT_SAT = 50_000
 AMOUNT_BTC = '0.0005'
+MEMO = 's7 xqz'      # BR-462 F1: no BIP39 word (a seed word on a screen is a verdict error; «coffee» is one)
 WAIT_PAID_S = 30
 
 
@@ -100,7 +101,7 @@ def run(ctx):
     ctx.ensure_home()
     ctx.ln_gate()
     before = b.balance_sat()
-    req = b.add_request(AMOUNT_BTC, memo='s7 coffee')
+    req = b.add_request(AMOUNT_BTC, memo=MEMO)
     bolt11, key = req['lightning_invoice'], req['request_id']
     ctx.dev.shell(f"am start -a android.intent.action.VIEW -d 'lightning:{bolt11}' {PKG}")
     page = ctx.wait_for(lambda its: find(its, text='Amount to send') and find(its, text='Pay...'), 30)

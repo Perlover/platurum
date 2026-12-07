@@ -112,23 +112,27 @@ class TestHandover(unittest.TestCase):
                           'another address left': 'refused'}, got)
 
     def test_c12_the_read_back_of_the_final_file(self):
-        b = [{'remote_pubkey': '02' + 'aa' * 32, 'local_ctn': 3, 'remote_ctn': 4}]
+        # BR-462 F6: the peer is given with its node id, and the handed file's node is compared with it
         w1 = '02' + 'aa' * 32
+        bnode = '03' + 'bb' * 32
+        peers = [{'node': bnode, 'port': 9735,
+                  'channels': [{'remote_pubkey': w1, 'local_ctn': 3, 'remote_ctn': 4}]}]
         cases = {
-            'as handed: 10.0.2.2, W1 local/remote = B remote/local': [('03bb', ['10.0.2.2:9735'], 4, 3)],
-            'the original encrypted, the rewrite elsewhere': [('03bb', ['127.0.0.1:9735'], 4, 3)],
-            'behind B': [('03bb', ['10.0.2.2:9735'], 3, 3)],
-            'two channels': [('03bb', ['10.0.2.2:9735'], 4, 3)] * 2,
+            'as handed: 10.0.2.2, W1 local/remote = B remote/local': [(bnode, ['10.0.2.2:9735'], 4, 3)],
+            'the original encrypted, the rewrite elsewhere': [(bnode, ['127.0.0.1:9735'], 4, 3)],
+            'behind B': [(bnode, ['10.0.2.2:9735'], 3, 3)],
+            'two channels': [(bnode, ['10.0.2.2:9735'], 4, 3)] * 2,
+            'the node is not B\'s': [('03' + 'cc' * 32, ['10.0.2.2:9735'], 4, 3)],
         }
         got = {}
         for name, chans in cases.items():
             try:
-                got[name] = handover.check_channels(chans, b, w1)
+                got[name] = handover.check_channels(chans, peers, w1)
             except handover.HandoverError as e:
                 got[name] = 'refused'
         self.assertEqual({'as handed: 10.0.2.2, W1 local/remote = B remote/local': True,
                           'the original encrypted, the rewrite elsewhere': 'refused', 'behind B': 'refused',
-                          'two channels': 'refused'}, got)
+                          'two channels': 'refused', 'the node is not B\'s': 'refused'}, got)
 
 
 PW = '135791'                       # the stand's digits password (stand.sh PW, Stand.password)
@@ -182,8 +186,11 @@ class TestHandoverOnRefFiles(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             both, storage_only = self.make_files(tmp)
             b_json = os.path.join(tmp, 'b-channels.json')
+            with open(LN_WALLET, encoding='utf-8') as f:             # BR-462 F6: B is the recorded channel's node
+                (rec,) = json.load(f)['channels'].values()
             with open(b_json, 'w', encoding='utf-8') as f:           # B's side of the recorded channel: ctns 4/4
-                json.dump([{'remote_pubkey': W1_NODE, 'local_ctn': 4, 'remote_ctn': 4}], f)
+                json.dump([{'node': rec['node_id'], 'port': 9735,
+                            'channels': [{'remote_pubkey': W1_NODE, 'local_ctn': 4, 'remote_ctn': 4}]}], f)
             got = {}
             for n, (name, path) in enumerate({'storage and keystore (the CLI, as stand.sh)': both,
                                               'storage only (WalletStorage.set_password)': storage_only}.items()):
@@ -211,8 +218,9 @@ class TestStandW1(unittest.TestCase):
         os.makedirs(s, exist_ok=True)
         for name, body in {'w1-addresses.json': '["bcrt1qexample"]', 'w1-change.json': '[]',
                            'seed.txt': '"zebra hollow"',
-                           'f1.json': json.dumps({'w1_sha256': self.ABC_SHA256,
-                                                  'b_rpc': {'port': 1, 'user': 'stand', 'password': 'stand-b'}})}.items():
+                           'f1.json': json.dumps({'w1_sha256': self.ABC_SHA256, 'channel_point': 'aa:0',
+                                                  'b_rpc': {'port': 1, 'user': 'stand', 'password': 'stand-b'}}),
+                           'f6.json': '[]'}.items():
             write(s, name, body)
         with open(os.path.join(s, 'w1'), 'wb') as f:
             f.write(w1)
@@ -401,6 +409,7 @@ class TestSeedGuard(unittest.TestCase):
             def f1_before_install(self, *a, **kw):
                 pass
             install = measure_without_probe = f1_after_measure = provision = measure_after = f1_before_install
+            f6_before_install = f6_after_measure = f1_before_install          # BR-462: Ф6's gates
 
             def write_verdict(self, v):
                 seen['verdict'] = v
@@ -470,7 +479,7 @@ class TestStandLinter(unittest.TestCase):
     def test_c11_daemons_restore_and_the_offline_hand_over(self):
         import re
         files = self.files()
-        daemons = {k: re.findall(r'run_electrum --regtest -D (/work/\w+) daemon', v) for k, v in files.items()}
+        daemons = {k: re.findall(r'run_electrum --regtest -D (/work/[\w$]+) daemon', v) for k, v in files.items()}
         restores = {k: len(re.findall(r'\brestore\b \\?"', v)) for k, v in files.items()}
         stand = files['stand.sh']
         handover = stand[stand.index('pemu-$RUN-handover'):]
@@ -480,7 +489,7 @@ class TestStandLinter(unittest.TestCase):
                'restores': {k: v for k, v in restores.items() if v},
                'hand-over container': ('OFFLINE' in handover_line or '--network none' in handover_line,
                                        'handover.py rewrite' in handover and 'handover.py verify' in handover)}
-        self.assertEqual({'daemons': {'stand.sh': ['/work/b', '/work/cli']}, 'restores': {'stand.sh': 1},
+        self.assertEqual({'daemons': {'stand.sh': ['/work/b', '/work/cli', '/work/c$i']}, 'restores': {'stand.sh': 1},
                           'hand-over container': (True, True)}, got)
 
 
@@ -623,7 +632,8 @@ class TestEntryOrder(unittest.TestCase):
 
     def test_c10_known_and_in_number_order(self):
         got = {o: self.scenarios(o) for o in ('', 'S9,S1,S5', 'S6 S6 S2')}
-        self.assertEqual({'': '[S1 S2 S3 S4 S5 S6 S7 S8 S9]', 'S9,S1,S5': '[S1 S5 S9]', 'S6 S6 S2': '[S2 S6]'}, got)
+        self.assertEqual({'': '[S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12]', 'S9,S1,S5': '[S1 S5 S9]', 'S6 S6 S2': '[S2 S6]'},
+                         got)
 
 
 if __name__ == '__main__':

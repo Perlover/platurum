@@ -230,7 +230,8 @@ class TestDetectors(unittest.TestCase):
                  'RuntimeError: planted by the emulator harness (S3)']
         self.assertEqual(['qml', 'error', 'traceback'], [k for k, _l in detectors.scan_applog(lines, [])])
         self.assertEqual([], detectors.scan_applog(lines, detectors.load_allowlist(
-            ['platurumPlantedS3', 'exception caught by crash reporter|^Traceback'])))
+            ['platurumPlantedS3',
+             r'exception caught by crash reporter|^traceback: RuntimeError: planted by the emulator harness \(S3\)$'])))
 
 
 class TestRedaction(unittest.TestCase):
@@ -427,7 +428,9 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's3-blind-death': 'harness', 's3-blind-qml': 'harness', 's3-blind-py': 'harness',
                           's4-br53': 1, 's4-keys-rotated': 'harness',
                           's5-history-no-refresh': 1, 's6-finalizer-half': 1, 's7-dopay-noop': 1,
-                          's8-no-hold-on-create': 1, 's9-no-bg-notify': 1}, got)
+                          's8-no-hold-on-create': 1, 's9-no-bg-notify': 1,
+                          's10-no-persist': 1, 's10-backup-key-xpub': 1, 's11-gate-no-hold': 1, 's12-no-penalty': 1,
+                          's12-no-notify': 1}, got)
 
 
 # --- review round 1 ---------------------------------------------------------------------------------------------------
@@ -446,6 +449,7 @@ class _JudgeCtx:
         target = 'electrum/a.qml' if layer == 'qml' else 'electrum/a.py'
         self.faults = {'f': {'layer': layer, 'target': target, 'harness': {'typing': 'rotated'}}}
         self.options = {}
+        self.work = '/nonexistent'              # BR-462 E11: no fault-only.txt — every fault of the scenario runs
         self.overlaid_error = overlaid_error
         self.sha_ok = sha_ok
 
@@ -666,11 +670,29 @@ case "$1" in
         echo "$name" ;;
     exec) [ "$HANG" != "exec:$2" ] || hang ignore "$2"
         [ "$HANG" != "runner:$2" ] || [[ "$*" != *" /harness/emu.py run "* ]] || hang ignore "$2"
-        # BR-459 (Ф1): the stand's daemons answer as REF's CLI does
+        # BR-459 (Ф1) and BR-462 (Ф6, the pinned decoder, w1watch): the stand's daemons answer as REF's CLI does, its
+        # bitcoind as bitcoin-cli, the decoder as stand/backupdecode.py
+        ch='"state": "OPEN", "remote_pubkey": "0202020202020202020202020202020202020202020202020202020202020202", "local_unsettled_sent": 0, "remote_unsettled_sent": 0, "remote_ctn": 0'
         case "$*" in
-            *" getbalance"*) echo '{"confirmed": "0.025", "lightning": "0"}' ;;
+            *" getbalance"*)
+                if grep -q 'sendtoaddress .* 0.08$' "$FAKE/calls.log"; then echo '{"confirmed": "0.105"}'
+                else echo '{"confirmed": "0.025", "lightning": "0"}'; fi ;;
             *" nodeid"*) echo "020303030303030303030303030303030303030303030303030303030303030303@127.0.0.1:9735" ;;
-            *" list_channels"*) echo '[{"state": "OPEN", "remote_pubkey": "0202020202020202020202020202020202020202020202020202020202020202", "channel_point": "aa:0", "capacity": 2000000, "local_balance": 500000, "remote_balance": 1500000}]' ;;
+            *"-c"[1-5]" "*" list_channels"*)
+                if grep -q "^exec -w /tmp $4 .* lnpay" "$FAKE/calls.log"; then n=2; bal=80000; else n=0; bal=100000; fi
+                echo "[{$ch, \"channel_point\": \"cc:0\", \"channel_id\": \"cc00\", \"capacity\": 300000, \"local_balance\": $bal, \"local_ctn\": $n}]" ;;
+            *"-w1 "*" list_channels"*)
+                k=1; grep -q 'open_channel .*:9736' "$FAKE/calls.log" && k=6
+                for i in $(seq 1 $k); do printf '%s{%s, "channel_point": "aa:%s", "capacity": 2000000, "local_balance": 1500000, "local_ctn": 4}' "$([ $i = 1 ] && echo [ || echo ,)" "$ch" "$i"; done; echo ']' ;;
+            *" list_channels"*) echo "[{$ch, \"channel_point\": \"aa:0\", \"channel_id\": \"aa00\", \"capacity\": 2000000, \"local_balance\": 500000, \"remote_balance\": 1500000, \"local_ctn\": 4}]" ;;
+            *" get_channel_ctx"*) printf '"%0200d"\n' 2 ;;
+            *" decoderawtransaction"*) echo '{"txid": "dd", "vin": [{"txid": "cc", "vout": 0}], "vout": [{"value": 0.00100000}, {"value": 0.00190000}]}' ;;
+            *" add_request"*) echo '{"lightning_invoice": "lnbcrt1cellinvented"}' ;;
+            *" lnpay"*) echo '{"success": true}' ;;
+            *"/hello"*) echo '{"origin": "/good/electrum/__init__.py", "tpub": "tpubcellinvented"}' ;;
+            *" getdescriptorinfo"*) echo '{"checksum": "cellsum1"}' ;;
+            *" importdescriptors"*) echo '[{"success": true}, {"success": true}]' ;;
+            *" getaddressinfo"*) echo '{"ismine": true}' ;;
             *) echo "android 14, sdk 34" ;;
         esac ;;
     rm) name=${!#}
@@ -713,10 +735,15 @@ class TestSessionBoundCleanup(unittest.TestCase):
             with open(os.path.join(w, 'stand', 'seed.txt'), 'w') as f:
                 f.write('"velvet harbor glimpse"\n')
             for n in ('w1', 'w1-addresses.json', 'w1-change.json', 'w1.tmp',     # what the stand's W1 steps leave
-                      'cli/regtest/wallets/default_wallet', 'b/regtest/wallets/default_wallet'):
+                      'cli/regtest/wallets/default_wallet', 'b/regtest/wallets/default_wallet') + tuple(
+                    f'c{i}/regtest/wallets/default_wallet' for i in range(1, 6)):      # BR-462: Ф6's peers
                 os.makedirs(os.path.dirname(os.path.join(w, 'stand', n)), exist_ok=True)
                 with open(os.path.join(w, 'stand', n), 'w') as f:
                     f.write('["bcrt1qcellinvented"]')
+            os.makedirs(os.path.join(w, 'good', 'electrum'))                 # BR-462: the pinned tree (entry.sh)
+            open(os.path.join(w, 'good', 'electrum', 'lnutil.py'), 'w').close()
+            with open(os.path.join(w, 'stand', 'w1-addresses.json'), 'w') as f:    # BR-462: the top-up's address
+                f.write('["bcrt1qcellinvented", "bcrt1qcellinvented2"]')
             with open(os.path.join(w, 'stand', 'w1.sha256'), 'w') as f:   # the hand-over's verdict on w1.tmp
                 f.write(hashlib.sha256(b'["bcrt1qcellinvented"]').hexdigest() + '\n')
             with open(os.path.join(w, 'logcat.txt'), 'w') as f:
@@ -776,9 +803,11 @@ class TestSessionBoundCleanup(unittest.TestCase):
         # review round 2: the runner step (`docker exec … emu.py run`), reached after the boot exec and the whole stand
         # through the stand-in — a bound of 5 s, so a loaded machine still reaches it first; the stand's two
         # long-running containers exist by then and the trap removes them with the emulator's
-        form, got = self.session_at_the_bound('runner:pemu-RUN-emu', bound='20s')
-        self.assertEqual(('45m', self.expected(removed=('pemu-cellrun-1-b', 'pemu-cellrun-1-btc', 'pemu-cellrun-1-emu',
-                                                        'pemu-cellrun-1-ex'))),
+        form, got = self.session_at_the_bound('runner:pemu-RUN-emu', bound='60s')
+        self.assertEqual(('45m', self.expected(removed=('pemu-cellrun-1-b', 'pemu-cellrun-1-btc', 'pemu-cellrun-1-c1',
+                                                        'pemu-cellrun-1-c2', 'pemu-cellrun-1-c3', 'pemu-cellrun-1-c4',
+                                                        'pemu-cellrun-1-c5', 'pemu-cellrun-1-dec',
+                                                        'pemu-cellrun-1-emu', 'pemu-cellrun-1-ex'))),
                          (form[-1], got))
 
 
@@ -836,7 +865,8 @@ class TestContainerFlagsLinter(unittest.TestCase):
         self.assertEqual({'session.sh pemu-$RUN-emu': [], 'stand.sh pemu-$RUN-btc': [], 'stand.sh pemu-$RUN-ex': [],
                           'stand.sh pemu-$RUN-cli': [], 'stand.sh pemu-$RUN-gossip': [], 'stand.sh pemu-$RUN-seed': [],
                           'stand.sh pemu-$RUN-bmk': [], 'stand.sh pemu-$RUN-b': [], 'stand.sh pemu-$RUN-w1': [],
-                          'stand.sh pemu-$RUN-handover': []}, found)
+                          'stand.sh pemu-$RUN-handover': [], 'stand.sh pemu-$RUN-cmk': [], 'stand.sh pemu-$RUN-c$i': [],
+                          'stand.sh pemu-$RUN-dec': []}, found)
 
 
 class TestCleanLeavesLiveRuns(unittest.TestCase):

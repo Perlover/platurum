@@ -1,0 +1,12 @@
+{
+ "id": "s10-no-persist",
+ "layer": "py",
+ "scenario": "S10",
+ "check": "s10.place.persisted",
+ "br": "BR-462",
+ "why": "BR-259 undone on Android: a created place file is used without a persisted URI permission (AndroidDocuments.persist does not call takePersistableUriPermission) — writes work only while the process lives (critic §2i)",
+ "target": "electrum/gui/qml/qesaf.py",
+ "old": "        self._resolver().takePersistableUriPermission(self._uri(uri), flags)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s10-no-persist'\n",
+ "expect": "the two new files absent from the persisted grants; after force-stop the files are not rewritten"
+}

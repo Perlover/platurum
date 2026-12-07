@@ -6,8 +6,9 @@ scenario turns RED on its named check, then green again after the revert. Releas
 probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
-make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S9 (in number order); exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S9>   # one scenario per session
+make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S12 (in number order); exit 0 only when all are green
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S12>  # one scenario per session, all its faults
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict
 make -C contrib/platurum/emulator clean                              # leftovers; refused while a session runs, keeps a queued run's dir
 ```
@@ -16,7 +17,13 @@ Run it in the background. Each target queues itself in the project's test queue 
 machine's heavy-work lock only for its emulator session, at most 45 minutes: at the bound the session's whole process
 group is signalled and its trap removes the containers and copies the logs before the lock is released. A stale fault (its old text not found
 exactly once at REF) stops the target with `stale fault <id>` and exit 4 before any queue or emulator; a harness failure
-is exit 3, a red scenario or an unproven fault exit 1.
+is exit 3, a red scenario or an unproven fault exit 1. A `prove` that made no proof (a red baseline) is an error (exit 3).
+
+`ONLY=S<n>:<fault id>` (BR-462) proves one fault of the scenario in its own session, for a scenario whose faults do not
+fit one 45-minute session: entry.sh refuses (exit 2, before any queue) an id without its `faults/<id>.json`, a fault of
+another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the runner as the work dir's
+`fault-only.txt`. **Sessions prove a scenario together only when their verdicts have the same `ref`, `apk.sha256`, every
+`harness.*` hash and the same `images`** — otherwise each proves nothing for the other.
 
 ## Layout
 
@@ -25,14 +32,14 @@ is exit 3, a red scenario or an unproven fault exit 1.
 | `Makefile`, `entry.sh` | targets; argument checks, `heavy-lock.sh check`, the faults checked on REF, the test queue |
 | `run.sh` | inside the queue: build (or reuse) the APK, compare its QML fault targets with REF, the session under the heavy lock |
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
-| `stand.sh`, `stand/` | bitcoind + electrumx (Ф0), W1 from an invented seed funded 0.025 BTC; Ф1: peer B (REF's daemon, `lightning_listen`) and a channel W1–B of 0.02 BTC opened by a CLI daemon of W1 pushing 0.005 BTC, then handed to the app (`stand/handover.py`); the seed chosen by `stand/seedpick.py`; S4's invented gossip db (`stand/mkgossip.py`) |
+| `stand.sh`, `stand/` | bitcoind + electrumx (Ф0), W1 from an invented seed funded 0.025 BTC; Ф1: peer B (REF's daemon, `lightning_listen`) and a channel W1–B of 0.02 BTC opened by a CLI daemon of W1 pushing 0.005 BTC, then handed to the app (`stand/handover.py`); the seed chosen by `stand/seedpick.py`; S4's invented gossip db (`stand/mkgossip.py`). BR-462: a 0.08 BTC top-up; Ф6: peers C1–C5, one channel each with a revoked commitment of the peer recorded (`f6.json`); the channel-backup decoder pinned to the tag `v1.0.3` (`stand/backupdecode.py`, `pemu-<run>-dec`); bitcoind's watch-only wallet `w1watch` of W1 |
 | `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
-| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left) |
+| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12) |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
 | `scenarios/s1.py`…`s9.py` | one file per scenario: its checks, its named faults, its stimuli |
 | `faults/<id>.json` | one fault: target, the old text (exactly once), the new text with the marker, the check it must turn red |
 | `allowlist.txt` | log lines the detectors ignore, each with its reason; hashed into every proof |
-| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells) |
+| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown) |
 
 ## The probe (testkit)
 
@@ -71,6 +78,9 @@ keys are tapped (S4).
 | S7 ln-pay-fixed-amount | `s7.b.paid` ← `s7-dopay-noop` | Ф1: B's request by a `lightning:` intent; B: request «Paid», B's side +50 000 (read settled) |
 | S8 hold-on-create-paid-away | `s8.away.paid` ← `s8-no-hold-on-create` | Ф1: a 120 sat request made in the app, its page closed, HOME; B pays at +180 s: success, B's side −120 |
 | S9 ln-received-background-notification | `s9.notif.received` ← `s9-no-bg-notify` | Ф1: a 210 sat request, HOME, B pays at +60 s; `dumpsys notification`: id 100…109 «Payment received: 210 sat» posted after the payment |
+| S10 place-add-file-saf | `s10.place.persisted` ← `s10-no-persist`; `s10.file.decoded` ← `s10-backup-key-xpub` | Ф1(+Ф6): places cleared first; two files made by DocumentsUI in the device storage's Download (No, Yes); Android's grants gained exactly their URIs, persisted read+write; after `force-stop`, a start and B's payment both files rewritten (checked); each file opened by the v1.0.3 decoder with the seed's key: exactly the stand's channel ids, the xpub does not open it |
+| S11 open-gate-waits-for-file | `s11.mempool.empty` ← `s11-gate-no-hold` | Ф1 + top-up: an opening of 1 000 000 sat to B succeeds with the place written (order: diagnostic); then the place files moved out, the same opening: B holds it (produced), «Cancel opening» → «Opening cancelled…»; read twice — after the cancel, and after the files are back, a restart and a backup round: W1's outpoints (w1watch) unspent, the opening's funding nowhere in bitcoind |
+| S12 watch-breach-app-killed | `s12.chain.penalty` ← `s12-no-penalty`; `s12.notif.breach` ← `s12-no-notify` | Ф6: one Ci per run; `s12.job.scheduled`; the app SIGKILLed; bitcoind broadcasts Ci's revoked commitment; `run -f` of job 7615; the check ran in `:channelwatch` only (logcat); the revoked to_local spent by a confirmed transaction paying only W1 (`w1watch`); notification id 3 with the inventory's text posted after the clock |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
 the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
@@ -87,6 +97,15 @@ removed. Before install the runner refuses a live W1 daemon port, the CLI dir, W
 than the stand's; after the start without the probe, W1 must not have reached B; `provision` is refused once W1 was
 unlocked in the session (the stand's file is an older state then), and only the regtest copy of W1 is put on the
 device (every boot's `wallet path` line must name it).
+
+**Ф6's ownership rule (BR-462).** W1 exists only in the app from the hand-over on — W1's CLI copy is gone as for Ф1 (its
+daemon reached no Ci, checked before install), and each Ci holds its one channel at the state the stand left. A Ci's
+revoked commitment acts once: S12 takes the first Ci whose funding bitcoind still holds unspent, and five runs per
+session at most exist (C1–C5: a `prove` of S12 needs five). The penalty S12 judges comes from `:channelwatch` while the
+app's main process is dead: no process of the package between the SIGKILL and `run -f`; past it, logcat must show the job
+host starting the background process (never «keeping the app awake»), `channels checked:`/`done:` from the `:channelwatch`
+pid, and no app log of the host pid — else a harness error. Expected values come from bitcoind (`gettxspendingprevout`,
+`w1watch`), electrumx, Android and the Ci peers; nothing from the app.
 
 **The seed.** `stand/seedpick.py` draws REF's seeds until none of its words is a word of the app's interface strings
 (`qsTr`, `qsTranslate`'s text, `_()`, `ngettext`) or of the gossip aliases; any word of the run's seed seen on a polled
@@ -181,3 +200,21 @@ A rebuild with the cache dropped gives the same packages but a NEW image ID (Doc
 Image: `sha256:2725a5ee2970…`, 9876 MB (the recipe-less `electrum-android-emu:1`: 14 GB, kept on disk). Build time: about
 3½ minutes cold on this machine — downloads and apt 86 s, unpacking 77 s, the copy into the image, the check and the
 export about 45 s (the steps of the first builds, 06.12); from the cache 1 s.
+
+## Measured 07.12.2026 by track emu-safety-1 (BR-462): Ф6, the pinned decoder, S10–S12
+
+The emulator build of `6ad340eec` (`…-230959-x86_64-6ad340eec-emu.apk`), image `2725a5ee2970` (API 34), stand image
+`c6e3d6559d8c`. Evidence: `.apk-build/emulator-runs/6ad340eec-20261207-*` (the final series: smoke `…-051032-smoke`,
+proves `…-055954` … `…-100735`); the premises in the track's report (P1–P8).
+
+| | question | answer, measured |
+|---|---|---|
+| E1 | the stand with Ф6, the top-up, the decoder and w1watch | 4.5–6.7 min from the stand's start to the runner (13 sessions of 07.12; was 80–143 s with Ф1 alone) |
+| E2 | DocumentsUI on API 34 | «Save to» opens in `Downloads` (the downloads provider); «Show roots» → the device's storage (`ro.product.model`) → `Download`; the next create stays there; a taken name gets ` (1)` |
+| E3 | the persisted grant | `dumpsys activity permissions`: `UriPermission{… content://com.android.externalstorage.documents/document/primary%3ADownload%2F<name> …}` with `persisted=0x3`; without `takePersistableUriPermission` `persisted=0x0` (fixtures/) |
+| E4 | a place file moved out and back | the next round marks it `gone`; written again only after the app restarts |
+| E5 | job 7615 after a SIGKILL | `run -f` starts a fresh main process hosting `ChannelWatchJobService` («starting the background process»), which binds `:channelwatch`; `channels checked:` and `done:` from that pid (fixtures/); the store of penalties is `files/data/channel_watch.sqlite` |
+| E6 | the person's «Cancel opening» in the app log | an ERROR + traceback of `ChannelOpeningCancelled` (upstream's `@log_exceptions`) and the opener's ERROR: allowlisted by amendment A1, a traceback judged by its block |
+
+Sessions of the final series: smoke S1–S12 **19.7 min** (runner 14.0); `prove` S1 8.8, S2 7.7, S3 15.1, S4 12.2, S5 8.2,
+S6 9.6, S7 8.8, S8 18.8, S9 11.1, S10 16.3, S11 15.2, S12 12.4 (all within the 45-minute bound).

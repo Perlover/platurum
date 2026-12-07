@@ -18,6 +18,21 @@
 #                    encrypts with the digits password 135791, stand/handover.py verifies a scratch copy of that file
 #                    (address, encryption, ctns = B's) and gives its sha256; only then `w1`; the CLI's data dir removed
 #   gossip_db        stand/mkgossip.py: invented nodes for S4's node search
+# BR-462 (track emu-safety-1, plan v2 D1, D3, D6, D7 + checks E7, E8):
+#   top-up           0.08 BTC to W1's second receiving address once Ф1's channel is OPEN (S11 opens channels; §2h)
+#   Ф6               peers C1–C5 (pemu-<run>-c<i>: REF's daemon, lightning_listen 127.0.0.1:973<5+i>, RPC 772<i>), each
+#                    with ONE channel from W1's CLI daemon (300 000 sat, push 100 000; §2a's route). Per Ci, before the
+#                    hand-over: Ci's current commitment taken (`get_channel_ctx`, the state to revoke), then Ci pays W1's
+#                    CLI 20 000 sat — Ci has one channel, so exactly that channel moves and the taken state is revoked
+#                    (Ci's ctn must have moved, else the stand fails); bitcoind decodes it: exactly one output = Ci's
+#                    balance at the capture (its to_local) → f6.json. One S12 run breaches one Ci. Ci daemons live on
+#                    (like B), their channels at the state the app holds; a deviation from the brief's «B broadcasts»
+#                    (plan v2 D1): B's channel serves S7–S11 and could be breached once
+#   decoder          pemu-<run>-dec: stand/backupdecode.py on the PINNED tag v1.0.3 (<work>/good: its electrum/, exported
+#                    by entry.sh by the tag's commit), no /ref; answers on the namespace's 127.0.0.1:7720; its `electrum`
+#                    must load from /good/
+#   w1watch          a watch-only descriptor wallet of bitcoind for W1 (the tpub the pinned decoder derives from the seed,
+#                    E7): `wpkh(tpub/0/*)`, `wpkh(tpub/1/*)`, 0–999 — «W1's address» as bitcoind reads it (S11, S12)
 # Every container: the pinned stand image by ID, own uid, all capabilities dropped, no-new-privileges, limits, HOME=/tmp,
 # no docker.sock, no port, REF's tree read-only; label platurum.emu.run=<run>; offline steps with --network none.
 # usage: stand.sh <run id> <work dir (/dev/shm/pemu-<run>)>     (REF's tree exported at <work dir>/ref)
@@ -40,6 +55,9 @@ die() { echo "stand: FAILED: $*" >&2; exit 1; }
 PW=135791
 B_RPC=7710; W1_RPC=7711; B_LN=9735
 FUNDED=0.025; CHANNEL=0.02; PUSH=0.005
+TOPUP=0.08
+NC=5; C_CAP=0.003; C_PUSH=0.001; C_PAY=0.0002      # Ф6: Ci's RPC 7720+i, Lightning 9735+i
+DEC_PORT=7720
 
 docker run -d --name "pemu-$RUN-btc" "${COMMON[@]}" "$STAND_IMAGE" \
   bitcoind -regtest -datadir=/work/btc -server=1 -listen=0 -txindex=1 -txospenderindex=1 -fallbackfee=0.0002 \
@@ -89,18 +107,31 @@ json.dump(d,open(p,"w"))' "$@"
 docker run --rm --name "pemu-$RUN-bmk" "${OFFLINE[@]}" -w /tmp "$STAND_IMAGE" \
   bash -c 'python3 /ref/run_electrum --regtest -D /work/b --offline create >/dev/null'
 [ -s "$S/b/regtest/wallets/default_wallet" ] || die "B's wallet was not made"
+docker run --rm --name "pemu-$RUN-cmk" "${OFFLINE[@]}" -w /tmp "$STAND_IMAGE" \
+  bash -c 'for i in 1 2 3 4 5; do python3 /ref/run_electrum --regtest -D /work/c$i --offline create >/dev/null; done'
+for i in $(seq 1 $NC); do [ -s "$S/c$i/regtest/wallets/default_wallet" ] || die "C$i's wallet was not made"; done
 conf "$S/b" "$B_RPC" stand-b "127.0.0.1:$B_LN"
 conf "$S/cli" "$W1_RPC" stand-w1
+for i in $(seq 1 $NC); do conf "$S/c$i" "$((7720 + i))" "stand-c$i" "127.0.0.1:$((9735 + i))"; done
 docker run -d --name "pemu-$RUN-b" "${COMMON[@]}" -w /tmp "$STAND_IMAGE" \
   python3 /ref/run_electrum --regtest -D /work/b daemon >/dev/null
 docker run -d --name "pemu-$RUN-w1" "${COMMON[@]}" -w /tmp "$STAND_IMAGE" \
   python3 /ref/run_electrum --regtest -D /work/cli daemon >/dev/null
+for i in $(seq 1 $NC); do
+  docker run -d --name "pemu-$RUN-c$i" "${COMMON[@]}" -w /tmp "$STAND_IMAGE" \
+    python3 /ref/run_electrum --regtest -D /work/c$i daemon >/dev/null
+done
 b()  { docker exec -w /tmp "pemu-$RUN-b"  python3 /ref/run_electrum --regtest -D /work/b "$@"; }
 w1() { docker exec -w /tmp "pemu-$RUN-w1" python3 /ref/run_electrum --regtest -D /work/cli "$@"; }
+ci() { local i=$1; shift; docker exec -w /tmp "pemu-$RUN-c$i" python3 /ref/run_electrum --regtest -D "/work/c$i" "$@"; }
 for _ in $(seq 1 60); do b load_wallet >/dev/null 2>&1 && break; sleep 1; done
 for _ in $(seq 1 60); do w1 load_wallet >/dev/null 2>&1 && break; sleep 1; done
 b getinfo >/dev/null && w1 getinfo >/dev/null || die "a daemon did not start"
-say "B and W1's CLI daemon up"
+for i in $(seq 1 $NC); do
+  for _ in $(seq 1 60); do ci "$i" load_wallet >/dev/null 2>&1 && break; sleep 1; done
+  ci "$i" getinfo >/dev/null || die "C$i's daemon did not start"
+done
+say "B, C1–C$NC and W1's CLI daemon up"
 
 ADDR=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[0])' "$S/w1-addresses.json")
 cli -rpcwallet=miner sendtoaddress "$ADDR" "$FUNDED" >/dev/null
@@ -130,6 +161,94 @@ done
 mine 3; sleep 3
 say "channel W1–B open ($CHANNEL BTC, $PUSH BTC pushed to B)"
 
+# BR-462 (plan v2 D6): the top-up S11's openings spend, to W1's SECOND receiving address
+ADDR2=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[1])' "$S/w1-addresses.json")
+TOPUP_TXID=$(cli -rpcwallet=miner sendtoaddress "$ADDR2" "$TOPUP")
+mine 6
+w1conf() { w1 getbalance | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("confirmed"))'; }
+ge() { python3 -I -c 'import sys; from decimal import Decimal as D; sys.exit(0 if D(sys.argv[1]) >= D(sys.argv[2]) else 1)' "$@"; }
+for _ in $(seq 1 90); do ge "$(w1conf)" "$TOPUP" && break; sleep 1; done
+ge "$(w1conf)" "$TOPUP" || die "W1's CLI daemon never saw the $TOPUP BTC top-up"
+say "W1 topped up $TOPUP BTC"
+
+# Ф6 (plan v2 D1): one channel W1 → Ci each, Ci's current commitment taken, then revoked by Ci's payment to W1
+for i in $(seq 1 $NC); do
+  CN=$(ci "$i" nodeid | tr -d '"\n' | cut -d@ -f1)
+  [[ $CN =~ ^0[23][0-9a-f]{64}$ ]] || die "C$i's node id was not read"
+  echo "$CN" > "$S/c$i-node"
+  ok=
+  for _ in $(seq 1 30); do
+    w1 open_channel "$CN@127.0.0.1:$((9735 + i))" "$C_CAP" --push_amount "$C_PUSH" >/dev/null 2>&1 && { ok=1; break; }
+    sleep 2
+  done
+  [ -n "$ok" ] || die "W1 could not open the channel to C$i"
+  mine 1; sleep 2
+done
+allopen() {
+  local n s
+  n=$(w1 list_channels | python3 -I -c 'import json,sys; print(sum(c["state"]=="OPEN" for c in json.load(sys.stdin)))')
+  [ "$n" = $((NC + 1)) ] || return 1
+  for i in $(seq 1 $NC); do s=$(state "ci $i" 2>/dev/null); [ "$s" = OPEN ] || return 1; done
+}
+state() { $1 list_channels | python3 -I -c 'import json,sys; print(",".join(c["state"] for c in json.load(sys.stdin)))'; }
+for _ in $(seq 1 20); do allopen && break; mine 1; sleep 2; done
+allopen || die "Ф6's channels are not OPEN on both sides"
+mine 3; sleep 3
+settled() {   # <i> <ctn before>: Ci's channel with nothing in flight, two equal reads 2 s apart, its ctn past <before>
+  local a b
+  for _ in $(seq 1 30); do
+    a=$(ci "$1" list_channels); sleep 2; b=$(ci "$1" list_channels)
+    if [ "$a" = "$b" ] && python3 -I -c 'import json,sys
+c=json.loads(sys.argv[1])[0]
+sys.exit(0 if c["local_unsettled_sent"]==0 and c["remote_unsettled_sent"]==0 and c["local_ctn"]>int(sys.argv[2]) else 1)' "$b" "$2"; then
+      echo "$b"; return 0
+    fi
+  done
+  return 1
+}
+for i in $(seq 1 $NC); do
+  ci "$i" list_channels > "$S/c$i-before.json"
+  read -r POINT CTN < <(python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1]))[0]; print(c["channel_point"], c["local_ctn"])' "$S/c$i-before.json")
+  ci "$i" get_channel_ctx "$POINT" --iknowwhatimdoing > "$S/c$i-ctx.out"
+  python3 -I -c 'import json,sys
+t=open(sys.argv[1]).read().strip()
+h=json.loads(t) if t.startswith("\"") else t
+assert all(ch in "0123456789abcdef" for ch in h) and len(h)>100, "not a transaction"
+open(sys.argv[2],"w").write(h)' "$S/c$i-ctx.out" "$S/c$i-ctx.hex" || die "C$i's commitment was not read"
+  cli decoderawtransaction "$(cat "$S/c$i-ctx.hex")" > "$S/c$i-ctx.json"
+  BOLT=$(w1 add_request "$C_PAY" --lightning | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["lightning_invoice"])')
+  ci "$i" lnpay "$BOLT" | python3 -I -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("success") else 1)' \
+    || die "C$i could not pay W1 (the state stays unrevoked)"
+  settled "$i" "$CTN" > "$S/c$i-after.json" || die "C$i's channel did not settle past ctn $CTN after its payment"
+done
+python3 -I - "$S" "$NC" "$C_PAY" <<'PY' || die "Ф6's records do not hold"
+import json, sys
+from decimal import Decimal
+s, nc, pay = sys.argv[1], int(sys.argv[2]), round(Decimal(sys.argv[3]) * 100_000_000)
+out = []
+for i in range(1, nc + 1):
+    before = json.load(open(f'{s}/c{i}-before.json'))[0]
+    after = json.load(open(f'{s}/c{i}-after.json'))[0]
+    ctx = json.load(open(f'{s}/c{i}-ctx.json'))
+    sats = [round(Decimal(str(o['value'])) * 100_000_000) for o in ctx['vout']]
+    hits = [n for n, v in enumerate(sats) if v == before['local_balance']]
+    if len(hits) != 1:
+        sys.exit(f'C{i}: {len(hits)} outputs of its commitment equal its balance {before["local_balance"]}: {sats}')
+    if not (after['local_ctn'] > before['local_ctn'] and after['local_balance'] == before['local_balance'] - pay):
+        sys.exit(f'C{i}: not revoked by its payment (ctn {before["local_ctn"]} → {after["local_ctn"]}, '
+                 f'balance {before["local_balance"]} → {after["local_balance"]})')
+    if ctx['vin'][0]['txid'] + ':' + str(ctx['vin'][0]['vout']) != before['channel_point']:
+        sys.exit(f'C{i}: its commitment does not spend its funding')
+    out.append({'i': i, 'node': open(f'{s}/c{i}-node').read().strip(), 'port': 9735 + i,
+                'rpc': {'port': 7720 + i, 'user': 'stand', 'password': f'stand-c{i}'},
+                'channel_point': before['channel_point'], 'channel_id': before['channel_id'],
+                'capacity': before['capacity'], 'ctx_hex': open(f'{s}/c{i}-ctx.hex').read().strip(),
+                'ctx_txid': ctx['txid'], 'to_local_vout': hits[0], 'to_local_sat': before['local_balance'],
+                'captured_ctn': before['local_ctn'], 'ctn_after': after['local_ctn']})
+json.dump(out, open(f'{s}/f6.json', 'w'), indent=1)
+PY
+say "Ф6: $NC channels W1–Ci, each with a revoked commitment of Ci recorded"
+
 # the hand-over (D3'): W1's daemon stops and is gone BEFORE its file is touched; the bound fails the stand
 w1 stop >/dev/null 2>&1 || true
 if ! timeout 60 docker wait "pemu-$RUN-w1" >/dev/null; then
@@ -139,6 +258,15 @@ docker rm "pemu-$RUN-w1" >/dev/null
 [ -z "$(docker ps -aq --filter "name=^pemu-$RUN-w1\$")" ] || die "W1's CLI container is still there"
 b list_channels > "$S/b-channels.json"
 W1NODE=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[0]["remote_pubkey"])' "$S/b-channels.json")
+for i in $(seq 1 $NC); do ci "$i" list_channels > "$S/c$i-channels.json"; done
+python3 -I - "$S" "$NC" "$BNODE" "$B_LN" > "$S/peers.json" <<'PY'
+import json, sys
+s, nc, bnode, bln = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
+peers = [{'node': bnode, 'port': bln, 'channels': json.load(open(f'{s}/b-channels.json'))}]
+peers += [{'node': open(f'{s}/c{i}-node').read().strip(), 'port': 9735 + i,
+           'channels': json.load(open(f'{s}/c{i}-channels.json'))} for i in range(1, nc + 1)]
+print(json.dumps(peers))
+PY
 docker run --rm --name "pemu-$RUN-handover" "${OFFLINE[@]}" -w /tmp "$STAND_IMAGE" bash -c "
   set -euo pipefail
   python3 -I /stand/handover.py rewrite /work/cli/regtest/wallets/default_wallet /work/w1.plain
@@ -146,23 +274,58 @@ docker run --rm --name "pemu-$RUN-handover" "${OFFLINE[@]}" -w /tmp "$STAND_IMAG
   python3 /ref/run_electrum --regtest -D /tmp/d --offline -w /work/w1.plain password --password '' \
     --new_password $PW --encrypt_file true >/dev/null
   mv /work/w1.plain /work/w1.tmp
-  python3 -I /stand/handover.py verify /work/w1.tmp $PW /work/b-channels.json $W1NODE /work/w1.sha256
+  python3 -I /stand/handover.py verify /work/w1.tmp $PW /work/peers.json $W1NODE /work/w1.sha256
 " || die "the hand-over was refused"
 mv "$S/w1.tmp" "$S/w1"
 [ "$(sha256sum "$S/w1" | cut -c1-64)" = "$(cat "$S/w1.sha256")" ] || die "w1 is not the verified file"
 rm -rf -- "$S/cli"
-python3 -I - "$S" "$BNODE" "$W1NODE" "$B_RPC" "$W1_RPC" "$B_LN" "$FUNDED" "$CHANNEL" "$PUSH" <<'PY'
+python3 -I - "$S" "$BNODE" "$W1NODE" "$B_RPC" "$W1_RPC" "$B_LN" "$FUNDED" "$CHANNEL" "$PUSH" "$TOPUP" "$TOPUP_TXID" \
+  "$DEC_PORT" <<'PY'
 import json, sys
-s, bnode, w1node, brpc, w1rpc, bln, funded, channel, push = sys.argv[1:]
+s, bnode, w1node, brpc, w1rpc, bln, funded, channel, push, topup, topup_txid, dec_port = sys.argv[1:]
 ch = json.load(open(s + '/b-channels.json'))[0]
 sat = lambda btc: round(float(btc) * 100_000_000)
-json.dump({'b_node': bnode, 'w1_node': w1node, 'channel_point': ch['channel_point'], 'capacity': ch['capacity'],
+json.dump({'b_node': bnode, 'w1_node': w1node, 'channel_point': ch['channel_point'], 'channel_id': ch['channel_id'],
+           'capacity': ch['capacity'],
            'b_local': ch['local_balance'], 'b_remote': ch['remote_balance'],
            'b_rpc': {'port': int(brpc), 'user': 'stand', 'password': 'stand-b'}, 'w1_rpc_port': int(w1rpc),
            'b_ln_port': int(bln), 'funded_sat': sat(funded), 'channel_sat': sat(channel), 'push_sat': sat(push),
-           'w1_sha256': open(s + '/w1.sha256').read().strip()}, open(s + '/f1.json', 'w'), indent=1)
+           'w1_sha256': open(s + '/w1.sha256').read().strip(),
+           'topup_sat': sat(topup), 'topup_txid': topup_txid, 'dec_port': int(dec_port)},
+          open(s + '/f1.json', 'w'), indent=1)
 PY
-say "W1 handed over (one channel, peer at 10.0.2.2:$B_LN, encrypted, at B's state); tip $(cli getblockcount)"
+say "W1 handed over ($((NC + 1)) channels, peers at 10.0.2.2, encrypted, at their state); tip $(cli getblockcount)"
+
+# the pinned decoder (plan v2 D3): v1.0.3's electrum/ only (entry.sh exported it), no /ref; its origin checked
+[ -f "$W/good/electrum/lnutil.py" ] || die "no pinned tree in $W/good (entry.sh exports it)"
+docker run -d --name "pemu-$RUN-dec" --network "$NS" --user "$(id -u):$(id -g)" --cap-drop ALL \
+  --security-opt no-new-privileges --memory 1g --pids-limit 256 -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+  --label "platurum.emu.run=$RUN" -v "$W/good":/good:ro -v "$S/seed.txt":/seed.txt:ro -v "$HERE/stand":/stand:ro \
+  -w /tmp "$STAND_IMAGE" python3 -I /stand/backupdecode.py serve /good /seed.txt "$DEC_PORT" >/dev/null
+hello() { docker exec "pemu-$RUN-dec" python3 -I -c 'import sys,urllib.request
+print(urllib.request.urlopen("http://127.0.0.1:"+sys.argv[1]+"/hello", timeout=5).read().decode())' "$DEC_PORT" 2>/dev/null; }
+for _ in $(seq 1 60); do hello > "$S/dec-hello.json" && break; sleep 1; done
+python3 -I -c 'import json,sys; h=json.load(open(sys.argv[1])); sys.exit(0 if h["origin"].startswith("/good/") and h["tpub"].startswith("tpub") else 1)' \
+  "$S/dec-hello.json" || die "the pinned decoder did not answer from /good/"
+say "pinned decoder up (v1.0.3)"
+
+# w1watch (plan v2 D7 + E7): W1's addresses as bitcoind reads them, from the pinned decoder's tpub
+TPUB=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["tpub"])' "$S/dec-hello.json")
+cli -named createwallet wallet_name=w1watch disable_private_keys=true blank=true descriptors=true >/dev/null
+REQ=$(for ch in 0 1; do d="wpkh($TPUB/$ch/*)"; echo "$ch $d $(cli getdescriptorinfo "$d" \
+  | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["checksum"])')"; done \
+  | python3 -I -c 'import json,sys
+print(json.dumps([{"desc": f"{d}#{c}", "range": [0, 999], "timestamp": 0, "internal": ch == "1", "active": True}
+                  for ch, d, c in (l.split() for l in sys.stdin if l.strip())]))')
+cli -rpcwallet=w1watch importdescriptors "$REQ" \
+  | python3 -I -c 'import json,sys; sys.exit(0 if all(r["success"] for r in json.load(sys.stdin)) else 1)' \
+  || die "w1watch's descriptors were not imported"
+for f in w1-addresses.json w1-change.json; do
+  A=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[0])' "$S/$f")
+  cli -rpcwallet=w1watch getaddressinfo "$A" | python3 -I -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["ismine"] else 1)' \
+    || die "w1watch does not hold W1's first address of $f"
+done
+say "w1watch holds W1's addresses (bitcoind's descriptors from the pinned tpub)"
 
 docker run --rm --name "pemu-$RUN-gossip" "${COMMON[@]}" -v "$HERE/stand/mkgossip.py":/mkgossip.py:ro -w /tmp \
   "$STAND_IMAGE" python3 -I /mkgossip.py /work/gossip_db

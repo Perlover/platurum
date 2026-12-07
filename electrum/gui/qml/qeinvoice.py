@@ -547,7 +547,9 @@ class QEInvoice(QObject, QtEventListener):
         payment_hash = bytes.fromhex(self._effectiveInvoice.rhash)
         reason = lnworker.held_payment_failure(payment_hash)
         if reason:
-            return (_('Payment failed: ') + explain_payment_failure(wallet.network, reason) + ' '
+            # (review A F4) the sentence about the part on the way on a line of its own: a reason need not end with a
+            # full stop (the core's 'Fee budget exceeded', a recipient's error), and no stop is guessed per language
+            return (_('Payment failed: ') + explain_payment_failure(wallet.network, reason) + '\n'
                     + _('Part of the amount is still on the way; this invoice can be paid again once it is released.'))
         return lnworker.payment_wait_note(payment_hash)
 

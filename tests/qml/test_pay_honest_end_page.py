@@ -21,7 +21,9 @@ from ..explain_next_helpers import bolt11
 from .test_explain_next_pay import _PayKit, M
 
 IN_PROGRESS = 'Payment in progress...'
-HELD_T2 = ('Payment failed: No route was found for part of the amount. Part of the amount is still on the way; this '
+# the sentence about the part on the way on a line of its own (fix round 1, R4 — review A F4: a reason without a full
+# stop ran into it); the status label is plain text, a line break shows as one
+HELD_T2 = ('Payment failed: No route was found for part of the amount.\nPart of the amount is still on the way; this '
            'invoice can be paid again once it is released.')
 WAIT_T7 = ('Payment in progress... The rest of the amount cannot be sent yet; waiting for the parts on the way to come '
            'back.')

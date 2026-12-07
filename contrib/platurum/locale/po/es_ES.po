@@ -9182,7 +9182,7 @@ msgstr "Sin confirmar."
 
 msgctxt "ExplainMoney|"
 msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
-msgstr "Los fondos entrantes se pueden gastar antes de confirmarse si «Gastar sin confirmar» está activado (por defecto); «En-cadena» los cuenta una vez confirmados."
+msgstr "Los fondos entrantes se pueden gastar antes de confirmarse si «Gastar sin confirmar» está activado (por defecto); «En cadena» los cuenta una vez confirmados."
 
 msgctxt "ExplainMoney|"
 msgid "Network fee."
@@ -9509,7 +9509,7 @@ msgstr "Ahora en su cartera"
 
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
-msgstr "No hay canales. Un canal se abre con «Abrir Canal»."
+msgstr "No hay canales. Un canal se abre con «Abrir canal»."
 
 msgctxt "ExplainMoney|"
 msgid "largest"

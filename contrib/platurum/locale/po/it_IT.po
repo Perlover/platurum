@@ -9493,7 +9493,7 @@ msgstr "Ora nel tuo portafoglio"
 
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
-msgstr "Nessun canale. Un canale si apre con «Apri Canale»."
+msgstr "Nessun canale. Un canale si apre con «Apri canale»."
 
 msgctxt "ExplainMoney|"
 msgid "largest"

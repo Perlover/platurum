@@ -14,6 +14,7 @@ import functools
 from functools import partial
 import inspect
 import itertools
+import re
 
 import electrum_ecc as ecc
 from electrum_ecc import ecdsa_sig64_from_r_and_s, ecdsa_der_sig_from_ecdsa_sig64, ECPubkey
@@ -58,6 +59,7 @@ from .fee_policy import (
     FEE_LN_ETA_TARGET, FEERATE_PER_KW_MIN_RELAY_LIGHTNING, FEERATE_MAX_DYNAMIC, FEE_LN_MINIMUM_ETA_TARGET, FEERATE_DEFAULT_RELAY,
 )
 from .channel_db import FLAG_DIRECTION
+from .i18n import _
 
 if TYPE_CHECKING:
     from .lnworker import LNGossip, LNWallet
@@ -79,6 +81,82 @@ COOP_CLOSE_MAX_ROUNDS = 100
 
 
 class CoopCloseFailure(Exception): pass
+
+
+# --- Platurum (BR-488, track min-funding-50k, plan v2 D5 + edits E5, E6, E12): a node's refusal of our opening ---------
+# A node that will not open the channel answers our open_channel with an `error` (or a `warning`) instead of
+# accept_channel. The opening ends at once with ChannelOpeningRefused, whose str() is the user's text: a plain sentence,
+# and the node's own words, cleaned, as a format argument (never part of a format string).
+PEER_TEXT_MAX_LEN = 500  # the whole text the classifier reads
+PEER_TEXT_SHOWN_MAX_LEN = 200  # what the screen shows of it
+
+
+def peer_text_for_user(err_bytes: bytes) -> str:
+    """the node's text for a plain-text screen (plan v2 D5, E6 order): the bytes decoded as ASCII (any other byte
+    dropped), tab / newline / CR as spaces, only printable ASCII 0x20-0x7E kept, runs of spaces collapsed, capped at
+    PEER_TEXT_MAX_LEN. Never raises."""
+    try:
+        text = bytes(err_bytes).decode('ascii', errors='ignore')
+    except Exception:
+        return ''
+    text = text.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+    text = ''.join(c for c in text if 0x20 <= ord(c) <= 0x7E)
+    return re.sub(' {2,}', ' ', text).strip()[:PEER_TEXT_MAX_LEN]
+
+
+_SIZE_WORDS = re.compile(r'\b(chan(nel)?[ _]?(size|capacity)|capacity|funding)', re.IGNORECASE)
+_SMALLER_WORDS = re.compile(
+    r'\b(below|less than|smaller than|too small|too low)\b'
+    r'|\bmin(imum)?[ _]?(chan(nel)?[ _]?(size|capacity)|capacity|funding)', re.IGNORECASE)
+_FEE_WORD = re.compile(r'fee', re.IGNORECASE)
+_MIN_IS = re.compile(r'\(\s*min\s*=\s*(\d+)\s*sat', re.IGNORECASE)  # Eclair: «(min=100000 sat max=…)»
+_AMOUNT_IS = re.compile(r'funding_?(?:amount|satoshis)\s*=\s*(\d+)', re.IGNORECASE)
+
+
+def peer_wants_larger_channel(text: str, funding_sat: int) -> bool:
+    """whether the node's (cleaned) text says our channel is too small for it. Shapes recalled from the implementations'
+    sources, not recorded from live nodes (plan v2 D5): LND «chan size of … is below min chan size of …», CLN «channel
+    capacity is …, which is below …», Electrum «funding_sat too low: …», Eclair «invalid funding_amount=X sat (min=Y sat
+    max=Z sat)» (the numbers decide: X < Y). A fee reason is never a size reason. Anything else: False (the screen
+    then shows the general sentence and the node's words)."""
+    if m := _MIN_IS.search(text):
+        amount = _AMOUNT_IS.search(text)
+        return (int(amount.group(1)) if amount else funding_sat) < int(m.group(1))
+    return bool(_SIZE_WORDS.search(text) and _SMALLER_WORDS.search(text) and not _FEE_WORD.search(text))
+
+
+def refusal_text(peer_text: str, wants_larger: bool) -> str:
+    """the user's text of a refusal (plan v2 D5: T1 / T2, then T3 with the node's words when it sent any)"""
+    if wants_larger:
+        text = _('The node refused to open the channel: it accepts only larger channels. '
+                 'Try a larger amount or another node.')
+    else:
+        text = _('The node refused to open the channel.')
+    if peer_text:
+        shown = peer_text if len(peer_text) <= PEER_TEXT_SHOWN_MAX_LEN else peer_text[:PEER_TEXT_SHOWN_MAX_LEN] + '…'
+        text += '\n\n' + _('The node\'s reply: “{}”').format(shown)
+    return text
+
+
+class RemotePeerSentError(GracefulDisconnect):
+    """Platurum (BR-488, plan v2 D5): what Peer.wait_for_message raises for a node's `error` (and, while our opening
+    waits for accept_channel, its `warning`); str() is the text it had before this track"""
+
+    def __init__(self, message: str, *, err_bytes: bytes, kind: str):
+        super().__init__(message)
+        self.err_bytes = err_bytes
+        self.kind = kind  # 'error' or 'warning'
+
+
+class ChannelOpeningRefused(GracefulDisconnect):
+    """Platurum (BR-488, plan v2 D5): the node answered our open_channel with an error or a warning; str() is the user's
+    text. Nothing is signed or broadcast before accept_channel, so no money moved."""
+
+    def __init__(self, *, peer_text: str, wants_larger: bool, kind: str):
+        super().__init__(refusal_text(peer_text, wants_larger))
+        self.peer_text = peer_text
+        self.wants_larger = wants_larger
+        self.kind = kind
 
 
 class Peer(Logger, EventListener):
@@ -157,6 +235,9 @@ class Peer(Logger, EventListener):
         self._gossip_batch_is_large = asyncio.Event()
         self.ordered_message_queues = defaultdict(partial(asyncio.Queue, maxsize=10))  # type: Dict[bytes, asyncio.Queue] # for messages that are ordered
         self.temp_id_to_id = {}  # type: Dict[bytes, Optional[bytes]]   # to forward error messages
+        # Platurum (BR-488, plan v2 D5 + E5): temp ids of OUR openings while they wait for accept_channel (never an
+        # incoming one): a node's warning about one of them, or its all-zero error, ends that opening
+        self._openings_awaiting_accept = set()  # type: Set[bytes]
         self.funding_created_sent = set() # for channels in PREOPENING
         self.funding_signed_sent = set()  # for channels in PREOPENING
         self.shutdown_received = {} # chan_id -> asyncio.Future()
@@ -353,6 +434,8 @@ class Peer(Logger, EventListener):
         self.logger.info(f"remote peer sent warning [DO NOT TRUST THIS MESSAGE]: "
                          f"{error_text_bytes_to_safe_str(err_bytes, max_len=None)}. chan_id={chan_id.hex()}. "
                          f"{is_known_chan_id=}")
+        if chan_id in self._openings_awaiting_accept:  # Platurum (BR-488, plan v2 D5): the node refuses our opening
+            self.ordered_message_queues[chan_id].put_nowait((None, {'warning': err_bytes}))
 
     def on_error(self, payload):
         chan_id = payload.get("channel_id")
@@ -374,6 +457,9 @@ class Peer(Logger, EventListener):
             for cid in self.channels:
                 self.schedule_force_closing(cid)
                 self.ordered_message_queues[cid].put_nowait((None, {'error': err_bytes}))
+            # Platurum (BR-488, plan v2 D5): «all channels» includes an opening of ours still waiting for accept_channel
+            for temp_id in list(self._openings_awaiting_accept):
+                self.ordered_message_queues[temp_id].put_nowait((None, {'error': err_bytes}))
         else:
             # if no existing channel is referred to by channel_id:
             # - MUST ignore the message.
@@ -464,8 +550,13 @@ class Peer(Logger, EventListener):
         # raise exceptions for errors, so that the caller sees them
         if (err_bytes := payload.get("error")) is not None:
             err_text = error_text_bytes_to_safe_str(err_bytes)
-            raise GracefulDisconnect(
-                f"remote peer sent error [DO NOT TRUST THIS MESSAGE]: {err_text}")
+            raise RemotePeerSentError(
+                f"remote peer sent error [DO NOT TRUST THIS MESSAGE]: {err_text}", err_bytes=err_bytes, kind='error')
+        if (warn_bytes := payload.get("warning")) is not None:  # Platurum (BR-488): queued only for our openings
+            warn_text = error_text_bytes_to_safe_str(warn_bytes)
+            raise RemotePeerSentError(
+                f"remote peer sent warning [DO NOT TRUST THIS MESSAGE]: {warn_text}", err_bytes=warn_bytes,
+                kind='warning')
         if name != expected_name:
             raise Exception(f"Received unexpected '{name}'")
         return payload
@@ -1214,7 +1305,18 @@ class Peer(Logger, EventListener):
         )
 
         # <- accept_channel
-        payload = await self.wait_for_message('accept_channel', temp_channel_id)
+        # Platurum (BR-488, plan v2 D5 + E5): the id enters the set right before the wait and leaves it whatever ends
+        # the wait (nothing awaits between the add and the wait, so no answer can be missed); a node's error or warning
+        # about it ends the opening with the user's text
+        self._openings_awaiting_accept.add(temp_channel_id)
+        try:
+            payload = await self.wait_for_message('accept_channel', temp_channel_id)
+        except RemotePeerSentError as e:
+            peer_text = peer_text_for_user(e.err_bytes)
+            raise ChannelOpeningRefused(peer_text=peer_text, kind=e.kind,
+                                        wants_larger=peer_wants_larger_channel(peer_text, funding_sat)) from e
+        finally:
+            self._openings_awaiting_accept.discard(temp_channel_id)
         self.logger.debug(f"received accept_channel for temp_channel_id={temp_channel_id.hex()}. {payload=}")
         remote_per_commitment_point = payload['first_per_commitment_point']
         funding_txn_minimum_depth = payload['minimum_depth']

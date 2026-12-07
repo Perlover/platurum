@@ -5533,6 +5533,16 @@ msgstr "ملف المحفظة تالف"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "لا يمكن عرض عبارة الاسترداد هذه ككلمات. احتفظ بعبارة الاسترداد التي استُعيدت منها المحفظة."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "رفضت العقدة فتح القناة: فهي لا تقبل إلا قنوات أكبر. جرّب مبلغًا أكبر أو عقدة أخرى."
+
+msgid "The node refused to open the channel."
+msgstr "رفضت العقدة فتح القناة."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "رد العقدة: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[لا تثق بهذه الرسالة]:"
 

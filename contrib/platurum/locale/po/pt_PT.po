@@ -5451,6 +5451,16 @@ msgstr "Ficheiro da carteira malformado"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Esta semente não pode ser mostrada como palavras. Guarde a frase semente a partir da qual a carteira foi restaurada."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "O nó recusou-se a abrir o canal: só aceita canais maiores. Experimente uma quantia maior ou outro nó."
+
+msgid "The node refused to open the channel."
+msgstr "O nó recusou-se a abrir o canal."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Resposta do nó: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NÃO CONFIE NESTA MENSAGEM]:"
 

@@ -5430,6 +5430,16 @@ msgstr "ไฟล์กระเป๋าเงินผิดรูปแบบ
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "ไม่สามารถแสดง Seed นี้เป็นคำได้ โปรดเก็บรักษาวลี Seed ที่ใช้กู้คืนกระเป๋าเงินนี้ไว้"
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "โหนดปฏิเสธการเปิดช่องทาง: โหนดนี้รับเฉพาะช่องทางที่มีขนาดใหญ่กว่า โปรดลองใช้จำนวนเงินที่มากกว่านี้หรือโหนดอื่น"
+
+msgid "The node refused to open the channel."
+msgstr "โหนดปฏิเสธการเปิดช่องทาง"
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "คำตอบของโหนด: “{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[อย่าเชื่อถือข้อความนี้]:"
 

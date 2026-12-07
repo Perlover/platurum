@@ -5451,6 +5451,16 @@ msgstr "Tegnebogsfilen er beskadiget"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Dette seed kan ikke vises som ord. Behold den seedfrase, tegnebogen blev gendannet fra."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Noden afviste at åbne kanalen: den accepterer kun større kanaler. Prøv et større beløb eller en anden node."
+
+msgid "The node refused to open the channel."
+msgstr "Noden afviste at åbne kanalen."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Nodens svar: »{}«"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[STOL IKKE PÅ DENNE BESKED]:"
 

@@ -5440,6 +5440,16 @@ msgstr "Archivo de cartera mal formado"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Esta semilla no se puede mostrar como palabras. Conserve la frase semilla con la que se restauró la cartera."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "El nodo se ha negado a abrir el canal: solo acepta canales más grandes. Pruebe con una cantidad mayor o con otro nodo."
+
+msgid "The node refused to open the channel."
+msgstr "El nodo se ha negado a abrir el canal."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Respuesta del nodo: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NO CONFÍE EN ESTE MENSAJE]:"
 

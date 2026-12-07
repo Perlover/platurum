@@ -18,7 +18,7 @@ from electrum.util import (
     InvalidPassword, event_listener, AddTransactionException, get_asyncio_loop, NotEnoughFunds, NoDynamicFeeEstimates,
     UserFacingException,
 )
-from electrum.lnutil import MIN_FUNDING_SAT, PaymentFeeBudget
+from electrum.lnutil import MIN_JIT_CHANNEL_REQUEST_SAT, PaymentFeeBudget
 from electrum.lnutil import channel_backup_body, is_keyed_channel_backup_body, CHANNEL_BACKUP_KEYED_MIN_LEN
 from electrum.lnchannel import ChannelState
 from electrum.plugin import run_hook
@@ -492,7 +492,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._frozenbalance = QEAmount()
         self._totalbalance = QEAmount()
         self._lightningcanreceive = QEAmount()
-        self._minchannelfunding = QEAmount(amount_sat=int(MIN_FUNDING_SAT))
+        # Platurum (BR-488, plan v2 D4): read only by the Receive dialogs' just-in-time branch — the provider's minimum
+        self._minchannelfunding = QEAmount(amount_sat=int(MIN_JIT_CHANNEL_REQUEST_SAT))
         self._lightningcansend = QEAmount()
         self._lightningbalancefrozen = QEAmount()
         # Platurum (BR-156): the snapshot behind the four Lightning figures and the explanation windows

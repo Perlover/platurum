@@ -5472,6 +5472,16 @@ msgstr "Fișierul portofelului este deteriorat"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Această frază secretă nu poate fi afișată sub formă de cuvinte. Păstrează fraza secretă din care a fost restaurat portofelul."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Nodul a refuzat să deschidă canalul: acceptă doar canale mai mari. Încearcă o sumă mai mare sau alt nod."
+
+msgid "The node refused to open the channel."
+msgstr "Nodul a refuzat să deschidă canalul."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Răspunsul nodului: „{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NU AVEA ÎNCREDERE ÎN ACEST MESAJ]:"
 

@@ -5472,6 +5472,16 @@ msgstr "Пошкоджений файл гаманця"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Цю сід-фразу неможливо показати словами. Зберігайте сід-фразу, з якої було відновлено гаманець."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Вузол відмовився відкрити канал: він приймає лише більші канали. Спробуйте більшу суму або інший вузол."
+
+msgid "The node refused to open the channel."
+msgstr "Вузол відмовився відкрити канал."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Відповідь вузла: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ ДОВІРЯЙТЕ ЦЬОМУ ПОВІДОМЛЕННЮ]:"
 

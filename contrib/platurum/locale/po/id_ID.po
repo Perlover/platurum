@@ -5422,6 +5422,16 @@ msgstr "File dompet rusak"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Benih ini tidak dapat ditampilkan sebagai kata-kata. Simpan frasa benih yang digunakan untuk memulihkan dompet ini."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Node menolak membuka saluran: node ini hanya menerima saluran yang lebih besar. Coba jumlah yang lebih besar atau node lain."
+
+msgid "The node refused to open the channel."
+msgstr "Node menolak membuka saluran."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Balasan node: “{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[JANGAN PERCAYA PESAN INI]:"
 

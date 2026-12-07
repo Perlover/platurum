@@ -5440,6 +5440,16 @@ msgstr "Hibás formátumú tárcafájl"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Ez a mag nem jeleníthető meg szavakként. Őrizd meg azokat a magszavakat, amelyekből a tárcát visszaállítottad."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "A csomópont elutasította a csatorna megnyitását: csak nagyobb csatornákat fogad el. Próbálkozz nagyobb összeggel vagy másik csomóponttal."
+
+msgid "The node refused to open the channel."
+msgstr "A csomópont elutasította a csatorna megnyitását."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "A csomópont válasza: „{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE BÍZZ MEG EBBEN AZ ÜZENETBEN]:"
 

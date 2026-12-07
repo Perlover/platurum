@@ -5451,6 +5451,16 @@ msgstr "Капчык файлы бузулган"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Бул Seed-ди сөздөр түрүндө көрсөтүүгө болбойт. Капчык калыбына келтирилген Seed сөздөрүн сактап коюңуз."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Түйүн каналды ачуудан баш тартты: ал чоңураак каналдарды гана кабыл алат. Чоңураак сумма же башка түйүн менен аракет кылып көрүңүз."
+
+msgid "The node refused to open the channel."
+msgstr "Түйүн каналды ачуудан баш тартты."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Түйүндүн жообу: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[БУЛ БИЛДИРҮҮГӨ ИШЕНБЕҢИЗ]:"
 

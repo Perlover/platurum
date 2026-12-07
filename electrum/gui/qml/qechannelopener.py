@@ -8,7 +8,7 @@ from typing import Optional, Tuple
 import electrum_ecc as ecc
 
 from PyQt6 import sip
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, QVariant
 
 from electrum.i18n import _
 from electrum.gui import messages
@@ -89,6 +89,10 @@ class QEChannelOpener(QObject, AuthMixin):
     _openDone = pyqtSignal()  # the open thread ended: from it to the Qt thread
     _maxEstimated = pyqtSignal(object)  # Platurum (BR-421): a Max estimate ended: from its thread to the Qt thread
 
+    # Platurum (BR-489, track min-funding-50k, plan v2 D7): the window's wait after money arrives (a fixed window from
+    # the first balanceChanged of a burst: a burst of four within 0.1 s was measured on regtest)
+    FUNDS_REFRESH_MS = 250
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -107,6 +111,17 @@ class QEChannelOpener(QObject, AuthMixin):
 
         self._updating_max = False  # a Max estimate runs; written only in the Qt thread (BR-421)
         self._maxEstimated.connect(self._on_max_estimated)
+        # Platurum (BR-489, plan v2 D7 + edits E7, E13): money that arrives while the window is open. balanceChanged
+        # (emitted on the Qt thread, or on the asyncio thread by QEWallet's @event_listener handlers) reaches
+        # _on_balance_changed as a queued slot; it starts this single-shot timer unless it already runs (a fixed window,
+        # so a stream of events cannot postpone the refresh); at its end Max is estimated again — one more estimate after
+        # a running one (_max_again), never two at once — or, with Max off, validate() only (a typed amount is never
+        # written). Written only in the Qt thread.
+        self._refresh_timer = QTimer(self)
+        self._refresh_timer.setSingleShot(True)
+        self._refresh_timer.setInterval(self.FUNDS_REFRESH_MS)
+        self._refresh_timer.timeout.connect(self._refresh_after_funds)
+        self._max_again = False
 
         # node suggestion and search: written only in the Qt thread (_on_work_done and the slots)
         self._rng = random.Random()
@@ -143,13 +158,17 @@ class QEChannelOpener(QObject, AuthMixin):
         assert wallet is None or isinstance(wallet, QEWallet)
         if self._wallet != wallet:
             if self._wallet is not None:
-                try:
-                    self._wallet.balanceChanged.disconnect(self.fundsChanged)
-                except (TypeError, RuntimeError):
-                    pass
+                for slot in (self.fundsChanged, self._on_balance_changed):
+                    try:
+                        self._wallet.balanceChanged.disconnect(slot)
+                    except (TypeError, RuntimeError):
+                        pass
+            self._refresh_timer.stop()  # Platurum (BR-489): a refresh of the old wallet never runs on the new one
+            self._max_again = False
             self._wallet = wallet
             if wallet is not None:
                 wallet.balanceChanged.connect(self.fundsChanged)
+                wallet.balanceChanged.connect(self._on_balance_changed)  # Platurum (BR-489, plan v2 D7)
             self.walletChanged.emit()
             self.fundsChanged.emit()
 
@@ -935,6 +954,28 @@ class QEChannelOpener(QObject, AuthMixin):
 
         threading.Thread(target=calc_max, daemon=True).start()
 
+    @pyqtSlot()
+    def _on_balance_changed(self):
+        """Platurum (BR-489, plan v2 D7): the wallet's funds changed — the refresh runs at the end of the window"""
+        if self._wallet is None:
+            return
+        if not self._refresh_timer.isActive():
+            self._refresh_timer.start()
+
+    @pyqtSlot()
+    def _refresh_after_funds(self):
+        """Platurum (BR-489, plan v2 D7): Max on — estimated again on the coins of now (after the running estimate, if
+        one runs: it may have read the coins before they arrived); Max off — validate() only"""
+        if self._wallet is None:
+            return
+        if self._amount.isMax:
+            if self._updating_max:
+                self._max_again = True
+            else:
+                self.updateMaxAmount()
+        else:
+            self.validate()
+
     @pyqtSlot(object)
     def _on_max_estimated(self, result):
         """Platurum (BR-421): the end of a Max estimate — (the channel, the note) or None when it raised — on the Qt
@@ -942,7 +983,10 @@ class QEChannelOpener(QObject, AuthMixin):
         while Max is still on: a switch turned off since (and an amount typed, or nothing) does not want it, and the
         confirmation must be built on what the field shows. One estimate at a time: the next «on» may start one"""
         self._updating_max = False
+        again, self._max_again = self._max_again, False  # Platurum (BR-489, plan v2 D7 + E7): cleared at every landing
         if result is not None and self._amount.isMax:
             self._determine_max_message = result[1]
             self._amount.satsInt = result[0]
         self.validate()
+        if again and self._amount.isMax and self._wallet is not None:
+            self.updateMaxAmount()  # money arrived while that estimate ran

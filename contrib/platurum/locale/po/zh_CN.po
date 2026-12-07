@@ -5419,6 +5419,16 @@ msgstr "钱包文件格式错误"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "此助记词无法以单词形式显示。请保管好恢复此钱包时所用的助记词。"
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "该节点拒绝打开通道：它只接受更大的通道。请尝试更大的金额或其他节点。"
+
+msgid "The node refused to open the channel."
+msgstr "该节点拒绝打开通道。"
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "节点的回复：“{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "【请勿信任此消息】："
 

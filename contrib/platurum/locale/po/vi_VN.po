@@ -5430,6 +5430,16 @@ msgstr "Tệp ví bị lỗi định dạng"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Không thể hiển thị hạt giống này dưới dạng các từ. Hãy giữ cụm từ hạt giống mà ví đã được khôi phục từ đó."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Nút đã từ chối mở kênh: nút này chỉ chấp nhận các kênh lớn hơn. Hãy thử số tiền lớn hơn hoặc một nút khác."
+
+msgid "The node refused to open the channel."
+msgstr "Nút đã từ chối mở kênh."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Phản hồi của nút: “{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ĐỪNG TIN THÔNG ĐIỆP NÀY]:"
 

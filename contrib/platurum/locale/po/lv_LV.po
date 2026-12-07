@@ -5469,6 +5469,16 @@ msgstr "Bojāts maciņa fails"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Šo sēklu nevar parādīt vārdu veidā. Saglabājiet sēklas frāzi, no kuras maciņš tika atjaunots."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Mezgls atteicās atvērt kanālu: tas pieņem tikai lielākus kanālus. Mēģiniet lielāku summu vai citu mezglu."
+
+msgid "The node refused to open the channel."
+msgstr "Mezgls atteicās atvērt kanālu."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Mezgla atbilde: „{}“"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NEUZTICIETIES ŠIM ZIŅOJUMAM]:"
 

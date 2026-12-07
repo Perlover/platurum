@@ -11,8 +11,9 @@ import "controls"
 // repeats: components/SignVerifyMessageDialog.qml:10-253: the API (`address`, open(); the result of a
 // check in the enum Check), the address check (Bitcoin.isAddress, Daemon.currentWallet.isAddressMine), address,
 // message and signature with their paste buttons (AppController.clipboardToText) and the share dialogs of the
-// message and the signature (app.genericShareDialog with text_qr), the check result reset on every edit, Sign (when
-// the wallet can sign, enabled for an address of this wallet; the wallet answers with messageSigned) and Verify
+// message and the signature (app.genericShareDialog with text_qr; Platurum, BR-197: and qrEncoded, so the QR code draws
+// the text exactly as typed — a line break, «%», «#» — through the exact provider), the check result reset on every
+// edit, Sign (when the wallet can sign, enabled for an address of this wallet; the wallet answers with messageSigned) and Verify
 // (enabled for a valid address and a signature; Daemon.verifyMessage), the error handlers of the wallet and the
 // daemon, the address set on completion. Only the look differs: the check result colors the signature box
 // (successContainer / errorContainer) and its label (success / error).
@@ -128,7 +129,8 @@ M3FullScreenDialog {
                             onClicked: {
                                 var dialog = app.genericShareDialog.createObject(app, {
                                     title: qsTranslate('SignVerifyMessageDialog', 'Message'),
-                                    text_qr: plaintext.text
+                                    text_qr: plaintext.text,
+                                    qrEncoded: true   // BR-197: the QR draws the message exactly (line breaks, «%»)
                                 })
                                 dialog.open()
                             }
@@ -215,7 +217,8 @@ M3FullScreenDialog {
                             onClicked: {
                                 var dialog = app.genericShareDialog.createObject(app, {
                                     title: qsTranslate('SignVerifyMessageDialog', 'Message signature'),
-                                    text_qr: signature.text
+                                    text_qr: signature.text,
+                                    qrEncoded: true   // BR-197: as the message
                                 })
                                 dialog.open()
                             }

@@ -14,8 +14,10 @@ record which provider is drawing; what is drawn is what the provider hands to th
 recorded, then called as it is). The flow is the person's: the message's (or the signature's) Paste button with the
 clipboard holding the text (AppController.clipboardToText of the stand-in), then its Share button; the QR code is drawn
 once the share dialog's enter animation is over, as in the app. Per text the cell asserts:
-- the encoder got exactly ONE text, and it is the text typed here by hand (MESSAGE, PLAIN, SIGNATURE), from the provider
-  that draws a text as it is ('qrexact');
+- the encoder got exactly ONE text, and it is the text typed here by hand (MESSAGE, PLAIN, SIGNATURE, EDGE,
+  SIGNATURE_EDGE), from the provider that draws a text as it is ('qrexact'); EDGE goes through the message's field,
+  SIGNATURE_EDGE through the signature's: spaces at the start and a line break at the end are part of the field's text
+  and of the QR code (nothing trimmed);
 - the white frame is the drawn image: the image's width equals the frame's inner square, which M3QRImage sizes from
   QRIP.getDimensions(qrdata) (a second QR layout of the same text; at the base the two were different strings).
 Expected values: the texts are literals of this file; the provider's name is the one qeapp.py registers.
@@ -44,6 +46,12 @@ MESSAGE = 'Pay 5% to Alice\nthen 10%20 to Bob #2!'
 PLAIN = 'I own this address'
 # a signature as the wallet gives it, base64 (letters, «+», «/», «=»; typed by hand)
 SIGNATURE = 'H3vZq+8sKjW/0aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4cD5eF6gH7iJ8kL9mN0oP1qR2sT3uV4wX5yZ6aB0='
+# a text with its edges: spaces at the start, Cyrillic, a «%», a tab, a line break at the end (typed by hand; no «\r»:
+# the text field turns «\r\n» into «\n» itself, upstream behaviour) — a trimmed or re-encoded QR code is not this text
+EDGE = '  Подпись 100%\tмоя\n'
+# a signature pasted with its edges: a space and a tab at the start, a line break at the end (typed by hand). Not EDGE
+# itself: the QR image keeps Qt's image cache, so the same text drawn again right after is not asked of the provider
+SIGNATURE_EDGE = ' \tIGx7Qm3sP0aZ9+kV2/rT8wN1yB4cE6fH5jL0oU3iX7dR9gK2mS4tW8vY1zA6bC5eF0hJ3nM7pQ9uZ2xD4sG8kL1qE=\n'
 
 _SCRIPT = r'''
 import json, os, sys, tempfile, time, traceback
@@ -287,12 +295,14 @@ class TestTheSharedQrIsTheText(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = run([['message', 'message', MESSAGE], ['plain', 'message', PLAIN],
-                       ['signature', 'signature', SIGNATURE]])
+                       ['signature', 'signature', SIGNATURE],
+                       ['edge', 'message', EDGE], ['edge_signature', 'signature', SIGNATURE_EDGE]])
 
     def test_the_flow_is_produced(self):
         # three Paste buttons (address, message, signature) and two Share buttons (message, signature)
         self.assertEqual({'paste': 3, 'share': 2}, self.out['buttons'])
-        self.assertEqual([MESSAGE, PLAIN, SIGNATURE], [self.out[k]['shown']['qrdata'] for k in ('message', 'plain', 'signature')])
+        self.assertEqual([MESSAGE, PLAIN, SIGNATURE, EDGE, SIGNATURE_EDGE],
+                         [self.out[k]['shown']['qrdata'] for k in ('message', 'plain', 'signature', 'edge', 'edge_signature')])
 
     def test_a_message_with_a_line_break_and_percent_signs_is_drawn_as_typed(self):
         self.assertEqual([['qrexact', MESSAGE]], self.out['message']['asked'])
@@ -303,8 +313,14 @@ class TestTheSharedQrIsTheText(unittest.TestCase):
     def test_the_signature_is_drawn_as_given(self):
         self.assertEqual([['qrexact', SIGNATURE]], self.out['signature']['asked'])
 
+    def test_a_message_with_spaces_and_a_line_break_at_its_ends_is_drawn_as_typed(self):
+        self.assertEqual([['qrexact', EDGE]], self.out['edge']['asked'])
+
+    def test_a_signature_field_with_spaces_and_a_line_break_at_its_ends_is_drawn_as_given(self):
+        self.assertEqual([['qrexact', SIGNATURE_EDGE]], self.out['edge_signature']['asked'])
+
     def test_the_frame_is_the_drawn_image(self):
-        for k in ('message', 'plain', 'signature'):
+        for k in ('message', 'plain', 'signature', 'edge', 'edge_signature'):
             with self.subTest(k):
                 shown = self.out[k]['shown']
                 self.assertEqual(shown['inner'], shown['image'])

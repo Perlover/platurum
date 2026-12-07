@@ -3026,7 +3026,7 @@ msgid "Server is lagging ({} blocks)"
 msgstr ""
 
 msgid "Connected"
-msgstr ""
+msgstr "Ligado"
 
 msgid "Not connected"
 msgstr ""
@@ -5589,10 +5589,10 @@ msgid "The server returned an error."
 msgstr "O servidor devolveu um erro."
 
 msgid "Disconnected"
-msgstr ""
+msgstr "Desligado"
 
 msgid "Connecting"
-msgstr "A conectar"
+msgstr "A ligar"
 
 #, python-brace-format
 msgid "Connected to {0} node."
@@ -8672,7 +8672,7 @@ msgstr "Um canal que outro nó abra para si não pode ser recuperado a partir da
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Trocar"
 
 msgctxt "Channels|"
 msgid "Open Channel"
@@ -10926,7 +10926,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Disconnected"
-msgstr ""
+msgstr "Desligado"
 
 msgctxt "main|"
 msgid "About"
@@ -10934,7 +10934,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Connected"
-msgstr ""
+msgstr "Ligado"
 
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
@@ -11788,11 +11788,11 @@ msgstr "Servidores"
 #, qt-format
 msgctxt "ServerConfig|"
 msgid "Connected @%1"
-msgstr "Conectado @%1"
+msgstr "Ligado @%1"
 
 msgctxt "ServerConfig|"
 msgid "Connected"
-msgstr ""
+msgstr "Ligado"
 
 msgctxt "ServerConfig|"
 msgid "Other known servers"

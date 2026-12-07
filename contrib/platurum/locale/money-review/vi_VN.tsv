@@ -1083,3 +1083,6 @@ InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed her
 	Part of the amount is still on the way; this invoice can be paid again once it is released.	both	dd4f9ceae1478adb5355bad5dcb676ef02b8d19037620d6b813690005c2107ee	fork	OK	other	A part of the amount is still being transferred; this invoice can be paid again when that part is released.
 	The rest of the amount cannot be sent yet; waiting for the parts on the way to come back.	both	0a9d5be7a5bc10d569f9dd1ca11dc33889d75c65a8ecfd9bc0dbfcdea8511323	fork	OK	other	Cannot yet send the remaining part of the amount; waiting for the parts being transferred to come back.
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	both	d95504e5ed4942e11b79284e384280e9dbd2deb7a3b4aed009f66ce1b8b486a1	fork	OK		The node refused to open the channel: this node only accepts larger channels. Try a larger amount or another node.
+BtcField|	Amount	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK		Amount (of money)
+ReceiveDialog|	Amount	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK		Amount (of money)
+FiatField|	Amount	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK		Amount (of money)

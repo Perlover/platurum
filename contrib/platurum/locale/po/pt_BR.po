@@ -5396,7 +5396,7 @@ msgid "Unknown error"
 msgstr ""
 
 msgid "Unpaid"
-msgstr ""
+msgstr "Não pago"
 
 msgid "Paid"
 msgstr ""

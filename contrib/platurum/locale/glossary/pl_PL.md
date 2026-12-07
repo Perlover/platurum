@@ -122,6 +122,7 @@ Polish wallet apps.
 | trampoline | trampolina; routing trampolinowy; węzeł trampolinowy | |
 | gossip | gossip | in prose: "routing lokalny (gossip)"; the label `Gossip` (Network page, home chip) = "Mapa sieci", its value line "mapa sieci %1%" |
 | swap | swap (swapy, swapów) | |
+| Swap (button) | Wymień | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | swap submarine | "Płatności submarine" for "Submarine Payments" |
 | swap provider | dostawca swapów | |
 | Nostr relay | przekaźnik Nostr | |

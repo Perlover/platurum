@@ -9874,7 +9874,7 @@ msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
-msgstr ""
+msgstr "Tin nhắn"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Enter an (optional) message for the receiver"
@@ -9964,7 +9964,7 @@ msgstr "Câu hỏi"
 
 msgctxt "MessageDialog|"
 msgid "Message"
-msgstr ""
+msgstr "Tin nhắn"
 
 msgctxt "MessageDialog|"
 msgid "Ok"
@@ -10499,7 +10499,7 @@ msgstr "Nhận thanh toán"
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
-msgstr ""
+msgstr "Số tiền"
 
 msgctxt "ReceiveDialog|"
 msgid "unspecified"
@@ -10507,7 +10507,7 @@ msgstr "không chỉ định"
 
 msgctxt "ReceiveDialog|"
 msgid "Message"
-msgstr ""
+msgstr "Tin nhắn"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "Never"
@@ -10552,7 +10552,7 @@ msgstr ""
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Message"
-msgstr ""
+msgstr "Tin nhắn"
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Description of payment request"
@@ -10915,7 +10915,7 @@ msgstr "Dán"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message"
-msgstr ""
+msgstr "Tin nhắn"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Share"
@@ -11526,11 +11526,11 @@ msgstr[0] "GD"
 
 msgctxt "BtcField|"
 msgid "Amount"
-msgstr ""
+msgstr "Số tiền"
 
 msgctxt "FiatField|"
 msgid "Amount"
-msgstr ""
+msgstr "Số tiền"
 
 msgctxt "M3Banner|"
 msgid "Details"

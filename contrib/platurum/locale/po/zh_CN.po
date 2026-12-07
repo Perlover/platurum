@@ -512,7 +512,7 @@ msgstr "它没有私钥。每次有新通道后，请分享备份。"
 
 msgctxt "ChannelBackup"
 msgid "Share"
-msgstr ""
+msgstr "分享"
 
 msgctxt "ChannelBackup"
 msgid "The sync app brought back an old copy: check its settings."
@@ -1507,7 +1507,7 @@ msgid "Insufficient balance"
 msgstr ""
 
 msgid "Paid!"
-msgstr ""
+msgstr "已支付！"
 
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "部分金额仍在途中；待其释放后，此发票可再次支付。"
@@ -8227,7 +8227,7 @@ msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Share"
-msgstr ""
+msgstr "分享"
 
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
@@ -8982,7 +8982,7 @@ msgstr "单笔付款最多 %1：比闪电网络余额（%3）少 %2。"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
-msgstr "%1 是您在闪电通道中的资金：每个通道中您这一方的金额，无论是否在线。正在关闭的通道不会立即离开此总额：下方该通道的行会说明它是否仍含在内。"
+msgstr "%1 是您在闪电通道中的资金：每个通道中您这一方的金额，无论是否在线。正在关闭的通道不会立即离开此总额：下方该通道所在的行中会说明它是否仍含在内。"
 
 msgctxt "ExplainMoney|"
 msgid "Right now you cannot receive over Lightning: there are no open channels."
@@ -9536,7 +9536,7 @@ msgstr ""
 
 msgctxt "ExportTxDialog|"
 msgid "Share"
-msgstr ""
+msgstr "分享"
 
 msgctxt "Preferences|"
 msgid "Share full log file"
@@ -10864,7 +10864,7 @@ msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Share"
-msgstr ""
+msgstr "分享"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Signature"
@@ -11487,7 +11487,7 @@ msgstr ""
 
 msgctxt "M3DetailRow|"
 msgid "Share"
-msgstr ""
+msgstr "分享"
 
 msgctxt "FeePicker|"
 msgid "Target"

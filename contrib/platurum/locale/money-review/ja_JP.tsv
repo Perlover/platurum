@@ -1084,3 +1084,4 @@ ChannelBackup	The deadline has passed. A proxy is on in the network settings, so
 	No route was found for part of the amount.	both	e0fdc74573aaa722c6cfe0b23faab07c8bd7abb64c7e607696047d5bdef5549d	fork	OK	other	A route could not be found for part of the amount.
 	Nodes on the way could not pass the payment on (a temporary failure). Try again later.	both	f637a494e649b1a37471efe770fb2a8fe6f1e8ee2c36c9863358497ae1df1129	fork	OK	other	Nodes on the route could not forward the payment (a temporary failure). Please try again later.
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	both	df7ef013f1d2433504e9372994dc1a1201bc75b626a02fd409805d9d97802b0a	fork	OK		The node refused the opening of the channel: this node accepts only larger channels. Please try with a larger amount, or with another node.
+	Paid!	both	d22ebd26c6edb56ed1b04198db0d3831ee290fd42448bb90d31bfc4d24f4301c	fork	OK		Paid! [already paid]

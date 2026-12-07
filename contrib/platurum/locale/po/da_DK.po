@@ -8672,7 +8672,7 @@ msgstr "En kanal, som en anden node åbner til dig, kan ikke gendannes fra dit s
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Byt"
 
 msgctxt "Channels|"
 msgid "Open Channel"

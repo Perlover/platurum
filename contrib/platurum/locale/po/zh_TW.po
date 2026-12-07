@@ -3587,7 +3587,7 @@ msgid "Enable"
 msgstr ""
 
 msgid "Settings"
-msgstr ""
+msgstr "設定"
 
 msgid "This plugin requires installation of additional dependencies."
 msgstr ""
@@ -10080,7 +10080,7 @@ msgstr "代理類型："
 
 msgctxt "WalletMainView|"
 msgid "Settings"
-msgstr ""
+msgstr "設定"
 
 msgctxt "NetworkOverview|"
 msgid "Server Settings"

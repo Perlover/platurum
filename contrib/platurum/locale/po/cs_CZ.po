@@ -516,7 +516,7 @@ msgstr "Nemá soukromé klíče. Po každém novém kanálu zálohu sdílejte."
 
 msgctxt "ChannelBackup"
 msgid "Share"
-msgstr ""
+msgstr "Sdílet"
 
 msgctxt "ChannelBackup"
 msgid "The sync app brought back an old copy: check its settings."
@@ -8305,7 +8305,7 @@ msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Share"
-msgstr ""
+msgstr "Sdílet"
 
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
@@ -8645,7 +8645,7 @@ msgstr ""
 
 msgctxt "Channels|"
 msgid "You can receive"
-msgstr ""
+msgstr "Můžete přijmout"
 
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
@@ -8661,7 +8661,7 @@ msgstr "Kanál, který vám otevře jiný uzel, nelze obnovit ze seedu: peněže
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Vyměnit"
 
 msgctxt "Channels|"
 msgid "Open Channel"
@@ -9626,7 +9626,7 @@ msgstr ""
 
 msgctxt "ExportTxDialog|"
 msgid "Share"
-msgstr ""
+msgstr "Sdílet"
 
 msgctxt "Preferences|"
 msgid "Share full log file"
@@ -9738,7 +9738,7 @@ msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
-msgstr ""
+msgstr "Faktura Lightning"
 
 #, qt-format
 msgctxt "AmountLimit|"
@@ -10968,7 +10968,7 @@ msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Share"
-msgstr ""
+msgstr "Sdílet"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Signature"
@@ -11597,7 +11597,7 @@ msgstr ""
 
 msgctxt "M3DetailRow|"
 msgid "Share"
-msgstr ""
+msgstr "Sdílet"
 
 msgctxt "FeePicker|"
 msgid "Target"

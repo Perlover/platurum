@@ -17,6 +17,8 @@ bg_BG		Cannot bump fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		Expires	flip	app-texts (BR-213): Electrum's «Валидност» before the future text reads «valid after»; the label «Изтича»
 bg_BG		If you received this transaction from an untrusted device, do not accept to sign it more than once,\notherwise you could end up paying a different fee.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		The new fee rate needs to be higher than the old fee rate.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+bg_BG	Channels|	You can receive	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in bg_BG; the word of glossary/bg_BG.md
+bg_BG	Channels|	You can send	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in bg_BG; the word of glossary/bg_BG.md
 bg_BG	main|	Invoices	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ		All outputs are non-change is_mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ		Claim transaction	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -36,10 +38,17 @@ cs_CZ		about 1 month	term-review	BR-228: the past-time phrase «{} ago» + its b
 cs_CZ		about 1 year	term-review	BR-228: the past-time phrase «{} ago» + its buckets made grammatical as a whole
 cs_CZ		less than a minute	term-review	BR-228: the past-time phrase «{} ago» + its buckets made grammatical as a whole
 cs_CZ		{} ago	term-review	BR-228: the past-time phrase «{} ago» + its buckets made grammatical as a whole
+cs_CZ	ChannelBackup	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
 cs_CZ	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
+cs_CZ	Channels|	You can receive	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
 cs_CZ	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ	CpfpBumpFeeDialog|	Fee for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+cs_CZ	ExportTxDialog|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
+cs_CZ	GenericShareDialog|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
+cs_CZ	InvoiceDialog|	Lightning Invoice	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
+cs_CZ	M3DetailRow|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
 cs_CZ	Preferences|	Spend unconfirmed	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+cs_CZ	SignVerifyMessageDialog|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in cs_CZ; the word of glossary/cs_CZ.md
 cs_CZ	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ	TxDetails|	Cancel transaction created.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ	TxOutput|	billing	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -65,6 +74,7 @@ de_DE	CpfpBumpFeeDialog|	Fee rate for child	flip	.track/evidence/money-flips.tsv
 de_DE	ExplainMoney|	Frozen	flip	explain-next (BR-164): Electrum's context-free text is another meaning; the fork's entry is the page's own word (BalanceDetails|Frozen / BalanceSummary|On-chain)
 de_DE	FeeMethodComboBox|	Manual	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	FeePicker|	Rate	flip	.track/evidence/money-flips.tsv (judge FLIP)
+de_DE	InvoiceDialog|	Lightning Invoice	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in de_DE; the word of glossary/de_DE.md
 de_DE	NetworkOverview|	Gossip	term-review	BR-196: the home chip «Gossip» read as «rumours / gossip» — it is the network map (back-translation)
 de_DE	Preferences|	Historic rates	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	TxDetails|	Cancel transaction created.	flip	.track/evidence/money-flips.tsv (judge FLIP)
@@ -86,9 +96,16 @@ es_ES		Once the funding transaction has one confirmation, your wallet will broad
 es_ES		The new fee rate needs to be higher than the old fee rate.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 es_ES		This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 es_ES		Unconfirmed parent	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+es_ES	BalanceDetails|	On-chain	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
+es_ES	BalanceDetails|	Open Channel	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
+es_ES	BalanceSummary|	On-chain	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
 es_ES	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+es_ES	Channels|	Open Channel	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
 es_ES	CpfpBumpFeeDialog|	Fee for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+es_ES	ExplainMoney|	On-chain	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
 es_ES	NetworkOverview|	Gossip	term-review	BR-196: the home chip «Gossip» read as «rumours / gossip» — it is the network map (back-translation)
+es_ES	NetworkOverview|	On-chain	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
+es_ES	OpenChannelDialog|	Open Channel	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in es_ES; the word of glossary/es_ES.md
 fa_IR	ChannelDetails|	Channel Backup	ru-review	light-batch fix round 1: Channel Backup named another thing (fr chain / TV channel, fa support, th TV-channel loanword)
 fa_IR	CpfpBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fa_IR	RbfBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -179,8 +196,13 @@ it_IT		high fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT		{} from tip	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	Addresses|	change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	Addresses|	receive addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+it_IT	BalanceDetails|	Open Channel	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
 it_IT	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 it_IT	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+it_IT	Channels|	Lightning Channels	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
+it_IT	Channels|	Open Channel	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
+it_IT	Channels|	You can receive	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
+it_IT	Channels|	You can send	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
 it_IT	CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	CpfpBumpFeeDialog|	Fee rate for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	FeeMethodComboBox|	Feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -188,6 +210,7 @@ it_IT	FeePicker|	Rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	NostrConfigDialog|	Nostr relays are used to send and receive submarine swap offers.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	NostrSwapServersDialog|	Max Forward	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	NostrSwapServersDialog|	Max Reverse	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+it_IT	OpenChannelDialog|	Open Channel	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
 it_IT	OpenChannelDialog|	Open Channel...	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	Preferences|	Spend unconfirmed	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	PsbtReceiveDialog|	A transaction was received from your cosigner.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -199,6 +222,7 @@ it_IT	TxDetails|	Cancel transaction created.	flip	.track/evidence/money-flips.ts
 it_IT	TxInput|	mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	TxOutput|	mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	TxOutput|	reserve	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+it_IT	WalletDetails|	Lightning Node ID	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in it_IT; the word of glossary/it_IT.md
 it_IT	WalletMainView|	Confirm Sweep	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	WalletMainView|	Sweep	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	WalletMainView|	Sweep...	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -208,10 +232,13 @@ ja_JP		Add thousand separators to bitcoin amounts	flip	.track/evidence/money-fli
 ja_JP		Amount too small to be received onchain	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		Cannot pay less than the amount specified in the invoice	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		Claim transaction	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ja_JP		Connected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ja_JP; the word of glossary/ja_JP.md
+ja_JP		Disconnected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ja_JP; the word of glossary/ja_JP.md
 ja_JP		Fixed rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, so that your funds will be sent on-chain.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		No swap provider selected.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		OpenAlias record, used to receive coins and to sign payment requests.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ja_JP		Paid!	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ja_JP; the word of glossary/ja_JP.md
 ja_JP		Password must have less than 64 characters.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		Show Lightning amounts with msat precision	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -223,6 +250,9 @@ ja_JP	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the ini
 ja_JP	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	NetworkOverview|	Gossip	term-review	BR-196: the home chip «Gossip» read as «rumours / gossip» — it is the network map (back-translation)
 ja_JP	Preferences|	<b>%1%</b> of payment	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ja_JP	ServerConfig|	Connected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ja_JP; the word of glossary/ja_JP.md
+ja_JP	SettingsTab|	Connected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ja_JP; the word of glossary/ja_JP.md
+ja_JP	SettingsTab|	Disconnected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ja_JP; the word of glossary/ja_JP.md
 ja_JP	WCConfirmSeed|	If you lose your seed, your money will be permanently lost.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	main|	Invoices	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 lv_LV		Current rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -244,9 +274,11 @@ nl_NL		The new fee rate needs to be higher than the old fee rate.	flip	.track/ev
 nl_NL		This summary covers only on-chain transactions (no lightning!). Capital gains are computed by attaching an acquisition price to each UTXO in the wallet, and uses the order of blockchain events (not FIFO).	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL		high fee ratio	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
+nl_NL	Channels|	Lightning Channels	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in nl_NL; the word of glossary/nl_NL.md
 nl_NL	CloseChannelDialog|	Request sent	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL	CpfpBumpFeeDialog|	Child tx fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL	NostrSwapServersDialog|	Max Reverse	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+nl_NL	WalletDetails|	Lightning Node ID	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in nl_NL; the word of glossary/nl_NL.md
 pl_PL		Confirm the total amount spent and the transaction fee on your {} device	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pl_PL		Unpaid	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		(feerate: {})	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -259,6 +291,7 @@ pt_BR		Could not close channel: 	flip	.track/evidence/money-flips.tsv (judge FLI
 pt_BR		Download historical rates	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		Feerate	flip	round 1, review A-4: fee rate shown as fee
 pt_BR		If enabled, at most 100 satoshis might be lost due to this, per transaction.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+pt_BR		Unpaid	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in pt_BR; the word of glossary/pt_BR.md
 pt_BR		Your claiming transaction will be broadcast when the funding transaction is confirmed.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		high fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		waiting for funding tx confirmation	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -282,19 +315,35 @@ pt_BR	TxOutput|	swap	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR	WalletMainView|	Sweep key(s)	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_PT		Amount for OP_RETURN output must be zero.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_PT		Confirm the transaction output on your {} device	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+pt_PT		Connected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in pt_PT; the word of glossary/pt_PT.md
 pt_PT		Current rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+pt_PT		Disconnected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in pt_PT; the word of glossary/pt_PT.md
 pt_PT		Firmware version (or "Bitcoin" app) too old for Segwit support. Please update at	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_PT		Fixed rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_PT		Password must have less than 64 characters.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_PT	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+pt_PT	ServerConfig|	Connected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in pt_PT; the word of glossary/pt_PT.md
+pt_PT	SettingsTab|	Connected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in pt_PT; the word of glossary/pt_PT.md
+pt_PT	SettingsTab|	Disconnected	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in pt_PT; the word of glossary/pt_PT.md
 ro_RO		Are you sure you want to remove this transaction?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ro_RO		Balance	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
 ro_RO		Max fee exceeded	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ro_RO		Network	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
 ro_RO		Spend only confirmed inputs.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ro_RO	AddressDetails|	Balance	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
+ro_RO	BalanceSummary|	Balance	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
+ro_RO	ChannelBackup|	File	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
 ro_RO	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ro_RO	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ro_RO	CpfpBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ro_RO	NetworkOverview|	Network	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
+ro_RO	PasswordDialog|	Enter Password	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
 ro_RO	RbfBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ro_RO	SettingsTab|	Network	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
 ro_RO	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ro_RO	TxDetails|	Transaction ID	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
+ro_RO	WCCreateSeed|	This seed will allow you to recover your wallet in case of computer failure.	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
+ro_RO	main|	Network	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in ro_RO; the word of glossary/ro_RO.md
 ru_RU		(Touch {} of {})	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		({} are frozen)	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		.onion address, but no proxy configured	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
@@ -683,6 +732,7 @@ tr_TR		Some inputs use non-default sighash flags, which might affect the fee.	fl
 tr_TR		The fee could not be verified. Signing non-segwit inputs is risky:\nif this transaction was maliciously modified before you sign,\nyou might end up paying a higher mining fee than displayed.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		The fee for this transaction seems unusually high.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		Transaction is final	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+tr_TR	AddressDetailsPage|	Save	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
 tr_TR	AddressDetails|	Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	BalanceSummary|	Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
@@ -691,10 +741,16 @@ tr_TR	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to b
 tr_TR	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	ExplainMoney|	Capacity	flip	explain-money-b (plan v2 E10): the window titles the page row ChannelDetails|Capacity, a fork entry (flip); the same word
 tr_TR	FeeMethodComboBox|	ETA	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+tr_TR	InvoiceDialog|	Save	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
+tr_TR	LightningPaymentPage|	Save	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
 tr_TR	NostrSwapServersDialog|	Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	SwapDialog|	You receive	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	SwapDialog|	You send	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	SweepDialog|	Sweep private keys	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+tr_TR	TxDetailsPage|	Save	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
+tr_TR	TxDetails|	Save	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
+tr_TR	WalletDetailsPage|	Save	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
+tr_TR	WalletDetails|	Lightning Node ID	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in tr_TR; the word of glossary/tr_TR.md
 tr_TR	WalletMainView|	Receive	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	WalletMainView|	Sweep	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 uk_UA		A previous attempt to pay this invoice did not clear	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -728,11 +784,20 @@ vi_VN		Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 vi_VN		Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 vi_VN	AddressDetails|	Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 vi_VN	BalanceSummary|	Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+vi_VN	BtcField|	Amount	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	FiatField|	Amount	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	LnurlPayRequestDialog|	Message	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	MessageDialog|	Message	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	ReceiveDetailsDialog|	Message	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	ReceiveDialog|	Amount	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	ReceiveDialog|	Message	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
+vi_VN	SignVerifyMessageDialog|	Message	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in vi_VN; the word of glossary/vi_VN.md
 zh_CN		Automatically freeze coins received to already used addresses.\nThis can eliminate a serious privacy issue where a malicious user can track your spends by sending small payments\nto a previously-paid address of yours that would then be included with unrelated inputs in your future payments.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		Expiry	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		New transaction: {}	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		No amount	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		Paid	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_CN		Paid!	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_CN; the word of glossary/zh_CN.md
 zh_CN		Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		about 1 day	term-review	BR-436
 zh_CN		about 1 hour	term-review	BR-436
@@ -740,20 +805,26 @@ zh_CN		about 1 month	term-review	BR-436
 zh_CN		about 1 year	term-review	BR-436
 zh_CN		less than a minute	term-review	BR-436
 zh_CN		{} ago	term-review	BR-436
+zh_CN	ChannelBackup	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_CN; the word of glossary/zh_CN.md
 zh_CN	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
+zh_CN	ExportTxDialog|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_CN; the word of glossary/zh_CN.md
 zh_CN	FeeMethodComboBox|	Manual	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_CN	GenericShareDialog|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_CN; the word of glossary/zh_CN.md
 zh_CN	LightningPaymentDetails|	Paid	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN	LnurlWithdrawRequestDialog|	Too little incoming liquidity to satisfy this withdrawal request.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_CN	M3DetailRow|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_CN; the word of glossary/zh_CN.md
 zh_CN	NetworkOverview|	Gossip	term-review	BR-196: the home chip «Gossip» read as «rumours / gossip» — it is the network map (back-translation)
 zh_CN	Preferences|	Historic rates	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN	RbfCancelDialog|	Cancel an unconfirmed transaction by double-spending its inputs back to your wallet with a higher fee.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN	ReceiveDetailsDialog|	Receiving this payment will purchase a Lightning channel from your service provider.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_CN	SignVerifyMessageDialog|	Share	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_CN; the word of glossary/zh_CN.md
 zh_CN	WalletMainView|	Confirm Sweep	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		A previous attempt to pay this invoice did not clear	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		Amount too small to be received onchain	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		Create a wallet using the current seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
 zh_TW		Current rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW		Expires	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_TW		Settings	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_TW; the word of glossary/zh_TW.md
 zh_TW	ChooseSeed|	Create a new seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
 zh_TW	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_TW	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -769,3 +840,4 @@ zh_TW	WCCreateSeed|	Your wallet generation seed is:	term-review	BR-415: a second
 zh_TW	WCHaveSeed|	Seed Type	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
 zh_TW	WCKeystoreType|	Create a new seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
 zh_TW	WalletDetails|	Seed	term-review	BR-415: a second reader read 種苗 as «seedlings»; the seed is 助記詞 (glossary/zh_TW.md)
+zh_TW	WalletMainView|	Settings	term-review	BR-478 (locale-104): the Play-frame review (play-shots-34) found Electrum's text wrong in zh_TW; the word of glossary/zh_TW.md

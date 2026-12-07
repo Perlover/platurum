@@ -8652,11 +8652,11 @@ msgstr[1] "Сизде %1 ачык канал бар"
 
 msgctxt "Channels|"
 msgid "You can send"
-msgstr "Жөнөтө аласыз"
+msgstr "Жөнөтүүгө болот"
 
 msgctxt "Channels|"
 msgid "You can receive"
-msgstr "Ала аласыз"
+msgstr "Алууга болот"
 
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"

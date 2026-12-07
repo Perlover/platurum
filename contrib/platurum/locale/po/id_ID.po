@@ -8625,7 +8625,7 @@ msgstr "Saluran yang dibuka node lain ke Anda tidak dapat dipulihkan dari benih 
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Tukar"
 
 msgctxt "Channels|"
 msgid "Open Channel"

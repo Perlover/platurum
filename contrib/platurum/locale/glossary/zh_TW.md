@@ -120,6 +120,7 @@ Rules of this language (follow STYLE.md first):
 | Connect / Connected / Connecting | 連線 / 已連線 / 正在連線 | |
 | offline / online | 離線 / 上線 | |
 | settings / preferences | 設定 / 偏好設定 | Electrum catalog |
+| Settings (tab, page title) | 設定 | BR-478: not Electrum's «設定值» (setting values) |
 | enabled / disabled | 已啟用 / 已停用 | status (catalog: 密碼已停用) |
 | Enable / Disable | 啟用 / 停用 | buttons |
 | Show / Hide | 顯示 / 隱藏 | |

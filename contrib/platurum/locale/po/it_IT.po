@@ -8090,7 +8090,7 @@ msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Open Channel"
-msgstr ""
+msgstr "Apri canale"
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Bump Fee"
@@ -8602,15 +8602,15 @@ msgstr[1] "Hai %1 canali aperti"
 
 msgctxt "Channels|"
 msgid "You can send"
-msgstr ""
+msgstr "Può inviare"
 
 msgctxt "Channels|"
 msgid "You can receive"
-msgstr ""
+msgstr "Può ricevere"
 
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
-msgstr ""
+msgstr "ID nodo Lightning"
 
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
@@ -8626,11 +8626,11 @@ msgstr ""
 
 msgctxt "Channels|"
 msgid "Open Channel"
-msgstr ""
+msgstr "Apri canale"
 
 msgctxt "Channels|"
 msgid "Lightning Channels"
-msgstr ""
+msgstr "Canali Lightning"
 
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
@@ -10293,7 +10293,7 @@ msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel"
-msgstr ""
+msgstr "Apri canale"
 
 msgctxt "OpenChannelDialog|"
 msgid "Error"

@@ -1507,7 +1507,7 @@ msgid "Insufficient balance"
 msgstr ""
 
 msgid "Paid!"
-msgstr ""
+msgstr "支払い済み！"
 
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "金額の一部がまだ送金途中です。その部分が解放されると、この請求書をもう一度支払えます。"
@@ -2997,7 +2997,7 @@ msgid "Server is lagging ({} blocks)"
 msgstr ""
 
 msgid "Connected"
-msgstr ""
+msgstr "接続済み"
 
 msgid "Not connected"
 msgstr ""
@@ -5557,7 +5557,7 @@ msgid "The server returned an error."
 msgstr ""
 
 msgid "Disconnected"
-msgstr ""
+msgstr "未接続"
 
 msgid "Connecting"
 msgstr ""
@@ -10833,7 +10833,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Disconnected"
-msgstr ""
+msgstr "未接続"
 
 msgctxt "main|"
 msgid "About"
@@ -10841,7 +10841,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Connected"
-msgstr ""
+msgstr "接続済み"
 
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
@@ -11695,7 +11695,7 @@ msgstr ""
 
 msgctxt "ServerConfig|"
 msgid "Connected"
-msgstr ""
+msgstr "接続済み"
 
 msgctxt "ServerConfig|"
 msgid "Other known servers"

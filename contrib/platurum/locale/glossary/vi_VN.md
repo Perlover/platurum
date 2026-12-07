@@ -181,3 +181,4 @@ none, or where it is plainly wrong (marked "catalog wrong"), the usual term of V
 | Text size / As on the phone / %1 % (Settings › Appearance) | Cỡ chữ / Theo điện thoại / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Chủ đề biểu tượng / Sợi hổ phách / Đường đan / Dải ruy băng / Hình bóng đặc / Mỗi ngày một chủ đề mới | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
 | Share full log file (Settings › Advanced) | Chia sẻ tệp nhật kí đầy đủ | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |
+| Amount / Message (field labels) | Số tiền / Tin nhắn | BR-478: capitalised, no final period (Electrum: «số tiền», «Tin nhắn.») |

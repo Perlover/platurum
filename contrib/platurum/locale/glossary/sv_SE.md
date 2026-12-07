@@ -117,6 +117,7 @@ Swedish wallet apps.
 | gossip | gossip | |
 | route / path | rutt | catalog "Beräknar rutt" |
 | swap | swap (def. swappen) | compounds: swapavgifter, swapbelopp, swapserver |
+| Swap (button) | Växla | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | submarine swap | submarine swap | |
 | Submarine Payments | Submarine-betalningar | |
 | swap provider | swapleverantör | |

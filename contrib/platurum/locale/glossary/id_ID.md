@@ -76,6 +76,7 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | peer | rekan | catalog ("Terhubung ke {} rekan", "rekan jarak jauh") |
 | channel counterparty | mitra saluran | |
 | swap | swap | catalog ("penyedia swap") |
+| Swap (button) | Tukar | the button on the Channels tab that opens the swap (BR-478); the noun in sentences stays "swap" |
 | swap provider | penyedia swap | catalog |
 | submarine swap | submarine swap | |
 | Submarine Payments | Pembayaran Submarine | feature name |

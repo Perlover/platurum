@@ -1064,3 +1064,4 @@ ChannelBackup	The deadline has passed. A proxy is on in the network settings, so
 	No route was found for part of the amount.	both	e49c6d2187d88cb52a057ee793cf9214b5bf47d090bb2d33b031ac69cf28143c	fork	OK	other	No route was found for part of the amount.
 	The recipient did not receive the whole amount in time and returned the parts.	both	cfe55ceb8c4bde598afa84ad33178ce8fa63d44f76933eb78fe00ac507c7c403	fork	OK	other	The recipient did not receive the complete amount in time and returned the parts.
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	both	9d6a6478ad56dbef982016f30680f7bd47645b8eba7c2ccfebf45b4dbf7a7ea6	fork	OK		The node refused to open the channel: it only accepts larger channels. Try a larger amount or another node.
+Channels|	Swap	both	a5575a1a9fa7978f9c58d5dcf5723d91b17e73993b9e385d94f4d5261724e629	fork	OK		To exchange [infinitive; or: to swap / to change]

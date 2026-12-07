@@ -8062,7 +8062,7 @@ msgstr "Lightning"
 
 msgctxt "BalanceDetails|"
 msgid "On-chain"
-msgstr ""
+msgstr "En cadena"
 
 msgctxt "BalanceDetails|"
 msgid "On-chain (frozen)"
@@ -8106,7 +8106,7 @@ msgstr "Swap Lightning"
 
 msgctxt "BalanceDetails|"
 msgid "Open Channel"
-msgstr ""
+msgstr "Abrir canal"
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Bump Fee"
@@ -8638,11 +8638,11 @@ msgstr "Un canal que otro nodo le abre no se puede recuperar con su semilla: la 
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "Swap"
+msgstr "Intercambiar"
 
 msgctxt "Channels|"
 msgid "Open Channel"
-msgstr ""
+msgstr "Abrir canal"
 
 msgctxt "Channels|"
 msgid "Lightning Channels"
@@ -8873,7 +8873,7 @@ msgstr "No alcanza para esta factura"
 
 msgctxt "ExplainMoney|"
 msgid "On-chain"
-msgstr ""
+msgstr "En cadena"
 
 msgctxt "ExplainMoney|"
 msgid "Can send"
@@ -9104,7 +9104,7 @@ msgstr "La factura es de %1, pero ahora se puede gastar como máximo %2 on-chain
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
-msgstr "«En-cadena» en el inicio es mayor (%1), pero no todo se puede gastar."
+msgstr "«En cadena» en el inicio es mayor (%1), pero no todo se puede gastar."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -9194,7 +9194,7 @@ msgstr "No está incluida en esta cifra: se suma a la cantidad al pagar."
 
 msgctxt "ExplainMoney|"
 msgid "On-chain (as on the home screen)"
-msgstr "En-cadena (como en el inicio)"
+msgstr "En cadena (como en el inicio)"
 
 msgctxt "ExplainMoney|"
 msgid "Not confirmed yet"
@@ -9202,7 +9202,7 @@ msgstr "Aún sin confirmar"
 
 msgctxt "ExplainMoney|"
 msgid "incoming; “On-chain” counts it once confirmed"
-msgstr "entrantes; «En-cadena» los cuenta una vez confirmados"
+msgstr "entrantes; «En cadena» los cuenta una vez confirmados"
 
 msgctxt "ExplainMoney|"
 msgid "Frozen"
@@ -9414,7 +9414,7 @@ msgstr "Suficiente"
 
 msgctxt "ExplainMoney|"
 msgid "On-chain: can spend"
-msgstr "En-cadena: puede gastar"
+msgstr "En cadena: puede gastar"
 
 msgctxt "ExplainMoney|"
 msgid "not usable"
@@ -9622,7 +9622,7 @@ msgstr ""
 
 msgctxt "BalanceSummary|"
 msgid "On-chain"
-msgstr ""
+msgstr "En cadena"
 
 msgctxt "BalanceSummary|"
 msgid "Lightning"
@@ -9995,7 +9995,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "On-chain"
-msgstr ""
+msgstr "En cadena"
 
 msgctxt "NetworkOverview|"
 msgid "Status"
@@ -10309,7 +10309,7 @@ msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel"
-msgstr ""
+msgstr "Abrir canal"
 
 msgctxt "OpenChannelDialog|"
 msgid "Error"

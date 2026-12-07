@@ -265,7 +265,12 @@ class ChannelConfig(StoredObject):
             raise Exception(f"{conf_name}. dust limit too low: {self.dust_limit_sat} sat")
         if self.dust_limit_sat > DUST_LIMIT_MAX:
             raise Exception(f"{conf_name}. dust limit too high: {self.dust_limit_sat} sat")
-        if self.reserve_sat > funding_sat // 100:
+        # Platurum (BR-488, track min-funding-50k, plan v2 D2 + edit E2): 1 % of the channel, but never below the floor
+        # a reserve cannot go under: our own reserve is max(1 %, our dust limit 546) (make_local_config_for_new_channel),
+        # and a peer may ask up to 1 000 of us (LDK's minimum of its counterparty); without the floors every channel
+        # below 54 600 sat was refused by our own check
+        reserve_floor_sat = RESERVE_CAP_FLOOR_LOCAL_SAT if is_local else RESERVE_CAP_FLOOR_REMOTE_SAT
+        if self.reserve_sat > max(funding_sat // 100, reserve_floor_sat):
             raise Exception(f"{conf_name}. reserve too high: {self.reserve_sat}, funding_sat: {funding_sat}")
         if self.htlc_minimum_msat > 1_000:
             raise Exception(f"{conf_name}. htlc_minimum_msat too high: {self.htlc_minimum_msat} msat")
@@ -278,7 +283,10 @@ class ChannelConfig(StoredObject):
             raise Exception(f"{conf_name}. max_accepted_htlcs too high: {self.max_accepted_htlcs}")
         if self.to_self_delay > MAXIMUM_REMOTE_TO_SELF_DELAY_ACCEPTED:
             raise Exception(f"{conf_name}. to_self_delay too high: {self.to_self_delay} > {MAXIMUM_REMOTE_TO_SELF_DELAY_ACCEPTED}")
-        if self.max_htlc_value_in_flight_msat < min(1000 * funding_sat, 90_000_000):
+        # Platurum (BR-488, plan v2 D8 + edit E1): the floor upstream chose for peers that allow 45 % of the channel in
+        # flight (1063f0daa, #8712), now for every size: from 200 000 sat it is the same 90 000 000 msat as before; below
+        # it the old 100 % floor refused those peers. It limits only what can be in flight at once, never our safety.
+        if self.max_htlc_value_in_flight_msat < min(funding_sat * 1000 * 45 // 100, 90_000_000):
             raise Exception(f"{conf_name}. max_htlc_value_in_flight_msat is too small: {self.max_htlc_value_in_flight_msat}")
         if is_local:
             # stricter checks on our own config (make sure we ourselves do the sane thing,
@@ -1286,13 +1294,30 @@ REDEEM_AFTER_DOUBLE_SPENT_DELAY = 30
 CHANNEL_OPENING_TIMEOUT_BLOCKS = 2016
 CHANNEL_OPENING_TIMEOUT_SEC = 14*24*60*60  # 2 weeks
 
-# Small capacity channels are problematic for many reasons. As the onchain fees start to become
-# significant compared to the capacity, things start to break down. e.g. the counterparty
-# force-closing the channel costs much of the funds in the channel.
-# Closing a channel uses ~200 vbytes onchain, feerates could spike to 100 sat/vbyte or even higher;
-# that in itself is already 20_000 sats. This mining fee is reserved and cannot be used for payments.
-# The value below is chosen arbitrarily to be one order of magnitude higher than that.
-MIN_FUNDING_SAT = 200_000
+# Platurum (BR-488, track min-funding-50k, plan v2 D1): the smallest channel this wallet opens or accepts.
+# Upstream chose 200 000 in 2020 («one order of magnitude» above a ~20 000 sat close at 100 sat/vB). The owner's
+# number (07.12.2026) is 50 000; a node that wants larger channels says so, and its refusal reaches the user in plain
+# words (Peer.channel_establishment_flow, ChannelOpeningRefused). Measured on regtest for a 50 000 anchor channel
+# (plan v2, item 4): reserve 546, «Can send» 42 540 right after opening; a force close at 100 sat/vB costs 14 570 from
+# the channel (+ 18 010 from on-chain coins when its anchor must pull the commitment in); the channel can send nothing
+# while the week-ahead fee estimate stays above ~42 sat/vB.
+MIN_FUNDING_SAT = 50_000
+
+# Platurum (BR-488, plan v2 D2 + edit E2): the floors of the reserve cap in ChannelConfig.validate_params — our own
+# reserve is never below our dust limit (DUST_LIMIT_P2PKH, as make_local_config_for_new_channel sets it), and a peer
+# may ask up to 1 000 sat of us (LDK's minimum of its counterparty)
+RESERVE_CAP_FLOOR_LOCAL_SAT = bitcoin.DUST_LIMIT_P2PKH  # 546
+RESERVE_CAP_FLOOR_REMOTE_SAT = 1_000
+
+# Platurum (BR-488, plan v2 D4): the smallest payment request for which the wallet asks its provider for a just-in-time
+# channel — the PROVIDER's minimum, not this wallet's (the value MIN_FUNDING_SAT had before 50 000: a provider refuses
+# smaller channels when the payment arrives, and then the payer's payment fails)
+MIN_JIT_CHANNEL_REQUEST_SAT = 200_000
+
+# Platurum (BR-488, plan v2 D6 + edit E4): the smallest channel the desktop's Send tab PROPOSES when an invoice
+# exceeds what the channels can send (LNWallet.suggest_funding_amount) — kept at 200 000: a smaller proposal can send
+# the payment only while the commitment fee sits at its floor (measured: a fresh 50 000 channel sends 42 540)
+MIN_SUGGESTED_FUNDING_SAT = 200_000
 
 
 ##### CLTV-expiry-delta-related values

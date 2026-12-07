@@ -571,6 +571,9 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Cannot read wallet file	0	agent		wallet file error
 	Malformed wallet file	0	agent		wallet file error
 	This seed cannot be shown as words. Keep the seed phrase the wallet was restored from.	0	agent		seed notice
+	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	1	regex		MONEY_RE: amount
+	The node refused to open the channel.	0	implementer		BR-488: a node refused to open a channel; no amount, fee or balance
+	The node's reply: “{}”	0	implementer		BR-488: the frame of the node's own words (the format argument is the node's untranslated text)
 	[DO NOT TRUST THIS MESSAGE]:	0	agent		untrusted message prefix
 	The LNURL server answered with an error:	0	implementer		BR-271: the LNURL server's error status, its reason follows; no amount, no direction of money
 	This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	lnutil: this wallet cannot open the backup (the term Н7)

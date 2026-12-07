@@ -5451,6 +5451,16 @@ msgstr "Повреден файл на портфейла"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Този сийд не може да бъде показан като думи. Пазете сийд фразата, от която е възстановен портфейлът."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Възелът отказа да отвори канала: приема само по-големи канали. Опитайте с по-голяма сума или с друг възел."
+
+msgid "The node refused to open the channel."
+msgstr "Възелът отказа да отвори канала."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Отговорът на възела: „{}“"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ СЕ ДОВЕРЯВАЙТЕ НА ТОВА СЪОБЩЕНИЕ]:"
 

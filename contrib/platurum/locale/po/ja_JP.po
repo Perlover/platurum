@@ -5419,6 +5419,16 @@ msgstr "ウォレットファイルの形式が正しくありません"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "このシードは単語として表示できません。ウォレットの復元に使ったシードフレーズを保管してください。"
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "ノードがチャネルのオープンを拒否しました：このノードはより大きなチャネルのみを受け付けます。より大きな金額、または別のノードでお試しください。"
+
+msgid "The node refused to open the channel."
+msgstr "ノードがチャネルのオープンを拒否しました。"
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "ノードの応答：「{}」"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[このメッセージを信頼しないでください]："
 

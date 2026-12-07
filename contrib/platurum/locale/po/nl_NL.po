@@ -5440,6 +5440,16 @@ msgstr "Ongeldig portemonneebestand"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Deze seed kan niet als woorden worden getoond. Bewaar de seedzin waarmee de portemonnee is hersteld."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "De node weigerde het kanaal te openen: deze accepteert alleen grotere kanalen. Probeer het met een groter bedrag of een andere node."
+
+msgid "The node refused to open the channel."
+msgstr "De node weigerde het kanaal te openen."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Antwoord van de node: ‘{}’"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[VERTROUW DIT BERICHT NIET]:"
 

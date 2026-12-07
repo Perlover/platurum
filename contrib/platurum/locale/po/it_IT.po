@@ -5440,6 +5440,16 @@ msgstr "File del portafoglio malformato"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Questo seed non può essere mostrato come parole. Conserva la frase seed da cui è stato ripristinato il portafoglio."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Il nodo ha rifiutato di aprire il canale: accetta solo canali più grandi. Prova con un importo maggiore o con un altro nodo."
+
+msgid "The node refused to open the channel."
+msgstr "Il nodo ha rifiutato di aprire il canale."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Risposta del nodo: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NON FIDARTI DI QUESTO MESSAGGIO]:"
 

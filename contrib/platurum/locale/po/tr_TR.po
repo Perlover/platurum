@@ -5451,6 +5451,16 @@ msgstr "Bozuk cüzdan dosyası"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Bu tohum kelime olarak gösterilemez. Cüzdanın geri yüklendiği tohum ifadesini saklayın."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Düğüm kanalı açmayı reddetti: yalnızca daha büyük kanalları kabul ediyor. Daha büyük bir miktar veya başka bir düğüm deneyin."
+
+msgid "The node refused to open the channel."
+msgstr "Düğüm kanalı açmayı reddetti."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Düğümün yanıtı: “{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[BU MESAJA GÜVENMEYİN]:"
 

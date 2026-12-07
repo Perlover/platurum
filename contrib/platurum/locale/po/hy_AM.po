@@ -5451,6 +5451,16 @@ msgstr "Դրամապանակի ֆայլը վնասված է"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Այս սերմը հնարավոր չէ ցույց տալ բառերով։ Պահեք այն սերմային արտահայտությունը, որից վերականգնվել է դրամապանակը։"
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Հանգույցը հրաժարվեց բացել ալիքը: այն ընդունում է միայն ավելի մեծ ալիքներ։ Փորձեք ավելի մեծ գումար կամ այլ հանգույց։"
+
+msgid "The node refused to open the channel."
+msgstr "Հանգույցը հրաժարվեց բացել ալիքը։"
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Հանգույցի պատասխանը: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ՄԻ ՎՍՏԱՀԵՔ ԱՅՍ ՀԱՂՈՐԴԱԳՐՈՒԹՅԱՆԸ]:"
 

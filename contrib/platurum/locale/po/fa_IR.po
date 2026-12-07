@@ -5451,6 +5451,16 @@ msgstr "فایل کیف پول خراب است"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "این سید را نمی‌توان به‌صورت کلمه نشان داد. عبارت سیدی را که کیف پول از روی آن بازیابی شده است نگه دارید."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "گره از باز کردن کانال خودداری کرد: فقط کانال‌های بزرگ‌تر را می‌پذیرد. مقدار بیشتر یا گرهٔ دیگری را امتحان کنید."
+
+msgid "The node refused to open the channel."
+msgstr "گره از باز کردن کانال خودداری کرد."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "پاسخ گره: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[به این پیام اعتماد نکنید]:"
 

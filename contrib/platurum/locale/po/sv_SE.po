@@ -5451,6 +5451,16 @@ msgstr "Felaktigt formaterad plånboksfil"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Detta frö kan inte visas som ord. Spara ordfrasen som plånboken återställdes från."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Noden vägrade att öppna kanalen: den tar bara emot större kanaler. Prova ett större belopp eller en annan nod."
+
+msgid "The node refused to open the channel."
+msgstr "Noden vägrade att öppna kanalen."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Nodens svar: ”{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[LITA INTE PÅ DETTA MEDDELANDE]:"
 

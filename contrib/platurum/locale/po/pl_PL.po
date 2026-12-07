@@ -5472,6 +5472,16 @@ msgstr "Uszkodzony plik portfela"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Tego ziarna nie można wyświetlić jako słów. Zachowaj frazę ziarna, z której przywrócono portfel."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Węzeł odmówił otwarcia kanału: przyjmuje tylko większe kanały. Spróbuj większej kwoty lub innego węzła."
+
+msgid "The node refused to open the channel."
+msgstr "Węzeł odmówił otwarcia kanału."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Odpowiedź węzła: „{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NIE UFAJ TEJ WIADOMOŚCI]:"
 

@@ -5451,6 +5451,16 @@ msgstr "Μη έγκυρη μορφή αρχείου πορτοφολιού"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Τα δεδομένα ανάκτησης αυτού του πορτοφολιού δεν μπορούν να εμφανιστούν ως λέξεις. Φυλάξτε τις λέξεις ανάκτησης από τις οποίες επαναφέρθηκε το πορτοφόλι."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι: δέχεται μόνο μεγαλύτερα κανάλια. Δοκιμάστε μεγαλύτερο ποσό ή άλλον κόμβο."
+
+msgid "The node refused to open the channel."
+msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Η απάντηση του κόμβου: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ΜΗΝ ΕΜΠΙΣΤΕΥΕΣΤΕ ΑΥΤΟ ΤΟ ΜΗΝΥΜΑ]:"
 

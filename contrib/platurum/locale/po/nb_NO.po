@@ -5451,6 +5451,16 @@ msgstr "Feilformatert lommebokfil"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Denne seeden kan ikke vises som ord. Ta vare på seedfrasen lommeboken ble gjenopprettet fra."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Noden nektet å åpne kanalen: den godtar bare større kanaler. Prøv et større beløp eller en annen node."
+
+msgid "The node refused to open the channel."
+msgstr "Noden nektet å åpne kanalen."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Nodens svar: «{}»"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[IKKE STOL PÅ DENNE MELDINGEN]:"
 

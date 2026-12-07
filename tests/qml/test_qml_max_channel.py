@@ -234,10 +234,12 @@ class TestMaxEstimate(_MaxCase):
         self.assertEqual(4_989_632, self.max_on())  # 5 000 000 - 368 fee - 10 000 reserve
 
     async def test_the_minimum_reads_the_channel(self):  # К14 (base: 204 694 passed, the core refused later)
-        self.make([(205_000, 0)])
-        self.assertEqual(194_694, self.max_on())
+        # track min-funding-50k (BR-488, plan v2 «Expected red»): the minimum is 50 000 — a coin above it, a channel
+        # below it (55 000 - 10 000 reserve - 306 fee)
+        self.make([(55_000, 0)])
+        self.assertEqual(44_694, self.max_on())
         self.assertIs(False, self.opener.valid)
-        self.assertEqual('Minimum required amount: 200000 sat', self.opener.warning)
+        self.assertEqual('Minimum required amount: 50000 sat', self.opener.warning)
 
     async def test_a_channel_output_below_dust(self):  # C1 (track max-leftovers, BR-143)
         # 2 sat/vB, the reserve kept: at the fee the channel output would be 294 [P] (10 600 - 306) / 532 [N]
@@ -248,7 +250,7 @@ class TestMaxEstimate(_MaxCase):
                 self.make([(coin, 0)], recoverable=recoverable)
                 self.assertEqual(estimate, self.max_on())
                 self.assertIs(False, self.opener.valid)
-                self.assertEqual('Minimum required amount: 200000 sat', self.opener.warning)
+                self.assertEqual('Minimum required amount: 50000 sat', self.opener.warning)  # BR-488
 
     async def test_the_free_choice_failing_shapes_still_give_the_limit(self):  # К15, К16 (estimate), К16neg
         self.make([(16_777_559, 0), (10_000, 0)], same_address=True)
@@ -267,7 +269,7 @@ class TestMaxEstimate(_MaxCase):
             [c.prevout.to_str() for c in self.wallet.get_utxos()], True)
         self.assertEqual(0, self.max_on())
         self.assertIs(False, self.opener.valid)
-        self.assertEqual('Minimum required amount: 200000 sat\nNot enough funds (20000000 sat are frozen)', self.opener.warning)
+        self.assertEqual('Minimum required amount: 50000 sat\nNot enough funds (20000000 sat are frozen)', self.opener.warning)
 
     async def test_max_before_a_node_is_chosen(self):  # К11 values [N]; fixer's mutation M-F1
         # the Max switch works while the node field is empty (OpenChannelDialog.qml): the estimate builds with a
@@ -638,13 +640,13 @@ class TestLateEstimate(_MaxCase):
         self.assertEqual((300_000, False, True, '', [], (300_000, 300_000)),
                          self.state() + (self.changes, self.open_now()))
 
-    async def test_typed_below_the_minimum_stays_refused(self):  # acceptance 1, 2 (the brief's 150 000)
+    async def test_typed_below_the_minimum_stays_refused(self):  # acceptance 1, 2 (the brief's 150 000; BR-488: 40 000)
         self.make_held()
         self.tap_max(True)
         self.tap_max(False)
-        self.type_amount(150_000)
+        self.type_amount(40_000)
         self.release(0)
-        self.assertEqual((150_000, False, False, 'Minimum required amount: 200000 sat', [], None),
+        self.assertEqual((40_000, False, False, 'Minimum required amount: 50000 sat', [], None),
                          self.state() + (self.changes, self.open_now()))
 
     async def test_max_off_nothing_typed_nothing_lands(self):  # the field stays empty: so does the amount
@@ -697,7 +699,7 @@ class TestLateEstimate(_MaxCase):
         self.make_held()
         self.tap_max(True)
         self.release(0, fail=True)
-        self.assertEqual((0, True, False, 'Minimum required amount: 200000 sat'), self.state())
+        self.assertEqual((0, True, False, 'Minimum required amount: 50000 sat'), self.state())
         self.assertEqual(["ValueError('cell BR-421: the estimate failed')"], self.thread_errors)
         self.tap_max(False)
         self.tap_max(True)
@@ -714,15 +716,15 @@ class TestLateEstimate(_MaxCase):
                 self.tap_max(True)
                 if job == 'lands':
                     self.release(0)
-                    self.assertEqual((0, True, False, 'Minimum required amount: 200000 sat\n'
+                    self.assertEqual((0, True, False, 'Minimum required amount: 50000 sat\n'
                                                       'Not enough funds (5000000 sat are frozen)'), self.state())
                     continue
                 self.tap_max(False)
-                self.type_amount(150_000)
+                self.type_amount(40_000)  # BR-488: below the minimum of 50 000
                 self.release(0)  # its note is not the window's
                 self.tap_max(True)
                 self.release(1, fail=True)  # the next estimate fails: the window is judged on what it holds
-                self.assertEqual((150_000, True, False, 'Minimum required amount: 200000 sat'), self.state())
+                self.assertEqual((40_000, True, False, 'Minimum required amount: 50000 sat'), self.state())
 
     async def test_a_dropped_end_judges_the_window(self):  # D4 on the dropping path (my mutation of cell rule 6)
         # every coin frozen: the first estimate lands with its note; Max off writes isMax without validate(), so the

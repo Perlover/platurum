@@ -5493,6 +5493,16 @@ msgstr "Napačno oblikovana datoteka denarnice"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Tega semena ni mogoče prikazati kot besede. Shranite frazo semena, iz katere je bila denarnica obnovljena."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Vozlišče je zavrnilo odprtje kanala: sprejema samo večje kanale. Poskusite z večjim zneskom ali drugim vozliščem."
+
+msgid "The node refused to open the channel."
+msgstr "Vozlišče je zavrnilo odprtje kanala."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Odgovor vozlišča: „{}“"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE ZAUPAJTE TEMU SPOROČILU]:"
 

@@ -5440,6 +5440,16 @@ msgstr "Fehlerhafte Geldbörsen-Datei"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Dieser Seed kann nicht als Wörter angezeigt werden. Bewahren Sie die Seed-Phrase auf, aus der die Geldbörse wiederhergestellt wurde."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Der Knoten hat das Öffnen des Kanals abgelehnt: Er akzeptiert nur größere Kanäle. Versuchen Sie es mit einem größeren Betrag oder einem anderen Knoten."
+
+msgid "The node refused to open the channel."
+msgstr "Der Knoten hat das Öffnen des Kanals abgelehnt."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Antwort des Knotens: „{}“"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[DIESER NACHRICHT NICHT VERTRAUEN]:"
 

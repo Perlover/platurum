@@ -5451,6 +5451,16 @@ msgstr "Misformita monuja dosiero"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Ĉi tiu semo ne povas esti montrata kiel vortoj. Konservu la semfrazon, el kiu la monujo estis restaŭrita."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "La nodo rifuzis malfermi la kanalon: ĝi akceptas nur pli grandajn kanalojn. Provu pli grandan sumon aŭ alian nodon."
+
+msgid "The node refused to open the channel."
+msgstr "La nodo rifuzis malfermi la kanalon."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "La respondo de la nodo: “{}”"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE FIDU ĈI TIUN MESAĜON]:"
 

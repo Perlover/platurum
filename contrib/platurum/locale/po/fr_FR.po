@@ -5445,6 +5445,16 @@ msgstr "Fichier de portefeuille mal formé"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Cette graine ne peut pas être affichée sous forme de mots. Conservez la phrase de graine à partir de laquelle le portefeuille a été restauré."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Le nœud a refusé d'ouvrir le canal : il n'accepte que des canaux plus grands. Essayez un montant plus élevé ou un autre nœud."
+
+msgid "The node refused to open the channel."
+msgstr "Le nœud a refusé d'ouvrir le canal."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Réponse du nœud : « {} »"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE FAITES PAS CONFIANCE À CE MESSAGE] :"
 

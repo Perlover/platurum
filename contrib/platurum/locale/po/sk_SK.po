@@ -5472,6 +5472,16 @@ msgstr "Poškodený súbor peňaženky"
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr "Tento seed nemožno zobraziť ako slová. Uschovajte si seedovú frázu, z ktorej bola peňaženka obnovená."
 
+msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
+msgstr "Uzol odmietol otvoriť kanál: prijíma len väčšie kanály. Skúste vyššiu sumu alebo iný uzol."
+
+msgid "The node refused to open the channel."
+msgstr "Uzol odmietol otvoriť kanál."
+
+#, python-brace-format
+msgid "The node's reply: “{}”"
+msgstr "Odpoveď uzla: „{}“"
+
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NEDÔVERUJTE TEJTO SPRÁVE]:"
 

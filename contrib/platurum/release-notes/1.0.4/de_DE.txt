@@ -1,0 +1,6 @@
+• Eine Lightning-Zahlung, die nicht ausgeführt werden kann, bricht sofort ab und nennt den Grund, statt still zu warten.
+• Große Lightning-Zahlungen werden jetzt passend zu Ihren Kanälen aufgeteilt.
+• Lightning-Kanäle lassen sich jetzt mit kleineren Beträgen öffnen.
+• Das Fenster zum Öffnen eines Kanals aktualisiert den verfügbaren Betrag, wenn Geld eingeht.
+• Bei geöffneter Tastatur genügt jetzt ein Tippen auf eine Schaltfläche.
+• Texte in mehreren Sprachen korrigiert.

@@ -1,0 +1,6 @@
+• Un pago Lightning que no puede completarse se detiene de inmediato y explica el motivo, en lugar de quedarse esperando sin decir nada.
+• Un pago Lightning grande ahora se divide para que quepa en sus canales.
+• Los canales Lightning se pueden abrir con cantidades más pequeñas.
+• La ventana para abrir un canal actualiza la cantidad disponible cuando llega dinero.
+• Con el teclado abierto, basta con tocar una vez un botón.
+• Textos corregidos en varios idiomas.

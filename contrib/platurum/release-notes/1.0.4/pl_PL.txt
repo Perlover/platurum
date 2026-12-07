@@ -1,0 +1,6 @@
+• Płatność Lightning, której nie da się zrealizować, od razu się zatrzymuje i podaje powód, zamiast czekać w ciszy.
+• Duża płatność Lightning jest teraz dzielona tak, by zmieściła się w twoich kanałach.
+• Kanał Lightning można teraz otworzyć na mniejszą kwotę.
+• Okno otwierania kanału aktualizuje dostępną kwotę, gdy wpłyną środki.
+• Przy otwartej klawiaturze wystarczy jedno dotknięcie przycisku.
+• Poprawiono teksty w kilku językach.

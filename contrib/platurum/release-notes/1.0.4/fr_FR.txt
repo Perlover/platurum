@@ -1,0 +1,6 @@
+• Un paiement Lightning qui ne peut pas aboutir s'arrête désormais aussitôt et en donne la raison, au lieu d'attendre sans rien dire.
+• Un paiement Lightning important est désormais divisé pour tenir dans vos canaux.
+• Un canal Lightning peut s'ouvrir avec un montant plus faible.
+• La fenêtre d'ouverture de canal met à jour le montant disponible quand de l'argent arrive.
+• Clavier ouvert, toucher une seule fois un bouton suffit.
+• Textes corrigés dans plusieurs langues.

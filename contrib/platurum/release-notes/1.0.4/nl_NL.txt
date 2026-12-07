@@ -1,0 +1,6 @@
+• Een Lightning-betaling die niet kan worden uitgevoerd, stopt meteen en zegt waarom, in plaats van stil te wachten.
+• Een grote Lightning-betaling wordt nu zo gesplitst dat de delen in je kanalen passen.
+• Lightning-kanalen kun je nu met kleinere bedragen openen.
+• Het venster voor het openen van een kanaal werkt het beschikbare bedrag bij als er geld binnenkomt.
+• Met het toetsenbord open is nu één tik op een knop genoeg.
+• Teksten in meerdere talen gecorrigeerd.

@@ -1,0 +1,6 @@
+• Pembayaran Lightning yang tidak dapat diselesaikan akan langsung berhenti dan menunjukkan alasannya, alih-alih menunggu tanpa kabar.
+• Pembayaran Lightning yang besar kini dipecah agar muat di saluran Anda.
+• Saluran Lightning kini dapat dibuka dengan jumlah yang lebih kecil.
+• Jendela pembukaan saluran memperbarui jumlah yang tersedia saat ada dana masuk.
+• Saat keyboard terbuka, cukup satu ketukan pada tombol.
+• Teks diperbaiki di beberapa bahasa.

@@ -1,0 +1,6 @@
+• En Lightning-betaling som ikke kan gjennomføres, stopper med en gang og forteller hvorfor, i stedet for å vente i stillhet.
+• En stor Lightning-betaling deles nå opp slik at delene passer til kanalene dine.
+• Lightning-kanaler kan nå åpnes med mindre beløp.
+• Vinduet for å åpne en kanal oppdaterer tilgjengelig beløp når det kommer inn penger.
+• Med tastaturet åpent holder det nå med ett trykk på en knapp.
+• Tekster rettet på flere språk.

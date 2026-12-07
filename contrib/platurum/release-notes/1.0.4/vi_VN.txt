@@ -1,0 +1,6 @@
+• Khoản thanh toán Lightning không thể hoàn tất sẽ dừng ngay và cho biết lý do, thay vì lặng lẽ chờ.
+• Khoản thanh toán Lightning lớn giờ được chia nhỏ cho vừa với các kênh của bạn.
+• Giờ có thể mở kênh Lightning với số tiền nhỏ hơn.
+• Cửa sổ mở kênh cập nhật số tiền khả dụng khi có tiền về.
+• Khi bàn phím đang mở, chỉ cần nhấn nút một lần.
+• Đã sửa câu chữ ở một số ngôn ngữ.

@@ -1,0 +1,6 @@
+• Tamamlanamayan bir Lightning ödemesi artık sessizce beklemek yerine hemen duruyor ve nedenini gösteriyor.
+• Büyük bir Lightning ödemesi artık kanallarınıza sığacak şekilde bölünüyor.
+• Lightning kanalları artık daha küçük miktarlarla açılabiliyor.
+• Kanal açma penceresi, para geldiğinde kullanılabilir miktarı güncelliyor.
+• Klavye açıkken bir düğmeye bir kez dokunmak yeterli.
+• Birkaç dilde metinler düzeltildi.

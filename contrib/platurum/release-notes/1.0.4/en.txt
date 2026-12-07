@@ -1,0 +1,6 @@
+• A Lightning payment that cannot go through stops at once and says why, instead of waiting silently.
+• A large Lightning payment is now split to fit your channels.
+• Lightning channels can be opened with smaller amounts.
+• The channel-opening window updates the available amount when money arrives.
+• With the keyboard open, one tap on a button is enough.
+• Wording corrected in several languages.

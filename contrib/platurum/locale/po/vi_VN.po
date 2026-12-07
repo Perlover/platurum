@@ -1517,6 +1517,9 @@ msgstr "Số dư không đủ"
 msgid "Paid!"
 msgstr "Đã thanh toán!"
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Một phần số tiền vẫn đang chuyển; hoá đơn này có thể được thanh toán lại khi phần đó được giải phóng."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Không thể thanh toán ít hơn số tiền ghi trong hoá đơn"
 
@@ -5460,6 +5463,21 @@ msgstr "Địa chỉ .onion, nhưng chưa cấu hình proxy"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Không phân giải được tên máy chủ (getaddrinfo thất bại)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Các kênh của bạn hiện không thể gửi số tiền này: trong kênh không đủ chỗ cho số tiền này cùng với phí, hoặc có một kênh chưa sẵn sàng."
+
+msgid "No route was found for part of the amount."
+msgstr "Không tìm thấy đường đi cho một phần số tiền."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Người nhận đã không nhận được toàn bộ số tiền kịp thời và đã trả lại các phần."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Các nút trên đường đi không thể chuyển tiếp thanh toán (lỗi tạm thời). Hãy thử lại sau."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Không rõ lý do: ứng dụng đã bị đóng khi thanh toán đang chuyển."
+
 msgid "Outdated channel backups"
 msgstr "Bản sao lưu kênh đã lỗi thời"
 
@@ -5519,6 +5537,9 @@ msgstr "Thiếu số tiền"
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Hoá đơn yêu cầu chúng ta chấp nhận rủi ro khoá tiền trong thời gian dài bất hợp lý."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Chưa thể gửi phần còn lại của số tiền; đang chờ các phần đang chuyển quay về."
 
 msgid "This is a watching-only wallet."
 msgstr "Đây là ví chỉ xem."

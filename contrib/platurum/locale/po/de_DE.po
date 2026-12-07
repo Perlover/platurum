@@ -1528,6 +1528,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Ein Teil des Betrags ist noch unterwegs; diese Rechnung kann erneut bezahlt werden, sobald er freigegeben ist."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr ""
 
@@ -5470,6 +5473,21 @@ msgstr ""
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Ihre Kanäle können diesen Betrag gerade nicht senden: Für ihn samt Gebühren ist darin nicht genug Platz, oder ein Kanal ist nicht bereit."
+
+msgid "No route was found for part of the amount."
+msgstr "Für einen Teil des Betrags wurde keine Route gefunden."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Der Empfänger hat den gesamten Betrag nicht rechtzeitig erhalten und hat die Teile zurückgegeben."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Knoten auf dem Weg konnten die Zahlung nicht weiterleiten (ein vorübergehender Fehler). Versuchen Sie es später erneut."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Der Grund ist unbekannt: Die App wurde geschlossen, während die Zahlung unterwegs war."
+
 msgid "Outdated channel backups"
 msgstr "Veraltete Kanal-Backups"
 
@@ -5529,6 +5547,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Der Rest des Betrags kann noch nicht gesendet werden; es wird gewartet, bis die Teile, die unterwegs sind, zurückkommen."
 
 msgid "This is a watching-only wallet."
 msgstr ""

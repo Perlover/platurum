@@ -1555,6 +1555,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "Daļa summas vēl ir ceļā; šo rēķinu varēs apmaksāt vēlreiz, kad šī daļa tiks atbrīvota."
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr "Nevar samaksāt mazāk par rēķinā norādīto summu"
 
@@ -5499,6 +5502,21 @@ msgstr ".onion adrese, bet nav konfigurēts starpniekserveris"
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr "Resursdatora nosaukumu nevar atrisināt (getaddrinfo neizdevās)"
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "Jūsu kanāli pašlaik nevar nosūtīt šo summu: tajos nepietiek vietas šai summai kopā ar komisijas maksām, vai kāds kanāls nav gatavs."
+
+msgid "No route was found for part of the amount."
+msgstr "Daļai summas netika atrasts maršruts."
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "Saņēmējs nesaņēma visu summu laikā un atdeva daļas atpakaļ."
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "Mezgli ceļā nevarēja nodot maksājumu tālāk (īslaicīga kļūme). Mēģiniet vēlāk vēlreiz."
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "Iemesls nav zināms: lietotne tika aizvērta, kamēr maksājums bija ceļā."
+
 msgid "Outdated channel backups"
 msgstr "Novecojušas kanālu rezerves kopijas"
 
@@ -5558,6 +5576,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Rēķins pieprasa riskēt ar līdzekļu bloķēšanu nesaprātīgi ilgu laiku."
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "Atlikušo summu vēl nevar nosūtīt; tiek gaidīts, kamēr ceļā esošās daļas atgriezīsies."
 
 msgid "This is a watching-only wallet."
 msgstr ""

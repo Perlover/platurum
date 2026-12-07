@@ -264,11 +264,11 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
             self.assertEqual(1, len(log))
             self.assertTrue(self.alice.has_unresolved_sent_htlcs(lnaddr.paymenthash))
             self.assertIsNone(await self._reason(lnaddr.paymenthash, wait=False))
-            self.assertEqual({lnaddr.paymenthash: PLAIN}, self.alice._recipient_unavailable_reasons)
+            self.assertEqual({lnaddr.paymenthash: PLAIN}, self.alice._payment_failure_reasons)
             hold.set()
             self.assertEqual(PLAIN, await self._reason(lnaddr.paymenthash))
             self.assertFalse(self.alice.has_unresolved_sent_htlcs(lnaddr.paymenthash))
-            self.assertEqual({}, self.alice._recipient_unavailable_reasons)
+            self.assertEqual({}, self.alice._payment_failure_reasons)
             self.assertEqual(NOTHING_RECORDED, self._recorded(log[0].route[-1].short_channel_id, carol_pk))
             raise Done()
         await self._run(scenario)
@@ -546,7 +546,7 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
             self.assertTrue(self.alice.has_unresolved_sent_htlcs(lnaddr.paymenthash))
             with self.assertRaises(PaymentFailure):
                 await self.alice.pay_invoice(invoice)
-            self.assertEqual({lnaddr.paymenthash: PLAIN}, self.alice._recipient_unavailable_reasons)
+            self.assertEqual({lnaddr.paymenthash: PLAIN}, self.alice._payment_failure_reasons)
             hold.set()
             self.assertEqual(PLAIN, await self._reason(lnaddr.paymenthash))
             raise Done()
@@ -606,5 +606,44 @@ class TestPaymentAtTheOnlyWayIn(test_lnpeer.TestPeer):
             self.assertEqual('channelDB data not loaded yet!', reason)
             recorded = self._recorded(log[0].route[-1].short_channel_id, carol_pk)
             self.assertEqual((AMOUNT, True), (recorded['cannot_send'], recorded['saved']))
+            raise Done()
+        await self._run(scenario)
+
+    async def test_h8_the_recipients_only_way_in_outranks_our_own_refusal_before(self):
+        """H8 (track pay-honest-end, plan v2 D2 winner (1) over (2), E9 + plan-recheck E13): LINE3. Alice's first split
+        (given by the cell) puts two parts on alice-carol that together are all it can send: the second is refused by
+        alice's own balance check (the cause of the unsent rest: our own limit), the first goes; the refused rest finds
+        no path (alice-carol cannot carry it with carol's fee), so alice waits for the part in flight (R3). Carol, the
+        last node before dave, refuses it at dave's only way in. Expected: the reason told is the plain «recipient
+        unavailable» text — final, independent of our channels — not our own limit"""
+        from electrum.lnutil import LOCAL
+        from electrum.mpp_split import SplitConfig, SplitConfigRating
+        self._setup()
+        self._refuse('carol', ['TCF'])
+        chan = self.graph.channels[('alice', 'carol')][0]
+        can_send = chan.available_to_spend(LOCAL)
+        p1 = can_send // 2
+        p2 = can_send - p1
+        orig = self.alice.suggest_payment_splits
+        calls = []
+
+        def suggest_payment_splits(*, amount_msat, **kwargs):
+            calls.append(amount_msat)
+            if len(calls) == 1:
+                config = SplitConfig()
+                config[(chan.channel_id, chan.node_id)] = [p1, p2]
+                return [SplitConfigRating(config=config, rating=0)]
+            return orig(amount_msat=amount_msat, **kwargs)
+        self.alice.suggest_payment_splits = suggest_payment_splits
+
+        async def scenario():
+            self.offline['carol'] = True
+            lnaddr, invoice = self._invoice(p1 + p2)
+            result, log = await util.wait_for2(self.alice.pay_invoice(invoice), timeout=10)
+            self.assertEqual(PLAIN, await self._reason(lnaddr.paymenthash))
+            self.assertIs(False, result)
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'], [x.failure_msg.code_name() for x in log])
+            self.assertEqual(p1 + p2, calls[0])
+            self.assertEqual(p2, calls[1] if len(calls) > 1 else None)  # the refused rest was split again
             raise Done()
         await self._run(scenario)

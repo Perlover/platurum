@@ -1509,6 +1509,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
+msgstr "部分金额仍在途中；待其释放后，此发票可再次支付。"
+
 msgid "Cannot pay less than the amount specified in the invoice"
 msgstr ""
 
@@ -5449,6 +5452,21 @@ msgstr ""
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
+msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
+msgstr "您的通道目前无法发送这笔金额：通道中没有足够的空间容纳这笔金额及手续费，或者有通道尚未就绪。"
+
+msgid "No route was found for part of the amount."
+msgstr "未能为部分金额找到路径。"
+
+msgid "The recipient did not receive the whole amount in time and returned the parts."
+msgstr "收款方未及时收到全部金额，并退回了各部分。"
+
+msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
+msgstr "途中的节点无法继续转发付款（临时故障）。请稍后重试。"
+
+msgid "The reason is unknown: the app was closed while the payment was on the way."
+msgstr "原因未知：付款在途时应用已被关闭。"
+
 msgid "Outdated channel backups"
 msgstr ""
 
@@ -5508,6 +5526,9 @@ msgstr ""
 
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
+
+msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
+msgstr "其余金额暂时无法发送；正在等待在途的部分返回。"
 
 msgid "This is a watching-only wallet."
 msgstr ""

@@ -528,9 +528,30 @@ class QEInvoice(QObject, QtEventListener):
                 userinfo = _('Paid!')
             else:
                 userinfo = userinfo_for_invoice_status(status)
+                if status == PR_INFLIGHT:
+                    userinfo = self._inflight_note() or userinfo
         finally:
             self.set_userinfo(userinfo if userinfo is not None else '', userinfo_status)
             self._set_insufficient(insufficient)
+
+    def _inflight_note(self) -> Optional[str]:
+        """Platurum (BR-476/BR-442, track pay-honest-end D3/D4 + check E7): the line of a Lightning invoice in flight
+        that says more than «Payment in progress...»: the payment failed and parts of it are still on the way (with the
+        reason), or the payment waits for parts on the way before it can send the rest; None otherwise"""
+        if self.invoiceType != QEInvoice.Type.LightningInvoice or self._effectiveInvoice is None:
+            return None
+        wallet = self._wallet.wallet
+        lnworker = wallet.lnworker
+        if lnworker is None:
+            return None
+        payment_hash = bytes.fromhex(self._effectiveInvoice.rhash)
+        reason = lnworker.held_payment_failure(payment_hash)
+        if reason:
+            # (review A F4) the sentence about the part on the way on a line of its own: a reason need not end with a
+            # full stop (the core's 'Fee budget exceeded', a recipient's error), and no stop is guessed per language
+            return (_('Payment failed: ') + explain_payment_failure(wallet.network, reason) + '\n'
+                    + _('Part of the amount is still on the way; this invoice can be paid again once it is released.'))
+        return lnworker.payment_wait_note(payment_hash)
 
     def check_can_pay_amount(self, amount: QEAmount) -> Tuple[Optional[bool], Optional[str]]:
         # can_pay bool: None is warning, False is Error

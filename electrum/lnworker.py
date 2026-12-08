@@ -99,7 +99,7 @@ from .lnrouter import (
 )
 from .lnwatcher import LNWatcher
 from .submarine_swaps import SwapManager
-from .mpp_split import suggest_splits, SplitConfigRating, config_content
+from .mpp_split import suggest_splits, SplitConfigRating, config_content, MIN_PART_SIZE_MSAT
 from .trampoline import (
     create_trampoline_route_and_onion, is_legacy_relay, trampolines_by_id, hardcoded_trampoline_nodes,
     is_hardcoded_trampoline, decode_routing_info, encode_next_trampolines, decode_next_trampolines
@@ -1910,6 +1910,16 @@ class CanReceiveBreakdown:
     total: Decimal                   # == num_sats_can_receive(deltas)
     largest: Optional[bytes]         # the channel id of the figure (None without a selected channel)
     backups: int
+    parts_sat: int = 0               # BR-290: M, «in parts up to ≈ M» (can_receive_in_parts of the same read)
+
+
+def can_receive_in_parts(one_payment_sat: int, part_sats: Sequence[int]) -> int:
+    """Platurum (BR-290, plan receive-parts v1 D1; the owner's rule of 08.12 ~11:25/11:40): M, the most a request may ask
+    over Lightning when the payer's wallet splits the payment — max(X, 9/10 of the sum of what the channels of
+    LNWallet._receive_parts_channels() take), whole sat, rounded down. `one_payment_sat`: X («Can receive», the largest
+    channel, whole sat); `part_sats`: what each of those channels takes, whole sat (each >= MIN_PART_SIZE_MSAT // 1000). One
+    channel: the sum is X, so M = X exactly."""
+    return max(int(one_payment_sat), 9 * sum(int(r) for r in part_sats) // 10)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -5310,7 +5320,13 @@ class LNWallet(Logger):
         for the figure the wallet shows carried only offline hints. With every channel active (or none) the set is the
         same as before."""
         with self.lock:
+            # Platurum (BR-290, plan receive-parts v1 D2 + check E1): an amount no active channel takes in one part is
+            # named by every channel M counts (the active part of the hints == M's set), instead of the 0.2 cut-off
+            # (today's list names every active channel that takes the amount in one part: none does exactly when the
+            # amount is above X)
             active = list(self.get_channels_for_receiving(amount_msat=amount_msat))
+            if amount_msat and not any(chan.available_to_spend(REMOTE) >= amount_msat for chan in active):
+                active = list(self._receive_parts_channels())
             taken = set(id(chan) for chan in active)
             rest = [chan for chan in self.get_channels_for_receiving(amount_msat=amount_msat, include_disconnected=True)
                     if id(chan) not in taken]
@@ -5671,6 +5687,23 @@ class LNWallet(Logger):
         can_receive_msat = max(recv_chan_msats)
         return Decimal(can_receive_msat) / 1000
 
+    def _receive_parts_channels(self) -> Sequence[Channel]:
+        """Platurum (BR-290, plan receive-parts v1 D1, D2 + check E1): the channels a payment above X is split over — the
+        candidates of get_channels_for_receiving() by its own test (open, active, not frozen for receiving), asked for
+        1 msat so that its cut-off names every one (largest first, at most 10: the hints' cap), each taking at least
+        MIN_PART_SIZE_MSAT (smaller parts are never sent). ONE source for M and for the hints of such an invoice."""
+        with self.lock:
+            return [chan for chan in self.get_channels_for_receiving(amount_msat=1)
+                    if chan.available_to_spend(REMOTE) >= MIN_PART_SIZE_MSAT]
+
+    def can_receive_in_parts_sat(self) -> int:
+        """Platurum (BR-290, plan receive-parts v1 D1): M now, whole sat (can_receive_in_parts of X and the channels of
+        _receive_parts_channels()); the same figure as can_receive_breakdown().parts_sat without deltas"""
+        with self.lock:
+            one = int(self.num_sats_can_receive())
+            parts = [chan.available_to_spend(REMOTE) // 1000 for chan in self._receive_parts_channels()]
+        return can_receive_in_parts(one, parts)
+
     def can_receive_breakdown(self, deltas=None) -> 'CanReceiveBreakdown':
         """Platurum (BR-163): num_sats_can_receive(deltas) channel by channel — the same loop (recv_capacity with the
         deltas and their zeroing, over the unchanged get_channels_for_receiving(), the max), so `total` ==
@@ -5713,7 +5746,9 @@ class LNWallet(Logger):
                     selected=cid in gives, largest=cid == largest)
                 rows.append(self._explain_recv_label(row, chan))
             backups = self._explain_backups()
-        return CanReceiveBreakdown(rows=tuple(rows), total=total, largest=largest, backups=backups)
+            # BR-290 (plan receive-parts v1 D1): M of the same read (with deltas, each channel's own delta counts too)
+            parts_sat = can_receive_in_parts(int(total), [recv_capacity(c) // 1000 for c in self._receive_parts_channels()])
+        return CanReceiveBreakdown(rows=tuple(rows), total=total, largest=largest, backups=backups, parts_sat=parts_sat)
 
     def _explain_recv_label(self, row: 'ExplainRecvRow', chan: Channel) -> 'ExplainRecvRow':
         """The words of a receive row (reason, closing note) and what holds it, never its amounts; each part in its own
@@ -5861,7 +5896,8 @@ class LNWallet(Logger):
         # zeroconf provider is configured and connected
         if (self.can_get_zeroconf_channel()
                 # we cannot receive the amount specified
-                and ((amount_msat and self.num_sats_can_receive() < (amount_msat // 1000))
+                # Platurum (BR-290, plan receive-parts v1 D3): an amount the channels take in parts (<= M) is a parts invoice
+                and ((amount_msat and self.can_receive_in_parts_sat() < (amount_msat // 1000))
                         # or we cannot receive anything, and it's a 0 amount invoice
                         or (not amount_msat and self.num_sats_can_receive() < 1))):
             return True

@@ -111,13 +111,15 @@ class Fx(QObject):
 class StubWallet(QObject):
     balanceChanged = pyqtSignal()
     synchronizingChanged = pyqtSignal()
-    def __init__(self, send, recv, lightning=True):
+    def __init__(self, send, recv, lightning=True, parts=None):
         super().__init__()
         self._c = QEAmount(amount_sat=95_000, parent=self)
         self._l = QEAmount(amount_sat=1_188_500, parent=self)
         self._t = QEAmount(amount_sat=1_283_500, parent=self)
         self._send = QEAmount(amount_sat=send, parent=self)
         self._recv = QEAmount(amount_sat=recv, parent=self)
+        # BR-290: M (lightningCanReceiveParts); not given = one channel, M = «Can receive» (the same object)
+        self._parts = self._recv if parts is None else QEAmount(amount_sat=parts, parent=self)
         self._min = QEAmount(amount_sat=200_000, parent=self)
         self._ln = lightning
     @pyqtProperty(bool, constant=True)
@@ -136,6 +138,9 @@ class StubWallet(QObject):
     def lightningCanSend(self): return self._send
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceive(self): return self._recv
+    # BR-290 (receive-parts plan v1 D4/D5): M of a wallet with one channel = its «Can receive» (expectations unchanged)
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningCanReceiveParts(self): return self._parts
     @pyqtProperty(bool, constant=True)
     def canGetZeroconfChannel(self): return False
     @pyqtProperty(QEAmount, constant=True)

@@ -1086,3 +1086,8 @@ InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed her
 BtcField|	Amount	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK		Amount (of money)
 ReceiveDialog|	Amount	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK		Amount (of money)
 FiatField|	Amount	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK		Amount (of money)
+ExplainMoney|	In parts — up to ≈	both	40bbbd93332f6ae472dfb4e5060cb9d72eeabfffb38c7bdb5942dae624b2bfd8	fork	OK	Lightning receive in parts (BR-290)	Split up — at most ≈
+ExplainMoney|	The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.	both	f0353eb9c19b698694dfa5139b8ad9eee2cc8e3dc2812a8a2ea401698f64a8f7	fork	OK		The payer's wallet must split the payment across multiple channels. Not every wallet does this, and even a wallet that can may not succeed when near this level.
+ReceiveDialog|	Can receive at most %1 in one payment	both	4c2071ef2b733a92b80b2723a8c7fa0439b63d2f0e5824c5e8e748f782ee3866	fork	OK		Can receive at most %1 in one payment
+ReceiveDialog|	This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.	both	582abb151d0503120079ccb6acae9320f814c99c70e9a30abaf1750dd4c47a57	fork	OK		This amount can only arrive when split: the payer's wallet must split the payment, and not every wallet can do it.
+AmountLimit|	One payment up to %1 · in parts up to ≈ %2	both	e73a03f55f35b39aa5c39dd7145ed051b324fd603be127932fe6a2a9e074efe1	fork	OK		One payment at most %1 · split up at most ≈ %2

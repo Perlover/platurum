@@ -89,7 +89,9 @@ class TestActiveFirst(_Kit):
         """H2: 400 000 / 300 000 / 200 000 / 30 000, all active — the set the old rule gave, by hand: at 500 000 the 30 000
         is cut (it cannot take 500 000 and 30 000 < 0.2 x 900 000); at 20 000 all four (30 000 can take it in one part)"""
         a, b, c, d = self.chan(0, 400_000), self.chan(1, 300_000), self.chan(2, 200_000), self.chan(3, 30_000)
-        self.assertEqual(self.ids(a, b, c), self.hinted(500_000 * SAT))
+        # BR-290 (receive-parts plan v1 D2): 500 000 is above X = 400 000, so every active channel taking >= 10 000 is
+        # named (M = max(400 000, 9 x 930 000 // 10 = 837 000)); was {a, b, c} by the 0.2 cut-off
+        self.assertEqual(self.ids(a, b, c, d), self.hinted(500_000 * SAT))
         self.assertEqual(self.ids(a, b, c, d), self.hinted(20_000 * SAT))
 
     async def test_h3_active_first_then_the_offline_picks_of_today(self):

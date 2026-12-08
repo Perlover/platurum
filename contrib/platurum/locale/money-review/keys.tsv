@@ -1412,6 +1412,8 @@ ExplainMoney|	largest	1	implementer		BR-163: a sentence, a row name or a word th
 ExplainMoney|	Channel backup: %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	1	regex		MONEY_RE: amounts
 ExplainMoney|	Right now no channel takes part.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	In parts — up to ≈	1	agent	Lightning receive in parts (BR-290)	the «Can receive» window: M, «in parts up to ≈ M», a figure the user relies on
+ExplainMoney|	The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.	1	regex		MONEY_RE: payment
 ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” above.	1	regex		MONEY_RE: Frozen
 ExplainMoney|	Can receive: %1	1	regex		MONEY_RE: receive
 ExplainMoney|	This channel right now	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
@@ -1647,6 +1649,8 @@ WalletMainView|	Could not sign tx	0	agent		signing error
 ProxyConfigDialog|	Proxy settings	0	agent		network setting
 ProxyConfigDialog|	Ok	0	agent		generic button
 ReceiveDialog|	Receive Payment	1	regex		MONEY_RE: Receive
+ReceiveDialog|	Can receive at most %1 in one payment	1	regex		MONEY_RE: receive
+ReceiveDialog|	This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.	1	regex		MONEY_RE: amount
 ReceiveDialog|	Amount	1	regex		MONEY_RE: Amount
 ReceiveDialog|	unspecified	1	agent	amount	value of Amount row when empty
 ReceiveDialog|	Message	0	agent		request message field label
@@ -1655,6 +1659,7 @@ ReceiveDialog|	Copied!	0	agent		copy confirmation toast
 ReceiveDialog|	Payment Request	1	regex		MONEY_RE: Payment
 ReceiveDialog|	Onchain address	0	agent		share title for an address
 ReceiveDetailsDialog|	Create Invoice	1	regex		MONEY_RE: Invoice
+AmountLimit|	One payment up to %1 · in parts up to ≈ %2	1	regex		MONEY_RE: payment
 AmountLimit|	Can receive: %1	1	regex		MONEY_RE: receive
 RequestExpiryComboBox|	10 minutes	1	agent	status	payment request expiry choice
 RequestExpiryComboBox|	1 hour	1	agent	status	payment request expiry choice

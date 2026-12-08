@@ -9561,6 +9561,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "Τώρα κανένα κανάλι δεν συμμετέχει."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "Σε τμήματα — έως ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Το πορτοφόλι του πληρωτή πρέπει να χωρίσει την πληρωμή σε πολλά κανάλια. Δεν το κάνει κάθε πορτοφόλι, και ακόμη κι ένα που το κάνει μπορεί να μην τα καταφέρει κοντά σε αυτό το ποσό."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10545,6 +10553,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr "Λήψη πληρωμής"
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "Μπορείτε να λάβετε το πολύ %1 σε μία πληρωμή"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "Αυτό το ποσό φτάνει μόνο σε τμήματα: το πορτοφόλι του πληρωτή πρέπει να χωρίσει την πληρωμή, και δεν τα καταφέρνει κάθε πορτοφόλι."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10576,6 +10593,11 @@ msgstr "Διεύθυνση εντός αλυσίδας"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Δημιουργία παραστατικού"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "Μία πληρωμή έως %1 · σε τμήματα έως ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

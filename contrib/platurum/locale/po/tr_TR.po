@@ -9561,6 +9561,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "Şu anda hiçbir kanal katılmıyor."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "Parçalar halinde — en fazla ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Ödeyenin cüzdanı ödemeyi birkaç kanala bölmelidir. Her cüzdan bunu yapmaz; yapan bir cüzdan bile bu tutara yaklaşınca başarısız olabilir."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10545,6 +10553,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr ""
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "Tek ödemede en fazla %1 alınabilir"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "Bu tutar yalnızca parçalar halinde ulaşır: ödeyenin cüzdanı ödemeyi bölmelidir ve bunu her cüzdan başaramaz."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10576,6 +10593,11 @@ msgstr "Zincir üstü adres"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Fatura oluştur"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "Tek ödemede en fazla %1 · parçalar halinde en fazla ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

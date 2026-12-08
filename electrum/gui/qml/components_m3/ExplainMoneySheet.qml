@@ -1261,6 +1261,15 @@ M3BottomSheet {
                             : root._t(qsTranslate('ExplainMoney', 'Lightning'))
                         amount: root._alone(root.m.total || 0, true)
                     }
+                    // Platurum (BR-290, plan receive-parts v1 D5 + check E5): «Can receive» with M («in parts up to ≈
+                    // M», the map's `parts`, the same snapshot) above the one-payment total: M under it, and why «up to»
+                    CalcRow {
+                        objectName: 'explainParts'
+                        visible: root._recv && (root.m.parts || 0) > (root.m.total || 0)
+                        name: root._t(qsTranslate('ExplainMoney', 'In parts — up to ≈'))
+                        amount: root._alone(root.m.parts || 0, true)
+                        sub: root._t(qsTranslate('ExplainMoney', 'The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.'))
+                    }
                     M3Text {
                         objectName: 'explainNext'
                         visible: text !== ''

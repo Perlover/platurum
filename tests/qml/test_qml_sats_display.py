@@ -261,8 +261,9 @@ _CALLS = {
     'LnurlWithdrawDialog.qml': (6, 0, 6),
     'NostrSwapServersDialog.qml': (3, 3, 0),
     'PaymentFlow.qml': (1, 0, 1),
-    'ReceivePage.qml': (2, 2, 0),
-    'ReceiveRequestDialog.qml': (2, 0, 2),   # BR-273: + 1 in a sentence, «Can receive: %1»
+    'ReceivePage.qml': (3, 2, 1),   # BR-290: + 1 in a sentence, «Can receive at most %1 in one payment»
+    'ReceiveRequestDialog.qml': (4, 0, 4),   # BR-273: + 1 in a sentence, «Can receive: %1»; BR-290: + 2 in a sentence,
+    # «One payment up to %1 · in parts up to ≈ %2»
     'SwapDialog.qml': (4, 0, 0),
     'WalletDetailsPage.qml': (1, 1, 0),
     'controls/M3AddressDelegate.qml': (1, 0, 0),

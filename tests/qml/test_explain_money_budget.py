@@ -46,7 +46,12 @@ BUDGET = 4.0
 # Track texts-batch-2, fix round 1 (F1; the owner's rule 25.11 — the texts are not shortened): BR-189's channel-fee word
 # and BR-190's «per payment» took hy_AM to 4.330 / 4.394 and ta_IN to 4.285 / 4.438 (sat / BTC, phone's fonts,
 # measured on 9b72c605e); each guard raised to its larger value rounded up to 0.1 — hy_AM 4.4, ta_IN 4.5
-BUDGET_OVER = {('hy_AM', 'canReceive'): 4.4, ('ta_IN', 'canReceive'): 4.5}
+# Track receive-parts (BR-290, plan v1 D5 + check E5; the coordinator's decision 08.12 on the owner's rule 25.11 — «3 экрана
+# — ориентир, не запрет… тексты ради бюджета не ужимаются»): the window's new row «In parts — up to ≈ M» and its why-line
+# (job '3' has M > X) took el_GR to 4.018 / 4.061 (sat / BTC, the test image's fonts — the free tier, EXPLAIN_PHONE_FONTS
+# unset, where el_GR is asserted — measured on 8cf6fb889 + the track's diff); its guard: the larger value rounded up to
+# 0.1 — el_GR 4.1
+BUDGET_OVER = {('hy_AM', 'canReceive'): 4.4, ('ta_IN', 'canReceive'): 4.5, ('el_GR', 'canReceive'): 4.1}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}

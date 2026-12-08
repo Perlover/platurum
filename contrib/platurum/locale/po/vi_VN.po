@@ -9517,6 +9517,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "Hiện không có kênh nào tham gia."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "Chia nhỏ — tối đa ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Ví của người trả phải chia nhỏ khoản thanh toán qua nhiều kênh. Không phải ví nào cũng làm vậy, và ngay cả ví làm được cũng có thể không thành công khi gần mức này."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10494,6 +10502,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr "Nhận thanh toán"
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "Có thể nhận tối đa %1 trong một khoản thanh toán"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "Số tiền này chỉ đến được khi chia nhỏ: ví của người trả phải chia nhỏ khoản thanh toán, và không phải ví nào cũng làm được."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr "Số tiền"
@@ -10525,6 +10542,11 @@ msgstr "Địa chỉ on-chain"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Tạo hoá đơn"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "Một lần thanh toán tối đa %1 · chia nhỏ tối đa ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

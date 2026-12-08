@@ -9527,6 +9527,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "Most egyik csatorna sem vesz részt."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "Részekben — legfeljebb ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "A fizető tárcájának több csatornára kell felosztania a fizetést. Nem minden tárca teszi ezt, és amelyik igen, az is elakadhat ennek az összegnek a közelében."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10508,6 +10516,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr ""
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "Legfeljebb %1 fogadható egy fizetésben"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "Ez az összeg csak részekben érkezhet meg: a fizető tárcájának fel kell osztania a fizetést, és ezt nem minden tárca tudja."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10539,6 +10556,11 @@ msgstr ""
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Fizetési kérelem létrehozása"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "Egy fizetésben legfeljebb %1 · részekben legfeljebb ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

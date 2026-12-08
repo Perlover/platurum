@@ -47,6 +47,26 @@ M3Page {
 
     signal requestPaid
 
+    // Platurum (BR-290, plan receive-parts v1 D5 + check E5, E7): one line under the details, only while the Lightning
+    // invoice is shown (and not paid): a request without amount — «Can receive at most N in one payment» (N = «Can
+    // receive», the largest channel, as now; never 0); an amount above N, up to M («in parts up to ≈ M») — it arrives
+    // only in parts. Any other amount (up to N, or above M: an invoice of a just-in-time channel) — nothing.
+    readonly property string _limitNote: {
+        if (!_ready || !_bolt11 || _paid || !request.amount || !Daemon.currentWallet)
+            return ''
+        var n = Daemon.currentWallet.lightningCanReceive.satsInt
+        var m = Daemon.currentWallet.lightningCanReceiveParts.satsInt
+        if (request.amount.isEmpty)
+            return n > 0
+                ? m3.styledText(qsTranslate('ReceiveDialog', 'Can receive at most %1 in one payment')).arg(
+                      m3.styledText(Config.formatSats(n, true).replace(/ (?=\S+$)/, '\u00a0')))
+                : ''
+        var a = request.amount.satsInt
+        return a > n && a <= m
+            ? m3.styledText(qsTranslate('ReceiveDialog', 'This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.'))
+            : ''
+    }
+
     function getPaidTxid() {
         return request.paidTxid
     }
@@ -251,6 +271,17 @@ M3Page {
                             text: root._address
                             shareable: true
                         }
+                    }
+
+                    M3Text {
+                        objectName: 'receiveLimitNote'
+                        visible: text !== ''
+                        Layout.fillWidth: true
+                        role: 'bodyMedium'
+                        color: m3.surfaceVariantOn
+                        wrapMode: Text.Wrap
+                        textFormat: Text.StyledText
+                        text: root._limitNote
                     }
 
                     // --- Copy / Share, wide layout: under the details, so that the QR beside

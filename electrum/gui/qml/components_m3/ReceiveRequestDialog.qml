@@ -41,11 +41,18 @@ M3Dialog {
     property string _limitText
     property string _limitFiat
     readonly property real _amountSat: amountBtc.textAsSats ? amountBtc.textAsSats.satsInt : 0
-    // the channels take this amount (F3: as the core, an amount equal to N included)
+    // Platurum (BR-290, plan receive-parts v1 D4, D5 + check E6, E8): with M («in parts up to ≈ M», the wallet's
+    // lightningCanReceiveParts, = N with one channel) above N the line reads «One payment up to N · in parts up to ≈ M»
+    // (the fiat line: the same words with both fiat values); the channels take an amount up to M (the payer's wallet
+    // splits it above N), so the line turns red and the Lightning button stops above M (was above N). M = N: as before.
+    // «Max» puts M into the field.
     readonly property bool _channelsTake: Daemon.currentWallet.isLightning
-        && Daemon.currentWallet.lightningCanReceive.satsInt > 0
-        && Daemon.currentWallet.lightningCanReceive.satsInt >= _amountSat
+        && Daemon.currentWallet.lightningCanReceiveParts.satsInt > 0
+        && Daemon.currentWallet.lightningCanReceiveParts.satsInt >= _amountSat
     readonly property bool _limitWarn: _amountSat > _limitSat
+    function _fiat(a) {
+        return m3.styledText(Daemon.fx.fiatValue(a, false) + '\u00a0' + Daemon.fx.fiatCurrency)
+    }
     function _refreshLimit() {
         if (!dialog._limitShown) {
             dialog._limitSat = 0
@@ -54,10 +61,18 @@ M3Dialog {
             return
         }
         var n = Daemon.currentWallet.lightningCanReceive
-        dialog._limitSat = n.satsInt
-        dialog._limitText = qsTranslate('AmountLimit', 'Can receive: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
-        dialog._limitFiat = Daemon.fx.enabled && Daemon.fx.rateKnown
-            ? '\u2248 ' + m3.styledText(Daemon.fx.fiatValue(n, false) + '\u00a0' + Daemon.fx.fiatCurrency) : ''
+        var m = Daemon.currentWallet.lightningCanReceiveParts
+        var parts = m.satsInt > n.satsInt
+        dialog._limitSat = parts ? m.satsInt : n.satsInt
+        dialog._limitText = parts
+            ? m3.styledText(qsTranslate('AmountLimit', 'One payment up to %1 · in parts up to ≈ %2')).arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0'))).arg(m3.styledText(Config.formatSats(m.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
+            : qsTranslate('AmountLimit', 'Can receive: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
+        dialog._limitFiat = !(Daemon.fx.enabled && Daemon.fx.rateKnown) ? ''
+            : parts ? m3.styledText(qsTranslate('AmountLimit', 'One payment up to %1 · in parts up to ≈ %2')).arg('\u2248 ' + _fiat(n)).arg(_fiat(m))
+            : '\u2248 ' + _fiat(n)
+    }
+    function _putMax() {
+        amountBtc.text = Config.formatSatsForEditing(Daemon.currentWallet.lightningCanReceiveParts.satsInt)
     }
     function _explainLimit() {
         amountBtc.btcfield.focus = false
@@ -197,6 +212,18 @@ M3Dialog {
             M3AmountField {
                 id: amountBtc
                 Layout.fillWidth: true
+                // Platurum (BR-290, plan receive-parts v1 D5): «Max» = M, one tap (a plain button, not the on-chain
+                // Switch: a request's amount is fixed when it is made, nothing to follow)
+                trailing: [
+                    M3Button {
+                        objectName: 'receiveMax'
+                        variant: 'text'
+                        visible: dialog._limitShown && Daemon.currentWallet.lightningCanReceiveParts.satsInt > 0
+                        width: Math.min(implicitWidth, form.width)
+                        text: qsTranslate('InvoiceDialog', 'Max')
+                        onClicked: dialog._putMax()
+                    }
+                ]
                 belowShown: dialog._limitShown
                 below: [
                     M3AmountLimit {
@@ -242,7 +269,8 @@ M3Dialog {
     buttons: [
         M3Button {
             variant: 'tonal'
-            // (Platurum BR-273 F3: the channels take an amount equal to «Can receive» too, as the core; was `>`)
+            // (Platurum BR-273 F3: the channels take an amount equal to «Can receive» too, as the core; was `>`;
+            // BR-290: up to M, «in parts up to ≈ M»)
             enabled: Daemon.currentWallet.isLightning && (dialog._channelsTake || Daemon.currentWallet.canGetZeroconfChannel)
             text: qsTranslate('ReceiveDetailsDialog', 'Lightning')
             iconName: 'bolt'

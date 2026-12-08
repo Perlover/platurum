@@ -783,19 +783,24 @@ class TestLNWallet(ElectrumTestCase):
             wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(0))
             self.assertFalse(wallet.receive_requires_jit_channel(1_000_000))
 
+        # Platurum (BR-290, receive-parts plan v1 D3 + check E3 d): an amount is compared with M (what the channels take
+        # in parts, can_receive_in_parts_sat), not with X; X is mocked to 0 so that only M can decide
         with self.subTest(msg="could get zeroconf channel but doesn't need one"):
             wallet.can_get_zeroconf_channel = mock.Mock(return_value=True)
-            wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(2000))
+            wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(0))
+            wallet.can_receive_in_parts_sat = mock.Mock(return_value=2000)
             self.assertFalse(wallet.receive_requires_jit_channel(1_000_000))
 
         with self.subTest(msg="could get zeroconf channel and needs one"):
             wallet.can_get_zeroconf_channel = mock.Mock(return_value=True)
-            wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(500))
+            wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(0))
+            wallet.can_receive_in_parts_sat = mock.Mock(return_value=500)
             self.assertTrue(wallet.receive_requires_jit_channel(1_000_000))
 
         with self.subTest(msg="could get one but can receive exactly the requested amount"):
             wallet.can_get_zeroconf_channel = mock.Mock(return_value=True)
-            wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(1000))
+            wallet.num_sats_can_receive = mock.Mock(return_value=Decimal(0))
+            wallet.can_receive_in_parts_sat = mock.Mock(return_value=1000)
             self.assertFalse(wallet.receive_requires_jit_channel(1_000_000))
 
         with self.subTest(msg="0 amount invoice, could get channel but can receive something"):

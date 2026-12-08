@@ -11,19 +11,28 @@ the stored place, the file's bytes, the card's lines, the rows, the gate's recor
 Expected values are typed here: the text of the line from plan v2 D4 (with the file's name and a date this cell formats
 itself), the constants of plan v2 (15 min, 5 copies, 3 writes), the place classes of plan v2 D3.
 
+The lag is measured as the coordinator's correction E13 of round 1 says: by the first write of the copy that REPLACED the one
+read (the next number after it among the last 5 written here), never refreshed by a rewrite of the same number.
+
 Cells: L-1 two cases → the line with the date, two clean writes → still, the third → none (card, stored rows, the page's draft
-rows with the visit open — E9); L-2 the window; L-3 an old row; W-a one case = one mark across a failed write, a retry and a
-restart; W-b a good write between two cases → two marks; W-lag-1 one copy back → excused, counted clean; W-lag-2 two back →
-excused; W-lag-3 a copy not among the last 5 → a mark (and the 5 kept); W-lag-4 first written 16 min ago → a mark; W-lag-5 a
-same-number rewrite, the same lag again → no mark; W-lag-5b (E12) a same-number rewrite does not refresh the first time → a
-mark; W-lag-6 the same lag on the phone's memory → a mark, and the classes by URI; W-log the log lines; R-a…R-d a stopped
-writer answers; G-1 / G-2 the gate over two places when one leaves between the round's choice of its writer and the job.
+rows with the visit open — E9); L-2 the window; L-3 an old row; L-4 (review B P2) a successful write that is not clean (the
+file emptied) starts the count again; W-a one case = one mark across a failed write, a retry and a restart; W-b a good write
+between two cases → two marks; W-c (review B N1) a verify that reads our latest copy closes the case — the write after a mark
+landed but was not recorded (the wallet stopped in its read-back), a later rollback is marked; W-lag-1 one copy back →
+excused, counted clean; W-lag-2 two back → excused; W-lag-3 a copy not among the last 5 → a mark (and the 5 kept); W-lag-4 the
+copy that replaced the one read was first written 16 min ago → a mark (a newer copy written seconds ago does not excuse it);
+W-lag-5 a same-number rewrite, the same lag again → no mark; W-lag-5b (E12, E13) a same-number rewrite does not refresh the
+first time → a second mark; W-lag-6 the same lag on the phone's memory → a mark, and the classes by URI; W-lag-7 (E13) the
+start of a burst — the copy read written an hour ago, the one that replaced it 2 s ago → no mark, no line; W-log the log
+lines; R-a…R-d a stopped writer answers; R-e (review A N1) the place leaves while submit waits for the writer's lock → `gone`;
+G-1 / G-2 the gate over two places when one leaves between the round's choice of its writer and the job.
 No cell reads a product file as text.
 """
 import asyncio
 import hashlib
 import logging
 import os
+import re
 import threading
 import time
 from urllib.parse import quote, unquote, urlparse
@@ -55,7 +64,8 @@ def when(ts) -> str:
 
 class _Seam(qesaf.PlainDocuments):
     """plain files under a `file://` URI (authority None) or a `content://<authority>/document/<id>` URI; switches: a write
-    that fails with an I/O error, a read that hangs until released"""
+    that fails with an I/O error, a read that hangs until released, the read-back of the next write hanging (the write
+    itself lands)"""
 
     def __init__(self, root, authority=None):
         super().__init__(root)
@@ -65,6 +75,9 @@ class _Seam(qesaf.PlainDocuments):
         self.read_go = threading.Event()
         self.read_go.set()
         self.in_read = threading.Event()
+        self.hang_back = threading.Event()  # set: the read after the next write hangs until read_go
+        self.in_back = threading.Event()    # that read has started
+        self._back = False
 
     def uri(self, path):
         if self.authority is None:
@@ -80,6 +93,9 @@ class _Seam(qesaf.PlainDocuments):
         return os.path.join(self.directory, doc.rsplit('/', 1)[-1].rsplit(':', 1)[-1])
 
     def read(self, uri, max_bytes):
+        if self._back:
+            self._back = False
+            self.in_back.set()
         self.in_read.set()
         self.read_go.wait(30)
         return super().read(uri, max_bytes)
@@ -90,6 +106,30 @@ class _Seam(qesaf.PlainDocuments):
         if os.path.basename(self.path_of(uri)) in self.refuse:
             raise qesaf.DocumentNoAccess('withdrawn')
         super().write_truncate(uri, data)
+        if self.hang_back.is_set():
+            self.hang_back.clear()
+            self.read_go.clear()
+            self._back = True
+
+
+class _FirstEnter:
+    """a writer's lock, wrapped: the FIRST enter from one thread (the one that calls submit) first runs `hook` — while
+    that thread holds nothing — and only then takes the lock; every other call goes to the real Condition"""
+
+    def __init__(self, cond, thread_id, hook):
+        self._real, self._thread, self._hook, self._fired = cond, thread_id, hook, False
+
+    def __enter__(self):
+        if not self._fired and threading.get_ident() == self._thread:
+            self._fired = True
+            self._hook()
+        return self._real.__enter__()
+
+    def __exit__(self, *exc):
+        return self._real.__exit__(*exc)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
 
 
 class _Honest(_Case):
@@ -165,6 +205,23 @@ class TestTheLine(_Honest):
         self.assertEqual([(True, line, line), (True, line, line), (True, line, line), (False, '', '')], seen)
         self.assertEqual((2, 3), (self.marks(lw), self.place(lw)['clean_writes']))
 
+    async def test_l4_a_write_that_is_not_clean_starts_the_count_again(self):  # L-4 (review B P2; plan v2 D4)
+        lw = self.alice()
+        docs = _Seam(self.dir)
+        b, path, kept = await self.copies(lw, docs)
+        await self.bring_back(lw, b, path, kept[1])
+        await self.bring_back(lw, b, path, kept[1])      # two cases
+        line = LINE.format('backup.txt', when(self.place(lw)['rollbacks'][-1]))
+        seen = []
+        for k in (3, 4):                                 # two clean writes
+            await self.new_package(lw, k)
+        seen.append((self.place(lw)['clean_writes'], b.places[0]['rollbackText'] == line))
+        res = await self.bring_back(lw, b, path, b'')   # the file emptied: the next write succeeds, but not clean
+        seen.append((res.ok, self.place(lw)['clean_writes'], b.places[0]['rollbackText'] == line))
+        await self.new_package(lw, 5)                    # one clean write: the count starts again — the line stays
+        seen.append((self.place(lw)['clean_writes'], b.places[0]['rollbackText'] == line))
+        self.assertEqual(([(2, True), (True, 0, True), (1, True)], 2), (seen, self.marks(lw)))
+
     async def test_l2_the_window(self):  # L-2
         lw = self.alice()
         docs = _Seam(self.dir)
@@ -229,6 +286,27 @@ class TestOneCaseOneMark(_Honest):
         await self.bring_back(lw, b, path, kept[1])
         self.assertEqual(((1, False), (2, False)), (one, (self.marks(lw), self.place(lw)['rollback_open'])))
 
+    async def test_wc_a_verify_of_our_latest_copy_closes_the_case(self):  # W-c (review B N1)
+        lw = self.alice()
+        docs = _Seam(self.dir)
+        b, path, kept = await self.copies(lw, docs)
+        b.io_stall = 60.0                                # no `timeout` error from a stall: only the stop ends the job
+        docs.hang_back.set()                             # the write after the mark lands, its read-back hangs
+        with open(path, 'wb') as f:
+            f.write(kept[1])
+        r = b.request_write(['f1'])
+        await self.until(docs.in_back.is_set)
+        b.stop(join=3)                                   # the wallet closes in the read-back: the write is not recorded
+        docs.read_go.set()
+        await self.until(lambda: r.done.done())
+        landed = (r.done.result()['f1'].error, self.marks(lw), self.place(lw)['rollback_open'],
+                  self.place(lw)['error'], self.records_in(lw, path).seq, self.place(lw)['written_seq'])
+        b = self.make(lw, docs)                          # the next start: its first round verifies the place
+        await self.until(lambda: 'f1' in b._verified)
+        closed = ('f1' in b._verified, self.place(lw)['written_seq'], self.place(lw)['rollback_open'])  # read, not written
+        await self.bring_back(lw, b, path, kept[1])      # a later real rollback, before any new write
+        self.assertEqual((('timeout', 1, True, None, 2, 2), (True, 2, False), 2), (landed, closed, self.marks(lw)))
+
 
 class TestTheLag(_Honest):
 
@@ -256,14 +334,16 @@ class TestTheLag(_Honest):
         await self.bring_back(lw, b, path, kept[1])
         self.assertEqual(([2, 3, 4, 5, 6], 1, 0), (kept_seqs, self.marks(lw), self.place(lw)['clean_writes']))
 
-    async def test_lag4_first_written_16_minutes_ago_is_a_rollback(self):  # W-lag-4 (the reverse side)
+    async def test_lag4_the_replacing_copy_first_written_16_minutes_ago_is_a_rollback(self):  # W-lag-4 (reverse side, E13)
         lw = self.alice()
         docs = _Seam(self.dir, NEXTCLOUD)
-        b, path, kept = await self.copies(lw, docs)
-        seqs = self.place(lw)['written_seqs']
-        self.edit(lw, 'f1', written_seqs=[[1, int(time.time() - 16 * MIN)], seqs[1]])
+        b, path, kept = await self.copies(lw, docs, n=3)
+        now = int(time.time())
+        newest = self.place(lw)['written_seqs'][2]       # number 3, written seconds ago
+        # number 2 replaced number 1 here 16 min ago; the provider hands number 1
+        self.edit(lw, 'f1', written_seqs=[[1, now - 30 * MIN], [2, now - 16 * MIN], newest])
         await self.bring_back(lw, b, path, kept[1])
-        self.assertEqual(1, self.marks(lw))
+        self.assertEqual((3, 1), (newest[0], self.marks(lw)))
 
     async def test_lag5_a_same_number_rewrite_then_the_same_lag(self):  # W-lag-5 (check F2)
         lw = self.alice()
@@ -273,18 +353,31 @@ class TestTheLag(_Honest):
         await self.bring_back(lw, b, path, kept[1])      # the provider still lags: excused again
         self.assertEqual(([], 2), (self.place(lw)['rollbacks'], self.place(lw)['written_seq']))
 
-    async def test_lag5b_a_same_number_rewrite_keeps_the_first_time(self):  # W-lag-5b (recheck E12)
+    async def test_lag5b_a_same_number_rewrite_keeps_the_first_time(self):  # W-lag-5b (recheck E12, re-aimed by E13)
         lw = self.alice()
         docs = _Seam(self.dir, NEXTCLOUD)
         b, path, kept = await self.copies(lw, docs)
-        old = int(time.time() - 16 * MIN)
-        first = self.place(lw)['written_seqs'][0]
-        self.edit(lw, 'f1', written_seqs=[first, [2, old]])  # number 2 was first written here 16 min ago
-        await self.bring_back(lw, b, path, kept[1])      # excused (number 1 is recent); number 2 rewritten NOW
+        now = int(time.time())
+        old = now - 16 * MIN
+        self.edit(lw, 'f1', written_seqs=[[1, now - 17 * MIN], [2, old]])  # number 2 replaced number 1 here 16 min ago
+        await self.bring_back(lw, b, path, kept[1])      # a mark; number 2 rewritten NOW (the same number)
         pair_2 = [p for p in self.place(lw)['written_seqs'] if p[0] == 2]
-        await self.new_package(lw, 3)
-        await self.bring_back(lw, b, path, kept[2])      # the provider hands number 2: its first write is 16 min old
-        self.assertEqual(([[2, old]], 1), (pair_2, self.marks(lw)))
+        await self.bring_back(lw, b, path, kept[1])      # number 1 again: number 2's FIRST write is still 16 min old
+        self.assertEqual(([[2, old]], 2), (pair_2, self.marks(lw)))
+
+    async def test_lag7_the_start_of_a_burst_is_excused(self):  # W-lag-7 (E13, acceptance 2)
+        lw = self.alice()
+        docs = _Seam(self.dir, NEXTCLOUD)
+        b, path, kept = await self.copies(lw, docs)
+        now = int(time.time())
+        # an hour of quiet after number 1, then number 2 written 2 s ago; one earlier case in the window, so that a
+        # mark now would light the line
+        self.edit(lw, 'f1', written_seqs=[[1, now - 60 * MIN], [2, now - 2]], rollbacks=[now - DAY],
+                  rollback_open=False, clean_writes=0)
+        await self.bring_back(lw, b, path, kept[1])      # the provider still hands number 1
+        self.assertEqual((1, '', False, hashlib.sha256(kept[2]).hexdigest()),
+                         (self.marks(lw), b.places[0]['rollbackText'],
+                          any('older copy' in x for x in b.state_view().lines), sha(path)))
 
     async def test_lag6_the_phone_memory_is_never_excused(self):  # W-lag-6 (the reverse side) + the classes (D3)
         lw = self.alice()
@@ -316,8 +409,12 @@ class TestTheLag(_Honest):
         handler.emit = lambda record: logs.append(record.getMessage())
         root = logging.getLogger()
         root.addHandler(handler)
+        t0 = int(time.time())
+        # number 2 replaced number 1 here 300 s ago; our last write (a same-number rewrite) 120 s ago
+        self.edit(lw, 'f1', written_seqs=[[1, t0 - 900], [2, t0 - 300]], written_ts=t0 - 120)
         try:
             await self.bring_back(lw, b, path, kept[1])  # excused
+            spent = int(time.time()) - t0 + 1
             self.edit(lw, 'f1', written_seqs=[])
             docs.write_io.set()
             await self.bring_back(lw, b, path, kept[1])  # marked; the write fails
@@ -331,6 +428,12 @@ class TestTheLag(_Honest):
         self.assertEqual(['excused', 'marked', 'io write', 'again', 'io write'], kinds)
         self.assertIn('number 1 read, 2 written, last written [1, 2]', mine[0])
         self.assertIn('provider', mine[0])
+        # E13's measure and review B N2's: the copy that replaced the one read, its first write, and our last write
+        m = re.search(r'replaced here by number (\d+) first written (\d+) s ago, our last write (\d+) s ago', mine[0])
+        ages = (int(m.group(1)), 300 <= int(m.group(2)) <= 300 + spent, 120 <= int(m.group(3)) <= 120 + spent) if m \
+            else mine[0]
+        mark = 'number 1 read, 2 written, last written [], not among the last written, our last write ' in mine[1]
+        self.assertEqual(((2, True, True), True), (ages, mark), mine[:2])
         self.assertEqual([], [m for m in logs if 'content://' in m or 'backup.txt' in m or 'wallet%2F' in m])
 
 
@@ -431,6 +534,28 @@ class TestAStoppedWriterAnswers(_Honest):
         w.submit(self.job(later))
         got = [(f.done(), f.result() if f.done() else None) for f in (first.results['f1'], later.results['f1'])]
         self.assertEqual([(True, PlaceResult(False, 'io')), (True, PlaceResult(False, 'io'))], got)
+
+    async def test_re_the_place_leaves_inside_submit(self):  # R-e (review A N1: the check and the slot are one step)
+        lw = self.alice()
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw, start=False)
+        w = b._writer('f1')                              # the round took the place's writer
+        place = load_store(lw.wallet.db)['places']
+        ran = []
+
+        def leave():                                     # in another thread: the person's removal pops, abandons and
+            t = threading.Thread(target=b._commit, args=([], False, place))  # stops this writer; its thread ends
+            t.start()
+            t.join(10)
+            w.thread.join(10)
+            ran.append((t.is_alive(), w.thread.is_alive()))
+        w._cond = _FirstEnter(w._cond, threading.get_ident(), leave)
+        r = cbm.WriteRound(['f1'])
+        w.submit(self.job(r))                            # its first enter of the lock lets the removal run whole
+        fut = r.results['f1']
+        self.assertEqual(([(False, False)], True, PlaceResult(False, 'gone')),
+                         (ran, fut.done(), fut.result() if fut.done() else None))
 
 
 class TestTheGateOverAStoppedWriter(_Honest):

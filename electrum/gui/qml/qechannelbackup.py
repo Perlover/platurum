@@ -66,9 +66,9 @@ VERIFY_FRESH = 600.0                # s: a place verified less long ago is not r
 ROLLBACK_WINDOW = 30 * 24 * 3600    # s: two rollbacks within it show card.rollback
 ROLLBACK_REPEAT = 2
 ROLLBACKS_KEPT = 5
-# BR-470 (track backup-honest, plan v2 D3, D4): a read of a document provider (Nextcloud and the like) that returns one of our
-# last LAG_KEPT copies, first written there less than SYNC_LAG ago, is the provider's sync lag, not a rollback; the line of
-# repeated rollbacks goes out after CLEAN_WRITES clean writes in a row
+# BR-470 (track backup-honest, plan v2 D3, D4; round 1 E13): a read of a document provider (Nextcloud and the like) that
+# returns one of our last LAG_KEPT copies, REPLACED there by our next copy first written less than SYNC_LAG ago, is the
+# provider's sync lag, not a rollback; the line of repeated rollbacks goes out after CLEAN_WRITES clean writes in a row
 SYNC_LAG = 15 * 60                  # s
 LAG_KEPT = 5
 CLEAN_WRITES = 3
@@ -523,24 +523,36 @@ def place_class(p: dict) -> str:
     return 'memory' if authority in qesaf.LOCAL_AUTHORITIES else 'provider'
 
 
-def _lag_pair(reading, place: dict) -> Optional[Tuple[int, int]]:
-    """the stored [seq, first written ts] of the copy this reading holds, when it is one of the last LAG_KEPT written here"""
-    if reading is None or reading.kind != 'records':
-        return None
+def _written_pairs(place: dict) -> List[Tuple[int, int]]:
+    """the place's stored [seq, first written ts] pairs, oldest first (a malformed one skipped)"""
+    pairs = []
     for pair in place.get('written_seqs') or []:
         try:
-            seq, first = int(pair[0]), int(pair[1])
+            pairs.append((int(pair[0]), int(pair[1])))
         except (TypeError, ValueError, IndexError):
             continue
+    return pairs
+
+
+def _lag_pair(reading, place: dict) -> Optional[Tuple[int, int]]:
+    """round 1 E13: the stored [seq, first written ts] of the copy that REPLACED, here, the copy this reading holds — the
+    next distinct package written after it among the last LAG_KEPT; None when the reading's copy is not among them, or
+    nothing replaced it yet"""
+    if reading is None or reading.kind != 'records':
+        return None
+    pairs = _written_pairs(place)
+    for i, (seq, _first) in enumerate(pairs):
         if seq == reading.seq:
-            return seq, first
+            return pairs[i + 1] if i + 1 < len(pairs) else None
     return None
 
 
 def is_sync_lag(reading, place: dict, now: float) -> bool:
-    """BR-470 (plan v2 D3): a document provider returned one of our last LAG_KEPT copies, first written here less than
-    SYNC_LAG ago — its upload or its cache lags behind our write; not a rollback. Never for the phone's memory, Google Drive
-    or a plain file: there an older copy is a rollback as before"""
+    """BR-470 (plan v2 D3, round 1 E13): a document provider returned one of our last LAG_KEPT copies, and the copy that
+    replaced it here was first written less than SYNC_LAG ago — its upload or its cache lags behind that write; not a
+    rollback. The time is the replacing copy's FIRST write (a rewrite of the same number never refreshes it), so a provider
+    stuck on an old copy is marked SYNC_LAG after the write it lost. Never for the phone's memory, Google Drive or a plain
+    file: there an older copy is a rollback as before"""
     if place_class(place) != 'provider':
         return False
     pair = _lag_pair(reading, place)
@@ -1178,7 +1190,10 @@ class _PlaceWriter:
     def _closing_answer(self) -> PlaceResult:
         """BR-381 (plan v2 D5, check F12): the answer of a job a stopped writer will never run — computed outside _cond:
         `timeout` while the wallet stops (as request_write after stop), `gone` when the place left the store (as BR-379),
-        else `io` (the gate then sees a failure, the safe side)"""
+        else `io` — the place is still stored and this job wrote nothing to it. Not always a failure for the opening gate
+        (review A N2): it decides by the store first, so when every stored place already holds the channel without an
+        error (this one included, by an earlier write) it may send — lawful by the store rule (BR-369/E3: a written
+        backup exists); otherwise this `io` counts as a failure"""
         try:
             if not self.owner.alive():
                 return PlaceResult(False, 'timeout')
@@ -1375,6 +1390,10 @@ class _PlaceWriter:
             lag or (place.get('written_hash') and reading.hash.hex() == place['written_hash'])))
         if job.purpose == 'verify' and reading is not None and reading.kind == 'records' and verdict.ours_readable \
                 and place.get('written_hash') == reading.hash.hex() and place.get('written_seq') == reading.seq:
+            if place.get('rollback_open'):
+                # review B N1 (plan v2 D2): the place holds our latest copy again — the write after the mark landed but
+                # was not recorded (the wallet stopped in its read-back, the place left and came back): the case is over
+                owner._close_rollback(self.place_id)
             owner._place_verified(self.place_id)
             return PlaceResult(True, None, place.get('written_ts'))
         force = job.purpose == 'rewrite' and verdict.error == 'unreadable'
@@ -2208,13 +2227,22 @@ class QEChannelBackup(QObject):
 
     def _rollback_read(self, place_id: str, reading, place: dict, lag: bool) -> None:
         """BR-470 (track backup-honest, plan v2 D3, D7): a read of an older copy of ours — marked, or excused as a provider's
-        lag; one log line either way, with the numbers and the place's class only (never its URI or name)"""
+        lag; one log line either way, with the numbers and the place's class only (never its URI or name): the copy that
+        replaced the one read here and the age of its first write (round 1 E13's measure), the age of our last write here
+        (review B N2: the falsifier of BR-470 — a mark soon after our previous write)"""
         now = time.time()
         pair = _lag_pair(reading, place)
-        seqs = [int(x[0]) for x in place.get('written_seqs') or [] if isinstance(x, (list, tuple)) and x]
-        age = f'{int(now - pair[1])} s' if pair else 'not among the last written'
-        what = f'number {reading.seq} read, {place.get("written_seq")} written, last written {seqs}, its first write {age}, ' \
-               f'{place_class(place)}'
+        seqs = [seq for seq, _first in _written_pairs(place)]
+        if pair is not None:
+            replaced = f'replaced here by number {pair[0]} first written {int(now - pair[1])} s ago'
+        else:
+            replaced = 'not replaced here' if reading.seq in seqs else 'not among the last written'
+        try:
+            last = f'{int(now - int(place["written_ts"]))} s ago' if place.get('written_ts') else 'never'
+        except (TypeError, ValueError):
+            last = 'unknown'
+        what = f'number {reading.seq} read, {place.get("written_seq")} written, last written {seqs}, {replaced}, ' \
+               f'our last write {last}, {place_class(place)}'
         if lag:
             _logger.info(f'channel backup: place {place_id}: sync lag excused, no rollback mark: {what}')
             return
@@ -2222,9 +2250,20 @@ class QEChannelBackup(QObject):
         _logger.info(f'channel backup: place {place_id}: rollback '
                      f'{"marked" if marked else "seen again, not marked (one case, one mark)"}: {what}')
 
+    def _close_rollback(self, place_id: str) -> None:
+        """review B N1 (plan v2 D2): a verify read our latest copy here — the open case is closed (the clean count stays:
+        a verify is no write, D4)"""
+        def fn(st):
+            for p in st['places']:
+                if p['id'] == place_id and p.get('rollback_open'):
+                    p['rollback_open'] = False
+        self._update(fn)
+        _logger.info(f'channel backup: place {place_id}: our latest copy read again, the rollback case closed')
+
     def _note_rollback(self, place_id: str) -> bool:
         """BR-397 (track backup-honest, plan v2 D2): one case is one mark — a mark only when no mark is open since the last
-        successful write here; the mark opens one and starts the clean count again. True: a mark was added"""
+        successful write here (or a verify that read our latest copy, review B N1); the mark opens one and starts the
+        clean count again. True: a mark was added"""
         now = int(time.time())
         added = []
 

@@ -9,8 +9,9 @@ state and the rows are COMPUTED by the real qechannelbackup (backup_state, QECha
 place — a Nextcloud file with a real-length name, `platurum-channels-1a2b3c4d5e6f (1).txt` — holds two rollback marks within
 the window (2 and 3 days old, the times chosen here) and `clean_writes` 0, or 3. Measured, in LANGS at RUNS:
 - clean_writes 0: the expected line is drawn exactly twice on the page (the card and the place), never cut (fits' `cut`),
-  and nothing of the page reaches past the window's width;
-- clean_writes 3: the line is drawn nowhere.
+  and nothing of the page reaches past the window's width; of the page's items named `channelBackupPageRollback` (one per
+  place row) the place's is shown, the other place's not;
+- clean_writes 3: the line is drawn nowhere, and no item named `channelBackupPageRollback` is shown (review B N3).
 Expected texts: the catalogue's translations, typed here by hand (LINE), with the file name and the date this cell formats
 itself (`%Y-%m-%d %H:%M` of the later mark, local time — the row's «last written» style).
 """
@@ -58,11 +59,20 @@ _VIEWS_NEW = r'''    rb = args.get('rollback')
 '''
 _LOOP_OLD = "    for i in range(3):\n"
 _LOOP_NEW = "    for i in range(len(daemon._w._b._states)):\n"
+# review B N3: the page's rollback items by their objectName — how many, and how many shown
+_ROWS = [
+    ("        var localNotes = [], rowDividers = []\n", "        var localNotes = [], rowDividers = [], rollbackRows = []\n"),
+    ("            if (item.objectName === 'channelBackupPageRowDivider' && item.visible) rowDividers.push(item)\n",
+     "            if (item.objectName === 'channelBackupPageRowDivider' && item.visible) rowDividers.push(item)\n"
+     "            if (item.objectName === 'channelBackupPageRollback') rollbackRows.push(item.visible === true)\n"),
+    ("            stateNoteShown: stateNote ? stateNote.visible : null,\n",
+     "            stateNoteShown: stateNote ? stateNote.visible : null, rollbackRows: rollbackRows,\n"),
+]
 
 
 def run(setting, theme, rollback):
     scene_text = ui._SCENE
-    for old, new in fits._EDITS:
+    for old, new in fits._EDITS + _ROWS:
         assert scene_text.count(old) == 1, old
         scene_text = scene_text.replace(old, new)
     script = ui._SCRIPT
@@ -110,8 +120,10 @@ class TestTheRollbackLineIsDrawnWhole(unittest.TestCase):
             n += 1
             expected = LINE[one['lang']].format(NAME, self.date)
             drawn = [d for d in v['pageDrawn'] if d['text'] == expected]
+            rows = v['rollbackRows']
             with self.subTest(key=key, lang=one['lang']):
-                self.assertEqual((2, [], []), (len(drawn), fits.cut(drawn), v['pageBad']))
+                # the place's own item shown, the other place's not (the lookup finds both)
+                self.assertEqual((2, [], [], 1, 2), (len(drawn), fits.cut(drawn), v['pageBad'], rows.count(True), len(rows)))
         self.assertEqual(len(RUNS) * len(LANGS), n)
 
     def test_gone_after_the_clean_writes(self):
@@ -119,8 +131,11 @@ class TestTheRollbackLineIsDrawnWhole(unittest.TestCase):
         for key, one, v in self.views(3):
             n += 1
             expected = LINE[one['lang']].format(NAME, self.date)
+            rows = v['rollbackRows']
+            texts = [d['text'] for d in v['pageDrawn']]
             with self.subTest(key=key, lang=one['lang']):
-                self.assertEqual(0, [d['text'] for d in v['pageDrawn']].count(expected))
+                # review B N3: not only the exact text — no rollback item of the page is shown at all
+                self.assertEqual((0, 0, 2), (texts.count(expected), rows.count(True), len(rows)))
         self.assertEqual(len(RUNS) * len(LANGS), n)
 
 

@@ -551,8 +551,9 @@ def is_sync_lag(reading, place: dict, now: float) -> bool:
     """BR-470 (plan v2 D3, round 1 E13): a document provider returned one of our last LAG_KEPT copies, and the copy that
     replaced it here was first written less than SYNC_LAG ago — its upload or its cache lags behind that write; not a
     rollback. The time is the replacing copy's FIRST write (a rewrite of the same number never refreshes it), so a provider
-    stuck on an old copy is marked SYNC_LAG after the write it lost. Never for the phone's memory, Google Drive or a plain
-    file: there an older copy is a rollback as before"""
+    stuck on an old copy is marked SYNC_LAG after the write it lost — or earlier, once LAG_KEPT newer packages were
+    written here: its copy falls out of the last LAG_KEPT and is a rollback however recent the write it lost (round 2
+    N5). Never for the phone's memory, Google Drive or a plain file: there an older copy is a rollback as before"""
     if place_class(place) != 'provider':
         return False
     pair = _lag_pair(reading, place)

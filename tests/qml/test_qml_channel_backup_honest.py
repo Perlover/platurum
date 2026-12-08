@@ -18,7 +18,8 @@ Cells: L-1 two cases → the line with the date, two clean writes → still, the
 rows with the visit open — E9); L-2 the window; L-3 an old row; L-4 (review B P2) a successful write that is not clean (the
 file emptied) starts the count again; W-a one case = one mark across a failed write, a retry and a restart; W-b a good write
 between two cases → two marks; W-c (review B N1) a verify that reads our latest copy closes the case — the write after a mark
-landed but was not recorded (the wallet stopped in its read-back), a later rollback is marked; W-lag-1 one copy back →
+landed but was not recorded (the wallet stopped in its read-back); the verify counts no clean write and keeps the time of
+the last write (round 2); a later rollback is marked; W-lag-1 one copy back →
 excused, counted clean; W-lag-2 two back → excused; W-lag-3 a copy not among the last 5 → a mark (and the 5 kept); W-lag-4 the
 copy that replaced the one read was first written 16 min ago → a mark (a newer copy written seconds ago does not excuse it);
 W-lag-5 a same-number rewrite, the same lag again → no mark; W-lag-5b (E12, E13) a same-number rewrite does not refresh the
@@ -301,11 +302,16 @@ class TestOneCaseOneMark(_Honest):
         await self.until(lambda: r.done.done())
         landed = (r.done.result()['f1'].error, self.marks(lw), self.place(lw)['rollback_open'],
                   self.place(lw)['error'], self.records_in(lw, path).seq, self.place(lw)['written_seq'])
+        # round 2 N4: the last write's time put 10 min back, so a rewrite of the same number (it stamps «now») differs
+        ts = int(time.time()) - 10 * MIN
+        self.edit(lw, 'f1', written_ts=ts)
         b = self.make(lw, docs)                          # the next start: its first round verifies the place
         await self.until(lambda: 'f1' in b._verified)
-        closed = ('f1' in b._verified, self.place(lw)['written_seq'], self.place(lw)['rollback_open'])  # read, not written
+        # read, not written: the number and the time of the last write stay; the clean count stays 0 (D4, round 2 M-B1)
+        closed = ('f1' in b._verified, self.place(lw)['written_seq'], self.place(lw)['rollback_open'],
+                  self.place(lw)['clean_writes'], self.place(lw)['written_ts'])
         await self.bring_back(lw, b, path, kept[1])      # a later real rollback, before any new write
-        self.assertEqual((('timeout', 1, True, None, 2, 2), (True, 2, False), 2), (landed, closed, self.marks(lw)))
+        self.assertEqual((('timeout', 1, True, None, 2, 2), (True, 2, False, 0, ts), 2), (landed, closed, self.marks(lw)))
 
 
 class TestTheLag(_Honest):

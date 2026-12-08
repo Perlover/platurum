@@ -1,0 +1,655 @@
+{
+"source": "track keyboard-tap-104, run e91ef7cc4-20261208-025832-smoke (API 35, v1.0.4): the probe trees of the invoice page right after S6, before the lost press of Pay... and before the second press; an excerpt (the root, the button of Pay..., the Overlay and what lies in it)",
+"before": [
+{
+"id": 0,
+"depth": 0,
+"class": "QQuickRootItem",
+"name": "ApplicationWindow",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 75,
+"depth": 10,
+"class": "M3Button_QMLTYPE_8",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+762.0,
+379.0,
+56.0
+],
+"text": "Pay...",
+"checked": false,
+"enabled": true
+},
+{
+"id": 76,
+"depth": 11,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+762.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 77,
+"depth": 11,
+"class": "M3IconLabel_QMLTYPE_17",
+"name": "",
+"opacity": 1.0,
+"rect": [
+40.0,
+770.0,
+331.0,
+40.0
+],
+"text": "Pay...",
+"enabled": true
+},
+{
+"id": 78,
+"depth": 12,
+"class": "QQuickText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+188.21,
+780.5,
+34.58,
+19.0
+],
+"text": "Pay...",
+"enabled": true
+},
+{
+"id": 87,
+"depth": 6,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+88.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 88,
+"depth": 4,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+890.0,
+411.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 89,
+"depth": 5,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+890.0,
+411.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 90,
+"depth": 3,
+"class": "Label_QMLTYPE_3",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+88.0,
+0.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 91,
+"depth": 1,
+"class": "QQuickOverlay",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 92,
+"depth": 2,
+"class": "M3KeyboardZone_QMLTYPE_200",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 93,
+"depth": 2,
+"class": "QQuickRectangle_QML_226",
+"name": "",
+"opacity": 0.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 94,
+"depth": 2,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 95,
+"depth": 2,
+"class": "QQuickPopupItem",
+"name": "MessageDialog",
+"opacity": 1.0,
+"rect": [
+24.5,
+385.0,
+363.0,
+144.0
+],
+"title": "Close Platurum?",
+"enabled": true
+},
+{
+"id": 96,
+"depth": 3,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+24.5,
+465.0,
+363.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 97,
+"depth": 4,
+"class": "QQuickFlow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+40.5,
+465.0,
+331.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 98,
+"depth": 5,
+"class": "M3Button_QMLTYPE_8",
+"name": "",
+"opacity": 1.0,
+"rect": [
+307.5,
+465.0,
+64.0,
+48.0
+],
+"text": "Yes",
+"checked": false,
+"enabled": true
+},
+{
+"id": 99,
+"depth": 6,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+307.5,
+469.0,
+64.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 100,
+"depth": 6,
+"class": "M3IconLabel_QMLTYPE_17",
+"name": "",
+"opacity": 1.0,
+"rect": [
+319.5,
+477.0,
+40.0,
+24.0
+],
+"text": "Yes",
+"enabled": true
+},
+{
+"id": 101,
+"depth": 7,
+"class": "QQuickText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+327.96,
+479.5,
+23.08,
+19.0
+],
+"text": "Yes",
+"enabled": true
+},
+{
+"id": 102,
+"depth": 5,
+"class": "M3Button_QMLTYPE_8",
+"name": "",
+"opacity": 1.0,
+"rect": [
+235.5,
+465.0,
+64.0,
+48.0
+],
+"text": "No",
+"checked": false,
+"enabled": true
+},
+{
+"id": 103,
+"depth": 6,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+235.5,
+469.0,
+64.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 104,
+"depth": 6,
+"class": "M3IconLabel_QMLTYPE_17",
+"name": "",
+"opacity": 1.0,
+"rect": [
+247.5,
+477.0,
+40.0,
+24.0
+],
+"text": "No",
+"enabled": true
+},
+{
+"id": 105,
+"depth": 7,
+"class": "QQuickText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+258.48,
+479.5,
+18.05,
+19.0
+],
+"text": "No",
+"enabled": true
+},
+{
+"id": 106,
+"depth": 3,
+"class": "QQuickFlickable",
+"name": "",
+"opacity": 1.0,
+"rect": [
+48.5,
+457.0,
+315.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 107,
+"depth": 4,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+48.5,
+457.0,
+315.0,
+19.0
+],
+"enabled": true
+},
+{
+"id": 108,
+"depth": 4,
+"class": "ScrollIndicator_QMLTYPE_21",
+"name": "",
+"opacity": 1.0,
+"rect": [
+355.5,
+457.0,
+8.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 109,
+"depth": 5,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 0.0,
+"rect": [
+357.5,
+459.0,
+4.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 110,
+"depth": 3,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+24.5,
+385.0,
+363.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 111,
+"depth": 4,
+"class": "M3Text_QMLTYPE_2",
+"name": "",
+"opacity": 1.0,
+"rect": [
+24.5,
+385.0,
+363.0,
+56.0
+],
+"text": "Close Platurum?",
+"enabled": true
+},
+{
+"id": 112,
+"depth": 3,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+24.5,
+385.0,
+363.0,
+144.0
+],
+"enabled": true
+},
+{
+"id": 113,
+"depth": 1,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": false
+}
+],
+"second": [
+{
+"id": 0,
+"depth": 0,
+"class": "QQuickRootItem",
+"name": "ApplicationWindow",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 75,
+"depth": 10,
+"class": "M3Button_QMLTYPE_8",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+762.0,
+379.0,
+56.0
+],
+"text": "Pay...",
+"checked": false,
+"enabled": true
+},
+{
+"id": 76,
+"depth": 11,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+762.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 77,
+"depth": 11,
+"class": "M3IconLabel_QMLTYPE_17",
+"name": "",
+"opacity": 1.0,
+"rect": [
+40.0,
+770.0,
+331.0,
+40.0
+],
+"text": "Pay...",
+"enabled": true
+},
+{
+"id": 78,
+"depth": 12,
+"class": "QQuickText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+188.21,
+780.5,
+34.58,
+19.0
+],
+"text": "Pay...",
+"enabled": true
+},
+{
+"id": 87,
+"depth": 6,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+88.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 88,
+"depth": 4,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+890.0,
+411.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 89,
+"depth": 5,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+890.0,
+411.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 90,
+"depth": 3,
+"class": "Label_QMLTYPE_3",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+88.0,
+0.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 91,
+"depth": 1,
+"class": "QQuickOverlay",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 92,
+"depth": 2,
+"class": "M3KeyboardZone_QMLTYPE_200",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 93,
+"depth": 2,
+"class": "QQuickRectangle_QML_226",
+"name": "",
+"opacity": 0.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": true
+},
+{
+"id": 94,
+"depth": 1,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+914.0
+],
+"enabled": false
+}
+]
+}

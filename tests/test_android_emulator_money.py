@@ -563,40 +563,53 @@ class TestScenarioOracles(unittest.TestCase):
         self.assertEqual({'paid, +50 000': ('green', 'assert'), 'unpaid (the fault)': ('red', 'assert'),
                           'paid, balance read too early': ('red', 'assert'), 'paid, +49 999': ('red', 'assert')}, got)
 
-    def test_c7_s7_a_press_doPay_never_logged_is_pressed_again(self):
+    def test_s7_one_press_whatever_the_app_answers(self):
+        """BR-467 (track keyboard-tap-104): S7 presses Pay... ONCE — an unanswered press is never repeated (the re-press
+        of 06.12 hid a «Close Platurum?» the harness had left open); the popups open at the press are returned"""
         s7 = _scenario('S7')
 
-        def run(answers, covers=0):
+        def run(answers, covers=0, popup=False):
             """answers: per press, whether the app logs «About to pay lightning invoice» after it"""
             seq = list(answers)
             log = []
             item = {'class': 'QQuickText', 'text': 'Pay...', 'depth': 0, 'rect': [16, 714, 379, 56]}
             # the in-app notification as the device showed it (06.12): a text at [32, 723, 347, 19]
             note = {'class': 'M3Text', 'text': 'New transaction: sent 50 756 sat', 'depth': 0, 'rect': [32, 723, 347, 19]}
+            # the dialog as the probe saw it (08.12, fixtures/s7-close-app.trees.json): its item carries the title
+            dialog = {'class': 'QQuickPopupItem', 'title': 'Close Platurum?', 'depth': 0, 'opacity': 1.0,
+                      'rect': [24.5, 385, 363, 144]}
+            page = [item, dialog] if popup else [item]
             trees = [[item, note]] * covers
             presses = []
 
             def tap(it):
                 presses.append(it['text'])
-                if seq.pop(0):
+                if seq and seq.pop(0):
                     log.append('20261206T09 | W | gui.qml.qeapp | About to pay lightning invoice')
-            ctx = types.SimpleNamespace(tree=lambda: trees.pop(0) if trees else [item], tap_item=tap,
+            ctx = types.SimpleNamespace(tree=lambda: trees.pop(0) if trees else list(page), tap_item=tap,
                                         dev=types.SimpleNamespace(pid=lambda: 7, app_log=lambda pid: list(log)))
             try:
                 with mock.patch.object(s7.time, 'sleep', lambda s: None):
-                    return s7.tap_pay(ctx), presses
+                    return s7.press_pay(ctx), presses
             except HarnessError:
                 return 'harness error', presses
         got = {'answered at once': run([True]),
-               'the first press unanswered, the second answered': run([False, True]),
-               'never answered': run([False, False, False]),
+               'unanswered': run([False, True]),
                'covered for a while, then answered': run([True], covers=6),
-               'covered beyond the bound': run([True], covers=100)}
-        self.assertEqual({'answered at once': (1, ['Pay...']),
-                          'the first press unanswered, the second answered': (2, ['Pay...', 'Pay...']),
-                          'never answered': ('harness error', ['Pay...'] * 3),
-                          'covered for a while, then answered': (1, ['Pay...']),
-                          'covered beyond the bound': ('harness error', [])}, got)
+               'covered beyond the bound': run([True], covers=100),
+               'a dialog open over the page': run([False], popup=True)}
+        self.assertEqual({'answered at once': (([], True), ['Pay...']),
+                          'unanswered': (([], False), ['Pay...']),
+                          'covered for a while, then answered': (([], True), ['Pay...']),
+                          'covered beyond the bound': ('harness error', []),
+                          'a dialog open over the page': ((['Close Platurum?'], False), ['Pay...'])}, got)
+
+    def test_s7_no_modal(self):
+        s7 = _scenario('S7')
+        got = {k: self.outcome(s7.judge_no_modal(v)) for k, v in {
+            'none': [], 'the dialog the harness left (the fault)': ['Close Platurum?'], 'any popup': ['']}.items()}
+        self.assertEqual({'none': ('green', 'assert'), 'the dialog the harness left (the fault)': ('red', 'assert'),
+                          'any popup': ('red', 'assert')}, got)
 
     def test_c8_s8_paid_away(self):
         s8 = _scenario('S8')
@@ -618,6 +631,76 @@ class TestScenarioOracles(unittest.TestCase):
         self.assertEqual({'the recorded shade, the payment just before': ('green', 'assert'),
                           'the same shade, the payment after its post (stale)': ('red', 'assert'),
                           'S8\'s 120 only': ('red', 'assert'), 'an empty shade (the fault)': ('red', 'assert')}, got)
+
+
+class TestBackHome(unittest.TestCase):
+    """BR-467 (track keyboard-tap-104): away.back_home never presses Back on a page that is closing by itself, and a
+    «Close Platurum?» left on Home is answered «No». The popups read on the probe's trees recorded on the device"""
+
+    def setUp(self):
+        from emutest import away
+        self.away = away
+        with open(os.path.join(EMU, 'fixtures', 's7-close-app.trees.json'), encoding='utf-8') as f:
+            self.rec = json.load(f)
+
+    def test_open_popups_on_the_recorded_trees(self):
+        got = {k: self.away.open_popups(self.rec[k]) for k in ('before', 'second')}
+        # what the screen showed (screenshot s13-c-after-s6-tap-before.png of 08.12): the dialog, then none
+        self.assertEqual({'before': ['Close Platurum?'], 'second': []}, got)
+
+    def ctx(self, trees):
+        """a context whose tree() walks `trees` (the last one stays); records the keys and the taps"""
+        rec = {'keys': [], 'taps': []}
+        state = {'trees': list(trees)}
+
+        def tree():
+            return state['trees'].pop(0) if len(state['trees']) > 1 else state['trees'][0]
+
+        def wait_for(pred, timeout, step=1.0):
+            for _ in range(int(timeout / step) + 1):
+                v = pred(tree())
+                if v:
+                    return v
+            return None
+
+        def tap(it):
+            rec['taps'].append((it.get('text'), it['rect']))
+            if state['trees'] and any('QQuickPopupItem' in x.get('class', '') for x in state['trees'][0]):
+                state['trees'] = [[x for x in self.rec['second']] + [self.home]]
+        ctx = types.SimpleNamespace(tree=tree, wait_for=wait_for, tap_item=tap, measure={},
+                                    dev=types.SimpleNamespace(keyevent=lambda k: rec['keys'].append(k)))
+        return ctx, rec
+
+    home = {'class': 'M3HomePart', 'name': 'homePartOnchain', 'depth': 0, 'rect': [0, 100, 411, 200]}
+
+    def run_back_home(self, trees):
+        ctx, rec = self.ctx(trees)
+        with mock.patch.object(self.away.time, 'sleep', lambda s: None):
+            try:
+                self.away.back_home(ctx)
+                out = 'home'
+            except HarnessError:
+                out = 'harness error'
+        return out, rec['keys'], rec['taps'], ctx.measure.get('close_app_dismissed', 0)
+
+    def test_back_home(self):
+        page = [{'class': 'QQuickText', 'text': 'Pay...', 'depth': 0, 'rect': [188, 780, 34, 19]}]
+        on_home_with_dialog = self.rec['before'] + [self.home]
+        got = {
+            'home at once': self.run_back_home([[self.home]]),
+            # the invoice page closes itself a second after the broadcast: no Back for it
+            'a page closing by itself': self.run_back_home([page, page, [self.home]]),
+            'a page that stays': self.run_back_home([page] * 8 + [[self.home]]),
+            'home under a left «Close Platurum?»': self.run_back_home([on_home_with_dialog]),
+            'never home': self.run_back_home([page]),
+        }
+        # the dialog's own «No»: its innermost text in the recorded tree (item 105, inside the button [235.5, 465, 64, 48])
+        no = ('No', [258.48, 479.5, 18.05, 19.0])
+        self.assertEqual({'home at once': ('home', [], [], 0),
+                          'a page closing by itself': ('home', [], [], 0),
+                          'a page that stays': ('home', ['4'], [], 0),
+                          'home under a left «Close Platurum?»': ('home', [], [no], 1),
+                          'never home': ('harness error', ['4'] * 4, [], 0)}, got)
 
 
 class TestEntryOrder(unittest.TestCase):

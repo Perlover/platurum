@@ -6,7 +6,7 @@ in that file at REF (else `stale fault <id>`) by a NEW text carrying the literal
     constant in a condition does not — the compiled bytes are searched, not the source), because a build ships `.pyc';
   - qml: the marker is a comment (`/* … */` for a mid-line anchor).
 A harness fault (`layer` harness) changes the harness's own run, never a product file: `allowlist_append` (a line added
-to the run's copy of allowlist.txt) or `typing` (how S4 types letters).
+to the run's copy of allowlist.txt), `typing` (how S4 types letters) or `close_app` (S7 leaves «Close Platurum?» open).
 Faults are applied on an INSTALLED emulator build (emutest.device), never compiled into a build.
 """
 import hashlib

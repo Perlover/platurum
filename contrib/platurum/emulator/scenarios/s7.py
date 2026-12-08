@@ -7,23 +7,26 @@ Path: B `add_request 0.0005 --lightning` → `am start -a VIEW -d lightning:<bol
 data by intent, never typed) → the invoice page → Pay → (a confirmation, if any) → B's request status.
 Expected values from B only (D4): the request B made is «Paid» (status 3, REF's invoices.py), and B's side of the
 channel, read settled (D4'(d), E13), is the side before + 50 000 exactly — the amount the stand asked for.
-Named check (D3): s7.b.paid ← fault s7-dopay-noop [qml] (PaymentFlow.qml `doPay`: «About to pay» logged, nothing
+Named checks (D3): s7.b.paid ← fault s7-dopay-noop [qml] (PaymentFlow.qml `doPay`: «About to pay» logged, nothing
 paid). B answering «unpaid» is an assertion (D13); B not answering is a timeout.
+s7.no_modal ← fault s7-close-app-left [harness] (the harness presses Back on Home before the intent and leaves
+«Close Platurum?» open): no popup is open over the invoice page when Pay... is pressed. ONE press, never repeated
+(BR-467, track keyboard-tap-104: the press S7 lost after S6 was taken by a «Close Platurum?» the harness had left open
+— the press outside a modal dialog only closes it; the re-press of 06.12 hid that, and is gone).
 Diagnostics: the page's «Amount to send» shows «50 000»; W1's Lightning side (B's remote side) after;
-s7.presses_ignored — the presses of Pay... the app ignored before doPay started (coordinator's decision, 06.12: the
-re-press is kept, its count is shown in every verdict).
+s7.press_answered — PaymentFlow.doPay's first line («About to pay lightning invoice») logged within 6 s of the press.
 """
 import time
 
 from emutest import br31
-from emutest.away import back_home, texts
+from emutest.away import CLOSE_APP, back_home, open_popups, texts
 from emutest.device import PKG, HarnessError, find
 from emutest.peer import PR_PAID, OracleTimeout
 from emutest.runner import Check
 
 ID = 'S7'
 TITLE = 'ln-pay-fixed-amount'
-FAULTS = {'s7-dopay-noop': 's7.b.paid'}
+FAULTS = {'s7-dopay-noop': 's7.b.paid', 's7-close-app-left': 's7.no_modal'}
 STIMULI = ()
 SETTLES_B = True
 AMOUNT_SAT = 50_000
@@ -55,38 +58,50 @@ def about_to_pay(ctx) -> int:
     return sum(ABOUT_TO_PAY in line for line in ctx.dev.app_log(ctx.dev.pid() or 0))
 
 
-def tap_pay(ctx, tries=3, answer_s=6):
-    """the page's Pay... pressed once its place is still and no other text covers it, and pressed again (at most
-    `tries`) when the app did not log «About to pay lightning invoice» within `answer_s` — PaymentFlow.doPay's first
-    line, written under the fault too (the fault removes only the payment call), so it tells «the press reached doPay»
-    apart from «doPay paid», which only B judges. Measured 06.12: in three smokes the first S7 attempt's press reached
-    the window (the probe's log of presses: inside the button) and no «About to pay» followed; the next press, 47 s
-    later, paid at once. A synchronisation signal of the harness, never an expected value. Returns the presses made."""
-    for n in range(1, tries + 1):
-        rect, its = None, ctx.tree()
-        for _ in range(20):
-            its = ctx.tree()
-            idx = pay_enabled(its)
-            if not idx:
-                raise HarnessError('S7: no enabled Pay... on the invoice page')
-            if its[idx[-1]]['rect'] == rect:
-                break
-            rect = its[idx[-1]]['rect']
-            time.sleep(0.5)
-        for _ in range(40):
-            if not covering(its, rect):
-                break
-            time.sleep(0.5)
-            its = ctx.tree()
-        else:
-            raise HarnessError(f'S7: Pay... stays covered by {covering(its, rect)}')
-        before = about_to_pay(ctx)
-        ctx.tap_item(its[pay_enabled(its)[-1]])
-        for _ in range(answer_s):
-            time.sleep(1.0)
-            if about_to_pay(ctx) > before:
-                return n
-    raise HarnessError(f'S7: {tries} presses on Pay... and the app never logged «{ABOUT_TO_PAY}»')
+def press_pay(ctx, answer_s=6):
+    """the page's Pay... pressed ONCE, when its place is still and no other text covers it (the app's in-app
+    notification «New transaction: sent …» can lie there for a few seconds after S6 in a smoke); returns (the popups
+    open over the window just before the press, whether the app logged «About to pay lightning invoice» within
+    `answer_s` — PaymentFlow.doPay's first line, written under the fault s7-dopay-noop too: a diagnostic, never an
+    expected value)"""
+    rect, its = None, ctx.tree()
+    for _ in range(20):
+        its = ctx.tree()
+        idx = pay_enabled(its)
+        if not idx:
+            raise HarnessError('S7: no enabled Pay... on the invoice page')
+        if its[idx[-1]]['rect'] == rect:
+            break
+        rect = its[idx[-1]]['rect']
+        time.sleep(0.5)
+    for _ in range(40):
+        if not covering(its, rect):
+            break
+        time.sleep(0.5)
+        its = ctx.tree()
+    else:
+        raise HarnessError(f'S7: Pay... stays covered by {covering(its, rect)}')
+    popups = open_popups(its)
+    before = about_to_pay(ctx)
+    ctx.tap_item(its[pay_enabled(its)[-1]])
+    for _ in range(answer_s):
+        time.sleep(1.0)
+        if about_to_pay(ctx) > before:
+            return popups, True
+    return popups, False
+
+
+def judge_no_modal(popups) -> Check:
+    """the popups open over the invoice page when Pay... was pressed: none"""
+    ok = popups == []
+    return Check('s7.no_modal', ok, '' if ok else f'expected no popup over the invoice page at the press; open: {popups}')
+
+
+def leave_close_app_open(ctx):
+    """the fault s7-close-app-left: Back on Home opens «Close Platurum?», left open (the state S6's Back left, BR-467)"""
+    ctx.dev.keyevent('4')
+    if not ctx.wait_for(lambda its: CLOSE_APP in open_popups(its) or None, 10, step=0.5):
+        raise HarnessError(f'S7 (fault): Back on Home did not open «{CLOSE_APP}»')
 
 
 def judge(status, before, after) -> Check:
@@ -101,6 +116,8 @@ def run(ctx):
     b = ctx.stand.b
     ctx.ensure_home()
     ctx.ln_gate()
+    if ctx.options.get('close_app') == 'left':
+        leave_close_app_open(ctx)
     before = b.balance_sat()
     req = b.add_request(AMOUNT_BTC, memo=MEMO)
     bolt11, key = req['lightning_invoice'], req['request_id']
@@ -112,13 +129,18 @@ def run(ctx):
     checks = [Check('s7.page.amount', br31.format_sat(AMOUNT_SAT) in shown,
                     '' if br31.format_sat(AMOUNT_SAT) in shown else f'no «50 000» on the invoice page: {shown[:40]}',
                     diagnostic=True)]
-    ignored = tap_pay(ctx) - 1
-    # coordinator's decision of 06.12: a press the app ignores is never silent — a diagnostic of every run, red when any
-    checks.append(Check('s7.presses_ignored', ignored == 0,
-                        f'S7: {ignored} press(es) of Pay... ignored before the payment started', diagnostic=True))
+    popups, answered = press_pay(ctx)
+    c = judge_no_modal(popups)
+    if not c.ok:
+        c.evidence = ctx.save_evidence('s7-modal')
+    checks.append(c)
+    checks.append(Check('s7.press_answered', answered, '' if answered else
+                        'no «About to pay lightning invoice» within 6 s of the one press', diagnostic=True))
     # a confirmation on some builds: «Pay» / «Yes» / «OK» within a few seconds, else none
     for label in ('Pay', 'Yes', 'OK'):
         its = ctx.tree()
+        if CLOSE_APP in open_popups(its):
+            break                               # never its «Yes»: that closes the app
         idx = [i for i in find(its, text=label) if its[i].get('enabled', True)]
         if idx:
             ctx.tap_item(its[idx[-1]])

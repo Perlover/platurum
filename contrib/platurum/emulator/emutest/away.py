@@ -9,15 +9,51 @@ import re
 import time
 
 from . import android
-from .device import ACTIVITY, PKG, HarnessError, find
+from .device import ACTIVITY, PKG, HarnessError, find, subtree
 
 HOLD_ID = 2                          # qepaymenthold.py: the hold's notification
 RECEIVED_IDS = range(100, 110)       # qeapp.py TX_NOTIFICATION_IDS (BR-161): the background posts of received payments
 _BOLT11 = re.compile(r'^lnbcrt[0-9a-z]+$', re.I)   # the QR's text is upper case (measured on the device)
+# main.qml onClosing: Back on Home (the stack at depth 1) opens this modal dialog; the first press anywhere outside it only
+# closes it (BR-467, track keyboard-tap-104: the press S7 lost after S6 — the tree held this dialog)
+CLOSE_APP = 'Close Platurum?'
 
 
 def texts(its):
     return [it.get('text') or '' for it in its]
+
+
+def open_popups(its) -> list:
+    """the popups open over the window — each Dialog's or Popup's item (QQuickPopupItem) that is visible and not
+    transparent — by their title, else their first text, in the tree's order"""
+    out = []
+    for i, it in enumerate(its):
+        if 'QQuickPopupItem' not in it.get('class', '') or it.get('opacity', 1) <= 0.01:
+            continue
+        own = [x.get('text') for x in [it] + subtree(its, i) if x.get('text')]
+        out.append(it.get('title') or (own[0] if own else ''))
+    return out
+
+
+def dismiss_close_app(ctx, bound=10.0) -> bool:
+    """a «Close Platurum?» left open is answered «No» (its own button, inside the popup); True when one was. Counted in
+    the session's measurements (`close_app_dismissed`): a harness step that pressed Back on Home"""
+    its = ctx.tree()
+    pops = [i for i, it in enumerate(its) if 'QQuickPopupItem' in it.get('class', '')
+            and it.get('opacity', 1) > 0.01 and CLOSE_APP in open_popups([it] + subtree(its, i))]
+    if not pops:
+        return False
+    inside = [j for j in range(pops[-1] + 1, pops[-1] + 1 + len(subtree(its, pops[-1])))
+              if its[j].get('text') == 'No' and its[j].get('enabled', True)]
+    if not inside:
+        raise HarnessError(f'«{CLOSE_APP}» is open and has no enabled «No»')
+    ctx.tap_item(its[inside[-1]])
+    if not ctx.wait_for(lambda its: CLOSE_APP not in open_popups(its) or None, bound, step=0.5):
+        raise HarnessError(f'«{CLOSE_APP}» still open {bound:.0f} s after its «No»')
+    m = getattr(ctx, 'measure', None)
+    if m is not None:
+        m['close_app_dismissed'] = m.get('close_app_dismissed', 0) + 1
+    return True
 
 
 def tap_text(ctx, label, timeout=15, last=True):
@@ -82,15 +118,19 @@ def leave(ctx):
     time.sleep(0.5)
 
 
-def back_home(ctx, tries=4):
-    """Back until Home's on-chain part is on screen (a page pushed by a scenario closed), bounded"""
+def back_home(ctx, tries=4, settle=3.0):
+    """Back until Home's on-chain part is on screen (a page pushed by a scenario closed), bounded. Before each Back the
+    screen gets `settle` s to reach Home by itself — a page that closes itself (the invoice page after a broadcast) must
+    not take a Back meant for it once it is gone: on Home, Back opens «Close Platurum?» (BR-467). A «Close Platurum?»
+    on Home at the end — whoever opened it — is answered «No» (dismiss_close_app)"""
     for _ in range(tries):
-        if find(ctx.tree(), name='homePartOnchain'):
-            return
+        if ctx.wait_for(lambda its: find(its, name='homePartOnchain') or None, settle, step=0.5):
+            break
         ctx.dev.keyevent('4')
         time.sleep(1.5)
     if not find(ctx.tree(), name='homePartOnchain'):
         raise HarnessError(f'Home not reached after {tries} × Back')
+    dismiss_close_app(ctx)
 
 
 def come_back(ctx):

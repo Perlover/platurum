@@ -428,6 +428,7 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's3-blind-death': 'harness', 's3-blind-qml': 'harness', 's3-blind-py': 'harness',
                           's4-br53': 1, 's4-keys-rotated': 'harness',
                           's5-history-no-refresh': 1, 's6-finalizer-half': 1, 's7-dopay-noop': 1,
+                          's7-close-app-left': 'harness',
                           's8-no-hold-on-create': 1, 's9-no-bg-notify': 1,
                           's10-no-persist': 1, 's10-backup-key-xpub': 1, 's11-gate-no-hold': 1, 's12-no-penalty': 1,
                           's12-no-notify': 1}, got)

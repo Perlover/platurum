@@ -1,0 +1,12 @@
+{
+ "id": "s7-close-app-left",
+ "layer": "harness",
+ "scenario": "S7",
+ "check": "s7.no_modal",
+ "br": "BR-467",
+ "why": "track keyboard-tap-104: the harness presses Back on Home before the intent and leaves «Close Platurum?» open — the state S6's Back left in the smokes of 06.12–08.12, whose first press of Pay... only closed the dialog",
+ "harness": {
+  "close_app": "left"
+ },
+ "expect": "open: ['Close Platurum?']"
+}

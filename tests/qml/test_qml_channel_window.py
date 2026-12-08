@@ -22,6 +22,9 @@ Behaviour (real objects; the expected values are literals from the brief or the 
 - TestSearchOrderAndCompletion: search() puts the names starting with the typed text first, then the others, under one
   limit; completion_of() (case, leading spaces, a trailing space, a lowercase mapping that changes the length,
   right-to-left text); the opener's searchCompletion.
+- TestTheMiddleOfANameIsFound (BR-499): on an index where more than ten names start with the typed text, the real
+  QEChannelOpener's searchResults (the list the dialog shows) hold the names that have it in their middle, after the
+  names starting with it (the pale completion still of the first); with many of both, half the list for each.
 - TestCompletionInTheField: the real M3TextField with the real Material 3 theme in a real window (offscreen, in a
   subprocess): the pale part stands right after the typed text, plain text, cut at the right padding, right after a
   word the keyboard still composes (track node-search, BR-53), hidden with the cursor elsewhere, drawn pale, without
@@ -876,6 +879,39 @@ class TestSearchOrderAndCompletion(unittest.TestCase):
         self.assertEqual('', opener.searchCompletion)
         opener.searchText = 'heron'
         self.assertEqual('', opener.searchCompletion)
+
+
+class TestTheMiddleOfANameIsFound(unittest.TestCase):
+    """BR-499: a short text that starts more than ten names still shows the names with it in their middle"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
+    def _opener(self, index):
+        opener = QEChannelOpener()
+        self.addCleanup(delete_qobject, opener)
+        opener._search_index = [(e.alias.lower(), e) for e in index]
+        return opener
+
+    def test_eleven_and_more_names_start_with_it(self):
+        # the index order (largest first): fourteen 'Lnd-…' nodes, then two with 'lnd' inside the name, the smallest
+        index = [_entry(n, 'Lnd-%02d' % n) for n in range(1, 15)] + [_entry(20, 'Bitcoin LND'), _entry(21, 'My lnd box')]
+        opener = self._opener(index)
+        opener.searchText = 'lnd'
+        self.assertEqual(['Lnd-01', 'Lnd-02', 'Lnd-03', 'Lnd-04', 'Lnd-05', 'Lnd-06', 'Lnd-07', 'Lnd-08',
+                          'Bitcoin LND', 'My lnd box'], [r['alias'] for r in opener.searchResults])
+        self.assertEqual('-01', opener.searchCompletion)  # the pale rest of the first name, as before (BR-50)
+
+    def test_many_of_both_share_the_list(self):
+        index = ([_entry(n, 'Lnd-%02d' % n) for n in range(1, 15)]
+                 + [_entry(20 + k, 'Hub lnd %d' % k) for k in range(8)])
+        opener = self._opener(index)
+        opener.searchText = 'LND'
+        self.assertEqual(['Lnd-01', 'Lnd-02', 'Lnd-03', 'Lnd-04', 'Lnd-05',
+                          'Hub lnd 0', 'Hub lnd 1', 'Hub lnd 2', 'Hub lnd 3', 'Hub lnd 4'],
+                         [r['alias'] for r in opener.searchResults])
 
 
 _FIELD_SCRIPT = r'''

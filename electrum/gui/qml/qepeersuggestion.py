@@ -309,19 +309,25 @@ def build_alias_index(lnworker: 'LNWallet', network: 'Network', *, tor_proxy: bo
 
 def search(index: Sequence[Tuple[str, NodeEntry]], text: str, *, limit: int = SEARCH_LIMIT) -> List[NodeEntry]:
     """At most `limit` entries whose alias contains `text` (case-insensitive): Platurum (BR-50) those whose alias
-    STARTS with it first, then the others; inside each group in the index order (largest capacity first)."""
+    STARTS with it first, then the others; inside each group in the index order (largest capacity first).
+    Platurum (BR-499): the names that start with the text never fill the whole list while others contain it: those get
+    at least half of it (limit // 2), or all of them when they are fewer; the rest of the list is the names that start
+    with it. (Before, the starting names filled the list on a short text and a name with the text in its middle was
+    never shown.)"""
     needle = (text or '').strip().lower()
     if not needle:
         return []
     starts, contains = [], []
     for alias_lower, entry in index:
         if alias_lower.startswith(needle):
-            starts.append(entry)
-            if len(starts) >= limit:
-                break
+            if len(starts) < limit:
+                starts.append(entry)
         elif needle in alias_lower and len(contains) < limit:
             contains.append(entry)
-    return (starts + contains)[:limit]
+        if len(starts) >= limit and len(contains) >= limit:
+            break
+    room = limit - min(len(contains), limit // 2)
+    return (starts[:room] + contains)[:limit]
 
 
 def completion_of(alias: str, typed: str) -> str:

@@ -83,8 +83,38 @@ M3FullScreenDialog {
         restoreMode: Binding.RestoreNone
     }
 
+    // Platurum (BR-498): the list of the search's results shows while the search is in use: from the moment the field
+    // takes the focus or gets the keyboard back (a tap on the field), until a result is picked (a tap, Enter: the pick
+    // takes the focus from the field), the focus leaves the field or the keyboard closes by itself (its Back); the
+    // typed text and the chosen node stay. As _searching, it keeps its value while the keyboard zone holds a press
+    // (BR-427): a press that takes the focus from the search must not move what is under the finger
+    property bool _resultsWanted: false
+    property bool _resultsShown: false
+    Binding {
+        target: root
+        property: '_resultsShown'
+        value: root._resultsWanted && searchField.field.activeFocus
+        when: app.keyboardFreeZone.held !== true
+        restoreMode: Binding.RestoreNone
+    }
+    Connections {
+        target: searchField.field
+        function onActiveFocusChanged() {
+            root._resultsWanted = searchField.field.activeFocus
+        }
+    }
+    Connections {
+        target: app.keyboardFreeZone
+        function onStateChanged() {
+            // the field keeps the focus when the keyboard closes by itself, and gets the keyboard back by a tap
+            if (searchField.field.activeFocus)
+                root._resultsWanted = app.keyboardFreeZone.state === 'visible'
+        }
+    }
+
     // Platurum (BR-44, BR-50): a pick from the search, by a tap on a result or by Enter, ends the typing (a list
     // item takes no focus): the keyboard closes, the note and the button bar come back (as M3DialogBase's tap)
+    // Platurum (BR-498): the focus taken from the field hides the list of the results (_resultsWanted)
     function _pickSearchResult(i) {
         channelopener.chooseSearchResult(i)
         root.contentItem.forceActiveFocus(Qt.MouseFocusReason)
@@ -498,8 +528,10 @@ M3FullScreenDialog {
                     }
 
                     M3ListGroup {
+                        objectName: 'searchResults'
                         Layout.fillWidth: true
-                        visible: channelopener.searchResults.length > 0
+                        // Platurum (BR-498): only while the search is in use (root._resultsShown)
+                        visible: channelopener.searchResults.length > 0 && root._resultsShown
                         Repeater {
                             model: channelopener.searchResults
                             delegate: M3ListItem {

@@ -633,7 +633,8 @@ Your one-time step before the first run: Play Console → Users and permissions 
 → Platurum → add the store-listing permission (**"Manage store presence"** — the name is not verified here; a 403 answer
 to the first PUT of a run prints a line naming this step; a 403 at validate or at the commit prints Google's text only)
 → Apply. The notes upload above does not need it: remove it again after the run, so a leaked
-key cannot change the public listing.
+key cannot change the public listing. `make play-images` (below) needs the same permission again: add it before that
+run and remove it after.
 
 The run: `make … play-listings` prints HEAD's commit, the languages Play lists now, for each of ours that Play lists
 `title/short/full same|differs`, the languages Play lists that have no texts here (untouched), a WARNING when a
@@ -670,6 +671,44 @@ Not proven here (the selftest runs against a stub): the permission's name and th
 the language codes (the run prints them before the question), that Google stores and echoes the texts unchanged (a
 mismatch is refused, naming the field and the first differing position), whether a language without its own graphics
 is accepted, and what a commit does while another change is in review.
+
+**The phone screenshots in every language by API** (BR-474): `make -C contrib/platurum/release play-images
+SHOTS=/absolute/dir` makes, in one edit, the Google Play PHONE screenshots of every language of `SHOTS` exactly its 7
+frames, in order. `SHOTS` holds one directory per store-listing catalogue, named as `contrib/platurum/play-listing/<cat>/`
+(`en` is en-US; the code comes from the same table as the listings), each with exactly 7 files `0[1-7]-<scene>.png`, the
+same 7 names in every catalogue — the layout of the brand repository's `brand/play/shots/`. Its `tablet7/` and `tablet10/`
+are never opened, and a top-level name that is not a catalogue (`sheet/`) is printed and not read. What is never
+written: the 7-inch and 10-inch screenshots, the feature graphic, the icon, any other image type, and every language Play
+lists that `SHOTS` lacks. A language whose phone screenshots in Play are already these 7 in order (by the sha256 Play
+reports) is not touched, so a second run after a success changes nothing ("nothing to change").
+
+Checked before anything is sent: every frame is copied into the private directory and the copy checked — a PNG (every
+chunk's CRC, nothing after its end), 8-bit RGB without transparency ("24-bit PNG (no alpha)"), each side 320 to 3840 px,
+the long side at most 2.3 times the short one, at most 8 000 000 bytes (Google's limits for phone screenshots, Play
+Console Help "Add preview assets", read 08.12.2026), no two equal frames in a language; then the key file and docker as
+for `play-upload`. What is uploaded is the checked copy, even if the frames are rewritten during the run. Then: an edit →
+the listings (a language of `SHOTS` without a store listing in Play is refused, nothing written: run `play-listings`
+first) → the phone screenshots of every `SHOTS` language → per language to replace: delete its phone screenshots, upload
+our 7 in order (each echo must carry our sha256), and for en-US its tablet screenshots read before and after, required
+unchanged → every `SHOTS` language read back (exactly our 7, in order) → Google's validate → the summary: per language
+"replaced" (with what Play had) or "already our 7, untouched", the listed languages not in `SHOTS`, one digest of every
+code, position and sha256, the review line, the edit's expiry → `[y/N]`, or `CONFIRM=<the number of languages to
+replace>` (a wrong number is refused before anything is written). Any refusal before the commit deletes the edit; a
+failure once the commit has started leaves its outcome unknown — run again: it replaces only what still differs.
+
+`DRY_RUN=1` runs all of it up to Google's validate and the summary, then deletes the edit: the way to see what would
+change, and to prove on the real Play what the selftest cannot (below). Compare its digest line with the committing run's:
+equal digests mean the same frames. `DRY_RUN=` counts only on the command line (one exported in the shell stops make), only
+the value `1`, never with `CONFIRM`; `SHOTS=` or `DRY_RUN=` given to `play-upload` or `play-listings` is refused (they
+have no dry run). `NOT_SENT_FOR_REVIEW=1` works as for the listings. When en-US is replaced, the summary says so: every
+listed language without phone screenshots of its own shows en-US's, so a `SHOTS` without some language changes what that
+language shows too. Never run `play-images` beside `play-listings` or `play-upload`.
+
+Not proven here (the selftest runs against a stub): that Play's `sha256` is the hex sha256 of the uploaded file's bytes,
+and that its list comes back in upload order (the first `DRY_RUN=1` shows both: if either is false, the run refuses at
+the first upload or at the read-back, nothing committed); that Play shows the screenshots in that order (no endpoint
+reports it — look at one replaced language in Play Console after the commit); Google's limits beyond the ones checked;
+whether Google throttles about 300 token requests in one run.
 
 **Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `make -C contrib/platurum/release token-piv-info`
 (tries left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
@@ -911,6 +950,18 @@ Round 1 added: a run without a terminal and without `--confirm` (refused, nothin
 the question (not committed), the default key directory typed as `--key-dir` in a rehearsal (refused before the key is
 read), a created row whose short or full text or whose other fields come back changed, two catalogues of one Play code,
 and the stub now logs and holds every HTTP method, so a PATCH counts against the allow-list.
+
+`play-upload.py --images` (BR-474) runs against the same stub, which now keeps per language and image type a live list of
+images and a staged copy per edit (applied on commit, dropped on delete), with PNG frames the selftest makes itself (tiny,
+a solid colour per catalogue and scene, written 07 first): a whole run over 34 catalogues (en-US with 8 old frames, de-DE
+with ours reversed, fr-FR with 3 others, fa-IR with hashes in base64, ja-JP empty — replaced; ru-RU ours with upper-case
+hashes and the rest ours — untouched; vi in Play and not in `SHOTS` — untouched), each upload's path, query, type and
+sha256 against `sha256sum` of the files, the stub's other image types before and after, every request against the
+allow-list, the second run (nothing to change); Play's answers that are not ours (an echo, the read-back reordered, one
+missing or extra or changed, ru-RU changed under the run, en-US's tablets changed, a malformed list), Google's errors (403
+with the permission hint, 500, validate, the commit), the dry run, the question, `--confirm`, a language without a
+listing, the files refused before anything is sent and the boundaries accepted, the option combinations, real mode with a
+fake docker (the exact URLs; each call's curl options replayed; the container flags), and the make target.
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,

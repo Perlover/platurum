@@ -22,8 +22,8 @@ files, as `test-full` takes it) mounted read-only. Through the project's test qu
 heavy-work lock (`heavy-lock.sh`), like `test-full`. It is NOT part of `test-full`.
 
 **When.** Before a release, and after a change to channels, their closing and sweeping (`lnchannel`, `lnsweep`,
-`lnwatcher`, `lnpeer`, `lnworker`), the channel watch, the watchtower or swaps. A full run takes about 50 minutes, one
-scenario 1–4 minutes (measured on 8cf6fb889 + this runner, 08.12.2026: 3053.8 s for 22 scenarios and one SKIP, the
+`lnwatcher`, `lnpeer`, `lnworker`), the channel watch, the watchtower or swaps. A full run takes about 50 minutes; a green
+scenario 18–220 s, a red one up to about 10 minutes, the wait helpers' timeouts (measured on 8cf6fb889 + this runner, 08.12.2026: 3053.8 s for 22 scenarios and one SKIP, the
 stand 35.2 s, the container's memory peak 547 MiB).
 
 **The result.** A table on stdout and in `<run dir>/out/table.md`: scenario → PASS / FAIL / SKIP-for-fork → seconds.
@@ -32,7 +32,10 @@ that called it) — and carries the last lines of its output; the full log is `o
 own logs `out/cases/<Class>.<test>.agents/`. Exit 0 = no FAIL.
 
 **Not for the fork.** `not-for-fork.txt` lists the scenarios this runner does not run, each with its reason
-(trampoline: removed from Platurum's interface, BR-192); they are reported SKIP-for-fork. `NOT_FOR_FORK=run` runs them
+(trampoline forwarding: removed from Platurum's interface, BR-192); they are reported SKIP-for-fork. Note: the swap
+scenarios (`TestLightningSwapserver`) run too, but their alice has no gossip (`use_gossip false`), so she pays in
+trampoline mode, which the app never uses (it always has the map) — their PASS is evidence for the swap logic, not for
+a swap paid over the map. `NOT_FOR_FORK=run` runs them
 anyway. The upstream test is never edited for the fork; an environment failure is cured in the runner, not skipped.
 
 **The runner's own adaptations** (nothing of upstream's scripts changed):

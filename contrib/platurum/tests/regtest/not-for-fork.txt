@@ -1,4 +1,4 @@
 # Platurum (BR-509): scenarios of tests/regtest.py this runner does NOT run, each with the reason — the runner reports
 # them as SKIP-for-fork with this reason. One line each: <Class>::<test> | <reason>. The upstream test is never edited.
 # A scenario failing for the environment (timeouts, ports, paths) does not belong here: it is cured in the runner.
-TestLightningJITTrampoline::test_just_in_time | trampoline routing: alice and carol run without gossip (use_gossip false), bob forwards trampoline payments — Platurum removed trampoline from its interface (BR-192) and does not support it; the same JIT opening without trampoline is TestLightningJIT::test_just_in_time
+TestLightningJITTrampoline::test_just_in_time | trampoline forwarding: bob forwards trampoline payments (lightning_forward_trampoline_payments true) to alice and carol, who run without gossip — Platurum removed trampoline from its interface (BR-192) and does not support it; the same JIT opening without trampoline is TestLightningJIT::test_just_in_time

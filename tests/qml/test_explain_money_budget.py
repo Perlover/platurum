@@ -24,9 +24,10 @@ language must be covered, else the cell fails. Without it the languages the imag
 The bound is a guard, 4.0 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
 it opens only when the user wants to know — «пускай будет больше»; it was the brief's 3.0, then 3.5; batch chan-batch,
 BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
-numbers in its report) — and 4.4 for hy_AM, 4.5 for ta_IN in the «Can receive» window (track can-receive, BR-275: its
-«One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words; BUDGET_OVER below); the cell prints
-every measured value.
+numbers in its report) — and 4.9 for hy_AM, 5.0 for ta_IN, 4.1 for el_GR in the «Can receive» window (track
+can-receive, BR-275: its «One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words, then track
+receive-parts, BR-290: its «In parts — up to ≈» row and why-line; BUDGET_OVER below); the cell prints every measured
+value.
 """
 import os
 
@@ -50,8 +51,11 @@ BUDGET = 4.0
 # — ориентир, не запрет… тексты ради бюджета не ужимаются»): the window's new row «In parts — up to ≈ M» and its why-line
 # (job '3' has M > X) took el_GR to 4.018 / 4.061 (sat / BTC, the test image's fonts — the free tier, EXPLAIN_PHONE_FONTS
 # unset, where el_GR is asserted — measured on 8cf6fb889 + the track's diff); its guard: the larger value rounded up to
-# 0.1 — el_GR 4.1
-BUDGET_OVER = {('hy_AM', 'canReceive'): 4.4, ('ta_IN', 'canReceive'): 4.5, ('el_GR', 'canReceive'): 4.1}
+# 0.1 — el_GR 4.1. The same row and why-line took hy_AM to 4.760 / 4.824 and ta_IN to 4.792 / 4.945 (sat / BTC, phone's
+# fonts — the gated run, EXPLAIN_PHONE_FONTS set — measured on a7d401b0c; el_GR there 4.018 / 4.061, under its 4.1); the
+# texts are not shortened (the same rule 25.11), each guard raised to its larger value rounded up to 0.1 — hy_AM 4.9,
+# ta_IN 5.0
+BUDGET_OVER = {('hy_AM', 'canReceive'): 4.9, ('ta_IN', 'canReceive'): 5.0, ('el_GR', 'canReceive'): 4.1}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}

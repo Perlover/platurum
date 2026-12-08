@@ -11,7 +11,8 @@ job's literals; the request, its invoice, the gate, the page and its line are th
 - an amount above X up to M, invoice shown: «This amount arrives only in parts: …» (the coordinator's E5 wording);
 - an amount up to X: no line; above M without a provider: no invoice, no line;
 - check E7: above M WITH a zero-conf provider the page shows a just-in-time invoice and NO parts line; without amount
-  and X = 0 (no invoice) no «at most 0 sat» line.
+  and X = 0 (no invoice) no «at most 0 sat» line; an ON-CHAIN request (no invoice) of a wallet whose channels take X
+  and M — no line, with or without amount; a Lightning request already PAID when the page opens — its invoice, no line.
 Expected values: the literals of the jobs and the English sentences of plan v1 D5 / check E5.
 """
 import json
@@ -34,6 +35,7 @@ from unittest import mock
 from decimal import Decimal
 from PyQt6.QtCore import QCoreApplication, QEvent
 from electrum.lnworker import CanReceiveBreakdown
+from electrum.invoices import PR_PAID
 from electrum.gui.qml.qerequestdetails import QERequestDetails
 qmlRegisterType(QERequestDetails, 'org.electrum', 1, 0, 'RequestDetails')
 lnworker = wallet.lnworker
@@ -50,7 +52,15 @@ for job in args['jobs']:
     for p in patches:
         p.start()
     qw._balance_changed()
-    key = wallet.create_request(job['amount'], 'parts', 3600, None)
+    # check E7 (review round 1, F1): an ON-CHAIN request (made with an address, so no payment hash and no invoice)
+    address = wallet.get_unused_address() if job.get('onchain') else None
+    assert address or not job.get('onchain'), 'no unused address for an on-chain request'
+    key = wallet.create_request(job['amount'], 'parts', 3600, address)
+    if job.get('paid'):
+        # a request already PAID when the page opens (the page records the status it opens with: _paid)
+        paid = mock.patch.object(type(wallet), 'get_invoice_status', lambda self, invoice: PR_PAID)
+        paid.start()
+        patches.append(paid)
     err = w.showRequest(key)
     settle(0.8)
     r = dict(name=job['name'], err=err, page=json.loads(w.note()))
@@ -142,14 +152,20 @@ class TestRequestPageLine(unittest.TestCase):
                 dict(name='above M', x=600_000, m=1_208_856, amount=1_300_000),
                 dict(name='above M, provider', x=600_000, m=1_208_856, amount=1_300_000, jit=True),
                 dict(name='no amount, nothing to receive', x=0, m=0, amount=0),
-                dict(name='one channel, no amount', x=600_000, m=600_000, amount=0)]
+                dict(name='one channel, no amount', x=600_000, m=600_000, amount=0),
+                # check E7 (review round 1, F1): an on-chain request of a wallet whose channels take X / M (no invoice)
+                dict(name='on-chain, no amount', x=600_000, m=1_208_856, amount=0, onchain=True),
+                dict(name='on-chain, in parts', x=600_000, m=1_208_856, amount=900_000, onchain=True),
+                # ... and a Lightning request already paid when the page opens (its invoice shown, the request paid)
+                dict(name='paid, in parts', x=600_000, m=1_208_856, amount=900_000, paid=True),
+                dict(name='paid, no amount', x=600_000, m=1_208_856, amount=0, paid=True)]
         cls.out = _run(jobs)
         cls.j = {j['name']: j['page'] for j in cls.out['jobs']}
         print('RECEIVE-PARTS PAGE', json.dumps(cls.out))
 
     def test_no_errors(self):
         self.assertEqual(([], []), (self.out['pythonErrors'], self.out['qmlMessages']))
-        self.assertEqual([''] * 8, [j['err'] for j in self.out['jobs']])
+        self.assertEqual([''] * 12, [j['err'] for j in self.out['jobs']])
 
     def line(self, name):
         p = self.j[name]
@@ -170,3 +186,13 @@ class TestRequestPageLine(unittest.TestCase):
 
     def test_q3_e7_a_just_in_time_invoice_above_m_gets_no_parts_line(self):
         self.assertEqual((True, False, '', ''), self.line('above M, provider'))
+
+    def test_q3_e7_no_line_beside_an_on_chain_request(self):
+        """the line only while the Lightning invoice is shown: an on-chain request has none (no «at most» beside its
+        address, no parts warning for an amount above X)"""
+        self.assertEqual([(False, False, '', '')] * 2,
+                         [self.line('on-chain, no amount'), self.line('on-chain, in parts')])
+
+    def test_q3_e7_no_line_once_paid(self):
+        """the line only while the request is unpaid: a paid request shows its invoice and no line"""
+        self.assertEqual([(True, False, '', '')] * 2, [self.line('paid, in parts'), self.line('paid, no amount')])

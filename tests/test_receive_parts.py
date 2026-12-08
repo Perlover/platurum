@@ -2,11 +2,17 @@
 
 - K1: M, «in parts up to ≈ M» — max(X, 9/10 of the sum of what the channels taking at least 10 000 sat take, the 10
   largest), whole sat, rounded down; one channel: M = X; a channel of 9 999 is not summed, one of exactly 10 000 is; an
-  offline channel and a channel frozen for receiving are not summed (the frozen one even when it is the largest).
+  offline channel and a channel frozen for receiving are not summed (the frozen one even when it is the largest); on
+  balances with a fraction of a sat each channel is floored to whole sat BEFORE the sum (plan v1 D1), and the two
+  copies of the arithmetic — can_receive_in_parts_sat() and can_receive_breakdown().parts_sat — give the same M
+  (review round 1).
 - K2: the route hints of an invoice above X name every active channel M counts (instead of today's 0.2 cut-off), then
   the offline picks of today; at X and without amount the hints are today's.
-- K3: the invariant — the ACTIVE part of the hints of an invoice in (X, M] EQUALS the set M sums (check E1 b), at X + 1
-  sat and at M, on every shape here (with a frozen channel, a 9 999 / 10 000 pair, 12 channels).
+- K3: the rule of the hints of an invoice in (X, M] — M's set, all of it, FIRST; then today's picks not named yet (the
+  offline channels, and an active channel M does not count that the 0.2 walk keeps): the first hints are exactly the
+  channels M sums, and all the hints exactly those plus the picks written by hand (check E1 b: nothing else, a frozen
+  channel never), at X + 1 sat and at M, on every shape here (with a frozen channel, a 9 999 / 10 000 pair, 12 channels,
+  a 9 999 channel the walk keeps — review round 1).
 - K4: the bolt11 another wallet parses: `basic_mpp` set and one `r` hint per channel of M's set, on a shape where today's
   cut-off would name one channel (check E9); an invoice without amount keeps the bit.
 - K5: a zero-conf provider set: an amount up to M is a parts invoice (bit kept, channel hints), M + 1 sat is a
@@ -99,6 +105,15 @@ class TestM(_Kit):
             self.chan(i % 4, 100_000 + 10_000 * i)
         self.assertEqual((210_000, 1_485_000, 1_485_000), self.figures())
 
+    async def test_k1_fractions_of_a_sat_floored_per_channel(self):
+        # review round 1: node sides 600 000.500 / 508 000.700 / 235 174.900 sat (msat not divisible by 1000; the
+        # funding stays whole). Each floored first (plan v1 D1: r = floor(msat / 1000)): 600 000 + 508 000 + 235 174 =
+        # 1 343 174, 9 x 1 343 174 // 10 = 1 208 856; X = 600 000. Summing the msat first would give 1 343 176 ->
+        # 1 208 858: both copies of the arithmetic must floor the same way
+        for peer, node_side_msat in ((0, 600_000_500), (1, 508_000_700), (2, 235_174_900)):
+            self.kit.chan(peer, local_msat=300_000_000 - node_side_msat % 1000, remote_msat=node_side_msat)
+        self.assertEqual((600_000, 1_208_856, 1_208_856), self.figures())
+
     async def test_k1_the_formula_rounds_down(self):
         # second implementation of the rule against the shared function: 9 x 11 // 10 = 9 (9.9 down), 9 x 21 // 10 = 18
         self.assertEqual([9, 18, 50, 0], [can_receive_in_parts(5, [11]), can_receive_in_parts(5, [10, 11]),
@@ -134,19 +149,32 @@ class TestHints(_Kit):
 
 
 class TestInvariant(_Kit):
-    """K3: the active part of the hints == the set M sums, at X + 1 sat and at M (the sets written by hand)"""
+    """K3: M's set, all of it, first; then today's picks not named yet — at X + 1 sat and at M (the sets written by
+    hand). The order is read before the shuffle (_hint_channels_for_invoice), the set from the invoice's hints."""
 
-    def check(self, x_sat, m_sat, m_set, offline=()):
+    def check(self, x_sat, m_sat, m_set, then=()):
         self.assertEqual((x_sat, m_sat), self.figures()[:2])
         for amount_msat in (x_sat * SAT + 1, m_sat * SAT):
-            got = self.hinted(amount_msat)
-            self.assertEqual(self.ids(*m_set), got - self.ids(*offline), amount_msat)
+            ordered = self.me._hint_channels_for_invoice(amount_msat)
+            self.assertEqual(self.ids(*m_set), self.ids(*ordered[:len(m_set)]), amount_msat)
+            self.assertEqual(self.ids(*then), self.ids(*ordered[len(m_set):]), amount_msat)
+            self.assertEqual(self.ids(*m_set, *then), self.hinted(amount_msat), amount_msat)
 
     async def test_k3_owner_with_frozen_and_offline(self):
+        # today's walk with the offline channels at 600 001 and at 1 208 856: 600 000, 508 000 (not below 0.2 x
+        # 600 000), the offline 400 000 (not below 0.2 x 1 108 000), then 235 174 < 0.2 x 1 508 000 ends it — the one
+        # pick not named yet is the offline 400 000
         a, b, c = self.owner()
         x = self.chan(3, 400_000, peer_state=DISC)
         self.chan(3, 700_000, frozen=True)
-        self.check(600_000, 1_208_856, (a, b, c), offline=(x,))
+        self.check(600_000, 1_208_856, (a, b, c), then=(x,))
+
+    async def test_k3_a_small_active_channel_the_walk_keeps(self):
+        # review round 1: 20 000 / 20 000 / 9 999, all active. X = 20 000; M sums the two of 20 000 (9 999 < 10 000):
+        # max(20 000, 9 x 40 000 // 10 = 36 000) = 36 000. Today's walk at 20 001 and at 36 000: 20 000, 20 000 (not
+        # below 0.2 x 20 000), 9 999 (not below 0.2 x 40 000 = 8 000) — so after M's two the 9 999 is named too
+        a, b, c = self.chan(0, 20_000), self.chan(1, 20_000), self.chan(2, 9_999)
+        self.check(20_000, 36_000, (a, b), then=(c,))
 
     async def test_k3_threshold_pair(self):
         a, b, c = self.chan(0, 600_000), self.chan(1, 100_000), self.chan(2, 10_000)

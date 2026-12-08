@@ -5310,20 +5310,26 @@ class LNWallet(Logger):
                 self.logger.info(f'htlc_failed: waiting for other htlcs to fail (phash={payment_hash.hex()})')
 
     def _hint_channels_for_invoice(self, amount_msat: Optional[int]) -> List[Channel]:
-        """Platurum (BR-275, plan can-receive v3 D1): the channels an invoice names in its route hints — the ACTIVE
-        channels first, as get_channels_for_receiving() selects them for "Can receive" (its cut-off and cap over the
-        active channels only), then today's picks not named yet (get_channels_for_receiving with
-        include_disconnected=True, in its order), at most 10 in all. Those are the channels that are not active (an
-        active channel of today's list is always among the active picks), and a channel whose peer came back between
-        the two reads (lnpeer writes peer_state outside this lock) stays in: there is no is_active() filter. Without
-        the active-first order ten offline channels larger than the largest active one filled the cap, and an invoice
-        for the figure the wallet shows carried only offline hints. With every channel active (or none) the set is the
-        same as before."""
+        """Platurum (BR-275, plan can-receive v3 D1; BR-290, plan receive-parts v1 D2): the channels an invoice names in
+        its route hints, at most 10 in all — first the ACTIVE picks, then today's picks not named yet
+        (get_channels_for_receiving with include_disconnected=True, in its order).
+        The active picks: for an invoice without amount, or an amount some active channel takes in one part (up to X,
+        «Can receive»), the active channels as get_channels_for_receiving() selects them for "Can receive" (its 0.2
+        cut-off and cap over the active channels only); for an amount no active channel takes in one part (above X),
+        M's set, all of it (_receive_parts_channels(): every candidate taking at least MIN_PART_SIZE_MSAT, the 10
+        largest), instead of the cut-off, which can leave out a channel M counts.
+        Today's picks after them are the channels that are not active and — above X only — an active channel M does
+        not count that the 0.2 walk keeps (one taking less than MIN_PART_SIZE_MSAT; up to X an active channel of
+        today's list is always among the active picks); a channel whose peer came back between the reads (lnpeer
+        writes peer_state outside this lock) stays in: there is no is_active() filter. Without the active-first order
+        ten offline channels larger than the largest active one filled the cap, and an invoice for the figure the
+        wallet shows carried only offline hints. Up to X (and without amount) with every channel active, or none, the
+        set is the same as before BR-275."""
         with self.lock:
             # Platurum (BR-290, plan receive-parts v1 D2 + check E1): an amount no active channel takes in one part is
-            # named by every channel M counts (the active part of the hints == M's set), instead of the 0.2 cut-off
-            # (today's list names every active channel that takes the amount in one part: none does exactly when the
-            # amount is above X)
+            # named by every channel M counts, all of them first (M's set), instead of the 0.2 cut-off (today's list
+            # names every active channel that takes the amount in one part: none does exactly when the amount is above
+            # X); today's picks follow
             active = list(self.get_channels_for_receiving(amount_msat=amount_msat))
             if amount_msat and not any(chan.available_to_spend(REMOTE) >= amount_msat for chan in active):
                 active = list(self._receive_parts_channels())
@@ -5746,7 +5752,9 @@ class LNWallet(Logger):
                     selected=cid in gives, largest=cid == largest)
                 rows.append(self._explain_recv_label(row, chan))
             backups = self._explain_backups()
-            # BR-290 (plan receive-parts v1 D1): M of the same read (with deltas, each channel's own delta counts too)
+            # BR-290 (plan receive-parts v1 D1): M of the same read. With deltas (no product caller passes them) the
+            # channels are chosen without them (_receive_parts_channels: the MIN_PART_SIZE_MSAT test and the 10 largest
+            # by available_to_spend) and summed with them (recv_capacity); without deltas == can_receive_in_parts_sat()
             parts_sat = can_receive_in_parts(int(total), [recv_capacity(c) // 1000 for c in self._receive_parts_channels()])
         return CanReceiveBreakdown(rows=tuple(rows), total=total, largest=largest, backups=backups, parts_sat=parts_sat)
 

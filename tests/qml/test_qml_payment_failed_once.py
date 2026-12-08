@@ -1,16 +1,20 @@
 """Platurum, batch ui-batch-105a (BR-503): a failed payment tells its reason ONCE — before, the error dialog of
-PaymentFlow and the snackbar of main.qml showed the same text at the same time.
+PaymentFlow and the snackbar of main.qml showed the same text at the same time. The one display is the error dialog,
+wherever the user is (review F1 of round 1: the snackbar, an item of the window, lies under every open dialog).
 
-Behaviour (real objects; the expected values are literals written here by hand — the reason, the wallet's name «w»,
-«Payment failed: » before the reason, one display): the REAL WalletMainView.qml with the REAL PaymentFlow.qml in the
-scene of test_qml_whats_new_scenes (TestExternalLink's: a copy of the Material 3 QML whose main.qml is the scene, the
-tabs and the invoice page replaced by plain stand-ins — the page is an InvoicePage to PaymentFlow: m3InvoicePage, its
-`invoice`), its stand-in wallet given the signal paymentFailed(key, reason) the scene emits as QEWallet does, and its
-Invoice stand-in the `key` that PaymentFlow.openInvoice(key) writes. The scene's error dialog (app.messageDialog) and
-snackbar (`notificationPopup`, the id main.qml gives its NotificationPopup) record what they are asked to show.
-- On the page of the failed invoice (opened by PaymentFlow.openInvoice): the error dialog with the reason, no snackbar.
-- On the page of another invoice, and on the wallet's own view: the snackbar «Payment failed: <reason>» for the wallet
-  «w», no dialog.
+Behaviour (real objects; the expected values are literals written here by hand — the reason, one display, the name of
+what lies on top): the REAL WalletMainView.qml with the REAL PaymentFlow.qml in the scene of test_qml_whats_new_scenes
+(TestExternalLink's: a copy of the Material 3 QML whose main.qml is the scene, the tabs and the invoice page replaced
+by plain stand-ins — the page is an InvoicePage to PaymentFlow: m3InvoicePage, its `invoice`), its stand-in wallet
+given the signal paymentFailed(key, reason) the scene emits as QEWallet does, and its Invoice stand-in the `key` that
+PaymentFlow.openInvoice(key) writes. The scene's error dialog is the REAL MessageDialog (app.messageDialog, as main.qml
+makes it), recording the text it is created with; the snackbar (`notificationPopup`, the id main.qml gives its
+NotificationPopup) records what it is asked to show.
+- On the page of the failed invoice (opened by PaymentFlow.openInvoice), on the page of another invoice and on the
+  wallet's own view: the error dialog with the reason, no snackbar.
+- While a REAL M3FullScreenDialog is open over the stack (as Swap's or Open channel's): the error dialog with the
+  reason, no snackbar; what lies on top at the window's centre (the topmost visible item of the Overlay there, in Qt's
+  paint order: by z, then in order) is this failure's error dialog, and the full-screen dialog is still open under it.
 Linter (reads main.qml as text): TestMainShowsNoSecond — main.qml has no handler of paymentFailed any more (its
 snackbar was the second display).
 """
@@ -54,23 +58,65 @@ _MESSAGE = ("    property Component messageDialog: Component { Popup { property 
             "                                                         property string text; objectName: 'stubMessage' } }\n")
 assert _WALLET.count(_MESSAGE) == 1 and _WALLET.endswith('}\n')
 _SCENE = _WALLET.replace(_MESSAGE, r'''
-    // what the screen shows: the error dialogs asked of app.messageDialog, the snackbars asked of notificationPopup
+    // what the screen shows: the error dialogs made by app.messageDialog (the real MessageDialog, as main.qml makes it),
+    // the snackbars asked of notificationPopup
     property var shown: []
-    property Component messageDialog: Component { Popup { property string title; property string iconName;
-                                                         property string text; objectName: 'stubMessage'
-                                                         Component.onCompleted: app.shown.push(['dialog', text]) } }
+    property var lastError: null
+    property Component messageDialog: Component { MessageDialog { objectName: 'errorDialog'; onClosed: destroy()
+                                                                  Component.onCompleted: { app.shown.push(['dialog', text])
+                                                                                           app.lastError = this } } }
     QtObject {
         id: notificationPopup
         function show(wallet, text) { app.shown.push(['snackbar', wallet, text]) }
     }
+    Component { id: fullScreenComponent; M3FullScreenDialog { objectName: 'fullScreen'; title: 'Swap' } }
+    property var fullScreen: null
 ''')[:-2] + r'''
-    function page(key) { view.paymentFlow.openInvoice(key); return state() }
+    function _closeError() {
+        if (app.lastError)
+            app.lastError.close()
+        app.lastError = null
+    }
+    function page(key) { _closeError(); view.paymentFlow.openInvoice(key); return state() }
     function failed(key, reason) {
+        _closeError()
         app.shown = []
         Daemon.currentWallet.paymentFailed(key, reason)
         return JSON.stringify({ shown: app.shown, top: stackView.currentItem ? stackView.currentItem.objectName : null,
                                 topKey: stackView.currentItem && stackView.currentItem.invoice
                                     ? stackView.currentItem.invoice.key : null })
+    }
+    // a full-screen dialog over the stack (as Swap's, which stays open when its payment fails)
+    function overDialog() {
+        _closeError()
+        fullScreen = fullScreenComponent.createObject(app)
+        fullScreen.open()
+        return state()
+    }
+    // the name of the topmost visible item of the Overlay at the window's centre (Qt paints an item's children by z,
+    // then in order): 'error' — the error dialog of the last failure, 'fullScreen' — the open full-screen dialog
+    function _name(item) {
+        if (app.lastError && item === app.lastError.background.parent)
+            return 'error'
+        if (fullScreen && item === fullScreen.background.parent)
+            return 'fullScreen'
+        return 'other ' + item
+    }
+    function onTop() {
+        var overlay = fullScreen.background.parent.parent   // a popup's item lies in the window's Overlay
+        var kids = []
+        for (var i = 0; i < overlay.children.length; i++)
+            kids.push({ item: overlay.children[i], i: i })
+        kids.sort(function(a, b) { return a.item.z - b.item.z || a.i - b.i })
+        var top = null
+        for (var k = kids.length - 1; k >= 0 && top === null; k--) {
+            var it = kids[k].item
+            if (it.visible && it.opacity > 0 && it.contains(it.mapFromItem(null, app.width / 2, app.height / 2)))
+                top = _name(it)
+        }
+        // (the error dialog's item in the same Overlay: the order above compares the two)
+        return JSON.stringify({ onTop: top, fullScreenOpen: fullScreen.opened,
+                                sameOverlay: app.lastError ? app.lastError.background.parent.parent === overlay : null })
     }
 }
 '''
@@ -108,18 +154,25 @@ class TestOneFailureOneDisplay(_Scenes):
                 ['q', ['page', 'k1']], ['q', ['failed', 'k1', REASON]],      # on the page of the failed invoice
                 ['q', ['page', 'k2']], ['q', ['failed', 'k1', REASON]],      # on the page of another invoice
                 ['q', ['back']], ['q', ['failed', 'k1', REASON]],            # on the wallet's view
+                ['q', ['overDialog']], ['settle', 0.5],                       # a full-screen dialog over the stack
+                ['q', ['failed', 'k1', REASON]], ['settle', 0.5], ['q', ['onTop']],
             ], keys=UPDATE)
 
     def test_on_the_page_of_the_invoice_the_dialog_only(self):
         self.assertEqual({'shown': [['dialog', REASON]], 'top': 'stubInvoicePage', 'topKey': 'k1'}, self.r[2])
 
-    def test_on_another_invoices_page_the_snackbar_only(self):
-        self.assertEqual({'shown': [['snackbar', 'w', 'Payment failed: ' + REASON]], 'top': 'stubInvoicePage',
-                          'topKey': 'k2'}, self.r[4])
+    def test_on_another_invoices_page_the_dialog_only(self):
+        self.assertEqual({'shown': [['dialog', REASON]], 'top': 'stubInvoicePage', 'topKey': 'k2'}, self.r[4])
 
-    def test_on_the_wallets_view_the_snackbar_only(self):
-        self.assertEqual({'shown': [['snackbar', 'w', 'Payment failed: ' + REASON]], 'top': 'M3WalletMainView',
-                          'topKey': None}, self.r[6])
+    def test_on_the_wallets_view_the_dialog_only(self):
+        self.assertEqual({'shown': [['dialog', REASON]], 'top': 'M3WalletMainView', 'topKey': None}, self.r[6])
+
+    def test_over_an_open_dialog_the_dialog_above_it(self):
+        # the state produced: the full-screen dialog opened over the wallet's view before the failure, still open
+        # after it (fullScreenOpen); on top of it at the centre: this failure's error dialog
+        self.assertEqual({'shown': [['dialog', REASON]], 'top': 'M3WalletMainView', 'topKey': None,
+                          'onTop': 'error', 'fullScreenOpen': True, 'sameOverlay': True},
+                         dict(self.r[9], **self.r[11]), (self.r[9], self.r[11]))
 
 
 class TestMainShowsNoSecond(unittest.TestCase):

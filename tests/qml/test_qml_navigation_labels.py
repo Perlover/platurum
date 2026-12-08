@@ -12,6 +12,8 @@ four labels set to each language's in turn. Expected values from outside the cod
   bold as the bar measures, 12 px, the letter spacing of labelMedium 0.5 — Material 3's type scale) against the
   item's width written by hand: 360 / 4 - 2 * 4 = 82;
 - 12 and the floor 7: literals.
+TestBelowTheFloor (review F4 of round 1): the same bar with an invented label (in no catalog) too long for the item even
+at the floor — it gets 7 px and ends with «…»; the three other labels keep 12.
 The fonts are the test image's (Roboto, DejaVu Sans for Armenian, no Tamil, Thai, Arabic or CJK font: those scripts are
 measured on Qt's fallback boxes), not the phone's (Noto Sans Armenian and the others): the cell proves the bar's rule
 on every label of every language, not the phone's sizes. The phone's sizes for Armenian follow from the board item's
@@ -190,6 +192,23 @@ class TestEveryLanguageWhole(unittest.TestCase):
         # the state the rule is for, produced: BR-496's three Armenian words are wider than the item at 12 px here too
         wide = [x['text'] for x in self.out['hy_AM'] if x['at12'] > ROOM]
         self.assertEqual(['Դրամապանակ', 'Պատմություն', 'Կարգավորումներ'], wide)
+
+
+# invented, in no catalog: a label too long for the item even at the floor
+TOO_LONG = 'Abcdefghijklmnopqrstuvwxyzabcdefghijklmnop'
+
+
+class TestBelowTheFloor(unittest.TestCase):
+
+    def test_a_label_too_long_even_at_the_floor_is_7_and_ends_with_dots(self):
+        rows = run({'invented': ['Wallet', 'Channels', 'History', TOO_LONG]})['invented']
+        # the state produced: at the floor its letters (the 12 px width less the letter spacing, scaled to 7 px) and
+        # its letter spacing are still wider than the item
+        at_floor = (rows[3]['at12'] - 0.5 * len(TOO_LONG)) * FLOOR / FULL + 0.5 * len(TOO_LONG)
+        self.assertEqual(True, at_floor > ROOM, rows)
+        self.assertEqual([['Wallet', FULL, False], ['Channels', FULL, False], ['History', FULL, False],
+                          [TOO_LONG, FLOOR, True]],
+                         [[x['text'], x['size'], x['truncated']] for x in rows])
 
 
 if __name__ == '__main__':

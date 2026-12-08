@@ -1029,8 +1029,7 @@ ApplicationWindow
             notificationPopup.showPaymentSucceeded(Daemon.currentWallet.name, key,
                 Daemon.currentWallet.successActionHeader(key), qsTr('Payment succeeded'))
         }
-        // Platurum (BR-503): a failed payment is told once, by PaymentFlow.onPaymentFailed (the error dialog on the
-        // page of its invoice, else this window's notificationPopup)
+        // Platurum (BR-503): a failed payment is told once, by PaymentFlow.onPaymentFailed (its error dialog)
     }
 
     Connections {

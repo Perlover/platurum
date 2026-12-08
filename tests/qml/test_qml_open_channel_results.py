@@ -16,8 +16,9 @@ are QtTest key clicks.
   the keyboard closed. R2 then a tap on the field: the field has the focus and the same three results show again.
 - R3 Enter: the pick of the first result, the list hidden, the text kept, the chosen node «Kestrel».
 - R4 a tap on the dialog's title with the keyboard open: the field loses the focus, the list is hidden, nothing picked.
-- R5 the keyboard closed by itself (its Back; the field keeps the focus): the list is hidden; the keyboard back on the
-  field (a tap on it: the scene opens the fake keyboard, as Android does for a tap on a focused field) shows it again.
+- R5 the keyboard closed by itself (its Back): the focus leaves the field, the list is hidden and no pale completion
+  is drawn; then a real tap on the field: nothing picked, the field has the focus, the keyboard open, the same three
+  results show again (the path of R2).
 - R6 a press on «Max» (below the list) with the keyboard open: the switch takes the focus from the search at the press,
   yet the list stays while the finger is down (the zone's hold, BR-427): the switch moved by 0, one toggle; after the
   lift the list is hidden.
@@ -114,6 +115,8 @@ ApplicationWindow {
         return acc
     }
     function _search() { return _all(dialog.contentItem, function(x) { return x.riseToTop === true }, [])[0] }
+    // the search field's pale completion drawn (BR-50; while drawn, a tap on the field takes it: BR-57)
+    function _hint() { return _all(_search(), function(x) { return x.objectName === 'completionHint' }, [])[0].visible }
     function _group() { return _all(dialog.contentItem, function(x) { return x.objectName === 'searchResults' }, [])[0] }
     function _rows() {
         return _all(_group(), function(x) { return x.headline !== undefined && x.supporting !== undefined }, [])
@@ -211,11 +214,11 @@ ApplicationWindow {
             r.held = tt.held
             r.after = _state()
         } else if (g.scenario === 'back') {      // R5
-            app.kbOpen = false
+            app.kbOpen = false                    // the keyboard's Back: it closes by itself
             tc.wait(500)
             r.after = _state()
-            app.kbOpen = true
-            tc.wait(500)
+            r.hintAfter = _hint()
+            _tap(_search(), 50)                   // then a real tap on the field
             r.again = _state()
         } else if (g.scenario === 'max') {       // R6
             var sw = _max()
@@ -296,8 +299,12 @@ class TestTheResultsList(unittest.TestCase):
 
     def test_r5_the_keyboards_back_hides_it_and_a_tap_shows_it(self):
         r = self.r[3]
-        self.assertEqual({'shown': [], 'focus': True, 'text': 'kes', 'chosen': [], 'kbOpen': False}, r['after'], r)
-        self.assertEqual({'shown': ALIASES, 'focus': True, 'text': 'kes', 'chosen': [], 'kbOpen': True}, r['again'], r)
+        # one comparison of the whole row: the tap's pick, the state after Back and after the tap, each seen in a red
+        self.assertEqual({'calls': [],
+                          'after': {'shown': [], 'focus': False, 'text': 'kes', 'chosen': [], 'kbOpen': False},
+                          'hintAfter': False,
+                          'again': {'shown': ALIASES, 'focus': True, 'text': 'kes', 'chosen': [], 'kbOpen': True}},
+                         {k: r.get(k) for k in ('calls', 'after', 'hintAfter', 'again')}, r)
 
     def test_r6_a_press_below_the_list_does_not_move_under_the_finger(self):
         r = self.tall[0]

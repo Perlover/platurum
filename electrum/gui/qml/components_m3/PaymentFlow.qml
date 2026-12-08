@@ -617,7 +617,15 @@ Item {
             })
             dialog.open()
         }
+        // Platurum (BR-503): a failed payment is told ONCE (main.qml no longer shows it as well): on the page of its
+        // invoice — where the payment was started, and where the user still is — by the error dialog, as before; on any
+        // other screen by the snackbar of main.qml (notificationPopup), with the wallet's name, as main.qml showed it
         function onPaymentFailed(invoice_id, message) {
+            var top = app.stack.currentItem
+            if (!(top && top.m3InvoicePage === true && top.invoice && top.invoice.key === invoice_id)) {
+                notificationPopup.show(Daemon.currentWallet.name, qsTranslate('main', 'Payment failed') + ': ' + message)
+                return
+            }
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',

@@ -928,7 +928,7 @@ class TestSnackbar(unittest.TestCase):
         """linter: main.qml's onPaymentSucceeded calls showPaymentSucceeded with the key and the wallet's header"""
         text = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
         handler = text[text.index('function onPaymentSucceeded(key)'):]
-        handler = handler[:handler.index('function onPaymentFailed')]
+        handler = handler[:handler.index('\n        }\n')]  # (to the handler's closing brace)
         self.assertIn('notificationPopup.showPaymentSucceeded(Daemon.currentWallet.name, key,', handler)
         self.assertIn('Daemon.currentWallet.successActionHeader(key), qsTr(\'Payment succeeded\'))', handler)
 

@@ -99,6 +99,8 @@ M3Page {
             contentHeight: content.implicitHeight + 2 * m3.space16
             interactive: height < contentHeight
             boundsBehavior: Flickable.StopAtBounds
+            // Platurum (BR-482): the scroll indicator, as the other scrolled screens have it
+            ScrollIndicator.vertical: ScrollIndicator { objectName: 'channelDetailsScrollIndicator' }
 
             ColumnLayout {
                 id: content

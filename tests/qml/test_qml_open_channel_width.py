@@ -177,6 +177,7 @@ _HEAD = r'''ApplicationWindow {
         // track open-gate: the badge's data as QEChannelGate.badge gives it (the cell sets the texts)
         property var _badge: ({ "chosen": true, "tone": "calm", "title": "Channel backup", "line": "backup.txt \u00b7 updates by itself", "sub": "" })  // BADGE
         property bool _placeChosen: _badge.chosen
+        property bool _resultsShown: true  // BR-498: the search in use, its results shown (measured as before)
         property var _gate: null
         function _openPlacesSheet() {}
 %NODE_DETAILS%

@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "Төлөм ийгиликтүү аткарылды"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Төлөм ишке ашкан жок"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Сырсөз туура эмес"
 
@@ -12458,6 +12454,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Төлөм ишке ашкан жок"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

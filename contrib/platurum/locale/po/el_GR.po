@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "Η πληρωμή ολοκληρώθηκε με επιτυχία"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Η πληρωμή απέτυχε"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""
 
@@ -12458,6 +12454,10 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Η πληρωμή απέτυχε"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

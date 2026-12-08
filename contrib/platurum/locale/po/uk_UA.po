@@ -11985,10 +11985,6 @@ msgid "Payment succeeded"
 msgstr "Платіж успішний"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr ""
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Неправильний пароль"
 

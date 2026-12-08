@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "Pago sukcesis"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Pago malsukcesis"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nevalida pasvorto"
 
@@ -12458,6 +12454,10 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Pago malsukcesis"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

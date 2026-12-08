@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "پرداخت موفق بود"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "پرداخت ناموفق بود"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "گذرواژهٔ نامعتبر"
 
@@ -12458,6 +12454,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "پرداخت ناموفق بود"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

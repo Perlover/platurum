@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "Плащането е успешно"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Плащането не бе успешно"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""
 
@@ -12458,6 +12454,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Плащането не бе успешно"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

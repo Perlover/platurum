@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "பணம் செலுத்துதல் வெற்றியடைந்தது"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "பணம் செலுத்துதல் தோல்வியடைந்தது"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "தவறான கடவுச்சொல்"
 
@@ -12458,6 +12454,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "பணம் செலுத்துதல் தோல்வியடைந்தது"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

@@ -11991,10 +11991,6 @@ msgid "Payment succeeded"
 msgstr "Płatność powiodła się"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Płatność nie powiodła się"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nieprawidłowe hasło"
 
@@ -12511,6 +12507,10 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Płatność nie powiodła się"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

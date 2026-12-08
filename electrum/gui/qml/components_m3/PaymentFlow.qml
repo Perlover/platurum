@@ -617,6 +617,9 @@ Item {
             })
             dialog.open()
         }
+        // Platurum (BR-503): a failed payment is told ONCE, by this error dialog, wherever the user is (main.qml no
+        // longer shows its snackbar as well): the dialog opens above any open dialog (Swap's, which stays open when
+        // its payment fails, included), where the snackbar, an item of the window, would lie under it unseen
         function onPaymentFailed(invoice_id, message) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),

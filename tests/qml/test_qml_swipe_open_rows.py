@@ -670,6 +670,9 @@ def _open_channel_script():
 _OPEN_CHANNEL_SCREEN = r"""
     OpenChannelDialog { id: dialog; Component.onCompleted: open() }
     function _row(headline) {
+        // the search in use (its field focused): the results show only then (BR-498)
+        _find(dialog.contentItem, function (it) { return it.riseToTop === true }).field.forceActiveFocus()
+        tc.wait(50)
         return _find(dialog.contentItem, function (it) { return it.headline === headline && it.clicked !== undefined })
     }
     function _chosen() { return { value: '', opened: dialog.opened } }

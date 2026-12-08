@@ -11939,10 +11939,6 @@ msgid "Payment succeeded"
 msgstr "Pagamento bem-sucedido"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr ""
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Palavra-passe inválida"
 

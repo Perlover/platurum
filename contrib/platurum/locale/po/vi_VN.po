@@ -11884,10 +11884,6 @@ msgid "Payment succeeded"
 msgstr "Thanh toán thành công"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Thanh toán thất bại"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Mật khẩu không đúng"
 
@@ -12402,6 +12398,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Thanh toán thất bại"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

@@ -11972,10 +11972,6 @@ msgid "Payment succeeded"
 msgstr ""
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Платёж не прошёл"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""
 
@@ -12492,6 +12488,10 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Платёж не прошёл"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

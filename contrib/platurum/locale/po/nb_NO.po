@@ -11917,10 +11917,6 @@ msgid "Payment succeeded"
 msgstr "Betalingen var vellykket"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Betalingen mislyktes"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Ugyldig passord"
 
@@ -12436,6 +12432,10 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Betalingen mislyktes"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

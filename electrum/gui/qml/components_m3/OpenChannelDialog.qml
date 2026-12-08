@@ -83,8 +83,42 @@ M3FullScreenDialog {
         restoreMode: Binding.RestoreNone
     }
 
+    // Platurum (BR-498): the list of the search's results shows while the search is in use — while the field has the
+    // focus: from a tap on the field until a result is picked (a tap, Enter: the pick takes the focus from the field),
+    // a tap elsewhere or the keyboard's Back (below) takes it; the typed text and the chosen node stay. As _searching,
+    // it keeps its value while the keyboard zone holds a press (BR-427): a press that takes the focus from the search
+    // must not move what is under the finger
+    property bool _resultsShown: false
+    Binding {
+        target: root
+        property: '_resultsShown'
+        value: searchField.field.activeFocus
+        when: app.keyboardFreeZone.held !== true
+        restoreMode: Binding.RestoreNone
+    }
+    // Platurum (BR-498): the keyboard closed by itself (its Back) while the search has the focus: the focus leaves the
+    // field, as on a tap elsewhere. A field keeping it would still draw its pale completion (M3TextField asks only for
+    // the focus and the cursor at the end), and the next tap on it would take that completion (BR-57): the first node
+    // chosen, the list never back. Without the focus that tap takes the focus: the keyboard and the same results come
+    // back. A zone held by a press changes its state only when the press ends (BR-427): nothing moves under a finger.
+    // Only a change FROM 'visible' (the keyboard was open) does it: a tap on the field in the zone's closing pause is
+    // held ('closing'), and the field may take the focus before the hold ends while the phone's keyboard is still
+    // opening — the zone's 'closing' -> '' then is not a Back (review NF1)
+    property string _zoneWas: ''
+    Component.onCompleted: _zoneWas = app.keyboardFreeZone.state
+    Connections {
+        target: app.keyboardFreeZone
+        function onStateChanged() {
+            var was = root._zoneWas
+            root._zoneWas = app.keyboardFreeZone.state
+            if (was === 'visible' && app.keyboardFreeZone.state !== 'visible' && searchField.field.activeFocus)
+                root.contentItem.forceActiveFocus(Qt.OtherFocusReason)
+        }
+    }
+
     // Platurum (BR-44, BR-50): a pick from the search, by a tap on a result or by Enter, ends the typing (a list
     // item takes no focus): the keyboard closes, the note and the button bar come back (as M3DialogBase's tap)
+    // Platurum (BR-498): the focus taken from the field hides the list of the results (_resultsShown)
     function _pickSearchResult(i) {
         channelopener.chooseSearchResult(i)
         root.contentItem.forceActiveFocus(Qt.MouseFocusReason)
@@ -498,8 +532,10 @@ M3FullScreenDialog {
                     }
 
                     M3ListGroup {
+                        objectName: 'searchResults'
                         Layout.fillWidth: true
-                        visible: channelopener.searchResults.length > 0
+                        // Platurum (BR-498): only while the search is in use (root._resultsShown)
+                        visible: channelopener.searchResults.length > 0 && root._resultsShown
                         Repeater {
                             model: channelopener.searchResults
                             delegate: M3ListItem {

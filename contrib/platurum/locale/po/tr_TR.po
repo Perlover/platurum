@@ -11917,10 +11917,6 @@ msgid "Payment succeeded"
 msgstr "Ödeme başarılı"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr ""
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""
 

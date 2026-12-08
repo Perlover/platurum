@@ -11862,10 +11862,6 @@ msgid "Payment succeeded"
 msgstr "ชำระเงินสำเร็จ"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "การชำระเงินล้มเหลว"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "รหัสผ่านไม่ถูกต้อง"
 
@@ -12380,6 +12376,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "การชำระเงินล้มเหลว"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

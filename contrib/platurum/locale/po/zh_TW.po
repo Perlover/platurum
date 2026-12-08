@@ -11862,10 +11862,6 @@ msgid "Payment succeeded"
 msgstr "付款成功"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "付款失敗"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "密碼無效"
 
@@ -12380,6 +12376,10 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "付款失敗"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

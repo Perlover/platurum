@@ -22,26 +22,45 @@ Rectangle {
 
     // One size for all the labels: the scaled labelMedium, or smaller when a label (in bold, as when selected) is wider
     // than its item (4 on each side) with a large text size or a long translation; never below the 100 % size; a label
-    // still too wide ends with "…". A smaller size makes the letters smaller, not the letter spacing (the label keeps
-    // the role's spacing), so the size is solved for the letters alone, with 1 px to spare.
+    // still too wide gets its own size (BR-496, below). A smaller size makes the letters smaller, not the letter spacing
+    // (the label keeps the role's spacing), so the size is solved for the letters alone, with 1 px to spare.
+    // Platurum (BR-496): a label still too wide at that common size (a long word of a language: Armenian at 360 dp)
+    // gets a smaller size of its own, solved the same way, down to labelMinPixelSize; the other labels keep the common
+    // size. Only below that floor does a label end with "…".
+    readonly property int labelMinPixelSize: 7
     readonly property real _labelWidth: width / Math.max(1, model.length) - 2 * m3.space4
-    readonly property int labelPixelSize: {
+    // { common: the size of every label that fits at it, sizes: the size of each label of the model }
+    readonly property var _labelSizes: {
         var full = m3.textStyle('labelMedium').size
         var spacing = m3.textStyle('labelMedium').tracking
         var size = full
-        if (labelMetrics.font.pixelSize === full && _labelWidth > 0) {  // (read, so that a new size re-evaluates)
-            for (var i = 0; i < model.length; i++) {
-                var text = model[i].text
-                var w = labelMetrics.advanceWidth(text)
-                if (w <= _labelWidth)
-                    continue
-                var letters = w - text.length * spacing
-                if (letters > 0)
-                    size = Math.min(size, Math.floor(full * (_labelWidth - 1 - text.length * spacing) / letters))
+        var needed = []  // per label: the largest whole size at which it fits (full when it fits at full)
+        var measured = labelMetrics.font.pixelSize === full && _labelWidth > 0  // (read, so that a new size re-evaluates)
+        for (var i = 0; i < model.length; i++) {
+            var text = model[i].text
+            var w = measured ? labelMetrics.advanceWidth(text) : 0
+            var letters = w - text.length * spacing
+            if (w <= _labelWidth || letters <= 0) {
+                needed.push({ fit: full, letters: letters, spacing: text.length * spacing })
+                continue
             }
+            var fit = Math.floor(full * (_labelWidth - 1 - text.length * spacing) / letters)
+            needed.push({ fit: fit, letters: letters, spacing: text.length * spacing })
+            size = Math.min(size, fit)
         }
-        return Math.max(Math.min(full, m3.typeScale['labelMedium'].size), size)
+        var common = Math.max(Math.min(full, m3.typeScale['labelMedium'].size), size)
+        var sizes = []
+        for (var j = 0; j < needed.length; j++) {
+            var n = needed[j]
+            // fits at the common size (its letters scale with the size, the letter spacing does not)
+            if (n.fit >= common || n.letters * common / full + n.spacing <= _labelWidth)
+                sizes.push(common)
+            else
+                sizes.push(Math.max(root.labelMinPixelSize, n.fit))
+        }
+        return { common: common, sizes: sizes }
     }
+    readonly property int labelPixelSize: _labelSizes.common
     FontMetrics {
         id: labelMetrics
         font.pixelSize: m3.textStyle('labelMedium').size
@@ -112,9 +131,11 @@ Rectangle {
                         M3Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             // as wide as its text (centered as before the text size), at most the item's width (4 on
-                            // each side), in the common size of the labels
+                            // each side), in the common size of the labels (BR-496: or its own smaller one)
+                            objectName: 'navigationLabel'
                             width: Math.min(implicitWidth, item.width - 2 * m3.space4)
-                            font.pixelSize: root.labelPixelSize
+                            font.pixelSize: root._labelSizes.sizes[item.index] !== undefined
+                                ? root._labelSizes.sizes[item.index] : root.labelPixelSize
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignHCenter
                             role: 'labelMedium'

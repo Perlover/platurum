@@ -472,6 +472,11 @@ msgstr "Elŝutoj"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "La sinkroniga aplikaĵo restarigis pli malnovan kopion de “{}” ({}). Se tio daŭre okazas, kontrolu, ke la sinkroniga aplikaĵo finas la alŝutadon kaj ne restarigas malnovajn versiojn."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} enhavas pli novan staton de la kanalo kun {} ol ĉi tiu telefono. Nenio estas anstataŭigita. Ne perforte fermu la kanalon el ĉi tiu telefono: petu la nodon fermi ĝin."
 
@@ -523,10 +528,6 @@ msgstr "Ĝi ne havas privatajn ŝlosilojn. Kunhavigu la savkopion post ĉiu nova
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Kunhavigi"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agordojn."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing aŭ alia aplikaĵo kopias ĉi tiun dosierujon"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agordojn."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "La monujo ne povas vidi, ĉu ĉi tiu dosiero forlasis la telefonon. Se la telefono perdiĝos antaŭ ol la sinkroniga aplikaĵo kopios ĝin, al la konservita stato eble mankos la lastaj pagoj."
 
@@ -12439,6 +12436,14 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agordojn."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agordojn."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

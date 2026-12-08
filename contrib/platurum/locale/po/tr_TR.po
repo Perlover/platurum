@@ -472,6 +472,11 @@ msgstr "İndirilenler"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Eşitleme uygulaması “{}” dosyasının daha eski bir kopyasını geri getirdi ({}). Bu durum tekrarlanırsa eşitleme uygulamasının karşıya yüklemeyi tamamladığını ve eski sürümleri geri getirmediğini kontrol edin."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} içinde, {} ile olan kanalın bu telefondakinden daha yeni bir durumu var. Hiçbir şeyin üzerine yazılmadı. Kanalı bu telefondan zorla kapatmayın: kapatmasını düğümden isteyin."
 
@@ -523,10 +528,6 @@ msgstr "Özel anahtarları yok. Her yeni kanaldan sonra yedeği paylaşın."
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontrol edin."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Bu klasörü Syncthing veya başka bir uygulama kopyalıyor"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontrol edin."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Cüzdan bu dosyanın telefondan çıkıp çıkmadığını göremez. Telefon, eşitleme uygulaması dosyayı kopyalamadan önce kaybolursa kaydedilen durumda son ödemeler eksik olabilir."
 
@@ -12439,6 +12436,14 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontrol edin."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontrol edin."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

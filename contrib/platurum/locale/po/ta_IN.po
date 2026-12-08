@@ -472,6 +472,11 @@ msgstr "பதிவிறக்கங்கள்"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "ஒத்திசைவுச் செயலி “{}” கோப்பின் பழைய நகலைத் திரும்பக் கொண்டுவந்தது ({}). இது மீண்டும் மீண்டும் நடந்தால், ஒத்திசைவுச் செயலி பதிவேற்றத்தை முழுமையாக முடிக்கிறதா, பழைய பதிப்புகளைத் திரும்பக் கொண்டுவராமல் இருக்கிறதா என்பதைச் சரிபார்க்கவும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{}: இங்கே {} உடனான சேனலின் இந்த ஃபோனில் உள்ளதைவிடப் புதிய நிலை உள்ளது. எதுவும் மேலெழுதப்படவில்லை. இந்த ஃபோனிலிருந்து சேனலைக் கட்டாயமாக மூட வேண்டாம்: அதை மூடுமாறு நோடிடம் கேளுங்கள்."
 
@@ -523,10 +528,6 @@ msgstr "இதில் தனிப்பட்ட சாவிகள் இல
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "பகிர்"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing அல்லது வேறொரு செயலி இந்தக் கோப்புறையை நகலெடுக்கிறது"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "இந்தக் கோப்பு ஃபோனை விட்டு வெளியேறியதா என்பதை வாலட்டால் பார்க்க முடியாது. ஒத்திசைவுச் செயலி அதை நகலெடுக்கும் முன் ஃபோன் தொலைந்தால், சேமிக்கப்பட்ட நிலையில் கடைசிப் பணப்பரிமாற்றங்கள் இல்லாமல் இருக்கலாம்."
 
@@ -12439,6 +12436,14 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

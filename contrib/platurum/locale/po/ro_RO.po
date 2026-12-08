@@ -474,6 +474,11 @@ msgstr "Descărcări"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Aplicația de sincronizare a readus o copie mai veche a fișierului „{}” ({}). Dacă situația se repetă, verifică dacă aplicația de sincronizare termină încărcarea și nu readuce versiuni vechi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} conține o stare mai nouă a canalului cu {} decât are acest telefon. Nimic nu este suprascris. Nu închide forțat canalul de pe acest telefon: cere nodului să îl închidă."
 
@@ -525,10 +530,6 @@ msgstr "Nu are chei private. Partajează copia de rezervă după fiecare canal n
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Partajează"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8290,10 +8291,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing sau altă aplicație copiază acest dosar"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Portofelul nu poate vedea dacă acest fișier a ieșit de pe telefon. Dacă pierzi telefonul înainte ca aplicația de sincronizare să îl copieze, în starea salvată pot lipsi ultimele plăți."
 
@@ -12495,6 +12492,14 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

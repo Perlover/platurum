@@ -462,6 +462,11 @@ msgstr "Download"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Aplikasi sinkronisasi mengembalikan salinan lama file “{}” ({}). Jika ini terus terjadi, periksa apakah aplikasi sinkronisasi selesai mengunggah dan tidak mengembalikan versi lama."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} menyimpan keadaan saluran dengan {} yang lebih baru daripada di ponsel ini. Tidak ada yang ditimpa. Jangan tutup paksa saluran dari ponsel ini: minta node untuk menutupnya."
 
@@ -513,10 +518,6 @@ msgstr "Dompet ini tidak memiliki kunci privat. Bagikan cadangan setelah setiap 
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Bagikan"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8206,10 +8207,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing atau aplikasi lain menyalin folder ini"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Dompet tidak dapat melihat apakah file ini sudah keluar dari ponsel. Jika ponsel hilang sebelum aplikasi sinkronisasi menyalinnya, keadaan tersimpan mungkin tidak memuat pembayaran terakhir."
 
@@ -12375,6 +12372,14 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

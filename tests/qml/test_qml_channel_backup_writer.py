@@ -532,7 +532,10 @@ class TestWriting(_Case):
                              self.place(lw)['error'] is None and sha(path) != hashlib.sha256(copy_1).hexdigest())
             await self.until(lambda: 'f1' in b._verified)
             self.assertEqual(n, len(self.place(lw)['rollbacks']))
-            line = 'The sync app brought back an old copy: check its settings.'
+            # BR-470 (track backup-honest, plan v2 D4): the file in quotes and the date of the last case, formatted here
+            mark = time.strftime('%Y-%m-%d %H:%M', time.localtime(int(self.place(lw)['rollbacks'][-1])))
+            line = (f'The sync app returned an older copy of “backup.txt” ({mark}). If this keeps happening, check that the '
+                    'sync app finishes uploading and does not bring back old versions.')
             self.assertEqual(n >= 2, line in b.state_view().lines)
         # contrast: no rollback — the verification reads, the file is not touched
         b.stop(join=3)

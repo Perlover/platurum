@@ -32,7 +32,9 @@ Cells (the names carry the plan's numbers):
 - N16 the opening gate: a removed place's `gone` never shows «backup failed» (A6, B1); N16b the gate whose LAST place left
   while it waited (E3, review round 1 B-F2): «Share manually» off — never sent as «written», the person decides; on — sent
   (the wallet then asks to share), live and after a restart; N16c (review round 1 A-F2) the last place left before the gate
-  waits (after «Open Channel…» passed), «Share manually» off — never sent as «written», the person decides.
+  waits (after «Open Channel…» passed), «Share manually» off — never sent as «written», the person decides; N16d (BR-382,
+  track backup-honest) the same two paths with a 60 s gate_wait: «Backup not saved» at once, no timeout fired, no
+  «…written to .» right after the untick.
 Expected texts and addresses are typed here (invented addresses at example.com), never read from the code.
 One cell reads product source as text: N8b, labelled linter.
 """
@@ -788,6 +790,52 @@ class TestTheGateAndALeftPlace(_Accounts, _WriterCase):
         self.assertEqual((True, [], False, [], 'backup_failed', ['retry', 'manual', 'cancel']),
                          (chosen, self.raw_places(lw), bool(load_store(lw.wallet.db)['manual']), trail, view['state'],
                           [x['action'] for x in view['buttons']]))
+
+
+    async def test_n16d1_the_last_place_left_while_the_round_runs_fails_at_once(self):
+        """BR-382 (track backup-honest, plan v2 D6, recheck E11): the gate waits on its one place (a hung write); the person
+        unticks it, «Share manually» off — «Backup not saved» at once (no 60 s wait: no timeout fired), never «…written
+        to .» (the window's lines right after the untick, the gate still saving), nothing sent"""
+        lw = self.alice()
+        self.pair(lw, own=True)
+        cloud = self.accounts_cloud(HangingCloud)
+        b, p = await self.chosen_place(lw, cloud, B)
+        b.io_stall = 60.0
+        cloud.hang.clear()
+        cloud.in_write.clear()
+        g, chan, trail, phases, timeouts, task = await self.gate_over(lw, b, gate_wait=60.0)
+        await self.until(cloud.in_write.is_set)
+        b.beginEdit()
+        b.removeDraftPlace(p['id'])
+        b.commitIfValid()
+        after = g.live_view()                            # E11: the answers of the removed job have not reached the loop yet
+        await self.until(lambda: trail or 'backup_failed' in phases, timeout=10)  # a hang guard
+        view = g.live_view()
+        cloud.hang.set()
+        task.cancel()
+        b.cancelEdit()
+        self.assertEqual((('saving', []), [], [], 'backup_failed', ['retry', 'manual', 'cancel']),
+                         ((after['state'], after['lines']), trail, timeouts, view['state'],
+                          [x['action'] for x in view['buttons']]))
+
+    async def test_n16d2_no_place_at_hold_fails_at_once(self):
+        """BR-382 (plan v2 D6): the last place left before the gate waits, «Share manually» off — «Backup not saved» once
+        the gate's (empty) round ends, not after gate_wait (60 s here: no timeout fired), nothing sent"""
+        lw = self.alice()
+        self.pair(lw, own=True)
+        self.add_place(lw, self.file('a.txt'), pid='f1')
+        b = self.make(lw)
+        await self.until(lambda: b.rounds_run >= 1 and b._first_round_done)
+        b.beginEdit()
+        b.removeDraftPlace('f1')
+        b.commitIfValid()
+        b.cancelEdit()
+        g, chan, trail, phases, timeouts, task = await self.gate_over(lw, b, gate_wait=60.0)
+        await self.until(lambda: trail or 'backup_failed' in phases, timeout=10)  # a hang guard
+        view = g.live_view()
+        task.cancel()
+        self.assertEqual(([], [], 'backup_failed', [], ['retry', 'manual', 'cancel']),
+                         (trail, timeouts, view['state'], self.raw_places(lw), [x['action'] for x in view['buttons']]))
 
 
 # --- restore: the find, the re-read, «View» -----------------------------------------------------------------------------

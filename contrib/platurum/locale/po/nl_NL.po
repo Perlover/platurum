@@ -464,6 +464,11 @@ msgstr "Downloads"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "De sync-app heeft een oudere kopie van ‘{}’ teruggezet ({}). Als dit blijft gebeuren, controleer dan of de sync-app het uploaden afrondt en geen oude versies terugzet."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} bevat een nieuwere toestand van het kanaal met {} dan deze telefoon heeft. Er wordt niets overschreven. Sluit het kanaal niet geforceerd vanaf deze telefoon: vraag de node het te sluiten."
 
@@ -515,10 +520,6 @@ msgstr "Hij heeft geen privésleutels. Deel de back-up na elk nieuw kanaal."
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "De sync-app heeft een oude kopie teruggezet: controleer de instellingen ervan."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8199,10 +8200,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing of een andere app kopieert deze map"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "De sync-app heeft een oude kopie teruggezet: controleer de instellingen ervan."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "De portemonnee kan niet zien of dit bestand de telefoon heeft verlaten. Als de telefoon verloren gaat voordat de sync-app het kopieert, kunnen de laatste betalingen in de opgeslagen toestand ontbreken."
 
@@ -12383,6 +12380,14 @@ msgstr "OTP-geheim opvragen"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "De sync-app heeft een oude kopie teruggezet: controleer de instellingen ervan."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "De sync-app heeft een oude kopie teruggezet: controleer de instellingen ervan."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

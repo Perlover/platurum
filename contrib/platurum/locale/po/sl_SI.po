@@ -476,6 +476,11 @@ msgstr "Prenosi"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Aplikacija za sinhronizacijo je vrnila starejšo kopijo datoteke „{}“ ({}). Če se to ponavlja, preverite, ali aplikacija za sinhronizacijo dokonča nalaganje in ne vrača starih različic."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "V {} je novejše stanje kanala z vozliščem {}, kot ga ima ta telefon. Nič ni prepisano. Kanala ne zapirajte prisilno s tega telefona: prosite vozlišče, naj ga zapre."
 
@@ -527,10 +532,6 @@ msgstr "Nima zasebnih ključev. Po vsakem novem kanalu delite varnostno kopijo."
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Deli"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nastavitve."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8328,10 +8329,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "To mapo kopira Syncthing ali druga aplikacija"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nastavitve."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Denarnica ne vidi, ali je ta datoteka zapustila telefon. Če telefon izgubite, preden jo aplikacija za sinhronizacijo kopira, v shranjenem stanju morda ne bo zadnjih plačil."
 
@@ -12551,6 +12548,14 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nastavitve."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nastavitve."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

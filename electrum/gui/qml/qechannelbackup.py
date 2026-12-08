@@ -66,6 +66,12 @@ VERIFY_FRESH = 600.0                # s: a place verified less long ago is not r
 ROLLBACK_WINDOW = 30 * 24 * 3600    # s: two rollbacks within it show card.rollback
 ROLLBACK_REPEAT = 2
 ROLLBACKS_KEPT = 5
+# BR-470 (track backup-honest, plan v2 D3, D4): a read of a document provider (Nextcloud and the like) that returns one of our
+# last LAG_KEPT copies, first written there less than SYNC_LAG ago, is the provider's sync lag, not a rollback; the line of
+# repeated rollbacks goes out after CLEAN_WRITES clean writes in a row
+SYNC_LAG = 15 * 60                  # s
+LAG_KEPT = 5
+CLEAN_WRITES = 3
 MAX_READ = 1024 * 1024              # bytes: a bigger file is not a backup of this wallet
 QR_MAX_CHARS = 1200                 # characters of the package string a QR code is shown for
 STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all wallets at the app's quit (edit E4)
@@ -86,6 +92,9 @@ PLACE_DEFAULTS = {
     # BR-267 (plan v2 D5): {'hash', 'static', 'states': {cid hex: [ctn, kind, saved_at]}} of the last good write — valid
     # only while its 'hash' is the place's written_hash; the channel and its node a stop of rule (г) is about (hex)
     'written_state': None, 'error_cid': None, 'error_node': None,
+    # BR-470 / BR-397 (track backup-honest, plan v2 D1): [[seq, first written ts], …] of the last LAG_KEPT distinct packages
+    # written here (oldest first); a rollback was marked and no write succeeded since; clean writes since the last mark
+    'written_seqs': [], 'rollback_open': False, 'clean_writes': 0,
 }
 # BR-368 (track drive-account, plan v2 D3): fields a place carries only when they have a value — `account`, the address of the Google
 # account a place in the cloud belongs to (chosen by the person, or learned for a place of 1.0.1). A file place and a place of 1.0.1
@@ -497,6 +506,47 @@ def is_rollback(reading, place: dict, verdict: Verdict) -> bool:
     return written_seq is not None and reading.seq < written_seq
 
 
+def place_class(p: dict) -> str:
+    """BR-470 (track backup-honest, plan v2 D3, E4): what kind of place this is, read from its URI as place_where reads it —
+    'cloud' (Google Drive), 'memory' (a content URI of the phone's own memory), 'provider' (any other content URI: Nextcloud
+    and the like, through the system window), 'file' (anything else: the desktop's file://)"""
+    if is_cloud_place(p):
+        return 'cloud'
+    uri = p.get('uri') or ''
+    try:
+        scheme = urlparse(uri).scheme
+    except ValueError:
+        return 'file'
+    if scheme != 'content':
+        return 'file'
+    authority, _doc = _document_id(uri)
+    return 'memory' if authority in qesaf.LOCAL_AUTHORITIES else 'provider'
+
+
+def _lag_pair(reading, place: dict) -> Optional[Tuple[int, int]]:
+    """the stored [seq, first written ts] of the copy this reading holds, when it is one of the last LAG_KEPT written here"""
+    if reading is None or reading.kind != 'records':
+        return None
+    for pair in place.get('written_seqs') or []:
+        try:
+            seq, first = int(pair[0]), int(pair[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if seq == reading.seq:
+            return seq, first
+    return None
+
+
+def is_sync_lag(reading, place: dict, now: float) -> bool:
+    """BR-470 (plan v2 D3): a document provider returned one of our last LAG_KEPT copies, first written here less than
+    SYNC_LAG ago — its upload or its cache lags behind our write; not a rollback. Never for the phone's memory, Google Drive
+    or a plain file: there an older copy is a rollback as before"""
+    if place_class(place) != 'provider':
+        return False
+    pair = _lag_pair(reading, place)
+    return pair is not None and 0 <= now - pair[1] < SYNC_LAG
+
+
 # ------------------------------------------------------------------------------------------------- the states
 
 @dataclasses.dataclass
@@ -656,9 +706,25 @@ def state_only_behind(place: dict, package: Package) -> bool:
             and place.get('written_hash') != package.hash.hex())
 
 
+def _recent_rollbacks(place: dict, now: float) -> List[int]:
+    return [t for t in place.get('rollbacks') or [] if now - t <= ROLLBACK_WINDOW]
+
+
 def rollback_warning(place: dict, now: float) -> bool:
-    recent = [t for t in place.get('rollbacks') or [] if now - t <= ROLLBACK_WINDOW]
-    return len(recent) >= ROLLBACK_REPEAT
+    """BR-470 (track backup-honest, plan v2 D4): a repeated rollback within the window, not cured by CLEAN_WRITES clean writes
+    in a row since the last one"""
+    return (len(_recent_rollbacks(place, now)) >= ROLLBACK_REPEAT
+            and int(place.get('clean_writes') or 0) < CLEAN_WRITES)
+
+
+def rollback_text(place: dict, now: float) -> str:
+    """the line of rollback_warning (BR-470, plan v2 D4; recheck n4): the file in quotes and when the last case was, in the
+    date style of «last written»; '' when there is no line"""
+    if not rollback_warning(place, now):
+        return ''
+    return _('The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes '
+             'uploading and does not bring back old versions.', context='ChannelBackup').format(
+        place.get('name') or place_label(place), _fmt_time(max(_recent_rollbacks(place, now))))
 
 
 def _node_name_default(node: bytes) -> str:
@@ -747,8 +813,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     in_written = set()
     for p in places:
         in_written |= {bytes.fromhex(x) for x in p.get('written_ids') or []}
-    rollback_lines = [_('The sync app brought back an old copy: check its settings.', context='ChannelBackup')
-                      for p in places if rollback_warning(p, now)][:1]
+    rollback_lines = [rollback_text(p, now) for p in places if rollback_warning(p, now)][:1]
     # 2: an incoming channel no place holds, every place in error
     unprotected = [cid for cid in package.incoming_ids if cid not in in_written]
     # a locked wallet is waiting, not failing (Д12; plan v2 §3.2 row 5): never state 2 for it
@@ -1037,6 +1102,9 @@ class _Job:
     # BR-375 (plan v2 D10, re-check B2): the job's futures were answered — set once, under its writer's _cond, by whoever
     # answers first (the writer's _finish, or abandon() when the place left the store); the other answers nothing
     answered: bool = False
+    # BR-470 (track backup-honest, plan v2 D4, check E8): this job's read-before-write was clean — our latest copy here (rule
+    # (а)) or an excused sync lag; set by _execute before _place_written, which counts it
+    clean: bool = False
 
 
 class _IOStuck(Exception):
@@ -1063,19 +1131,62 @@ class _PlaceWriter:
         self.thread.start()
 
     def submit(self, job: _Job) -> None:
+        closed = False
         with self._cond:
-            if self._job is not None:
-                job.rounds = self._job.rounds + job.rounds
-                job.on_finished = self._job.on_finished + job.on_finished
-                if self._job.purpose == 'rewrite' and job.purpose == 'write':
-                    job.purpose = 'rewrite'
-            self._job = job
-            self._cond.notify()
+            # BR-381 (track backup-honest, plan v2 D5a): a writer already stopped (its place left the store meanwhile — the
+            # round took it before _commit popped it — or its wallet stops) never takes a job it will not run: answered now
+            if self._stop:
+                closed = not job.answered
+                job.answered = True
+            else:
+                if self._job is not None:
+                    job.rounds = self._job.rounds + job.rounds
+                    job.on_finished = self._job.on_finished + job.on_finished
+                    if self._job.purpose == 'rewrite' and job.purpose == 'write':
+                        job.purpose = 'rewrite'
+                self._job = job
+                self._cond.notify()
+        if closed:
+            self._answer(job, self._closing_answer())
 
     def stop(self) -> None:
         with self._cond:
             self._stop = True
             self._cond.notify()
+            # BR-381 (plan v2 D5b): the job waiting in the slot is never run now — answered here (a submit between _commit's
+            # abandon() and stop() lands there)
+            waiting = self._claim_slot()
+        self._answer_closing(waiting)
+
+    def _claim_slot(self, *, running: bool = False) -> List[_Job]:
+        """under _cond: the slot's job (and the running one) not answered yet, marked answered and taken out"""
+        jobs = []
+        for job in ((self._job, self._running) if running else (self._job,)):
+            if job is not None and not job.answered:
+                job.answered = True
+                jobs.append(job)
+        self._job = None
+        return jobs
+
+    def _answer_closing(self, jobs: List[_Job]) -> None:
+        if not jobs:
+            return
+        result = self._closing_answer()
+        for job in jobs:
+            self._answer(job, result)
+
+    def _closing_answer(self) -> PlaceResult:
+        """BR-381 (plan v2 D5, check F12): the answer of a job a stopped writer will never run — computed outside _cond:
+        `timeout` while the wallet stops (as request_write after stop), `gone` when the place left the store (as BR-379),
+        else `io` (the gate then sees a failure, the safe side)"""
+        try:
+            if not self.owner.alive():
+                return PlaceResult(False, 'timeout')
+            if self.owner._place(self.place_id) is None:
+                return PlaceResult(False, 'gone')
+        except Exception:
+            return PlaceResult(False, 'timeout')
+        return PlaceResult(False, 'io')
 
     def _take(self) -> Optional[_Job]:
         with self._cond:
@@ -1151,6 +1262,12 @@ class _PlaceWriter:
                     continue
                 self._finish(job, result)
         finally:
+            # BR-381 (plan v2 D5c, check F13): whatever ended this thread (stop, WalletStopped, an unexpected exception), it
+            # takes no job any more and leaves none unanswered — the slot's and the running one
+            with self._cond:
+                self._stop = True
+                left = self._claim_slot(running=True)
+            self._answer_closing(left)
             self.owner._writer_ended(self)
 
     def abandon(self) -> None:
@@ -1195,6 +1312,17 @@ class _PlaceWriter:
                 self._job.on_finished = job.on_finished + self._job.on_finished
                 if job.purpose == 'rewrite' and self._job.purpose != 'rewrite':
                     self._job.purpose = 'rewrite'
+                job.answered = True  # recheck n1: its futures are the newer job's now — nobody answers them through it
+
+    def _doc_failed(self, e: Exception, step: str) -> PlaceResult:
+        """a provider's refusal at `step` (read | write | read-back) → the place's error; an `io` names its step in the log
+        (BR-470, plan v2 D7, recheck n5) — never the URI"""
+        error = 'gone' if isinstance(e, qesaf.DocumentGone) else (
+            'no_access' if isinstance(e, qesaf.DocumentNoAccess) else 'io')
+        if error == 'io':
+            _logger.info(f'channel backup: place {self.place_id}: io at {step}')
+        self.owner._set_place_error(self.place_id, error)
+        return PlaceResult(False, error)
 
     def _execute(self, job: _Job) -> Optional[PlaceResult]:
         owner = self.owner
@@ -1209,15 +1337,8 @@ class _PlaceWriter:
         owner._bind_cloud(place)  # BR-368 (plan v2 D3′): the provider knows the place's account before the first call of this job
         try:
             data = self._io(lambda: docs.read(uri, MAX_READ))
-        except qesaf.DocumentGone:
-            owner._set_place_error(self.place_id, 'gone')
-            return PlaceResult(False, 'gone')
-        except qesaf.DocumentNoAccess:
-            owner._set_place_error(self.place_id, 'no_access')
-            return PlaceResult(False, 'no_access')
-        except qesaf.DocumentIOError:
-            owner._set_place_error(self.place_id, 'io')
-            return PlaceResult(False, 'io')
+        except (qesaf.DocumentGone, qesaf.DocumentNoAccess, qesaf.DocumentIOError) as e:
+            return self._doc_failed(e, 'read')
         if self._newer_waiting():
             self._carry_over(job)
             return None
@@ -1244,8 +1365,14 @@ class _PlaceWriter:
                         carried=job.carried if job.text is not None else None,
                         known=job.known if job.text is not None else None)
         owner._note_behind(verdict.behind)  # BR-328 (plan v2 D3): the core's mark BEFORE the place's text, every verdict
-        if is_rollback(reading, place, verdict):
-            owner._note_rollback(self.place_id)
+        # BR-470 / BR-397 (track backup-honest, plan v2 D2-D4): an older copy of ours is a rollback — unless a document provider
+        # lags behind our own recent write (D3); one case is one mark (D2); the write below goes on in every case
+        rollback = is_rollback(reading, place, verdict)
+        lag = rollback and is_sync_lag(reading, place, time.time())
+        if rollback:
+            owner._rollback_read(self.place_id, reading, place, lag)
+        job.clean = bool(reading is not None and reading.kind == 'records' and verdict.ours_readable and (
+            lag or (place.get('written_hash') and reading.hash.hex() == place['written_hash'])))
         if job.purpose == 'verify' and reading is not None and reading.kind == 'records' and verdict.ours_readable \
                 and place.get('written_hash') == reading.hash.hex() and place.get('written_seq') == reading.seq:
             owner._place_verified(self.place_id)
@@ -1266,17 +1393,15 @@ class _PlaceWriter:
         payload = (job.text + '\n').encode('ascii')
         try:
             self._io(lambda: docs.write_truncate(uri, payload))
+        except (qesaf.DocumentGone, qesaf.DocumentNoAccess, qesaf.DocumentIOError) as e:
+            return self._doc_failed(e, 'write')
+        try:
             back = self._io(lambda: docs.read(uri, MAX_READ))
-        except qesaf.DocumentGone:
-            owner._set_place_error(self.place_id, 'gone')
-            return PlaceResult(False, 'gone')
-        except qesaf.DocumentNoAccess:
-            owner._set_place_error(self.place_id, 'no_access')
-            return PlaceResult(False, 'no_access')
-        except qesaf.DocumentIOError:
-            owner._set_place_error(self.place_id, 'io')
-            return PlaceResult(False, 'io')
+        except (qesaf.DocumentGone, qesaf.DocumentNoAccess, qesaf.DocumentIOError) as e:
+            return self._doc_failed(e, 'read-back')
         if back != payload:
+            _logger.info(f'channel backup: place {self.place_id}: io at mismatch (read back {len(back)} bytes, '
+                         f'wrote {len(payload)})')
             owner._set_place_error(self.place_id, 'io')
             return PlaceResult(False, 'io')
         ts = owner._place_written(self.place_id, job)
@@ -1976,9 +2101,16 @@ class QEChannelBackup(QObject):
         def fn(st):
             for p in st['places']:
                 if p['id'] == place_id:
+                    # BR-470 / BR-397 (track backup-honest, plan v2 D1-D4): the first time of each distinct package here (a
+                    # rewrite of the same number keeps its first time, check F2), the open rollback closed, the clean count
+                    seqs = [list(x) for x in p.get('written_seqs') or [] if isinstance(x, (list, tuple)) and len(x) == 2]
+                    if all(x[0] != job.seq for x in seqs):
+                        seqs = (seqs + [[int(job.seq), ts]])[-LAG_KEPT:]
+                    clean = min(int(p.get('clean_writes') or 0) + 1, CLEAN_WRITES) if job.clean else 0
                     p.update(written_hash=job.hash.hex(), written_seq=job.seq, written_ts=ts,
                              written_ids=sorted(cid.hex() for cid in job.ids), error=None, error_ts=None,
-                             written_state=written_state, error_cid=None, error_node=None)
+                             written_state=written_state, error_cid=None, error_node=None,
+                             written_seqs=seqs, rollback_open=False, clean_writes=clean)
         with self._lock:  # BR-375 (plan v2 D4′): one section with _commit's; a place not stored then gets nothing (B1 rule)
             if self._place(place_id) is None:
                 return ts
@@ -2074,14 +2206,37 @@ class QEChannelBackup(QObject):
         self._due_known.pop(place_id, None)
         self._drop_anchor(place_id)
 
-    def _note_rollback(self, place_id: str) -> None:
+    def _rollback_read(self, place_id: str, reading, place: dict, lag: bool) -> None:
+        """BR-470 (track backup-honest, plan v2 D3, D7): a read of an older copy of ours — marked, or excused as a provider's
+        lag; one log line either way, with the numbers and the place's class only (never its URI or name)"""
+        now = time.time()
+        pair = _lag_pair(reading, place)
+        seqs = [int(x[0]) for x in place.get('written_seqs') or [] if isinstance(x, (list, tuple)) and x]
+        age = f'{int(now - pair[1])} s' if pair else 'not among the last written'
+        what = f'number {reading.seq} read, {place.get("written_seq")} written, last written {seqs}, its first write {age}, ' \
+               f'{place_class(place)}'
+        if lag:
+            _logger.info(f'channel backup: place {place_id}: sync lag excused, no rollback mark: {what}')
+            return
+        marked = self._note_rollback(place_id)
+        _logger.info(f'channel backup: place {place_id}: rollback '
+                     f'{"marked" if marked else "seen again, not marked (one case, one mark)"}: {what}')
+
+    def _note_rollback(self, place_id: str) -> bool:
+        """BR-397 (track backup-honest, plan v2 D2): one case is one mark — a mark only when no mark is open since the last
+        successful write here; the mark opens one and starts the clean count again. True: a mark was added"""
         now = int(time.time())
+        added = []
 
         def fn(st):
             for p in st['places']:
-                if p['id'] == place_id:
+                if p['id'] == place_id and not p.get('rollback_open'):
                     p['rollbacks'] = (list(p.get('rollbacks') or []) + [now])[-ROLLBACKS_KEPT:]
+                    p['rollback_open'] = True
+                    p['clean_writes'] = 0
+                    added.append(True)
         self._update(fn)
+        return bool(added)
 
     def _signal(self) -> None:
         self._threadChanged.emit()
@@ -2093,7 +2248,8 @@ class QEChannelBackup(QObject):
             for p in self._draft['places']:
                 if p.get('existing') and p['id'] in stored:
                     for k in ('written_hash', 'written_seq', 'written_ts', 'written_ids', 'error', 'error_ts',
-                              'rollbacks', 'checked_ts', 'written_state', 'error_cid', 'error_node'):  # Ф2
+                              'rollbacks', 'checked_ts', 'written_state', 'error_cid', 'error_node',  # Ф2
+                              'written_seqs', 'rollback_open', 'clean_writes'):  # BR-470 (plan v2 E9)
                         p[k] = stored[p['id']].get(k)
             self.draftChanged.emit()
         self.changed.emit()
@@ -2319,7 +2475,9 @@ class QEChannelBackup(QObject):
                 'ticked': bool(ticked),
                 'trouble': bool(ticked) and place_trouble(p, package, verified, anchors, now),
                 'lastWritten': _fmt_time(p.get('written_ts')),
-                'where': where, 'folder': folder, 'canShow': bool(ticked and can_show)}
+                'where': where, 'folder': folder, 'canShow': bool(ticked and can_show),
+                # BR-470 (track backup-honest, plan v2 D4): the line of a repeated rollback ('' when none), at the END
+                'rollbackText': rollback_text(p, now) if ticked else ''}
 
     # --- track restore-lightning (plan v2 Р5, Р7): the step «Get your Lightning funds back» ---
 

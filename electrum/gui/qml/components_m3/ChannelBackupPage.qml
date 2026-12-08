@@ -336,6 +336,7 @@ M3Page {
                                 }
                             }
                             M3Text {
+                                objectName: 'channelBackupPageRollback'
                                 visible: placeRow.ticked && placeRow.modelData.rollback
                                 Layout.fillWidth: true
                                 Layout.leftMargin: m3.space16
@@ -343,7 +344,8 @@ M3Page {
                                 role: 'bodySmall'
                                 color: m3.error
                                 wrapMode: Text.Wrap
-                                text: qsTranslate('ChannelBackup', 'The sync app brought back an old copy: check its settings.')
+                                // BR-470 (track backup-honest, plan v2 D4): the file and when, computed with the row
+                                text: placeRow.modelData.rollbackText || ''
                             }
                             // BR-267 ([settings.state.local], design v2 §2.4, Д21): a file in the phone's memory that a sync
                             // app copies — the wallet sees only that the file is written, not that it left the phone

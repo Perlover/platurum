@@ -472,6 +472,11 @@ msgstr "Ներբեռնումներ"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Համաժամեցման հավելվածը վերադարձրել է «{}» ֆայլի ավելի հին պատճեն ({})։ Եթե դա շարունակի կրկնվել, ստուգեք, որ համաժամեցման հավելվածն ավարտում է վերբեռնումը և չի վերադարձնում հին տարբերակներ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{}: այստեղ կա {} հանգույցի հետ ալիքի ավելի նոր վիճակ, քան այս հեռախոսում է։ Ոչինչ չի վերագրանցվել։ Ալիքը հարկադիր մի փակեք այս հեռախոսից՝ խնդրեք հանգույցին փակել այն։"
 
@@ -523,10 +528,6 @@ msgstr "Այն մասնավոր բանալիներ չունի։ Յուրաքան
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Կիսվել"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Այս թղթապանակը պատճենում է Syncthing-ը կամ այլ հավելված"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Դրամապանակը չի տեսնում՝ արդյոք այս ֆայլը դուրս է եկել հեռախոսից։ Եթե հեռախոսը կորչի, քանի դեռ համաժամեցման հավելվածը այն չի պատճենել, պահպանված վիճակում կարող են բացակայել վերջին վճարումները։"
 
@@ -12439,6 +12436,14 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

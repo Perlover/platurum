@@ -472,6 +472,11 @@ msgstr "Λήψεις"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλαιότερο αντίγραφο του «{}» ({}). Αν αυτό συνεχίσει να συμβαίνει, ελέγξτε ότι η εφαρμογή συγχρονισμού ολοκληρώνει την αποστολή του αρχείου και δεν επαναφέρει παλιές εκδόσεις."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "Το {} περιέχει νεότερη κατάσταση του καναλιού με {} από αυτήν που έχει αυτό το τηλέφωνο. Τίποτα δεν αντικαθίσταται. Μην κλείσετε αναγκαστικά το κανάλι από αυτό το τηλέφωνο: ζητήστε από τον κόμβο να το κλείσει."
 
@@ -523,10 +528,6 @@ msgstr "Δεν έχει ιδιωτικά κλειδιά. Κοινοποιείτ�
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Κοινοποίηση"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Το Syncthing ή άλλη εφαρμογή αντιγράφει αυτόν τον φάκελο"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Το πορτοφόλι δεν μπορεί να δει αν αυτό το αρχείο έχει φύγει από το τηλέφωνο. Αν το τηλέφωνο χαθεί πριν το αντιγράψει η εφαρμογή συγχρονισμού, η αποθηκευμένη κατάσταση μπορεί να μην περιέχει τις τελευταίες πληρωμές."
 
@@ -12439,6 +12436,14 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

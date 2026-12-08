@@ -53,6 +53,15 @@
 #                                                   asks [y/N] before the commit, or CONFIRM= the number of languages to
 #                                                   create commits without asking; NOT_SENT_FOR_REVIEW=1 holds them for the
 #                                                   owner's "Send for review" in Play Console
+#   make -C contrib/platurum/release play-images SHOTS=/abs [CONFIRM=<number of languages>] [NOT_SENT_FOR_REVIEW=1] [DRY_RUN=1]
+#                                                   replace, in one edit, the Google Play PHONE screenshots of every
+#                                                   store-listing language of SHOTS (one directory per catalogue, 7 frames
+#                                                   0[1-7]-<scene>.png each) whose screenshots in Play are not already
+#                                                   these 7 in order (play-upload.py --images; README "The release
+#                                                   command"); tablets, the feature graphic, the icon and the languages
+#                                                   not in SHOTS are never written; asks [y/N] before the commit, or
+#                                                   CONFIRM= the number of languages to replace commits without asking;
+#                                                   DRY_RUN=1 runs everything up to Google's validate and deletes the edit
 #   make -C contrib/platurum/release selftest       the selftest through the project's test queue, then the heavy-work
 #                                                   lock (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
@@ -66,7 +75,7 @@
 .SUFFIXES:
 .DEFAULT_GOAL := help
 .PHONY: help image key upload-key verify pin token-image token-polkit token-import token-pin-file token-check token-sign release selftest \
-    release-export release-finish password-file pepk play-upload play-listings \
+    release-export release-finish password-file pepk play-upload play-listings play-images \
     token-info token-piv-info token-change-pin token-change-puk token-change-management-key token-unblock-pin token-piv-reset \
     token-slot-clear token-cert-export
 
@@ -82,6 +91,11 @@ endif
 # play-upload sends to the internal testing track only (BR-252); a TRACK= would otherwise be ignored unseen
 ifeq ($(origin TRACK),command line)
 $(error play-upload: TRACK= is not read; play-upload sends to the internal testing track only, production is a tap in Play Console)
+endif
+
+# play-images' dry run (BR-474, E8): a DRY_RUN from the environment would be ignored below and the run commit; refused
+ifneq ($(filter environment%,$(origin DRY_RUN)),)
+$(error play-images: DRY_RUN= counts only on the make command line; unset it in the environment)
 endif
 
 # command-line definitions are not handed on in MAKEFLAGS; KEY_DIR and the pin variables are exported explicitly below
@@ -148,8 +162,14 @@ endif
 ifneq ($(origin NOT_SENT_FOR_REVIEW),command line)
 override NOT_SENT_FOR_REVIEW :=
 endif
-export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY CONFIRM
-unexport PASSWORD_MODE SIGN_WITH SIGN NOT_SENT_FOR_REVIEW
+ifneq ($(origin SHOTS),command line)
+override SHOTS :=
+endif
+ifneq ($(origin DRY_RUN),command line)
+override DRY_RUN :=
+endif
+export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY CONFIRM SHOTS
+unexport PASSWORD_MODE SIGN_WITH SIGN NOT_SENT_FOR_REVIEW DRY_RUN
 
 # the password mode becomes literal flags; any other value stops here and is not echoed
 ifeq ($(PASSWORD_MODE),generate)
@@ -188,6 +208,15 @@ else ifeq ($(NOT_SENT_FOR_REVIEW),)
 override REVIEW_FLAGS :=
 else
 $(error play-listings: NOT_SENT_FOR_REVIEW= takes 1 or nothing)
+endif
+
+# play-images' dry run (BR-474): only the literal 1; empty adds nothing; any other value stops here and is not echoed
+ifeq ($(DRY_RUN),1)
+override DRY_FLAGS := --dry-run
+else ifeq ($(DRY_RUN),)
+override DRY_FLAGS :=
+else
+$(error play-images: DRY_RUN= takes 1 or nothing)
 endif
 
 override define need_dir
@@ -295,12 +324,19 @@ pepk:
 play-upload:
 	$(need_dir)
 	@case "$$TAG" in v*) ;; *) echo "play-upload: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
-	@[ -z "$(REVIEW_FLAGS)" ] || { echo "play-upload: NOT_SENT_FOR_REVIEW= is read by make play-listings only (the store listings)" >&2; exit 1; }
+	@[ -z "$(REVIEW_FLAGS)" ] || { echo "play-upload: NOT_SENT_FOR_REVIEW= is read by make play-listings and play-images only (the store listings and screenshots)" >&2; exit 1; }
+	@[ -z "$(DRY_FLAGS)$$SHOTS" ] || { echo "play-upload: SHOTS= and DRY_RUN= are read by make play-images only; play-upload has no dry run" >&2; exit 1; }
 	python3 -I -B play-upload.py "$$TAG" --key-dir "$$KEY_DIR" $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"} $${CONFIRM:+--confirm "$$CONFIRM"}
 
 play-listings:
 	$(need_dir)
+	@[ -z "$(DRY_FLAGS)$$SHOTS" ] || { echo "play-listings: SHOTS= and DRY_RUN= are read by make play-images only; play-listings has no dry run" >&2; exit 1; }
 	python3 -I -B play-upload.py --listings --key-dir "$$KEY_DIR" $${CONFIRM:+--confirm "$$CONFIRM"} $(REVIEW_FLAGS)
+
+play-images:
+	$(need_dir)
+	@case "$$SHOTS" in /*) ;; *) echo "play-images: give SHOTS=/absolute/dir (one directory per store-listing catalogue)" >&2; exit 1 ;; esac
+	python3 -I -B play-upload.py --images "$$SHOTS" --key-dir "$$KEY_DIR" $${CONFIRM:+--confirm "$$CONFIRM"} $(REVIEW_FLAGS) $(DRY_FLAGS)
 
 # the order: refuse a caller holding the heavy-work lock, wait for it holding nothing, then the test queue, then the
 # heavy-work lock — the selftest reads the builder image's ID once at start and signs with it for minutes, while every

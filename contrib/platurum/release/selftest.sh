@@ -164,7 +164,7 @@ esac
 # be made (run, create, container run, container create; after any global flag) only with exactly one --network none
 # or --network container:<the full ID of the selftest's own stub, from the allow-file>; anything else leaves the
 # canary and exits 97 without calling docker, so no selftest run can reach the network (PU16 proves it on a copy).
-# The standard input of a play/playup run (an invented key only) is copied into $T/pu/stdin.* (PU5c).
+# The standard input of a play/playup/playimg run (an invented key only) is copied into $T/pu/stdin.* (PU5c, PI-S).
 # write_shim FILE LOG IO CANARY DOCKER
 write_shim() {
     {
@@ -191,7 +191,7 @@ write_shim() {
             '            --network) nets=$((nets + 1)); v=${a[$((j + 1))]:-}' \
             '                if [ "$v" != none ] && ! { [ -s "$ALLOW" ] && grep -qxF -- "$v" "$ALLOW"; }; then ok=0; fi ;;' \
             '            --net|--net=*|--network=*) ok=0 ;;' \
-            '            platurum.release=play|platurum.release=playup) play=1 ;;' \
+            '            platurum.release=play|platurum.release=playup|platurum.release=playimg) play=1 ;;' \
             '        esac' \
             '    done' \
             '    if [ "$nets" != 1 ] || [ "$ok" != 1 ]; then' \
@@ -986,15 +986,16 @@ import re, sys
 lines = [l for l in open(sys.argv[1]).read().splitlines() if not l.lstrip().startswith('#')]
 text = '\n'.join(lines)
 bad = [l for l in lines if re.search(r'\$\((shell|file)\b|\brm\b|\bcat\b|\.password|\?=|\bPASSWORD\b(?!_)', l)]
-bad += [l for l in lines if re.match(r'^\s*export\b', l) and l.strip() != 'export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY CONFIRM']
+bad += [l for l in lines if re.match(r'^\s*export\b', l) and l.strip() != 'export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY CONFIRM SHOTS']
 bad += [l for l in lines if '$(PASSWORD_MODE)' in l and not re.match(r'^(else )?ifeq \(\$\(PASSWORD_MODE\),(generate|tty)\)$', l.strip())]
 bad += [l for l in lines if '$(SIGN_WITH)' in l and not re.match(r'^(else )?ifeq \(\$\(SIGN_WITH\),(token|keystore)\)$', l.strip())]
 bad += [l for l in lines if '$(SIGN)' in l and not re.match(r'^(else )?ifeq \(\$\(SIGN\),(both|aab|apk)\)$', l.strip())]
 bad += [l for l in lines if '$(NOT_SENT_FOR_REVIEW)' in l and not re.match(r'^(else )?ifeq \(\$\(NOT_SENT_FOR_REVIEW\),(1|)\)$', l.strip())]
+bad += [l for l in lines if '$(DRY_RUN)' in l and not re.match(r'^(else )?ifeq \(\$\(DRY_RUN\),(1|)\)$', l.strip())]
 for v in ('KEY_DIR', 'PASSWORD_MODE', 'KEY_NAME', 'SIGN_IMAGE', 'REVIEWED_ID', 'IN', 'OUT', 'TAG', 'RELEASE_ROOT', 'SEED_CACHE', 'SIGN_WITH',
-          'SIGN', 'EXPORT', 'SIGNED', 'PEPK_JAR', 'ENC_KEY', 'CONFIRM', 'NOT_SENT_FOR_REVIEW'):
+          'SIGN', 'EXPORT', 'SIGNED', 'PEPK_JAR', 'ENC_KEY', 'CONFIRM', 'NOT_SENT_FOR_REVIEW', 'SHOTS', 'DRY_RUN'):
     if 'ifneq ($(origin %s),command line)' % v not in text: bad.append('no command-line rule for ' + v)
-for req in ('unexport PASSWORD_MODE SIGN_WITH SIGN NOT_SENT_FOR_REVIEW', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
+for req in ('unexport PASSWORD_MODE SIGN_WITH SIGN NOT_SENT_FOR_REVIEW DRY_RUN', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
     if req not in lines: bad.append('missing ' + req)
 print(len(bad))
 for b in bad[:5]: print('  ' + b.strip())
@@ -4146,7 +4147,7 @@ pu_ts() { tr -d '\r' < "$T/tty/$1.typescript"; }
 
 # ---------- the stub of the API ----------
 cat > "$PU/stub/stub.py" <<'EOF'
-import hashlib, json, os, time, urllib.parse
+import base64, copy, hashlib, json, os, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 D = '/stub'
 TOKEN = open(D + '/token').read().strip()
@@ -4159,6 +4160,12 @@ N = [0]
 LIVE = {'gen': None, 'rows': {}}
 STAGED = {}
 COUNT = {}
+# BR-474: the live images per 'language type' (control 'img_live', reset when control 'img_gen' changes; dumped to
+# img-before.<gen>.json when loaded and to img-live.json after every request) and the open edit's copy of them
+# (made at insert, applied on commit, dropped on delete); ids L<n> for seeded images, U<n> for uploaded ones
+IMG = {'gen': None, 'live': {}, 'staged': None, 'n': 0}
+IP = A + '/' + EDIT + '/listings/'
+IU = '/upload/androidpublisher/v3/applications/app.platurum.wallet/edits/' + EDIT + '/listings/'
 
 def control():
     try:
@@ -4181,6 +4188,12 @@ def hold(n):
         time.sleep(0.005)
 
 def classify(m, p):
+    if p.startswith(IU) and len(p[len(IU):].split('/')) == 2:
+        return 'img-upload' if m == 'POST' else 'unknown'
+    if p.startswith(IP) and len(p[len(IP):].split('/')) == 2:
+        return {'GET': 'img-list', 'DELETE': 'img-deleteall'}.get(m, 'unknown')
+    if p.startswith(IP) and len(p[len(IP):].split('/')) == 3:
+        return 'img-delete' if m == 'DELETE' else 'unknown'
     if m == 'PUT' and p.startswith(A + '/' + EDIT + '/listings/') and p.count('/') == A.count('/') + 3:
         return 'listing-put'
     if m == 'POST' and p == A + '/' + EDIT + ':validate':
@@ -4208,6 +4221,15 @@ class H(BaseHTTPRequestHandler):
         if 'live' in c and c.get('gen') != LIVE['gen']:
             LIVE['gen'], LIVE['rows'] = c.get('gen'), {r['language']: dict(r) for r in c['live']}
             STAGED.clear()
+        if 'img_live' in c and c.get('img_gen') != IMG['gen']:
+            IMG['gen'], IMG['staged'], IMG['live'] = c.get('img_gen'), None, {}
+            for k, imgs in c['img_live'].items():
+                IMG['live'][k] = []
+                for x in imgs:
+                    IMG['n'] += 1
+                    IMG['live'][k].append(dict(x, id='L%d' % IMG['n'], url='https://example.invalid/L%d' % IMG['n']))
+            with open(D + '/img-before.%s.json' % IMG['gen'], 'w') as f:
+                json.dump(IMG['live'], f, sort_keys=True)
         u = urllib.parse.urlsplit(self.path)
         ln = int(self.headers.get('Content-Length') or 0)
         body = self.rfile.read(ln) if ln else b''
@@ -4226,8 +4248,14 @@ class H(BaseHTTPRequestHandler):
             rec['body'] = body.decode('utf-8', 'replace')
         if call == 'insert':
             STAGED.clear(); COUNT.clear()
+            IMG['staged'] = copy.deepcopy(IMG['live'])
         COUNT[call] = COUNT.get(call, 0) + 1
         rec['nth'] = COUNT[call]
+        if call.startswith('img-'):
+            q = u.path[len(IU if call == 'img-upload' else IP):].split('/')
+            rec['lang'], rec['type'] = q[0], q[1]
+            if call == 'img-list':   # what the stub holds before this list is answered (the allow-list's reference)
+                rec['served'] = [x.get('sha256') for x in self.images().get(q[0] + ' ' + q[1], [])]
         if call == 'listings':
             # E17: the stub's truth, whatever the reply below carries
             rec['served'] = sorted(self.truth(c)) if 'live' in c else sorted(c.get('listings', ['en-US']))
@@ -4237,6 +4265,8 @@ class H(BaseHTTPRequestHandler):
         err = c.get('error')
         if err and err.get('call') == call and err.get('nth', rec['nth']) == rec['nth']:
             status, out = err['status'], err['body'].encode('utf-8')
+        with open(D + '/img-live.json', 'w') as f:
+            json.dump(IMG['live'], f, sort_keys=True)
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=UTF-8')
         self.send_header('Content-Length', str(len(out)))
@@ -4248,7 +4278,63 @@ class H(BaseHTTPRequestHandler):
         rows.update({k: dict(v) for k, v in STAGED.items()})
         return rows
 
+    def images(self):
+        return IMG['staged'] if IMG['staged'] is not None else IMG['live']
+
+    def img_reply(self, call, c, body, rec):
+        st, k = self.images(), rec['lang'] + ' ' + rec['type']
+        if call == 'img-list':
+            form = (c.get('img_form') or {}).get(rec['lang'])
+            if form == 'notlist' and rec['nth'] == 1:
+                return 200, pretty({'images': 'phoneScreenshots'})
+            if form == 'noid' and rec['nth'] == 1:
+                return 200, pretty({'images': [{'sha256': '0' * 64}]})
+            rows = st.get(k, [])
+            if c.get('url_per_read'):   # round 1 (B5): a preview url of this read's own; the ids and hashes stay
+                rows = [dict(x, url='%s?read=%d' % (x.get('url', ''), rec['n'])) for x in rows]
+            if c.get('upper'):          # round 1 (B5): the hashes in upper-case hex
+                rows = [dict(x, **{h: x[h].upper() for h in ('sha256', 'sha1') if isinstance(x.get(h), str)}) for x in rows]
+            return 200, pretty({'images': rows} if rows else {})
+        if call == 'img-deleteall':
+            gone = st.pop(k, [])
+            if c.get('tablet_change') and rec['lang'] == 'en-US':   # Play changes en-US's 7-inch screenshots meanwhile
+                t7 = st.setdefault('en-US sevenInchScreenshots', [])
+                if c['tablet_change'] == 'inplace':   # round 1 (F4): the first one, same id, url and count, another sha256
+                    t7[0] = dict(t7[0], sha256='f' * 64)
+                else:
+                    t7.append({'id': 'X1', 'sha256': 'f' * 64, 'sha1': 'f' * 40})
+            return 200, pretty({} if c.get('deleted_form') == 'missing' else {'deleted': gone})
+        if call == 'img-upload':
+            IMG['n'] += 1
+            img = {'id': 'U%d' % IMG['n'], 'url': 'https://example.invalid/U%d' % IMG['n'],
+                   'sha1': hashlib.sha1(body).hexdigest(), 'sha256': hashlib.sha256(body).hexdigest()}
+            st.setdefault(k, []).append(img)
+            rows, lang = st[k], rec['lang']
+            if c.get('under') and rec['nth'] == 1:   # another language's images changed under the run
+                st[c['under'] + ' phoneScreenshots'][0]['sha256'] = 'e' * 64
+            if len(rows) == 7 and lang == c.get('rb_lang'):
+                how = c['rb']
+                if how == 'swap':
+                    rows[1], rows[2] = rows[2], rows[1]
+                elif how == 'drop':
+                    rows.pop()
+                elif how == 'extra':
+                    rows.append({'id': 'X2', 'sha256': 'd' * 64, 'sha1': 'd' * 40})
+                elif how == 'change':
+                    rows[2] = dict(rows[2], sha256='c' * 64)
+            echo = dict(img)
+            if c.get('echo_wrong') == rec['nth']:
+                echo['sha256'] = 'b' * 64
+            if c.get('echo_wrong_sha1') == rec['nth']:
+                echo['sha1'] = 'b' * 40
+            if c.get('upper'):
+                echo['sha256'], echo['sha1'] = echo['sha256'].upper(), echo['sha1'].upper()
+            return 200, pretty({'image': echo})
+        return 404, b'{"error":{"code":404,"message":"not served by the stub"}}'
+
     def reply(self, call, c, body, rec):
+        if call.startswith('img-') and rec['auth'] == 'ok':
+            return self.img_reply(call, c, body, rec)
         if call == 'token':
             j = {'access_token': TOKEN, 'expires_in': 3599, 'token_type': 'Bearer'}
             return 200, (json.dumps(j) if c.get('token_form') == 'compact' else json.dumps(j, indent=2)).encode()
@@ -4308,8 +4394,11 @@ class H(BaseHTTPRequestHandler):
             if 'live' in c:
                 LIVE['rows'].update(STAGED)
             STAGED.clear()
+            if IMG['staged'] is not None:
+                IMG['live'], IMG['staged'] = IMG['staged'], None
             return 200, pretty({'id': EDIT})
         STAGED.clear()   # delete: the open edit's PUTs are gone
+        IMG['staged'] = None
         return 204, b''
 
     do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = go   # BR-365 round 1: every method logged
@@ -4345,28 +4434,51 @@ pu_ctl "{'listings': '$PLAY34'.split()}"
 
 # ---------- the reader (PU5b, E5): every held request, the requesting container's processes and the live private dir ----------
 pu_reader() {
-    local f n cid pid cg p curl hits files th j
+    local f n cid pid cg p curl hits files th j nc seen c ids lab rc try dl
+    # the pattern list of the live private directory (the token, the key's lines, then each JWT's signature once): built
+    # up as JWTs arrive (BR-474: rebuilding it from every jwt.* for every held request cost O(requests^2) seds)
+    mkdir -p "$PU/jwt-seen"
+    { cat -- "$PU/stub/token" "$PU/pemlines"; } | grep -v '^$' > "$PU/tmplist.cur"
     while [ ! -e "$PU/reader-stop" ]; do
         for f in "$PU"/stub/held.*; do
             [ -e "$f" ] || continue
             n=${f##*.}
             [ ! -e "$PU/stub/released.$n" ] || continue
-            curl=0; hits=0
-            for cid in $("$REAL_DOCKER" ps -q --filter label=platurum.release=play) $("$REAL_DOCKER" ps -q --filter label=platurum.release=playup); do
-                pid=$("$REAL_DOCKER" inspect -f '{{.State.Pid}}' "$cid" 2>/dev/null) || continue
-                cg=$(sed -n 's/^0:://p' "/proc/$pid/cgroup" 2>/dev/null) || continue
-                while read -r p; do
-                    [ "$( { cat "/proc/$p/comm"; } 2>/dev/null )" != curl ] || curl=$((curl + 1))
-                    grep -qaF -f "$PU/holdlist" "/proc/$p/cmdline" 2>/dev/null && hits=$((hits + 1))
-                    grep -qaF -f "$PU/holdlist" "/proc/$p/environ" 2>/dev/null && hits=$((hits + 1))
-                done < <(cat "/sys/fs/cgroup$cg/cgroup.procs" 2>/dev/null)
+            # round 1 (review B, B1): a container's first request can be held before dockerd lists the container; the
+            # sampling is tried again until a curl is seen, for at most 2 s (tries=); each try's docker ps exit codes are
+            # kept (ps=, one digit per label) and their stderr shown when no curl was seen (pserr=)
+            curl=0; hits=0; try=0; dl=$(( ${EPOCHREALTIME//[!0-9]/} + 2000000 ))
+            : > "$PU/ps.err"
+            while :; do
+                try=$((try + 1)); nc=0; seen=; ids=; rc=
+                for lab in play playup playimg; do
+                    ids+=" $("$REAL_DOCKER" ps -q --filter "label=platurum.release=$lab" 2>> "$PU/ps.err")"
+                    rc+=$?
+                done
+                for cid in $ids; do
+                    nc=$((nc + 1))
+                    pid=$("$REAL_DOCKER" inspect -f '{{.State.Pid}}' "$cid" 2>/dev/null) || { seen+="noinspect,"; continue; }
+                    cg=$(sed -n 's/^0:://p' "/proc/$pid/cgroup" 2>/dev/null) || { seen+="nocgroup,"; continue; }
+                    while read -r p; do
+                        c=$( { cat "/proc/$p/comm"; } 2>/dev/null )
+                        seen+="${c:-gone},"
+                        [ "$c" != curl ] || curl=$((curl + 1))
+                        grep -qaF -f "$PU/holdlist" "/proc/$p/cmdline" 2>/dev/null && hits=$((hits + 1))
+                        grep -qaF -f "$PU/holdlist" "/proc/$p/environ" 2>/dev/null && hits=$((hits + 1))
+                    done < <(cat "/sys/fs/cgroup$cg/cgroup.procs" 2>/dev/null)
+                done
+                [ "$curl" -lt 1 ] && [ $(( ${EPOCHREALTIME//[!0-9]/} + 250000 )) -lt "$dl" ] || break
+                sleep 0.25
             done
             # the live private directory: the token, the key's lines and the signature of every JWT signed so far
-            { cat -- "$PU/stub/token" "$PU/pemlines"; for j in "$PU"/stub/jwt.*; do [ -e "$j" ] && sed 's/.*\.//' "$j"; echo; done; } \
-                | grep -v '^$' > "$PU/tmplist.cur"
+            for j in "$PU"/stub/jwt.*; do
+                [ -e "$j" ] && [ ! -e "$PU/jwt-seen/${j##*/}" ] || continue
+                { sed 's/.*\.//' "$j"; echo; } | grep -v '^$' >> "$PU/tmplist.cur"
+                : > "$PU/jwt-seen/${j##*/}"
+            done
             files=$(find "$T/tmp" -mindepth 2 -path "$T/tmp/platurum-play.*" -type f 2>/dev/null | wc -l)
             th=$(find "$T/tmp" -mindepth 2 -path "$T/tmp/platurum-play.*" -type f -exec grep -laF -f "$PU/tmplist.cur" {} + 2>/dev/null | wc -l)
-            echo "$n curl=$curl hits=$hits files=$files tmphits=$th" >> "$PU/holds.txt"
+            echo "$n curl=$curl hits=$hits files=$files tmphits=$th cids=$nc tries=$try ps=$rc$([ "$curl" -ge 1 ] || echo " seen=${seen:-none} pserr=$(sort -u -- "$PU/ps.err" | tr -c 'A-Za-z0-9._:/-' '_' | head -c 200)")" >> "$PU/holds.txt"
             : > "$PU/stub/released.$n"
         done
         sleep 0.01
@@ -4711,7 +4823,7 @@ for f in "$PU"/cv/argv.*; do
         --pids-limit 256 --ulimit core=0 --label platurum.selftest=pucurl "${BINDS[@]}" --entrypoint /bin/bash "$KEY_ID" "${CVA[@]}" \
         < "$PU/sa.pem" > /dev/null 2>&1
 done
-PUCV=$(python3 -I - "$PU/cv" <<'EOF'
+cat > "$PU/cv.py" <<'EOF'
 import collections, glob, os, sys
 d = sys.argv[1]
 VAL_SHORT = set('AbcCdDeEFHKmoPQrtTuUwxXyYz')   # curl's short options that take a value
@@ -4752,7 +4864,8 @@ TOKEN = BASE + ['--max-time 60', '-o /tmp/tok', '-H Content-Type: application/x-
                 'https://oauth2.googleapis.com/token']
 CALL = BASE + ['-o /out/body', '-H @/tmp/h']
 KIND = {'none': ['--max-time 120'], 'json': ['--max-time 120', '-H Content-Type: application/json', '--data-binary @/req/body'],
-        'aab': ['--max-time 1800', '-H Content-Type: application/octet-stream', '--data-binary @/in/app.aab']}
+        'aab': ['--max-time 1800', '-H Content-Type: application/octet-stream', '--data-binary @/in/app.aab'],
+        'png': ['--max-time 300', '-H Content-Type: image/png', '--data-binary @/in/image.png']}
 n = len(glob.glob(d + '/argv.*'))
 for i in range(n):
     args = open('%s/argv.%d' % (d, i), 'rb').read().decode().split('\0')[:-1]
@@ -4767,7 +4880,7 @@ for i in range(n):
     print('%s %s curls=%d token=%s call=%s' % (method, kind, len(curls), verdict(got[0], TOKEN),
                                                  verdict(got[1], CALL + ['-X ' + method] + KIND.get(kind, ['?']) + [url])))
 EOF
-)
+PUCV=$(python3 -I "$PU/cv.py" "$PU/cv")
 ok_eq PU15 "real mode, each of the six runs replayed with a recording curl: two curl calls, the token call's and the API call's options exactly the expected ones (--proto =https; no -k, -L or any other)" \
     "$(tr '\n' '|' <<<"$PUCV")" \
     "POST json curls=2 token=same call=same|GET none curls=2 token=same call=same|GET none curls=2 token=same call=same|POST aab curls=2 token=same call=same|PUT json curls=2 token=same call=same|POST none curls=2 token=same call=same|"
@@ -4927,7 +5040,7 @@ ok_eq PL8b "--not-sent-for-review: exit code, the PUTs, the commit's query, the 
 pu_mark; shim_mark
 pu pl8c v1.0.2 --key-dir "$PU/keys" --out-root "$PU/r/ok" "${STUBARGS[@]}" --confirm 100020 --not-sent-for-review
 ok_eq PL8b "the notes mode with --not-sent-for-review: exit code, the refusal, nothing sent" \
-    "$RC $(inerr pl8c 'play-upload: refused: --not-sent-for-review is read with --listings only') $(pu_since | wc -l) $(( $(runs_of play) + $(runs_of playup) ))" "1 1 0 0"
+    "$RC $(inerr pl8c 'play-upload: refused: --not-sent-for-review is read with --listings or --images only') $(pu_since | wc -l) $(( $(runs_of play) + $(runs_of playup) ))" "1 1 0 0"
 
 # ---------- PL5 (E10, E22): Play's answers that are not what was sent; the edit deleted, nothing validated or committed ----------
 pl_case() {   # pl_case ID KNOBS: one run with --confirm 3 over the small live set and those knobs
@@ -5223,9 +5336,637 @@ ok_eq MP-L "make -n play-listings: the recipe line (trailing spaces cut) without
 mk plmk4 play-listings KEY_DIR="$PU/keys" NOT_SENT_FOR_REVIEW=0
 mk plmk5 play-upload TAG=v1.0.2 KEY_DIR="$PU/keys" NOT_SENT_FOR_REVIEW=1
 ok_eq MP-L "make play-upload NOT_SENT_FOR_REVIEW=1 (an option of the listings only): make's exit code, the refusal, play-upload.py not started" \
-    "$RC $(grep -cx 'play-upload: NOT_SENT_FOR_REVIEW= is read by make play-listings only (the store listings)' "$T/io/plmk5.err") $(grep -c 'play-upload.py' "$T/trace/plmk5.log")" "2 1 0"
+    "$RC $(grep -cx 'play-upload: NOT_SENT_FOR_REVIEW= is read by make play-listings and play-images only (the store listings and screenshots)' "$T/io/plmk5.err") $(grep -c 'play-upload.py' "$T/trace/plmk5.log")" "2 1 0"
 ok_eq MP-L "make play-listings NOT_SENT_FOR_REVIEW=0: make's exit code, the refusal, play-upload not started" \
     "$RC $(grep -c '^Makefile:[0-9]*: \*\*\* play-listings: NOT_SENT_FOR_REVIEW= takes 1 or nothing\.' "$T/io/plmk4.err") $(grep -c 'play-upload.py' "$T/trace/plmk4.log")" "2 1 0"
+
+# ========== BR-474 (track play-images): play-upload.py --images against the same stub, never a network ==========
+# Plan v1 + E1-E12. The frames are PNGs this section makes itself (stdlib zlib, a solid colour per catalogue and scene,
+# 360x640, written 07 first); the stub keeps a live list of images per 'language type' set per cell by a control with
+# 'img_live' and a new 'img_gen' (pi_ctl), copies it into the edit at insert, applies the copy on commit and drops it on
+# delete. Expected values: the sha256 of the frames by `sha256sum` of the files listed here in numeric order (pi_ours), the
+# language codes spelled by hand (PL_CAT), the call sequences spelled by hand below. Only PI1 and PI5 use the big SHOTS
+# (E5; its catalogues counted by PI0); every other network cell uses one to three catalogues.
+PI="$PU/i"; mkdir -p "$PI"
+SCENES="01-home 02-invoice 03-paid 04-receive 05-history 06-explain 07-channels"
+cat > "$PI/mkpng.py" <<'EOF'
+import json, os, struct, sys, zlib
+def chunk(t, d):
+    return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+def png(w, h, rgb, depth=8, ctype=2, trns=False, pad_to=None, after=b'', badcrc=False):
+    px = bytes(rgb) + (b'\xff' if ctype == 6 else b'')
+    if depth == 16:
+        px = b''.join(bytes([v, v]) for v in px)
+    raw = (b'\x00' + px * w) * h
+    out = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, depth, ctype, 0, 0, 0))
+    if trns:
+        out += chunk(b'tRNS', b'\x00\x00\x00\x00\x00\x00')
+    idat = chunk(b'IDAT', zlib.compress(raw, 9))
+    if badcrc:
+        idat = idat[:-5] + bytes([idat[-5] ^ 1]) + idat[-4:]
+    out += idat
+    end = chunk(b'IEND', b'')
+    if pad_to:
+        out += chunk(b'prVt', b'\x00' * (pad_to - len(out) - len(end) - 12))
+    return out + end + after
+mode = sys.argv[1]
+if mode == 'shots':   # shots DIR CAT...: the 7 frames of each catalogue, written 07 first (E4)
+    d, scenes = sys.argv[2], sys.argv[3].split()
+    for i, cat in enumerate(sys.argv[4:]):
+        os.makedirs(os.path.join(d, cat), exist_ok=True)
+        for s in reversed(range(7)):
+            open(os.path.join(d, cat, scenes[s] + '.png'), 'wb').write(png(360, 640, (10 + i, 30 + 20 * s, 200)))
+else:                 # one PATH JSON: one frame with the given parameters
+    kw = json.loads(sys.argv[3])
+    w, h, rgb = kw.pop('w'), kw.pop('h'), kw.pop('rgb', [1, 2, 3])
+    if 'after' in kw:
+        kw['after'] = kw['after'].encode()
+    open(sys.argv[2], 'wb').write(png(w, h, rgb, **kw))
+EOF
+# pi_ours DIR CAT: the sha256 of its frames 01..07, by sha256sum, in the order spelled here
+pi_ours() { local s; for s in $SCENES; do sha256sum < "$1/$2/$s.png" | cut -c1-64; done | paste -sd' ' -; }
+# the big SHOTS: every catalogue of the listings but vi_VN; tablets under en/ and ru_RU/ (en/tablet7 holds a
+# file that is not a PNG: opening it would refuse the run), a sheet/ beside them
+PIS="$PI/shots"
+PI_CATS=$(tr ' ' '\n' <<<"$PL_CAT" | cut -d: -f1 | grep -vx vi_VN | paste -sd' ' -)
+# shellcheck disable=SC2086
+python3 -I "$PI/mkpng.py" shots "$PIS" "$SCENES" $PI_CATS
+mkdir -p "$PIS/en/tablet7" "$PIS/en/tablet10" "$PIS/ru_RU/tablet7" "$PIS/sheet"
+printf 'not a png\n' > "$PIS/en/tablet7/01-home.png"
+python3 -I "$PI/mkpng.py" one "$PIS/en/tablet10/01-home.png" '{"w": 1200, "h": 1920, "rgb": [9, 9, 9]}'
+python3 -I "$PI/mkpng.py" one "$PIS/ru_RU/tablet7/01-home.png" '{"w": 1200, "h": 1920, "rgb": [8, 8, 8]}'
+python3 -I "$PI/mkpng.py" one "$PIS/sheet/all.png" '{"w": 1000, "h": 1000, "rgb": [7, 7, 7]}'
+# small SHOTS: S2 = de_DE, ru_RU; SE = en; S1 = de_DE (the base of the refusals)
+python3 -I "$PI/mkpng.py" shots "$PI/s2" "$SCENES" de_DE ru_RU
+python3 -I "$PI/mkpng.py" shots "$PI/se" "$SCENES" en
+python3 -I "$PI/mkpng.py" shots "$PI/s1" "$SCENES" de_DE
+ok_eq PI0 "fixture: 33 catalogues of 7 frames in the big SHOTS, sheet/ and three tablet frames beside them, the tablet7 'frame' not a PNG" \
+    "$(find "$PIS" -mindepth 2 -maxdepth 2 -name '0[1-7]-*.png' | wc -l) $(find "$PIS" -mindepth 1 -maxdepth 1 -type d | wc -l) $(find "$PIS" -path '*tablet*' -type f | wc -l) $(head -c 4 "$PIS/en/tablet7/01-home.png")" \
+    "231 34 3 not "
+# pi_ctl PYTHON-LITERAL: the stub's control for an images cell: 'shots' (a SHOTS dir), 'listings' (codes), 'phone' {code:
+# how} (ours, OURS = upper-case hex, rev = ours reversed, b64 = ours in base64, old:N = N others; absent = none),
+# 'other' {code: [type, ...]} (two others each), any further knob as is; each call is a new image generation
+cat > "$PI/ctl.py" <<'EOF'
+import base64, hashlib, json, os, re, sys
+cat, lit, out, gen = sys.argv[1:5]
+CAT = {v: k for k, v in (x.split(':') for x in cat.split())}
+spec = eval(lit)
+def frames(code):
+    p = os.path.join(spec['shots'], CAT[code])
+    fs = sorted((f for f in os.listdir(p) if re.match(r'^0[1-7]-.*\.png$', f)), key=lambda f: f[:2])
+    return [open(os.path.join(p, f), 'rb').read() for f in fs]
+def old(code, typ, n):
+    return [{'sha256': hashlib.sha256(('old %s %s %d' % (code, typ, i)).encode()).hexdigest(),
+             'sha1': hashlib.sha1(('old %s %s %d' % (code, typ, i)).encode()).hexdigest()} for i in range(n)]
+live = {}
+for code, how in spec.pop('phone', {}).items():
+    k = code + ' phoneScreenshots'
+    if how.startswith('old:'):
+        live[k] = old(code, 'phone', int(how[4:]))
+        continue
+    rows = [{'sha256': hashlib.sha256(b).hexdigest(), 'sha1': hashlib.sha1(b).hexdigest()} for b in frames(code)]
+    if how == 'OURS':
+        rows = [dict(r, sha256=r['sha256'].upper()) for r in rows]
+    elif how == 'rev':
+        rows = rows[::-1]
+    elif how == 'b64':
+        rows = [{'sha256': base64.b64encode(hashlib.sha256(b).digest()).decode()} for b in frames(code)]
+    live[k] = rows
+for code, types in spec.pop('other', {}).items():
+    for t in types:
+        live[code + ' ' + t] = old(code, t, 2)
+spec.pop('shots')
+n = int(open(gen).read()) + 1 if os.path.exists(gen) else 1
+open(gen, 'w').write(str(n))
+spec.update({'img_live': live, 'img_gen': 'i%d' % n})
+json.dump(spec, open(out, 'w'))
+print('i%d' % n)
+EOF
+pi_ctl() { PI_GEN=$(python3 -I "$PI/ctl.py" "$PL_CAT" "$1" "$PU/stub/control.json" "$PI/gen"); }
+PIK=(--key-dir "$PU/keys" "${STUBARGS[@]}")
+: > "$PI/ranges"
+# pi ID DIR ARGS... / pi_tty ID DIR FEED... -- ARGS...: one images run over SHOTS=DIR; its range of stub requests is kept for PI4
+pi() { local id=$1 dir=$2 a; shift 2; a=$(wc -l < "$PU/stub/log.jsonl"); RK_SCRIPT="$PU/launch.sh"; rk "$id" --images "$dir" "${PIK[@]}" "$@"; echo "$a $(wc -l < "$PU/stub/log.jsonl") $dir" >> "$PI/ranges"; }
+pi_tty() {
+    local id=$1 dir=$2 a f=(); shift 2
+    while [ "$1" != -- ]; do f+=("$1"); shift; done; shift
+    a=$(wc -l < "$PU/stub/log.jsonl"); RK_SCRIPT="$PU/launch.sh"; rk_tty "$id" "${f[@]}" -- --images "$dir" "${PIK[@]}" "$@"
+    echo "$a $(wc -l < "$PU/stub/log.jsonl") $dir" >> "$PI/ranges"
+}
+# pi_seq: the calls since the mark without the token requests; an image call as call:language:type (P, 7, 10)
+pi_seq() { pu_since | python3 -I -c '
+import json, sys
+T = {"phoneScreenshots": "P", "sevenInchScreenshots": "7", "tenInchScreenshots": "10"}
+out = []
+for r in map(json.loads, sys.stdin):
+    if r["call"] == "token":
+        continue
+    out.append(r["call"] + (":%s:%s" % (r["lang"], T.get(r["type"], r["type"])) if r["call"].startswith("img-") else ""))
+print(" ".join(out))'; }
+# pi_same: the stub's live images now equal to those of the cell's generation as loaded (nothing committed)
+pi_same() { cmp -s -- "$PU/stub/img-before.$PI_GEN.json" "$PU/stub/img-live.json" && echo same || echo changed; }
+pi_nets() { echo $(( $(runs_of play) + $(runs_of playup) + $(runs_of playimg) )); }
+
+# ---------- PI1-PI3, PI6, PI-S, PI9t: the whole run over 33 languages; 5 replaced, 28 already ours, vi not in SHOTS ----------
+PI_EQ=$(tr ' ' '\n' <<<"$PLAY34" | grep -vxE 'vi|en-US|de-DE|fa-IR|fr-FR|ja-JP|ru-RU' | sed "s/.*/'&': 'ours'/" | paste -sd, -)
+pi_ctl "{'shots': '$PIS', 'listings': '$PLAY34'.split(), 'phone': {$PI_EQ, 'en-US': 'old:8', 'de-DE': 'rev', 'fr-FR': 'old:3', 'fa-IR': 'b64', 'ru-RU': 'OURS', 'vi': 'old:2'}, 'other': {'en-US': ['sevenInchScreenshots', 'tenInchScreenshots', 'featureGraphic', 'icon'], 'ru-RU': ['sevenInchScreenshots', 'tenInchScreenshots', 'featureGraphic', 'icon'], 'vi': ['sevenInchScreenshots']}}"
+PI1_GEN=$PI_GEN
+pu_mark; shim_mark; TEES0=$(ls "$PU"/stdin.* 2>/dev/null | wc -l)
+pi pi1 "$PIS" --confirm 5
+S33=$(tr ' ' '\n' <<<"$PLAY34" | grep -vx vi | paste -sd' ' -)
+PI1_WANT="insert listings"
+for c in $S33; do PI1_WANT+=" img-list:$c:P"; done
+for c in de-DE en-US fa-IR fr-FR ja-JP; do
+    [ "$c" != en-US ] || PI1_WANT+=" img-list:en-US:7 img-list:en-US:10"
+    [ "$c" = ja-JP ] || PI1_WANT+=" img-deleteall:$c:P"
+    for i in 1 2 3 4 5 6 7; do PI1_WANT+=" img-upload:$c:P"; done
+    [ "$c" != en-US ] || PI1_WANT+=" img-list:en-US:7 img-list:en-US:10"
+done
+for c in $S33; do PI1_WANT+=" img-list:$c:P"; done
+PI1_WANT+=" validate commit"
+ok_eq PI1 "the whole run: exit code; the calls in order (insert, listings, 33 lists, per replaced language its deleteall when Play had some and 7 uploads, en-US's tablets read before and after, 33 lists again, validate, commit)" \
+    "$RC $(pi_seq)" "0 $PI1_WANT"
+ok_eq PI1 "every call carried its own token: token requests = the other requests" \
+    "$(pu_since | grep -c '"call": "token"') $(pu_since | grep -vc '"call": "token"')" "113 113"
+cat > "$PI/uploads.py" <<'EOF'
+import json, sys
+want = dict(x.split('=') for x in sys.argv[1:])   # code=h1,h2,...,h7
+U = '/upload/androidpublisher/v3/applications/app.platurum.wallet/edits/selftestEdit-01/listings/'
+got = {}
+for r in map(json.loads, sys.stdin):
+    if r['call'] != 'img-upload':
+        continue
+    ok = r['method'] == 'POST' and r['path'] == U + r['lang'] + '/phoneScreenshots' and r['query'] == 'uploadType=media' \
+        and r['ctype'] == 'image/png'
+    got.setdefault(r['lang'], []).append(r['sha256'] if ok else 'BAD')
+for c in sorted(set(want) | set(got)):
+    print('%s %s' % (c, 'ours' if got.get(c) == want.get(c, '').split(',') else 'differs'))
+EOF
+pi_want() { local c=$1 cat; cat=$(tr ' ' '\n' <<<"$PL_CAT" | grep ":$c\$" | cut -d: -f1); echo "$c=$(pi_ours "$2" "$cat" | tr ' ' ',')"; }
+ok_eq PI2 "E4: per replaced language, its uploads: POST to the upload path, uploadType=media, image/png, the sha256 sequence = sha256sum of 01..07 (files written 07 first); no other language uploaded" \
+    "$(pu_since | python3 -I "$PI/uploads.py" "$(pi_want de-DE "$PIS")" "$(pi_want en-US "$PIS")" "$(pi_want fa-IR "$PIS")" "$(pi_want fr-FR "$PIS")" "$(pi_want ja-JP "$PIS")" | tr '\n' '|')" \
+    "de-DE ours|en-US ours|fa-IR ours|fr-FR ours|ja-JP ours|"
+cat > "$PI/live.py" <<'EOF'
+import json, sys
+before, live = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+want = dict(x.split('=') for x in sys.argv[3:])
+same = rep = bad = 0
+for k in sorted(set(before) | set(live)):
+    code, typ = k.split(' ')
+    if code in want and typ == 'phoneScreenshots':
+        if [x['sha256'] for x in live.get(k, [])] == want[code].split(','): rep += 1
+        else: bad += 1; print('BAD ' + k, file=sys.stderr)
+    elif before.get(k) == live.get(k): same += 1
+    else: bad += 1; print('BAD ' + k, file=sys.stderr)
+print(same, rep, bad)
+EOF
+ok_eq PI3 "E6: the stub's live images after the commit: every list but the replaced phone ones exactly as seeded (ids too: ru-RU's upper-case ones, vi's phone and tablets, en-US's and ru-RU's tablets, feature graphic, icon), the 5 replaced ones our 7 in order" \
+    "$(python3 -I "$PI/live.py" "$PU/stub/img-before.$PI1_GEN.json" "$PU/stub/img-live.json" "$(pi_want de-DE "$PIS")" "$(pi_want en-US "$PIS")" "$(pi_want fa-IR "$PIS")" "$(pi_want fr-FR "$PIS")" "$(pi_want ja-JP "$PIS")")" \
+    "38 5 0"
+PI_DIGEST=$(for c in $S33; do cat=$(tr ' ' '\n' <<<"$PL_CAT" | grep ":$c\$" | cut -d: -f1); i=0; for h in $(pi_ours "$PIS" "$cat"); do i=$((i + 1)); printf '%s %d %s\n' "$c" "$i" "$h"; done; done | sha256sum | cut -c1-64)
+ok_eq PI6 "the summary: per language replaced (with what Play had) or already ours; vi untouched; the en-US line (N2); the digest (N3, recomputed here); to replace; not a catalogue: sheet" \
+    "$(inout pi1 'play-upload: de-DE (de_DE): replaced: Play had our 7 in another order; now our 7') $(inout pi1 'play-upload: en-US (en): replaced: Play had 8 others; now our 7') $(inout pi1 'play-upload: fa-IR (fa_IR): replaced: Play had 7, some without a sha256 in hex (they cannot be ours); now our 7') $(inout pi1 'play-upload: fr-FR (fr_FR): replaced: Play had 3 others; now our 7') $(inout pi1 'play-upload: ja-JP (ja_JP): replaced: Play had none of its own; now our 7') $(inout pi1 'play-upload: ru-RU (ru_RU): already our 7, untouched') $(inout pi1 'play-upload: listed in Play, not in SHOTS, untouched (1): vi') $(inout pi1 "play-upload: en-US is replaced (Play had 8, uploaded in Play Console): every listed language without phone screenshots of its own shows en-US's") $(inout pi1 "play-upload: digest of every code, position and sha256 of SHOTS: $PI_DIGEST") $(inout pi1 'play-upload: to replace (5): de-DE en-US fa-IR fr-FR ja-JP') $(inout pi1 'play-upload: not a catalogue, not read: sheet') $(grep -c 'already our 7, untouched$' "$T/io/pi1.out")" \
+    "1 1 1 1 1 1 1 1 1 1 1 28"
+ok_eq PI6 "the order: validate, the summary, the review line, confirmation, the commit's OK" \
+    "$(sed -n -e 's/^play-upload: edit validated by Google$/validated/p' -e 's/^play-upload: to replace (5): .*/summary/p' -e 's/^play-upload: review: committed without changesNotSentForReview: .*/review/p' -e 's/^play-upload: confirmed by --confirm 5$/confirmed/p' -e 's/^play-upload: OK: the phone screenshots of 5 languages committed (edit selftestEdit-01): de-DE en-US fa-IR fr-FR ja-JP$/OK/p' "$T/io/pi1.out" | tr '\n' ' ')" \
+    "validated summary review confirmed OK "
+TEES=$(ls "$PU"/stdin.* 2>/dev/null | wc -l)
+ok_eq PI-S "E2: the containers of the run: play 78, playimg 35, playup 0; standard input of each (the shim's copies) exactly the invented PEM; no secret in the output" \
+    "$(runs_of play) $(runs_of playimg) $(runs_of playup) $((TEES - TEES0)) $(for f in "$PU"/stdin.*; do cmp -s -- "$f" "$PU/sa.pem" && echo same; done | grep -c same) $(cat -- "$T/io/pi1.out" "$T/io/pi1.err" | grep -caF -f "$PATS")" \
+    "78 35 0 113 $TEES 0"
+ok_eq PI-M "an upload's mounts: the private copy of that frame read-only, its request dir read-only, its reply dir" \
+    "$(mounts_of playimg | head -n 1 | sed -E "s#$T/tmp/platurum-play\.[A-Za-z0-9_]{8}/#P/#g")" "P/img/de_DE/1.png:/in/image.png:ro|P/c37/req:/req:ro|P/c37/out:/out:rw|"
+ok_eq PI9t "the tablets and sheet/ never read: the run passed with a non-PNG en/tablet7 frame, no upload carries a tablet or sheet hash" \
+    "$RC $(for f in "$PIS/en/tablet10/01-home.png" "$PIS/ru_RU/tablet7/01-home.png" "$PIS/en/tablet7/01-home.png" "$PIS/sheet/all.png"; do pu_q img-upload sha256 | tr '|' '\n' | grep -cx "$(sha256sum < "$f" | cut -c1-64)"; done | awk '{ n += $1 } END { print n + 0 }')" "0 0"
+
+# ---------- PI5 (N7): the second run: nothing to change, before the count ----------
+pu_mark; shim_mark
+pi pi5 "$PIS" --confirm 32
+PI5_WANT="insert listings"; for c in $S33; do PI5_WANT+=" img-list:$c:P"; done; PI5_WANT+=" delete"
+ok_eq PI5 "a second run over what the first committed, --confirm 32: exit code, nothing to change (before the count), the edit deleted, the calls (no write)" \
+    "$RC $(inout pi5 'play-upload: every language of SHOTS already shows our 7 phone screenshots in order: nothing to change') $(inout pi5 'play-upload: edit selftestEdit-01 deleted; nothing was published') $(pi_seq)" \
+    "0 1 1 $PI5_WANT"
+
+# ---------- PI7 (I3, E9, E10, N5): Play's answers that are not ours; the edit deleted, nothing validated or committed ----------
+# S2: de-DE holds 3 others (replaced), ru-RU ours (untouched); --confirm 1
+pi_case() {   # pi_case ID KNOBS [ARGS...]: one run over S2 with those knobs (ARGS default: --confirm 1)
+    local id=$1 k=$2; shift 2
+    [ $# -gt 0 ] || set -- --confirm 1
+    pi_ctl "{'shots': '$PI/s2', 'listings': '$PLAY34'.split(), 'phone': {'de-DE': 'old:3', 'ru-RU': 'ours'}, $k}"; pu_mark
+    pi "$id" "$PI/s2" "$@"
+}
+pi_tail() { pu_calls | awk '{ print $(NF-2), $(NF-1), $NF }'; }
+pi_vc() { pu_calls | grep -oE 'validate|commit' | wc -l; }
+PI_RB="play-upload: refused: edits.images.list de-DE (after): Play's phone screenshots of de-DE are not our 7 in order"
+for v in swap:7 drop:6 extra:8 change:7; do
+    pi_case "pi7${v%:*}" "'rb_lang': 'de-DE', 'rb': '${v%:*}'"
+    ok_eq PI7 "the read-back of de-DE ${v%:*} (Play keeps ${v#*:}): exit code, the refusal, no validate or commit, the last calls, the stub's live images unchanged" \
+        "$RC $(inerr "pi7${v%:*}" "$PI_RB (Play lists ${v#*:}; replaced in this edit); nothing is committed") $(pi_vc) $(pi_tail) $(pi_same)" \
+        "1 1 0 img-list token delete same"
+done
+H3=$(sha256sum < "$PI/s2/de_DE/03-paid.png" | cut -c1-64)
+pi_case pi7b "'echo_wrong': 3"
+ok_eq PI7 "the third upload's echo carries another sha256: exit code, the refusal, 3 uploads, the last calls, live unchanged" \
+    "$RC $(inerr pi7b "play-upload: refused: edits.images.upload de-DE 03: Play read another image (sha256 $(printf 'b%.0s' {1..64})), not 03-paid.png $H3") $(pu_calls | grep -o img-upload | wc -l) $(pi_tail) $(pi_same)" \
+    "1 1 3 img-upload token delete same"
+S2H=$(sha1sum < "$PI/s2/de_DE/02-invoice.png" | cut -c1-40)
+pi_case pi7j "'echo_wrong_sha1': 2"
+ok_eq PI7 "the second upload's echo carries another sha1: exit code, the refusal, the last calls, live unchanged" \
+    "$RC $(inerr pi7j "play-upload: refused: edits.images.upload de-DE 02: Play read another image (sha1 $(printf 'b%.0s' {1..40})), not 02-invoice.png $S2H") $(pi_tail) $(pi_same)" \
+    "1 1 img-upload token delete same"
+pi_case pi7f "'error': {'call': 'img-list', 'nth': 3, 'status': 500, 'body': json.dumps({'error': {'code': 500, 'message': 'Internal error'}})}"
+ok_eq PI7 "the read-back of de-DE answered 500: exit code, the refusal, no validate or commit, live unchanged" \
+    "$RC $(inerr pi7f 'play-upload: refused: edits.images.list de-DE (after): Google answered HTTP 500: Internal error') $(pi_vc) $(pi_tail) $(pi_same)" \
+    "1 1 0 img-list token delete same"
+pi_case pi7g "'img_form': {'de-DE': 'notlist'}"
+ok_eq PI7 "L0 of de-DE whose images is not a list: exit code, the refusal, the calls (no write)" \
+    "$RC $(inerr pi7g 'play-upload: refused: edits.images.list de-DE: the reply holds no list of images; nothing is committed') $(pi_seq)" \
+    "1 1 insert listings img-list:de-DE:P delete"
+pi_case pi7g2 "'img_form': {'de-DE': 'noid'}"
+ok_eq PI7 "L0 of de-DE with an image without an id: exit code, the refusal, the calls (no write)" \
+    "$RC $(inerr pi7g2 'play-upload: refused: edits.images.list de-DE: an image without an id; nothing is committed') $(pi_seq)" \
+    "1 1 insert listings img-list:de-DE:P delete"
+pi_case pi7h "'under': 'ru-RU'"
+ok_eq PI7 "E9: ru-RU (already ours, untouched) changed in Play during the run: exit code, the refusal at its read-back, no validate or commit, live unchanged" \
+    "$RC $(inerr pi7h "play-upload: refused: edits.images.list ru-RU (after): Play's phone screenshots of ru-RU are not our 7 in order (Play lists 7; untouched in this edit); nothing is committed") $(pi_vc) $(pi_tail) $(pi_same)" \
+    "1 1 0 img-list token delete same"
+pi_case pi7k "'deleted_form': 'missing'" --dry-run
+ok_eq PI7 "N5: a deleteall answer without its deleted list is not refused (dry run): exit code, the line, validate reached" \
+    "$RC $(inout pi7k 'play-upload: de-DE: phone screenshots deleted in the edit') $(pi_tail)" "0 1 validate token delete"
+pi_ctl "{'shots': '$PI/se', 'listings': '$PLAY34'.split(), 'phone': {'en-US': 'old:2'}, 'other': {'en-US': ['sevenInchScreenshots', 'tenInchScreenshots']}, 'tablet_change': True}"
+pu_mark
+pi pi7i "$PI/se" --confirm 1
+ok_eq PI7 "E10: en-US's 7-inch screenshots change while its phone ones are replaced: exit code, the refusal, the calls, live unchanged" \
+    "$RC $(inerr pi7i 'play-upload: refused: edits.images.list en-US: its 7-inch or 10-inch screenshots changed while its phone screenshots were replaced; nothing is committed') $(pi_seq) $(pi_same)" \
+    "1 1 insert listings img-list:en-US:P img-list:en-US:7 img-list:en-US:10 img-deleteall:en-US:P img-upload:en-US:P img-upload:en-US:P img-upload:en-US:P img-upload:en-US:P img-upload:en-US:P img-upload:en-US:P img-upload:en-US:P img-list:en-US:7 img-list:en-US:10 delete same"
+# round 1 (review A F4, review B B5): en-US's tablets are compared as (id, sha256), never by count or url alone
+PI_SE7="insert listings img-list:en-US:P img-list:en-US:7 img-list:en-US:10 img-deleteall:en-US:P"
+for i in 1 2 3 4 5 6 7; do PI_SE7+=" img-upload:en-US:P"; done
+PI_SE7+=" img-list:en-US:7 img-list:en-US:10"
+pi_ctl "{'shots': '$PI/se', 'listings': '$PLAY34'.split(), 'phone': {'en-US': 'old:2'}, 'other': {'en-US': ['sevenInchScreenshots', 'tenInchScreenshots']}, 'tablet_change': 'inplace'}"
+pu_mark
+pi pi7l "$PI/se" --confirm 1
+ok_eq PI7 "F4: en-US's first 7-inch screenshot changed in place (the same id, url and count, another sha256) while its phone ones are replaced: exit code, the refusal, the calls, live unchanged" \
+    "$RC $(inerr pi7l 'play-upload: refused: edits.images.list en-US: its 7-inch or 10-inch screenshots changed while its phone screenshots were replaced; nothing is committed') $(pi_seq) $(pi_same)" \
+    "1 1 $PI_SE7 delete same"
+pi_ctl "{'shots': '$PI/se', 'listings': '$PLAY34'.split(), 'phone': {'en-US': 'old:2'}, 'other': {'en-US': ['sevenInchScreenshots', 'tenInchScreenshots']}, 'url_per_read': True, 'upper': True}"
+pu_mark
+pi pi7m "$PI/se" --confirm 1
+ok_eq PI7 "B5: every list answered with a preview url of that read's own and the hashes in upper-case hex, every upload's echo in upper-case hex: exit code, the calls (committed), the stub's live images (en-US's phone ones our 7, its tablets as seeded)" \
+    "$RC $(pi_seq) $(python3 -I "$PI/live.py" "$PU/stub/img-before.$PI_GEN.json" "$PU/stub/img-live.json" "$(pi_want en-US "$PI/se")")" \
+    "0 $PI_SE7 img-list:en-US:P validate commit 2 1 0"
+
+# ---------- PI8 (D5, D6): the confirmation, the dry run, the question ----------
+pi_ctl "{'shots': '$PI/s2', 'listings': '$PLAY34'.split(), 'phone': {'de-DE': 'old:3', 'ru-RU': 'ours'}}"
+pu_mark; shim_mark
+pi pi8a "$PI/s2"
+ok_eq PI8 "no terminal, no --confirm, no --dry-run: exit code, the refusal, nothing sent (stub requests, containers)" \
+    "$RC $(inerr pi8a 'play-upload: refused: no terminal for the question [y/N]; to commit without it give CONFIRM=<the number of languages to replace> (make) or --confirm <that number>; DRY_RUN=1 (--dry-run) commits nothing') $(pu_since | wc -l) $(pi_nets)" \
+    "1 1 0 0"
+pu_mark
+pi pi8b "$PI/s2" --confirm 2
+ok_eq PI8 "--confirm 2 where 1 is to be replaced: exit code, the refusal, the calls (no write)" \
+    "$RC $(inerr pi8b 'play-upload: refused: --confirm 2 is not the number of languages to replace, 1') $(pi_seq)" \
+    "1 1 insert listings img-list:de-DE:P img-list:ru-RU:P delete"
+pu_mark
+pi pi8c "$PI/s2" --dry-run
+ok_eq PI8 "the dry run: exit code, the DRY RUN lines, everything up to validate, no commit, the edit deleted, live unchanged" \
+    "$RC $(inout pi8c "play-upload: DRY RUN: everything up to Google's validate, then the edit is deleted; nothing is committed") $(inout pi8c 'play-upload: DRY RUN: not committed') $(pi_seq) $(pi_same)" \
+    "0 1 1 insert listings img-list:de-DE:P img-list:ru-RU:P img-deleteall:de-DE:P img-upload:de-DE:P img-upload:de-DE:P img-upload:de-DE:P img-upload:de-DE:P img-upload:de-DE:P img-upload:de-DE:P img-upload:de-DE:P img-list:de-DE:P img-list:ru-RU:P validate delete same"
+pu_mark
+pi_tty pi8d "$PI/s2" "[y/N] =$PU/ans-n" --
+ok_eq PI8 "answer n at the question: exit code, the question, not committed, the edit deleted after validate, live unchanged" \
+    "$RC $(pu_ts pi8d | grep -c '^Commit: replace the phone screenshots of 1 languages of app.platurum.wallet? \[y/N\] ') $(pu_ts pi8d | grep -c 'play-upload: not committed$') $(pi_tail) $(pi_same)" \
+    "1 1 1 validate token delete same"
+printf 'y\n' > "$PI/ans-y"
+pu_mark
+pi_tty pi8e "$PI/s2" "[y/N] =$PI/ans-y" --
+ok_eq PI8 "answer y at the question: exit code, committed, de-DE's live phone screenshots ours" \
+    "$RC $(pi_tail) $(python3 -I -c 'import json, sys; print(",".join(x["sha256"] for x in json.load(open(sys.argv[1]))["de-DE phoneScreenshots"]))' "$PU/stub/img-live.json")" \
+    "0 validate token commit $(pi_ours "$PI/s2" de_DE | tr ' ' ',')"
+# round 1 (review A F1): only y/yes commits — Enter and EOF at the question (PL9j's answers) do not
+for a in enter eof; do
+    pi_ctl "{'shots': '$PI/s2', 'listings': '$PLAY34'.split(), 'phone': {'de-DE': 'old:3', 'ru-RU': 'ours'}}"; pu_mark
+    pi_tty "pi8f$a" "$PI/s2" "[y/N] =$PU/ans-$a" --
+    ok_eq PI8f "the answer $a at the question: exit code, the question, not committed, the edit deleted after validate, no commit, live unchanged" \
+        "$RC $(pu_ts "pi8f$a" | grep -c '^Commit: replace the phone screenshots of 1 languages of app.platurum.wallet? \[y/N\] ') $(pu_ts "pi8f$a" | grep -c 'play-upload: not committed$') $(pi_tail) $(pu_calls | grep -c commit) $(pi_same)" \
+        "1 1 1 validate token delete 0 same"
+done
+# round 1 (review A F2): --confirm SMALLER than the languages to replace (PI8b gives a larger one)
+pi_ctl "{'shots': '$PI/s2', 'listings': '$PLAY34'.split(), 'phone': {'de-DE': 'old:3', 'ru-RU': 'old:3'}}"; pu_mark
+pi pi8g "$PI/s2" --confirm 1
+ok_eq PI8g "--confirm 1 where 2 are to be replaced: exit code, the refusal, the calls (no write), live unchanged" \
+    "$RC $(inerr pi8g 'play-upload: refused: --confirm 1 is not the number of languages to replace, 2') $(pi_seq) $(pi_same)" \
+    "1 1 insert listings img-list:de-DE:P img-list:ru-RU:P delete same"
+
+# ---------- PI9 (acceptance 4): files refused before anything is sent; PI9b (E11): the boundaries accepted ----------
+pi_ref() {   # pi_ref CELL WHAT DIR MESSAGE: one refused run over SHOTS=DIR, nothing sent
+    local cell=$1 what=$2 dir=$3 msg=$4
+    pu_mark; shim_mark
+    pi "pi9-$cell" "$dir" --confirm 1
+    ok_eq PI9 "$what: exit code, the refusal, nothing sent (stub requests, containers)" \
+        "$RC $(inerr "pi9-$cell" "$msg") $(pu_since | wc -l) $(pi_nets)" "1 1 0 0"
+}
+pi_bad() { rm -rf -- "$PI/b/$1"; mkdir -p "$PI/b/$1"; cp -r -- "$PI/s1/de_DE" "$PI/b/$1/"; PB="$PI/b/$1"; }
+pi_bad notpng; printf 'hello\n' > "$PB/de_DE/01-home.png"
+pi_ref notpng "a frame that is not a PNG" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/01-home.png: not a PNG (no PNG signature)"
+pi_bad crc; python3 -I "$PI/mkpng.py" one "$PB/de_DE/02-invoice.png" '{"w": 360, "h": 640, "badcrc": true}'
+pi_ref crc "a PNG with a bad CRC" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/02-invoice.png: not a PNG (chunk IDAT: bad CRC)"
+pi_bad after; python3 -I "$PI/mkpng.py" one "$PB/de_DE/02-invoice.png" '{"w": 360, "h": 640, "after": "x"}'
+pi_ref after "bytes after IEND" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/02-invoice.png: not a PNG (bytes after IEND)"
+pi_bad rgba; python3 -I "$PI/mkpng.py" one "$PB/de_DE/03-paid.png" '{"w": 360, "h": 640, "ctype": 6}'
+pi_ref rgba "an RGBA frame" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/03-paid.png: not a 24-bit RGB PNG (bit depth 8, colour type 6; Google takes \"24-bit PNG (no alpha)\")"
+pi_bad d16; python3 -I "$PI/mkpng.py" one "$PB/de_DE/03-paid.png" '{"w": 360, "h": 640, "depth": 16}'
+pi_ref d16 "a 48-bit frame" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/03-paid.png: not a 24-bit RGB PNG (bit depth 16, colour type 2; Google takes \"24-bit PNG (no alpha)\")"
+pi_bad trns; python3 -I "$PI/mkpng.py" one "$PB/de_DE/04-receive.png" '{"w": 360, "h": 640, "trns": true}'
+pi_ref trns "an RGB frame with a tRNS chunk" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/04-receive.png: a tRNS chunk (transparency; Google takes \"24-bit PNG (no alpha)\")"
+pi_bad w319; python3 -I "$PI/mkpng.py" one "$PB/de_DE/05-history.png" '{"w": 319, "h": 640}'
+pi_ref w319 "a side of 319 px" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/05-history.png: 319x640 px: each side must be 320 to 3840 px"
+pi_bad h3841; python3 -I "$PI/mkpng.py" one "$PB/de_DE/05-history.png" '{"w": 1700, "h": 3841}'
+pi_ref h3841 "a side of 3841 px" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/05-history.png: 1700x3841 px: each side must be 320 to 3840 px"
+pi_bad ratio; python3 -I "$PI/mkpng.py" one "$PB/de_DE/06-explain.png" '{"w": 320, "h": 737}'
+pi_ref ratio "E11: 320x737, the tightest ratio above 2.3" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/06-explain.png: 320x737 px: the long side is more than 2.3 times the short one"
+pi_bad big; python3 -I "$PI/mkpng.py" one "$PB/de_DE/07-channels.png" '{"w": 360, "h": 640, "pad_to": 8000001}'
+pi_ref big "a frame of 8 000 001 bytes" "$PB" "play-upload: refused: SHOTS: $PB/de_DE/07-channels.png is larger than 8000000 bytes (Google: up to 8 MB)"
+pi_bad six; rm -f -- "$PB/de_DE/07-channels.png"
+pi_ref six "6 frames" "$PB" "play-upload: refused: SHOTS: de_DE holds 6 phone frames numbered 01 02 03 04 05 06; exactly 7 expected, 01 to 07 once each"
+pi_bad eight; cp -- "$PB/de_DE/03-paid.png" "$PB/de_DE/03-other.png"
+pi_ref eight "8 frames, 03 twice" "$PB" "play-upload: refused: SHOTS: de_DE holds 8 phone frames numbered 01 02 03 03 04 05 06 07; exactly 7 expected, 01 to 07 once each"
+pi_bad stray; printf 'x\n' > "$PB/de_DE/notes.txt"
+pi_ref stray "a stray file" "$PB" "play-upload: refused: SHOTS: de_DE/notes.txt is neither a phone frame (a file 0[1-7]-<scene>.png) nor tablet7/ or tablet10/"
+pi_bad link; mv -- "$PB/de_DE/05-history.png" "$PB/h.png"; ln -s -- "$PB/h.png" "$PB/de_DE/05-history.png"
+pi_ref link "a frame that is a symbolic link (refused at the listing, by its lstat, before any frame is opened)" "$PB" "play-upload: refused: SHOTS: de_DE/05-history.png is neither a phone frame (a file 0[1-7]-<scene>.png) nor tablet7/ or tablet10/"
+pi_bad fifo; rm -f -- "$PB/de_DE/06-explain.png"; mkfifo "$PB/de_DE/06-explain.png"
+pi_ref fifo "a frame that is a FIFO (refused at the listing, by its lstat, before any frame is opened: the run does not hang on it; N4's guard in frame() is not reached here)" "$PB" "play-upload: refused: SHOTS: de_DE/06-explain.png is neither a phone frame (a file 0[1-7]-<scene>.png) nor tablet7/ or tablet10/"
+pi_bad subdir; mkdir "$PB/de_DE/tablet5"
+pi_ref subdir "another subdirectory" "$PB" "play-upload: refused: SHOTS: de_DE/tablet5 is neither a phone frame (a file 0[1-7]-<scene>.png) nor tablet7/ or tablet10/"
+pi_bad dup; cp -- "$PB/de_DE/01-home.png" "$PB/de_DE/02-invoice.png"
+pi_ref dup "two equal frames in a language" "$PB" "play-upload: refused: SHOTS: de_DE holds two equal frames"
+pi_bad names; cp -r -- "$PI/s2/ru_RU" "$PB/"; mv -- "$PB/ru_RU/07-channels.png" "$PB/ru_RU/07-other.png"
+pi_ref names "names that differ between catalogues" "$PB" "play-upload: refused: SHOTS: the frames of ru_RU are not named as those of de_DE (01-home.png 02-invoice.png 03-paid.png 04-receive.png 05-history.png 06-explain.png 07-channels.png)"
+pi_bad kk; cp -r -- "$PB/de_DE" "$PB/kk_KZ"
+pi_ref kk "a catalogue without a row in the table" "$PB" "play-upload: refused: SHOTS: kk_KZ has no row in the table of Play languages (play-upload.py PLAY_LANG)"
+pi_bad eo; cp -r -- "$PB/de_DE" "$PB/eo_UY"
+pi_ref eo "eo_UY (Play offers no such language)" "$PB" "play-upload: refused: SHOTS: eo_UY: Play offers no such language"
+pi_bad catlink; mv -- "$PB/de_DE" "$PB/x"; ln -s -- "$PB/x" "$PB/de_DE"
+pi_ref catlink "a catalogue that is a symbolic link" "$PB" "play-upload: refused: SHOTS: de_DE must be a directory (not a link or a file)"
+rm -rf -- "$PI/b/none"; mkdir -p "$PI/b/none/sheet"
+pi_ref none "a SHOTS without catalogues (sheet/ only)" "$PI/b/none" "play-upload: refused: SHOTS $PI/b/none holds no catalogue directory (en, ru_RU, ...)"
+pi_ref absent "a SHOTS that does not exist" "$PI/b/absent" "play-upload: refused: SHOTS $PI/b/absent is not a directory"
+# two catalogues of one Play code: a copy of the script whose table maps pt_PT to pt-BR (PL9k's injection)
+mkdir -p "$PI/inj"; cp -- "$SELF_DIR/play-upload.py" "$PI/inj/"; python3 -I "$PL/inj.py" "$PI/inj/play-upload.py"
+printf '%s\n' "exec python3 -I -B $(printf '%q' "$PI/inj/play-upload.py") \"\$@\"" > "$PI/inj/launch.sh"
+python3 -I "$PI/mkpng.py" shots "$PI/b/two" "$SCENES" pt_BR pt_PT
+pu_mark; shim_mark
+RK_SCRIPT="$PI/inj/launch.sh"; rk pi9-two --images "$PI/b/two" "${PIK[@]}" --confirm 1
+ok_eq PI9 "two catalogues of one Play code (a copy of the script with such a table): exit code, the refusal, nothing sent" \
+    "$RC $(inerr pi9-two 'play-upload: refused: SHOTS: pt_BR and pt_PT map to one Play code pt-BR (play-upload.py PLAY_LANG)') $(pu_since | wc -l) $(pi_nets)" "1 1 0 0"
+# E11: the boundaries accepted — one dry run over a de_DE of boundary frames; the stub's upload hashes are the files'
+mkdir -p "$PI/bd/de_DE"
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/01-home.png" '{"w": 320, "h": 736}'
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/02-invoice.png" '{"w": 736, "h": 320}'
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/03-paid.png" '{"w": 3840, "h": 1670}'
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/04-receive.png" '{"w": 1670, "h": 3840}'
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/05-history.png" '{"w": 320, "h": 320}'
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/06-explain.png" '{"w": 3840, "h": 3840}'
+python3 -I "$PI/mkpng.py" one "$PI/bd/de_DE/07-channels.png" '{"w": 360, "h": 640, "pad_to": 8000000}'
+pi_ctl "{'shots': '$PI/bd', 'listings': ['en-US', 'de-DE']}"
+pu_mark
+pi pi9b "$PI/bd" --dry-run
+ok_eq PI9b "E11: 320x736, 736x320, 3840x1670, 1670x3840, 320x320, 3840x3840 and 8 000 000 bytes accepted (dry run): exit code, the size of the last file, the uploads' sha256 = sha256sum of the files" \
+    "$RC $(stat -c %s -- "$PI/bd/de_DE/07-channels.png") $(pu_since | python3 -I "$PI/uploads.py" "$(pi_want de-DE "$PI/bd")")" "0 8000000 de-DE ours"
+
+# ---------- PI10 (D3): a SHOTS language Play has no listing for ----------
+pi_ctl "{'shots': '$PI/s2', 'listings': ['en-US', 'ru-RU'], 'phone': {'ru-RU': 'ours'}}"
+pu_mark
+pi pi10 "$PI/s2" --confirm 1
+ok_eq PI10 "de-DE in SHOTS, not listed in Play: exit code, the refusal, the calls (nothing written), live unchanged" \
+    "$RC $(inerr pi10 'play-upload: refused: SHOTS holds languages Play has no store listing for: de-DE (de_DE); nothing is sent (their listings first: make play-listings)') $(pi_seq) $(pi_same)" \
+    "1 1 insert listings delete same"
+
+# ---------- PI11 (D7): --not-sent-for-review ----------
+pi_ctl "{'shots': '$PI/s2', 'listings': '$PLAY34'.split(), 'phone': {'de-DE': 'old:3', 'ru-RU': 'ours'}}"
+pu_mark
+pi pi11 "$PI/s2" --confirm 1 --not-sent-for-review
+ok_eq PI11 "--not-sent-for-review: exit code, the commit's query, the review line" \
+    "$RC $(pu_q commit query) $(inout pi11 'play-upload: review: changesNotSentForReview=true: the screenshots are not sent for review; send them in Play Console -> Publishing overview')" \
+    "0 changesNotSentForReview=true 1"
+
+# ---------- PI12 (N1): Google's errors at an upload, a deleteall, validate, the commit ----------
+PI_HINT='play-upload: the service account may lack Play'"'"'s store-listing permission: Play Console -> Users and permissions -> the account -> Platurum -> "Manage store presence" (README "The release command", Google Play by API: the store listings)'
+pi_case pi12a "'error': {'call': 'img-upload', 'nth': 1, 'status': 403, 'body': json.dumps({'error': {'code': 403, 'message': 'The caller does not have permission'}})}"
+ok_eq PI12 "the first upload answered 403: exit code, Google's text, the permission hint, one upload, the edit deleted, live unchanged" \
+    "$RC $(inerr pi12a 'play-upload: refused: edits.images.upload de-DE 01: Google answered HTTP 403: The caller does not have permission') $(inerr pi12a "$PI_HINT") $(pu_calls | grep -o img-upload | wc -l) $(pi_tail) $(pi_same)" \
+    "1 1 1 1 img-upload token delete same"
+pi_case pi12b "'error': {'call': 'img-deleteall', 'status': 403, 'body': json.dumps({'error': {'code': 403, 'message': 'The caller does not have permission'}})}"
+ok_eq PI12 "the deleteall answered 403: exit code, Google's text, the permission hint, no upload, the edit deleted" \
+    "$RC $(inerr pi12b 'play-upload: refused: edits.images.deleteall de-DE: Google answered HTTP 403: The caller does not have permission') $(inerr pi12b "$PI_HINT") $(pu_calls | grep -o img-upload | wc -l) $(pi_tail)" \
+    "1 1 1 0 img-deleteall token delete"
+pi_case pi12c "'error': {'call': 'validate', 'status': 400, 'body': json.dumps({'error': {'code': 400, 'message': 'Validation failed'}})}"
+ok_eq PI12 "validate answered 400: exit code, Google's text, no commit, the edit deleted, live unchanged" \
+    "$RC $(inerr pi12c 'play-upload: refused: edits.validate: Google answered HTTP 400: Validation failed') $(pu_calls | grep -c commit) $(pi_tail) $(pi_same)" \
+    "1 1 0 validate token delete same"
+pi_case pi12d "'error': {'call': 'commit', 'status': 503, 'body': json.dumps({'error': {'code': 503, 'message': 'The service is currently unavailable.'}})}"
+ok_eq PI12 "the commit answered 503: exit code, the refusal, the outcome unknown in images words, no \"nothing was published\", no traceback, no DELETE after the commit" \
+    "$RC $(inerr pi12d 'play-upload: refused: edits.commit: Google answered HTTP 503: The service is currently unavailable.') $(inout pi12d 'play-upload: the commit of edit selftestEdit-01 was started and its outcome is unknown: look at the phone screenshots in Play Console; a new run replaces only the languages whose screenshots still differ (an edit that was not committed expires at 2026-12-03 00:00:00 UTC)') $(cat -- "$T/io/pi12d.out" "$T/io/pi12d.err" | grep -c 'nothing was published') $(cat -- "$T/io/pi12d.out" "$T/io/pi12d.err" | grep -c Traceback) $(pi_tail)" \
+    "1 1 1 0 0 validate token commit"
+
+# ---------- PI13 (E7): option combinations refused before anything is sent ----------
+pi_opt() {   # pi_opt WHAT ID MESSAGE ARGS...: one refused run of the script with ARGS as given
+    local what=$1 id=$2 msg=$3; shift 3
+    pu_mark; shim_mark
+    pu "$id" "$@"
+    ok_eq PI13 "$what: exit code, the refusal, nothing sent (stub requests, containers)" \
+        "$RC $(inerr "$id" "$msg") $(pu_since | wc -l) $(pi_nets)" "1 1 0 0"
+}
+pi_opt "--dry-run with a TAG (the notes mode)" pi13a "play-upload: refused: --dry-run is read with --images only" v1.0.2 --out-root "$PU/r/ok" "${PIK[@]}" --dry-run
+pi_opt "--dry-run with --listings" pi13b "play-upload: refused: --dry-run is read with --images only" --listings "${PIK[@]}" --dry-run
+pi_opt "--images with --listings" pi13c "play-upload: refused: --images and --listings are two runs: give one of them" --images "$PI/s2" --listings "${PIK[@]}" --confirm 1
+pi_opt "--images with a TAG" pi13d "play-upload: refused: --images takes no TAG: it sends the phone screenshots of SHOTS, not a release" --images "$PI/s2" v1.0.2 "${PIK[@]}" --confirm 1
+pi_opt "--images with --out-root" pi13e "play-upload: refused: --out-root is not read with --images" --images "$PI/s2" --out-root "$PU/r/ok" "${PIK[@]}" --confirm 1
+pi_opt "--images with an empty value" pi13f "play-upload: refused: --images needs a value" --images "" "${PIK[@]}" --confirm 1
+pi_opt "--images with a relative path" pi13g "play-upload: refused: --images must be an absolute path: i/s2" --images i/s2 "${PIK[@]}" --confirm 1
+pi_opt "--dry-run with --confirm" pi13h "play-upload: refused: --dry-run commits nothing: --confirm is not read with it" --images "$PI/s2" "${PIK[@]}" --dry-run --confirm 1
+pi_opt "--images with --confirm abc" pi13i "play-upload: refused: --confirm must be the number of languages to replace (digits): abc" --images "$PI/s2" "${PIK[@]}" --confirm abc
+pi_opt "a rehearsal with the default key directory" pi13j "play-upload: refused: a rehearsal (--stub) needs a --key-dir other than the default one" --images "$PI/s2" "${STUBARGS[@]}" --confirm 1
+
+# ---------- PI4 (I1, I2): every stub request of every images run against the allow-list of its edit ----------
+PIALL=$(python3 -I - "$PU/stub/log.jsonl" "$PI/ranges" "$PL_CAT" <<'EOF'
+import hashlib, json, os, re, sys
+log = open(sys.argv[1]).read().splitlines()
+CAT = {k: v for k, v in (x.split(':') for x in sys.argv[3].split())}
+A = '/androidpublisher/v3/applications/app.platurum.wallet/edits'
+def ours(d):
+    out = {}
+    for cat in os.listdir(d):
+        if cat in CAT and os.path.isdir(os.path.join(d, cat)):
+            fs = sorted((f for f in os.listdir(os.path.join(d, cat)) if re.match(r'^0[1-7]-.*\.png$', f)
+                         and os.path.isfile(os.path.join(d, cat, f))), key=lambda f: f[:2])
+            out[CAT[cat]] = [hashlib.sha256(open(os.path.join(d, cat, f), 'rb').read()).hexdigest() for f in fs]
+    return out
+bad = writes = n = 0
+for line in open(sys.argv[2]):
+    a, b, d = line.split(' ', 2)
+    want = ours(d.strip()) if int(b) > int(a) and os.path.isdir(d.strip()) else {}
+    served = {}
+    for r in map(json.loads, log[int(a):int(b)]):
+        n += 1
+        c = r['call']
+        if c == 'insert':
+            served = {}
+            ok = r['method'] == 'POST' and r['path'] == A
+        elif c == 'listings':
+            ok = r['method'] == 'GET'
+        elif c in ('token', 'validate', 'commit'):
+            ok = r['method'] == 'POST'
+        elif c == 'delete':
+            ok = r['method'] == 'DELETE' and r['path'] == A + '/selftestEdit-01'
+        elif c == 'img-list':
+            if r['type'] == 'phoneScreenshots' and r['lang'] in want:
+                served.setdefault(r['lang'], [str(h).lower() for h in r['served']])
+                ok = True
+            else:   # only en-US's tablets, only when en-US is written
+                ok = r['type'] in ('sevenInchScreenshots', 'tenInchScreenshots') and r['lang'] == 'en-US' \
+                    and served.get('en-US') not in (None, want.get('en-US'))
+        elif c in ('img-deleteall', 'img-upload'):
+            writes += 1
+            ok = r['type'] == 'phoneScreenshots' and r['lang'] in want and r['lang'] in served \
+                and served[r['lang']] != want[r['lang']] and (c == 'img-upload' or served[r['lang']] != []) \
+                and (c == 'img-deleteall' or (r['method'] == 'POST' and r['query'] == 'uploadType=media'))
+        else:
+            ok = False
+        bad += not ok
+print(bad, writes, n)
+EOF
+)
+ok_eq PI4 "I1, I2: every request of the images runs (count printed: ${PIALL##* }) on the allow-list of its edit (phone screenshots only, SHOTS languages only, a write only to a language Play did not already show as ours, en-US's tablets read only when en-US is written): outside it; the writes counted" \
+    "${PIALL% *}" "0 200"
+
+# ---------- PI15 (E3): real mode with its own stateful fake docker; the exact URLs; curl's options replayed ----------
+mkdir -p "$PU/fake17"
+cat > "$PU/fake17/docker" <<'EOF'
+#!/usr/bin/python3 -I
+# a fake docker for the images mode's real mode: logs argv, keeps en-US's images in state.json, never runs anything
+import hashlib, json, os, sys
+D = os.environ['FAKE17']; a = sys.argv[1:]
+with open(D + '/log', 'a') as f:   # the shim's format (the C5 parser reads it, real-mode variant)
+    f.write('core=fake\x1f' + ''.join(x + '\x1f' for x in a) + '\n')
+with open(D + '/log.json', 'a') as f:
+    f.write(json.dumps(a) + '\n')
+if a[:2] == ['context', 'inspect']:
+    print(os.environ.get('DOCKER_HOST', '')); sys.exit(0)
+if a[:2] == ['image', 'inspect']:
+    print('sha256:' + 'e' * 64); sys.exit(0)
+if a[:1] != ['run']:
+    sys.exit(3)
+sys.stdin.buffer.read()   # the PEM: read and dropped, never kept
+m = {}
+for i, x in enumerate(a):
+    if x == '-v':
+        src, dst = a[i + 1].split(':')[:2]
+        m[dst] = src
+img = a.index('sha256:' + 'e' * 64)
+proto, token, method, url, kind = a[img + 6:img + 11]
+st = json.load(open(D + '/state.json'))
+API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits'
+L = API + '/realEdit-01/listings/en-US/'
+UP = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01/listings/en-US/phoneScreenshots?uploadType=media'
+if method == 'POST' and url == API:
+    out = {'id': 'realEdit-01', 'expiryTimeSeconds': '1796256000'}
+elif method == 'GET' and url == API + '/realEdit-01/listings':
+    out = {'listings': [{'language': 'en-US'}, {'language': 'de-DE'}]}
+elif method == 'GET' and url.startswith(L):
+    out = {'images': st.get(url[len(L):], [])}
+elif method == 'DELETE' and url == L + 'phoneScreenshots':
+    out = {'deleted': st.pop('phoneScreenshots', [])}
+elif method == 'POST' and url == UP and kind == 'png':
+    b = open(m['/in/image.png'], 'rb').read()
+    x = {'id': 'R%d' % len(st.get('phoneScreenshots', [])), 'sha256': hashlib.sha256(b).hexdigest(), 'sha1': hashlib.sha1(b).hexdigest()}
+    st.setdefault('phoneScreenshots', []).append(x)
+    out = {'image': x}
+else:
+    out = {'id': 'realEdit-01'}
+json.dump(st, open(D + '/state.json', 'w'))
+open(m['/out'] + '/body', 'w').write(json.dumps(out))
+open(m['/out'] + '/status', 'w').write('200\n')
+open(m['/out'] + '/rc', 'w').write('0\n')
+EOF
+chmod 700 "$PU/fake17/docker"
+printf '%s\n' '{"phoneScreenshots": [{"id": "R0", "sha256": "'"$(printf '0%.0s' {1..64})"'"}], "sevenInchScreenshots": [{"id": "T7", "sha256": "'"$(printf '7%.0s' {1..64})"'"}]}' > "$PU/fake17/state.json"
+RK_ENV=("PATH=$PU/fake17:$T/bin:/usr/local/bin:/usr/bin:/bin" "DOCKER_HOST=unix://$PU/none.sock" "FAKE17=$PU/fake17")
+RK_SCRIPT="$PU/launch.sh"; rk pi15 --images "$PI/se" --key-dir "$PU/keys" --confirm 1
+PI15=$(python3 -I - "$PU/fake17/log.json" <<'EOF'
+import json, re, sys
+runs = [a for a in map(json.loads, open(sys.argv[1])) if a[:1] == ['run']]
+print(len(runs), ' '.join(sorted({a[a.index('--network') + 1] for a in runs})))
+for a in runs:
+    img = [i for i, x in enumerate(a) if re.match(r'^sha256:[0-9a-f]{64}$', x)][0]
+    proto, token, method, url, kind = a[img + 6:img + 11]
+    print('%s %s %s %s %s' % (proto, token, method, url, kind))
+EOF
+)
+E17="https https://oauth2.googleapis.com/token"; A17="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01"
+U17="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/app.platurum.wallet/edits/realEdit-01/listings/en-US/phoneScreenshots?uploadType=media"
+PI15_WANT="0 18 bridge|$E17 POST https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.platurum.wallet/edits json|$E17 GET $A17/listings none|$E17 GET $A17/listings/en-US/phoneScreenshots none|$E17 GET $A17/listings/en-US/sevenInchScreenshots none|$E17 GET $A17/listings/en-US/tenInchScreenshots none|$E17 DELETE $A17/listings/en-US/phoneScreenshots none|"
+for i in 1 2 3 4 5 6 7; do PI15_WANT+="$E17 POST $U17 png|"; done
+PI15_WANT+="$E17 GET $A17/listings/en-US/sevenInchScreenshots none|$E17 GET $A17/listings/en-US/tenInchScreenshots none|$E17 GET $A17/listings/en-US/phoneScreenshots none|$E17 POST $A17:validate none|$E17 POST $A17:commit none|"
+ok_eq PI15 "real mode (fake docker of its own): exit code, 18 containers on the bridge, the exact URLs (Google's documented templates, the upload host), methods and body kinds" \
+    "$RC $(tr '\n' '|' <<<"$PI15")" "$PI15_WANT"
+# E3: each of PI15's runs replayed through PU15's recording curl and its analyzer ($PU/cv.py, KIND['png'] spelled by hand)
+mkdir -p "$PU/cvi/req"; printf 'e30.e30' > "$PU/cvi/req/jwt-input"; printf '{}' > "$PU/cvi/req/body"
+python3 -I "$PI/mkpng.py" one "$PU/cvi/image.png" '{"w": 360, "h": 640}'
+python3 -I - "$PU/fake17/log.json" "$PU/cvi" <<'EOF'
+import json, re, sys
+runs = [a for a in map(json.loads, open(sys.argv[1])) if a[:1] == ['run']]
+for i, a in enumerate(runs):
+    img = [j for j, x in enumerate(a) if re.match(r'^sha256:[0-9a-f]{64}$', x)][0]
+    with open('%s/argv.%d' % (sys.argv[2], i), 'wb') as f:
+        f.write(b''.join(x.encode() + b'\0' for x in a[img + 1:]))
+EOF
+for f in "$PU"/cvi/argv.*; do
+    i=${f##*.}; mkdir -p "$PU/cvi/o$i"
+    mapfile -d '' -t CVA < "$f"
+    binds "$PU/cv/bin:/fake:ro" "$PU/cvi/req:/req:ro" "$PU/cvi/o$i:/out:rw" "$PU/cvi/image.png:/in/image.png:ro"
+    "$REAL_DOCKER" run --rm -i --pull never --network none --user "$UG" --read-only --tmpfs /tmp --workdir /tmp -e HOME=/tmp \
+        -e PATH=/fake:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --cap-drop ALL --security-opt no-new-privileges \
+        --pids-limit 256 --ulimit core=0 --label platurum.selftest=pucurl "${BINDS[@]}" --entrypoint /bin/bash "$KEY_ID" "${CVA[@]}" \
+        < "$PU/sa.pem" > /dev/null 2>&1
+done
+PI15_CV="POST json curls=2 token=same call=same|"
+for i in 1 2 3 4; do PI15_CV+="GET none curls=2 token=same call=same|"; done
+PI15_CV+="DELETE none curls=2 token=same call=same|"
+for i in 1 2 3 4 5 6 7; do PI15_CV+="POST png curls=2 token=same call=same|"; done
+for i in 1 2 3; do PI15_CV+="GET none curls=2 token=same call=same|"; done
+PI15_CV+="POST none curls=2 token=same call=same|POST none curls=2 token=same call=same|"
+ok_eq PI15 "E3: real mode, each of the 18 runs replayed with a recording curl: two curl calls, the token call's and the API call's options exactly the expected ones (png: --max-time 300, image/png, the copy; --proto =https; no -k, -L or any other)" \
+    "$(python3 -I "$PU/cv.py" "$PU/cvi" | tr '\n' '|')" "$PI15_CV"
+
+# ---------- MP-I (D1, D7, E8): the make target ----------
+mk pimk1 -n play-images KEY_DIR="$PU/keys" SHOTS="$PI/s2"
+mk pimk2 -n play-images KEY_DIR="$PU/keys" SHOTS="$PI/s2" NOT_SENT_FOR_REVIEW=1 DRY_RUN=1
+ok_eq MP-I "make -n play-images: the recipe line (trailing spaces cut) without, and with NOT_SENT_FOR_REVIEW=1 DRY_RUN=1" \
+    "$(grep '^python3 ' "$T/io/pimk1.out" | sed 's/ *$//')|$(grep '^python3 ' "$T/io/pimk2.out" | sed 's/ *$//')" \
+    "python3 -I -B play-upload.py --images \"\$SHOTS\" --key-dir \"\$KEY_DIR\" \${CONFIRM:+--confirm \"\$CONFIRM\"}|python3 -I -B play-upload.py --images \"\$SHOTS\" --key-dir \"\$KEY_DIR\" \${CONFIRM:+--confirm \"\$CONFIRM\"} --not-sent-for-review --dry-run"
+mk pimk3 play-images KEY_DIR="$PU/keys" SHOTS=i/s2
+ok_eq MP-I "a relative SHOTS: make's exit code, the refusal, play-upload.py not started" \
+    "$RC $(grep -cx 'play-images: give SHOTS=/absolute/dir (one directory per store-listing catalogue)' "$T/io/pimk3.err") $(grep -c 'play-upload.py' "$T/trace/pimk3.log")" "2 1 0"
+RK_ENV=("SHOTS=$PI/s2")
+mk pimk4 play-images KEY_DIR="$PU/keys"
+ok_eq MP-I "SHOTS exported in the environment only: ignored (the same refusal), play-upload.py not started" \
+    "$RC $(grep -cx 'play-images: give SHOTS=/absolute/dir (one directory per store-listing catalogue)' "$T/io/pimk4.err") $(grep -c 'play-upload.py' "$T/trace/pimk4.log")" "2 1 0"
+mk pimk5 play-images KEY_DIR="$PU/keys" SHOTS="$PI/s2" DRY_RUN=2
+ok_eq MP-I "DRY_RUN=2: make's exit code, the refusal, play-upload.py not started" \
+    "$RC $(grep -c '^Makefile:[0-9]*: \*\*\* play-images: DRY_RUN= takes 1 or nothing\.' "$T/io/pimk5.err") $(grep -c 'play-upload.py' "$T/trace/pimk5.log")" "2 1 0"
+RK_ENV=(DRY_RUN=1)
+mk pimk6 play-images KEY_DIR="$PU/keys" SHOTS="$PI/s2" CONFIRM=1
+ok_eq MP-I "E8: DRY_RUN=1 exported in the environment with CONFIRM=1 on the command line: make's exit code, the refusal, play-upload.py not started" \
+    "$RC $(grep -c '^Makefile:[0-9]*: \*\*\* play-images: DRY_RUN= counts only on the make command line; unset it in the environment\.' "$T/io/pimk6.err") $(grep -c 'play-upload.py' "$T/trace/pimk6.log")" "2 1 0"
+mk pimk7 play-listings KEY_DIR="$PU/keys" SHOTS="$PI/s2"
+ok_eq MP-I "SHOTS= given to play-listings: make's exit code, the refusal, play-upload.py not started" \
+    "$RC $(grep -cx 'play-listings: SHOTS= and DRY_RUN= are read by make play-images only; play-listings has no dry run' "$T/io/pimk7.err") $(grep -c 'play-upload.py' "$T/trace/pimk7.log")" "2 1 0"
+mk pimk8 play-upload TAG=v1.0.2 KEY_DIR="$PU/keys" DRY_RUN=1
+ok_eq MP-I "DRY_RUN=1 given to play-upload: make's exit code, the refusal, play-upload.py not started" \
+    "$RC $(grep -cx 'play-upload: SHOTS= and DRY_RUN= are read by make play-images only; play-upload has no dry run' "$T/io/pimk8.err") $(grep -c 'play-upload.py' "$T/trace/pimk8.log")" "2 1 0"
 
 # ---------- the end of the section: the reader's findings, the private dirs, the canary ----------
 : > "$PU/reader-stop"; wait "$PU_READER" 2>/dev/null
@@ -5235,8 +5976,18 @@ HOLDS=$(awk '{ n++; for (i = 2; i <= NF; i++) { split($i, kv, "="); v[kv[1]] = k
 NREQ=$(wc -l < "$PU/stub/log.jsonl")
 ok_eq PU5b "every request the stub received was held and read (count printed: $NREQ); none unreleased" \
     "$([ "$NREQ" -ge 50 ] && echo yes) $(cut -d' ' -f1 <<<"$HOLDS") $(ls "$PU"/stub/unreleased.* 2>/dev/null | wc -l)" "yes $NREQ 0"
-ok_eq PU5b "held requests: no curl seen, hits of the token/JWT/key in a container's argv or environment, no file in the private dir, hits of the token/key/signatures in it" \
-    "$(cut -d' ' -f2- <<<"$HOLDS")" "0 0 0 0"
+# a held request where no curl was seen: the containers found, their processes, the docker ps tries, exit codes and
+# stderr, the stub's record of that request (printed for the reader of the log, not asserted). BR-474: the final full
+# run of 22de7d07e (no retry) had three, each a container's first request, with cids=0 (no labelled container listed)
+awk '$2 == "curl=0"' "$PU/holds.txt" | while read -r n rest; do
+    echo "selftest: PU5b: held request $n without a curl seen: $rest; the stub's record: $(sed -n "${n}p" "$PU/stub/log.jsonl" | cut -c1-300)"
+done
+# round 1 (review B, B1): the reader's own liveness apart from what it found, so a leak is never hidden in a cell
+# already red for a request the reader could not sample
+ok_eq PU5b "held requests where the reader saw no curl in a labelled container, after its docker ps tries" \
+    "$(cut -d' ' -f2 <<<"$HOLDS")" "0"
+ok_eq PU5b "held requests: hits of the token/JWT/key in a container's argv or environment, no file in the private dir, hits of the token/key/signatures in it" \
+    "$(cut -d' ' -f3- <<<"$HOLDS")" "0 0 0"
 PUV=$(python3 -I - "$PU/stub" "$PU/sa.pub" "$PU/v" <<'EOF'
 import base64, glob, json, os, subprocess, sys
 d, pub, v = sys.argv[1:4]
@@ -5289,11 +6040,13 @@ ok_eq C5 "inspected containers of the token kinds tcheck and tsign (both >= 1)" 
 BOUNDARY="none|$UG|true|[\"ALL\"]|[{\"Name\":\"core\",\"Hard\":0,\"Soft\":0}]|[\"no-new-privileges\"]|false||private"
 # BR-252: play-upload's containers (play, playup) run in the stub's network namespace, everything else of the boundary equal
 BOUNDARY_PU="container:$PU_STUB_ID|${BOUNDARY#none|}"
-ok_eq C5 "inspected containers not matching the boundary (play and playup: in the stub's network)" \
-    "$(awk -v b="$BOUNDARY" -v p="$BOUNDARY_PU" '{ l = $1; sub(/^[^ ]* /, ""); if ((l == "play" || l == "playup") ? $0 != p : $0 != b) n++ } END { print n + 0 }' "$T/sample/inspect.txt" 2>/dev/null)" 0
-awk -v b="$BOUNDARY" -v p="$BOUNDARY_PU" '{ x = $0; l = $1; sub(/^[^ ]* /, ""); if ((l == "play" || l == "playup") ? $0 != p : $0 != b) print "selftest: inspect mismatch: " x }' "$T/sample/inspect.txt" 2>/dev/null
+ok_eq C5 "inspected containers not matching the boundary (play, playup and playimg: in the stub's network)" \
+    "$(awk -v b="$BOUNDARY" -v p="$BOUNDARY_PU" '{ l = $1; sub(/^[^ ]* /, ""); if ((l == "play" || l == "playup" || l == "playimg") ? $0 != p : $0 != b) n++ } END { print n + 0 }' "$T/sample/inspect.txt" 2>/dev/null)" 0
+awk -v b="$BOUNDARY" -v p="$BOUNDARY_PU" '{ x = $0; l = $1; sub(/^[^ ]* /, ""); if ((l == "play" || l == "playup" || l == "playimg") ? $0 != p : $0 != b) print "selftest: inspect mismatch: " x }' "$T/sample/inspect.txt" 2>/dev/null
 ok_eq C5 "inspected containers of play-upload, play and playup (both >= 1; BR-252)" \
     "$([ "$(grep -c '^play ' "$T/sample/inspect.txt" 2>/dev/null)" -ge 1 ] && [ "$(grep -c '^playup ' "$T/sample/inspect.txt" 2>/dev/null)" -ge 1 ] && echo yes || echo no)" yes
+ok_eq C5 "inspected containers of play-upload --images, playimg (>= 1; BR-474)" \
+    "$([ "$(grep -c '^playimg ' "$T/sample/inspect.txt" 2>/dev/null)" -ge 1 ] && echo yes || echo no)" yes
 # the parser of the shim's log (written to a file: BR-252 runs it a second time, on PU15's fake docker log, real mode)
 cat > "$T/c5.py" <<'EOF'
 import re, sys
@@ -5307,7 +6060,7 @@ SIGN_IDS = {image} | ({z_id} if z_id else set()) | TOKEN_IDS
 IMAGES = {'create': {key_id}, 'check': {key_id}, 'precheck': SIGN_IDS, 'sign': SIGN_IDS, 'verify': SIGN_IDS,
           'pin': SIGN_IDS | {key_id}, 'tprobe': TOKEN_IDS, 'tcheck': TOKEN_IDS, 'tsign': TOKEN_IDS,
           'typrobe': TOKEN_IDS, 'tyimport': TOKEN_IDS, 'tykman': TOKEN_IDS, 'tyslot': TOKEN_IDS, 'pepk': {key_id},
-          'play': {pu_image}, 'playup': {pu_image}}
+          'play': {pu_image}, 'playup': {pu_image}, 'playimg': {pu_image}}
 # ykman's own prompts need a terminal: -t only for these (BR-237 D2/D3); PEPK asks for the passwords too (BR-361)
 TTY_LABELS = {'tyimport', 'tykman', 'tyslot', 'pepk'}
 K_TAGS = ('eclipse-temurin:21-jre', key_tag)
@@ -5338,6 +6091,9 @@ MOUNTS = {
     'play': [r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/c[0-9]+/req):/req:ro$', r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/c[0-9]+/out):/out:rw$'],
     'playup': [r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/app\.aab):/in/app\.aab:ro$',
                r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/c[0-9]+/req):/req:ro$', r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/c[0-9]+/out):/out:rw$'],
+    # BR-474: one screenshot's private copy read-only, the call's request and reply dirs
+    'playimg': [r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/img/[a-z]{2,3}(_[A-Z]{2})?/[1-7]\.png):/in/image\.png:ro$',
+                r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/c[0-9]+/req):/req:ro$', r'^(?P<s>/.+/platurum-play\.[A-Za-z0-9_]{8}/c[0-9]+/out):/out:rw$'],
 }
 # ykman (BR-237): the key's certificate, its keystore only when the key is written, the PC/SC daemon's directory
 CERT_M = r'^(?P<s>/.+/(?P<n>[a-z][a-z0-9-]*)\.cert\.pem):/key/(?P=n)\.cert\.pem:ro$'
@@ -5373,7 +6129,7 @@ for line in open(log, encoding='utf-8', errors='replace'):
             if t == '-t': has_t = True; i += 1; continue
             flags.append((t, None)); i += 1
     # the flag set of the label (known only once the whole argv is read): play-upload's network is its own
-    req = REQ if label not in ('play', 'playup') else (REQ - {('--network', 'none')}) | {('--network', PU_NET)}
+    req = REQ if label not in ('play', 'playup', 'playimg') else (REQ - {('--network', 'none')}) | {('--network', PU_NET)}
     for f in flags:
         if f not in req: bad.append(('flag %s %s' % f) if f[1] is not None else ('token ' + f[0]))
         seen.add(f)
@@ -5401,6 +6157,7 @@ print('violations %d' % len(bad))
 print('pepk %d' % counts.get('pepk', 0))
 print('ktag %d' % ktag)
 print('play %d playup %d' % (counts.get('play', 0), counts.get('playup', 0)))
+print('playimg %d' % counts.get('playimg', 0))
 for b in bad[:5]: print('  ' + b)
 EOF
 SHIM=$(python3 -I "$T/c5.py" "$SHIM_LOG" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" "$KEY_ID" "$(cat -- "$T/z-id" 2>/dev/null)" "$KEY_TAG" \
@@ -5416,6 +6173,11 @@ SHIMR=$(python3 -I "$T/c5.py" "$T/pu/fake15/log" "$T" "$HOME" "$PIN_ID" "$UG" "$
     "sha256:$(printf 'e%.0s' {1..64})")
 ok_eq PU15 "real mode (the fake docker's log): the C5 parser's violations (flags, image, mounts), the play and playup runs" \
     "$(sed -n 's/^violations //p' <<<"$SHIMR") $(sed -n 's/^play //p' <<<"$SHIMR")" "0 5 playup 1"
+# PI15d (BR-474, E3): the images mode's real-mode runs (PI15's fake docker log) through the same parser
+SHIMI=$(python3 -I "$T/c5.py" "$T/pu/fake17/log" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" "$KEY_ID" "" "$KEY_TAG" "$TOKEN_ID" "" "" real \
+    "sha256:$(printf 'e%.0s' {1..64})")
+ok_eq PI15 "E3: real mode of --images (the fake docker's log): the C5 parser's violations (flags with the bridge, image, mounts), the play, playup and playimg runs" \
+    "$(sed -n 's/^violations //p' <<<"$SHIMI") $(sed -n 's/^play //p' <<<"$SHIMI") $(sed -n 's/^playimg //p' <<<"$SHIMI")" "0 11 playup 0 7"
 ok_eq M11 "docker calls of the product naming the key image by a tag (eclipse-temurin:21-jre, $KEY_TAG), except image's own tag call" \
     "$(sed -n 's/^ktag //p' <<<"$SHIM")" 0
 

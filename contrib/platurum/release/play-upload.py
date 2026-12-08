@@ -4,12 +4,14 @@ through the Google Play Developer API (Android Publisher v3), without a browser.
 
 usage: python3 -I -B play-upload.py TAG [--key-dir DIR] [--out-root DIR] [--confirm VERSIONCODE]
        python3 -I -B play-upload.py --listings [--key-dir DIR] [--confirm N] [--not-sent-for-review]
+       python3 -I -B play-upload.py --images SHOTS [--key-dir DIR] [--confirm N | --dry-run] [--not-sent-for-review]
        rehearsal only: [--stub CONTAINER]
   TAG          vMAJOR.MINOR.PATCH: a tag of this repository whose AAB-only release (make release TAG=… SIGN=aab) lies in
                <out-root>/Platurum-<version>-aab/
   --key-dir    the key directory (default ~/.local/share/platurum-release); of it only play-service-account.json is read
   --out-root   the release root (default ~/platurum-releases)
-  --confirm    the versionCode being sent (with --listings: the number of languages to create): commit without asking
+  --confirm    the versionCode being sent (with --listings: the number of languages to create; with --images: the number
+               of languages whose phone screenshots are replaced): commit without asking
                (a run driven from the phone); without it the run asks [y/N] on its terminal and refuses without one
   --stub       a REHEARSAL against a stub of the API: the API's calls go to http://127.0.0.1:8080 inside the network
                namespace of CONTAINER, which must have been started with --network none (refused otherwise); needs a
@@ -54,6 +56,25 @@ created rows ours and nothing else) → Google's validate → the summary, the r
 delete the edit. Any refusal before the commit deletes the edit; a failure once the commit has started leaves its outcome
 unknown (nothing deleted). Nothing local is written: Play's own list is the record, and a second run creates only what is
 still missing.
+
+--images SHOTS (BR-474): the phone screenshots of the store listings. SHOTS (an absolute path) holds one directory per
+store-listing catalogue, named as contrib/platurum/play-listing/<cat>/ (en = en-US; the code from PLAY_LANG below), each
+with exactly 7 frames 0[1-7]-<scene>.png (the same 7 names in every catalogue); tablet7/ and tablet10/ beside them are
+never opened; a top-level name that is not shaped like a catalogue (e.g. sheet/) is printed and not read. Each frame is
+copied into the private directory and the COPY is checked (a PNG: every chunk's CRC, IHDR first, IEND last, 8-bit RGB
+without alpha or tRNS, sides 320-3840 px, the long side at most 2.3 times the short one, at most 8 000 000 bytes; no two
+equal frames in a language), hashed and uploaded. Checked first: the options; a rehearsal's non-default --key-dir; a
+terminal, --confirm or --dry-run; SHOTS; the service-account key; docker and the key image. Then one container per call:
+insert an edit -> the listings (every SHOTS language must be listed: else refused, nothing written) -> L0: the phone
+screenshots of every SHOTS language (a language whose list is our 7 sha256 in order is already ours and untouched; an
+image without a hex sha256 cannot be ours: that language is replaced) -> --confirm N = the number to replace -> per
+language to replace: deleteall of its phone screenshots, our 7 uploaded 01..07 (each echo's sha256 ours), and for en-US
+its 7-inch and 10-inch screenshots read before and after, required unchanged -> the phone screenshots of every SHOTS
+language read back (exactly our 7 sha256, in order) -> Google's validate -> the summary (per language replaced or
+already ours; the listed languages not in SHOTS, untouched; one digest of every code, position and sha256) -> --dry-run
+ends here by deleting the edit; else the question or --confirm -> commit. No other image type and no language outside
+SHOTS is ever written. Any refusal before the commit deletes the edit; a failure once the commit has started leaves its
+outcome unknown; a second run replaces only what still differs.
 """
 import base64
 import hashlib
@@ -67,6 +88,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 
 PACKAGE = 'app.platurum.wallet'
 TRACK = 'internal'
@@ -103,9 +125,11 @@ PEM_BEGIN, PEM_END = '-----BEGIN PRIVATE KEY-----', '-----END PRIVATE KEY-----'
 JWT_HEADER = b'{"alg":"RS256","typ":"JWT"}'
 # seconds: curl's limits inside the container (token, a call, the upload) and the container's own timeout above them
 T_TOKEN, T_CALL, T_UPLOAD = 60, 120, 1800
+# seconds: curl's limit for one screenshot upload (--images); SCRIPT's png branch spells the same number
+T_IMAGE = 300
 
 # The container's script, constant (bash in the key image). Its arguments: proto (https, or http for the stub), the
-# token URL, the method, the API URL, the body kind (none, json, aab). Standard input: the PEM. /req/jwt-input: the
+# token URL, the method, the API URL, the body kind (none, json, aab, png). Standard input: the PEM. /req/jwt-input: the
 # JWT's signing input; /req/body: the JSON body. Writes /out/status, /out/rc, /out/body; on a failed token request
 # /out/token-status (and /out/token-body when it is not 200; a 200 reply holds the token and stays in /tmp).
 SCRIPT = r'''umask 077
@@ -134,6 +158,7 @@ args=(-sS --fail-with-body --proto "=$proto" --connect-timeout 20 -o /out/body -
 case "$kind" in
     json) args+=(--max-time 120 -H 'Content-Type: application/json' --data-binary @/req/body) ;;
     aab) args+=(--max-time 1800 -H 'Content-Type: application/octet-stream' --data-binary @/in/app.aab) ;;
+    png) args+=(--max-time 300 -H 'Content-Type: image/png' --data-binary @/in/image.png) ;;
     *) args+=(--max-time 120) ;;
 esac
 code=$(curl "${args[@]}" "$url")
@@ -459,8 +484,9 @@ class Uploader:
             self.network, self.proto, self.api, self.token_url = 'bridge', 'https', REAL_API, TOKEN_URI
 
     # ---------- one container per call ----------
-    def call(self, name, method, url, body=None, upload=False):
-        """one API call in its own container with its own token: (HTTP status, reply bytes)"""
+    def call(self, name, method, url, body=None, upload=False, image=None):
+        """one API call in its own container with its own token: (HTTP status, reply bytes); image: the private copy of
+        one screenshot, sent as the body (--images)"""
         self.n += 1
         d = os.path.join(self.work, 'c%d' % self.n)
         req, out = os.path.join(d, 'req'), os.path.join(d, 'out')
@@ -476,16 +502,19 @@ class Uploader:
             with open(os.path.join(req, 'body'), 'wb') as f:
                 f.write(body)
             kind = 'json'
-        mounts = []
+        mounts, label = [], 'play'
         if upload:
-            kind = 'aab'
+            kind, label = 'aab', 'playup'
             mounts += ['-v', '%s:/in/app.aab:ro' % self.aab]
+        elif image is not None:
+            kind, label = 'png', 'playimg'
+            mounts += ['-v', '%s:/in/image.png:ro' % image]
         mounts += ['-v', '%s:/req:ro' % req, '-v', '%s:/out:rw' % out]
-        limit = T_TOKEN + (T_UPLOAD if upload else T_CALL) + 60
+        limit = T_TOKEN + (T_UPLOAD if upload else T_IMAGE if image is not None else T_CALL) + 60
         argv = ['run', '--rm', '-i', '--pull', 'never', '--network', self.network, '--user', '%d:%d' % (os.getuid(), os.getgid()),
                 '--read-only', '--tmpfs', '/tmp', '--workdir', '/tmp', '-e', 'HOME=/tmp', '--cap-drop', 'ALL',
                 '--security-opt', 'no-new-privileges', '--pids-limit', '256', '--ulimit', 'core=0', '--log-driver', 'none',
-                '--label', 'platurum.release=' + ('playup' if upload else 'play')] + mounts + \
+                '--label', 'platurum.release=' + label] + mounts + \
                ['--entrypoint', '/bin/bash', self.image, '-c', ENTRY, 'play', str(limit), SCRIPT,
                 self.proto, self.token_url, method, url, kind]
         r = self.docker(argv, input=self.pem.encode('ascii'))
@@ -916,6 +945,350 @@ class Lister(Uploader):
         Uploader.delete(self)
 
 
+# --images (BR-474): the phone screenshots of the store listings
+IMG_TYPE = 'phoneScreenshots'                               # the only image type this script ever writes
+TABLET_TYPES = ('sevenInchScreenshots', 'tenInchScreenshots')   # read only: en-US's, before its deleteall and after its uploads
+TABLET_DIRS = ('tablet7', 'tablet10')                       # beside the phone frames of a catalogue: never opened
+CAT_RE = re.compile(r'^[a-z]{2,3}(_[A-Z]{2})?$')            # a top-level name shaped like a catalogue
+FRAME_RE = re.compile(r'^0([1-7])-[a-z0-9][a-z0-9-]*\.png$')
+FRAMES = 7
+# Google Play Console Help, "Add preview assets" (support.google.com/googleplay/android-developer/answer/9866151, read
+# 08.12.2026): phone screenshots "JPEG or 24-bit PNG (no alpha)", "up to 8 MB each", "each side between 320 px and 3,840 px",
+# "the maximum dimension can't be more than 2.3 times as long as the minimum dimension"; 8 MB taken as 8 000 000 bytes
+IMG_MAX_BYTES = 8000000
+IMG_MIN_SIDE, IMG_MAX_SIDE = 320, 3840
+RATIO_NUM, RATIO_DEN = 23, 10                               # long * 10 <= short * 23
+PNG_SIG = b'\x89PNG\r\n\x1a\n'
+HEX64_RE = re.compile(r'^[0-9a-fA-F]{64}$')
+HEX40_RE = re.compile(r'^[0-9a-fA-F]{40}$')
+
+
+def png_problem(b):
+    """(None, (width, height)) for a PNG Play takes as a phone screenshot; else (the reason, None). Nothing is decoded:
+    the signature, every chunk's length and CRC, IHDR first, at least one IDAT, IEND last and nothing after it,
+    8-bit RGB without tRNS, the sides and the ratio."""
+    if b[:8] != PNG_SIG:
+        return 'not a PNG (no PNG signature)', None
+    i, chunks = 8, []
+    while True:
+        if i + 12 > len(b):
+            return 'not a PNG (no IEND chunk at its end)', None
+        n = int.from_bytes(b[i:i + 4], 'big')
+        if n > 0x7fffffff or i + 12 + n > len(b):
+            return 'not a PNG (a chunk runs past the end of the file)', None
+        t = b[i + 4:i + 8]
+        if zlib.crc32(b[i + 4:i + 8 + n]) != int.from_bytes(b[i + 8 + n:i + 12 + n], 'big'):
+            return 'not a PNG (chunk %s: bad CRC)' % shown(t.decode('latin-1'), 8), None
+        chunks.append((t, b[i + 8:i + 8 + n]))
+        i += 12 + n
+        if t == b'IEND':
+            break
+    if i != len(b):
+        return 'not a PNG (bytes after IEND)', None
+    if chunks[0][0] != b'IHDR' or len(chunks[0][1]) != 13:
+        return 'not a PNG (no IHDR first)', None
+    h = chunks[0][1]
+    w, ht = int.from_bytes(h[0:4], 'big'), int.from_bytes(h[4:8], 'big')
+    depth, ctype, comp, filt, inter = h[8], h[9], h[10], h[11], h[12]
+    names = [t for t, _ in chunks]
+    if b'IDAT' not in names:
+        return 'not a PNG (no IDAT chunk)', None
+    if comp != 0 or filt != 0 or inter not in (0, 1):
+        return 'not a PNG (IHDR: compression %d, filter %d, interlace %d)' % (comp, filt, inter), None
+    if depth != 8 or ctype != 2:
+        return ('not a 24-bit RGB PNG (bit depth %d, colour type %d; Google takes "24-bit PNG (no alpha)")'
+                % (depth, ctype)), None
+    if b'tRNS' in names:
+        return 'a tRNS chunk (transparency; Google takes "24-bit PNG (no alpha)")', None
+    if not (IMG_MIN_SIDE <= w <= IMG_MAX_SIDE and IMG_MIN_SIDE <= ht <= IMG_MAX_SIDE):
+        return '%dx%d px: each side must be %d to %d px' % (w, ht, IMG_MIN_SIDE, IMG_MAX_SIDE), None
+    if max(w, ht) * RATIO_DEN > min(w, ht) * RATIO_NUM:
+        return '%dx%d px: the long side is more than 2.3 times the short one' % (w, ht), None
+    return None, (w, ht)
+
+
+class Imager(Uploader):
+    """--images (BR-474, plan v1 + E1-E12): in one edit, make the phone screenshots of every SHOTS language our 7 frames
+    in order; a language already showing them, a language Play lists that SHOTS lacks and every other image type are
+    never written"""
+
+    def check(self):
+        a = self.a
+        home = os.environ.get('HOME', '')
+        dkey = os.path.join(home, '.local/share/platurum-release') if home else ''
+        key_dir = a['key_dir'] or dkey
+        if not key_dir.startswith('/'):
+            raise Refused('--key-dir must be an absolute path (with HOME empty give it)')
+        if self.stub and (not a['key_dir'] or (dkey and os.path.realpath(key_dir) == os.path.realpath(dkey))):
+            raise Refused('a rehearsal (--stub) needs a --key-dir other than the default one')
+        self.key_dir = key_dir
+        if a['confirm'] is None and not a['dry'] and not sys.stdin.isatty():
+            raise Refused('no terminal for the question [y/N]; to commit without it give CONFIRM=<the number of languages to '
+                          'replace> (make) or --confirm <that number>; DRY_RUN=1 (--dry-run) commits nothing')
+        self.work = tempfile.mkdtemp(prefix='platurum-play.')
+        os.chmod(self.work, 0o700)
+        self.check_shots()
+        self.email, self.pem = read_key(key_dir)
+        self.check_docker()
+
+    def frame(self, src, dst):
+        """the private copy of one frame: (sha256, sha1, (width, height)); refused unless a regular file Play takes"""
+        try:
+            fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except OSError:
+            raise Refused('SHOTS: %s cannot be opened (a symbolic link?)' % src)
+        with os.fdopen(fd, 'rb') as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                raise Refused('SHOTS: %s is not a regular file' % src)
+            data = f.read(IMG_MAX_BYTES + 1)
+        if len(data) > IMG_MAX_BYTES:
+            raise Refused('SHOTS: %s is larger than %d bytes (Google: up to 8 MB)' % (src, IMG_MAX_BYTES))
+        with open(dst, 'xb') as o:
+            o.write(data)
+        why, size = png_problem(data)
+        if why:
+            raise Refused('SHOTS: %s: %s' % (src, why))
+        return hashlib.sha256(data).hexdigest(), hashlib.sha1(data).hexdigest(), size
+
+    def check_shots(self):
+        """D2: SHOTS's catalogues and their 7 frames, copied, checked and hashed before anything is sent"""
+        d = self.a['images']
+        if not os.path.isdir(d):
+            raise Refused('SHOTS %s is not a directory' % d)
+        cats, self.ignored, codes = [], [], {}
+        for name in sorted(os.listdir(d)):
+            if not CAT_RE.match(name):
+                self.ignored.append(name)
+                continue
+            st = os.lstat(os.path.join(d, name))
+            if not stat.S_ISDIR(st.st_mode):
+                raise Refused('SHOTS: %s must be a directory (not a link or a file)' % name)
+            if name not in PLAY_LANG:
+                raise Refused('SHOTS: %s has no row in the table of Play languages (play-upload.py PLAY_LANG)' % name)
+            if PLAY_LANG[name] is None:
+                raise Refused('SHOTS: %s: Play offers no such language' % name)
+            if PLAY_LANG[name] in codes:
+                raise Refused('SHOTS: %s and %s map to one Play code %s (play-upload.py PLAY_LANG)'
+                              % (codes[PLAY_LANG[name]], name, PLAY_LANG[name]))
+            codes[PLAY_LANG[name]] = name
+            cats.append(name)
+        if not cats:
+            raise Refused('SHOTS %s holds no catalogue directory (en, ru_RU, ...)' % d)
+        os.mkdir(os.path.join(self.work, 'img'))
+        self.shots, names, first = {}, None, None
+        for cat in cats:
+            p = os.path.join(d, cat)
+            files = []
+            for e in sorted(os.listdir(p)):
+                st = os.lstat(os.path.join(p, e))
+                if e in TABLET_DIRS and stat.S_ISDIR(st.st_mode):
+                    continue   # the tablets: never opened
+                if FRAME_RE.match(e) and stat.S_ISREG(st.st_mode):
+                    files.append(e)
+                    continue
+                raise Refused('SHOTS: %s/%s is neither a phone frame (a file 0[1-7]-<scene>.png) nor tablet7/ or tablet10/'
+                              % (cat, shown(e, 80)))
+            files.sort(key=lambda f: int(FRAME_RE.match(f).group(1)))
+            if [int(FRAME_RE.match(f).group(1)) for f in files] != list(range(1, FRAMES + 1)):
+                raise Refused('SHOTS: %s holds %d phone frames numbered %s; exactly 7 expected, 01 to 07 once each'
+                              % (cat, len(files), ' '.join(f[:2] for f in files) or 'none'))
+            if names is None:
+                names, first = files, cat
+            elif files != names:
+                raise Refused('SHOTS: the frames of %s are not named as those of %s (%s)' % (cat, first, ' '.join(names)))
+            q = os.path.join(self.work, 'img', cat)
+            os.mkdir(q)
+            rows = []
+            for i, f in enumerate(files, 1):
+                dst = os.path.join(q, '%d.png' % i)
+                s256, s1, size = self.frame(os.path.join(p, f), dst)
+                rows.append({'file': f, 'copy': dst, 'sha256': s256, 'sha1': s1, 'size': size})
+            if len({r['sha256'] for r in rows}) != FRAMES:
+                raise Refused('SHOTS: %s holds two equal frames' % cat)
+            self.shots[PLAY_LANG[cat]] = (cat, rows)
+        self.names = names
+        self.digest = hashlib.sha256(''.join('%s %d %s\n' % (code, i, r['sha256']) for code in sorted(self.shots)
+                                             for i, r in enumerate(self.shots[code][1], 1)).encode('ascii')).hexdigest()
+
+    def img_url(self, eid, code, typ, upload=False):
+        if upload:
+            return '%s/upload/androidpublisher/v3/applications/%s/edits/%s/listings/%s/%s?uploadType=media' % (
+                self.api, PACKAGE, eid, code, typ)
+        return self.edits('/%s/listings/%s/%s' % (eid, code, typ))
+
+    def read_images(self, name, eid, code, typ):
+        """one edits.images.list: (the images as Play sent them, [(id, sha256 lower-cased or None)]); refused unless
+        `images` is absent (the reference: "The response may be empty") or a list of images with an id each"""
+        j = self.ok(name, *self.call(name, 'GET', self.img_url(eid, code, typ)))
+        if not isinstance(j, dict):
+            raise Refused('%s: unexpected reply' % name)
+        rows = j.get('images', [])
+        if not isinstance(rows, list):
+            raise Refused('%s: the reply holds no list of images; nothing is committed' % name)
+        out = []
+        for x in rows:
+            if not isinstance(x, dict) or not isinstance(x.get('id'), str) or not x['id']:
+                raise Refused('%s: an image without an id; nothing is committed' % name)
+            h = x.get('sha256')
+            out.append((x['id'], h.lower() if isinstance(h, str) and HEX64_RE.match(h) else None))
+        return rows, out
+
+    def image_pairs(self, name, eid, code, typ):
+        """E10 (round 1, review B5): one edits.images.list as [(id, sha256 as Play sent it)], in Play's order: what names
+        an image; its url (a preview link) is left out, as Google may give it anew on every read"""
+        return [(x['id'], x.get('sha256')) for x in self.read_images(name, eid, code, typ)[0]]
+
+    def run(self):
+        self.check()
+        say('phone screenshots of SHOTS %s: %d languages, 7 frames each (%s): %s'
+            % (shown(self.a['images']), len(self.shots), ' '.join(self.names), ' '.join(sorted(self.shots))))
+        if self.ignored:
+            say('not a catalogue, not read: %s' % ' '.join(shown(n, 40) for n in self.ignored))
+        if self.stub:
+            say('REHEARSAL against the stub container %s (no network)' % shown(self.stub))
+        if self.a['dry']:
+            say('DRY RUN: everything up to Google\'s validate, then the edit is deleted; nothing is committed')
+        # C1 insert
+        j = self.ok('edits.insert', *self.call('edits.insert', 'POST', self.edits(), body=b'{}'))
+        eid = j.get('id') if isinstance(j, dict) else None
+        if not isinstance(eid, str) or not EDIT_ID_RE.match(eid):
+            raise Refused('edits.insert: the reply holds no edit id')
+        self.edit = eid
+        exp = j.get('expiryTimeSeconds')
+        if isinstance(exp, str) and re.match(r'^[0-9]{1,12}$', exp):
+            self.expiry = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(int(exp)))
+        say('edit %s made (it expires at %s)' % (eid, self.expiry))
+        # C2 the listings: every SHOTS language must be one of them (D3)
+        j = self.ok('edits.listings.list', *self.call('edits.listings.list', 'GET', self.edits('/%s/listings' % eid)))
+        rows = j.get('listings') if isinstance(j, dict) else None
+        if not isinstance(rows, list) or not all(isinstance(x, dict) and isinstance(x.get('language'), str) for x in rows):
+            raise Refused('edits.listings.list: the reply holds no list of listings; nothing is sent')
+        listed = {x['language'] for x in rows}
+        missing = sorted(c for c in self.shots if c not in listed)
+        if missing:
+            raise Refused('SHOTS holds languages Play has no store listing for: %s; nothing is sent (their listings first: '
+                          'make play-listings)' % ' '.join('%s (%s)' % (c, self.shots[c][0]) for c in missing))
+        untouched = sorted(listed - set(self.shots))
+        # C3 L0: the phone screenshots of every SHOTS language; ours = our 7 sha256 in order (E9: lower-cased)
+        l0, replace, why = {}, [], {}
+        for c in sorted(self.shots):
+            _, l0[c] = self.read_images('edits.images.list %s' % c, eid, c, IMG_TYPE)
+            ours = [r['sha256'] for r in self.shots[c][1]]
+            if [h for _, h in l0[c]] == ours:
+                continue
+            replace.append(c)
+            if any(h is None for _, h in l0[c]):   # E12: an image without a hex sha256 cannot be ours
+                why[c] = 'Play had %d, some without a sha256 in hex (they cannot be ours)' % len(l0[c])
+            elif not l0[c]:
+                why[c] = 'Play had none of its own'
+            elif sorted(h for _, h in l0[c]) == sorted(ours):
+                why[c] = 'Play had our 7 in another order'
+            else:
+                why[c] = 'Play had %d others' % len(l0[c])
+        if not replace:
+            say('every language of SHOTS already shows our 7 phone screenshots in order: nothing to change')
+            self.delete()
+            return 0
+        if self.a['confirm'] is not None and self.a['confirm'] != str(len(replace)):
+            raise Refused('--confirm %s is not the number of languages to replace, %d' % (self.a['confirm'], len(replace)))
+        # C4 per language to replace: deleteall, then our 7 in order; en-US's tablets read before and after (E10)
+        for c in replace:
+            tablets = None
+            if c == DEFAULT_LISTING:
+                tablets = [self.image_pairs('edits.images.list %s %s' % (c, t), eid, c, t) for t in TABLET_TYPES]
+            if l0[c]:
+                name = 'edits.images.deleteall %s' % c
+                status, reply = self.call(name, 'DELETE', self.img_url(eid, c, IMG_TYPE))
+                if status == 403:
+                    raise Refused('%s: Google answered HTTP 403: %s\n%s' % (name, google_error(reply), PERMISSION_HINT))
+                j = self.ok(name, status, reply)
+                gone = j.get('deleted') if isinstance(j, dict) else None   # N5: counted, not trusted
+                say('%s: %s' % (c, ('%d phone screenshots deleted in the edit' % len(gone)) if isinstance(gone, list)
+                                else 'phone screenshots deleted in the edit'))
+            for i, r in enumerate(self.shots[c][1], 1):
+                name = 'edits.images.upload %s %02d' % (c, i)
+                status, reply = self.call(name, 'POST', self.img_url(eid, c, IMG_TYPE, upload=True), image=r['copy'])
+                if status == 403:
+                    raise Refused('%s: Google answered HTTP 403: %s\n%s' % (name, google_error(reply), PERMISSION_HINT))
+                j = self.ok(name, status, reply)
+                img = j.get('image') if isinstance(j, dict) else None
+                h = img.get('sha256') if isinstance(img, dict) else None
+                h1 = img.get('sha1') if isinstance(img, dict) else None
+                if not (isinstance(h, str) and HEX64_RE.match(h) and h.lower() == r['sha256']):
+                    raise Refused('%s: Play read another image (sha256 %s), not %s %s'
+                                  % (name, shown(h, 70), r['file'], r['sha256']))
+                if h1 is not None and not (isinstance(h1, str) and HEX40_RE.match(h1) and h1.lower() == r['sha1']):
+                    raise Refused('%s: Play read another image (sha1 %s), not %s %s'
+                                  % (name, shown(h1, 50), r['file'], r['sha1']))
+            say('%s: our 7 phone screenshots uploaded in the edit' % c)
+            if tablets is not None:
+                after = [self.image_pairs('edits.images.list %s %s (after)' % (c, t), eid, c, t) for t in TABLET_TYPES]
+                if after != tablets:   # the same images, by id and sha256, in the same order
+                    raise Refused('edits.images.list %s: its 7-inch or 10-inch screenshots changed while its phone screenshots '
+                                  'were replaced; nothing is committed' % c)
+        # C5 the read-back of every SHOTS language: exactly our 7, in order (replaced and untouched alike)
+        for c in sorted(self.shots):
+            name = 'edits.images.list %s (after)' % c
+            _, got = self.read_images(name, eid, c, IMG_TYPE)
+            if [h for _, h in got] != [r['sha256'] for r in self.shots[c][1]]:
+                raise Refused('%s: Play\'s phone screenshots of %s are not our 7 in order (Play lists %d; %s in this edit); '
+                              'nothing is committed' % (name, c, len(got), 'replaced' if c in replace else 'untouched'))
+        # C6 Google's own check of the edit
+        self.ok('edits.validate', *self.call('edits.validate', 'POST', self.edits('/%s:validate' % eid)))
+        say('edit validated by Google')
+        # the summary and the question
+        for c in sorted(self.shots):
+            if c in replace:
+                say('%s (%s): replaced: %s; now our 7' % (c, self.shots[c][0], why[c]))
+            else:
+                say('%s (%s): already our 7, untouched' % (c, self.shots[c][0]))
+        say('listed in Play, not in SHOTS, untouched (%d): %s' % (len(untouched), ' '.join(shown(c, 40) for c in untouched)
+                                                                  or 'none'))
+        if DEFAULT_LISTING in replace:   # N2
+            say('en-US is replaced (Play had %d, uploaded in Play Console): every listed language without phone screenshots '
+                'of its own shows en-US\'s' % len(l0[DEFAULT_LISTING]))
+        say('digest of every code, position and sha256 of SHOTS: %s' % self.digest)   # N3
+        say('to replace (%d): %s' % (len(replace), ' '.join(replace)))
+        if self.a['nsfr']:
+            say('review: changesNotSentForReview=true: the screenshots are not sent for review; send them in Play Console -> '
+                'Publishing overview')
+        else:
+            say('review: committed without changesNotSentForReview: Google decides whether these screenshots go to review now')
+        say('the edit expires at %s' % self.expiry)
+        if self.a['dry']:
+            say('DRY RUN: not committed')
+            self.delete()
+            return 0
+        if self.a['confirm'] is None:
+            sys.stdout.write('Commit: replace the phone screenshots of %d languages of %s? [y/N] ' % (len(replace), PACKAGE))
+            sys.stdout.flush()
+            ans = sys.stdin.readline().strip().lower()
+            if ans not in ('y', 'yes'):
+                say('not committed')
+                self.delete()
+                return 1
+        else:
+            say('confirmed by --confirm %s' % self.a['confirm'])
+        # C7 commit: from its start the outcome may be unknown (delete() then sends nothing)
+        self.committing = True
+        self.ok('edits.commit', *self.call('edits.commit', 'POST', self.edits('/%s:commit' % eid)
+                                           + ('?changesNotSentForReview=true' if self.a['nsfr'] else '')))
+        self.edit = None
+        say('OK: the phone screenshots of %d languages committed (edit %s): %s' % (len(replace), eid, ' '.join(replace)))
+        return 0
+
+    def delete(self):
+        if not self.edit:
+            return
+        if self.committing:
+            eid, self.edit = self.edit, None
+            say('the commit of edit %s was started and its outcome is unknown: look at the phone screenshots in Play '
+                'Console; a new run replaces only the languages whose screenshots still differ (an edit that was not '
+                'committed expires at %s)' % (eid, self.expiry))
+            return
+        Uploader.delete(self)
+
+
 def google_error(reply):
     """Google's error message (error.message of its JSON, else the text), printable ASCII, at most 400 characters"""
     try:
@@ -946,17 +1319,20 @@ def echo_matches(j, track):
 
 
 def parse(argv):
-    a = {'tag': None, 'key_dir': '', 'out_root': '', 'confirm': None, 'stub': '', 'listings': False, 'nsfr': False}
+    a = {'tag': None, 'key_dir': '', 'out_root': '', 'confirm': None, 'stub': '', 'listings': False, 'nsfr': False,
+         'images': None, 'dry': False}
     i = 0
     while i < len(argv):
         t = argv[i]
-        if t in ('--key-dir', '--out-root', '--confirm', '--stub'):
+        if t in ('--key-dir', '--out-root', '--confirm', '--stub', '--images'):
             # an empty value is refused like a missing one: --stub "" would otherwise be real mode, and --key-dir "" or
             # --out-root "" the real defaults (a wrapper's unset variable)
             if i + 1 >= len(argv) or argv[i + 1] == '':
                 raise Refused('%s needs a value' % t)
             v = argv[i + 1]
             if t == '--confirm' and not CODE_RE.match(v):
+                if '--images' in argv:
+                    raise Refused('--confirm must be the number of languages to replace (digits): %s' % shown(v, 40))
                 if '--listings' in argv:
                     raise Refused('--confirm must be the number of languages to create (digits): %s' % shown(v, 40))
                 raise Refused('--confirm must be the versionCode (digits): %s' % shown(v, 40))
@@ -968,6 +1344,9 @@ def parse(argv):
         elif t == '--not-sent-for-review':
             a['nsfr'] = True
             i += 1
+        elif t == '--dry-run':
+            a['dry'] = True
+            i += 1
         elif t in ('-h', '--help'):
             print(__doc__)
             sys.exit(0)
@@ -978,6 +1357,21 @@ def parse(argv):
             i += 1
         else:
             raise Refused('extra argument: %s' % shown(t, 40))
+    if a['images'] is not None:
+        # BR-474: the phone screenshots of SHOTS; no release, no texts (E7: every other combination refused)
+        if a['listings']:
+            raise Refused('--images and --listings are two runs: give one of them')
+        if a['tag'] is not None:
+            raise Refused('--images takes no TAG: it sends the phone screenshots of SHOTS, not a release')
+        if a['out_root']:
+            raise Refused('--out-root is not read with --images')
+        if not a['images'].startswith('/'):
+            raise Refused('--images must be an absolute path: %s' % shown(a['images'], 80))
+        if a['dry'] and a['confirm'] is not None:
+            raise Refused('--dry-run commits nothing: --confirm is not read with it')
+        return a
+    if a['dry']:
+        raise Refused('--dry-run is read with --images only')
     if a['listings']:
         # BR-365: the store listings of HEAD's texts; no release is read
         if a['tag'] is not None:
@@ -986,7 +1380,7 @@ def parse(argv):
             raise Refused('--out-root is not read with --listings')
         return a
     if a['nsfr']:
-        raise Refused('--not-sent-for-review is read with --listings only')
+        raise Refused('--not-sent-for-review is read with --listings or --images only')
     if a['tag'] is None:
         raise Refused('usage: play-upload.py TAG [--key-dir DIR] [--out-root DIR] [--confirm VERSIONCODE]')
     return a
@@ -998,7 +1392,7 @@ def main(argv):
     up = None
     try:
         a = parse(argv)
-        up = Lister(a) if a['listings'] else Uploader(a)
+        up = Imager(a) if a['images'] is not None else Lister(a) if a['listings'] else Uploader(a)
         return up.run()
     except Refused as e:
         msg = str(e).split('\n')

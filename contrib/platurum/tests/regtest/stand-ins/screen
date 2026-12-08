@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Platurum (BR-509): a stand-in for GNU screen, which the pinned stand image does not carry, covering exactly the two
+# forms tests/regtest/regtest.sh uses (extract_preimage, fw_fail_htlc):
+#   screen -S <name> -dm -L -Logfile <file> <command…>   run <command> detached, its stdout and stderr into <file>
+#   screen -ls                                            list the sessions still running (exit 1 when none, as screen)
+# Anything else is refused loudly, so a new use upstream shows up as a red, never as a silent no-op.
+set -u
+dir=${REGTEST_SCREEN_DIR:-/tmp/regtest-screen}
+mkdir -p "$dir"
+
+if [ "${1:-}" = -ls ]; then
+  n=0
+  for f in "$dir"/*.pid; do
+    [ -e "$f" ] || continue
+    pid=$(cat "$f")
+    if kill -0 "$pid" 2>/dev/null; then
+      printf '\t%s.%s\t(Detached)\n' "$pid" "$(basename "$f" .pid)"
+      n=$((n + 1))
+    else
+      rm -f -- "$f"
+    fi
+  done
+  [ "$n" -gt 0 ] || { echo "No Sockets found in $dir."; exit 1; }
+  exit 0
+fi
+
+name='' log='' detached='' logging=''
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -S) name=$2; shift 2 ;;
+    -dm) detached=1; shift ;;
+    -L) logging=1; shift ;;
+    -Logfile) log=$2; shift 2 ;;
+    -*) echo "screen stand-in (contrib/platurum/tests/regtest/stand-ins/screen): option $1 is not supported" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+if [ -z "$name" ] || [ -z "$detached" ] || [ -z "$logging" ] || [ -z "$log" ] || [ "$#" -eq 0 ]; then
+  echo "screen stand-in: only 'screen -S <name> -dm -L -Logfile <file> <command…>' and 'screen -ls' are supported" >&2
+  exit 2
+fi
+setsid "$@" > "$log" 2>&1 < /dev/null &
+echo $! > "$dir/$name.pid"
+exit 0

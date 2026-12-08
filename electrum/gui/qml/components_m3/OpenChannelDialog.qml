@@ -100,11 +100,18 @@ M3FullScreenDialog {
     // field, as on a tap elsewhere. A field keeping it would still draw its pale completion (M3TextField asks only for
     // the focus and the cursor at the end), and the next tap on it would take that completion (BR-57): the first node
     // chosen, the list never back. Without the focus that tap takes the focus: the keyboard and the same results come
-    // back. A zone held by a press changes its state only when the press ends (BR-427): nothing moves under a finger
+    // back. A zone held by a press changes its state only when the press ends (BR-427): nothing moves under a finger.
+    // Only a change FROM 'visible' (the keyboard was open) does it: a tap on the field in the zone's closing pause is
+    // held ('closing'), and the field may take the focus before the hold ends while the phone's keyboard is still
+    // opening — the zone's 'closing' -> '' then is not a Back (review NF1)
+    property string _zoneWas: ''
+    Component.onCompleted: _zoneWas = app.keyboardFreeZone.state
     Connections {
         target: app.keyboardFreeZone
         function onStateChanged() {
-            if (searchField.field.activeFocus && app.keyboardFreeZone.state !== 'visible')
+            var was = root._zoneWas
+            root._zoneWas = app.keyboardFreeZone.state
+            if (was === 'visible' && app.keyboardFreeZone.state !== 'visible' && searchField.field.activeFocus)
                 root.contentItem.forceActiveFocus(Qt.OtherFocusReason)
         }
     }

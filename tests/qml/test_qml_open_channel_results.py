@@ -8,8 +8,8 @@ test_qml_keyboard_tap (offscreen Qt in a subprocess, the app's Material style; t
 bound as main.qml binds it with a fake keyboard, and M3KeyboardFollower), over the stand-in opener of
 test_qml_max_switch_swipe given a search: three results for any text, the pale completion of the first one for «kes»
 (as the real opener: «Kestrel» starts with it), chooseSearchResult recorded and turning the result into the chosen node.
-The fake keyboard opens when a text input takes the focus (as Android's does) and closes 30 ms after the focus leaves
-one; the gestures are real touch sequences of QtTest's TestCase (a press, a wait, a move of 1 px, the release); keys
+The fake keyboard opens 150 ms after a text input takes the focus (as a phone's does: a moment later, not at the same
+instant) and closes 30 ms after the focus leaves one; the gestures are real touch sequences of QtTest's TestCase (a press, a wait, a move of 1 px, the release); keys
 are QtTest key clicks.
 - R1 a tap on the second result with the keyboard open: the pick (one chooseSearchResult(1)), the result did not move
   under the finger; then the list is hidden, the field still reads «kes», the chosen node «Kestrel Mountain» shows,
@@ -22,6 +22,9 @@ are QtTest key clicks.
 - R6 a press on «Max» (below the list) with the keyboard open: the switch takes the focus from the search at the press,
   yet the list stays while the finger is down (the zone's hold, BR-427): the switch moved by 0, one toggle; after the
   lift the list is hidden.
+- R7 (review NF1) the keyboard closed by itself, and a tap on the field 100 ms later, while the zone still keeps the
+  closed keyboard's height (the press is held: 'closing'): nothing picked, the field has the focus, the keyboard open,
+  the same three results.
 """
 import json
 import os
@@ -76,12 +79,14 @@ ApplicationWindow {
     property QtObject m3: M3Theme {}
     property Item keyboardFreeZone: _keyboardFreeZone
 ''' + _ZONE + r'''
-    // the phone's keyboard opens when a text input takes the focus
+    // the phone's keyboard opens a moment after a text input takes the focus (review NF1: not at the same instant)
+    property int kbOpenDelay: 150
+    Timer { id: kbOpening; interval: app.kbOpenDelay; onTriggered: if (app._typing(app.activeFocusItem)) app.kbOpen = true }
     Connections {
         target: app
         function onActiveFocusItemChanged() {
             if (app._typing(app.activeFocusItem))
-                app.kbOpen = true
+                kbOpening.restart()
         }
     }
     // a fresh window (and opener) for every row: nothing a row leaves behind (the chosen node, the place the content
@@ -220,6 +225,13 @@ ApplicationWindow {
             r.hintAfter = _hint()
             _tap(_search(), 50)                   // then a real tap on the field
             r.again = _state()
+        } else if (g.scenario === 'backQuick') { // R7
+            app.kbOpen = false                    // the keyboard's Back: it closes by itself
+            tc.wait(100)                          // inside the zone's closing pause (it keeps the old height)
+            var tq = _tap(_search(), 50, function(p) { return '' + _keyboardFreeZone.state })
+            r.held = tq.held
+            r.during = tq.during
+            r.again = _state()
         } else if (g.scenario === 'max') {       // R6
             var sw = _max()
             var tm = _tap(sw, 300, function(p) {
@@ -263,14 +275,14 @@ class TestTheResultsList(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.r = run([{'scenario': s} for s in ('away', 'tapPick', 'enter', 'back')])
+        cls.r = run([{'scenario': s} for s in ('away', 'tapPick', 'enter', 'back', 'backQuick')])
         cls.tall = run([{'scenario': 'max'}], height=TALL, free=TALL_FREE)
 
     def test_the_search_shows_its_results(self):
         # the state every row starts from: the search focused, «kes» typed, the keyboard open, the three results
         got = [(x['before']['shown'], x['before']['focus'], x['before']['text'], x['before']['kbOpen'])
                for x in self.r + self.tall]
-        self.assertEqual([(ALIASES, True, 'kes', True)] * 5, got, self.r + self.tall)
+        self.assertEqual([(ALIASES, True, 'kes', True)] * 6, got, self.r + self.tall)
 
     def test_r1_a_tap_on_a_result_picks_it_and_hides_the_list(self):
         r = self.r[1]
@@ -305,6 +317,14 @@ class TestTheResultsList(unittest.TestCase):
                           'hintAfter': False,
                           'again': {'shown': ALIASES, 'focus': True, 'text': 'kes', 'chosen': [], 'kbOpen': True}},
                          {k: r.get(k) for k in ('calls', 'after', 'hintAfter', 'again')}, r)
+
+    def test_r7_a_tap_on_the_field_in_the_closing_pause_shows_the_results(self):
+        r = self.r[4]
+        # the state produced: the press came while the zone still kept the closed keyboard's height (held, 'closing');
+        # one comparison of the whole row, each part seen in a red
+        self.assertEqual({'calls': [], 'held': True, 'during': 'closing',
+                          'again': {'shown': ALIASES, 'focus': True, 'text': 'kes', 'chosen': [], 'kbOpen': True}},
+                         {k: r.get(k) for k in ('calls', 'held', 'during', 'again')}, r)
 
     def test_r6_a_press_below_the_list_does_not_move_under_the_finger(self):
         r = self.tall[0]

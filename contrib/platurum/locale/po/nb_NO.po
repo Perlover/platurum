@@ -472,6 +472,11 @@ msgstr "Nedlastinger"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Synkroniseringsappen hentet tilbake en eldre kopi av «{}» ({}). Hvis dette fortsetter å skje, sjekk at synkroniseringsappen fullfører opplastingen og ikke henter tilbake gamle versjoner."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} har en nyere tilstand for kanalen med {} enn denne telefonen har. Ingenting blir overskrevet. Ikke tvangslukk kanalen fra denne telefonen: be noden om å lukke den."
 
@@ -523,10 +528,6 @@ msgstr "Den har ingen privatnøkler. Del sikkerhetskopien etter hver nye kanal."
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Del"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Synkroniseringsappen hentet tilbake en gammel kopi: sjekk innstillingene i den."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing eller en annen app kopierer denne mappen"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Synkroniseringsappen hentet tilbake en gammel kopi: sjekk innstillingene i den."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Lommeboken kan ikke se om denne filen har forlatt telefonen. Hvis telefonen går tapt før synkroniseringsappen kopierer den, kan den lagrede tilstanden mangle de siste betalingene."
 
@@ -12439,6 +12436,14 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Synkroniseringsappen hentet tilbake en gammel kopi: sjekk innstillingene i den."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Synkroniseringsappen hentet tilbake en gammel kopi: sjekk innstillingene i den."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

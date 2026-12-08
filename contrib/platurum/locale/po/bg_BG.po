@@ -472,6 +472,11 @@ msgstr "Изтегляния"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Приложението за синхронизация върна по-старо копие на „{}“ ({}). Ако това се повтаря, проверете дали приложението за синхронизация довършва качването и не връща стари версии."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} съдържа по-ново състояние на канала с {}, отколкото има този телефон. Нищо не е презаписано. Не затваряйте канала принудително от този телефон: помолете възела да го затвори."
 
@@ -523,10 +528,6 @@ msgstr "Той няма частни ключове. Споделяйте рез
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Приложението за синхронизация върна старо копие: проверете настройките му."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing или друго приложение копира тази папка"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Приложението за синхронизация върна старо копие: проверете настройките му."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Портфейлът не вижда дали този файл е напуснал телефона. Ако телефонът бъде изгубен, преди приложението за синхронизация да го копира, в запазеното състояние може да липсват последните плащания."
 
@@ -12439,6 +12436,14 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Приложението за синхронизация върна старо копие: проверете настройките му."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Приложението за синхронизация върна старо копие: проверете настройките му."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

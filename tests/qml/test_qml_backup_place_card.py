@@ -54,7 +54,8 @@ T_CANNOT_OPEN = '{}: this wallet cannot open the file, so it does not overwrite 
 # П-21 (check A4, B-12): the keys of a stored place and of the store at the base d66a6e267, written by hand
 PLACE_KEYS = ['id', 'kind', 'uri', 'name', 'provider', 'local', 'synced', 'written_hash', 'written_seq', 'written_ts',
               'written_ids', 'verified_ts', 'rollbacks', 'checked_ts', 'error', 'error_ts', 'added_ts', 'written_state',
-              'error_cid', 'error_node']
+              'error_cid', 'error_node',
+              'written_seqs', 'rollback_open', 'clean_writes']  # BR-470 (track backup-honest, plan v2 D1)
 STORE_KEYS = ['version', 'places', 'manual', 'shared_ids', 'shared_ts', 'gone_ids', 'package_seq', 'gate', 'restore', 'dot']
 H1, H2 = b'\x11' * 32, b'\x22' * 32
 

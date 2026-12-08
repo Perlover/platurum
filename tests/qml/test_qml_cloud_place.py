@@ -89,7 +89,8 @@ T_ATTEMPT_OLD = ('A backup file did not answer in time: it may be out of reach o
 # the fields of a stored place (design v2 §4.4 + BR-267), typed here: a Drive place adds none
 PLACE_FIELDS = ['id', 'kind', 'uri', 'name', 'provider', 'local', 'synced', 'written_hash', 'written_seq', 'written_ts',
                 'written_ids', 'verified_ts', 'rollbacks', 'checked_ts', 'error', 'error_ts', 'added_ts', 'written_state',
-                'error_cid', 'error_node']
+                'error_cid', 'error_node',
+                'written_seqs', 'rollback_open', 'clean_writes']  # BR-470 (track backup-honest, plan v2 D1)
 CLOUD_CALLS = {'connect', 'ensure_file', 'list_backups', 'read', 'write_truncate'}
 
 

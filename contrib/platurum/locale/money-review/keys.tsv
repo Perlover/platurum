@@ -137,6 +137,7 @@ ChannelBackup	A hidden folder of the app in Google Drive. The Drive app does not
 ChannelBackup	Phone memory	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	SD card	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	Downloads	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup	The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions.	0	implementer	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it.	1	agent	the channel state in the channel backup (BR-267 state-write)	card.state_ahead: tells the person not to force-close from an older state (a revoked state loses the channel)
 ChannelBackup	{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.	0	agent	the channel state in the channel backup (BR-267 state-write)	card.state_conflict: a fact about the file (two devices); no action on funds
 ChannelBackup	This version of the app has no Google Drive. Save the backup to a file.	0	agent		BR-346: the line of a Google Drive place in the build without a cloud; names no amount
@@ -149,7 +150,6 @@ ChannelBackup	Checking the file…	0	agent	the channel backup (BR-259)	a label, 
 ChannelBackup	This wallet does not back up its channels by itself	1	agent	the channel backup (BR-259)	card.nokeys: no automatic backup
 ChannelBackup	It has no private keys. Share the backup after each new channel.	1	agent	the channel backup (BR-259)	card.nokeys.sub: what the user must do
 ChannelBackup	Share	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The channel from {} is not protected yet	1	agent	the channel backup (BR-259)	in.notprotected: an unprotected channel
 ChannelBackup	Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed.	1	regex		MONEY_RE: funds
 ChannelBackup	Save manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -1102,7 +1102,6 @@ ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another a
 ChannelBackup|	Yes, it is copied	1	agent	the channel backup (BR-259)	opt.local.yes: the answer that makes a file count as a protection
 ChannelBackup|	No	1	agent	the channel backup (BR-259)	opt.local.no: the answer
 ChannelBackup|	Syncthing or another app copies this folder	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup|	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments.	1	regex		MONEY_RE: payments
 ChannelBackup|	A file you choose	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.	1	agent	the channel backup (BR-259)	opt.file.sub: which folders protect against losing the phone

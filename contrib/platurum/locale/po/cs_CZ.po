@@ -466,6 +466,11 @@ msgstr "Stažené soubory"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Synchronizační aplikace vrátila starší kopii „{}“ ({}). Pokud se to opakuje, zkontrolujte, že synchronizační aplikace dokončuje nahrávání a nevrací staré verze."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} obsahuje novější stav kanálu s {}, než má tento telefon. Nic se nepřepisuje. Neuzavírejte kanál vynuceně z tohoto telefonu: požádejte uzel o jeho zavření."
 
@@ -517,10 +522,6 @@ msgstr "Nemá soukromé klíče. Po každém novém kanálu zálohu sdílejte."
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Sdílet"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Synchronizační aplikace vrátila starou kopii: zkontrolujte její nastavení."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8240,10 +8241,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Tuto složku kopíruje Syncthing nebo jiná aplikace"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Synchronizační aplikace vrátila starou kopii: zkontrolujte její nastavení."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Peněženka nevidí, zda tento soubor opustil telefon. Pokud se telefon ztratí dřív, než ho synchronizační aplikace zkopíruje, nemusí uložený stav obsahovat poslední platby."
 
@@ -12442,6 +12439,14 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Synchronizační aplikace vrátila starou kopii: zkontrolujte její nastavení."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Synchronizační aplikace vrátila starou kopii: zkontrolujte její nastavení."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

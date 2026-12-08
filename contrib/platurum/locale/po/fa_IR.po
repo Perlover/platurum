@@ -472,6 +472,11 @@ msgstr "دانلودها"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "برنامهٔ همگام‌سازی نسخهٔ قدیمی‌تری از «{}» ({}) را برگرداند. اگر این اتفاق تکرار شد، بررسی کنید که برنامهٔ همگام‌سازی بارگذاری را کامل می‌کند و نسخه‌های قدیمی را برنمی‌گرداند."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} وضعیت جدیدتری از کانال با {} نسبت به این گوشی دارد. چیزی بازنویسی نشده است. کانال را از این گوشی به‌صورت اجباری نبندید: از گره بخواهید آن را ببندد."
 
@@ -523,10 +528,6 @@ msgstr "کلید خصوصی ندارد. پس از هر کانال جدید، پ�
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "اشتراک‌گذاری"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "برنامهٔ همگام‌سازی یک نسخهٔ قدیمی را برگرداند: تنظیمات آن را بررسی کنید."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8252,10 +8253,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing یا برنامهٔ دیگری این پوشه را کپی می‌کند"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "برنامهٔ همگام‌سازی یک نسخهٔ قدیمی را برگرداند: تنظیمات آن را بررسی کنید."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "کیف پول نمی‌تواند ببیند که این فایل از گوشی بیرون رفته است یا نه. اگر گوشی پیش از آنکه برنامهٔ همگام‌سازی آن را کپی کند گم شود، ممکن است آخرین پرداخت‌ها در وضعیت ذخیره‌شده نباشند."
 
@@ -12439,6 +12436,14 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "برنامهٔ همگام‌سازی یک نسخهٔ قدیمی را برگرداند: تنظیمات آن را بررسی کنید."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "برنامهٔ همگام‌سازی یک نسخهٔ قدیمی را برگرداند: تنظیمات آن را بررسی کنید."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

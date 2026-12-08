@@ -462,6 +462,11 @@ msgstr "下载"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "同步应用还原了“{}”的较旧副本（{}）。如果此情况反复出现，请检查同步应用是否完成了上传，并且不会还原旧版本。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} 中保存的与 {} 之间的通道状态比这部手机上的更新。没有覆盖任何内容。请勿从这部手机强制关闭此通道：请让对方节点关闭通道。"
 
@@ -513,10 +518,6 @@ msgstr "它没有私钥。每次有新通道后，请分享备份。"
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "分享"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "同步应用还原了一个旧副本：请检查它的设置。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8162,10 +8163,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing 或其他应用会复制此文件夹"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "同步应用还原了一个旧副本：请检查它的设置。"
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "钱包无法看到此文件是否已离开手机。如果手机在同步应用复制它之前丢失，已保存的状态可能缺少最近几笔付款。"
 
@@ -12328,6 +12325,14 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "同步应用还原了一个旧副本：请检查它的设置。"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "同步应用还原了一个旧副本：请检查它的设置。"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

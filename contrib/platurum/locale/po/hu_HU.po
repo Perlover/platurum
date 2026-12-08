@@ -464,6 +464,11 @@ msgstr "Letöltések"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "A szinkronizáló alkalmazás egy régebbi másolatot hozott vissza ebből a fájlból: „{}” ({}). Ha ez továbbra is előfordul, ellenőrizd, hogy a szinkronizáló alkalmazás befejezi-e a feltöltést, és nem hoz-e vissza régi verziókat."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} a csatorna ({}) újabb állapotát tartalmazza, mint ami ezen a telefonon van. Semmi sincs felülírva. Ne zárd le kényszerítetten a csatornát erről a telefonról: kérd meg a csomópontot, hogy zárja le."
 
@@ -515,10 +520,6 @@ msgstr "Nincsenek titkos kulcsai. Oszd meg a biztonsági mentést minden új csa
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8218,10 +8219,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Ezt a mappát a Syncthing vagy más alkalmazás másolja"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "A tárca nem látja, hogy ez a fájl elhagyta-e a telefont. Ha a telefon elvész, mielőtt a szinkronizáló alkalmazás átmásolja, a mentett állapotból hiányozhatnak az utolsó fizetések."
 
@@ -12402,6 +12399,14 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

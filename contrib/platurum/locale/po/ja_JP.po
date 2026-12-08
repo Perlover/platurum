@@ -462,6 +462,11 @@ msgstr "ダウンロード"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "同期アプリが「{}」の古いコピーを戻しました（{}）。繰り返し起こる場合は、同期アプリがアップロードを完了しているか、古いバージョンを戻していないかを確認してください。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{}には、{}とのチャネルについて、このスマートフォンより新しい状態があります。何も上書きされていません。このスマートフォンからチャネルを強制クローズしないでください：ノードにクローズを依頼してください。"
 
@@ -513,10 +518,6 @@ msgstr "秘密鍵がありません。新しいチャネルのたびにバック
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8175,10 +8176,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "このフォルダはSyncthingなどのアプリがコピーします"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "このファイルがスマートフォンの外に出たかどうか、ウォレットには分かりません。同期アプリがコピーする前にスマートフォンを紛失すると、保存された状態に最後の支払いが含まれていない可能性があります。"
 
@@ -12341,6 +12338,14 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

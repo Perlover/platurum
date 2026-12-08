@@ -478,6 +478,11 @@ msgstr "التنزيلات"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "أعاد تطبيق المزامنة نسخة أقدم من «{}» ({}). إذا تكرر ذلك، فتحقق من أن تطبيق المزامنة يُنهي الرفع ولا يُعيد النسخ القديمة."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "يحتوي {} على حالة أحدث للقناة مع {} مما في هذا الهاتف. لم يُكتب فوق أي شيء. لا تُغلق القناة إغلاقًا قسريًا من هذا الهاتف: اطلب من العقدة إغلاقها."
 
@@ -529,10 +534,6 @@ msgstr "لا تحتوي على مفاتيح خاصة. شارك النسخة ال
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "مشاركة"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "أعاد تطبيق المزامنة نسخة قديمة: تحقق من إعداداته."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8399,10 +8400,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "ينسخ Syncthing أو تطبيق آخر هذا المجلد"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "أعاد تطبيق المزامنة نسخة قديمة: تحقق من إعداداته."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "لا ترى المحفظة ما إذا كان هذا الملف قد غادر الهاتف. إذا فُقد الهاتف قبل أن ينسخه تطبيق المزامنة، فقد تخلو الحالة المحفوظة من آخر المدفوعات."
 
@@ -12658,6 +12655,14 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "أعاد تطبيق المزامنة نسخة قديمة: تحقق من إعداداته."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "أعاد تطبيق المزامنة نسخة قديمة: تحقق من إعداداته."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

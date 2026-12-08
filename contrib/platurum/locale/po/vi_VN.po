@@ -470,6 +470,11 @@ msgstr "Tải xuống"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ hơn của tệp “{}” ({}). Nếu việc này tiếp tục xảy ra, hãy kiểm tra xem ứng dụng đồng bộ có tải lên xong hẳn và không đưa về các phiên bản cũ hay không."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{} chứa trạng thái mới hơn của kênh với {} so với điện thoại này. Không có gì bị ghi đè. Đừng buộc đóng kênh từ điện thoại này: hãy yêu cầu nút đóng kênh."
 
@@ -521,10 +526,6 @@ msgstr "Ví không có khoá riêng. Hãy chia sẻ bản sao lưu sau mỗi kê
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr "Chia sẻ"
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8214,10 +8215,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing hoặc ứng dụng khác sao chép thư mục này"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Ví không thấy được tệp này đã rời khỏi điện thoại hay chưa. Nếu mất điện thoại trước khi ứng dụng đồng bộ sao chép tệp, trạng thái đã lưu có thể thiếu các lần thanh toán gần nhất."
 
@@ -12383,6 +12380,14 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

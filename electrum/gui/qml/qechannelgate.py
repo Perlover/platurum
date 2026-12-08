@@ -494,8 +494,11 @@ class QEChannelGate(QObject):
                 return
         stored = {p['id'] for p in _places(store)}  # BR-379 (plan v2 A6): a place that left the store fails nothing
         failed = any(not r.ok for pid, r in g.results.items() if pid in stored)
+        # BR-382 (track backup-honest, plan v2 D6): no place and no «Share manually» after a round — nothing can be written,
+        # the window says so at once, not after gate_wait; the timer stays armed (a later success still decides above)
+        nowhere = g.rounds_done >= 1 and not _places(store) and not store.get('manual')
         if g.live:
-            if g.phase == 'saving' and (failed or g.timed_out):
+            if g.phase == 'saving' and (failed or g.timed_out or nowhere):
                 with self._lock:
                     g.phase = 'backup_failed'
                 self._changed()
@@ -791,8 +794,9 @@ class QEChannelGate(QObject):
         if phase == 'saving':
             return {'state': 'saving', 'cid': cid.hex(),
                     'title': _('Saving the channel backup…', context='ChannelBackup'),
+                    # BR-382 (plan v2 D6): no place to name — no «…written to .»
                     'lines': [_('The opening transaction goes to the network once the backup is written to {}.',
-                                context='ChannelBackup').format(_names(_places(store)) if _places(store) else '')],
+                                context='ChannelBackup').format(_names(_places(store)))] if _places(store) else [],
                     'buttons': []}
         if phase == 'backup_failed':
             return {'state': 'backup_failed', 'cid': cid.hex(),

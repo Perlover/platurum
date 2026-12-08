@@ -474,6 +474,11 @@ msgstr "Lejupielādes"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "The sync app returned an older copy of “{}” ({}). If this keeps happening, check that the sync app finishes uploading and does not bring back old versions."
+msgstr "Sinhronizācijas lietotne atgrieza faila „{}“ agrāku kopiju ({}). Ja tas atkārtojas, pārbaudiet, vai sinhronizācijas lietotne pabeidz augšupielādi un neatgriež vecas versijas."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
 msgstr "{}: kanālam ar {} ir jaunāks stāvoklis nekā šajā tālrunī. Nekas netiek pārrakstīts. Neaizveriet kanālu piespiedu kārtā no šī tālruņa: lūdziet mezglu to aizvērt."
 
@@ -525,10 +530,6 @@ msgstr "Tam nav privāto atslēgu. Pēc katra jauna kanāla dalieties ar rezerve
 msgctxt "ChannelBackup"
 msgid "Share"
 msgstr ""
-
-msgctxt "ChannelBackup"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestatījumus."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -8284,10 +8285,6 @@ msgid "Syncthing or another app copies this folder"
 msgstr "Šo mapi kopē Syncthing vai cita lietotne"
 
 msgctxt "ChannelBackup|"
-msgid "The sync app brought back an old copy: check its settings."
-msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestatījumus."
-
-msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Maciņš neredz, vai šis fails ir nonācis ārpus tālruņa. Ja tālruni pazaudēsiet, pirms sinhronizācijas lietotne to nokopē, saglabātajā stāvoklī var nebūt pēdējo maksājumu."
 
@@ -12489,6 +12486,14 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestatījumus."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "The sync app brought back an old copy: check its settings."
+#~ msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestatījumus."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "The node lets through at once"

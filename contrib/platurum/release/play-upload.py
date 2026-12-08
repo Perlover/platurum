@@ -1133,6 +1133,11 @@ class Imager(Uploader):
             out.append((x['id'], h.lower() if isinstance(h, str) and HEX64_RE.match(h) else None))
         return rows, out
 
+    def image_pairs(self, name, eid, code, typ):
+        """E10 (round 1, review B5): one edits.images.list as [(id, sha256 as Play sent it)], in Play's order: what names
+        an image; its url (a preview link) is left out, as Google may give it anew on every read"""
+        return [(x['id'], x.get('sha256')) for x in self.read_images(name, eid, code, typ)[0]]
+
     def run(self):
         self.check()
         say('phone screenshots of SHOTS %s: %d languages, 7 frames each (%s): %s'
@@ -1190,7 +1195,7 @@ class Imager(Uploader):
         for c in replace:
             tablets = None
             if c == DEFAULT_LISTING:
-                tablets = [self.read_images('edits.images.list %s %s' % (c, t), eid, c, t)[0] for t in TABLET_TYPES]
+                tablets = [self.image_pairs('edits.images.list %s %s' % (c, t), eid, c, t) for t in TABLET_TYPES]
             if l0[c]:
                 name = 'edits.images.deleteall %s' % c
                 status, reply = self.call(name, 'DELETE', self.img_url(eid, c, IMG_TYPE))
@@ -1217,8 +1222,8 @@ class Imager(Uploader):
                                   % (name, shown(h1, 50), r['file'], r['sha1']))
             say('%s: our 7 phone screenshots uploaded in the edit' % c)
             if tablets is not None:
-                after = [self.read_images('edits.images.list %s %s (after)' % (c, t), eid, c, t)[0] for t in TABLET_TYPES]
-                if after != tablets:
+                after = [self.image_pairs('edits.images.list %s %s (after)' % (c, t), eid, c, t) for t in TABLET_TYPES]
+                if after != tablets:   # the same images, by id and sha256, in the same order
                     raise Refused('edits.images.list %s: its 7-inch or 10-inch screenshots changed while its phone screenshots '
                                   'were replaced; nothing is committed' % c)
         # C5 the read-back of every SHOTS language: exactly our 7, in order (replaced and untouched alike)

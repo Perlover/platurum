@@ -690,10 +690,11 @@ for `play-upload`. What is uploaded is the checked copy, even if the frames are 
 the listings (a language of `SHOTS` without a store listing in Play is refused, nothing written: run `play-listings`
 first) → the phone screenshots of every `SHOTS` language → per language to replace: delete its phone screenshots, upload
 our 7 in order (each echo must carry our sha256), and for en-US its tablet screenshots read before and after, required
-unchanged → every `SHOTS` language read back (exactly our 7, in order) → Google's validate → the summary: per language
-"replaced" (with what Play had) or "already our 7, untouched", the listed languages not in `SHOTS`, one digest of every
-code, position and sha256, the review line, the edit's expiry → `[y/N]`, or `CONFIRM=<the number of languages to
-replace>` (a wrong number is refused before anything is written). Any refusal before the commit deletes the edit; a
+unchanged (each image's id and sha256, in order; not its preview url) → every `SHOTS` language read back (exactly our
+7, in order) → Google's validate → the summary: per language "replaced" (with what Play had) or "already our 7,
+untouched", the listed languages not in `SHOTS`, one digest of every code, position and sha256, the review line, the
+edit's expiry → `[y/N]`, or `CONFIRM=<the number of languages to replace>` (a wrong number is refused before anything
+is written). Any refusal before the commit deletes the edit; a
 failure once the commit has started leaves its outcome unknown — run again: it replaces only what still differs.
 
 `DRY_RUN=1` runs all of it up to Google's validate and the summary, then deletes the edit: the way to see what would
@@ -705,10 +706,13 @@ listed language without phone screenshots of its own shows en-US's, so a `SHOTS`
 language shows too. Never run `play-images` beside `play-listings` or `play-upload`.
 
 Not proven here (the selftest runs against a stub): that Play's `sha256` is the hex sha256 of the uploaded file's bytes,
-and that its list comes back in upload order (the first `DRY_RUN=1` shows both: if either is false, the run refuses at
-the first upload or at the read-back, nothing committed); that Play shows the screenshots in that order (no endpoint
-reports it — look at one replaced language in Play Console after the commit); Google's limits beyond the ones checked;
-whether Google throttles about 300 token requests in one run.
+and that its list comes back in upload order (the first `DRY_RUN=1` shows both as Play answers inside its edit: if either
+is false, the run refuses at the first upload or at the read-back, nothing committed); that Play keeps the same after
+the commit (a dry run cannot show it: right after the commit, run `DRY_RUN=1` again and expect "nothing to change" — a
+language it lists to replace again means Play's committed hashes or order differ from what the edit showed, and every
+later run would replace it again: stop and look before committing again); that Play shows the screenshots in that
+order (no endpoint reports it — look at one replaced language in Play Console after the commit); Google's limits beyond
+the ones checked; whether Google throttles about 300 token requests in one run.
 
 **Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `make -C contrib/platurum/release token-piv-info`
 (tries left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
@@ -926,7 +930,8 @@ invented RSA key in an invented service-account JSON beside decoy `upload.p12`, 
 (the bearer only as ok, wrong or missing), keeps every JWT for the host's openssl and the invented public key, answers
 by a control file, and holds each request until a reader has read the argv and environment of every process of the
 requesting container and grepped the product's live private directory for the token, the key and every signature
-(PU5b). The shim lets a container be made only with `--network none` or the stub's network (any other leaves a canary
+(PU5b: a request whose container docker does not list yet is sampled again for up to 2 s; a request where no curl was
+seen is one cell, what was found is another). The shim lets a container be made only with `--network none` or the stub's network (any other leaves a canary
 and never reaches docker; proven on a copy of the shim), and copies the standard input of play-upload's containers
 (each must be the invented key alone). Real mode runs once with a fake `docker` first in PATH and `DOCKER_HOST` at a
 missing socket: its six runs' addresses and the C5 flag set with the bridge; each of its six runs is then replayed in
@@ -953,15 +958,18 @@ and the stub now logs and holds every HTTP method, so a PATCH counts against the
 
 `play-upload.py --images` (BR-474) runs against the same stub, which now keeps per language and image type a live list of
 images and a staged copy per edit (applied on commit, dropped on delete), with PNG frames the selftest makes itself (tiny,
-a solid colour per catalogue and scene, written 07 first): a whole run over 34 catalogues (en-US with 8 old frames, de-DE
-with ours reversed, fr-FR with 3 others, fa-IR with hashes in base64, ja-JP empty — replaced; ru-RU ours with upper-case
-hashes and the rest ours — untouched; vi in Play and not in `SHOTS` — untouched), each upload's path, query, type and
-sha256 against `sha256sum` of the files, the stub's other image types before and after, every request against the
-allow-list, the second run (nothing to change); Play's answers that are not ours (an echo, the read-back reordered, one
-missing or extra or changed, ru-RU changed under the run, en-US's tablets changed, a malformed list), Google's errors (403
-with the permission hint, 500, validate, the commit), the dry run, the question, `--confirm`, a language without a
-listing, the files refused before anything is sent and the boundaries accepted, the option combinations, real mode with a
-fake docker (the exact URLs; each call's curl options replayed; the container flags), and the make target.
+a solid colour per catalogue and scene, written 07 first): a whole run over 33 catalogues and a `sheet/` (en-US with 8
+old frames, de-DE with ours reversed, fr-FR with 3 others, fa-IR with hashes in base64, ja-JP empty — replaced; ru-RU
+ours with upper-case hashes and the rest ours — untouched; vi in Play and not in `SHOTS` — untouched), each upload's
+path, query, type and sha256 against `sha256sum` of the files, the stub's other image types before and after, every
+request against the allow-list, the second run (nothing to change); Play's answers that are not ours (an echo, the
+read-back reordered, one missing or extra or changed, ru-RU changed under the run, en-US's tablets changed — one added
+or one changed in place, a malformed list), what is accepted though it differs in form (hashes in upper-case hex in
+every list and echo, a preview url new on every read), Google's errors (403 with the permission hint, 500, validate,
+the commit), the dry run, the question (n, Enter, end of input, y), `--confirm` larger and smaller than the languages to
+replace, a language without a listing, the files refused before anything is sent and the boundaries accepted, the
+option combinations, real mode with a fake docker (the exact URLs; each call's curl options replayed; the container
+flags), and the make target.
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,

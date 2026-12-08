@@ -11966,10 +11966,6 @@ msgid "Payment succeeded"
 msgstr "Maksājums izdevās"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr ""
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nederīga parole"
 

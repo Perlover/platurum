@@ -12132,10 +12132,6 @@ msgid "Payment succeeded"
 msgstr "نجحت الدفعة"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "فشلت الدفعة"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "كلمة مرور غير صالحة"
 
@@ -12655,6 +12651,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "فشلت الدفعة"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

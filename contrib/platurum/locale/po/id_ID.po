@@ -11854,10 +11854,6 @@ msgid "Payment succeeded"
 msgstr "Pembayaran berhasil"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Pembayaran gagal"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Kata sandi tidak valid"
 
@@ -12372,6 +12368,10 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Pembayaran gagal"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

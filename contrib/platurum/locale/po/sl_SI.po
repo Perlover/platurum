@@ -12027,10 +12027,6 @@ msgid "Payment succeeded"
 msgstr "Plačilo je uspelo"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Plačilo ni uspelo"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Neveljavno geslo"
 
@@ -12548,6 +12544,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Plačilo ni uspelo"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

@@ -11917,10 +11917,6 @@ msgid "Payment succeeded"
 msgstr "Վճարումը հաջողվեց"
 
 msgctxt "main|"
-msgid "Payment failed"
-msgstr "Վճարումը ձախողվեց"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Անվավեր գաղտնաբառ"
 
@@ -12436,6 +12432,10 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "main|"
+#~ msgid "Payment failed"
+#~ msgstr "Վճարումը ձախողվեց"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

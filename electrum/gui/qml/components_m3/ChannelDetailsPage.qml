@@ -79,7 +79,10 @@ M3Page {
             yesno: true
         })
         dialog.accepted.connect(function() {
-            channeldetails.deleteChannel()
+            // BR-333: refused (the rule turned since the menu offered it): nothing deleted, the page and the list's row
+            // stay; the slot re-read the page — the menu item is gone, the progress line says why
+            if (!channeldetails.deleteChannel())
+                return
             app.stack.pop()
             Daemon.currentWallet.historyModel.initModel(true) // needed here?
             Daemon.currentWallet.channelModel.removeChannel(channelid)

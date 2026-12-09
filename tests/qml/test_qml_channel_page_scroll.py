@@ -148,8 +148,9 @@ def _class():
     ns['wallet'] = pyqtProperty(QVariant, lambda self: None, lambda self, w: None, notify=changed)
     ns['channelid'] = pyqtProperty(str, lambda self: VALUES['channelid'], lambda self, c: None, notify=changed)
     for slot in ('refreshDeadline', 'refreshFromState', 'cancelSavedStateChoice', 'freezeForSending',
-                 'freezeForReceiving', 'deleteChannel'):
+                 'freezeForReceiving'):
         ns[slot] = pyqtSlot()(lambda self: None)
+    ns['deleteChannel'] = pyqtSlot(result=bool, name='deleteChannel')(lambda self: False)  # BR-333: True when deleted (never asked here)
     return type('ChannelDetails', (QObject,), ns)
 
 

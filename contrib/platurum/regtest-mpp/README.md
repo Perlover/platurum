@@ -39,7 +39,7 @@ is read on both sides — the sender's own result (its error text when it fails)
 channel took.
 
 Cases: an amount in sat; `M`, the stand's own M (the owner's rule: one channel → the largest channel; two or more →
-max(largest, 90 % of the sum of the channels taking at least 10 000 sat), rounded down) of the inbound read just before;
+max(largest, 78 % of the sum of the channels taking at least 10 000 sat), rounded down) of the inbound read just before;
 `any:<sat>`, an invoice WITHOUT amount paid with `<sat>` (LND `payinvoice --amt`, CLN `xpay amount_msat`; Electrum's
 `lnpay` cannot do that from the command line — `n/a`). The stand CHECKS the rule, it does not set it.
 

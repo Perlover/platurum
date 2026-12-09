@@ -173,16 +173,17 @@ class TestReceiveWindow(_Maps):
                     self.assertEqual([360_000], numbers(subs['regtest-alice'][-1]))
                     self.assertEqual('largest', subs['regtest-alice'][1])
                 # BR-290 (receive-parts plan v1 D5 + check E3 c): «In parts — up to ≈ M» under the total, shown when M
-                # (9/10 of what the counted rows of at least 10 000 take, the 10 largest, rounded down) is above the
+                # (78/100 of what the counted rows of at least 10 000 take, the 10 largest, rounded down; the owner's
+                # share of 09.12 ~18:55, track max-078) is above the
                 # total — computed here from the rows the window DRAWS (a second implementation of the rule)
                 drawn = sorted((digits(x['texts'][1]) for x in counted), reverse=True)
                 big = [v for v in drawn if v >= 10_000][:10]
-                m_drawn = max(fig, 9 * sum(big) // 10)
+                m_drawn = max(fig, 78 * sum(big) // 100)
                 self.assertEqual(m_drawn > fig, r['parts']['visible'], r['parts'])
                 if r['job'] == '3':
-                    # by hand: alice 360 000 + bob 163 499 (163 499.520 down), carol offline: 9 x 523 499 // 10
-                    self.assertEqual(471_149, m_drawn)
-                    self.assertEqual(['In parts — up to ≈', 471_149, PARTS_WHY],
+                    # by hand: alice 360 000 + bob 163 499 (163 499.520 down), carol offline: 78 x 523 499 // 100
+                    self.assertEqual(408_329, m_drawn)
+                    self.assertEqual(['In parts — up to ≈', 408_329, PARTS_WHY],
                                      [r['parts']['texts'][0], digits(r['parts']['texts'][1]), r['parts']['texts'][2]])
                 if r['job'] == 'chstates':
                     self.assertEqual('frozen by you for receiving · the node has #',

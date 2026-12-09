@@ -2,10 +2,10 @@
 
 Behaviour: the REAL ReceiveRequestDialog over the stub wallet of tests/qml/test_amounts_tile.py (its driver, mode
 'receive'), the stub given X = lightningCanReceive and M = lightningCanReceiveParts as literals: the owner's shape,
-X 600 000, M 1 208 856 (9 x 1 343 174 // 10). The stub's fiat: 1 sat = 0.0001 EUR (600 000 -> 60.00, 1 208 856 ->
-120.89).
+X 600 000, M 1 047 675 (78 x 1 343 174 // 100, the owner's share of 09.12 ~18:55). The stub's fiat: 1 sat = 0.0001 EUR
+(600 000 -> 60.00, 1 047 675 -> 104.77).
 - Q1: the line «One payment up to X · in parts up to ≈ M» (check E6: the owner's words, «up to» before X), its fiat twin
-  with both values (check E8); red and the Lightning button off only above M (1 208 857), not above X (600 001); a wallet
+  with both values (check E8); red and the Lightning button off only above M (1 047 676), not above X (600 001); a wallet
   with one channel (M = X) keeps «Can receive: X».
 - Q2: «Max» puts M into the field; with the keyboard open ONE tap is the action and the button does not move (the
   keyboard rule, as tests/qml/test_qml_keyboard_tap.py: the real zone, a fake keyboard, press → the keyboard closes →
@@ -17,9 +17,9 @@ import unittest
 
 from .test_amounts_tile import _run, _RECEIVE_SCENE
 
-X, M = 600_000, 1_208_856
-LINE = 'One payment up to 600 000 sat · in parts up to ≈ 1 208 856 sat'
-FIAT = 'One payment up to ≈ 60.00 EUR · in parts up to ≈ 120.89 EUR'
+X, M = 600_000, 1_047_675
+LINE = 'One payment up to 600 000 sat · in parts up to ≈ 1 047 675 sat'
+FIAT = 'One payment up to ≈ 60.00 EUR · in parts up to ≈ 104.77 EUR'
 
 
 class TestDialog(unittest.TestCase):

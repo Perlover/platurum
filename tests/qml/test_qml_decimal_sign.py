@@ -10,7 +10,8 @@ download would — the quote_s style of test_qml_fiat_nan.py).
 - TestTheSignOfEachLanguage (C1, V14): the sign of every app language against a table written here by hand (CLDR);
   starts on ru, de, en, ar, and on "Default" under a Russian and a C system locale.
 - TestTheSignStaysForTheProcess (E3): a process started on ru, then the language set to English (the setting's own
-  setter, as «On next start» does): the shown amounts, the parse and the validator keep the comma rule.
+  setter, as «On next start» does): the shown amounts, the parse and the validator keep the comma rule — QEConfig's
+  and QEFX's readers of the sign, each.
 - TestTypedOnRu (C2, C3, V5, V6, V9, V20): Config.unitsToSats, the validators of the bitcoin and the fiat field.
 - TestShownOnRu (C4, E1): formatSats / formatMilliSats / formatSatsForEditing / satsToUnits, the four fiat paths of
   QEFX (fiatValue and fiatValueHistoric, plain and not), «No data» and «NaN» untouched, a currency without decimals,
@@ -25,6 +26,8 @@ download would — the quote_s style of test_qml_fiat_nan.py).
 - TestTheFiatFieldOnRu (C6, V12): the REAL control with the REAL QEFX (the scene of test_qml_amount_fiat_quote.py,
   started on ru): «12,5» and «12.5» typed in the fiat field give the sats of «12.5» on en; a typed point shows the
   comma once the field is left; a text with both signs is refused.
+- TestTheMissedQuoteOnRu (BR-384 K2 on ru): a quote missed while the fiat field has the focus is written, with the
+  comma, when the field is left — before the field's own rewrite of a typed point.
 - TestFiatShownOnRuScreens (E1): the History row (its historic branch) and the confirmation of a payment (fiatValue
   with plain=false) of test_qml_fiat_show.py, started on ru.
 - TestHomeOnRu (E1, C10): the home tab of test_qml_home_fiat_tiles.py, started on ru: the fiat of both parts, and the
@@ -238,7 +241,17 @@ class TestTheSignOfEachLanguage(unittest.TestCase):
 
 class TestTheSignStaysForTheProcess(unittest.TestCase):
     """E3: the language set later («On next start», the setter calls set_language live) changes nothing of the sign —
-    the shown amounts, the parse and the validator of the process keep the rule of its start"""
+    the shown amounts, the parse and the validator of the process keep the rule of its start. Each reader of the sign
+    on its own (reviews A1 = B1): QEConfig's (the sign, formatSats, unitsToSats, the bitcoin validator; satsToUnits)
+    and QEFX's (fiatValue plain and not, the fiat validator, satoshiValue)"""
+
+    @classmethod
+    def setUpClass(cls):
+        # the readers the first cell below does not call, in a process of their own: started on ru, then English set
+        cls.later = probe([['lang', 'setLanguage', 'en_UK'], ['u', 'unit', 8], ['units', 'units', 50000],
+                           ['q', 'quote', 'RUB', RATE], ['fiat plain', 'fiat', 20000, True],
+                           ['fiat', 'fiat', 20000, False], ['fiat valid', 'validate', 'fiat', '12,5'],
+                           ['sv', 'sv', '12,5']], language='ru_RU')
 
     def test_after_english_is_chosen(self):
         got = probe([['lang', 'setLanguage', 'en_UK'], ['s', 'sign'], ['u', 'unit', 8],
@@ -246,6 +259,17 @@ class TestTheSignStaysForTheProcess(unittest.TestCase):
                      ['valid', 'validate', 'btc', '0,0005']], language='ru_RU')
         self.assertEqual({'lang': 'en_UK', 's': [',', ','], 'shown': '0,00' + NB + '050' + NB + '000',
                           'parsed': [50000, 50000000, False], 'valid': 'Acceptable'}, got)
+
+    def test_the_bitcoin_text_written_into_a_field(self):
+        # satsToUnits (what the fiat field writes into the bitcoin field): 50 000 sat in BTC = 0.0005, with the comma
+        self.assertEqual(('en_UK', '0,0005'), (self.later['lang'], self.later['units']))
+
+    def test_the_fiat_shown_typed_and_validated(self):
+        # QEFX: 20 000 sat at 9 200 000 RUB/BTC = 1840.00 (plain: no thousands sign; not plain: an ASCII space);
+        # 12.5 RUB: 12.5 / 9 200 000 x 10^8 = 135.87 -> 136 sat
+        got = {k: self.later[k] for k in ('lang', 'fiat plain', 'fiat', 'fiat valid', 'sv')}
+        self.assertEqual({'lang': 'en_UK', 'fiat plain': '1840,00', 'fiat': '1 840,00', 'fiat valid': 'Acceptable',
+                          'sv': '136'}, got)
 
 
 # --- C2, C3, V20 -----------------------------------------------------------------------------------------------------
@@ -443,8 +467,9 @@ class TestEnglishAsAtTheBase(unittest.TestCase):
         self.assertEqual(BASE_EN_173771E24, probe(EN_OPS, lang_env='C.UTF-8'))
 
     def test_a_comma_is_refused_on_en(self):
-        # E7: what the en promise rests on, named apart from the recording: a comma gate leaking to en would read an
-        # English «1,234» as 1.234
+        # E7, a guard of the RECORDING (it runs no product code; review B3): the recorded base refuses a comma on en in
+        # each of its readers, and the two cells above hold this tree's en to that recording; a recording made again on
+        # a tree whose comma gate leaked to en (an English «1,234» read as 1.234) fails here
         b = BASE_EN_173771E24
         self.assertEqual(([0, 0, True], [0, 0, True], 'Invalid', 'Invalid', 'Invalid', ''),
                          (b['parse 12,5'], b['parse 1,840.00'], b['valid 0,0005'], b['valid 12,5'],
@@ -578,6 +603,25 @@ class TestTheFiatFieldOnRu(unittest.TestCase):
 
     def test_the_bitcoin_text_parses_back(self):
         self.assertEqual({'136': [136, 136000, False]}, {k: v for k, v in self.parsed.items() if k != 'u0'})
+
+
+class TestTheMissedQuoteOnRu(unittest.TestCase):
+    """review B2: K2 of test_qml_amount_fiat_quote.py (BR-384: a quote missed while the fiat field has the focus is
+    written when the field loses it) started on ru, where the field's own focus-out branch of this track (a typed point
+    shown as the comma) is due at the same moment: a figure typed with the point, a quote, the field left"""
+
+    @classmethod
+    def setUpClass(cls):
+        from .test_qml_amount_fiat_quote import field
+        cls.s = field([['quote', '100000'], ['click', 'fiat'], ['type', '1.2'], ['measure', 'typed'],
+                       ['quote', '100400'], ['measure', 'quote'], ['click', 'btc'], ['measure', 'left']],
+                      ccy='USD', language='ru_RU')[1]
+
+    def test_the_quote_is_written_with_the_comma_when_the_field_is_left(self):
+        # 1.2 USD at 100 000 USD/BTC = 1200 sat; at 100 400: 1200 x 100 400 / 10^8 = 1.2048 -> «1,20»
+        got = {n: (self.s[n]['fiat'], self.s[n]['sats'], self.s[n]['fiatFocus']) for n in ('typed', 'quote', 'left')}
+        self.assertEqual({'typed': ('1.2', 1200, True), 'quote': ('1.2', 1200, True), 'left': ('1,20', 1200, False)},
+                         got)
 
 
 # --- E1: the fiat a person sees on the screens ------------------------------------------------------------------------

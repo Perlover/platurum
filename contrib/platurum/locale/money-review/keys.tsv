@@ -12,6 +12,8 @@ msgctxt	msgid	money	by	referent	reason
 	Missing report URL.	0	agent		crash report text
 	Thanks for reporting this issue!	0	agent		crash report text
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	1	regex		MONEY_RE: funds
+	Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed.	0	implementer		BR-391 reminder to open the app; no amount, fee or balance
+	Reminders to open Platurum	0	implementer		BR-391 name of the reminder's own notification channel (fix round 1); no amount
 	Unexpected password hash version	0	agent		password hash error
 	You are most likely using an outdated version of Electrum. Please update.	0	agent		version update notice
 	Unsupported password hash version	0	agent		password hash error
@@ -1526,9 +1528,9 @@ M3Theme|	Ribbon	0	implementer		the name of an icon theme (Settings > Appearance 
 M3Theme|	Solid silhouette	0	implementer		the name of an icon theme (Settings > Appearance > Icon theme): no amount, unit, fee or direction of money
 MessageDialog|	Question	0	agent		dialog title
 MessageDialog|	Message	0	agent		dialog title
-MessageDialog|	Ok	0	agent		generic button
 MessageDialog|	Yes	0	agent		generic button
 MessageDialog|	No	0	agent		generic button
+MessageDialog|	Ok	0	agent		generic button
 NetworkOverview|	Network	0	agent		network page
 NetworkOverview|	On-chain	0	agent		network section header
 NetworkOverview|	Status	0	agent		network status
@@ -1737,6 +1739,8 @@ Preferences|	Only on unmetered networks (Wi-Fi)	0	agent		network condition setti
 Preferences|	Only while charging	0	agent		battery condition setting
 Preferences|	Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions.	0	agent		background battery hint
 Preferences|	Allow	0	agent		permission button
+Preferences|	Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings.	0	implementer		BR-391 Settings row about Android pausing the app; no amount
+Preferences|	Open settings	0	implementer		button that opens the system settings of the app
 Preferences|	Create recoverable channels	0	agent		channel backup setting
 Preferences|	Are you sure?	0	agent		generic confirmation
 Preferences|	This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups.	1	regex		MONEY_RE: funds
@@ -1992,6 +1996,9 @@ WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
 main|	Network	0	agent		network menu
 main|	Error	0	agent		generic error
 main|	Close Platurum?	0	agent		close app question
+Preferences|	Keep Platurum checking your channels	0	implementer		BR-391 title of the one-time ask; no amount
+Preferences|	Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings.	0	implementer		BR-391 text of the one-time ask; no amount
+Preferences|	Not now	0	implementer		button that closes the ask
 main|	Payment succeeded	1	regex		MONEY_RE: Payment
 main|	Invalid Password	0	agent		password error
 WCHaveSeed|	Here is your master public key. Please share it with your cosigners	0	agent		xpub sharing

@@ -16,6 +16,7 @@ from electrum.interface import ServerAddr
 from electrum.fee_policy import FEERATE_DEFAULT_RELAY
 from electrum.util import event_listener, age
 from electrum.gossip_catch_up import BackgroundCatchUpManager
+from electrum import channel_watch
 from electrum.channel_watch import ChannelWatchManager
 
 from electrum.gui.common_qt.util import QtEventListener
@@ -168,6 +169,16 @@ def explain_payment_failure(network, reason: str, *, state: GossipMapState = Non
     return _('No route found: the map of the Lightning Network is still downloading. Try again in a few minutes.')
 
 
+def _note_channel_watch_state(config, state, now=None) -> bool:
+    """Platurum (BR-391, track watch-reminder plan v2 D1′, N4): the app's window came to the front - a human use, which
+    the reminder to open the app counts from (electrum/channel_watch.py note_in_front). Any other state - inactive,
+    suspended (a job that woke the app up), hidden - is not. Returns whether it got recorded; never raises."""
+    if state != Qt.ApplicationState.ApplicationActive:
+        return False
+    channel_watch.note_in_front(config, now)
+    return True
+
+
 class QENetwork(QObject, QtEventListener):
     _logger = get_logger(__name__)
 
@@ -184,6 +195,7 @@ class QENetwork(QObject, QtEventListener):
     isLaggingChanged = pyqtSignal()
     gossipUpdated = pyqtSignal()
     backgroundRestrictedChanged = pyqtSignal()
+    unusedAppRestrictedChanged = pyqtSignal()
     gossipMapChanged = pyqtSignal()  # the state of the network map (GossipMapState), on any change of it
 
     # shared signal for static properties
@@ -224,6 +236,7 @@ class QENetwork(QObject, QtEventListener):
         self._recompute_gossip_map()
 
         self._background_catch_up = None  # type: Optional[BackgroundCatchUpManager]
+        self._channel_watch = None  # type: Optional[ChannelWatchManager]  # (Android: _init_channel_watch)
         if 'ANDROID_DATA' in os.environ:
             try:
                 self._init_background_catch_up()
@@ -251,7 +264,20 @@ class QENetwork(QObject, QtEventListener):
     def _init_channel_watch(self):
         """Platurum (BR-135): when the OS wakes the app up to check the channels, the check runs on this network,
         and the loaded wallets get time to catch up (see electrum/channel_watch.py)."""
+        # Platurum (BR-391, plan v2 D1′, E13): first and on its own - a failure of the manager below must not cost the
+        # record of the person's use
+        try:
+            from .qeapp import follow_application_state  # (here: qeapp imports this module)
+            from PyQt6.QtGui import QGuiApplication
+            config = self.network.config
+            follow_application_state(lambda state: _note_channel_watch_state(config, state))
+            app = QGuiApplication.instance()
+            if isinstance(app, QGuiApplication):
+                _note_channel_watch_state(config, app.applicationState())
+        except Exception:
+            self._logger.exception("could not follow the use of the app for the reminder")
         manager = ChannelWatchManager.for_android_app(self.network.config)
+        self._channel_watch = manager
 
         def loaded_wallets():
             from .qedaemon import QEDaemon
@@ -569,6 +595,51 @@ class QENetwork(QObject, QtEventListener):
     def refreshBackgroundRestricted(self):
         """to be called when the user comes back to the app: they might have changed it in the settings of the OS"""
         self.backgroundRestrictedChanged.emit()
+
+    @pyqtProperty(bool, notify=unusedAppRestrictedChanged)
+    def unusedAppRestricted(self):
+        """Platurum (BR-391, plan v2 D5): whether Android (12+) may pause the app if unused while channels are watched:
+        the Settings row is shown then"""
+        manager = getattr(self, '_channel_watch', None)
+        try:
+            return bool(manager and manager.is_paused_if_unused())
+        except Exception:
+            self._logger.exception("could not tell whether the OS may pause the app")
+            return False
+
+    @pyqtProperty(bool, notify=unusedAppRestrictedChanged)
+    def unusedAppAskDue(self):
+        """the one-time ask at the start (main.qml maybeAskUnusedApp): as unusedAppRestricted, never asked before"""
+        manager = getattr(self, '_channel_watch', None)
+        try:
+            return bool(manager and manager.is_unused_app_ask_due())
+        except Exception:
+            self._logger.exception("could not tell whether to ask about pausing the app")
+            return False
+
+    @pyqtSlot()
+    def markUnusedAppAsked(self):
+        manager = getattr(self, '_channel_watch', None)
+        try:
+            if manager:
+                manager.mark_unused_app_asked()
+        except Exception:
+            self._logger.exception("could not record the ask about pausing the app")
+        self.unusedAppRestrictedChanged.emit()
+
+    @pyqtSlot()
+    def openUnusedAppSettings(self):
+        manager = getattr(self, '_channel_watch', None)
+        try:
+            if manager:
+                manager.open_unused_app_settings()
+        except Exception:
+            self._logger.exception("could not open the settings of the app")
+
+    @pyqtSlot()
+    def refreshUnusedAppRestricted(self):
+        """to be called when the user comes back to the app: they might have changed it in the settings of the OS"""
+        self.unusedAppRestrictedChanged.emit()
 
     @pyqtSlot()
     def requestUnrestrictedBackground(self):

@@ -34,6 +34,12 @@ msgstr ""
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "Rekan saluran mencoba berbuat curang dengan memublikasikan status lama saluran. Buka dompet agar dompet dapat mengklaim dana saluran."
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "Buka Platurum sesekali: Android dapat menjeda aplikasi yang tidak dibuka dalam waktu lama, dan Platurum lalu tidak dapat melindungi saluran Anda selama aplikasi ditutup."
+
+msgid "Reminders to open Platurum"
+msgstr "Pengingat untuk membuka Platurum"
+
 msgid "Unexpected password hash version"
 msgstr ""
 
@@ -9976,16 +9982,16 @@ msgid "Message"
 msgstr ""
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr "Oke"
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr "Ya"
 
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr "Tidak"
+
+msgctxt "MessageDialog|"
+msgid "Ok"
+msgstr "Oke"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
@@ -10851,6 +10857,14 @@ msgstr "Biasanya tidak diperlukan. Jika pembaruan peta di latar belakang berhent
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "Izinkan"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android dapat menjeda Platurum jika tidak dibuka selama beberapa bulan, dan Platurum lalu tidak dapat memeriksa saluran Anda selama aplikasi ditutup. Matikan penjedaan untuk Platurum di pengaturan aplikasinya."
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "Buka pengaturan"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11882,6 +11896,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Tutup Platurum?"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "Biarkan Platurum tetap memeriksa saluran Anda"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android menjeda aplikasi yang tidak dibuka selama beberapa bulan, dan Platurum yang dijeda tidak dapat melindungi saluran Lightning Anda selama aplikasi ditutup. Matikan penjedaan untuk Platurum di pengaturan aplikasinya."
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "Jangan sekarang"
 
 msgctxt "main|"
 msgid "Payment succeeded"

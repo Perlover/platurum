@@ -473,6 +473,39 @@ Item {
                     }
                 }
 
+                // Platurum (BR-391, track watch-reminder plan v2 D5): shown while Android (12+) may pause the app when it
+                // is not opened for long, which stops the check of the channels (Network.unusedAppRestricted: channels
+                // watched, «Pause app activity if unused» on); the button opens the app's system screen with that
+                // setting. The same shape as the battery note above: no headline, the text and a text button; the
+                // one-time ask at the start (main.qml maybeAskUnusedApp) is never a dead end
+                Item {
+                    objectName: 'unusedAppRow'
+                    visible: typeof Network !== 'undefined' && Network !== null && Network.unusedAppRestricted === true
+                    Layout.fillWidth: true
+                    implicitHeight: unusedAppColumn.implicitHeight + 2 * m3.space8
+
+                    ColumnLayout {
+                        id: unusedAppColumn
+                        x: m3.space16
+                        y: m3.space8
+                        width: parent.width - x - m3.space16
+                        spacing: m3.space4
+
+                        M3InfoText {
+                            Layout.fillWidth: true
+                            compact: true
+                            textFormat: Text.PlainText
+                            text: qsTranslate('Preferences', 'Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings.')
+                        }
+                        M3Button {
+                            Layout.alignment: Qt.AlignRight
+                            variant: 'text'
+                            text: qsTranslate('Preferences', 'Open settings')
+                            onClicked: Network.openUnusedAppSettings()
+                        }
+                    }
+                }
+
                 M3SwitchRow {
                     headline: qsTranslate('Preferences', 'Create recoverable channels')
                     headlineMaxLines: 2

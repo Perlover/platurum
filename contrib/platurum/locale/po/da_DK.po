@@ -34,6 +34,12 @@ msgstr "Tak, fordi du rapporterede dette problem!"
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "En kanalmodpart forsøgte at snyde ved at offentliggøre en gammel kanaltilstand. Åbn tegnebogen for at hente kanalens midler."
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "Åbn Platurum en gang imellem: Android kan sætte apps på pause, når de ikke er blevet åbnet i lang tid, og så kan Platurum ikke beskytte dine kanaler, mens den er lukket."
+
+msgid "Reminders to open Platurum"
+msgstr "Påmindelser om at åbne Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Uventet version af adgangskode-hash"
 
@@ -10029,16 +10035,16 @@ msgid "Message"
 msgstr ""
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr "OK"
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr "Nej"
+
+msgctxt "MessageDialog|"
+msgid "Ok"
+msgstr "OK"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
@@ -10910,6 +10916,14 @@ msgstr "Normalt ikke nødvendigt. Hvis kortopdateringerne i baggrunden holder op
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "Tillad"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android kan sætte Platurum på pause, hvis den ikke er blevet åbnet i et par måneder, og så kan den ikke tjekke dine kanaler, mens den er lukket. Slå pause fra for Platurum i dens indstillinger."
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "Åbn indstillinger"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11945,6 +11959,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Luk Platurum?"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "Lad Platurum blive ved med at tjekke dine kanaler"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android sætter apps på pause, når de ikke er blevet åbnet i et par måneder, og en Platurum på pause kan ikke beskytte dine Lightning-kanaler, mens den er lukket. Slå pause fra for Platurum i dens indstillinger."
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "Ikke nu"
 
 msgctxt "main|"
 msgid "Payment succeeded"

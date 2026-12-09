@@ -98,6 +98,7 @@ class FakeJobService:
     def __init__(self, order=None):
         self.calls = [] if order is None else order
         self.running = False
+        self.failed = []  # the argument of each finishJobInApp
 
     def schedule(self, context, interval_minutes):
         self.calls.append(('schedule', interval_minutes))
@@ -112,8 +113,10 @@ class FakeJobService:
     def isJobRunningInApp(self):
         return self.running
 
-    def finishJobInApp(self):
+    def finishJobInApp(self, failed):
+        # Platurum (BR-395, track watch-reminder): whether the run asks for a retry
         self.calls.append('finish')
+        self.failed.append(failed)
 
 
 class _ChannelsBase(ElectrumTestCase):
@@ -1943,6 +1946,7 @@ class TestManager(ElectrumTestCase):
             entry = await manager._job_task
         self.assertEqual(order[0], 'check')
         self.assertEqual(order[-1], 'finish')
+        self.assertEqual(self.job.failed, [False])  # a good check asks for no retry (BR-395, plan v2 §4.2)
         self.assertEqual(order.count('check'), 1)
         self.assertEqual(order.count('finish'), 1)
         self.assertEqual(order[1:-1], ['wallet'] * (len(order) - 2))

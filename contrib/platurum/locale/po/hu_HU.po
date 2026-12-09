@@ -34,6 +34,12 @@ msgstr ""
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "Egy csatornapartner csalni próbált a csatorna egy régi állapotának közzétételével. Nyisd meg a tárcát, hogy begyűjtsd a csatornában lévő pénzt."
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "Nyisd meg időnként a Platurumot: az Android szüneteltetheti a hosszú ideje meg nem nyitott alkalmazásokat, és ilyenkor a Platurum nem tudja védeni a csatornáidat, amíg be van zárva."
+
+msgid "Reminders to open Platurum"
+msgstr "Emlékeztetők a Platurum megnyitására"
+
 msgid "Unexpected password hash version"
 msgstr ""
 
@@ -9995,15 +10001,15 @@ msgid "Message"
 msgstr ""
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr ""
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "No"
+msgstr ""
+
+msgctxt "MessageDialog|"
+msgid "Ok"
 msgstr ""
 
 msgctxt "NetworkOverview|"
@@ -10873,6 +10879,14 @@ msgstr "Általában nem szükséges. Ha a térkép háttérfrissítései Wi-Fi-n
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "Engedélyezés"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Az Android szüneteltetheti a Platurumot, ha néhány hónapig nem nyitod meg, és ilyenkor a Platurum nem tudja ellenőrizni a csatornáidat, amíg be van zárva. Kapcsold ki a Platurum szüneteltetését az alkalmazás beállításaiban."
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "Beállítások megnyitása"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11908,6 +11922,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Bezárod a Platurumot?"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "Hadd ellenőrizze a Platurum továbbra is a csatornáidat"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Az Android szünetelteti a néhány hónapig meg nem nyitott alkalmazásokat, és a szüneteltetett Platurum nem tudja védeni a Lightning csatornáidat, amíg be van zárva. Kapcsold ki a Platurum szüneteltetését az alkalmazás beállításaiban."
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "Most nem"
 
 msgctxt "main|"
 msgid "Payment succeeded"

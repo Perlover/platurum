@@ -34,6 +34,12 @@ msgstr ""
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "一个通道对等节点试图通过发布旧的通道状态进行欺诈。请打开钱包，以便钱包取回通道中的资金。"
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "请不时打开 Platurum：Android 可能会暂停长时间未打开的应用，届时 Platurum 在关闭期间将无法保护您的通道。"
+
+msgid "Reminders to open Platurum"
+msgstr "打开 Platurum 的提醒"
+
 msgid "Unexpected password hash version"
 msgstr ""
 
@@ -9932,15 +9938,15 @@ msgid "Message"
 msgstr ""
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr ""
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "No"
+msgstr ""
+
+msgctxt "MessageDialog|"
+msgid "Ok"
 msgstr ""
 
 msgctxt "NetworkOverview|"
@@ -10804,6 +10810,14 @@ msgstr "通常不需要。如果即使在 Wi-Fi 下也收不到后台地图更�
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "允许"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "如果 Platurum 几个月未被打开，Android 可能会将其暂停，届时它在关闭期间无法检查您的通道。请在 Platurum 的应用设置中为它关闭暂停功能。"
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "打开设置"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11835,6 +11849,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "关闭 Platurum？"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "让 Platurum 继续检查您的通道"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android 会暂停几个月未打开的应用，被暂停的 Platurum 在关闭期间无法保护您的闪电通道。请在 Platurum 的应用设置中为它关闭暂停功能。"
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "暂不"
 
 msgctxt "main|"
 msgid "Payment succeeded"

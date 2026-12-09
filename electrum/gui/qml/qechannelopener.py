@@ -775,6 +775,7 @@ class QEChannelOpener(QObject, AuthMixin):
         @ignore_if_destroyed(self)
         def open_thread():
             error = None
+            cancelled_by_user = False  # Platurum (BR-479): the error is the person's «Cancel opening»
             opened = False
             node_fault = True  # Platurum (BR-399): whether an error is the node's, see _not_the_nodes_fault
             attempt = self._attempt_start(conn_str)  # Platurum (BR-412): before the core's add_peer
@@ -818,10 +819,14 @@ class QEChannelOpener(QObject, AuthMixin):
                 error = str(e)
                 if not error:
                     error = repr(e)
+                cancelled_by_user = isinstance(e, ChannelOpeningCancelled)  # logged at INFO below (BR-479)
                 node_fault = not self._not_the_nodes_fault(e, funding_sat, conn_str, attempt)
             finally:
                 if error:
-                    self._logger.exception("Problem opening channel: %s", error)
+                    if cancelled_by_user:  # the person's choice, not a problem: one line, no traceback
+                        self._logger.info("opening cancelled by the user: %s", error)
+                    else:
+                        self._logger.exception("Problem opening channel: %s", error)
                     self.channelOpenError.emit(error)
                 # Platurum (BR-371): neither when the window was gone before a result; BR-399: nor for a reason of this
                 # phone (a failure of the node only)

@@ -1,14 +1,5 @@
 # Platurum (BR-458): log lines the emulator harness's detectors ignore — one regular expression per line (Python re,
 # searched anywhere in the line). Every entry says why it is harmless and where it was seen. Hashed into every proof
-# record (a change invalidates the proofs). Empty until a run showed a harmless line (BR-462, below).
+# record (a change invalidates the proofs). Empty: BR-462's entries for «Cancel opening» (S11) went with BR-479, which
+# logs that cancel at INFO without a traceback.
 
-# BR-462 (track emu-safety-1, amendment A1 of the coordinator, 07.12): the person's «Cancel opening» of an opening held
-# for its backup (S11). The product ends a held opening by raising ChannelOpeningCancelled in qechannelgate.hold; upstream's
-# @log_exceptions on lnworker._open_channel_coroutine logs it at ERROR with its traceback, and the opener logs it again.
-# Seen: run 6ad340eec-20261207-023109-smoke (S11), excerpt fixtures/s11-cancel.applog.txt. The fix of the log level is a
-# board item (option B). Each line names the exception class and the product's own text; nothing broader.
-\| lnworker\.LNWallet\.\[[^]|]*\] \| Exception in _open_channel_coroutine: ChannelOpeningCancelled\('Opening cancelled\. Your funds have not moved\.'\)$
-\| gui\.qml\.qechannelopener \| Problem opening channel: Opening cancelled\. Your funds have not moved\.$
-# a traceback BLOCK whose final exception line is this one (detectors.scan_applog: `traceback: ` + that line); a block
-# ending in any other exception stays a hit, a chained one included
-^traceback: electrum\.gui\.qml\.qechannelgate\.ChannelOpeningCancelled: Opening cancelled\. Your funds have not moved\.$

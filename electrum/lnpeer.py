@@ -131,11 +131,21 @@ def peer_wants_larger_channel(text: str, funding_sat: int) -> bool:
 
 def peer_text_shown(peer_text: str) -> str:
     """what the screen shows of the node's (cleaned) text (BR-493): whole up to PEER_TEXT_SHOWN_MAX_LEN characters,
-    else its start, «…» and its last PEER_TEXT_SHOWN_TAIL_LEN characters, PEER_TEXT_SHOWN_MAX_LEN in all"""
+    else its start, «…» and its end, PEER_TEXT_SHOWN_MAX_LEN in all at most. The start and the end are cut at a space
+    (BR-523), so neither begins or ends inside a word or a number («…95000sat» out of «195000sat» would read as a
+    smaller amount); a part with no space in it keeps the cut at the character (its first characters, its last
+    PEER_TEXT_SHOWN_TAIL_LEN)"""
     if len(peer_text) <= PEER_TEXT_SHOWN_MAX_LEN:
         return peer_text
-    head = PEER_TEXT_SHOWN_MAX_LEN - PEER_TEXT_SHOWN_TAIL_LEN - 1
-    return peer_text[:head] + '…' + peer_text[-PEER_TEXT_SHOWN_TAIL_LEN:]
+    head_len = PEER_TEXT_SHOWN_MAX_LEN - PEER_TEXT_SHOWN_TAIL_LEN - 1
+    head, tail = peer_text[:head_len], peer_text[-PEER_TEXT_SHOWN_TAIL_LEN:]
+    if not peer_text[head_len].isspace():  # the start ends inside a word: drop that word's piece
+        cut = max((i for i, c in enumerate(head) if c.isspace()), default=-1)
+        head = head[:cut] if cut > 0 else head
+    if not peer_text[-PEER_TEXT_SHOWN_TAIL_LEN - 1].isspace():  # the end starts inside a word: likewise
+        cut = next((i for i, c in enumerate(tail) if c.isspace()), -1)
+        tail = tail[cut + 1:] if 0 <= cut < len(tail) - 1 else tail
+    return head.rstrip() + '…' + tail.lstrip()
 
 
 def refusal_text(peer_text: str, wants_larger: bool) -> str:

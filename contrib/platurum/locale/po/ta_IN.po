@@ -9561,6 +9561,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "இப்போது எந்தச் சேனலும் பங்கேற்கவில்லை."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "பகுதிகளாக — அதிகபட்சம் ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "செலுத்துபவரின் வாலட் பணப்பரிமாற்றத்தைப் பல சேனல்களில் பிரிக்க வேண்டும். எல்லா வாலட்களும் அப்படிச் செய்வதில்லை, அப்படிச் செய்யும் வாலட் கூட இந்தத் தொகைக்கு அருகில் தோல்வியடையலாம்."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10545,6 +10553,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr "பணம் பெறு"
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "ஒரு பணப்பரிமாற்றத்தில் அதிகபட்சம் %1 பெறலாம்"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "இந்தத் தொகை பகுதிகளாக மட்டுமே வரும்: செலுத்துபவரின் வாலட் பணப்பரிமாற்றத்தைப் பிரிக்க வேண்டும், எல்லா வாலட்களாலும் அது முடியாது."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10576,6 +10593,11 @@ msgstr "ஆன்-செயின் முகவரி"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "விலைப்பட்டியலை உருவாக்கு"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "ஒரு பணப்பரிமாற்றத்தில் %1 வரை · பகுதிகளாக ≈ %2 வரை"
 
 #, qt-format
 msgctxt "AmountLimit|"

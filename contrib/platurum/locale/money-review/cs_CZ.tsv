@@ -1085,3 +1085,8 @@ InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed her
 InvoiceDialog|	Lightning Invoice	both	256fe894be35cd7d737eeefde747b5361773077f1c0140d9a716e79c0dc45c2a	fork	OK		Lightning invoice
 Channels|	Swap	both	b2af797bdd3edd54c8b39f640874a072f466f3e2b99e9b31524b3f023444387a	fork	OK		To exchange [infinitive; or: to replace / to swap]
 Channels|	You can receive	both	942eeb56589ce92050ab7c55bdb326133f4365a0c9d79e8a803d05ee9dc21441	fork	OK		You (plural/formal) can receive [or: can accept]
+ExplainMoney|	In parts — up to ≈	both	e7d28e780cf52f945418da282ae89f598cb158e1de438ecf25c331a7c0daaa6e	fork	OK	Lightning receive in parts (BR-290)	In parts — up to ≈
+ExplainMoney|	The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.	both	07af3cdab55cea9c0ec9c1b057aa8a49ecce05f9e94b4d4bbd8edcd9746f4bd0	fork	OK		The payer's wallet must split the payment into several channels. Not every wallet does that, and even one that does may fail near this amount.
+ReceiveDialog|	Can receive at most %1 in one payment	both	c405b61ab8c6876bd1473a558d7862b3591be3c77e88407a70238249892d7e09	fork	OK		Can receive at most %1 in one payment
+ReceiveDialog|	This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.	both	278b47e01ecba883557665079ee0097b7323130daf9f6803b686f9e28ce1d325	fork	OK		This amount arrives only in parts: the payer's wallet must split the payment and not every wallet can manage that.
+AmountLimit|	One payment up to %1 · in parts up to ≈ %2	both	f1df2860fb7173c7b0dd1fb7f1be70fa7b112bb9d783a104147679104eb122b6	fork	OK		In one payment up to %1 · in parts up to ≈ %2

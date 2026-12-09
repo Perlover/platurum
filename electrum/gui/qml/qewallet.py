@@ -358,7 +358,9 @@ def explain_can_receive(bd, *, names: dict, order: list) -> dict:
                  closingNote=False, largest=False, hold='', R=_floor_or_none(r.remote_msat),
                  L=_floor_or_none(r.local_msat), P=0, r=0, f=0, N=None if r.gives_msat is None else _sat_floor(r.gives_msat))
         items.append((d['id'], d))
-    return dict(kind='canReceive', total=total, rows=_explain_order(items, order), backups=bd.backups,
+    # BR-290 (plan receive-parts v1 D5): `parts` = M of the same snapshot; the window shows its line when M > total
+    return dict(kind='canReceive', total=total, parts=int(bd.parts_sat), rows=_explain_order(items, order),
+                backups=bd.backups,
                 channels=len(bd.rows), counted=len(counted),
                 anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows))
 
@@ -492,6 +494,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._frozenbalance = QEAmount()
         self._totalbalance = QEAmount()
         self._lightningcanreceive = QEAmount()
+        self._lightningcanreceiveparts = QEAmount()   # BR-290: M («in parts up to ≈ M»)
         # Platurum (BR-488, plan v2 D4): read only by the Receive dialogs' just-in-time branch — the provider's minimum
         self._minchannelfunding = QEAmount(amount_sat=int(MIN_JIT_CHANNEL_REQUEST_SAT))
         self._lightningcansend = QEAmount()
@@ -943,7 +946,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         for amount, figure in ((self._lightningbalance, lambda m: m.lightning.total),
                                (self._lightningbalancefrozen, lambda m: m.lightning.frozen_total),
                                (self._lightningcansend, lambda m: m.can_send.total),
-                               (self._lightningcanreceive, lambda m: m.can_receive.total)):
+                               (self._lightningcanreceive, lambda m: m.can_receive.total),
+                               (self._lightningcanreceiveparts, lambda m: m.can_receive.parts_sat)):
             amount.satsInt = int(figure(self._money[1]))
         self._totalbalance.satsInt = self.confirmedBalance.satsInt + int(self._money[1].lightning.total)
 
@@ -982,6 +986,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceive(self):
         return self._money_figure(self._lightningcanreceive, lambda m: m.can_receive.total)
+
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningCanReceiveParts(self):
+        """Platurum (BR-290, plan receive-parts v1 D1): M — what a Lightning request may ask when the payer's wallet splits
+        the payment (= lightningCanReceive with one channel), from the same snapshot as lightningCanReceive"""
+        return self._money_figure(self._lightningcanreceiveparts, lambda m: m.can_receive.parts_sat)
 
     @pyqtSlot(str, 'QVariantList', result='QVariantMap')
     def explainMoney(self, kind, order):

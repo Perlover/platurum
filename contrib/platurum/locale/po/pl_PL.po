@@ -9602,6 +9602,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "Teraz żaden kanał nie bierze udziału."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "W częściach — do ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Portfel płacącego musi podzielić płatność na kilka kanałów. Nie każdy portfel to robi, a nawet taki, który to robi, może nie dać rady blisko tej kwoty."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10593,6 +10601,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr "Odbierz płatność"
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "Można odebrać najwyżej %1 w jednej płatności"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "Ta kwota dotrze tylko w częściach: portfel płacącego musi podzielić płatność, a nie każdy portfel to potrafi."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10624,6 +10641,11 @@ msgstr "Adres on-chain"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Utwórz rachunek"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "Jedną płatnością do %1 · w częściach do ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

@@ -202,7 +202,9 @@ class QERequestDetails(QObject, QtEventListener):
         if not wallet.lnworker:
             return ''
         amount_sat = self._req.get_amount_sat() or 0 if self._req else 0
-        can_receive = wallet.lnworker.num_sats_can_receive()
+        # Platurum (BR-290, plan receive-parts v1 D4): the channels take an amount up to M (in parts above X), as the
+        # dialog's Lightning button promised
+        can_receive = wallet.lnworker.can_receive_in_parts_sat()
         will_req_zeroconf = wallet.lnworker.receive_requires_jit_channel(amount_msat=amount_sat*1000)
         if self._req and ((can_receive > 0 and amount_sat <= can_receive)
                           or (will_req_zeroconf and amount_sat >= MIN_JIT_CHANNEL_REQUEST_SAT)):

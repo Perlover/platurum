@@ -44,6 +44,9 @@ ITEMS_RECV = ["The node's side.", 'Reserve and channel fees.', 'Limit per paymen
 ONE_CHANNEL = ('Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but '
                'that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this '
                'amount; whether a payment arrives also depends on the route.')
+# BR-290 (receive-parts plan v1 D5, check E5: the coordinator's wording): why «up to» under «In parts — up to ≈ M»
+PARTS_WHY = ('The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that '
+             'does may fall short near this figure.')
 CH_IN_SEND = 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.'
 CH_IN_RECV = 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.'
 CAP = ("All the money in the channel: your side and the node's side together. While the channel is open it stays the "
@@ -169,6 +172,18 @@ class TestReceiveWindow(_Maps):
                     self.assertEqual('the node has #', re.sub(_NUMBER, '#', subs['regtest-alice'][-1]))
                     self.assertEqual([360_000], numbers(subs['regtest-alice'][-1]))
                     self.assertEqual('largest', subs['regtest-alice'][1])
+                # BR-290 (receive-parts plan v1 D5 + check E3 c): «In parts — up to ≈ M» under the total, shown when M
+                # (9/10 of what the counted rows of at least 10 000 take, the 10 largest, rounded down) is above the
+                # total — computed here from the rows the window DRAWS (a second implementation of the rule)
+                drawn = sorted((digits(x['texts'][1]) for x in counted), reverse=True)
+                big = [v for v in drawn if v >= 10_000][:10]
+                m_drawn = max(fig, 9 * sum(big) // 10)
+                self.assertEqual(m_drawn > fig, r['parts']['visible'], r['parts'])
+                if r['job'] == '3':
+                    # by hand: alice 360 000 + bob 163 499 (163 499.520 down), carol offline: 9 x 523 499 // 10
+                    self.assertEqual(471_149, m_drawn)
+                    self.assertEqual(['In parts — up to ≈', 471_149, PARTS_WHY],
+                                     [r['parts']['texts'][0], digits(r['parts']['texts'][1]), r['parts']['texts'][2]])
                 if r['job'] == 'chstates':
                     self.assertEqual('frozen by you for receiving · the node has #',
                                      re.sub(_NUMBER, '#', subs['regtest-nina'][1]))

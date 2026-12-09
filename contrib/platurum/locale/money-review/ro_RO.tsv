@@ -1068,3 +1068,8 @@ AddressDetails|	Balance	both	b870b1b48724de514d08b9c2a633a26d96a5a7397440c783c05
 	Balance	both	b870b1b48724de514d08b9c2a633a26d96a5a7397440c783c055a1fd55460120	fork	OK		Balance
 Channels|	You can receive	both	89bcc0c9e66f41316eefc123bd9be3093584cdb8fbd8bc367b69f5b968c041f2	fork	OK		(he/she/it) can receive [or: one can receive]
 BalanceSummary|	Balance	both	b870b1b48724de514d08b9c2a633a26d96a5a7397440c783c055a1fd55460120	fork	OK		Balance
+ExplainMoney|	In parts — up to ≈	both	a62195a7d1c88c9a5c4bddaf90742a3b1b6750211c38e56c19ce441d8ef3679f	fork	OK	Lightning receive in parts (BR-290)	In parts — up to ≈
+ExplainMoney|	The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.	both	db4da680e36c364019015b012db6cfc290afa046c9072e1ffbdebbda0df03edb	fork	OK		The payer's wallet must split the payment over several channels. Not every wallet does this, and even one that does it can fail near this amount.
+ReceiveDialog|	Can receive at most %1 in one payment	both	73d22805bdecf7db3cd846df5ca3226873dc8a0cc1beec39b4c4e51b659dbeb0	fork	OK		Can receive at most %1 in one payment
+ReceiveDialog|	This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.	both	7173105f788b287a331c8d1f6874751a4a25d1133fc77f66c6a2f8b2cc328c9d	fork	OK		This amount arrives only in parts: the payer's wallet must split the payment, and not every wallet manages that.
+AmountLimit|	One payment up to %1 · in parts up to ≈ %2	both	d805a989a40cbfe9308f22297045f0eaaf4ac2d31ccad512b6adf4bff1d2f40a	fork	OK		One payment of up to %1 · in parts up to ≈ %2

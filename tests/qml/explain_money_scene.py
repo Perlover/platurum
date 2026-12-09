@@ -435,6 +435,8 @@ ApplicationWindow {
             title: s.title, lead: one('explainLead'),
             rows: find(f.contentItem, 'explainRow', []).map(rowOf), fee: one('explainFee') ? rowOf(find(f.contentItem, 'explainFee', [])[0]) : null,
             total: rowOf(find(f.contentItem, 'explainTotal', [])[0]),
+            // BR-290 (receive-parts plan v1 D5): «In parts — up to ≈ M» under the «Can receive» total
+            parts: find(f.contentItem, 'explainParts', []).length ? rowOf(find(f.contentItem, 'explainParts', [])[0]) : null,
             next: one('explainNext'), none: one('explainNone'), allOut: one('explainAllOut'), link: one('explainLink'),
             // BR-273 (amounts-tile D4): the «Can receive» link of the "Lightning" window, the button and its text
             receiveLink: one('explainReceiveLink'), receiveLinkText: one('explainReceiveLinkText'),

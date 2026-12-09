@@ -9599,6 +9599,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "Šobrīd neviens kanāls nepiedalās."
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "Pa daļām — līdz ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Maksātāja maciņam maksājums jāsadala pa vairākiem kanāliem. Ne katrs maciņš to dara, un pat tāds, kas to dara, tuvu šai summai var netikt galā."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10590,6 +10598,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr "Saņemt maksājumu"
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "Var saņemt ne vairāk kā %1 vienā maksājumā"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "Šī summa pienāks tikai pa daļām: maksātāja maciņam jāsadala maksājums, un ne katrs maciņš to spēj."
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10621,6 +10638,11 @@ msgstr "Adrese uz ķēdes"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Izveidot rēķinu"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "Vienā maksājumā līdz %1 · pa daļām līdz ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

@@ -539,7 +539,9 @@ class TestRequestDetailsForReal(unittest.TestCase):
         # a Lightning request (it has a payment hash) whatever the channels can receive: is_lightning() stays true
         self.req = SimpleNamespace(get_amount_sat=lambda: 100_000, get_amount_msat=lambda: 100_000_000,
                                    get_expiration_date=lambda: 0, is_lightning=lambda: True)
+        # BR-290 (receive-parts plan v1 D4, check E3 a): the gate reads M; one channel's liquidity, M = what it takes
         lnworker = SimpleNamespace(num_sats_can_receive=lambda: Decimal(self.can_receive),
+                                   can_receive_in_parts_sat=lambda: int(self.can_receive),
                                    receive_requires_jit_channel=lambda amount_msat: False)
         self.wallet = SimpleNamespace(lnworker=lnworker, get_request=lambda key: self.req if key == 'k1' else None,
                                       get_bolt11_invoice=lambda req: 'lnbcrt1k1', get_invoice_status=lambda req: PR_UNPAID)

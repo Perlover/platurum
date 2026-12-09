@@ -9517,6 +9517,14 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr "目前沒有通道參與。"
 
+msgctxt "ExplainMoney|"
+msgid "In parts — up to ≈"
+msgstr "拆分後 — 最多 ≈"
+
+msgctxt "ExplainMoney|"
+msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "付款方的錢包必須把付款拆分到多個通道。並非每個錢包都會這樣做，即使會拆分的錢包，在接近這個數額時也可能失敗。"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
@@ -10494,6 +10502,15 @@ msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
 msgstr "接收付款"
 
+#, qt-format
+msgctxt "ReceiveDialog|"
+msgid "Can receive at most %1 in one payment"
+msgstr "單筆付款最多可接收 %1"
+
+msgctxt "ReceiveDialog|"
+msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgstr "此金額只能拆分到帳：付款方的錢包必須拆分這筆付款，而並非每個錢包都能做到。"
+
 msgctxt "ReceiveDialog|"
 msgid "Amount"
 msgstr ""
@@ -10525,6 +10542,11 @@ msgstr "鏈上位址"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "建立發票"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "One payment up to %1 · in parts up to ≈ %2"
+msgstr "單筆最多 %1 · 拆分最多 ≈ %2"
 
 #, qt-format
 msgctxt "AmountLimit|"

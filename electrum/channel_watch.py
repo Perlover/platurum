@@ -647,6 +647,10 @@ async def check(
                 store_errors.append(e)  # none marked: the next run tells it again
     result = {'channels': num_checked, 'penalties': num_broadcast, 'broadcast_calls': num_calls,
               'new_breaches': num_new_breaches}
+    if num_checked < len(channels):
+        # Platurum (BR-395, track watch-reminder plan v2 D6): a channel whose history could not be read was not watched
+        # by this run, which then asks for a retry (is_failed_run). Absent when every channel was looked at
+        result['channels_unchecked'] = len(channels) - num_checked
     if store_errors:
         # the background process logs to logcat only: the numbers of the run, kept in its history, say it too
         _logger.warning(f"store errors in this check: {len(store_errors)}, the first: {store_errors[0]!r}")
@@ -658,6 +662,156 @@ async def check(
 def notification_text() -> str:
     return _("A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the "
              "channel's funds.")
+
+
+# ---- Platurum (BR-391, BR-395, track watch-reminder plan v2): the reminder to open the app, and the retry marker
+#
+# Three small files in the ROOT of the user directory (config.electrum_path_root(), on Android getFilesDir()/data): the
+# one directory the app, the background process and the java job service agree on, whatever the chain (plan v2 D2).
+# Not in the store, whose schema stays as it is. An older version ignores them.
+
+LAST_OPEN_FILE_NAME = 'channel_watch_last_open'  # when the person last had the app in front; written by the app only
+REMINDER_FILE_NAME = 'channel_watch_reminder'  # {"first_seen": int, "reminded": int}; written by the check only
+RETRY_FILE_NAME = 'channel_watch_retry'  # a check started and did not end well: the job service asks for a retry
+REMINDER_PERIOD = 7 * 24 * 60 * 60  # seconds: the owner's word (BR-391, 08.12 ~02:48)
+
+
+def root_file_path(config: 'SimpleConfig', name: str) -> str:
+    return os.path.join(config.electrum_path_root(), name)
+
+
+def _write_file(path: str, text: str) -> None:
+    tmp_path = path + '.tmp'
+    with open(tmp_path, 'w', encoding='utf-8') as f:
+        f.write(text)
+    os.replace(tmp_path, path)
+
+
+def _read_last_open(config: 'SimpleConfig') -> Optional[int]:
+    try:
+        with open(root_file_path(config, LAST_OPEN_FILE_NAME), encoding='utf-8') as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def note_in_front(config: 'SimpleConfig', now: Optional[float] = None) -> None:
+    """To be called by the app when its window comes to the front: a human use (a job never brings it there).
+    Never raises."""
+    try:
+        _write_file(root_file_path(config, LAST_OPEN_FILE_NAME), str(int(time.time() if now is None else now)))
+    except Exception as e:
+        _logger.warning(f"could not record that the app is in front: {e!r}")
+
+
+def _read_reminder_state(config: 'SimpleConfig') -> dict:
+    try:
+        with open(root_file_path(config, REMINDER_FILE_NAME), encoding='utf-8') as f:
+            state = json.loads(f.read())
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(state, dict):
+        return {}
+    return {k: v for k, v in state.items() if k in ('first_seen', 'reminded') and type(v) is int}
+
+
+def reminder_decision(
+        *, now: int, num_channels: Optional[int], last_open: Optional[int], first_seen: Optional[int],
+        reminded: Optional[int],
+) -> Tuple[bool, Optional[int]]:
+    """Whether the reminder is due now, and the `first_seen` to record (None: keep the recorded one). The count runs
+    from the last time the person had the app in front - or, without that record, from the first check that found
+    none -, one reminder per REMINDER_PERIOD of that count, the first after one whole period (plan v2 D3). A recorded
+    time later than the clock is not trusted (E5, N1): `last_open` and `reminded` are then ignored, and `first_seen`
+    is recorded again as now - once."""
+    if not num_channels:
+        return False, None
+    if last_open is not None and last_open > now:
+        last_open = None
+    if reminded is not None and reminded > now:
+        reminded = None
+    new_first_seen = None
+    if last_open is not None:
+        base = last_open
+    else:
+        if first_seen is None or first_seen > now:
+            first_seen = new_first_seen = now
+        base = first_seen
+    k = (now - base) // REMINDER_PERIOD
+    if k < 1:
+        return False, new_first_seen
+    k_reminded = (reminded - base) // REMINDER_PERIOD if reminded is not None and reminded >= base else 0
+    return k > k_reminded, new_first_seen
+
+
+def reminder_text() -> str:
+    return _("Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then "
+             "Platurum cannot protect your channels while it is closed.")
+
+
+def maybe_remind(config: 'SimpleConfig', *, now: float, post: Callable[[], bool]) -> bool:
+    """Posts the reminder to open the app if it is due (reminder_decision). Returns whether it got posted; recorded
+    only then (notifications off: the next check tries again). May raise: the callers fence it from the check."""
+    now = int(now)
+    state = _read_reminder_state(config)
+    due, new_first_seen = reminder_decision(
+        now=now, num_channels=count_watched_channels(config), last_open=_read_last_open(config),
+        first_seen=state.get('first_seen'), reminded=state.get('reminded'))
+    if new_first_seen is not None:
+        state['first_seen'] = new_first_seen
+        _write_file(root_file_path(config, REMINDER_FILE_NAME), json.dumps(state, sort_keys=True))
+    if not due:
+        return False
+    posted = bool(post())
+    _logger.info(f"reminder to open the app posted: {posted}")
+    if posted:
+        state['reminded'] = now
+        _write_file(root_file_path(config, REMINDER_FILE_NAME), json.dumps(state, sort_keys=True))
+    return posted
+
+
+def _fenced_reminder(config: 'SimpleConfig', post: Callable[[], bool]) -> None:
+    """The reminder, never in the way of the check: its failure is only logged (plan v2 D4, E2)."""
+    try:
+        maybe_remind(config, now=time.time(), post=post)
+    except Exception as e:
+        _logger.warning(f"the reminder to open the app failed: {e!r}")
+
+
+def _is_unchecked_only(entry: Optional[dict]) -> bool:
+    return bool(entry) and 'error' not in entry and bool(entry.get('channels_unchecked'))
+
+
+def is_failed_run(entry: dict, previous: Optional[dict]) -> bool:
+    """Whether a run asks for a retry (plan v2 D6): an error; or channels it could not look at, unless the run before
+    it failed only that way too - a channel that always fails then waits for the period (E9)."""
+    if 'error' in entry:
+        return True
+    if entry.get('channels_unchecked'):
+        return not _is_unchecked_only(previous)
+    return False
+
+
+def _last_history_entry(config: 'SimpleConfig') -> Optional[dict]:
+    history = read_history(config)
+    return history[-1] if history else None
+
+
+def set_retry_marker(config: 'SimpleConfig') -> None:
+    try:
+        _write_file(root_file_path(config, RETRY_FILE_NAME), 'retry\n')
+    except Exception as e:
+        _logger.warning(f"could not write the retry marker: {e!r}")
+
+
+def clear_retry_marker(config: 'SimpleConfig') -> None:
+    """(the java side may have deleted it first)"""
+    try:
+        os.remove(root_file_path(config, RETRY_FILE_NAME))
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        _logger.warning(f"could not remove the retry marker: {e!r}")
 
 
 _java = {}  # the java classes and objects the notification needs, looked up on the main thread
@@ -690,6 +844,20 @@ def post_penalty_notification(context=None) -> bool:
     posted = bool(job_service.postPenaltyNotification(context, 'Platurum', notification_text()))
     _logger.info(f"notification of the breach posted: {posted}")
     return posted
+
+
+def post_reminder_notification(context=None) -> bool:
+    """Shows the reminder to open the app (Android). `context`: the activity in the app, else the service."""
+    if 'ANDROID_DATA' not in os.environ:
+        _logger.info("no reminder: not on Android")
+        return False
+    if context is None:
+        context = _java.get('service')
+    job_service = _java.get('job_service')
+    if job_service is None or context is None:
+        _logger.warning("no reminder: the java classes were not looked up on the main thread")
+        return False
+    return bool(job_service.postReminderNotification(context, 'Platurum', reminder_text()))
 
 
 async def wait_until_connected(network: 'Network', *, timeout: Optional[float] = None) -> bool:
@@ -837,7 +1005,12 @@ def run(config: 'SimpleConfig', *, timeout: Optional[float] = None) -> dict:
             preload_java_classes()  # (run() is called on the main thread)
         except Exception as e:
             _logger.warning(f"could not look up the java classes: {e!r}")
+        # Platurum (BR-391, plan v2 D4): after the language and the java classes, before the network; fenced
+        _fenced_reminder(config, post_reminder_notification)
+        previous = _last_history_entry(config)  # (read before this run's own entry: plan v2 D6, E9)
         save_history_entry(config, entry)
+        # Platurum (BR-395, plan v2 D6): left by a check that dies half-way too; the job service then asks for a retry
+        set_retry_marker(config)
         t0 = time.monotonic()
         try:
             network_config = make_network_config(config)
@@ -850,6 +1023,8 @@ def run(config: 'SimpleConfig', *, timeout: Optional[float] = None) -> dict:
             _logger.exception("the check failed")
             _logger.info("channels checked: 0 channels, 0 penalties broadcast")
             entry['error'] = repr(e)
+        if not is_failed_run(entry, previous):
+            clear_retry_marker(config)
         entry['seconds'] = round(time.monotonic() - t0)
         entry['finished'] = int(time.time())
         save_history_entry(config, entry)
@@ -882,11 +1057,13 @@ class ChannelWatchManager(EventListener):
     _android_app_instance = None  # type: Optional[ChannelWatchManager]
 
     def __init__(self, config: 'SimpleConfig', *, job_service, context,
-                 post_notification: Optional[Callable[[], bool]] = None):
+                 post_notification: Optional[Callable[[], bool]] = None,
+                 post_reminder: Optional[Callable[[], bool]] = None):
         self.config = config
         self.job_service = job_service
         self.context = context
         self.post_notification = post_notification
+        self.post_reminder = post_reminder
         self.lock = ChannelWatchLock(config)
         self.is_started = False
         self.get_wallets = lambda: []  # type: Callable[[], Sequence]  # the loaded wallets; set by the GUI
@@ -904,7 +1081,8 @@ class ChannelWatchManager(EventListener):
                 config,
                 job_service=autoclass('org.electrum.watch.ChannelWatchJobService'),
                 context=activity,
-                post_notification=lambda: post_penalty_notification(activity))
+                post_notification=lambda: post_penalty_notification(activity),
+                post_reminder=lambda: post_reminder_notification(activity))
         return cls._android_app_instance
 
     def on_app_start(self) -> None:
@@ -914,6 +1092,8 @@ class ChannelWatchManager(EventListener):
         if not self.lock.acquire(timeout=self.LOCK_TIMEOUT):
             # should not happen. The store is sqlite, the check's network files are its own: harmless
             _logger.warning("could not get the lock of the background check: is it still running?")
+        # Platurum (BR-395, plan v2 D6): the app checks by itself from now on: a marker of a background run is stale
+        clear_retry_marker(self.config)
         try:
             for entry in read_history(self.config)[-self.NUM_HISTORY_ENTRIES_TO_LOG:]:
                 _logger.info(f"channel check in the background: {json.dumps(entry, sort_keys=True)}")
@@ -940,6 +1120,26 @@ class ChannelWatchManager(EventListener):
             self.job_service.cancel(self.context)
             _logger.info("no channel to check in the background")
 
+    def is_paused_if_unused(self) -> bool:
+        """Platurum (BR-391, plan v2 D5): whether Android (12 and later) may pause the app when it is not used for a
+        long time - which stops this check -, while channels are watched. The Settings row is shown then."""
+        if not count_watched_channels(self.config):
+            return False
+        return bool(self.job_service.isPausedIfUnused(self.context))
+
+    def is_unused_app_ask_due(self) -> bool:
+        """The one-time ask (plan v2 D5): as is_paused_if_unused, and never asked before."""
+        if self.config.PLATURUM_UNUSED_APP_ASKED:
+            return False
+        return self.is_paused_if_unused()
+
+    def mark_unused_app_asked(self) -> None:
+        self.config.PLATURUM_UNUSED_APP_ASKED = True
+
+    def open_unused_app_settings(self) -> bool:
+        """Shows the system screen of the app with «Pause app activity if unused». Returns whether it got shown."""
+        return bool(self.job_service.openUnusedAppSettings(self.context))
+
     @event_listener
     def on_event_channel_watch_channels(self) -> None:
         try:
@@ -960,6 +1160,12 @@ class ChannelWatchManager(EventListener):
         """The OS woke the app up to check the channels: it does so on its own network, lets the loaded wallets
         catch up (their lnwatcher has keys: it can sweep what the store cannot), and tells the OS it is done."""
         entry = {'started': int(time.time()), 'in_app': True}
+        # Platurum (BR-391, plan v2 D4): fenced from the check
+        _fenced_reminder(self.config, self.post_reminder or (lambda: False))
+        try:
+            previous = _last_history_entry(self.config)
+        except Exception:
+            previous = None
         t0 = time.monotonic()
         try:
             if network is not None and os.path.exists(store_path(self.config)):
@@ -988,7 +1194,8 @@ class ChannelWatchManager(EventListener):
             except Exception as e:
                 _logger.warning(f"could not record the channel check: {e!r}")
             _logger.info(f"woken up to check the channels: {json.dumps(entry, sort_keys=True)}")
-            self.job_service.finishJobInApp()
+            # Platurum (BR-395, plan v2 D6): a failed run asks the OS for a retry
+            self.job_service.finishJobInApp(is_failed_run(entry, previous))
         return entry
 
     async def poll_loop(self, network: Optional['Network']) -> None:

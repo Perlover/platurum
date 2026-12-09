@@ -25,6 +25,10 @@ M3Dialog {
 
     property bool yesno: false
     property bool richText: false
+    // Platurum (BR-391, track watch-reminder plan v2 D5′): the texts of the two buttons of a question, by default as
+    // ever (the ask about pausing the app names its own)
+    property string yesText: qsTranslate('MessageDialog', 'Yes')
+    property string noText: qsTranslate('MessageDialog', 'No')
 
     z: 1 // raise z so it also covers dialogs using overlay as parent
 
@@ -122,13 +126,13 @@ M3Dialog {
         },
         M3Button {
             variant: 'text'
-            text: qsTranslate('MessageDialog', 'Yes')
+            text: dialog.yesText
             visible: dialog.yesno
             onClicked: dialog.doAccept()
         },
         M3Button {
             variant: 'text'
-            text: qsTranslate('MessageDialog', 'No')
+            text: dialog.noText
             visible: dialog.yesno
             onClicked: dialog.doReject()
         }

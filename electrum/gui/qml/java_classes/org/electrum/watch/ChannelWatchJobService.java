@@ -13,12 +13,16 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PersistableBundle;
+import android.provider.Settings;
 import android.util.Log;
 
+import java.io.File;
 import java.util.List;
 
 /**
@@ -38,9 +42,19 @@ public class ChannelWatchJobService extends JobService {
     private static final String TAG = "ChannelWatchJob";
     private static final int JOB_ID = 7615;  // arbitrary, unique within the app (the gossip job is 7614)
     public static final int NOTIFICATION_ID = 3;  // 0, 1 and 2 are taken (qeapp.py, PaymentHoldService)
+    // Platurum (BR-391): the reminder to open the app; 4-9 are the saved state's, 100-109 the transactions' (qeapp.py)
+    public static final int REMINDER_NOTIFICATION_ID = 10;
 
     private static final String EXTRA_INTERVAL_MINUTES = "interval_minutes";
     private static final String EXTRA_FLEX_MILLIS = "flex_millis";
+    // Platurum (BR-395, track watch-reminder plan v2 D6): a failed check is retried after 15 min, 30, 60, ... up to
+    // the OS's cap of 5 hours. Kept in the job's extras too: a job scheduled by an older version (the OS's default
+    // backoff of 30 s) never asks for a retry (retryAllowed, E8) until the app re-schedules it
+    private static final String EXTRA_BACKOFF_MILLIS = "backoff_millis";
+    private static final long BACKOFF_MILLIS = 15 * 60 * 1000;
+    // left by the check in the background while it runs, removed when it ended well (electrum/channel_watch.py
+    // RETRY_FILE_NAME, in the root of the user directory: getFilesDir()/data)
+    private static final String RETRY_FILE = "data/channel_watch_retry";
 
     // The OS stops a job after about ten minutes. Python stops by itself before this.
     private static final long MAX_RUN_MILLIS = 5 * 60 * 1000;
@@ -55,7 +69,8 @@ public class ChannelWatchJobService extends JobService {
 
     private JobParameters params;
     private ServiceConnection connection;  // set while we are bound to ChannelWatchService
-    private final Runnable timeout = () -> finish("time is up");
+    // (in the app, a check still running after MAX_RUN_MILLIS did not end well either: BR-395, plan v2 E7)
+    private final Runnable timeout = () -> finish("time is up", connection == null);
 
     /**
      * Asks the OS to run the job about every intervalMinutes (15 at least), on any network, also after a reboot.
@@ -71,16 +86,19 @@ public class ChannelWatchJobService extends JobService {
         if (pending != null) {
             PersistableBundle extras = pending.getExtras();
             if (extras.getLong(EXTRA_INTERVAL_MINUTES, -1) == intervalMinutes
-                    && extras.getLong(EXTRA_FLEX_MILLIS, -1) == flexMillis) {
+                    && extras.getLong(EXTRA_FLEX_MILLIS, -1) == flexMillis
+                    && extras.getLong(EXTRA_BACKOFF_MILLIS, -1) == BACKOFF_MILLIS) {
                 return true;
             }
         }
         PersistableBundle extras = new PersistableBundle();
         extras.putLong(EXTRA_INTERVAL_MINUTES, intervalMinutes);
         extras.putLong(EXTRA_FLEX_MILLIS, flexMillis);
+        extras.putLong(EXTRA_BACKOFF_MILLIS, BACKOFF_MILLIS);
         JobInfo.Builder builder = new JobInfo.Builder(JOB_ID, new ComponentName(context, ChannelWatchJobService.class))
                 .setPeriodic(intervalMillis, flexMillis)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setBackoffCriteria(BACKOFF_MILLIS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
                 .setExtras(extras);
         try {
             builder.setPersisted(true);  // needs the permission RECEIVE_BOOT_COMPLETED
@@ -110,7 +128,8 @@ public class ChannelWatchJobService extends JobService {
         killBackgroundProcess(context);
         mainHandler.post(() -> {
             if (runningJob != null && runningJob.connection != null) {
-                runningJob.finish("the app got started");
+                // no retry: the app checks by itself (and removes the marker of this run)
+                runningJob.finishWithoutRetry("the app got started");
             }
         });
     }
@@ -135,13 +154,39 @@ public class ChannelWatchJobService extends JobService {
         return jobRunningInApp;
     }
 
-    /** To be called by the app once it checked the channels. */
-    public static void finishJobInApp() {
+    /** To be called by the app once it checked the channels; `failed`: the check did not end well (BR-395). */
+    public static void finishJobInApp(boolean failed) {
         mainHandler.post(() -> {
             if (runningJob != null && runningJob.connection == null) {
-                runningJob.finish("the app checked the channels");
+                runningJob.finish("the app checked the channels", failed);
             }
         });
+    }
+
+    /**
+     * Platurum (BR-391, track watch-reminder plan v2 D5): whether Android may pause the app when it is not used for a
+     * long time ("Pause app activity if unused"), which cancels this job. Android 12 and later; on 11 the same setting
+     * only takes permissions away, which the check does not need. Needs no permission (the method without a package).
+     */
+    public static boolean isPausedIfUnused(Context context) {
+        if (Build.VERSION.SDK_INT < 31) {
+            return false;
+        }
+        return !context.getPackageManager().isAutoRevokeWhitelisted();
+    }
+
+    /** Shows the system screen of the app that holds "Pause app activity if unused". Returns whether it got shown. */
+    public static boolean openUnusedAppSettings(Context context) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.getPackageName(), null));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "could not open the settings of the app", e);
+            return false;
+        }
     }
 
     /**
@@ -181,6 +226,41 @@ public class ChannelWatchJobService extends JobService {
         return true;
     }
 
+    /**
+     * Platurum (BR-391): reminds the person to open the app, so that Android does not pause it. As
+     * postPenaltyNotification - its own copy, so that the breach's notification stays as it is - with its own id.
+     * Callable from the app and from the background process. Returns whether it got shown.
+     */
+    public static boolean postReminderNotification(Context context, String title, String text) {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !nm.areNotificationsEnabled()) {
+            return false;
+        }
+        String packageName = context.getPackageName();
+        nm.createNotificationChannel(
+                new NotificationChannel(packageName, title, NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationChannel channel = nm.getNotificationChannel(packageName);
+        if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+            return false;
+        }
+        int icon = context.getResources().getIdentifier("platurum_notification_icon", "drawable", packageName);
+        if (icon == 0) {
+            icon = context.getApplicationInfo().icon;
+        }
+        Notification.Builder builder = new Notification.Builder(context, packageName)
+                .setSmallIcon(icon)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true);
+        Intent launch = context.getPackageManager().getLaunchIntentForPackage(packageName);
+        if (launch != null) {
+            builder.setContentIntent(PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE));
+        }
+        nm.notify(REMINDER_NOTIFICATION_ID, builder.build());
+        return true;
+    }
+
     @Override
     public boolean onStartJob(JobParameters params) {
         this.params = params;
@@ -200,12 +280,12 @@ public class ChannelWatchJobService extends JobService {
                 @Override
                 public void onServiceDisconnected(ComponentName name) {
                     // python is done and its process exited
-                    finish("the background process exited");
+                    finish("the background process exited", false);
                 }
 
                 @Override
                 public void onBindingDied(ComponentName name) {
-                    finish("the binding died");
+                    finish("the binding died", false);
                 }
             };
             if (!bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
@@ -227,12 +307,45 @@ public class ChannelWatchJobService extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters params) {
+        // read before cleanUp(), which forgets the connection: a check in the background got cut (BR-395, plan v2 E4);
+        // a check in the app goes on in the app
+        boolean cut = connection != null;
         Log.i(TAG, "the job got stopped");
         cleanUp();
-        return false;
+        return cut && retryAllowed(params);
     }
 
-    private void finish(String reason) {
+    /**
+     * Platurum (BR-395, plan v2 E8): only a job scheduled by this version asks for a retry - its backoff is ours. A job
+     * of an older version keeps the OS's default of 30 s, which would retry in a burst.
+     */
+    private static boolean retryAllowed(JobParameters params) {
+        return params != null && params.getExtras().getLong(EXTRA_BACKOFF_MILLIS, -1) == BACKOFF_MILLIS;
+    }
+
+    /** Reads and removes the marker the check in the background leaves while it runs and keeps if it failed. */
+    private boolean takeRetryMarker() {
+        File marker = new File(getFilesDir(), RETRY_FILE);
+        return marker.delete();
+    }
+
+    /**
+     * `failed`: the check in the app did not end well, or it is still running when time is up. For a check in the
+     * background, the marker it left tells (BR-395, plan v2 D6).
+     */
+    private void finish(String reason, boolean failed) {
+        if (runningJob != this) {
+            return;
+        }
+        boolean inBackground = connection != null;
+        boolean marker = takeRetryMarker();
+        boolean retry = (inBackground ? marker : failed) && retryAllowed(params);
+        Log.i(TAG, "the job is done: " + reason + (retry ? " (to be retried)" : ""));
+        cleanUp();
+        jobFinished(params, retry);
+    }
+
+    private void finishWithoutRetry(String reason) {
         if (runningJob != this) {
             return;
         }

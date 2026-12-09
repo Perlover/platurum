@@ -1,0 +1,456 @@
+"""Platurum (BR-391, track watch-reminder plan v2 + edits N1-N5 of its check): a reminder to open the app, every 7 days
+without the person having it in front, while channels are watched - so that Android does not pause the app, which
+stops the check of the channels (electrum/channel_watch.py: reminder_decision, maybe_remind, note_in_front).
+
+- TestTheRule (M1): reminder_decision over the days of the brief and the clock cases of the plan (E5, N1); then the
+  N1 row through the files, two checks.
+- TestTheReminderOfTheChecks (M2-M6, M8-M10): the real run() of the background process and the app's run_job_in_app,
+  with stand-ins for the java class and, where a server would be needed, for the check.
+- TestTheUseOfTheApp (M7): qenetwork._note_channel_watch_state over every state of the application (N4).
+- TestTheAsk (K1): the condition of the one-time ask and of the Settings row (plan v2 D5).
+- TestReminderLinters (L2, L3/M11) - linters (§C rule 3: they read product files as text).
+
+Expected values are literals: days written by hand (DAY = 86400 s), the file names of the plan, the English text of
+the reminder as the plan wrote it, the id 10 of the reminder and 3 of the breach.
+"""
+import asyncio
+import json
+import os
+import re
+from types import SimpleNamespace
+from unittest import mock
+
+from electrum import channel_watch, util
+from electrum.channel_watch import ChannelWatchManager, ChannelWatchStore, store_path
+from electrum.simple_config import SimpleConfig
+
+from . import ElectrumTestCase
+from .test_channel_watch import FakeNetwork, _ChannelsBase, scripthash_of
+from .test_lnchannel import build_breachable_history
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JAVA = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'watch',
+                    'ChannelWatchJobService.java')
+DAY = 86400
+T0 = 1_800_000_000  # an invented moment: day 0
+TEXT = ("Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then "
+        "Platurum cannot protect your channels while it is closed.")
+GOOD = {'channels': 1, 'penalties': 0, 'broadcast_calls': 0, 'new_breaches': 0}
+
+
+class JobServiceStandIn:
+    """org.electrum.watch.ChannelWatchJobService as python sees it: records the posts and the finish."""
+
+    def __init__(self, answer=True, paused=True):
+        self.posts = []
+        self.finished = []
+        self.answer = answer
+        self.paused = paused
+        self.running = False
+
+    def postReminderNotification(self, context, title, text):
+        self.posts.append((context, title, text))
+        return self.answer
+
+    def schedule(self, context, interval_minutes):
+        return True
+
+    def cancel(self, context):
+        pass
+
+    def onAppStarted(self, context):
+        pass
+
+    def isJobRunningInApp(self):
+        return self.running
+
+    def finishJobInApp(self, *args):
+        self.finished.append(args)
+
+    def isPausedIfUnused(self, context):
+        return self.paused
+
+    def openUnusedAppSettings(self, context):
+        self.posts.append(('open', context))
+        return True
+
+
+class TestTheRule(ElectrumTestCase):
+    """M1"""
+
+    def decide(self, now, *, last_open=None, first_seen=None, reminded=None, channels=1):
+        return channel_watch.reminder_decision(
+            now=now, num_channels=channels, last_open=last_open, first_seen=first_seen, reminded=reminded)
+
+    def test_the_days_of_the_brief(self):
+        # opened on day 0: none on day 6, one on day 7 (then recorded), none on day 8, the second on day 14
+        self.assertEqual(self.decide(T0 + 6 * DAY, last_open=T0), (False, None))
+        self.assertEqual(self.decide(T0 + 7 * DAY, last_open=T0), (True, None))
+        self.assertEqual(self.decide(T0 + 8 * DAY, last_open=T0, reminded=T0 + 7 * DAY), (False, None))
+        self.assertEqual(self.decide(T0 + 14 * DAY, last_open=T0, reminded=T0 + 7 * DAY), (True, None))
+        # a late check: the first reminder on day 8.5 - the second still on day 14 (counted from the opening)
+        self.assertEqual(self.decide(T0 + 14 * DAY, last_open=T0, reminded=T0 + 8 * DAY + DAY // 2), (True, None))
+        # opened on day 9 after the reminder of day 7: none on day 15, one on day 16
+        self.assertEqual(self.decide(T0 + 15 * DAY, last_open=T0 + 9 * DAY, reminded=T0 + 7 * DAY), (False, None))
+        self.assertEqual(self.decide(T0 + 16 * DAY, last_open=T0 + 9 * DAY, reminded=T0 + 7 * DAY), (True, None))
+
+    def test_no_channels_no_reminder(self):
+        for channels in (0, None):
+            with self.subTest(channels=channels):
+                self.assertEqual(self.decide(T0 + 30 * DAY, last_open=T0, channels=channels), (False, None))
+
+    def test_without_a_use_the_count_starts_at_the_first_check(self):
+        self.assertEqual(self.decide(T0), (False, T0))
+        self.assertEqual(self.decide(T0 + 6 * DAY, first_seen=T0), (False, None))
+        self.assertEqual(self.decide(T0 + 7 * DAY, first_seen=T0), (True, None))
+
+    def test_a_time_later_than_the_clock_is_not_trusted(self):  # E5, N1
+        # a reminder recorded in the future is as none
+        self.assertEqual(self.decide(T0 + 7 * DAY, last_open=T0, reminded=T0 + 100 * DAY), (True, None))
+        # a use recorded in the future is ignored: the count starts now, once
+        self.assertEqual(self.decide(T0, last_open=T0 + 365 * DAY), (False, T0))
+        # ... and a first_seen kept from before (not later than now) is kept
+        self.assertEqual(self.decide(T0 + 3 * DAY, last_open=T0 + 365 * DAY, first_seen=T0), (False, None))
+        self.assertEqual(self.decide(T0 + 7 * DAY, last_open=T0 + 365 * DAY, first_seen=T0), (True, None))
+        # a first_seen in the future is written again as now
+        self.assertEqual(self.decide(T0, first_seen=T0 + 365 * DAY), (False, T0))
+
+
+class _Files(ElectrumTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.config.TERMS_OF_USE_ACCEPTED = 1
+        self.last_open = os.path.join(self.electrum_path, 'channel_watch_last_open')
+        self.reminder = os.path.join(self.electrum_path, 'channel_watch_reminder')
+        channel_watch._java.clear()
+
+    def tearDown(self):
+        channel_watch._java.clear()
+        super().tearDown()
+
+    async def asyncTearDown(self):
+        for store in list(ChannelWatchStore._instances.values()):
+            store.stop()
+            await store.stopped_event.wait()
+        ChannelWatchStore._instances.clear()
+        await super().asyncTearDown()
+
+    async def make_store_with_a_channel(self):
+        store = ChannelWatchStore(util.get_asyncio_loop(), store_path(self.config))
+        try:
+            await store.add_channel('ef' * 32 + ':0', 'k', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')
+        finally:
+            store.stop()
+            await store.stopped_event.wait()
+
+    def opened(self, when):
+        with open(self.last_open, 'w') as f:
+            f.write(str(int(when)))
+
+    def state(self):
+        with open(self.reminder, encoding='utf-8') as f:
+            return json.load(f)
+
+
+class TestTheReminderOfTheChecks(_Files):
+
+    async def test_the_two_checks_of_a_use_recorded_in_the_future(self):  # M1, the N1 row through the files
+        await self.make_store_with_a_channel()
+        posted = []
+        self.opened(T0 + 365 * DAY)
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0, post=lambda: posted.append(1) or True))
+        self.assertEqual(self.state(), {'first_seen': T0})
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0 + DAY, post=lambda: posted.append(1) or True))
+        self.assertEqual(self.state(), {'first_seen': T0})  # written once
+        self.assertTrue(channel_watch.maybe_remind(self.config, now=T0 + 7 * DAY,
+                                                   post=lambda: posted.append(1) or True))
+        self.assertEqual(posted, [1])
+        self.assertEqual(self.state(), {'first_seen': T0, 'reminded': T0 + 7 * DAY})
+
+    async def test_a_refused_post_is_not_recorded(self):  # M4
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        answers = [False, True]
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0 + 7 * DAY, post=lambda: answers.pop(0)))
+        self.assertFalse(os.path.exists(self.reminder))
+        self.assertTrue(channel_watch.maybe_remind(self.config, now=T0 + 7 * DAY + 3600, post=lambda: answers.pop(0)))
+        self.assertEqual(self.state(), {'reminded': T0 + 7 * DAY + 3600})
+        self.assertEqual(answers, [])
+
+    async def test_without_a_use_the_first_check_starts_the_count(self):  # M5
+        await self.make_store_with_a_channel()
+        posts = []
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0, post=lambda: posts.append(1) or True))
+        self.assertEqual(self.state(), {'first_seen': T0})
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0 + 6 * DAY, post=lambda: posts.append(1) or True))
+        self.assertTrue(channel_watch.maybe_remind(self.config, now=T0 + 7 * DAY, post=lambda: posts.append(1) or True))
+        self.assertEqual(posts, [1])
+
+    async def test_no_channels_no_reminder_and_no_file(self):  # M6
+        self.opened(T0)
+        post = mock.MagicMock(side_effect=AssertionError('posted'))
+        # no store
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0 + 30 * DAY, post=post))
+        # a store that cannot be read
+        with open(store_path(self.config), 'wb') as f:
+            f.write(b'not a database' * 100)
+        self.assertFalse(channel_watch.maybe_remind(self.config, now=T0 + 30 * DAY, post=post))
+        self.assertFalse(os.path.exists(self.reminder))
+
+    async def run_background(self, check_outcome, *, post_raises=False):
+        """the real run(): the java classes looked up by a stand-in of preload_java_classes (which run() calls on
+        Android), the check stood in"""
+        import electrum.network
+        job = JobServiceStandIn()
+        order = []
+
+        def preload():
+            order.append('preload')
+            channel_watch._java['job_service'] = job
+            channel_watch._java['service'] = 'the service'
+
+        if post_raises:
+            def post(*args):
+                raise RuntimeError('the reminder broke')
+            job.postReminderNotification = post
+
+        async def stand_in(network, store, *, timeout):
+            try:
+                order.append('check')
+                if isinstance(check_outcome, BaseException):
+                    raise check_outcome
+                return dict(check_outcome)
+            finally:
+                store.stop()
+                await store.stopped_event.wait()
+        try:
+            with mock.patch.dict(os.environ, {'ANDROID_DATA': '/data'}), \
+                    mock.patch.object(channel_watch, '_set_language', lambda config: None), \
+                    mock.patch.object(channel_watch, 'preload_java_classes', preload), \
+                    mock.patch.object(channel_watch, '_check_in_background', stand_in):
+                entry = await asyncio.to_thread(channel_watch.run, self.config, timeout=30)
+        finally:
+            electrum.network._INSTANCE = None
+        return entry, job, order
+
+    async def test_the_background_check_reminds_even_when_it_fails(self):  # M2, M8
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        with mock.patch.object(channel_watch.time, 'time', return_value=T0 + 8 * DAY):
+            entry, job, order = await self.run_background(RuntimeError('no server could be reached'))
+        self.assertEqual(entry['error'], "RuntimeError('no server could be reached')")
+        self.assertEqual(order, ['preload', 'check'])
+        self.assertEqual(job.posts, [('the service', 'Platurum', TEXT)])
+        self.assertEqual(self.state(), {'reminded': T0 + 8 * DAY})
+        with open(self.last_open) as f:  # M8: the background never writes the use
+            self.assertEqual(f.read(), str(T0))
+        # the next check of the same week: none
+        with mock.patch.object(channel_watch.time, 'time', return_value=T0 + 8 * DAY + 12 * 3600):
+            entry, job, order = await self.run_background(GOOD)
+        self.assertEqual(job.posts, [])
+
+    async def test_the_background_check_never_writes_the_use(self):  # M8
+        await self.make_store_with_a_channel()
+        await self.run_background(GOOD)
+        self.assertFalse(os.path.exists(self.last_open))
+
+    async def test_the_app_reminds_and_never_writes_the_use(self):  # M3, M8
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        posts = []
+        job = JobServiceStandIn()
+        manager = ChannelWatchManager(self.config, job_service=job, context='context',
+                                      post_reminder=lambda: posts.append(1) or True)
+
+        async def not_connected(network, **kwargs):
+            return False
+        with mock.patch.object(channel_watch, 'wait_until_connected', not_connected), \
+                mock.patch.object(channel_watch.time, 'time', return_value=T0 + 7 * DAY):
+            await manager.run_job_in_app(object())
+        self.assertEqual(posts, [1])
+        self.assertEqual(self.state(), {'reminded': T0 + 7 * DAY})
+        with open(self.last_open) as f:
+            self.assertEqual(f.read(), str(T0))
+
+    async def test_a_broken_reminder_in_the_app_leaves_the_check_whole(self):  # M10 (E2)
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        job = JobServiceStandIn()
+        checks = []
+
+        def broken():
+            raise RuntimeError('the reminder broke')
+        manager = ChannelWatchManager(self.config, job_service=job, context='context', post_reminder=broken)
+
+        async def connected(network, **kwargs):
+            return True
+
+        async def no_wait(network, **kwargs):
+            return None
+
+        async def stand_in(network, store, **kwargs):
+            checks.append(1)
+            return dict(GOOD)
+        with mock.patch.object(channel_watch, 'check', stand_in), \
+                mock.patch.object(channel_watch, 'wait_until_connected', connected), \
+                mock.patch.object(channel_watch, 'wait_for_fee_estimates', no_wait), \
+                mock.patch.object(channel_watch.time, 'time', return_value=T0 + 7 * DAY):
+            entry = await manager.run_job_in_app(object())
+        self.assertEqual(checks, [1])
+        self.assertNotIn('error', entry)
+        self.assertEqual(job.finished, [(False,)])
+
+
+class TestABrokenReminderInTheBackground(_ChannelsBase):
+    """M9 (E2): the real run() on the connected path (TestTheConnectedCheck's shape) with the reminder due and its post
+    raising: the penalty is still broadcast, the run has no error, no retry marker is left."""
+
+    async def test_the_penalty_goes_out(self):
+        import electrum.network
+        seen = build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        config = SimpleConfig({'electrum_path': self.electrum_path})
+        import time
+        reminded = []
+        with open(os.path.join(self.electrum_path, 'channel_watch_last_open'), 'w') as f:
+            f.write(str(int(time.time()) - 8 * DAY))  # the reminder is due
+        history = [{'tx_hash': self.outpoint.split(':')[0], 'height': 90}, {'tx_hash': seen[0].txid(), 'height': 100}]
+        histories = {scripthash_of(self.bob.get_funding_address()): history}
+        networks = []
+
+        class ConnectedNetwork(FakeNetwork):
+            run_from_another_thread = electrum.network.Network.run_from_another_thread
+
+            def __init__(self, network_config):
+                super().__init__(histories, tip=100, estimates={2: 30_000, 25: 30_000})
+                networks.append(self)
+
+            def start(self):
+                pass
+
+            async def stop(self, *, full_shutdown=False):
+                pass
+
+        def broken():
+            reminded.append(1)
+            raise RuntimeError('the reminder broke')
+        try:
+            with mock.patch('electrum.network.Network', ConnectedNetwork), \
+                    mock.patch.object(channel_watch, 'post_reminder_notification', broken), \
+                    mock.patch.object(channel_watch, 'CONNECT_TIMEOUT', 5):
+                entry = await asyncio.to_thread(channel_watch.run, config, timeout=30)
+        finally:
+            electrum.network._INSTANCE = None
+        self.assertEqual(reminded, [1])  # the reminder was due and broke
+        self.assertNotIn('error', entry)
+        self.assertEqual({k: entry[k] for k in ('channels', 'penalties', 'broadcast_calls')},
+                         {'channels': 1, 'penalties': 1, 'broadcast_calls': 1})
+        self.assertEqual(networks[0].broadcast[0].inputs()[0].prevout.txid.hex(), seen[0].txid())
+        self.assertFalse(os.path.exists(os.path.join(self.electrum_path, 'channel_watch_retry')))
+
+
+class TestTheUseOfTheApp(_Files):
+    """M7 (N4): only the window in front is a use."""
+
+    def test_only_active_writes(self):
+        from PyQt6.QtCore import Qt
+        from electrum.gui.qml.qenetwork import _note_channel_watch_state
+        S = Qt.ApplicationState
+        for state, written in ((S.ApplicationSuspended, False), (S.ApplicationHidden, False),
+                               (S.ApplicationInactive, False), (S.ApplicationActive, True)):
+            with self.subTest(state=state.name):
+                if os.path.exists(self.last_open):
+                    os.remove(self.last_open)
+                self.assertEqual(_note_channel_watch_state(self.config, state, now=T0), written)
+                self.assertEqual(os.path.exists(self.last_open), written)
+        with open(self.last_open) as f:
+            self.assertEqual(f.read(), str(T0))
+
+    def test_a_write_that_fails_does_not_raise(self):
+        os.makedirs(self.last_open)  # a directory where the file goes
+        channel_watch.note_in_front(self.config, now=T0)  # logged, not raised
+        self.assertTrue(os.path.isdir(self.last_open))
+
+
+class TestTheAsk(_Files):
+    """K1: the one-time ask is due with channels, while Android may pause the app, and never twice."""
+
+    async def test_the_condition(self):
+        for channels, paused, asked, restricted, due in (
+                (False, True, False, False, False),
+                (True, False, False, False, False),
+                (True, True, False, True, True),
+                (True, True, True, True, False)):
+            with self.subTest(channels=channels, paused=paused, asked=asked):
+                if channels and not os.path.exists(store_path(self.config)):
+                    await self.make_store_with_a_channel()
+                job = JobServiceStandIn(paused=paused)
+                self.config.PLATURUM_UNUSED_APP_ASKED = asked
+                manager = ChannelWatchManager(self.config, job_service=job, context='context')
+                self.assertEqual(manager.is_paused_if_unused(), restricted)
+                self.assertEqual(manager.is_unused_app_ask_due(), due)
+
+    async def test_asked_once(self):
+        await self.make_store_with_a_channel()
+        job = JobServiceStandIn(paused=True)
+        manager = ChannelWatchManager(self.config, job_service=job, context='context')
+        self.assertTrue(manager.is_unused_app_ask_due())
+        manager.mark_unused_app_asked()
+        self.assertFalse(manager.is_unused_app_ask_due())
+        self.assertTrue(manager.is_paused_if_unused())  # the Settings row stays
+        self.assertIs(SimpleConfig({'electrum_path': self.electrum_path}).get('platurum_unused_app_asked'), True)
+        self.assertTrue(manager.open_unused_app_settings())
+        self.assertEqual(job.posts, [('open', 'context')])
+
+
+class TestReminderLinters(ElectrumTestCase):
+    """L2, L3 (M11) - linters (§C rule 3: they read product files as text). The device shows the notification and the
+    write of the use (the report's emulator steps)."""
+
+    def read(self, path):
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+
+    def method(self, text, head):
+        start = text.index(head)
+        return text[start:text.index('\n    }\n', start)]
+
+    def test_each_notification_has_its_own_id(self):  # L2 (E10)
+        java = self.read(JAVA)
+        self.assertIn('public static final int NOTIFICATION_ID = 3;', java)
+        self.assertIn('public static final int REMINDER_NOTIFICATION_ID = 10;', java)
+        penalty = self.method(java, '    public static boolean postPenaltyNotification(Context context, String title, '
+                                    'String text) {')
+        reminder = self.method(java, '    public static boolean postReminderNotification(Context context, String '
+                                     'title, String text) {')
+        self.assertEqual(re.findall(r'nm\.notify\((\w+),', penalty), ['NOTIFICATION_ID'])
+        self.assertEqual(re.findall(r'nm\.notify\((\w+),', reminder), ['REMINDER_NOTIFICATION_ID'])
+        # the reminder keeps the rules of the app's notifications (BR-146 R2) and opens the app
+        for needed in ('nm.areNotificationsEnabled()', 'new NotificationChannel(packageName, title,',
+                       'channel.getImportance() == NotificationManager.IMPORTANCE_NONE',
+                       'new Notification.Builder(context, packageName)', 'getLaunchIntentForPackage(packageName)',
+                       'setContentIntent(PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE))'):
+            self.assertIn(needed, reminder)
+        # the python side posts through it
+        self.assertIn("job_service.postReminderNotification(context, 'Platurum', reminder_text())",
+                      self.read(channel_watch.__file__))
+        # the system screen and the check of the setting: platform API, no new permission
+        self.assertIn('return !context.getPackageManager().isAutoRevokeWhitelisted();', java)
+        self.assertIn('if (Build.VERSION.SDK_INT < 31) {', java)
+        self.assertIn('new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,', java)
+
+    def test_the_use_is_followed_before_the_manager(self):  # L3 = M11 (E13)
+        qenetwork = self.read(os.path.join(ROOT, 'electrum', 'gui', 'qml', 'qenetwork.py'))
+        init = qenetwork[qenetwork.index('    def _init_channel_watch(self):'):]
+        init = init[:init.index('\n    def ', 10)]
+        follow = init.index('follow_application_state(lambda state: _note_channel_watch_state(config, state))')
+        first = init.index('_note_channel_watch_state(config, app.applicationState())')
+        manager = init.index('ChannelWatchManager.for_android_app(')
+        self.assertLess(follow, manager)
+        self.assertLess(first, manager)
+        # in a try of their own, closed before the manager is made
+        self.assertLess(init.index('        try:\n'), follow)
+        self.assertLess(init.index('        except Exception:\n'), manager)
+        self.assertGreater(init.index('        except Exception:\n'), first)

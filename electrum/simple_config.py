@@ -1053,6 +1053,9 @@ Warning: setting this to too low will result in lots of payment failures."""),
     # channel opening from the open-channel window (electrum/gui/qml/qepeersuggestion.py). The app's config, not a
     # wallet's file; optional, None when empty
     SUGGEST_FAILED_NODES = ConfigVar('platurum_suggest_failed_nodes', default=None, type_=dict)
+    # Platurum (BR-391, track watch-reminder plan v2 D5): the one-time ask to turn off «Pause app activity if unused»
+    # was shown (whatever the answer): never again; Settings keeps its row
+    PLATURUM_UNUSED_APP_ASKED = ConfigVar('platurum_unused_app_asked', default=False, type_=bool)
 
     # connect to remote submarine swap server
     SWAPSERVER_URL = ConfigVar('swapserver_url', default='', type_=str)

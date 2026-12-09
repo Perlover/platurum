@@ -1,0 +1,6 @@
+• Une demande Lightning peut désormais dépasser ce que reçoit un canal : elle est payée en plusieurs parties.
+• Les gros paiements Lightning essaient plus de routes avant d'échouer.
+• Les montants utilisent la virgule décimale dans les langues qui l'emploient.
+• Avec des canaux ouverts, une semaine sans ouvrir l'application déclenche un rappel.
+• La page À propos montre le code source et comment signaler un problème.
+• En arabe et en persan, l'application s'affiche de droite à gauche.

@@ -1,0 +1,6 @@
+• Una solicitud Lightning ahora puede superar lo que recibe un solo canal: se paga en varias partes.
+• Los pagos Lightning grandes prueban más rutas antes de fallar.
+• Las cantidades se escriben con coma decimal en los idiomas que la usan.
+• Con canales abiertos, tras una semana sin abrir la aplicación recibirá un recordatorio.
+• La página Acerca de muestra el código fuente y cómo informar de un problema.
+• En árabe y persa, la aplicación se muestra de derecha a izquierda.

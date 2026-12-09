@@ -1,0 +1,6 @@
+• Lightning ödeme talebi artık bir kanalın alabileceğini aşabilir: ödeme parçalar halinde yapılır.
+• Büyük Lightning ödemeleri, başarısız sayılmadan önce daha fazla rota dener.
+• Ondalık virgül kullanan dillerde miktarlar ondalık virgülle yazılır.
+• Açık kanallarınız varken uygulama bir hafta açılmazsa bir hatırlatma gelir.
+• Hakkında sayfası artık kaynak kodunu ve sorun bildirme yolunu gösterir.
+• Arapça ve Farsçada uygulama sağdan sola görüntülenir.

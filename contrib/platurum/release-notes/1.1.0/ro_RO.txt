@@ -1,0 +1,6 @@
+• O cerere de plată Lightning poate acum depăși cât primește un singur canal: se plătește în mai multe părți.
+• Plățile Lightning mari încearcă mai multe rute înainte de a eșua.
+• Sumele se scriu cu virgulă zecimală în limbile care o folosesc.
+• Cu canale deschise, după o săptămână fără să deschizi aplicația primești un memento.
+• Pagina Despre arată codul sursă și cum să raportezi o problemă.
+• În arabă și persană, aplicația este afișată de la dreapta la stânga.

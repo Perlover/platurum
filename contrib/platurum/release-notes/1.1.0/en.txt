@@ -1,0 +1,6 @@
+• A Lightning request can now exceed what one channel can receive: it is paid in parts.
+• Large Lightning payments try more routes before failing.
+• Amounts use a decimal comma where your language does.
+• With open channels, a week without opening the app brings a reminder.
+• About shows the source code and how to report a problem.
+• Arabic and Persian: the app is laid out right to left.

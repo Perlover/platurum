@@ -1,0 +1,6 @@
+• Lightning maksājuma pieprasījums tagad var pārsniegt to, ko var saņemt viens kanāls: to apmaksā pa daļām.
+• Liels Lightning maksājums izmēģina vairāk maršrutu, pirms beidzas ar kļūdu.
+• Summas raksta ar decimālo komatu valodās, kurās tā ir pieņemts.
+• Ja jums ir atvērti kanāli un lietotne nedēļu nav atvērta, pienāk atgādinājums.
+• Lapa par lietotni rāda pirmkodu un kā ziņot par problēmu.
+• Arābu un persiešu valodā lietotne tiek attēlota no labās uz kreiso pusi.

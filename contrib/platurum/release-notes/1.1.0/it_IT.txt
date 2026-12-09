@@ -1,0 +1,6 @@
+• Una richiesta Lightning ora può superare quanto riceve un solo canale: viene pagata in più parti.
+• I grandi pagamenti Lightning provano più percorsi prima di fallire.
+• Gli importi si scrivono con la virgola decimale nelle lingue che la usano.
+• Con canali aperti, dopo una settimana senza aprire l'app ricevi un promemoria.
+• La pagina Informazioni mostra il codice sorgente e come segnalare un problema.
+• In arabo e persiano l'app è disposta da destra a sinistra.

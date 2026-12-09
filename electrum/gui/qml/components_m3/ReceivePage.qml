@@ -63,7 +63,7 @@ M3Page {
                 : ''
         var a = request.amount.satsInt
         return a > n && a <= m
-            ? m3.styledText(qsTranslate('ReceiveDialog', 'This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.'))
+            ? m3.styledText(qsTranslate('ReceiveDialog', 'This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it.'))
             : ''
     }
 

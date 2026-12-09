@@ -4554,8 +4554,8 @@ class LNWallet(Logger):
                             # part's failure may be the wider share's doing
                             if shares_by_amount and routed:
                                 self.logger.info(
-                                    f"a part of {part_amount_msat} msat is over its share by amount of the fee budget: "
-                                    f"routing the configuration again with equal shares")
+                                    f"trying split configuration again with equal shares: a part of {part_amount_msat} "
+                                    f"msat is over its share by amount of the fee budget")
                                 continue
                             raise
                         finally:

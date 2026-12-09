@@ -871,9 +871,47 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
 
 
 class TestReverseSideOfSharesByAmount(test_lnpeer.TestPeer):
-    """C3j (check E6, review A F3): what the shares by amount do when a wider share picks a pricier path"""
+    """C3j, C3k (check E6; review A F3, round 1 R1): what the shares by amount do when a wider share picks a pricier
+    path"""
 
     _run = TestDryDirection._run
+
+    def _setup(self):
+        """the graph REVERSE, alice's map of it from gossip; bob -> dave dearer by a liquidity penalty of 1 000 000 in
+        alice's hints; alice's one configuration: 90 000 000 over alice-bob, 10 000 000 over alice-carol; her route
+        searches recorded (amount, fee budget, the route's channels); the payment's budget 1 000 000"""
+        self.graph = graph = self.prepare_chans_and_peers_in_graph(copy.deepcopy(REVERSE))
+        self.alice, self.dave = alice, dave = graph.workers['alice'], graph.workers['dave']
+        dave.features |= LnFeatures.BASIC_MPP_OPT
+        for (a, b), chans in graph.channels.items():
+            if a < b and 'alice' not in (a, b):
+                inject_chan_into_gossipdb(channel_db=alice.channel_db, chanAB=chans[0],
+                                          chanBA=graph.channels[(b, a)][0])
+        self.chan_ab = chan_ab = graph.channels[('alice', 'bob')][0]
+        chan_ac = graph.channels[('alice', 'carol')][0]
+        self.scid_bd = scid_bd = graph.channels[('bob', 'dave')][0].short_channel_id
+        self.scid_bp = graph.channels[('bob', 'p')][0].short_channel_id
+        self.hints = hints = alice.network.path_finder.liquidity_hints
+        orig_penalty = hints.penalty
+
+        def penalty(node_from, node_to, channel_id, **kwargs):
+            return orig_penalty(node_from, node_to, channel_id, **kwargs) + (1_000_000 if channel_id == scid_bd else 0)
+        hints.penalty = penalty
+        conf = SplitConfig()
+        conf[(chan_ab.channel_id, chan_ab.node_id)] = [90_000_000]
+        conf[(chan_ac.channel_id, chan_ac.node_id)] = [10_000_000]
+        alice.suggest_payment_splits = lambda **kw: [SplitConfigRating(config=conf, rating=0)]
+        self.searches = []
+        orig = alice.create_route_for_single_htlc
+
+        def create_route_for_single_htlc(**kwargs):
+            route = orig(**kwargs)
+            self.searches.append((kwargs['amount_msat'], kwargs['max_fee_msat'],
+                                  [e.short_channel_id for e in route]))
+            return route
+        alice.create_route_for_single_htlc = create_route_for_single_htlc
+        self.budget = PaymentFeeBudget.from_invoice_amount(
+            invoice_amount_msat=100_000_000, config=alice.config)._replace(fee_msat=1_000_000)
 
     async def test_c3j_a_part_left_short_by_a_wider_share_the_configuration_again_with_equal_shares(self):
         """C3j (plan D3's reverse side; check E6; review A F3: the second pass with equal shares, the coordinator's
@@ -886,43 +924,19 @@ class TestReverseSideOfSharesByAmount(test_lnpeer.TestPeer):
         (90 000 000, 900 000), (10 000 000, 300 000), (90 000 000, 500 000), (10 000 000, 500 000); the large part
         over bob -> p, then over bob -> dave; alice's htlcs of the payment exactly 10 000 000 + 450 000 and
         90 000 000 + 400 000: fees 850 000, within 1 000 000. Without the second pass a round whose every configuration
-        fails on the budget ends the payment («Fee budget exceeded»)."""
-        self.graph = graph = self.prepare_chans_and_peers_in_graph(copy.deepcopy(REVERSE))
-        alice, dave = graph.workers['alice'], graph.workers['dave']
-        dave.features |= LnFeatures.BASIC_MPP_OPT
-        for (a, b), chans in graph.channels.items():
-            if a < b and 'alice' not in (a, b):
-                inject_chan_into_gossipdb(channel_db=alice.channel_db, chanAB=chans[0],
-                                          chanBA=graph.channels[(b, a)][0])
-        chan_ab, chan_ac = graph.channels[('alice', 'bob')][0], graph.channels[('alice', 'carol')][0]
-        scid_bd = graph.channels[('bob', 'dave')][0].short_channel_id
-        hints = alice.network.path_finder.liquidity_hints
-        orig_penalty = hints.penalty
-
-        def penalty(node_from, node_to, channel_id, **kwargs):
-            return orig_penalty(node_from, node_to, channel_id, **kwargs) + (1_000_000 if channel_id == scid_bd else 0)
-        hints.penalty = penalty
-        conf = SplitConfig()
-        conf[(chan_ab.channel_id, chan_ab.node_id)] = [90_000_000]
-        conf[(chan_ac.channel_id, chan_ac.node_id)] = [10_000_000]
-        alice.suggest_payment_splits = lambda **kw: [SplitConfigRating(config=conf, rating=0)]
-        searches = []
-        orig = alice.create_route_for_single_htlc
-
-        def create_route_for_single_htlc(**kwargs):
-            route = orig(**kwargs)
-            searches.append((kwargs['amount_msat'], kwargs['max_fee_msat'],
-                             [e.short_channel_id for e in route]))
-            return route
-        alice.create_route_for_single_htlc = create_route_for_single_htlc
-        scid_bp = graph.channels[('bob', 'p')][0].short_channel_id
-        budget = PaymentFeeBudget.from_invoice_amount(
-            invoice_amount_msat=100_000_000, config=alice.config)._replace(fee_msat=1_000_000)
+        fails on the budget ends the payment («Fee budget exceeded»). The second pass is told in one line that the
+        owner's log export keeps (review A round 1, R2: it starts with «trying split», one of the export's
+        patterns)."""
+        self._setup()
+        alice, dave, searches = self.alice, self.dave, self.searches
+        logs = _LogRecords()
+        logging.getLogger('electrum').addHandler(logs)
+        self.addCleanup(logging.getLogger('electrum').removeHandler, logs)
 
         async def scenario():
             lnaddr, invoice = self.prepare_invoice(dave, amount_msat=100_000_000, include_routing_hints=False)
             try:
-                result, log = await util.wait_for2(alice.pay_invoice(invoice, budget=budget), timeout=10)
+                result, log = await util.wait_for2(alice.pay_invoice(invoice, budget=self.budget), timeout=10)
             except asyncio.TimeoutError:
                 result, log = 'hung', None
             htlcs = sorted(h.htlc.amount_msat for h in alice.get_payments(status=None).get(lnaddr.paymenthash, []))
@@ -931,11 +945,42 @@ class TestReverseSideOfSharesByAmount(test_lnpeer.TestPeer):
             self.assertEqual(PR_PAID, dave.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
             self.assertEqual([(90_000_000, 900_000), (10_000_000, 300_000), (90_000_000, 500_000), (10_000_000, 500_000)],
                              [(a, f) for a, f, _r in searches])
-            self.assertEqual([scid_bp, scid_bd], [searches[0][2][1], searches[2][2][1]])  # the large part's second hop
+            # the large part's second hop, first pass then second
+            self.assertEqual([self.scid_bp, self.scid_bd], [searches[0][2][1], searches[2][2][1]])
             self.assertEqual([10_450_000, 90_400_000], htlcs)
             self.assertLessEqual(sum(htlcs) - 100_000_000, 1_000_000)
+            self.assertEqual(['trying split configuration again with equal shares: a part of 10000000 msat is over its '
+                              'share by amount of the fee budget'],
+                             [m for m in logs.messages() if 'again with equal shares' in m])
             raise Done()
         await self._run(scenario)
+
+    async def test_c3k_each_pass_undoes_the_in_flight_counts_it_used_for_path_finding(self):
+        """C3k (review A round 1, R1: what a pass counted as in flight for path finding is undone after that pass):
+        C3j's setup without peers; alice's create_routes_for_payment for her own payment of 100 000 000, consumed
+        whole. Before it, one htlc in flight alice -> bob is counted in alice's liquidity hints (as pay_to_route counts
+        a real one). The first pass counts the large part's route alice-bob, bob-p, p-dave (3), then the small part
+        fails on its share; the second counts alice-bob, bob-dave and alice-carol, carol-dave (4). Expected: C3j's four
+        searches, 2 routes, and then an in-flight count over all of alice's hints of 1, the real one (by hand: the
+        first pass's counts left over would give 1 + 3 = 4; the first pass undone twice, 0)."""
+        self._setup()
+        lnaddr, _invoice = self.prepare_invoice(self.dave, amount_msat=100_000_000, include_routing_hints=False)
+        paysession = PaySession(
+            payment_hash=lnaddr.paymenthash, payment_secret=lnaddr.payment_secret, initial_trampoline_fee_level=0,
+            invoice_features=lnaddr.get_features(), r_tags=lnaddr.get_routing_info(),
+            min_final_cltv_delta=lnaddr.get_min_final_cltv_delta(), amount_to_pay=100_000_000,
+            invoice_pubkey=lnaddr.pubkey.serialize(), uses_trampoline=False)
+        self.hints.add_htlc(self.alice.node_keypair.pubkey, self.graph.workers['bob'].node_keypair.pubkey,
+                            self.chan_ab.short_channel_id)
+        routes = [r async for r in self.alice.create_routes_for_payment(
+            paysession=paysession, amount_msat=100_000_000, budget=self.budget, we_are_forwarding=False)]
+        inflight = sum(h.num_inflight_htlcs(True) + h.num_inflight_htlcs(False)
+                       for h in self.hints._liquidity_hints.values())
+        print(f'C3k: searches={[(a, f) for a, f, _r in self.searches]} routes={len(routes)} inflight={inflight}')
+        self.assertEqual([(90_000_000, 900_000), (10_000_000, 300_000), (90_000_000, 500_000), (10_000_000, 500_000)],
+                         [(a, f) for a, f, _r in self.searches])
+        self.assertEqual(2, len(routes))
+        self.assertEqual(1, inflight)
 
 
 def OnionRoutingFailure0():

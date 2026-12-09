@@ -203,6 +203,8 @@ config = SimpleConfig({'electrum_path': args['tmp']})
 config.BTC_AMOUNTS_DECIMAL_POINT = 0
 config.GUI_QML_M3_THEME = args.get('theme', 'light')
 config.GUI_QML_M3_TEXT_SCALE = args.get('setting', 100)
+if args.get('language'):  # BR-383: the app's language, read by QEConfig at its start (the decimal sign)
+    config.LOCALIZATION_LANGUAGE = args['language']
 qeconfig = QEConfig(config)
 qefx = make_fx(config)
 count_signals(qefx)
@@ -400,7 +402,8 @@ try:
             if select_all:
                 QTest.keyClick(w, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
             for ch in text:   # (QTest.keyClicks takes no window in PyQt6: the keys one by one)
-                QTest.keyClick(w, Qt.Key.Key_Period if ch == '.' else Qt.Key(Qt.Key.Key_0.value + int(ch)))
+                QTest.keyClick(w, Qt.Key.Key_Period if ch == '.' else Qt.Key.Key_Comma if ch == ',' else
+                               Qt.Key(Qt.Key.Key_0.value + int(ch)))
             settle(0.3)
         if args['place'] == 'field':
             w.setSats(str(args['sats']))

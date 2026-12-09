@@ -62,6 +62,8 @@ config.BTC_AMOUNTS_DECIMAL_POINT = 0
 config.GUI_QML_M3_THEME = 'light'
 config.FX_USE_EXCHANGE_RATE = True
 config.FX_CURRENCY = 'EUR'
+if args.get('language'):  # BR-383: the app's language, read by QEConfig at its start (the decimal sign)
+    config.LOCALIZATION_LANGUAGE = args['language']
 qeconfig = QEConfig(config)
 RATES = {k: Decimal(v) for k, v in args['rates'].items()}
 
@@ -235,6 +237,8 @@ for f in args['frames']:
     settle(args['settle'])
     m = json.loads(w.measure())
     m['ccy'] = f['ccy']
+    if f.get('probes'):   # BR-383: the texts of the tab's hidden «≈» probes (its worst-case lines and real fiat lines)
+        m['probes'] = json.loads(w.hiddenApprox())
     if f.get('seq'):   # BR-304: the rate's states one after another, the same frame: m['steps'][0] is the start
         m = {'steps': [m]}
         for st in f['seq']:
@@ -331,6 +335,12 @@ ApplicationWindow {
         if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
             return find(item.contentItem, name)
         return null
+    }
+    // BR-383: the texts of the hidden texts that start with «≈ » (HomeTab's probes of the «≈» lines), sorted
+    function hiddenApprox() {
+        var found = all(app.contentItem, function(x) {
+            return x.visible === false && typeof x.text === 'string' && x.text.indexOf('\u2248\u00a0') === 0 }, [])
+        return JSON.stringify(found.map(function(x) { return x.text }).sort())
     }
     function all(item, pred, acc) {
         if (!item)
@@ -506,11 +516,11 @@ def _frames():
     return frames
 
 
-def _run(frames, *, settle=0.3, timeout=900):
+def _run(frames, *, settle=0.3, timeout=900, language=None):
     tmp = tempfile.mkdtemp(prefix='fiat-tiles-')
     try:
         a = dict(frames=frames, rates=RATES, m3=M3, scene=_SCENE, tmp=tmp, settle=settle,
-                 frames_dir=os.environ.get('FIAT_TILES_FRAMES', ''))
+                 frames_dir=os.environ.get('FIAT_TILES_FRAMES', ''), language=language)
         path = os.path.join(tmp, 'args.json')
         with open(path, 'w', encoding='utf-8') as fh:
             json.dump(a, fh)

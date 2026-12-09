@@ -109,3 +109,26 @@ class TestQEAddressCoinListModelLabels(ElectrumTestCase):
 
         self.assertEqual([f'{self.txid_x}:1'], coins_found('20000'))
         self.assertEqual([], coins_found('20001'))
+
+    async def test_amount_filter_takes_either_decimal_sign_on_a_comma_language(self):
+        # Platurum, track decimal-sign (BR-383, E5 of its plan check): on a language with the decimal comma the amount
+        # shows «0,0002» (BTC); the search finds the coin of 20 000 sat typed with the comma or with the point (as at
+        # the base); on en the comma finds nothing, as at the base
+        self.wallet.config.amt_grouped_sats = True
+        self.wallet.config.BTC_AMOUNTS_DECIMAL_POINT = 8
+        proxy = self.model.filterModel
+
+        def coins_found(text):
+            proxy.filterText = text
+            found = []
+            for row in range(proxy.rowCount()):
+                outpoint = proxy.data(proxy.index(row, 0), self.model._ROLE_RMAP['outpoint'])
+                if outpoint:
+                    found.append(outpoint)
+            return found
+
+        self.wallet.config.amt_decimal_sign = ','
+        self.assertEqual(([f'{self.txid_x}:1'], [f'{self.txid_x}:1'], []),
+                         (coins_found('0,0002'), coins_found('0.0002'), coins_found('0,00021')))
+        self.wallet.config.amt_decimal_sign = '.'
+        self.assertEqual(([], [f'{self.txid_x}:1']), (coins_found('0,0002'), coins_found('0.0002')))

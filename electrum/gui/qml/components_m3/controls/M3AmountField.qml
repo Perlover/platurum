@@ -108,6 +108,20 @@ ColumnLayout {
     function _edited() {
         return amount.activeFocus && !amount.readOnly
     }
+    // Platurum (BR-383): the characters of an amount the field keeps when it cleans a text to plain digits: the digits
+    // and the point, and on a language with the decimal comma (m3.decimalSign) the comma too — a text of the app there
+    // carries its comma, and one typed carries either sign (Config.unitsToSats reads both, one of them, once). Removing
+    // the comma there would read «0,0005» as «00005».
+    readonly property bool _comma: m3.decimalSign === ','
+    function _plain(text) {
+        return text.replace(root._comma ? /[^0-9.,]/g : /[^0-9.]/g, '')
+    }
+    function _notPlain(text) {
+        return (root._comma ? /[^0-9.,]/ : /[^0-9.]/).test(text)
+    }
+    function _isKept(c) {
+        return (root._comma ? /[0-9.,]/ : /[0-9.]/).test(c)
+    }
     // the shown text of a non-zero amount while the field is not edited: groups, or the same digits without them when
     // the groups do not fit the field; a part below one sat is never dropped (with or without msatPrecision)
     function _shownText(sats) {
@@ -115,18 +129,18 @@ ColumnLayout {
             ? Config.formatMilliSats(sats) : Config.formatSats(sats)
         fieldMetrics.font = amount.font
         if (fieldMetrics.advanceWidth(text) > amount.width - amount.leftPadding - amount.rightPadding)
-            text = text.replace(/[^0-9.]/g, '')
+            text = root._plain(text)
         return text
     }
-    // rewrites the bitcoin text keeping the cursor on the same digit (only digits and the point are counted)
+    // rewrites the bitcoin text keeping the cursor on the same digit (only digits and the decimal sign are counted)
     function _rewrite(text) {
-        var before = amount.text.slice(0, amount.cursorPosition).replace(/[^0-9.]/g, '').length
+        var before = root._plain(amount.text.slice(0, amount.cursorPosition)).length
         root._rewriting = true
         amount.text = text
         root._rewriting = false
         var pos = 0
         for (var seen = 0; pos < text.length && seen < before; pos++) {
-            if (/[0-9.]/.test(text[pos]))
+            if (root._isKept(text[pos]))
                 seen++
         }
         amount.cursorPosition = pos
@@ -134,7 +148,7 @@ ColumnLayout {
     // the text the field should show for the amount `sats` of its current text, or null (as it is)
     function _shown(sats) {
         if (root._edited())
-            return /[^0-9.]/.test(amount.text) ? amount.text.replace(/[^0-9.]/g, '') : null  // plain digits to edit
+            return root._notPlain(amount.text) ? root._plain(amount.text) : null  // plain digits to edit
         if (sats && (sats.satsInt != 0 || sats.msatsInt != 0))
             return root._shownText(sats)
         return null
@@ -246,7 +260,7 @@ ColumnLayout {
                     if (sats.satsInt != 0 || sats.msatsInt != 0) {
                         text = root._shownText(sats)
                         if (root._edited())
-                            text = text.replace(/[^0-9.]/g, '')
+                            text = root._plain(text)
                     }
                     // the text written parses afresh (onTextChanged); a text left as it is (empty, or the same unit
                     // again) hands out this parse, which deleted the object textAsSats held
@@ -373,10 +387,14 @@ ColumnLayout {
             // Platurum (plan amount-fiat-quote v2 D1.1): a quote missed while the field had the focus is written when the
             // field loses it (only then: Return / editingFinished leave the focus, and a write in focus would be
             // translated back into the amount)
+            // Platurum (BR-383): on a language with the decimal comma a figure typed with the point shows the comma once the
+            // field is left — the same figure: a text written without the focus is never translated into the amount
             onActiveFocusChanged: {
                 if (!activeFocus && root._fiatStale) {
                     root._fiatStale = false
                     root._quoteFiat()
+                } else if (!activeFocus && root._comma && text.indexOf('.') >= 0) {
+                    text = text.replace('.', ',')
                 }
             }
 

@@ -67,9 +67,28 @@ NAV = 24                              # dp: a navigation bar (edge-to-edge), wha
 STATUS = 67                           # dp: the screen above the window: main.qml's formula at keyboardTop 0 gives -STATUS
 
 
-def _swipe_script():
+# BR-383 (track decimal-sign): the stand-in Config of a language with the decimal comma — Config.decimalSign ',', the
+# validator and the parse take a comma or a point (the rule of QEConfig.unitsToSats, written here by hand), the shown
+# amount carries the comma; the field (M3AmountField) is the real one
+_COMMA_CONFIG = (
+    ("    def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*(\\.[0-9]*)?$')",
+     "    def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*([.,][0-9]*)?$')\n"
+     "    @pyqtProperty(str, constant=True)\n    def decimalSign(self): return ','"),
+    ("        t = ''.join(c for c in t if c not in ' \\u00a0\\u202f\\u2009')  # the field's groups (BR-99)",
+     "        t = ''.join(c for c in t if c not in ' \\u00a0\\u202f\\u2009').replace(',', '.')"),
+    ("        return '%d.%s\\u00a0%s\\u00a0%s' % (sats // 100000000, frac[:2], frac[2:5], frac[5:])",
+     "        return '%d,%s\\u00a0%s\\u00a0%s' % (sats // 100000000, frac[:2], frac[2:5], frac[5:])"),
+    ("    def formatSatsForEditing(self, v): return '%.8f' % (v / 1e8)",
+     "    def formatSatsForEditing(self, v): return ('%.8f' % (v / 1e8)).replace('.', ',')"),
+)
+
+
+def _swipe_script(comma=False):
     from .test_qml_max_switch_swipe import _SCRIPT
     script = _SCRIPT
+    for old, new in (_COMMA_CONFIG if comma else ()):
+        assert script.count(old) == 1, old
+        script = script.replace(old, new)
     for old, new in (
             ('    def canPay(self): return False', '    def canPay(self): return True'),
             ('    def valid(self): return False', '    def valid(self): return True\n'
@@ -495,7 +514,7 @@ _PASSWORD = r'''
 '''
 
 
-def run(screen, gestures, height=HEIGHT, free=FREE):
+def run(screen, gestures, height=HEIGHT, free=FREE, comma=False):
     text = (_SCENE.replace('%SCREEN%', screen).replace('%WIDTH%', str(WIDTH)).replace('%HEIGHT%', str(height))
             .replace('%FREE%', str(free)).replace('%NAV%', str(NAV)).replace('%STATUS%', str(STATUS)))
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
@@ -504,7 +523,7 @@ def run(screen, gestures, height=HEIGHT, free=FREE):
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': gestures, 'max_sats': 0}
-        proc = subprocess.run([sys.executable, '-c', _swipe_script(), M3, f.name, json.dumps(args), ROOT],
+        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma), M3, f.name, json.dumps(args), ROOT],
                               capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
     finally:
         os.unlink(f.name)
@@ -643,6 +662,20 @@ class TestOneTap(unittest.TestCase):
     def test_k13_a_press_in_the_closing_pause(self):
         got = [(r['atPress']['state'], r['log'], r['movedBy']) for r in (self.invoice[2], self.receive[3])]
         self.assertEqual([('closing', [['doPay', 150000]], 0), ('closing', [['accepted', 150000, True]], 0)], got)
+
+
+class TestOneTapOnACommaLanguage(unittest.TestCase):
+    """BR-383 (track decimal-sign, plan v1 V21): K1 on a language with the decimal comma — «0,0015» typed with the
+    keyboard open, «Pay...» pressed once: one action on 0.0015 BTC = 150 000 sat, the button not moved (the stand-in
+    Config of _COMMA_CONFIG; the field is the real one)"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.invoice = run(_INVOICE, [tap('Pay...', '0,0015')], comma=True)
+
+    def test_k1_pay_with_the_comma(self):
+        r = self.invoice[0]
+        self.assertEqual(([['doPay', 150000]], 0, True), (r['log'], r['movedBy'], r['atPress']['held']), r)
 
 
 class TestGestures(unittest.TestCase):

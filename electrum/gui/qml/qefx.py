@@ -1,4 +1,5 @@
 import math
+import re
 import time
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -16,7 +17,13 @@ from electrum.util import event_listener
 from electrum.gui.common_qt.util import QtEventListener
 
 from .qetypes import QEAmount
+from .qeconfig import plain_decimal_text
 from .qefxcountry import CountrySource, currency_of, decide_opening, initial_currency
+
+
+# Platurum (BR-383): the decimal point of a fiat figure (exchange_rate.ccy_amount_str: thousands an ASCII space, the point
+# between two digits); a text with no digit around a point («No data» translated, «NaN») is never touched
+_FIAT_POINT = re.compile(r'(?<=[0-9])\.(?=[0-9])')
 
 
 class QEFX(QObject, QtEventListener):
@@ -228,12 +235,22 @@ class QEFX(QObject, QtEventListener):
             self.fiatCurrencyChanged.emit()
             self.rateSourcesChanged.emit()
 
+    # Platurum (BR-383): the app's decimal sign of this process, decided by QEConfig at the start (SimpleConfig's runtime
+    # attribute, '.' by default — read from the config, never from QEConfig.instance: QEFX may be built on its own)
+    def _decimal_sign(self) -> str:
+        return self.config.amt_decimal_sign
+
+    def _shown_fiat(self, text: str) -> str:
+        sign = self._decimal_sign()
+        return text if sign == '.' else _FIAT_POINT.sub(sign, text)
+
     @pyqtProperty('QRegularExpression', notify=fiatCurrencyChanged)
     def fiatAmountRegex(self):
         decimals = self.fx.ccy_precision()
         exp = '[0-9]*'
         if decimals:
-            exp += '\\.'
+            # Platurum (BR-383): on a language with the decimal comma either sign
+            exp += '[.,]' if self._decimal_sign() == ',' else '\\.'
             exp += '[0-9]{0,%d}' % decimals
         return QRegularExpression(exp)
 
@@ -302,9 +319,9 @@ class QEFX(QObject, QtEventListener):
             except Exception:
                 return ''
         if plain:
-            return self.fx.ccy_amount_str(self.fx.fiat_value(satoshis, rate), add_thousands_sep=False)
+            return self._shown_fiat(self.fx.ccy_amount_str(self.fx.fiat_value(satoshis, rate), add_thousands_sep=False))
         else:
-            return self.fx.value_str(satoshis, rate)
+            return self._shown_fiat(self.fx.value_str(satoshis, rate))
 
     @pyqtSlot(str, str, result=str)
     @pyqtSlot(str, str, bool, result=str)
@@ -327,9 +344,10 @@ class QEFX(QObject, QtEventListener):
             return ''
         dt = datetime.fromtimestamp(int(td))
         if plain:
-            return self.fx.ccy_amount_str(self.fx.historical_value(satoshis, dt), add_thousands_sep=False)
+            return self._shown_fiat(self.fx.ccy_amount_str(self.fx.historical_value(satoshis, dt),
+                                                           add_thousands_sep=False))
         else:
-            return self.fx.historical_value_str(satoshis, dt)
+            return self._shown_fiat(self.fx.historical_value_str(satoshis, dt))
 
     # Platurum (BR-357): fiatValueHistoric gives a figure for this timestamp (not «NaN») — a rate of its day is known, or
     # for a date of the last two days the current one (FxThread.history_rate); only reads, as rateKnown. The History
@@ -348,6 +366,12 @@ class QEFX(QObject, QtEventListener):
     @pyqtSlot(str, bool, result=str)
     def satoshiValue(self, fiat, plain=True):
         rate = self.fx.exchange_rate()
+        if self._decimal_sign() == ',':
+            # Platurum (BR-383): the fiat field's text on a language with the decimal comma — digits and one sign (a
+            # comma or a point); anything else, two signs included, is no amount
+            fiat = plain_decimal_text(fiat, ',')
+            if fiat is None:
+                return ''
         try:
             fd = Decimal(fiat)
         except Exception:

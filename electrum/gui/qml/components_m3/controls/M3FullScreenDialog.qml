@@ -17,10 +17,6 @@ M3DialogBase {
     id: dialog
 
     property string actionText
-    // Platurum (BR-407): true — a title wider than one titleLarge line takes titleMedium and wraps onto the lines it
-    // needs, never cut with «…» (as M3TopAppBar's compact title, without its two-line limit); false (the default):
-    // the title as before, one titleLarge line
-    property bool titleWraps: false
     property bool actionEnabled: true
     property bool acceptOnAction: true
     property list<Item> headerActions
@@ -79,21 +75,11 @@ M3DialogBase {
 
             M3Text {
                 id: headerTitle
-                readonly property bool _compact: dialog.titleWraps && headerTitleMetrics.advanceWidth > width
                 Layout.fillWidth: true
                 Layout.leftMargin: dialog.allowClose ? 4 : 12
-                role: _compact ? 'titleMedium' : 'titleLarge'
-                elide: dialog.titleWraps ? Text.ElideNone : Text.ElideRight
-                wrapMode: dialog.titleWraps ? Text.Wrap : Text.NoWrap
+                role: 'titleLarge'
+                elide: Text.ElideRight
                 text: dialog.title
-            }
-            TextMetrics {
-                id: headerTitleMetrics
-                font.family: headerTitle.font.family
-                font.pixelSize: m3.textStyle('titleLarge').size
-                font.weight: m3.textStyle('titleLarge').weight
-                font.letterSpacing: m3.textStyle('titleLarge').tracking
-                text: dialog.titleWraps ? dialog.title : ''
             }
 
             Row {

@@ -1,0 +1,6 @@
+• Żądanie płatności Lightning może teraz przekroczyć to, co może odebrać jeden kanał: jest opłacane częściami.
+• Duża płatność Lightning próbuje więcej tras, zanim zakończy się błędem.
+• Kwoty mają przecinek dziesiętny w językach, które go używają.
+• Jeśli masz otwarte kanały, a aplikacji nie otworzysz przez tydzień, pojawi się przypomnienie.
+• Strona O aplikacji pokazuje kod źródłowy i jak zgłosić problem.
+• Po arabsku i persku aplikacja jest ułożona od prawej do lewej.

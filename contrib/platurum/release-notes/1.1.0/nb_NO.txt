@@ -1,0 +1,6 @@
+• En Lightning-betalingsforespørsel kan nå overstige det én kanal kan motta: den betales i deler.
+• Store Lightning-betalinger prøver flere ruter før de mislykkes.
+• Beløp skrives med desimalkomma der språket ditt bruker det.
+• Med åpne kanaler får du en påminnelse når du ikke har åpnet appen på en uke.
+• Siden Om Platurum viser nå kildekoden og hvordan du rapporterer et problem.
+• Arabisk og persisk: appen vises fra høyre mot venstre.

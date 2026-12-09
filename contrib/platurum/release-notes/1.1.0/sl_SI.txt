@@ -1,0 +1,6 @@
+• Zahtevek za plačilo Lightning lahko zdaj preseže to, kar lahko prejme en kanal: plača se po delih.
+• Veliko plačilo Lightning preizkusi več poti, preden se konča z napako.
+• Zneski so zapisani z decimalno vejico v jezikih, kjer je to običajno.
+• Če imate odprte kanale in aplikacije teden dni ne odprete, prejmete opomnik.
+• Stran O aplikaciji prikazuje izvorno kodo in kako prijaviti težavo.
+• V arabščini in perzijščini je aplikacija razporejena od desne proti levi.

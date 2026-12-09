@@ -1,0 +1,6 @@
+• Žiadosť o platbu Lightning teraz môže presiahnuť to, čo dokáže prijať jeden kanál: zaplatí sa po častiach.
+• Veľká platba Lightning skúsi viac trás, skôr než zlyhá.
+• Sumy sa píšu s desatinnou čiarkou v jazykoch, kde je to zvykom.
+• Ak máte otvorené kanály a aplikáciu týždeň neotvoríte, príde pripomienka.
+• Stránka O aplikácii ukazuje zdrojový kód a ako nahlásiť problém.
+• V arabčine a perzštine je aplikácia usporiadaná sprava doľava.

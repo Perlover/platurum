@@ -1,0 +1,6 @@
+• Eine Lightning-Zahlungsaufforderung kann jetzt mehr betragen, als ein Kanal empfängt, und wird in Teilen bezahlt.
+• Bei großen Lightning-Zahlungen probiert die App mehr Routen, bevor sie aufgibt.
+• Beträge haben ein Dezimalkomma, wo Ihre Sprache eines nutzt.
+• Bei offenen Kanälen kommt nach einer Woche ohne App-Start eine Erinnerung.
+• Die Seite über die App zeigt den Quellcode und wie Sie ein Problem melden.
+• Arabisch und Persisch: Die App wird von rechts nach links dargestellt.

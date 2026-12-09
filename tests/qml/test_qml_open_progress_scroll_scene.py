@@ -6,8 +6,10 @@ M3Theme: the phone's font scale x the «Text size» setting): the dialog in its 
 a small channel with a node's reply of 300 characters (the most the screen shows of one, BR-493), the same text in
 both runs:
 - at ×3 (font scale 2.0, text size 150 %): the whole dialog and its «Ok» button inside the window, clear of both bars;
-  after scrolling the content to its end, the last line of the reply is inside the visible part of the content;
-- at ×1: the dialog does not reach under the navigation bar, and the same holds after scrolling;
+  the content is taller than its view, and finger drags (QTest press / ten moves / release on the content, real input:
+  a Flickable that is not interactive does not move) scroll it to its end, where the last line of the reply is inside
+  the visible part of the content and «Ok» is still inside the window;
+- at ×1: the dialog does not reach under the navigation bar, and the same holds after the same drags;
 - the short states at ×1 — the progress (spinner and peer), `failed` with a short reply, `success` with its info — are
   laid out as before: the dialog's rectangle and the rectangle of every text in it (window coordinates) equal the ones
   measured on the base QML (sha 543e4ae4d, the run named in the report).
@@ -40,9 +42,10 @@ _SCRIPT = r'''
 import json, os, sys, tempfile, time
 sys.path.insert(0, os.getcwd())
 args = json.loads(open(sys.argv[1], encoding='utf-8').read())
-from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSlot, QCoreApplication, QEvent
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSlot, QCoreApplication, QEvent, QPoint, Qt
 from PyQt6.QtGui import QGuiApplication, QFont
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtTest import QTest
 from electrum.gui.qml.qetypes import QEAmount
 from electrum.simple_config import SimpleConfig
 from electrum.gui.qml.qeconfig import QEConfig
@@ -93,13 +96,37 @@ def settle(s=0.4):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
         time.sleep(0.005)
 
+L, N = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+def drag(x, y0, dy):  # a finger: press, ten moves upwards (20 ms apart), release; then the content settles
+    QTest.mousePress(w, L, N, QPoint(round(x), round(y0)))
+    for k in range(1, 11):
+        QTest.mouseMove(w, QPoint(round(x), round(y0 - dy * k / 10)), 20)
+    QTest.mouseRelease(w, L, N, QPoint(round(x), round(y0 - dy)), 20)
+    settle(1.5)
+
+def scroll_to_end(given):
+    """finger drags until the content's end: each starts on the content (near its left edge, at 85 % of its height)
+    and goes up to 24 dp below the dialog's top, past the content's top as a finger swipes on a phone (the Flickable
+    keeps the grab; the release stays inside the dialog). The number of drags it took (0: the content fits), -1 if a
+    drag moved nothing, 60 if the end was not reached in 60"""
+    for i in range(60):
+        cur = json.loads(w.measure(given))
+        if cur['contentY'] >= cur['contentHeight'] - cur['height'] - 0.5:
+            return i
+        v = cur['content']
+        y0 = v[1] + v[3] * 0.85
+        drag(v[0] + 4, y0, y0 - (cur['dialog'][1] + 24))
+        if json.loads(w.measure(given))['contentY'] <= cur['contentY']:
+            return -1
+    return 60
+
 out = {}
 for case in args['cases']:
     w.showCase(args["peer"], case["state"], case["text"])
     settle()
     r = json.loads(w.measure(case['text']))
-    w.scrollToEnd()
-    settle(0.1)
+    r['drags'] = scroll_to_end(case['text'])
     r['after'] = json.loads(w.measure(case['text']))
     if args.get('shots'):
         w.grabWindow().save(os.path.join(args['shots'], 'open-progress-%s.png' % case['name']))
@@ -144,12 +171,6 @@ _SCENE = r'''ApplicationWindow {
         if (state === 'success') { _dlg.info = text; _dlg.state = 'success' }
     }
 
-    function scrollToEnd() {  // a Flickable content scrolled to its end, as a finger would; anything else stays
-        var ci = _dlg.contentItem
-        if (ci.contentY !== undefined)
-            ci.contentY = Math.max(0, ci.contentHeight - ci.height)
-    }
-
     function r1(v) { return Math.round(v * 10) / 10 }
     function rect(i) { var p = i.mapToItem(null, 0, 0); return [r1(p.x), r1(p.y), r1(i.width), r1(i.height)] }
 
@@ -172,9 +193,12 @@ _SCENE = r'''ApplicationWindow {
             }
         }
         walk(_dlg.contentItem.parent)
+        var f = _dlg.contentItem  // the content: a Flickable (contentY etc. undefined → 0: nothing to scroll)
         return JSON.stringify({ dialog: [r1(_dlg.x), r1(_dlg.y), r1(_dlg.width), r1(_dlg.height)],
-                                content: rect(_dlg.contentItem), texts: texts, shown: shown, ok: ok,
-                                outside: outside, title: '' + _dlg.title })
+                                content: rect(f), texts: texts, shown: shown, ok: ok,
+                                outside: outside, title: '' + _dlg.title,
+                                contentY: r1(f.contentY || 0), contentHeight: r1(f.contentHeight || 0),
+                                height: r1(f.height), interactive: f.interactive === true })
     }
 }
 '''
@@ -227,10 +251,13 @@ class TestTheDialogScrolls(unittest.TestCase):
                          (self.x3['x3-long']['title'], self.x1['x1-long']['title']))
 
     def _inside(self, r):
-        """the dialog (before and after scrolling) inside the free zone; the reply's last line, after scrolling to the
-        end, inside the visible part of the content"""
+        """the dialog (before and after scrolling) inside the free zone; the content's end reached by finger drags
+        (none needed if it fits); the reply's last line, after that, inside the visible part of the content"""
+        after = r['after']
         got = {'dialog top': r['dialog'][1] >= TOP - 0.5, 'dialog bottom': _bottom(r['dialog']) <= BOTTOM + 0.5,
-               'after: dialog bottom': _bottom(r['after']['dialog']) <= BOTTOM + 0.5,
+               'after: dialog bottom': _bottom(after['dialog']) <= BOTTOM + 0.5,
+               'finger drags reached the end of the content': 0 <= r['drags'] < 60
+               and after['contentY'] >= after['contentHeight'] - after['height'] - 0.5,
                'reply shown': r['after']['shown'] is not None,
                'after: last line above the content end': r['after']['shown'] is not None
                and _bottom(r['after']['shown']) <= _bottom(r['after']['content']) + 0.5,
@@ -244,6 +271,11 @@ class TestTheDialogScrolls(unittest.TestCase):
         got = self._inside(r)
         got['Ok in the window'] = (r['ok'] is not None and r['ok'][1] >= TOP - 0.5
                                    and _bottom(r['ok']) <= BOTTOM + 0.5)
+        # at x3 the content is taller than its view, and a finger moved it: not a scroll set from code
+        got['the content overflows its view'] = r['contentHeight'] > r['height'] + 0.5
+        got['a finger drag scrolled the content'] = r['drags'] >= 1 and r['after']['contentY'] > 0
+        got['after: Ok in the window'] = (r['after']['ok'] is not None and r['after']['ok'][1] >= TOP - 0.5
+                                          and _bottom(r['after']['ok']) <= BOTTOM + 0.5)
         self.assertEqual({k: True for k in got}, got, r)
 
     def test_x1_the_long_reply_stays_above_the_navigation_bar(self):

@@ -216,7 +216,7 @@ The emulator build of `6ad340eec` (`…-230959-x86_64-6ad340eec-emu.apk`), image
 | E3 | the persisted grant | `dumpsys activity permissions`: `UriPermission{… content://com.android.externalstorage.documents/document/primary%3ADownload%2F<name> …}` with `persisted=0x3`; without `takePersistableUriPermission` `persisted=0x0` (fixtures/) |
 | E4 | a place file moved out and back | the next round marks it `gone`; written again only after the app restarts |
 | E5 | job 7615 after a SIGKILL | `run -f` starts a fresh main process hosting `ChannelWatchJobService` («starting the background process»), which binds `:channelwatch`; `channels checked:` and `done:` from that pid (fixtures/); the store of penalties is `files/data/channel_watch.sqlite` |
-| E6 | the person's «Cancel opening» in the app log | an ERROR + traceback of `ChannelOpeningCancelled` (upstream's `@log_exceptions`) and the opener's ERROR: allowlisted by amendment A1, a traceback judged by its block |
+| E6 | the person's «Cancel opening» in the app log | since BR-479 logged at INFO without a traceback: `_open_channel_coroutine: opening cancelled by the user: …` and the opener's `opening cancelled by the user: …` (fixtures/s11-cancel.applog.txt); no allowlist entry needed |
 
 Sessions of the final series: smoke S1–S12 **19.7 min** (runner 14.0); `prove` S1 8.8, S2 7.7, S3 15.1, S4 12.2, S5 8.2,
 S6 9.6, S7 8.8, S8 18.8, S9 11.1, S10 16.3, S11 15.2, S12 12.4 (all within the 45-minute bound).

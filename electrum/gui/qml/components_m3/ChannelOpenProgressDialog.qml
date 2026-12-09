@@ -23,8 +23,10 @@ import "controls"
 // none of them closes. The single-channel "Save Channel Backup" window after success is gone: with "Share manually"
 // ticked the success state offers "Share the backup" (the wallet's one package, QEChannelBackup.share).
 // Platurum (BR-524): the dialog never grows past the free zone — at a large text size, or with a long reply of the node,
-// its content scrolls (as HelpDialog's text) while the headline and the buttons stay in the window; a content that
-// fits is laid out as before. No field in it: the keyboard's free zone (HelpDialog's other branch) does not apply.
+// its content scrolls (as HelpDialog's text) while the headline and the buttons stay in the window. Its height has
+// HelpDialog's cap: window − 2·(24 + the taller system bar), 656 dp on an 800 dp window with bars of 24 and 48. A dialog
+// up to the cap is laid out as before; a taller one scrolls — also one of 656–704 dp there, which, centered, used to
+// stand clear of both bars. No field in it: the keyboard's free zone (HelpDialog's other branch) does not apply.
 M3Dialog {
     id: dialog
 

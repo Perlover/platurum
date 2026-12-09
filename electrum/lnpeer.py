@@ -88,7 +88,11 @@ class CoopCloseFailure(Exception): pass
 # accept_channel. The opening ends at once with ChannelOpeningRefused, whose str() is the user's text: a plain sentence,
 # and the node's own words, cleaned, as a format argument (never part of a format string).
 PEER_TEXT_MAX_LEN = 500  # the whole text the classifier reads
-PEER_TEXT_SHOWN_MAX_LEN = 200  # what the screen shows of it
+# what the screen shows of it (BR-493): a text up to PEER_TEXT_SHOWN_MAX_LEN characters whole; a longer one keeps its
+# start and its last PEER_TEXT_SHOWN_TAIL_LEN characters, with «…» between them, PEER_TEXT_SHOWN_MAX_LEN in all — a node
+# may name its reason at the end (CLN: «…, channel capacity is …, which is below …»)
+PEER_TEXT_SHOWN_MAX_LEN = 300
+PEER_TEXT_SHOWN_TAIL_LEN = 120
 
 
 def peer_text_for_user(err_bytes: bytes) -> str:
@@ -125,16 +129,25 @@ def peer_wants_larger_channel(text: str, funding_sat: int) -> bool:
     return bool(_SIZE_WORDS.search(text) and _SMALLER_WORDS.search(text) and not _FEE_WORD.search(text))
 
 
+def peer_text_shown(peer_text: str) -> str:
+    """what the screen shows of the node's (cleaned) text (BR-493): whole up to PEER_TEXT_SHOWN_MAX_LEN characters,
+    else its start, «…» and its last PEER_TEXT_SHOWN_TAIL_LEN characters, PEER_TEXT_SHOWN_MAX_LEN in all"""
+    if len(peer_text) <= PEER_TEXT_SHOWN_MAX_LEN:
+        return peer_text
+    head = PEER_TEXT_SHOWN_MAX_LEN - PEER_TEXT_SHOWN_TAIL_LEN - 1
+    return peer_text[:head] + '…' + peer_text[-PEER_TEXT_SHOWN_TAIL_LEN:]
+
+
 def refusal_text(peer_text: str, wants_larger: bool) -> str:
-    """the user's text of a refusal (plan v2 D5: T1 / T2, then T3 with the node's words when it sent any)"""
+    """the user's text of a refusal (plan v2 D5: T1 / T2, then T3 with the node's words when it sent any); T1 names
+    the next step since BR-493"""
     if wants_larger:
         text = _('The node refused to open the channel: it accepts only larger channels. '
                  'Try a larger amount or another node.')
     else:
-        text = _('The node refused to open the channel.')
+        text = _('The node refused to open the channel. Try another node, or try this one again later.')
     if peer_text:
-        shown = peer_text if len(peer_text) <= PEER_TEXT_SHOWN_MAX_LEN else peer_text[:PEER_TEXT_SHOWN_MAX_LEN] + '…'
-        text += '\n\n' + _('The node\'s reply: “{}”').format(shown)
+        text += '\n\n' + _('The node\'s reply: “{}”').format(peer_text_shown(peer_text))
     return text
 
 

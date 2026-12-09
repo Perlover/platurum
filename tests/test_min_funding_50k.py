@@ -37,8 +37,8 @@ from electrum.transaction import Transaction
 from . import ElectrumTestCase
 from .lnhelpers import PeerInTests, transport_pair
 
-# plan v2 D5, typed from the plan
-T1 = 'The node refused to open the channel.'
+# plan v2 D5, typed from the plan; T1 with its next step since BR-493 (brief ui-batch-110a item 4)
+T1 = 'The node refused to open the channel. Try another node, or try this one again later.'
 T2 = ('The node refused to open the channel: it accepts only larger channels. '
       'Try a larger amount or another node.')
 REPLY = 'The node\'s reply: “{}”'
@@ -283,12 +283,12 @@ class TestRefusal(_Pair):
         text = 'invalid funding_amount=200000 sat (min=20000 sat max=100000 sat)'
         self.assertEqual(T1 + '\n\n' + REPLY.format(text), await self.refused_with('error', 'temp', text.encode()))
 
-    async def test_a_long_cln_text(self):  # K5, E6 + E12: classified on the whole text, shown cut to 200
+    async def test_a_long_cln_text(self):  # K5, E6 + E12: classified on the whole text; BR-493: shown whole, reason too
         text = ('You gave bad parameters: channel capacity with funding 200000sat, reserves 2000sat/2000sat, '
                 'max_htlc_value_in_flight_msat is 200000000msat, htlc_minimum_msat is 0msat, max_accepted_htlcs '
                 'is 30, to_self_delay is 1008/144, channel capacity is 195000sat, which is below 250000sat')
         self.assertGreater(text.index('which is below'), 200)  # the fixture: the deciding words after character 200
-        self.assertEqual(T2 + '\n\n' + REPLY.format(text[:200] + '…'),
+        self.assertEqual(T2 + '\n\n' + REPLY.format(text),
                          await self.refused_with('error', 'temp', text.encode()))
 
     def test_the_first_200_characters_alone_do_not_classify(self):  # E12 (a cell of the new function)

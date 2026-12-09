@@ -516,10 +516,15 @@ def _frames():
     return frames
 
 
-def _run(frames, *, settle=0.3, timeout=900, language=None):
+def _run(frames, *, settle=0.3, timeout=900, language=None, mirrored=False):
+    scene = _SCENE
+    if mirrored:  # (track rtl-mirror) the window's mirroring: its two LayoutMirroring lines cut out of main.qml (linter)
+        from .explain_money_scene import mirror_from_main_qml
+        assert scene.count('    visible: true\n') == 1
+        scene = scene.replace('    visible: true\n', '    visible: true\n' + mirror_from_main_qml() + '\n')
     tmp = tempfile.mkdtemp(prefix='fiat-tiles-')
     try:
-        a = dict(frames=frames, rates=RATES, m3=M3, scene=_SCENE, tmp=tmp, settle=settle,
+        a = dict(frames=frames, rates=RATES, m3=M3, scene=scene, tmp=tmp, settle=settle,
                  frames_dir=os.environ.get('FIAT_TILES_FRAMES', ''), language=language)
         path = os.path.join(tmp, 'args.json')
         with open(path, 'w', encoding='utf-8') as fh:

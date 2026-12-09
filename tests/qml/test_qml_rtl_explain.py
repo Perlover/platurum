@@ -17,7 +17,9 @@ Behaviour:
 - TestLeadParagraph: in Persian the first paragraph starts right to left (U+200F, a strong right-to-left character) and
   its amount is one left-to-right isolate (U+2066 … U+2069) with the digits before the unit; in English neither mark.
 - TestRowsAlone (N1): every amount alone in a row and the total end with the grey unit in Persian as in English (the
-  suffix test of _alone still finds its unit) and carry no isolate.
+  suffix test of _alone still finds its unit) and carry no isolate; an amount without its unit fails (fix round 1).
+- TestSentenceIsolate (fix round 1): M3Theme.isolated of a literal, and the routing allowance sentence of "Can send"
+  drawn "digits, then unit" in Persian and English (its own docblock).
 - TestRowsMirrored: a row's name and its amount swap sides: in English the name ends left of the amount, in Persian
   the name starts right of the amount.
 """
@@ -87,8 +89,36 @@ class TestRowsAlone(_Runs):
                     with self.subTest(lang=lang, topic=topic, amount=amount):
                         if 'sat' in amount:
                             self.assertTrue(amount.endswith(GREY_UNIT), amount)
+                        else:
+                            self.fail(f'an amount without its unit: {amount!r}')
                         self.assertNotIn(LRI, amount)
                         self.assertNotIn(PDI, amount)
+
+
+class TestSentenceIsolate(_Runs):
+    """(fix round 1, review A F2 / review B F1) the isolate QML puts around a figure it glues to its unit inside a
+    sentence (M3Theme.isolated): in Persian it gives the literal's LRI … PDI, in English the literal; and the sentence
+    of the "Can send" window that carries one — the routing allowance, «Up to %1% (from %2) …», %2 the floor with its
+    unit — is drawn "digits, then unit" in both languages (the x of the digits left of the x of «sat», on one line, by a
+    twin TextEdit's positionToRectangle): without the isolate the Persian sentence draws «sat» left of the digits"""
+
+    async def test_the_isolate_of_a_literal(self):
+        runs = await self.runs()
+        self.assertEqual(LRI + '381 188 sat' + PDI, runs['fa']['canSend']['isolatedProbe'])
+        self.assertEqual('381 188 sat', runs['en']['canSend']['isolatedProbe'])
+
+    async def test_the_routing_allowance_reads_digits_then_unit(self):
+        runs = await self.runs()
+        for lang in ('fa', 'en'):
+            orders = runs[lang]['canSend']['itemOrders']
+            with self.subTest(lang=lang):
+                self.assertEqual(1, len(orders), orders)
+                o = orders[0]
+                self.assertRegex(o['figure'], r'^[0-9]{2,}[\u00a0 ]sat$')
+                self.assertEqual(o['digits'][1], o['unit'][1], o)
+                self.assertLess(o['digits'][0], o['unit'][0], o)
+        # (the Persian sentence is laid out right to left: its first strong character is a right-to-left one)
+        self.assertIn(_first_strong(runs['fa']['canSend']['itemOrders'][0]['text']), ('R', 'AL'))
 
 
 class TestRowsMirrored(_Runs):

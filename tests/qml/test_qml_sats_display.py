@@ -437,8 +437,9 @@ class TestDataLeavingTheApp(unittest.TestCase):
     def test_the_rtl_flags_have_their_writers(self):
         """linter (track rtl-mirror, plan v2 E8, check v2 N6): the amounts' isolate (SimpleConfig.amt_isolate) is
         written only by SimpleConfig (its default) and QEConfig (the phone's start), and the desktop GUI never names it;
-        the right-to-left mark of the translations is turned on only by run_electrum, for the qml GUI, after
-        set_language, and nowhere else in electrum/"""
+        the right-to-left mark of the translations is switched only by run_electrum, for the qml GUI, after
+        set_language, by the language it starts in (on only for a language written right to left: fix round 1, review
+        A F5), and by nothing in electrum/"""
         isolate_writers, switch_callers = [], []
         for base, _dirs, names in os.walk(os.path.join(ROOT, 'electrum')):
             for n in names:
@@ -448,7 +449,7 @@ class TestDataLeavingTheApp(unittest.TestCase):
                     rel = os.path.relpath(os.path.join(base, n), ROOT)
                     if re.search(r'amt_isolate\s*=(?!=)', src):
                         isolate_writers.append(rel)
-                    if re.search(r'set_rtl_paragraph_marks\(\s*True', src):
+                    if re.search(r'(?<!def )set_rtl_paragraph_marks\(', src):
                         switch_callers.append(rel)
                     if rel.startswith(os.path.join('electrum', 'gui', 'qt')):
                         self.assertNotIn('amt_isolate', src, rel)
@@ -459,8 +460,10 @@ class TestDataLeavingTheApp(unittest.TestCase):
         self.assertEqual(1, len(re.findall(r'set_rtl_paragraph_marks\(', src.split('def main')[-1])))
         lang = src.index('        set_language(lang)\n')
         switch = src.index("        if gui_name == 'qml':\n", lang)
-        self.assertLess(src.index('set_rtl_paragraph_marks(True)'), src.index('chain = config.get_selected_chain()'))
-        self.assertEqual(src.index('set_rtl_paragraph_marks(True)', switch), src.index('set_rtl_paragraph_marks(True)'))
+        call = 'set_rtl_paragraph_marks(is_rtl_language(lang))'
+        self.assertEqual(1, src.count(call))
+        self.assertLess(src.index(call), src.index('chain = config.get_selected_chain()'))
+        self.assertEqual(src.index(call, switch), src.index(call))
 
 
 class TestBip21PlainWithTheFlag(unittest.TestCase):

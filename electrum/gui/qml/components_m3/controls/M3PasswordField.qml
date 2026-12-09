@@ -41,9 +41,12 @@ ColumnLayout {
         font.pixelSize: m3.textStyle('bodyLarge').size
         color: m3.surfaceOn
         // the reveal button's room at its side: the right, or the left in the mirrored app (BR-138: Qt moves the button,
-        // anchored right, to the left, but not the padding); the other side keeps the style's padding
-        leftPadding: LayoutMirroring.enabled && root.showReveal ? revealButton.width + m3.space4 : undefined
-        rightPadding: LayoutMirroring.enabled ? undefined : root.showReveal ? revealButton.width + m3.space4 : leftPadding
+        // anchored right, to the left, but not the padding); the other side keeps the style's padding (named: `undefined`
+        // would reset it to `padding`, 0, not to the style's value)
+        leftPadding: LayoutMirroring.enabled && root.showReveal ? revealButton.width + m3.space4
+                                                                : Material.textFieldHorizontalPadding
+        rightPadding: !LayoutMirroring.enabled && root.showReveal ? revealButton.width + m3.space4
+                                                                  : Material.textFieldHorizontalPadding
         onAccepted: root.accepted()
 
         M3IconButton {

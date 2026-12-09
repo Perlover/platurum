@@ -8563,7 +8563,7 @@ msgstr "لاحقًا"
 
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
-msgstr "يمكنك العودة إلى هذا من الإعدادات → «النسخة الاحتياطية للقنوات»."
+msgstr "يمكنك العودة إلى هذا من الإعدادات ← «النسخة الاحتياطية للقنوات»."
 
 msgctxt "ChannelBackup|"
 msgid "Remove the file from the list?"

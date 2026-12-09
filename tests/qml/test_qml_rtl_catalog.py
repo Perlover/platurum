@@ -24,6 +24,8 @@ Behaviour:
   transaction', 'Open channel', 'Close channel') get no mark in Persian and Arabic.
 - TestLaterParagraphs: no Persian or Arabic entry has a later paragraph (after a blank line, <br> or <p>) that starts
   with a Latin letter or a placeholder — the mark governs the first paragraph only (P5 of plan v2); 0 today.
+- TestArrowsPointTheWayTheyRead (fix round 1): no Persian or Arabic entry has a right-pointing arrow inside its
+  right-to-left text (a path through the menus points left there), but the listed money texts waiting for a verdict.
 """
 import json
 import os
@@ -256,6 +258,29 @@ class TestLaterParagraphs(_Catalog):
                         if _has_rtl_letter(text) and _starts_latin_or_placeholder(part):
                             later.append([lang, msgid[:40]])
         self.assertEqual([], later)
+
+
+# the money texts whose arrow waits for a money verdict (money-review/<lang>.tsv: changing their shown text needs a
+# judge's OK row first, bit 2 of update.sh --check); each language, the first 40 characters of the msgid
+_ARROW_WAITS_FOR_A_MONEY_VERDICT = [[lang, msgid] for lang in ('ar_SA', 'fa_IR') for msgid in (
+    'Your channels are backed up in the place', 'A backup file did not answer in time or ',
+    'A backup file — one in the list on the r')]
+
+
+class TestArrowsPointTheWayTheyRead(_Catalog):
+
+    def test_no_right_arrow_in_a_right_to_left_text(self):
+        """linter (fix round 1, review B P6): the catalog's raw entries (as TestLaterParagraphs). A path through the
+        menus («Settings → Channel backup») read right to left goes to the left: no Persian or Arabic entry that holds a
+        right-to-left letter has the arrow U+2192 — the catalogs write U+2190 there (as «Open channel ← Connect») —
+        but the money texts listed above, whose text waits for a money verdict"""
+        right = []
+        for lang in RTL:
+            for ctx, msgid, strs in self.out['msgstr'][lang]:
+                for text in strs.values():
+                    if '\u2192' in text and _has_rtl_letter(text):
+                        right.append([lang, msgid[:40]])
+        self.assertEqual([], [r for r in right if r not in _ARROW_WAITS_FOR_A_MONEY_VERDICT])
 
 
 if __name__ == '__main__':

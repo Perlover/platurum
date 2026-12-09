@@ -442,6 +442,35 @@ ApplicationWindow {
         var x = p.x + t.leftPadding + (a === Text.AlignRight ? inner - cw : a === Text.AlignHCenter ? (inner - cw) / 2 : 0)
         return [x, x + cw]
     }
+    // (track rtl-mirror, fix round 1) where a figure and its unit are drawn inside a text: for the first «digits sat» of
+    // its plain text, the x of the cursor positions inside the digits and inside «sat» (their middles) and their lines,
+    // measured by a twin TextEdit (the same plain text, font, width, wrapping and effective alignment, not mirrored
+    // itself) with positionToRectangle; null for a text without such a figure
+    TextEdit { id: orderTwin; visible: false; readOnly: true; textFormat: TextEdit.PlainText
+               LayoutMirroring.enabled: false }
+    function unitOrder(t) {
+        var plain = ('' + t.text).replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0')
+            .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+        var m = /([0-9]+)[\u00a0 ]sat/.exec(plain)
+        if (!m)
+            return null
+        orderTwin.font = t.font
+        orderTwin.width = t.width - t.leftPadding - t.rightPadding
+        orderTwin.wrapMode = TextEdit.Wrap
+        orderTwin.horizontalAlignment = t.effectiveHorizontalAlignment
+        orderTwin.text = plain
+        var middle = function(first, last) {   // the cursor positions strictly inside [first, last): their mean x, line
+            var xs = [], y = null
+            for (var i = first + 1; i < last; i++) {
+                var r = orderTwin.positionToRectangle(i)
+                xs.push(r.x)
+                y = r.y
+            }
+            return xs.length ? [xs.reduce(function(a, b) { return a + b }, 0) / xs.length, y] : null
+        }
+        var unit = m.index + m[0].length - 3
+        return { text: plain, figure: m[0], digits: middle(m.index, m.index + m[1].length), unit: middle(unit, unit + 3) }
+    }
     function one(name) {
         var l = find(app.sheet.contentItem, name, [])
         return l.length ? { visible: l[0].visible, text: l[0].text !== undefined ? plainOf(l[0]) : '' } : null
@@ -484,6 +513,10 @@ ApplicationWindow {
                        'explainCardLimit', 'explainCardTotal'].map(function(n) { var r = find(f.contentItem, n, [])[0]; return r.visible ? rowOf(r).texts : null }),
             cardHead: one('explainCardHead'), chanIn: one('explainChanIn'), chanNote: one('explainChanNote'),
             overflow: over,
+            // (track rtl-mirror, fix round 1) m3.isolated of a literal; the figures inside the general items
+            isolatedProbe: m3.isolated('381 188 sat'),
+            itemOrders: texts(find(f.contentItem, 'explainItems', [])[0], []).map(unitOrder)
+                .filter(function(o) { return o !== null }),
             texts: ts.map(function(t) { return { text: plainOf(t), family: t.font.family, pixel: t.font.pixelSize,
                                                   weight: t.font.weight, lines: t.lineCount, h: t.height } })
         })

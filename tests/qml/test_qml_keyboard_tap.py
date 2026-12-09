@@ -293,7 +293,9 @@ _GESTURES = r'''
         var watch = _watch()
         var r = { found: !!b, typed: pre.typed, minOnOpen: pre.minOnOpen, ownMargin: pre.ownMargin,
                   watchEnabled: watch ? watch.enabled : null, state: '' + _keyboardFreeZone.state,
-                  zone: _keyboardFreeZone.height }
+                  zone: _keyboardFreeZone.height,
+                  // (track rtl-mirror) the button's own mirroring: the page it stands on is laid out mirrored
+                  mirrored: b && b.LayoutMirroring ? b.LayoutMirroring.enabled === true : null }
         var p = b ? _mid(b) : null
         var fl = b ? _flickOf(b) : pre.flick
         if (g.kind === 'two') {   // a finger down elsewhere first, then the button's finger; the first lifted
@@ -695,7 +697,7 @@ class TestOneTapMirrored(unittest.TestCase):
     """BR-138 (track rtl-mirror; the brief's «Механизм клавиатуры» cell for a mirrored screen): K1 on the mirrored app
     (Arabic, Persian) — the amount typed with the keyboard open, «Pay...» pressed once: one action on the typed amount,
     the button not moved; the screen is the real InvoicePage in a window that carries main.qml's mirroring — its two
-    LayoutMirroring lines cut out of main.qml as text: a linter part"""
+    LayoutMirroring lines cut out of main.qml as text: a linter part — and the Pay button reads itself mirrored"""
 
     @classmethod
     def setUpClass(cls):
@@ -703,6 +705,7 @@ class TestOneTapMirrored(unittest.TestCase):
 
     def test_k1_pay_mirrored(self):
         r = self.invoice[0]
+        self.assertIs(True, r['mirrored'], r)   # (fix round 1, review B F3) the page is mirrored
         self.assertEqual(([['doPay', 150000]], 0, True), (r['log'], r['movedBy'], r['atPress']['held']), r)
         self.assertEqual((False, '', HEIGHT), (r['kbOpenAfter'], r['stateAfter'], r['zoneAfter']), r)
 

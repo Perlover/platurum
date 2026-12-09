@@ -456,7 +456,8 @@ Item {
                         // (indented under the row's text: from the right in the mirrored app, BR-138)
                         x: LayoutMirroring.enabled ? m3.space16 : m3.space16 + m3.space24
                         y: m3.space8
-                        width: parent.width - x - m3.space16
+                        // (as wide on either side: the indent and the end margin, whichever side x is on)
+                        width: parent.width - m3.space16 - m3.space24 - m3.space16
                         spacing: m3.space4
 
                         M3InfoText {

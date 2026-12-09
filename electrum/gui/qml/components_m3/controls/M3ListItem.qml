@@ -118,11 +118,16 @@ ItemDelegate {
                 onWidthChanged: root._fitLater()
                 onFontChanged: root._fitLater()
 
-                // (BR-256) the room of the dot, on the side where the headline ends
-                readonly property bool _rtl: effectiveHorizontalAlignment === Text.AlignRight
+                // (BR-256) the room of the dot, on the side where the headline ends: the left for a text laid out from
+                // the right — and every headline of the mirrored app (BR-138: Arabic, Persian), keyed on the mirroring
+                // itself (the effective alignment read alone may still hold its value from before the mirroring)
+                readonly property bool _mirrored: LayoutMirroring.enabled
+                readonly property bool _rtl: _mirrored || effectiveHorizontalAlignment === Text.AlignRight
                 readonly property int _badgeRoom: root.badge ? badgeDot.size + 4 : 0
-                Layout.rightMargin: _rtl ? 0 : _badgeRoom
-                Layout.leftMargin: _rtl ? _badgeRoom : 0
+                // Qt mirrors a Layout margin in the mirrored app (its right margin is drawn at the left), so the room at
+                // the left is the right margin there
+                Layout.rightMargin: _rtl === _mirrored ? _badgeRoom : 0
+                Layout.leftMargin: _rtl === _mirrored ? 0 : _badgeRoom
                 // the width of the last line as drawn: one line, the drawn text (with its "…" when Qt cut it);
                 // more lines, the last line of headlineProbe laid out with the shown headline (_fit leaves it so;
                 // this text itself never connects lineLaidOut: Qt does not elide a text whose lineLaidOut is

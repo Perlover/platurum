@@ -1961,12 +1961,14 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 rate_str = format_fee_satoshis(fee_per_byte)
                 if self.config.amt_grouped_sats:
                     rate_str = short_fee_rate(rate_str)  # Platurum (BR-102): the phone's form ("12", not "12.")
-                extra.append(rate_str + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}")
+                # Platurum (BR-138): each figure with its unit an isolate on the mirrored phone (SimpleConfig._isolated;
+                # the text as it is elsewhere), so a status read right to left keeps "12 sat/vB" in that order
+                extra.append(self.config._isolated(rate_str + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}"))
             if fee is not None and height in (TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED) \
                and self.network and self.network.has_fee_mempool():
                 exp_n = self.network.mempool_fees.fee_to_depth(fee_per_byte)
                 if exp_n is not None:
-                    extra.append(FeePolicy.get_depth_mb_str(exp_n))
+                    extra.append(self.config._isolated(FeePolicy.get_depth_mb_str(exp_n)))
             if height == TX_HEIGHT_LOCAL:
                 status = 3
             elif height == TX_HEIGHT_UNCONF_PARENT:

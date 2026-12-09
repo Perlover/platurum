@@ -684,6 +684,9 @@ Item {
                 implicitHeight: Math.max(satsBox.implicitHeight, fiatRight.visible ? fiatRight.y + fiatRight.implicitHeight : 0)
                 Item {
                     id: satsBox
+                    // at the start edge (BR-138: anchored, so Qt puts it at the right in the mirrored app, where the
+                    // fiat value beside it, anchored to the end, is at the left)
+                    anchors.left: parent.left
                     width: fiatRight.visible ? parent.width - fiatRight.width - m3.space12 : parent.width
                     implicitHeight: amountFit.implicitHeight
                     HomeFitAmount {
@@ -799,6 +802,7 @@ Item {
                                                      rowFiatRight.visible ? rowFiatRight.y + rowFiatRight.implicitHeight : 0)
                             Item {
                                 id: limitBox
+                                anchors.left: parent.left   // at the start edge, as satsBox (BR-138)
                                 width: rowFiatRight.visible ? parent.width - rowFiatRight.width - m3.space12 : parent.width
                                 implicitHeight: limitFit.implicitHeight
                                 HomeFitAmount {

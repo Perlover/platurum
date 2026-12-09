@@ -3,10 +3,10 @@ stands at the left in English stands at the right — and a figure keeps its dig
 
 The scene runs the REAL controls (M3TopAppBar, M3NavigationBar, M3Dialog, M3Text, M3Icon, M3InfoLabel, M3AmountText,
 M3Amount, M3AmountField, HomeTab's HomeFitAmount, SwapDialog over a stand-in helper, M3TextField with a completion,
-M3SeedKeyboard) with the REAL QEConfig of a SimpleConfig whose language is the one of the run (Arabic: QEConfig mirrors
-the app; English: it does not), in an ApplicationWindow that carries the window's two LayoutMirroring lines CUT OUT of
-main.qml as text (linter part: explain_money_scene.mirror_from_main_qml) — offscreen Qt in a subprocess with the app's
-Material style and Roboto, a 360 dp wide window.
+M3SeedKeyboard, M3PasswordField) with the REAL QEConfig of a SimpleConfig whose language is the one of the run
+(Arabic: QEConfig mirrors the app; English: it does not), in an ApplicationWindow that carries the window's two
+LayoutMirroring lines CUT OUT of main.qml as text (linter part: explain_money_scene.mirror_from_main_qml) — offscreen
+Qt in a subprocess with the app's Material style and Roboto, a 360 dp wide window.
 
 Where the expected values come from (outside the code under test): the English run of the same scene records where
 each element stands today (the English code path is unchanged by the track: the existing cells of these controls
@@ -29,6 +29,13 @@ Behaviour:
   sending one at the left with its arrow at its left end; English as today.
 - TestExempt: the node-search field (a completion field) and the seed keyboard are not mirrored: the field's arrow
   button at the right and drawn as in English; 'q' left of 'p', the backspace not flipped.
+- TestPasswordField (fix round 1): M3PasswordField keeps the style's padding on the side without its reveal button and
+  the button's room on its side: the base's English values (review B), swapped in Arabic; the button mirrored.
+- TestHomeCard (fix round 1): the Home balance card with the fiat value beside the sats, through the scene of
+  test_qml_home_fiat_tiles: every line the mirror image of the English one, the sats at the start edge, apart from the
+  fiat value (its own docblock).
+- TestSettingsIndent (fix round 1): the battery note of the real SettingsTab indented from the start, as wide as in
+  English (its own docblock).
 """
 import json
 import os
@@ -198,6 +205,8 @@ ApplicationWindow {
     M3TextField { id: search; y: 800; width: 360; label: 'Node'; text: 'ACI'; completion: 'NQ'
         completionAcceptable: true }
     M3SeedKeyboard { id: seedKeyboard; y: 900; width: 360; target: null; keyHeight: 40 }
+    M3PasswordField { id: pwd; y: 1400; width: 360; label: 'Password' }
+    M3PasswordField { id: pwdPlain; y: 1500; width: 360; label: 'Password'; showReveal: false }
     Repeater {
         id: icons
         model: Object.keys(m3.icons.sets[m3.icons.defaultSet])
@@ -291,6 +300,7 @@ ApplicationWindow {
         var keyP = find(seedKeyboard, function(it) { return it.key === 'p' }, [])[0]
         var backspace = iconOf(seedKeyboard, 'backspace')
         var searchButton = find(search, function(it) { return it.objectName === 'completionButton' }, [])[0]
+        var reveal = find(pwd, function(it) { return it.iconName !== undefined && it.tooltip !== undefined }, [])[0]
         return JSON.stringify({
             back: rect(back), backFlipped: flipped(iconOf(back, 'arrow_back')),
             title: ink(byText(topBar, 'Title')),
@@ -313,7 +323,10 @@ ApplicationWindow {
             search: { mirrored: search.field.LayoutMirroring.enabled, align: search.field.effectiveHorizontalAlignment,
                       button: rect(searchButton), buttonFlipped: flipped(iconOf(search, 'arrow_forward') || searchButton),
                       field: rect(search.field) },
-            seed: { q: rect(keyQ), p: rect(keyP), backspaceFlipped: flipped(backspace) }
+            seed: { q: rect(keyQ), p: rect(keyP), backspaceFlipped: flipped(backspace) },
+            password: { reveal: [pwd.field.leftPadding, pwd.field.rightPadding],
+                        plain: [pwdPlain.field.leftPadding, pwdPlain.field.rightPadding], button: rect(reveal),
+                        field: rect(pwd.field) }
         })
     }
     function slider() {
@@ -575,6 +588,192 @@ class TestExempt(_Mirror):
             self.assertLess(run['seed']['q'][0], run['seed']['p'][0])
             self.assertFalse(run['seed']['backspaceFlipped'])
         self.assertEqual(self.en['seed']['q'], self.ar['seed']['q'])
+
+
+class TestPasswordField(_Mirror):
+    """review B, P1 (fix round 1): the real M3PasswordField keeps the style's padding on the side without the reveal
+    button and the button's room on its side — in English exactly as on the base, mirrored in Arabic"""
+
+    def test_paddings(self):
+        # [left, right]: the base's English values (review B measured them on the base with its two lines restored):
+        # with the reveal button 16 and 52 (its 48 dp and 4 dp), without it 16 and 16; mirrored: the sides swapped
+        en, ar = self.en['password'], self.ar['password']
+        self.assertEqual({'reveal': [16, 52], 'plain': [16, 16]}, {'reveal': en['reveal'], 'plain': en['plain']})
+        self.assertEqual({'reveal': [52, 16], 'plain': [16, 16]}, {'reveal': ar['reveal'], 'plain': ar['plain']})
+        self.assertMirrored(en['button'], ar['button'], 'reveal button')
+        self.assertMirrored(en['field'], ar['field'], 'password field')
+
+
+def _span(drawn):
+    """a drawn text of test_qml_home_fiat_tiles' measure: its box [left, right] in the window"""
+    return [drawn['x'], drawn['x'] + drawn['boxW']]
+
+
+def _home_lines(m):
+    lines = {'on': m['tiles']['on'], 'ln': m['tiles']['ln']}
+    lines.update(m['tiles']['ln']['rows'])
+    return lines
+
+
+class TestHomeCard(unittest.TestCase):
+    """review B, P2 (fix round 1): the Home balance card with the fiat value beside the sats, through the scene of
+    test_qml_home_fiat_tiles (the REAL HomeTab over the real QEConfig and QEFX, a made-up rate in EUR, a phone's device
+    scale), 360 dp wide, x1.0, 2 BTC and 21 000 sat in each part; Arabic: QEConfig started in ar_SA and the window
+    given the two LayoutMirroring lines cut out of main.qml (linter part); English: as the cells of that file run it.
+    Every line of the card (the two balances, the rows «↗ / ↙») is the mirror image of its English line: the sats with
+    their unit, read «digits, then unit», end at the start edge (the right), the fiat value stands at the end (the
+    left), and the two do not meet"""
+
+    @classmethod
+    def setUpClass(cls):
+        from .test_qml_home_fiat_tiles import _run as fiat_run, SUMS
+        frames = [dict(name='rtl-' + s, sum=s, ccy='EUR', width=W, scale='x1.0', theme='light', fx='on', sums=SUMS[s],
+                       setting=100, system=1.0) for s in ('2btc', '21k')]
+        cls.en = fiat_run(frames)
+        cls.ar = fiat_run(frames, language='ar_SA', mirrored=True)
+
+    def test_each_line_is_the_mirror_image(self):
+        self.assertEqual(['rtl-2btc', 'rtl-21k'], [m['name'] for m in self.ar])
+        for en, ar in zip(self.en, self.ar):
+            el, al = _home_lines(en), _home_lines(ar)
+            self.assertEqual(['ln', 'on', 'receive', 'send'], sorted(al))
+            self.assertEqual(sorted(el), sorted(al))
+            for name in sorted(al):
+                e, a = el[name], al[name]
+                with self.subTest(frame=ar['name'], line=name):
+                    self.assertEqual(['beside', 'beside'], [e['fiatWhere'], a['fiatWhere']])
+                    e_pair = [min(_span(e['sats'])[0], _span(e['satUnit'])[0]),
+                              max(_span(e['sats'])[1], _span(e['satUnit'])[1])]
+                    a_pair = [min(_span(a['sats'])[0], _span(a['satUnit'])[0]),
+                              max(_span(a['sats'])[1], _span(a['satUnit'])[1])]
+                    e_fiat = [e['fiatBox']['x'], e['fiatBox']['x'] + e['fiatBox']['width']]
+                    a_fiat = [a['fiatBox']['x'], a['fiatBox']['x'] + a['fiatBox']['width']]
+                    # digits, then unit
+                    self.assertLessEqual(_span(a['sats'])[1], _span(a['satUnit'])[0] + TOL, f'{a}')
+                    # the sats and their unit at the mirror place of the English pair (at the start edge)
+                    self.assertAlmostEqual(W - e_pair[1], a_pair[0], delta=TOL, msg=f'sats {e_pair} / {a_pair}')
+                    self.assertAlmostEqual(W - e_pair[0], a_pair[1], delta=TOL, msg=f'sats {e_pair} / {a_pair}')
+                    # the fiat value at the mirror place of the English one, left of the sats, apart
+                    self.assertAlmostEqual(W - e_fiat[1], a_fiat[0], delta=TOL, msg=f'fiat {e_fiat} / {a_fiat}')
+                    self.assertAlmostEqual(W - e_fiat[0], a_fiat[1], delta=TOL, msg=f'fiat {e_fiat} / {a_fiat}')
+                    self.assertLessEqual(a_fiat[1], a_pair[0], f'the fiat value {a_fiat} meets the sats {a_pair}')
+                    if name in ('send', 'receive'):
+                        # the row's icon at its mirror place: «↗ / ↙» are drawn mirrored in Arabic (M3Icon's list,
+                        # TestIcons), so the corner (0, 0) the harness maps is the icon's right edge there
+                        self.assertAlmostEqual(W - e['icon']['x'], a['icon']['x'], delta=TOL,
+                                               msg=f"{e['icon']} {a['icon']}")
+
+
+_SETTINGS_FUNCTIONS = r'''
+    // the battery note of the tab (its column: the parent of the M3InfoText «Usually not needed…») and the row that
+    // holds it, in the window
+    function noteColumn() {
+        var info = null
+        var walk = function(item) {
+            if (!item || info)
+                return
+            if (item.compact !== undefined && typeof item.text === 'string'
+                    && item.text.indexOf('Usually not needed') === 0)
+                info = item
+            var kids = item.children || []
+            for (var i = 0; i < kids.length; i++)
+                walk(kids[i])
+            if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+                walk(item.contentItem)
+        }
+        walk(tab)
+        var column = info.parent
+        return JSON.stringify({ visible: column.parent.visible, column: _box(column), row: _box(column.parent),
+                                mirrored: column.LayoutMirroring.enabled })
+    }
+
+    TestCase { id: tc; when: false; name: 'gestures' }'''
+
+_SETTINGS_NETWORK = r'''
+ctx.setContextProperty('Config', config)
+from PyQt6.QtCore import pyqtProperty
+
+
+class NetworkStandIn(QObject):  # what SettingsTab's rows read of Network: the OS restricts the app in the background
+    changed = pyqtSignal()
+
+    @pyqtProperty(bool, notify=changed)
+    def unusedAppRestricted(self):
+        return False
+
+    @pyqtProperty(bool, notify=changed)
+    def backgroundRestricted(self):
+        return True
+
+    @pyqtSlot()
+    def requestUnrestrictedBackground(self):
+        pass
+
+
+network_stand_in = NetworkStandIn()
+ctx.setContextProperty('Network', network_stand_in)
+'''
+
+
+class TestSettingsIndent(unittest.TestCase):
+    """review B, P5 (fix round 1): the battery note of Settings («Usually not needed…», shown while the OS restricts the
+    app in the background) is indented under its row's text. The REAL SettingsTab in the scene of test_qml_full_log, run
+    as test_qml_unused_app runs it (a COPY of the Material 3 QML whose main.qml is the scene, the product's controller
+    over a real QEConfig), a `Network` stand-in whose backgroundRestricted is true; Arabic: the config's language ar_SA
+    read by QEConfig at its start, and the window given the two LayoutMirroring lines cut out of main.qml (linter part).
+    The note's column in Arabic is the mirror image of the English one inside its row: indented from the right by as
+    much, as wide"""
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        from . import test_qml_full_log as full_log
+        cls.runs = {}
+        for name, rtl in (('en', False), ('ar', True)):
+            scene = full_log._SCENE
+            for old, new in (("    TestCase { id: tc; when: false; name: 'gestures' }", _SETTINGS_FUNCTIONS),) + (
+                    (('    visible: true\n', '    visible: true\n' + mirror_from_main_qml() + '\n'),) if rtl else ()):
+                assert scene.count(old) == 1, old
+                scene = scene.replace(old, new)
+            driver = full_log._DRIVER
+            for old, new in (("ctx.setContextProperty('Config', config)\n", _SETTINGS_NETWORK),
+                             ('config = QEConfig(sc)\n', "sc.LOCALIZATION_LANGUAGE = args['startLanguage']\n"
+                                                         'config = QEConfig(sc)\n')):
+                assert driver.count(old) == 1, old
+                driver = driver.replace(old, new)
+            tmp = tempfile.mkdtemp(prefix='rtl-settings-')
+            cls.addClassCleanup(shutil.rmtree, tmp)
+            m3 = os.path.join(tmp, 'electrum', 'gui', 'qml', 'components_m3')
+            shutil.copytree(M3, m3)
+            shutil.copytree(full_log.ICONS, os.path.join(tmp, 'electrum', 'gui', 'icons', 'm3'))
+            shutil.copytree(os.path.join(ROOT, 'electrum', 'gui', 'fonts'),
+                            os.path.join(tmp, 'electrum', 'gui', 'fonts'))
+            with open(os.path.join(m3, 'main.qml'), 'w', encoding='utf-8') as f:
+                f.write(scene)
+            args = dict(steps=[['q', ['noteColumn']]], path=os.path.join(tmp, 'data'),
+                        startLanguage='ar_SA' if rtl else 'en_UK')
+            os.makedirs(args['path'])
+            env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+            proc = subprocess.run([sys.executable, '-c', driver, m3, json.dumps(args), ROOT],
+                                  capture_output=True, text=True, env=env, timeout=240)
+            lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+            if not lines:
+                raise AssertionError(f'scene failed (exit {proc.returncode}): {proc.stdout[-2000:]} '
+                                     f'{proc.stderr[-4000:]}')
+            out = json.loads(lines[-1][5:])
+            if 'error' in out:
+                raise AssertionError('scene did not load: %r' % (out['error'],))
+            cls.runs[name] = out['results'][0]
+
+    def test_the_note_is_indented_from_the_start(self):
+        en, ar = self.runs['en'], self.runs['ar']
+        self.assertEqual([True, False, True, True], [en['visible'], en['mirrored'], ar['visible'], ar['mirrored']])
+        # in its row: [left inset, right inset] — English as on the base (16 + 24 at the left, 16 at the right)
+        def insets(r):
+            return [r['column'][0] - r['row'][0], r['row'][0] + r['row'][2] - r['column'][0] - r['column'][2]]
+        for got, want in ((insets(en), [40, 16]), (insets(ar), [16, 40])):
+            self.assertTrue(all(abs(g - w) <= 0.5 for g, w in zip(got, want)),
+                            f'insets {got}, expected {want}: {en} {ar}')
 
 
 if __name__ == '__main__':

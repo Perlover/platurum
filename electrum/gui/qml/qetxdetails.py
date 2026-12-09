@@ -10,12 +10,12 @@ from electrum.transaction import tx_from_any, Transaction, PartialTransaction
 from electrum.network import Network
 from electrum.address_synchronizer import TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED, TX_HEIGHT_FUTURE, TX_HEIGHT_LOCAL
 from electrum.wallet import TxSighashDanger
-from electrum.fee_policy import FeePolicy
 
 from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 
 from .qewallet import QEWallet
 from .qetypes import QEAmount
+from .qetxfinalizer import mempool_depth_text
 
 
 class QETxDetails(QObject, QtEventListener):
@@ -476,7 +476,8 @@ class QETxDetails(QObject, QtEventListener):
             self.update_mined_status(txinfo.tx_mined_status)
         else:
             if txinfo.tx_mined_status.height() in [TX_HEIGHT_UNCONFIRMED, TX_HEIGHT_UNCONF_PARENT]:
-                self._mempool_depth = FeePolicy.depth_tooltip(txinfo.mempool_depth_bytes)
+                # BR-138: the depth an isolate while the app is mirrored (the phone's form of depth_tooltip)
+                self._mempool_depth = mempool_depth_text(self._wallet.wallet.config, txinfo.mempool_depth_bytes)
                 self._in_mempool = True
             elif txinfo.tx_mined_status.height() == TX_HEIGHT_FUTURE:
                 self._lock_delay = txinfo.tx_mined_status.wanted_height - self._wallet.wallet.adb.get_local_height()

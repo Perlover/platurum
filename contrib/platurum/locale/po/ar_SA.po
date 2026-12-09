@@ -5537,8 +5537,8 @@ msgstr "لا يمكن عرض عبارة الاسترداد هذه ككلمات. 
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "رفضت العقدة فتح القناة: فهي لا تقبل إلا قنوات أكبر. جرّب مبلغًا أكبر أو عقدة أخرى."
 
-msgid "The node refused to open the channel."
-msgstr "رفضت العقدة فتح القناة."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "رفضت العقدة فتح القناة. جرّب عقدة أخرى، أو جرّب هذه العقدة مرة أخرى لاحقًا."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7995,6 +7995,18 @@ msgid "Homepage"
 msgstr "الصفحة الرئيسية"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "الشيفرة المصدرية"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "الإبلاغ عن مشكلة"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "الإبلاغ عن مشكلة أمنية بشكل سري"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "مبني على Electrum"
 
@@ -9737,8 +9749,8 @@ msgid "In parts — up to ≈"
 msgstr "على أجزاء — حتى ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "يجب أن تقسّم محفظة الدافع الدفعة على عدة قنوات. لا تفعل ذلك كل محفظة، وحتى المحفظة التي تفعله قد تعجز قرب هذا المبلغ."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "يجب أن تقسّم محفظة المرسل الدفعة على عدة قنوات. لا تفعل ذلك كل محفظة، وحتى المحفظة التي تفعله قد تعجز قرب هذا المبلغ."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10758,8 +10770,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "يمكن استلام %1 على الأكثر في الدفعة الواحدة"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "يصل هذا المبلغ على أجزاء فقط: يجب أن تقسّم محفظة الدافع الدفعة، وليست كل محفظة قادرة على ذلك."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "يصل هذا المبلغ على أجزاء فقط: يجب أن تقسّم محفظة المرسل الدفعة، وليست كل محفظة قادرة على ذلك."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12673,6 +12685,9 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "رفضت العقدة فتح القناة."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

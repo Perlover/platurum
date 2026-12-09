@@ -5455,8 +5455,8 @@ msgstr "Този сийд не може да бъде показан като д
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Възелът отказа да отвори канала: приема само по-големи канали. Опитайте с по-голяма сума или с друг възел."
 
-msgid "The node refused to open the channel."
-msgstr "Възелът отказа да отвори канала."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Възелът отказа да отвори канала. Опитайте с друг възел или опитайте отново с този по-късно."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Изходен код"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Съобщаване за проблем"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Поверително съобщаване за проблем със сигурността"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Базирано на Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "На части — до ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Портфейлът на платеца трябва да раздели плащането между няколко канала. Не всеки портфейл го прави, а дори този, който го прави, може да не успее близо до тази сума."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Портфейлът на подателя трябва да раздели плащането между няколко канала. Не всеки портфейл го прави, а дори този, който го прави, може да не успее близо до тази сума."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Може да се получи най-много %1 с едно плащане"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Тази сума пристига само на части: портфейлът на платеца трябва да раздели плащането, а не всеки портфейл може това."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Тази сума пристига само на части: портфейлът на подателя трябва да раздели плащането, а не всеки портфейл може това."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Възелът отказа да отвори канала."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

@@ -5455,8 +5455,8 @@ msgstr "Бул Seed-ди сөздөр түрүндө көрсөтүүгө бол
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Түйүн каналды ачуудан баш тартты: ал чоңураак каналдарды гана кабыл алат. Чоңураак сумма же башка түйүн менен аракет кылып көрүңүз."
 
-msgid "The node refused to open the channel."
-msgstr "Түйүн каналды ачуудан баш тартты."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Түйүн каналды ачуудан баш тартты. Башка түйүн менен аракет кылып көрүңүз же кийинчерээк бул түйүн менен кайра аракет кылыңыз."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "Башкы бет"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Баштапкы код"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Көйгөй тууралуу билдирүү"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Коопсуздук көйгөйү тууралуу жашыруун билдирүү"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Electrum негизинде"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "Бөлүктөп — эң көп ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Төлөөчүнүн капчыгы төлөмдү бир нече каналга бөлүшү керек. Муну ар бир капчык эле жасабайт, ал эми жасаганы да ушул суммага жакындаганда жетпей калышы мүмкүн."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Жөнөтүүчүнүн капчыгы төлөмдү бир нече каналга бөлүшү керек. Муну ар бир капчык эле жасабайт, ал эми жасаганы да ушул суммага жакындаганда жетпей калышы мүмкүн."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Бир төлөмдө эң көп %1 алууга болот"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Бул сумма бөлүктөп гана келет: төлөөчүнүн капчыгы төлөмдү бөлүшү керек, ал эми муну ар бир капчык эле жасай албайт."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Бул сумма бөлүктөп гана келет: жөнөтүүчүнүн капчыгы төлөмдү бөлүшү керек, ал эми муну ар бир капчык эле жасай албайт."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Түйүн каналды ачуудан баш тартты."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

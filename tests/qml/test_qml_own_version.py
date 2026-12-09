@@ -179,7 +179,12 @@ class TestAboutPage(unittest.TestCase):
         # track app-texts (BR-203, brief acceptance 2): «Developer: Perlover Traffic s.r.o.» where «Author: Perlover» was;
         # no other author or publisher row (the names written here by hand, as the key DN of the release key spells it)
         self.assertEqual(self._after('Developer'), 'Perlover Traffic s.r.o.')
-        self.assertEqual([t for t in self.texts if 'Perlover' in t], ['Perlover Traffic s.r.o.'])
+        # BR-472: and the addresses of the rows «Source code» and «Report a problem» (the repository, its issues, its
+        # private vulnerability report) — addresses, not a name row
+        self.assertEqual([t for t in self.texts if 'Perlover' in t],
+                         ['Perlover Traffic s.r.o.', 'https://github.com/Perlover/platurum',
+                          'https://github.com/Perlover/platurum/issues',
+                          'https://github.com/Perlover/platurum/security/advisories/new'])
         self.assertEqual([t for t in self.texts if t in ('Author', 'Publisher', 'Authors', 'Developers')], [])
 
 

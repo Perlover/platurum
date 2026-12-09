@@ -5455,8 +5455,8 @@ msgstr "இந்தச் சீட்டைச் சொற்களாகக�
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "நோட் சேனலைத் திறக்க மறுத்துவிட்டது: அது இதைவிடப் பெரிய சேனல்களை மட்டுமே ஏற்கிறது. இதைவிட அதிகமான தொகையையோ வேறொரு நோடையோ முயற்சி செய்யவும்."
 
-msgid "The node refused to open the channel."
-msgstr "நோட் சேனலைத் திறக்க மறுத்துவிட்டது."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "நோட் சேனலைத் திறக்க மறுத்துவிட்டது. வேறொரு நோடை முயற்சி செய்யவும், அல்லது இதே நோடைப் பின்னர் மீண்டும் முயற்சி செய்யவும்."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "முகப்புப் பக்கம்"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "மூலக் குறியீடு"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "சிக்கலைப் புகாரளி"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "பாதுகாப்புச் சிக்கலைத் தனிப்பட்ட முறையில் புகாரளி"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Electrum அடிப்படையிலானது"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "பகுதிகளாக — அதிகபட்சம் ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "செலுத்துபவரின் வாலட் பணப்பரிமாற்றத்தைப் பல சேனல்களில் பிரிக்க வேண்டும். எல்லா வாலட்களும் அப்படிச் செய்வதில்லை, அப்படிச் செய்யும் வாலட் கூட இந்தத் தொகைக்கு அருகில் தோல்வியடையலாம்."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "அனுப்புபவரின் வாலட் பணப்பரிமாற்றத்தைப் பல சேனல்களில் பிரிக்க வேண்டும். எல்லா வாலட்களும் அப்படிச் செய்வதில்லை, அப்படிச் செய்யும் வாலட் கூட இந்தத் தொகைக்கு அருகில் தோல்வியடையலாம்."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "ஒரு பணப்பரிமாற்றத்தில் அதிகபட்சம் %1 பெறலாம்"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "இந்தத் தொகை பகுதிகளாக மட்டுமே வரும்: செலுத்துபவரின் வாலட் பணப்பரிமாற்றத்தைப் பிரிக்க வேண்டும், எல்லா வாலட்களாலும் அது முடியாது."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "இந்தத் தொகை பகுதிகளாக மட்டுமே வரும்: அனுப்புபவரின் வாலட் பணப்பரிமாற்றத்தைப் பிரிக்க வேண்டும், எல்லா வாலட்களாலும் அது முடியாது."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "நோட் சேனலைத் திறக்க மறுத்துவிட்டது."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

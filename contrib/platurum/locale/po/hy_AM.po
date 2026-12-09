@@ -5455,8 +5455,8 @@ msgstr "Այս սերմը հնարավոր չէ ցույց տալ բառերով
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Հանգույցը հրաժարվեց բացել ալիքը: այն ընդունում է միայն ավելի մեծ ալիքներ։ Փորձեք ավելի մեծ գումար կամ այլ հանգույց։"
 
-msgid "The node refused to open the channel."
-msgstr "Հանգույցը հրաժարվեց բացել ալիքը։"
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Հանգույցը հրաժարվեց բացել ալիքը։ Փորձեք այլ հանգույց կամ ավելի ուշ նորից փորձեք այս մեկը։"
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "Կայք"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Ելակետային կոդ"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Հաղորդել խնդրի մասին"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Գաղտնի հաղորդել անվտանգության խնդրի մասին"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Հիմնված է Electrum-ի վրա"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "Մասերով — մինչև ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Վճարողի դրամապանակը պետք է վճարումը բաժանի մի քանի ալիքների միջև։ Ոչ բոլոր դրամապանակներն են դա անում, և նույնիսկ դա անողը կարող է չհաջողել այս գումարին մոտ։"
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Ուղարկողի դրամապանակը պետք է վճարումը բաժանի մի քանի ալիքների միջև։ Ոչ բոլոր դրամապանակներն են դա անում, և նույնիսկ դա անողը կարող է չհաջողել այս գումարին մոտ։"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Կարող եք ստանալ առավելագույնը %1 մեկ վճարումով"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Այս գումարը հասնում է միայն մասերով՝ վճարողի դրամապանակը պետք է բաժանի վճարումը, և ոչ բոլոր դրամապանակներն են դա կարողանում։"
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Այս գումարը հասնում է միայն մասերով՝ ուղարկողի դրամապանակը պետք է բաժանի վճարումը, և ոչ բոլոր դրամապանակներն են դա կարողանում։"
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Հանգույցը հրաժարվեց բացել ալիքը։"
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

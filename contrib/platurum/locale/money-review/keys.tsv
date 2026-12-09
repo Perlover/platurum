@@ -572,7 +572,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Malformed wallet file	0	agent		wallet file error
 	This seed cannot be shown as words. Keep the seed phrase the wallet was restored from.	0	agent		seed notice
 	The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node.	1	regex		MONEY_RE: amount
-	The node refused to open the channel.	0	implementer		BR-488: a node refused to open a channel; no amount, fee or balance
+	The node refused to open the channel. Try another node, or try this one again later.	0	implementer		BR-493: a node refused to open a channel, and the next step (another node, later); no amount, fee or balance
 	The node's reply: “{}”	0	implementer		BR-488: the frame of the node's own words (the format argument is the node's untranslated text)
 	[DO NOT TRUST THIS MESSAGE]:	0	agent		untrusted message prefix
 	The LNURL server answered with an error:	0	implementer		BR-271: the LNURL server's error status, its reason follows; no amount, no direction of money
@@ -1001,6 +1001,9 @@ About|	License	0	agent		about page
 About|	MIT License	0	agent		about page
 About|	Developer	0	implementer		BR-203: about page row (the developer and publisher)
 About|	Homepage	0	agent		about page
+About|	Source code	0	implementer		BR-472: the About row naming the app's source code repository
+About|	Report a problem	0	implementer		BR-472: the About row to report a problem (the repository's issues)
+About|	Report a security problem privately	0	implementer		BR-472: the About row to report a security problem privately (SECURITY.md)
 About|	Based on Electrum	0	agent		about page
 About|	Electrum developers	0	agent		about page
 AddressDetails|	Address details	0	agent		page title
@@ -1413,7 +1416,7 @@ ExplainMoney|	Channel backup: %1	1	implementer		BR-156: a sentence or a word tha
 ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	1	regex		MONEY_RE: amounts
 ExplainMoney|	Right now no channel takes part.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	In parts — up to ≈	1	agent	Lightning receive in parts (BR-290)	the «Can receive» window: M, «in parts up to ≈ M», a figure the user relies on
-ExplainMoney|	The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.	1	regex		MONEY_RE: payment
+ExplainMoney|	The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.	1	regex		MONEY_RE: payment
 ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” above.	1	regex		MONEY_RE: Frozen
 ExplainMoney|	Can receive: %1	1	regex		MONEY_RE: receive
 ExplainMoney|	This channel right now	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
@@ -1650,7 +1653,7 @@ ProxyConfigDialog|	Proxy settings	0	agent		network setting
 ProxyConfigDialog|	Ok	0	agent		generic button
 ReceiveDialog|	Receive Payment	1	regex		MONEY_RE: Receive
 ReceiveDialog|	Can receive at most %1 in one payment	1	regex		MONEY_RE: receive
-ReceiveDialog|	This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.	1	regex		MONEY_RE: amount
+ReceiveDialog|	This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it.	1	regex		MONEY_RE: amount
 ReceiveDialog|	Amount	1	regex		MONEY_RE: Amount
 ReceiveDialog|	unspecified	1	agent	amount	value of Amount row when empty
 ReceiveDialog|	Message	0	agent		request message field label
@@ -1990,7 +1993,6 @@ main|	Network	0	agent		network menu
 main|	Error	0	agent		generic error
 main|	Close Platurum?	0	agent		close app question
 main|	Payment succeeded	1	regex		MONEY_RE: Payment
-main|	Payment failed	1	regex		MONEY_RE: Payment
 main|	Invalid Password	0	agent		password error
 WCHaveSeed|	Here is your master public key. Please share it with your cosigners	0	agent		xpub sharing
 WCHaveSeed|	Master public key	0	agent		xpub

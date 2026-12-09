@@ -119,7 +119,7 @@ ApplicationWindow {
 '''
 
 AT_MOST = 'Can receive at most # in one payment'
-PARTS = 'This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it.'
+PARTS = 'This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it.'
 
 
 def _run(jobs):

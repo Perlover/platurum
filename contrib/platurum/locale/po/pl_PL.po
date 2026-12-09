@@ -5476,8 +5476,8 @@ msgstr "Tego ziarna nie można wyświetlić jako słów. Zachowaj frazę ziarna,
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Węzeł odmówił otwarcia kanału: przyjmuje tylko większe kanały. Spróbuj większej kwoty lub innego węzła."
 
-msgid "The node refused to open the channel."
-msgstr "Węzeł odmówił otwarcia kanału."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Węzeł odmówił otwarcia kanału. Spróbuj innego węzła lub spróbuj tego ponownie później."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7883,6 +7883,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Kod źródłowy"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Zgłoś problem"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Zgłoś poufnie problem z bezpieczeństwem"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Oparty na Electrum"
 
@@ -9607,8 +9619,8 @@ msgid "In parts — up to ≈"
 msgstr "W częściach — do ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Portfel płacącego musi podzielić płatność na kilka kanałów. Nie każdy portfel to robi, a nawet taki, który to robi, może nie dać rady blisko tej kwoty."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Portfel nadawcy musi podzielić płatność na kilka kanałów. Nie każdy portfel to robi, a nawet taki, który to robi, może nie dać rady blisko tej kwoty."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10607,8 +10619,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Można odebrać najwyżej %1 w jednej płatności"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Ta kwota dotrze tylko w częściach: portfel płacącego musi podzielić płatność, a nie każdy portfel to potrafi."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Ta kwota dotrze tylko w częściach: portfel nadawcy musi podzielić płatność, a nie każdy portfel to potrafi."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12507,6 +12519,9 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Węzeł odmówił otwarcia kanału."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

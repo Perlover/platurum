@@ -5444,8 +5444,8 @@ msgstr "Deze seed kan niet als woorden worden getoond. Bewaar de seedzin waarmee
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "De node weigerde het kanaal te openen: deze accepteert alleen grotere kanalen. Probeer het met een groter bedrag of een andere node."
 
-msgid "The node refused to open the channel."
-msgstr "De node weigerde het kanaal te openen."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "De node weigerde het kanaal te openen. Probeer een andere node, of probeer deze later opnieuw."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7795,6 +7795,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Broncode"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Probleem melden"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Beveiligingsprobleem vertrouwelijk melden"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Gebaseerd op Electrum"
 
@@ -9513,8 +9525,8 @@ msgid "In parts — up to ≈"
 msgstr "In delen — tot ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "De portemonnee van de betaler moet de betaling over meerdere kanalen splitsen. Niet elke portemonnee doet dat, en zelfs een die het doet, kan het dicht bij dit bedrag niet redden."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "De portemonnee van de verzender moet de betaling over meerdere kanalen splitsen. Niet elke portemonnee doet dat, en zelfs een die het doet, kan het dicht bij dit bedrag niet redden."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10503,8 +10515,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Kan hoogstens %1 in één betaling ontvangen"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Dit bedrag komt alleen in delen aan: de portemonnee van de betaler moet de betaling splitsen, en niet elke portemonnee kan dat."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Dit bedrag komt alleen in delen aan: de portemonnee van de verzender moet de betaling splitsen, en niet elke portemonnee kan dat."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12398,6 +12410,9 @@ msgstr "OTP-geheim opvragen"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "De node weigerde het kanaal te openen."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

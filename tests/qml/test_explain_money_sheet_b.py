@@ -45,7 +45,7 @@ ONE_CHANNEL = ('Without splitting, a payment must fit entirely into one channel.
                'that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this '
                'amount; whether a payment arrives also depends on the route.')
 # BR-290 (receive-parts plan v1 D5, check E5: the coordinator's wording): why «up to» under «In parts — up to ≈ M»
-PARTS_WHY = ('The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that '
+PARTS_WHY = ('The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that '
              'does may fall short near this figure.')
 CH_IN_SEND = 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.'
 CH_IN_RECV = 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.'

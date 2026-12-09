@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3456\n"
+"X-Platurum-SourceStringCount: 3459\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -7271,15 +7271,15 @@ msgstr ""
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr ""
 
-#: electrum/lnpeer.py:131
+#: electrum/lnpeer.py:145
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr ""
 
-#: electrum/lnpeer.py:134
-msgid "The node refused to open the channel."
+#: electrum/lnpeer.py:148
+msgid "The node refused to open the channel. Try another node, or try this one again later."
 msgstr ""
 
-#: electrum/lnpeer.py:137
+#: electrum/lnpeer.py:150
 #, python-brace-format
 msgid "The node's reply: “{}”"
 msgstr ""
@@ -10441,10 +10441,25 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/AboutPage.qml:179
 msgctxt "About|"
+msgid "Source code"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/AboutPage.qml:194
+msgctxt "About|"
+msgid "Report a problem"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/AboutPage.qml:209
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/AboutPage.qml:227
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:198
+#: electrum/gui/qml/components_m3/AboutPage.qml:246
 msgctxt "About|"
 msgid "Electrum developers"
 msgstr ""
@@ -12670,7 +12685,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1271
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1292
@@ -13926,7 +13941,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ReceivePage.qml:66
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ReceivePage.qml:233
@@ -14456,62 +14471,62 @@ msgctxt "SignVerifyMessageDialog|"
 msgid "Sign/Verify Message"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:73
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:112
 msgctxt "SignVerifyMessageDialog|"
 msgid "Address"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:82
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:118
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:206
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:121
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:157
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:245
 msgctxt "SignVerifyMessageDialog|"
 msgid "Paste"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:99
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:131
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:138
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:170
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:125
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:213
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:164
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:252
 msgctxt "SignVerifyMessageDialog|"
 msgid "Share"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:160
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:199
 msgctxt "SignVerifyMessageDialog|"
 msgid "Signature"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:170
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:209
 msgctxt "SignVerifyMessageDialog|"
 msgid "Valid!"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:171
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:210
 msgctxt "SignVerifyMessageDialog|"
 msgid "Invalid!"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:219
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:258
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message signature"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:250
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:295
 msgctxt "SignVerifyMessageDialog|"
 msgid "Sign"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:265
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:312
 msgctxt "SignVerifyMessageDialog|"
 msgid "Verify"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:285
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:297
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:333
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:345
 msgctxt "SignVerifyMessageDialog|"
 msgid "Error"
 msgstr ""
@@ -15320,7 +15335,7 @@ msgctxt "FeePicker|"
 msgid "Total"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3FullScreenDialog.qml:70
+#: electrum/gui/qml/components_m3/controls/M3FullScreenDialog.qml:74
 msgctxt "M3FullScreenDialog|"
 msgid "Close"
 msgstr ""

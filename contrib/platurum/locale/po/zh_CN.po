@@ -5423,8 +5423,8 @@ msgstr "此助记词无法以单词形式显示。请保管好恢复此钱包时
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "该节点拒绝打开通道：它只接受更大的通道。请尝试更大的金额或其他节点。"
 
-msgid "The node refused to open the channel."
-msgstr "该节点拒绝打开通道。"
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "该节点拒绝打开通道。请尝试其他节点，或稍后再试这个节点。"
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7758,6 +7758,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "源代码"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "报告问题"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "私下报告安全问题"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "基于 Electrum"
 
@@ -9470,8 +9482,8 @@ msgid "In parts — up to ≈"
 msgstr "拆分后 — 最多 ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "付款方的钱包必须把付款拆分到多个通道。并非每个钱包都会这样做，即使会拆分的钱包，在接近这个数额时也可能失败。"
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "发送方的钱包必须把付款拆分到多个通道。并非每个钱包都会这样做，即使会拆分的钱包，在接近这个数额时也可能失败。"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10453,8 +10465,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "单笔付款最多可接收 %1"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "此金额只能拆分到账：付款方的钱包必须拆分这笔付款，而并非每个钱包都能做到。"
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "此金额只能拆分到账：发送方的钱包必须拆分这笔付款，而并非每个钱包都能做到。"
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12343,6 +12355,9 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "该节点拒绝打开通道。"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

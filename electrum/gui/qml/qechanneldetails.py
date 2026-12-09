@@ -1294,12 +1294,23 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if offer['rows']:
             self.savedStateOffered.emit(self._channel.channel_id.hex(), float(since))
 
-    @pyqtSlot()
-    def deleteChannel(self):
+    @pyqtSlot(result=bool)
+    def deleteChannel(self) -> bool:
+        """True: deleted. BR-333: the rule may have turned since the menu offered «Delete channel» (the chain moved: our
+        commitment from the saved state published, the node's revoked one leaving a to_local to take — BR-270, BR-322),
+        and both removers assert it: it is asked again here, and a refusal deletes nothing, raises nothing and returns
+        False; channelChanged re-reads the page (canDelete hides the menu item, the progress line says why)"""
+        if self._channel is None or self._wallet is None:
+            return False
+        if not self._channel.can_be_deleted():
+            self._logger.info('delete refused: the channel can no longer be deleted')
+            self.channelChanged.emit()
+            return False
         if self.isBackup:
             self._wallet.wallet.lnworker.remove_channel_backup(self._channel.channel_id)
         else:
             self._wallet.wallet.lnworker.remove_channel(self._channel.channel_id)
+        return True
 
     @pyqtSlot(result=str)
     def channelBackup(self):

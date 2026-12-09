@@ -239,6 +239,10 @@ class SimpleConfig(Logger):
         # the QML GUI (QEConfig.__init__, from the app's language at its start); never stored. util.DECIMAL_POINT and
         # every external format (BIP21, CLI/JSON, exports) keep the dot.
         self.amt_decimal_sign = util.DECIMAL_POINT
+        # Platurum (BR-138): an amount with its unit is one left-to-right isolate (U+2066 ... U+2069) in the texts this
+        # process SHOWS, so a right-to-left sentence keeps "381 188 sat" in that order. Set only by the QML GUI
+        # (QEConfig.__init__, when the app's language at its start is written right to left); never stored.
+        self.amt_isolate = False
 
         self.warn_on_experimental_features()
         self._init_done = True
@@ -580,7 +584,12 @@ class SimpleConfig(Logger):
         return text.replace(util.DECIMAL_POINT, self.amt_decimal_sign)
 
     def format_amount_and_units(self, *args, **kwargs) -> str:
-        return self.format_amount(*args, **kwargs) + ' ' + self.get_base_unit()
+        return self._isolated(self.format_amount(*args, **kwargs) + ' ' + self.get_base_unit())
+
+    def _isolated(self, text: str) -> str:
+        """Platurum (BR-138): an amount with its unit as one left-to-right isolate while amt_isolate is set (LRI U+2066
+        before, PDI U+2069 after: Qt keeps the digits and the unit in that order inside a right-to-left text)"""
+        return '\u2066' + text + '\u2069' if self.amt_isolate else text
 
     def format_fee_rate(self, fee_rate) -> str:
         """fee_rate is in sat/kvByte."""
@@ -588,7 +597,7 @@ class SimpleConfig(Logger):
         if self.amt_grouped_sats:
             # Platurum (BR-102): the phone's one form of a fee rate, "12 sat/vB" or "12.5 sat/vB" (the same rounded
             # digits; the desktop GUI and the CLI never set the flag and keep "12. sat/vbyte")
-            return short_fee_rate(text) + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}"
+            return self._isolated(short_fee_rate(text) + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}")
         return text + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VBYTE}"
 
     def get_base_unit(self):

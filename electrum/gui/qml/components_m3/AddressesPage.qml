@@ -90,7 +90,12 @@ M3Page {
                     onTextChanged: listview.filterModel.filterText = text
                     Component.onCompleted: {
                         text = listview.filterModel.filterText || ''
-                        searchEdit.field.rightPadding = 44
+                        // the glyph's room at its side: the right, or the left in the mirrored app (BR-138: Qt moves the
+                        // glyph, anchored right, to the left, but not the padding)
+                        if (searchEdit.field.LayoutMirroring.enabled)
+                            searchEdit.field.leftPadding = 44
+                        else
+                            searchEdit.field.rightPadding = 44
                     }
 
                     M3Icon {

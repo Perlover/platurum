@@ -97,7 +97,9 @@ Item {
 
     Rectangle {
         id: l1
-        x: 0
+        // the bar starts at the start: the left, or the right in the mirrored app (BR-138), where the anchors of the
+        // other parts (mirrored by Qt) chain from it
+        x: LayoutMirroring.enabled ? parent.width - width : 0
         height: parent.height
         color: root.colorUnused
     }

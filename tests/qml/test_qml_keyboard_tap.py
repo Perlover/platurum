@@ -83,10 +83,19 @@ _COMMA_CONFIG = (
 )
 
 
-def _swipe_script(comma=False):
+# BR-138 (track rtl-mirror): the stand-in Config of a language written right to left — Config.layoutRightToLeft, which
+# the window's two LayoutMirroring lines (cut out of main.qml) read: the screen is mirrored
+_RTL_CONFIG = (
+    ("    def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*(\\.[0-9]*)?$')",
+     "    def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*(\\.[0-9]*)?$')\n"
+     "    @pyqtProperty(bool, constant=True)\n    def layoutRightToLeft(self): return True"),
+)
+
+
+def _swipe_script(comma=False, rtl=False):
     from .test_qml_max_switch_swipe import _SCRIPT
     script = _SCRIPT
-    for old, new in (_COMMA_CONFIG if comma else ()):
+    for old, new in (_COMMA_CONFIG if comma else ()) + (_RTL_CONFIG if rtl else ()):
         assert script.count(old) == 1, old
         script = script.replace(old, new)
     for old, new in (
@@ -514,16 +523,20 @@ _PASSWORD = r'''
 '''
 
 
-def run(screen, gestures, height=HEIGHT, free=FREE, comma=False):
+def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False):
     text = (_SCENE.replace('%SCREEN%', screen).replace('%WIDTH%', str(WIDTH)).replace('%HEIGHT%', str(height))
             .replace('%FREE%', str(free)).replace('%NAV%', str(NAV)).replace('%STATUS%', str(STATUS)))
+    if rtl:
+        # (track rtl-mirror) the window's mirroring, cut out of main.qml as text (linter part)
+        from .explain_money_scene import mirror_from_main_qml
+        text = text.replace('    visible: true\n', '    visible: true\n' + mirror_from_main_qml() + '\n', 1)
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
         f.write(text)
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': gestures, 'max_sats': 0}
-        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma), M3, f.name, json.dumps(args), ROOT],
+        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma, rtl), M3, f.name, json.dumps(args), ROOT],
                               capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
     finally:
         os.unlink(f.name)
@@ -676,6 +689,22 @@ class TestOneTapOnACommaLanguage(unittest.TestCase):
     def test_k1_pay_with_the_comma(self):
         r = self.invoice[0]
         self.assertEqual(([['doPay', 150000]], 0, True), (r['log'], r['movedBy'], r['atPress']['held']), r)
+
+
+class TestOneTapMirrored(unittest.TestCase):
+    """BR-138 (track rtl-mirror; the brief's «Механизм клавиатуры» cell for a mirrored screen): K1 on the mirrored app
+    (Arabic, Persian) — the amount typed with the keyboard open, «Pay...» pressed once: one action on the typed amount,
+    the button not moved; the screen is the real InvoicePage in a window that carries main.qml's mirroring — its two
+    LayoutMirroring lines cut out of main.qml as text: a linter part"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.invoice = run(_INVOICE, [tap('Pay...', '0.0015')], rtl=True)
+
+    def test_k1_pay_mirrored(self):
+        r = self.invoice[0]
+        self.assertEqual(([['doPay', 150000]], 0, True), (r['log'], r['movedBy'], r['atPress']['held']), r)
+        self.assertEqual((False, '', HEIGHT), (r['kbOpenAfter'], r['stateAfter'], r['zoneAfter']), r)
 
 
 class TestGestures(unittest.TestCase):

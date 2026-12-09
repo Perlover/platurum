@@ -303,6 +303,16 @@ QtObject {
     // at the start of the process from the app's language; '.' for a Config without the property (a test stub)
     readonly property string decimalSign: typeof Config !== 'undefined' && Config !== null && Config.decimalSign === ','
         ? ',' : '.'
+    // Platurum (BR-138): the app is mirrored (Arabic, Persian: Config.layoutRightToLeft, decided at the start of the
+    // process); false for a Config without the property (a test stub)
+    readonly property bool rtl: typeof Config !== 'undefined' && Config !== null && Config.layoutRightToLeft === true
+    // an amount with its unit (or a currency code) as one left-to-right isolate (LRI U+2066 ... PDI U+2069) while the
+    // app is mirrored: inside a right-to-left sentence it keeps "381 188 sat" in that order (the formatters of
+    // SimpleConfig do the same for an amount formatted with its unit); the text as it is otherwise
+    function isolated(text) {
+        var s = text === undefined || text === null ? '' : String(text)
+        return rtl && s !== '' ? '\u2066' + s + '\u2069' : s
+    }
     // Config.formatSats / formatMilliSats give the groups of digits with non-breaking spaces between them (the whole
     // bitcoins together, then eight digits 2-3-3; below one bitcoin groups of three). satsParts splits such a text: the
     // sign, the whole bitcoins (shown bold; '' below one bitcoin, for zero and for any other text), the rest, and a unit
@@ -310,6 +320,11 @@ QtObject {
     // is the point or the comma (BR-383: the app's sign; the formatters write no other comma).
     function satsParts(text, unit) {
         var s = text === undefined || text === null ? '' : String(text)
+        // BR-138: an amount isolated by the formatter (LRI … PDI) is read without the two marks; `isolated` says so,
+        // and satsMarkup puts them back around the markup
+        var iso = s.length > 1 && s.charAt(0) === '\u2066' && s.charAt(s.length - 1) === '\u2069'
+        if (iso)
+            s = s.slice(1, -1)
         var suffix = ''
         var glued = ' ' + unit
         if (unit && s.length > glued.length && s.slice(-glued.length) === glued) {
@@ -319,8 +334,8 @@ QtObject {
         var m = unit === 'sat' ? /^([+-]?)([0-9]+)(\s[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:[.,][0-9]+)?)$/.exec(s)
             : unit === 'BTC' ? /^([+-]?)([0-9]+)([.,][0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\s[0-9]{3})?)$/.exec(s) : null
         if (!m || m[2] === '0')
-            return { sign: '', whole: '', rest: s, suffix: suffix }
-        return { sign: m[1], whole: m[2], rest: m[3], suffix: suffix }
+            return { sign: '', whole: '', rest: s, suffix: suffix, isolated: iso }
+        return { sign: m[1], whole: m[2], rest: m[3], suffix: suffix, isolated: iso }
     }
     // the non-breaking spaces between the groups as ordinary spaces: a line may break there (an amount alone on its
     // line breaks only between groups); in a sentence the amount keeps them and is never split
@@ -333,7 +348,8 @@ QtObject {
     // the amount as Text.StyledText: the whole bitcoins in <b>, the rest as it is (escaped), spaces between groups
     function satsMarkup(text, unit) {
         var p = satsParts(text, unit)
-        return p.sign + (p.whole !== '' ? '<b>' + p.whole + '</b>' : '') + _styledEscape(satsSpaces(p.rest + p.suffix))
+        var markup = p.sign + (p.whole !== '' ? '<b>' + p.whole + '</b>' : '') + _styledEscape(satsSpaces(p.rest + p.suffix))
+        return p.isolated ? '\u2066' + markup + '\u2069' : markup
     }
     // a plain text as Text.StyledText that draws as the same text with Text.PlainText (BR-111): '&', '<' and '>' as
     // entities (never markup), a non-breaking space kept non-breaking ('&nbsp;': a bare U+00A0 is laid out as a breaking
@@ -348,9 +364,14 @@ QtObject {
     // a line that shows one amount among plain text (BR-111: the amount alone on its line, M3DetailRow / M3ListItem /
     // M3RadioRow / M3Text with Text.StyledText): `before` and `after` as styledText, the amount with its unit glued
     // after it as satsMarkup — the whole bitcoins bold, spaces between the groups (the line breaks only there)
+    // BR-138: among words (`before` or `after` not empty) the amount is an isolate while the app is mirrored; an amount
+    // alone on its line needs none (it is laid out left to right by itself), and its text stays as it was
     function satsMarkupLine(before, amountText, unit, after) {
         var a = amountText === undefined || amountText === null ? '' : String(amountText)
-        return styledText(before) + satsMarkup(a + ' ' + unit, unit) + styledText(after)
+        var b = before === undefined || before === null ? '' : String(before)
+        var c = after === undefined || after === null ? '' : String(after)
+        var amount = satsMarkup(a + ' ' + unit, unit)
+        return styledText(b) + (b !== '' || c !== '' ? isolated(amount) : amount) + styledText(c)
     }
     // what is drawn regular (the sign, the other digits, the unit) — measured apart from the bold whole bitcoins
     function satsRegular(text, unit) {

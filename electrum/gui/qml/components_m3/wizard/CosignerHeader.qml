@@ -28,7 +28,9 @@ ColumnLayout {
 
     M3Card {
         Layout.fillWidth: true
-        rightPadding: m3.space4
+        // the narrow side at the end: the right, or the left in the mirrored app (BR-138); the other the card's
+        leftPadding: LayoutMirroring.enabled ? m3.space4 : undefined
+        rightPadding: LayoutMirroring.enabled ? undefined : m3.space4
 
         RowLayout {
             width: parent.width

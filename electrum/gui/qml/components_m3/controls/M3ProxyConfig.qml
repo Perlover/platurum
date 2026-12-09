@@ -98,7 +98,7 @@ Item {
 
         M3SectionHeader {
             Layout.fillWidth: true
-            leftPadding: 0
+            flushStart: true
             topPadding: 0
             bottomPadding: 0
             opacity: usernameField.enabled ? 1 : m3.disabledContentOpacity

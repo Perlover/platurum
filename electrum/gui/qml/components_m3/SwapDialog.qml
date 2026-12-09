@@ -121,7 +121,12 @@ M3FullScreenDialog {
                         role: 'labelSmall'
                         color: m3.surfaceVariantOn
                         wrapMode: Text.Wrap
-                        text: '\u2190 ' + qsTranslate('SwapDialog', 'Add receiving capacity')
+                        // Platurum (BR-138): mirrored (Arabic, Persian) this label stands at the right, over the
+                        // slider's receiving end, now on the right: its arrow at its right end, pointing right (a
+                        // right-to-left mark first: the paragraph is right to left whatever the translation starts with)
+                        text: LayoutMirroring.enabled
+                            ? '\u200f\u2192 ' + qsTranslate('SwapDialog', 'Add receiving capacity')
+                            : '\u2190 ' + qsTranslate('SwapDialog', 'Add receiving capacity')
                     }
                     M3Text {
                         Layout.fillWidth: true
@@ -130,7 +135,10 @@ M3FullScreenDialog {
                         color: m3.surfaceVariantOn
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignRight
-                        text: qsTranslate('SwapDialog', 'Add sending capacity') + ' \u2192'
+                        // (mirrored: at the left, its arrow at its left end pointing left)
+                        text: LayoutMirroring.enabled
+                            ? '\u200f' + qsTranslate('SwapDialog', 'Add sending capacity') + ' \u2190'
+                            : qsTranslate('SwapDialog', 'Add sending capacity') + ' \u2192'
                     }
                 }
 
@@ -325,11 +333,16 @@ M3FullScreenDialog {
         Slider {
             id: slider
             readonly property real usable: sliderRoot.width - leftPadding - rightPadding
-            x: usable * sliderRoot.helper.leftVoid
+            // Platurum (BR-138): mirrored (Arabic, Persian), Qt draws the slider from the right (visualPosition is
+            // 1 - position); what is drawn here by hand follows once: the voids swap their ends, and the zero mark
+            // and the chosen part are drawn from the mirrored zero (vcenter)
+            readonly property bool _mirrored: LayoutMirroring.enabled
+            x: usable * (_mirrored ? sliderRoot.helper.rightVoid : sliderRoot.helper.leftVoid)
             width: sliderRoot.width - usable * (sliderRoot.helper.leftVoid + sliderRoot.helper.rightVoid)
             anchors.verticalCenter: parent.verticalCenter
 
             property real scenter: -slider.from / (slider.to - slider.from)
+            readonly property real vcenter: _mirrored ? 1 - scenter : scenter
 
             enabled: sliderRoot.helper.state == SwapHelper.ServiceReady || sliderRoot.helper.state == SwapHelper.Failed
             opacity: enabled ? 1 : m3.disabledContentOpacity
@@ -349,19 +362,19 @@ M3FullScreenDialog {
 
                 // the chosen part, from the zero to the handle
                 Rectangle {
-                    x: slider.visualPosition > slider.scenter
-                        ? slider.scenter * parent.width
+                    x: slider.visualPosition > slider.vcenter
+                        ? slider.vcenter * parent.width
                         : slider.visualPosition * parent.width
                     y: -2
-                    width: Math.abs(slider.visualPosition - slider.scenter) * parent.width
+                    width: Math.abs(slider.visualPosition - slider.vcenter) * parent.width
                     height: parent.height + 4
                     radius: 4
                     color: m3.primary
                 }
 
-                // the zero mark
+                // the zero mark (mirrored: drawn to the left of the zero, as it is to its right in English)
                 Rectangle {
-                    x: slider.scenter * parent.width
+                    x: slider.vcenter * parent.width - (slider._mirrored ? width : 0)
                     y: -6
                     width: 2
                     height: parent.height + 2 * 6

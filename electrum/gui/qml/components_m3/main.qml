@@ -32,6 +32,13 @@ ApplicationWindow
     width: 480
     height: 800
 
+    // Platurum (BR-138): Arabic and Persian read right to left — the whole interface is the mirror image of the English
+    // one (anchors, rows, layouts, alignments, every page and popup below the window), decided at the start of the
+    // process from the app's language (Config.layoutRightToLeft); what Qt does not mirror by itself is mirrored where it
+    // is drawn, by the item's own LayoutMirroring.enabled
+    LayoutMirroring.enabled: Config.layoutRightToLeft
+    LayoutMirroring.childrenInherit: true
+
     Material.theme: Material.Dark
     Material.primary: Material.Indigo
     Material.accent: Material.LightBlue
@@ -243,7 +250,8 @@ ApplicationWindow
         id: m3Menu
 
         // bindings: the menu sets its width from its items when it opens
-        x: app.width - m3Menu.width - m3.space8
+        // (BR-138: at the left in the mirrored app, where the bar's end is)
+        x: m3.rtl ? m3.space8 : app.width - m3Menu.width - m3.space8
         y: toolbar.height - m3.space8
 
         function openPage(url) {

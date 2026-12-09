@@ -55,11 +55,20 @@ ColumnLayout {
     signal accepted()
     signal completionAccepted()
 
+    // Platurum (BR-138): a field that offers a completion (the node search: Latin names and ids) is not mirrored — its
+    // hint follows the typed text to the right and its arrow takes the completion at the right edge, as in English;
+    // every other field follows the app (mirrored in Arabic and Persian)
+    LayoutMirroring.enabled: completionAcceptable ? false : (parent ? parent.LayoutMirroring.enabled : false)
+    LayoutMirroring.childrenInherit: true
+
     spacing: m3.space4
 
     TextField {
         id: textField
         Layout.fillWidth: true
+        // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+        // field's floating label follows it); otherwise the implicit alignment as before
+        horizontalAlignment: LayoutMirroring.enabled ? TextInput.AlignLeft : undefined
         Material.containerStyle: Material.Outlined
         Material.accent: root.errorText !== '' ? m3.error : m3.primary
         font.pixelSize: m3.textStyle('bodyLarge').size

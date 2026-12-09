@@ -25,6 +25,16 @@ M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 PHONE = dict(width=360, height=800, status=24, nav=48)
 
 
+def mirror_from_main_qml():
+    """the window's mirroring of main.qml (BR-138, track rtl-mirror): its two LayoutMirroring lines (linter: cut out of
+    the product file as text; the scene's window then mirrors as the app's does, by Config.layoutRightToLeft)"""
+    src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
+    lines = [ln for ln in src.splitlines() if ln.startswith('    LayoutMirroring.')]
+    if len(lines) != 2:
+        raise AssertionError(f'main.qml: expected the two LayoutMirroring lines of the window, found {lines!r}')
+    return '\n'.join(lines)
+
+
 def factory_from_main_qml():
     """the explanation-window factory of main.qml (linter: cut out of the product file as text)"""
     src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
@@ -238,6 +248,11 @@ config = SimpleConfig({}, read_user_dir_function=lambda: tmp)
 config.GUI_QML_M3_TEXT_SCALE = args['setting']
 config.GUI_QML_M3_THEME = args.get('theme', 'light')
 config.BTC_AMOUNTS_DECIMAL_POINT = 0
+if args.get('rtl'):
+    # BR-138 (track rtl-mirror): the app as it starts in a right-to-left language — QEConfig mirrors it and isolates
+    # the amounts, and the translations get the right-to-left mark (the switch run_electrum turns on; this process only)
+    config.LOCALIZATION_LANGUAGE = args['rtl']
+    i18n.set_rtl_paragraph_marks(True)
 qeconfig = QEConfig(config)
 engine = QQmlEngine()
 ctx = engine.rootContext()
@@ -365,6 +380,7 @@ ApplicationWindow {
     property Item keyboardFreeZone: Item { anchors.fill: parent }
     property QtObject m3: M3Theme {}
     font.pixelSize: m3.scaled(15)
+%(mirror)s
 
 %(factory)s
 
@@ -411,7 +427,20 @@ ApplicationWindow {
     }
     function rowOf(r) {
         var ts = texts(r, [])
-        return { visible: r.visible, texts: ts.map(function(t) { return plainOf(t) }) }
+        // (track rtl-mirror: also each text's markup and its drawn left and right edges in the window)
+        return { visible: r.visible, texts: ts.map(function(t) { return plainOf(t) }),
+                 markup: ts.map(function(t) { return t.text }),
+                 edges: ts.map(function(t) { return inkEdges(t) }) }
+    }
+    // the drawn left and right edges of a text's lines in window coordinates: its own left edge, its padding and the
+    // offset its effective alignment gives its widest line
+    function inkEdges(t) {
+        var p = t.mapToItem(null, 0, 0)
+        var inner = t.width - t.leftPadding - t.rightPadding
+        var cw = Math.min(t.contentWidth, inner)
+        var a = t.effectiveHorizontalAlignment
+        var x = p.x + t.leftPadding + (a === Text.AlignRight ? inner - cw : a === Text.AlignHCenter ? (inner - cw) / 2 : 0)
+        return [x, x + cw]
     }
     function one(name) {
         var l = find(app.sheet.contentItem, name, [])
@@ -530,15 +559,15 @@ ApplicationWindow {
 
 
 def run_sheet(jobs, *, langs=('en_UK',), units=('sat',), setting=100, system=1.0, phone=PHONE, coverage=False,
-              fonts=None, shots=None, theme='light', timeout=900, keep_texts=False):
+              fonts=None, shots=None, theme='light', timeout=900, keep_texts=False, rtl=None):
     """jobs: [{'name', 'topic', 'maps': {'canSend': map, 'lightning': map}, 'actions': [...]}]"""
     import tempfile
     d = tempfile.mkdtemp(prefix='explain-scene-')
     scene = os.path.join(d, 'scene.qml')
     with open(scene, 'w', encoding='utf-8') as f:
-        f.write(_SCENE % dict(phone, factory=factory_from_main_qml()))
+        f.write(_SCENE % dict(phone, factory=factory_from_main_qml(), mirror=mirror_from_main_qml()))
     a = dict(m3=M3, scene=scene, jobs=jobs, langs=list(langs), units=list(units), setting=setting, system=system,
-             coverage=coverage, fonts=fonts, shots=shots, theme=theme, keepTexts=keep_texts)
+             coverage=coverage, fonts=fonts, shots=shots, theme=theme, keepTexts=keep_texts, rtl=rtl)
     argf = os.path.join(d, 'args.json')
     with open(argf, 'w', encoding='utf-8') as f:
         json.dump(a, f)

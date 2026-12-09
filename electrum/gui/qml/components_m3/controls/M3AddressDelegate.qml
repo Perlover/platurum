@@ -106,7 +106,8 @@ ItemDelegate {
                 width: 20
                 height: 20
                 radius: 10
-                x: parent.width - width + 4
+                // at the icon's bottom end corner: the right, or the left in the mirrored app (BR-138)
+                x: LayoutMirroring.enabled ? -4 : parent.width - width + 4
                 y: parent.height - height + 4
                 color: m3.primary
                 border.width: 2

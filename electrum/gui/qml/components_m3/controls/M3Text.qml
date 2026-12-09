@@ -16,4 +16,8 @@ Label {
     lineHeight: _style.line
     verticalAlignment: Text.AlignVCenter
     textFormat: Text.PlainText
+    // Platurum (BR-138): in the mirrored app (Arabic, Persian) a text starts at the layout's start, the right, whatever
+    // its own direction (a Latin word, an amount): an explicit AlignLeft, which Qt mirrors; otherwise the implicit
+    // alignment as before (undefined resets it: the side of the text's own direction)
+    horizontalAlignment: LayoutMirroring.enabled ? Text.AlignLeft : undefined
 }

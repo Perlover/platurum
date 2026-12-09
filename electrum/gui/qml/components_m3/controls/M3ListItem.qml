@@ -45,8 +45,12 @@ ItemDelegate {
         && (_supportingPlain.indexOf('\n') >= 0 || supportingMetrics.advanceWidth > supportingText.width)
     implicitHeight: Math.max(supporting === '' ? 56 : (_supportingWraps ? 88 : 72),
                              layout.implicitHeight + 2 * 8)
-    leftPadding: m3.space16
-    rightPadding: m3.space16 + (trailing ? -4 : 0)
+    // Platurum (BR-138): the paddings at the start and the end of the row (a consumer indents with startPadding); Qt does
+    // not mirror a control's padding, so in the mirrored app (Arabic, Persian) the start is the right
+    property real startPadding: m3.space16
+    property real endPadding: m3.space16 + (trailing ? -4 : 0)
+    leftPadding: LayoutMirroring.enabled ? endPadding : startPadding
+    rightPadding: LayoutMirroring.enabled ? startPadding : endPadding
     topPadding: 8
     bottomPadding: 8
     text: headline

@@ -434,6 +434,34 @@ class TestDataLeavingTheApp(unittest.TestCase):
         self.assertEqual(sorted(writers), ['electrum/gui/qml/qeconfig.py', 'electrum/simple_config.py'])
         self.assertEqual(sorted(sign_writers), ['electrum/gui/qml/qeconfig.py', 'electrum/simple_config.py'])
 
+    def test_the_rtl_flags_have_their_writers(self):
+        """linter (track rtl-mirror, plan v2 E8, check v2 N6): the amounts' isolate (SimpleConfig.amt_isolate) is
+        written only by SimpleConfig (its default) and QEConfig (the phone's start), and the desktop GUI never names it;
+        the right-to-left mark of the translations is turned on only by run_electrum, for the qml GUI, after
+        set_language, and nowhere else in electrum/"""
+        isolate_writers, switch_callers = [], []
+        for base, _dirs, names in os.walk(os.path.join(ROOT, 'electrum')):
+            for n in names:
+                if n.endswith('.py'):
+                    with open(os.path.join(base, n), encoding='utf-8') as f:
+                        src = f.read()
+                    rel = os.path.relpath(os.path.join(base, n), ROOT)
+                    if re.search(r'amt_isolate\s*=(?!=)', src):
+                        isolate_writers.append(rel)
+                    if re.search(r'set_rtl_paragraph_marks\(\s*True', src):
+                        switch_callers.append(rel)
+                    if rel.startswith(os.path.join('electrum', 'gui', 'qt')):
+                        self.assertNotIn('amt_isolate', src, rel)
+        self.assertEqual(['electrum/gui/qml/qeconfig.py', 'electrum/simple_config.py'], sorted(isolate_writers))
+        self.assertEqual([], switch_callers)
+        with open(os.path.join(ROOT, 'run_electrum'), encoding='utf-8') as f:
+            src = f.read()
+        self.assertEqual(1, len(re.findall(r'set_rtl_paragraph_marks\(', src.split('def main')[-1])))
+        lang = src.index('        set_language(lang)\n')
+        switch = src.index("        if gui_name == 'qml':\n", lang)
+        self.assertLess(src.index('set_rtl_paragraph_marks(True)'), src.index('chain = config.get_selected_chain()'))
+        self.assertEqual(src.index('set_rtl_paragraph_marks(True)', switch), src.index('set_rtl_paragraph_marks(True)'))
+
 
 class TestBip21PlainWithTheFlag(unittest.TestCase):
     """(review B, F6 of fix round 1) a regression trap, not the evidence of acceptance 7: bip21.create_bip21_uri builds

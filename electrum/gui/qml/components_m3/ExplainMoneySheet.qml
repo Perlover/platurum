@@ -497,7 +497,7 @@ M3BottomSheet {
           // the setting (an empty map) shows no such item rather than a guessed one
           .concat(m.feePercent !== undefined
                   ? [[qsTranslate('ExplainMoney', 'Routing allowance.'),
-                      qsTranslate('ExplainMoney', 'Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.').arg(m.feePercent).arg(m.feeCutoff + ' sat')]]
+                      qsTranslate('ExplainMoney', 'Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.').arg(m.feePercent).arg(m3.isolated(m.feeCutoff + ' sat'))]]
                   : [])
         : []
 
@@ -1135,7 +1135,7 @@ M3BottomSheet {
                         name: root._t(qsTranslate('ExplainMoney', 'Total'))
                         amount: '<b>' + root._exNum(root.m.example ? root.m.example.total : 0) + '</b><font color="'
                                 + m3.surfaceVariantOn + '">&nbsp;sat</font>'
-                        sub: root._t(qsTranslate('ExplainMoney', 'with a Lightning balance of %1')).arg(root._exSat(root.m.example ? root.m.example.ln : 0))
+                        sub: root._t(qsTranslate('ExplainMoney', 'with a Lightning balance of %1')).arg(m3.isolated(root._exSat(root.m.example ? root.m.example.ln : 0)))
                     }
                     // "Can receive" (design-v2 6, model.py EX_RECV): A 402 700 − 4 000, B 151 200 − 1 500; the total is
                     // the largest channel, not the sum
@@ -1158,7 +1158,7 @@ M3BottomSheet {
                         total: true
                         name: root._t(qsTranslate('ExplainMoney', 'Total'))
                         amount: '<b>' + root._exNum(398700) + '</b><font color="' + m3.surfaceVariantOn + '">&nbsp;sat</font>'
-                        sub: root._t(qsTranslate('ExplainMoney', 'the largest channel, not the sum %1')).arg(root._exSat(548400))
+                        sub: root._t(qsTranslate('ExplainMoney', 'the largest channel, not the sum %1')).arg(m3.isolated(root._exSat(548400)))
                     }
                 }
             }

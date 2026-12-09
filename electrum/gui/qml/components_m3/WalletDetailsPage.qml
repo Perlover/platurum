@@ -225,7 +225,7 @@ M3Page {
                 M3SectionHeader {
                     Layout.fillWidth: true
                     Layout.bottomMargin: -m3.space8
-                    leftPadding: 0
+                    flushStart: true
                     visible: Daemon.currentWallet.hasSeed
                     text: qsTranslate('WalletDetails', 'Seed')
                 }
@@ -279,7 +279,7 @@ M3Page {
                 M3SectionHeader {
                     Layout.fillWidth: true
                     Layout.bottomMargin: -m3.space8
-                    leftPadding: 0
+                    flushStart: true
                     visible: _is2fa && !Daemon.currentWallet.canSignWithoutServer
                     text: qsTranslate('WalletDetails', 'Billing')
                 }
@@ -433,7 +433,8 @@ M3Page {
     // --- Delete Wallet... (WalletDetails.qml:486-492): the overflow menu of the top app bar ---
     M3Menu {
         id: overflowMenu
-        x: app.width - overflowMenu.width - m3.space8
+        // at the end of the top app bar: the right, or the left in the mirrored app (BR-138: a popup's x is its own)
+        x: m3.rtl ? m3.space8 : app.width - overflowMenu.width - m3.space8
         y: app.header ? app.header.height - m3.space8 : 0
 
         M3MenuItem {

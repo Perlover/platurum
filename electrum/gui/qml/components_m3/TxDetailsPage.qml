@@ -364,7 +364,7 @@ M3Page {
                 M3SectionHeader {
                     Layout.fillWidth: true
                     Layout.bottomMargin: -m3.space8
-                    leftPadding: 0
+                    flushStart: true
                     visible: !txdetails.error
                     text: qsTranslate('TxDetails', 'Technical properties')
                 }
@@ -477,7 +477,8 @@ M3Page {
     // --- rare actions (TxDetails.qml:439-487): the overflow menu of the top app bar ---
     M3Menu {
         id: overflowMenu
-        x: app.width - overflowMenu.width - m3.space8
+        // at the end of the top app bar: the right, or the left in the mirrored app (BR-138: a popup's x is its own)
+        x: m3.rtl ? m3.space8 : app.width - overflowMenu.width - m3.space8
         y: app.header ? app.header.height - m3.space8 : 0
 
         M3MenuItem {

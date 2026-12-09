@@ -100,8 +100,16 @@ Item {
         id: grid
         readonly property int _hAlign: root.horizontalAlignment === Qt.AlignRight ? Qt.AlignRight
             : root.horizontalAlignment === Qt.AlignHCenter ? Qt.AlignHCenter : Qt.AlignLeft
+        // Platurum (BR-138): mirrored (Arabic, Persian), Qt mirrors the grid, Layout.alignment and the label's explicit
+        // alignment, but not this hand-placed x: its side swaps here
+        readonly property bool _mirrored: LayoutMirroring.enabled
+        readonly property int _xAlign: !_mirrored || _hAlign === Qt.AlignHCenter ? _hAlign
+            : _hAlign === Qt.AlignRight ? Qt.AlignLeft : Qt.AlignRight
+        // the unit beside the amount stays after the digits ("381 188 sat", BR-138): in the mirrored grid (its first
+        // column on the right) the unit takes the first column and the amount the second; below, one column
+        readonly property bool _swapped: _mirrored && !root.unitBelow
         width: Math.min(root.width, implicitWidth)
-        x: _hAlign === Qt.AlignRight ? root.width - width : _hAlign === Qt.AlignHCenter ? (root.width - width) / 2 : 0
+        x: _xAlign === Qt.AlignRight ? root.width - width : _xAlign === Qt.AlignHCenter ? (root.width - width) / 2 : 0
         columns: root.unitBelow ? 1 : 2
         columnSpacing: root.spacing
         rowSpacing: 0
@@ -109,6 +117,8 @@ Item {
         M3Text {
             id: amountLabel
             readonly property var _full: m3.textStyle(root.role)
+            Layout.row: 0
+            Layout.column: grid._swapped ? 1 : 0
             Layout.alignment: grid._hAlign | Qt.AlignVCenter
             // on one line at the full size: its implicit width, as in a row; fitted or wrapped: the room it has
             Layout.preferredWidth: root._fitting || root.wraps ? root._amountSpace : -1
@@ -133,6 +143,8 @@ Item {
         M3Text {
             id: unitLabel
             visible: root._hasUnit
+            Layout.row: root.unitBelow ? 1 : 0
+            Layout.column: root.unitBelow || grid._swapped ? 0 : 1
             Layout.alignment: grid._hAlign | Qt.AlignVCenter
             role: root.unitRole
             // below the amount: never larger than the digits (its line in proportion)

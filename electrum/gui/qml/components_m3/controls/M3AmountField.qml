@@ -211,6 +211,15 @@ ColumnLayout {
             root._rewrite(shown)
     }
 
+    // Platurum (BR-138): mirrored (Arabic, Persian), Qt lays the grid out from the right; beside the field the unit
+    // stays after the digits ("381 188 sat") — the unit takes the first column (the right) and the field the second.
+    // Every child has its cell spelled out (the places Qt gives them in English, swapped only then)
+    readonly property bool _swapUnit: LayoutMirroring.enabled
+    // mirrored, both units beside their fields: one width for the two unit columns, so the two fields end at the same
+    // place (in English they line up at their start, the units after them); each unit next to its digits
+    readonly property bool _unitsBeside: _swapUnit && !_unitBelow && (!fiatVisible || !_fiatUnitBelow)
+    readonly property real _unitColumn: Math.max(unitLabel.implicitWidth, fiatVisible ? fiatUnit.implicitWidth : 0)
+
     GridLayout {
         id: amountRow
         Layout.fillWidth: true
@@ -220,6 +229,12 @@ ColumnLayout {
 
         TextField {
             id: amount
+            Layout.row: 0
+            Layout.column: root._swapUnit && !root._unitBelow ? 1 : 0
+
+            // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+            // field's floating label follows it); otherwise the implicit alignment as before
+            horizontalAlignment: LayoutMirroring.enabled ? TextInput.AlignLeft : undefined
 
             property bool msatPrecision: false
 
@@ -278,6 +293,11 @@ ColumnLayout {
         }
         M3Text {
             id: unitLabel
+            Layout.row: root._unitBelow ? 1 : 0
+            Layout.column: root._unitBelow || root._swapUnit ? 0 : 1
+            Layout.preferredWidth: root._unitsBeside ? root._unitColumn : -1
+            horizontalAlignment: !LayoutMirroring.enabled ? undefined
+                : root._unitsBeside ? Text.AlignRight : Text.AlignLeft
             role: 'bodyLarge'
             color: m3.surfaceVariantOn
             text: Config.baseUnit
@@ -292,6 +312,8 @@ ColumnLayout {
         Row {
             id: trailingRow
             readonly property bool _ownRow: root._trailingBelow || (root._unitBelow && !root._trailingBesideUnit)
+            Layout.row: root._trailingBelow ? 1 : root._unitBelow ? (_ownRow ? 2 : 1) : 0
+            Layout.column: _ownRow ? 0 : root._unitBelow ? 1 : 2
             Layout.fillWidth: implicitWidth <= 0 || root._trailingBesideUnit
             Layout.columnSpan: _ownRow ? 2 : 1
             Layout.preferredWidth: _ownRow ? Math.min(implicitWidth, root.width) : -1
@@ -360,6 +382,12 @@ ColumnLayout {
 
         TextField {
             id: amountFiat
+            Layout.row: 0
+            Layout.column: root._swapUnit && !root._fiatUnitBelow ? 1 : 0
+
+            // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+            // field's floating label follows it); otherwise the implicit alignment as before
+            horizontalAlignment: LayoutMirroring.enabled ? TextInput.AlignLeft : undefined
 
             Layout.fillWidth: true
             Layout.maximumWidth: root._fiatUnitBelow ? Number.POSITIVE_INFINITY : root.fieldMaximumWidth
@@ -447,9 +475,16 @@ ColumnLayout {
         }
         M3Text {
             id: fiatUnit
+            Layout.row: root._fiatUnitBelow ? 1 : 0
+            Layout.column: root._fiatUnitBelow || root._swapUnit ? 0 : 1
             // (at 100 % it shares the rest of the row with the field, as before; above, its own width only: the room
             // _fiatUnitBelow judges is the room the field gets)
-            Layout.fillWidth: m3.textScale <= 1 || root._fiatUnitBelow
+            Layout.fillWidth: (m3.textScale <= 1 && !root._unitsBeside) || root._fiatUnitBelow
+            Layout.preferredWidth: root._unitsBeside ? root._unitColumn : -1
+            // (BR-138) mirrored beside the field, the code stands next to the digits: at the left of its cell (an
+            // explicit AlignRight, which Qt mirrors); else at the start of its line as every text (M3Text)
+            horizontalAlignment: !LayoutMirroring.enabled ? undefined
+                : root._swapUnit && !root._fiatUnitBelow ? Text.AlignRight : Text.AlignLeft
             role: 'bodyLarge'
             color: m3.surfaceVariantOn
             text: Daemon.fx.fiatCurrency

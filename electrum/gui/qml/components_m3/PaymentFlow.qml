@@ -633,7 +633,7 @@ Item {
             if (Daemon.currentWallet.isLowReserve) {
                 var message = [
                     qsTranslate('WalletMainView', 'You do not have enough on-chain funds to protect your Lightning channels.'),
-                    qsTranslate('WalletMainView', 'You should have at least %1 on-chain in order to be able to sweep channel outputs.').arg(Config.formatSats(Config.lnUtxoReserve) + ' ' + Config.baseUnit)
+                    qsTranslate('WalletMainView', 'You should have at least %1 on-chain in order to be able to sweep channel outputs.').arg(m3.isolated(Config.formatSats(Config.lnUtxoReserve) + ' ' + Config.baseUnit))
                 ].join(' ')
                 infobanner.show(message, function() {
                     var dialog = app.messageDialog.createObject(app, {

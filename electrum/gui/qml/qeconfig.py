@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Optional
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression, QLocale
 
 from electrum.bitcoin import TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
-from electrum.i18n import set_language, get_gui_lang_names, get_native_lang_names
+from electrum.i18n import set_language, get_gui_lang_names, get_native_lang_names, is_rtl_language
 from electrum import logging as electrum_logging
 from electrum.logging import get_logger
 from electrum.util import base_unit_name_to_decimal_point, decimal_point_to_base_unit_name, format_satoshis_plain
@@ -105,13 +105,24 @@ class QEConfig(AuthMixin, QObject):
         # "On next start") would make a text already in an amount field, written with the old sign, parse by the new
         # rule. Shown amounts (SimpleConfig.format_amount, QEFX) and the parse of typed ones (unitsToSats, satoshiValue,
         # the validators) read this one attribute; util.DECIMAL_POINT and the external formats keep the dot.
-        config.amt_decimal_sign = decimal_sign_of(app_language_at_start(config))
+        language_at_start = app_language_at_start(config)
+        config.amt_decimal_sign = decimal_sign_of(language_at_start)
+        # Platurum (BR-138): the app is laid out right to left (mirrored) when the language it speaks from its start is
+        # written right to left (Arabic, Persian) — decided ONCE, here, as the decimal sign: a language chosen later
+        # applies on the next start. Amounts with their unit are then one left-to-right isolate (SimpleConfig.amt_isolate)
+        self._layout_rtl = is_rtl_language(language_at_start)
+        config.amt_isolate = self._layout_rtl
         # Platurum (BR-212): decided once, at the start of the process (the stand writes the key before it)
         self._screenshot_mode = _screenshot_mode(config)
 
     @pyqtProperty(bool, constant=True)
     def screenshotMode(self) -> bool:
         return self._screenshot_mode
+
+    @pyqtProperty(bool, constant=True)
+    def layoutRightToLeft(self) -> bool:
+        """Platurum (BR-138): the app is mirrored (main.qml's LayoutMirroring), decided at the start of the process"""
+        return self._layout_rtl
 
     @pyqtProperty(str, constant=True)
     def decimalSign(self) -> str:

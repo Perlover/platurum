@@ -223,8 +223,11 @@ Item {
                             visible: root._showBalance && Daemon.fx.enabled
                             // the value at its one-line width, at most the line less the ▼ and 4 dp (then it wraps, never
                             // cut); the ▼ right after it, on its last line (no layout: the ▼ follows the value's own width)
+                            // (BR-138: in the mirrored app the line starts at the right — the value, then the ▼ to its left,
+                            // its press area from the right edge)
                             M3Text {
                                 id: homeFiatLabel
+                                x: LayoutMirroring.enabled ? homeFiatLine.width - width : 0
                                 width: Math.min(Math.ceil(implicitWidth), homeFiatLine.width - homeFiatIcon.width - m3.space4)
                                 role: 'bodyLarge'
                                 color: m3.primaryContainerOn
@@ -233,7 +236,7 @@ Item {
                             }
                             M3Icon {
                                 id: homeFiatIcon
-                                x: homeFiatLabel.width + m3.space4
+                                x: LayoutMirroring.enabled ? homeFiatLabel.x - m3.space4 - width : homeFiatLabel.width + m3.space4
                                 // centred on the value's last line
                                 y: homeFiatLabel.height - homeFiatLabel.height / Math.max(1, homeFiatLabel.lineCount) / 2 - height / 2
                                 size: 24
@@ -245,9 +248,9 @@ Item {
                             AbstractButton {
                                 id: homeFiatButton
                                 objectName: 'homeFiatPicker'
-                                x: 0
+                                x: LayoutMirroring.enabled ? homeFiatLine.width - width : 0
                                 y: -m3.space4
-                                width: Math.max(48, homeFiatIcon.x + homeFiatIcon.width)
+                                width: Math.max(48, homeFiatLabel.width + m3.space4 + homeFiatIcon.width)
                                 height: homeFiatLine.height + m3.space4 + m3.space12
                                 focusPolicy: Qt.TabFocus
                                 text: homeFiatLabel.text + ', ' + qsTranslate('SettingsTab', 'Currency')
@@ -870,6 +873,10 @@ Item {
         readonly property real unitBaseline: unitLabel.y + unitLabel.baselineOffset
 
         readonly property var _style: m3.textStyle(amountRole)
+        // Platurum (BR-138): mirrored (Arabic, Persian), Qt lays the Flow out from the right — the amount at the start,
+        // the unit to its left. Beside each other the two swap their places (drawn, not laid out: Translate), so the
+        // pair reads "381 188 sat" and still ends at the start; with the unit below nothing moves
+        readonly property bool _swapped: LayoutMirroring.enabled && !_unitBelow
         readonly property var _parts: m3.satsParts(amountText, Config.baseUnit)
         readonly property string _shown: m3.satsMarkup(amountText, Config.baseUnit)
         readonly property real _advance: boldMetrics.advanceWidth + metrics.advanceWidth
@@ -932,6 +939,7 @@ Item {
             id: amountLabel
             // (the unit below: the whole line, so the unit starts the next one)
             width: fit._unitBelow ? fit._w : Math.min(implicitWidth, fit.width)
+            transform: Translate { x: fit._swapped ? -(fit.spacing + unitLabel.width) : 0 }
             role: fit.amountRole
             font.weight: Font.Normal
             textFormat: Text.StyledText
@@ -944,6 +952,7 @@ Item {
         M3Text {
             id: unitLabel
             height: fit._unitBelow ? implicitHeight : Math.max(implicitHeight, amountLabel.lineHeight)
+            transform: Translate { x: fit._swapped ? fit.spacing + amountLabel.width : 0 }
             verticalAlignment: Text.AlignBottom
             bottomPadding: fit._unitBelow ? 0 : Math.round(amountLabel.lineHeight * 0.12)
             role: fit.unitRole

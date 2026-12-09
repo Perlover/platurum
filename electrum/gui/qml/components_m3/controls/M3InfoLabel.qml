@@ -40,8 +40,13 @@ Item {
     implicitWidth: labelText.implicitWidth + iconSpace
     implicitHeight: labelText.implicitHeight
 
+    // Platurum (BR-138): mirrored (Arabic, Persian), the label stands at the right and the glyph 4 dp to the left of its
+    // first line, which ends there (the label starts at the right: M3Text); the row's tap reaches the margins swapped
+    readonly property bool _mirrored: LayoutMirroring.enabled
+
     M3Text {
         id: labelText
+        x: root._mirrored ? root.width - width : 0
         role: root.role
         width: root.iconShown ? Math.min(implicitWidth, Math.max(0, root.width - root.iconSpace)) : root.width
         height: root.height
@@ -71,7 +76,8 @@ Item {
         iconName: 'info'
         size: root.iconSize
         mono: false
-        x: Math.min(labelText.width, twin.firstLineWidth) + 4
+        x: root._mirrored ? labelText.x + labelText.width - Math.min(labelText.width, twin.firstLineWidth) - 4 - width
+            : Math.min(labelText.width, twin.firstLineWidth) + 4
         // centred on the first line of the label (the label is centred in its height, its lines are `_style.line` high)
         y: Math.round((labelText.height - labelText.contentHeight) / 2 + (labelText._style.line - root.iconSize) / 2)
     }
@@ -82,7 +88,7 @@ Item {
         visible: root.target !== null && root.iconShown
         enabled: visible
         z: -1
-        x: -root.insetLeft
+        x: root._mirrored ? -root.insetRight : -root.insetLeft
         y: -root.insetTop
         width: parent ? parent.width + root.insetLeft + root.insetRight : 0
         height: parent ? parent.height + root.insetTop + root.insetBottom : 0

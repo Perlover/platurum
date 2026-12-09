@@ -93,7 +93,9 @@ M3Page {
                 }
                 M3DetailRow {
                     label: qsTranslate('NetworkOverview', 'Server')
-                    text: Network.serverWithStatus
+                    // (BR-138) the server's address is left-to-right data inside a sentence that reads right to left in
+                    // Arabic and Persian: an isolate keeps «10.0.2.2:51001:t» whole (the emulator showed «t:10.0.2.2:51001»)
+                    text: Network.serverWithStatus.replace(Network.server, m3.isolated(Network.server))
                 }
                 M3DetailRow {
                     label: root._label(qsTranslate('NetworkOverview', 'Local Height:'))
@@ -163,8 +165,8 @@ M3Page {
                                     Layout.fillHeight: true
                                     color: root._getFeerateColor(modelData[0])
                                     ToolTip.text: (qsTranslate('NetworkOverview', "%1 around depth %2")
-                                        .arg(modelData[0] + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB)
-                                        .arg((modelData[2]/1000000).toFixed(2) + " " + UI_UNIT_NAME.MEMPOOL_MB)
+                                        .arg(m3.isolated(modelData[0] + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB))
+                                        .arg(m3.isolated((modelData[2]/1000000).toFixed(2) + " " + UI_UNIT_NAME.MEMPOOL_MB))
                                     )
                                     ToolTip.visible: ma.containsMouse
                                     MouseArea {
@@ -214,14 +216,19 @@ M3Page {
                             M3Text {
                                 role: 'labelSmall'
                                 color: m3.surfaceVariantOn
-                                text: '<-- ' + Math.ceil(Network.feeHistogram.max_fee) + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB
+                                // (BR-138: mirrored, the histogram's high fees are at the right — the arrow points there)
+                                text: LayoutMirroring.enabled
+                                    ? Math.ceil(Network.feeHistogram.max_fee) + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB + ' -->'
+                                    : '<-- ' + Math.ceil(Network.feeHistogram.max_fee) + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB
                             }
                             M3Text {
                                 Layout.fillWidth: true
                                 role: 'labelSmall'
                                 color: m3.surfaceVariantOn
                                 horizontalAlignment: Text.AlignRight
-                                text: Math.floor(Network.feeHistogram.min_fee) + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB + ' -->'
+                                text: LayoutMirroring.enabled
+                                    ? '<-- ' + Math.floor(Network.feeHistogram.min_fee) + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB
+                                    : Math.floor(Network.feeHistogram.min_fee) + " " + UI_UNIT_NAME.FEERATE_SAT_PER_VB + ' -->'
                             }
                         }
                     }

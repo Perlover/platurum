@@ -353,8 +353,9 @@ def _plain_for_log(text: str) -> str:
     an amount is grouped with non-breaking spaces between its digits (SimpleConfig.format_amount, BR-31); off the
     screen (the log goes out with "Share log file") the owner's rule is a plain number: '1 50 000 000 sat' is logged as
     '150000000 sat'. Only a non-breaking space between two digits goes; the space before the unit and every other
-    character stay."""
-    return re.sub(r'(?<=\d) (?=\d)', '', text)
+    character stay. Platurum (BR-138): the invisible direction marks of a right-to-left language (U+200E, U+200F, and
+    the isolate U+2066-U+2069 around an amount) are dropped too: the log keeps plain text."""
+    return re.sub(r'[\u200e\u200f\u2066-\u2069]', '', re.sub(r'(?<=\d) (?=\d)', '', text))
 
 
 def _notification_icon() -> str:

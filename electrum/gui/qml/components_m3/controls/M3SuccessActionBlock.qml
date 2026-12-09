@@ -71,7 +71,7 @@ Item {
             objectName: 'replyHeader'
             Layout.fillWidth: true
             Layout.bottomMargin: -m3.space8
-            leftPadding: 0
+            flushStart: true
             elide: Text.ElideNone
             wrapMode: Text.Wrap
             text: root.header

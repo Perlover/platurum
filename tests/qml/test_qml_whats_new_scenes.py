@@ -41,6 +41,9 @@ the disk) and a temporary notes directory; AppController is a stub (the phone's 
   of a shortened one-line headline (inside the row); after the last word of a wrapped headline; on the left of an
   Arabic headline (it ends on the left); its top at the top of the capitals (the first row of ink of the headline,
   measured on the grabbed image of the row with the dot hidden).
+- TestBadgePlacesMirrored (track rtl-mirror): the same row in the mirrored app (QEConfig started in Arabic, the window's
+  two LayoutMirroring lines cut out of main.qml as text — a linter part): a Latin headline and its dot at the mirror
+  images of their English places, a cut one's dot between the chevron and the headline, an Arabic one's on its left.
 - TestTimesThree (acceptance 7, design 15): the system font 2.0 × «Text size» 150 % at 360 and at 320 dp: the version
   row (headline whole — «Version 1.0.1» not cut — the dot 8 dp inside the row, «What's new», the chevron inside the
   row), the row «About» of Settings with its dot inside the row, the sheet (every item drawn whole, nothing wider than
@@ -1248,6 +1251,60 @@ class TestBadgePlaces(_Scenes):
                 self.assertIsNotNone(ink_top)
                 line = (r[0]['head'][3] / lines) if lines > 1 else 0
                 self.assertAlmostEqual(dot_top, ink_top + line, delta=1)
+
+
+class TestBadgePlacesMirrored(_Scenes):
+    """behaviour (track rtl-mirror, review B P3 of fix round 1): the same real M3ListItem in the mirrored app — the real
+    QEConfig started in Arabic (ar_SA) and the window given the two LayoutMirroring lines cut out of main.qml as text
+    (a linter part): the dot stands where the headline ends, at its left — for a Latin headline the mirror image of its
+    English place (the row and its headline mirrored, the dot 4 dp left of the text), after the "…" of a cut one inside
+    the row (between the chevron, now at the left, and the headline), and on the left of an Arabic headline"""
+
+    def row(self, headline, mirrored):
+        scene = _LIST.replace('SCENE_HEADLINE', json.dumps(headline)).replace('SCENE_LINES', '1')
+        keys = {}
+        if mirrored:
+            from .explain_money_scene import mirror_from_main_qml
+            assert scene.count('    visible: true\n') == 1
+            scene = scene.replace('    visible: true\n', '    visible: true\n' + mirror_from_main_qml() + '\n')
+            keys = {'language': 'ar_SA'}
+        return self.play(scene, [M], keys=keys)[0]
+
+    def test_a_short_latin_headline_at_the_mirror_place(self):
+        en, ar = self.row('Version 1.0.1', False), self.row('Version 1.0.1', True)
+        width = en['box'][2]
+        self.assertEqual((0, 0, width, 6, 6), (en['box'][0], ar['box'][0], ar['box'][2], en['dot']['size'],
+                                               ar['dot']['size']))
+        # the headline's box and the dot at the mirror images of their English places (across the row, at x 0)
+        self.assertAlmostEqual(width - en['head'][0] - en['head'][2], ar['head'][0], delta=1, msg=f'{en} {ar}')
+        self.assertAlmostEqual(en['head'][2], ar['head'][2], delta=1, msg=f'{en} {ar}')
+        self.assertAlmostEqual(width - en['dot']['box'][0] - en['dot']['size'], ar['dot']['box'][0], delta=1,
+                               msg=f'{en} {ar}')
+        # 4 dp left of the text, which ends at the headline's right edge (the second implementation's width)
+        self.assertAlmostEqual(ar['head'][0] + ar['head'][2] - ar['advance'] - 4, ar['dot']['box'][0] + 6, delta=1)
+
+    def test_after_the_ellipsis_of_a_cut_headline_inside_the_row(self):
+        en = self.row('A headline far too long to be shown on one line of a phone', False)
+        ar = self.row('A headline far too long to be shown on one line of a phone', True)
+        self.assertEqual([True, True], [en['headTruncated'], ar['headTruncated']])
+        width = en['box'][2]
+        self.assertAlmostEqual(width - en['head'][0] - en['head'][2], ar['head'][0], delta=1, msg=f'{en} {ar}')
+        self.assertAlmostEqual(width - en['dot']['box'][0] - en['dot']['size'], ar['dot']['box'][0], delta=1,
+                               msg=f'{en} {ar}')
+        # left of the headline, right of the chevron (now at the left), in the row. The chevron is drawn mirrored in the
+        # mirrored app (M3Icon's list, test_qml_rtl_scenes TestIcons): the corner (0, 0) that _box maps is its RIGHT
+        # edge there — at the mirror image of its English left edge
+        trailing, dot, head = ar['trailing'], ar['dot']['box'], ar['head']
+        self.assertAlmostEqual(width - en['trailing'][0], trailing[0], delta=1, msg=f'{en} {ar}')
+        self.assertLessEqual(dot[0] + ar['dot']['size'], head[0] + 1)
+        self.assertGreaterEqual(dot[0], trailing[0])
+        self.assertGreaterEqual(dot[0], ar['box'][0])
+
+    def test_an_arabic_headline_on_its_left(self):
+        r = self.row('حول البرنامج', True)
+        head, dot = r['head'], r['dot']
+        # (1.5: the shaped Arabic run and the TextMetrics differ by a fraction of a pixel more than a Latin one)
+        self.assertAlmostEqual(dot['box'][0] + dot['size'], head[0] + head[2] - r['advance'] - 4, delta=1.5)
 
 
 class TestTimesThree(_Scenes):

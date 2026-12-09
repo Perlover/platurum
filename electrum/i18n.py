@@ -25,6 +25,8 @@
 import functools
 import json
 import os
+import re
+import unicodedata
 from typing import Optional
 
 import gettext
@@ -125,11 +127,71 @@ def _lookup(msg: str, context: Optional[str]) -> Optional[str]:
 #          _("time left: {mins} minutes, {secs} seconds").format(mins=t//60, secs=t%60)   # <- works, but too complex
 # note (Platurum): a string with a count goes through ngettext, never _():
 #          ngettext("{} block", "{} blocks", n).format(n)
+# Platurum (BR-128): a text written right to left (Persian, Arabic) that starts with a Latin word ("Lightning ...",
+# "Electrum ...") or with a placeholder later filled with a figure ("%1 is your money ...") is laid out left to right by
+# Qt (the first strong character sets the direction of a paragraph), and its words read in the wrong order. While the
+# switch below is on, such a translation gets one RIGHT-TO-LEFT MARK (U+200F) in front: an invisible character that
+# makes the paragraph right to left. Off by default: only the phone's start (run_electrum, the qml GUI, right after
+# set_language) turns it on, so the desktop, the CLI and the tests see the catalog's text as it is.
+RTL_MARK = '\u200f'
+_rtl_paragraph_marks = False
+# what a text is read past before its first letter: markup of a rich or styled text, an entity
+_MARKUP = re.compile(r'<[^>]*>|&[A-Za-z]+;|&#[0-9]+;')
+# a placeholder of a Qt (%1, %n, %L1) or Python ({}, {0}, {name}, %s, %d, %(name)s) format string
+_PLACEHOLDER = re.compile(r'%(?:[0-9]+|n|L[0-9]+|\([A-Za-z_][A-Za-z_0-9]*\)[sdif]|[sdif])|\{[^{}]*\}')
+
+
+def set_rtl_paragraph_marks(on: bool) -> None:
+    """Platurum (BR-128): turn the right-to-left mark of translations on or off (see RTL_MARK)"""
+    global _rtl_paragraph_marks
+    _rtl_paragraph_marks = bool(on)
+
+
+def rtl_paragraph_marks() -> bool:
+    return _rtl_paragraph_marks
+
+
+def is_rtl_language(code: Optional[str]) -> bool:
+    """Platurum (BR-138): is the language of this code (a key of `languages`, or a locale name such as 'ar_EG') written
+    right to left? The catalogs written right to left are Arabic and Persian."""
+    return bool(code) and code.replace('-', '_').split('_')[0].lower() in ('ar', 'fa')
+
+
+def needs_rtl_mark(text: str) -> bool:
+    """Platurum (BR-128): does this translation need the right-to-left mark? It holds a right-to-left letter (bidi
+    class R or AL), and read from its start, markup skipped, a Latin letter (bidi L) or a placeholder comes before any
+    right-to-left letter."""
+    if not any(unicodedata.bidirectional(c) in ('R', 'AL') for c in text):
+        return False
+    i = 0
+    while i < len(text):
+        m = _MARKUP.match(text, i)
+        if m:
+            i = m.end()
+            continue
+        if _PLACEHOLDER.match(text, i):
+            return True
+        bidi = unicodedata.bidirectional(text[i])
+        if bidi in ('R', 'AL'):
+            return False
+        if bidi == 'L':
+            return True
+        i += 1
+    return False
+
+
+def _shown(text: str) -> str:
+    """the translation as it is returned: with the right-to-left mark while the switch is on and the text needs it"""
+    if _rtl_paragraph_marks and needs_rtl_mark(text):
+        return RTL_MARK + text
+    return text
+
+
 def _(msg: str, *, context=None) -> str:
     if msg == "":
         return ""  # empty string must not be translated. see #7158
     out = _lookup(msg, context)
-    return msg if out is None else out
+    return msg if out is None else _shown(out)
 
 
 def _single_n_forms(translations) -> frozenset:
@@ -142,6 +204,11 @@ def _single_n_forms(translations) -> frozenset:
 
 
 def ngettext(singular: str, plural: str, n: int, *, context: Optional[str] = None) -> str:
+    """Platurum: the form of a string with a count (_ngettext), with the right-to-left mark of BR-128 when needed"""
+    return _shown(_ngettext(singular, plural, n, context=context))
+
+
+def _ngettext(singular: str, plural: str, n: int, *, context: Optional[str] = None) -> str:
     """Platurum: the form of a string with a count that the language's Plural-Forms selects for n.
 
     Order: a plural entry of the fork's catalog, then of Electrum's (per key form, most specific first); then the

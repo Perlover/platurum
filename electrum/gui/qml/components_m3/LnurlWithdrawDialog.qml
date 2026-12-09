@@ -96,10 +96,10 @@ M3Dialog {
                 text: qsTranslate('LnurlWithdrawRequestDialog', 'Too little incoming liquidity to satisfy this withdrawal request.')
                           + '\n\n'
                           + qsTranslate('LnurlWithdrawRequestDialog', 'Can receive: %1')
-                            .arg(Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit)
+                            .arg(m3.isolated(Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit))
                           + '\n'
                           + qsTranslate('LnurlWithdrawRequestDialog', 'Minimum withdrawal amount: %1')
-                            .arg(Config.formatSats(dialog.providerMinWithdrawable) + ' ' + Config.baseUnit)
+                            .arg(m3.isolated(Config.formatSats(dialog.providerMinWithdrawable) + ' ' + Config.baseUnit))
                           + '\n\n'
                           + qsTranslate('LnurlWithdrawRequestDialog', 'Do a submarine swap in the \'Channels\' tab to get more incoming liquidity.')
                 iconStyle: M3InfoText.IconStyle.Error
@@ -120,8 +120,8 @@ M3Dialog {
                 compact: true
                 visible: dialog.liquidityWarning && !dialog.insufficientLiquidity
                 text: qsTranslate('LnurlWithdrawRequestDialog', 'The maximum withdrawable amount (%1) is larger than what your channels can receive (%2).')
-                            .arg(Config.formatSats(dialog.providerMaxWithdrawable) + ' ' + Config.baseUnit)
-                            .arg(Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit)
+                            .arg(m3.isolated(Config.formatSats(dialog.providerMaxWithdrawable) + ' ' + Config.baseUnit))
+                            .arg(m3.isolated(Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit))
                         + ' '
                         + qsTranslate('LnurlWithdrawRequestDialog', 'You may need to do a submarine swap to increase your incoming liquidity.')
                 iconStyle: M3InfoText.IconStyle.Warn

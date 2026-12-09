@@ -37,6 +37,9 @@ ColumnLayout {
     TextArea {
         id: seedtextarea
         Layout.fillWidth: true
+        // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+        // field's floating label follows it); otherwise the implicit alignment as before
+        horizontalAlignment: LayoutMirroring.enabled ? TextEdit.AlignLeft : undefined
         Layout.minimumHeight: fontMetrics.lineSpacing * 3 + topPadding + bottomPadding
 
         Material.containerStyle: Material.Outlined

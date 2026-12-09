@@ -114,7 +114,7 @@ Item {
 
         M3SectionHeader {
             Layout.fillWidth: true
-            leftPadding: 0
+            flushStart: true
             bottomPadding: 0
             text: qsTranslate('ServerConfig', 'Servers')
         }

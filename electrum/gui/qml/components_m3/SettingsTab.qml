@@ -408,7 +408,7 @@ Item {
 
                 M3SelectRow {
                     visible: root._isAndroid && Config.useGossip && Config.gossipBackgroundSync
-                    leftPadding: m3.space16 + m3.space24
+                    startPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Update every')
                     model: [
                         { text: qsTranslate('Preferences', '1 hour'), value: 60 },
@@ -425,7 +425,7 @@ Item {
 
                 M3SwitchRow {
                     visible: root._isAndroid && Config.useGossip && Config.gossipBackgroundSync
-                    leftPadding: m3.space16 + m3.space24
+                    startPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Only on unmetered networks (Wi-Fi)')
                     headlineMaxLines: 2
                     checked: Config.gossipBackgroundSyncUnmeteredOnly
@@ -434,7 +434,7 @@ Item {
 
                 M3SwitchRow {
                     visible: root._isAndroid && Config.useGossip && Config.gossipBackgroundSync
-                    leftPadding: m3.space16 + m3.space24
+                    startPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Only while charging')
                     headlineMaxLines: 2
                     checked: Config.gossipBackgroundSyncChargingOnly
@@ -453,9 +453,11 @@ Item {
 
                     ColumnLayout {
                         id: restrictedColumn
-                        x: m3.space16 + m3.space24
+                        // (indented under the row's text: from the right in the mirrored app, BR-138)
+                        x: LayoutMirroring.enabled ? m3.space16 : m3.space16 + m3.space24
                         y: m3.space8
-                        width: parent.width - x - m3.space16
+                        // (as wide on either side: the indent and the end margin, whichever side x is on)
+                        width: parent.width - m3.space16 - m3.space24 - m3.space16
                         spacing: m3.space4
 
                         M3InfoText {
@@ -558,7 +560,7 @@ Item {
                 // first what the file contains, the file is shared only after Yes
                 M3ListItem {
                     visible: root._isAndroid && Config.writeLogsToDisk
-                    leftPadding: m3.space16 + m3.space24
+                    startPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Share log file')
                     leadingIconName: 'share'
                     onClicked: {
@@ -580,7 +582,7 @@ Item {
                 M3ListItem {
                     objectName: 'shareFullLogRow'
                     visible: root._isAndroid && Config.writeLogsToDisk
-                    leftPadding: m3.space16 + m3.space24
+                    startPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Share full log file')
                     // (on one line the name is cut on a narrow phone in the languages where it is long, and in
                     // some of them the word that is lost is the one that tells this row from the row above; at the

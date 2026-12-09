@@ -30,8 +30,9 @@ AbstractButton {
     // 6 above and below the 20 high label line at 100 %; the label line grows with the text size
     implicitHeight: Math.max(32, row.implicitHeight + 2 * 6)
     implicitWidth: row.implicitWidth + leftPadding + rightPadding
-    leftPadding: iconName !== '' ? 8 : 16
-    rightPadding: 16
+    // (BR-138: the icon's side is the start — the right in the mirrored app; Qt does not mirror a control's padding)
+    leftPadding: LayoutMirroring.enabled ? 16 : iconName !== '' ? 8 : 16
+    rightPadding: LayoutMirroring.enabled && iconName !== '' ? 8 : 16
     opacity: enabled ? 1 : m3.disabledContentOpacity
 
     // Platurum (BR-149): a swipe up or down that starts on the chip (a chip of Home or Settings, in a scrollable window)

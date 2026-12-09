@@ -25,6 +25,16 @@ M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 PHONE = dict(width=360, height=800, status=24, nav=48)
 
 
+def mirror_from_main_qml():
+    """the window's mirroring of main.qml (BR-138, track rtl-mirror): its two LayoutMirroring lines (linter: cut out of
+    the product file as text; the scene's window then mirrors as the app's does, by Config.layoutRightToLeft)"""
+    src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
+    lines = [ln for ln in src.splitlines() if ln.startswith('    LayoutMirroring.')]
+    if len(lines) != 2:
+        raise AssertionError(f'main.qml: expected the two LayoutMirroring lines of the window, found {lines!r}')
+    return '\n'.join(lines)
+
+
 def factory_from_main_qml():
     """the explanation-window factory of main.qml (linter: cut out of the product file as text)"""
     src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
@@ -238,6 +248,11 @@ config = SimpleConfig({}, read_user_dir_function=lambda: tmp)
 config.GUI_QML_M3_TEXT_SCALE = args['setting']
 config.GUI_QML_M3_THEME = args.get('theme', 'light')
 config.BTC_AMOUNTS_DECIMAL_POINT = 0
+if args.get('rtl'):
+    # BR-138 (track rtl-mirror): the app as it starts in a right-to-left language — QEConfig mirrors it and isolates
+    # the amounts, and the translations get the right-to-left mark (the switch run_electrum turns on; this process only)
+    config.LOCALIZATION_LANGUAGE = args['rtl']
+    i18n.set_rtl_paragraph_marks(True)
 qeconfig = QEConfig(config)
 engine = QQmlEngine()
 ctx = engine.rootContext()
@@ -365,6 +380,7 @@ ApplicationWindow {
     property Item keyboardFreeZone: Item { anchors.fill: parent }
     property QtObject m3: M3Theme {}
     font.pixelSize: m3.scaled(15)
+%(mirror)s
 
 %(factory)s
 
@@ -411,7 +427,49 @@ ApplicationWindow {
     }
     function rowOf(r) {
         var ts = texts(r, [])
-        return { visible: r.visible, texts: ts.map(function(t) { return plainOf(t) }) }
+        // (track rtl-mirror: also each text's markup and its drawn left and right edges in the window)
+        return { visible: r.visible, texts: ts.map(function(t) { return plainOf(t) }),
+                 markup: ts.map(function(t) { return t.text }),
+                 edges: ts.map(function(t) { return inkEdges(t) }) }
+    }
+    // the drawn left and right edges of a text's lines in window coordinates: its own left edge, its padding and the
+    // offset its effective alignment gives its widest line
+    function inkEdges(t) {
+        var p = t.mapToItem(null, 0, 0)
+        var inner = t.width - t.leftPadding - t.rightPadding
+        var cw = Math.min(t.contentWidth, inner)
+        var a = t.effectiveHorizontalAlignment
+        var x = p.x + t.leftPadding + (a === Text.AlignRight ? inner - cw : a === Text.AlignHCenter ? (inner - cw) / 2 : 0)
+        return [x, x + cw]
+    }
+    // (track rtl-mirror, fix round 1) where a figure and its unit are drawn inside a text: for the first «digits sat» of
+    // its plain text, the x of the cursor positions inside the digits and inside «sat» (their middles) and their lines,
+    // measured by a twin TextEdit (the same plain text, font, width, wrapping and effective alignment, not mirrored
+    // itself) with positionToRectangle; null for a text without such a figure
+    TextEdit { id: orderTwin; visible: false; readOnly: true; textFormat: TextEdit.PlainText
+               LayoutMirroring.enabled: false }
+    function unitOrder(t) {
+        var plain = ('' + t.text).replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0')
+            .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+        var m = /([0-9]+)[\u00a0 ]sat/.exec(plain)
+        if (!m)
+            return null
+        orderTwin.font = t.font
+        orderTwin.width = t.width - t.leftPadding - t.rightPadding
+        orderTwin.wrapMode = TextEdit.Wrap
+        orderTwin.horizontalAlignment = t.effectiveHorizontalAlignment
+        orderTwin.text = plain
+        var middle = function(first, last) {   // the cursor positions strictly inside [first, last): their mean x, line
+            var xs = [], y = null
+            for (var i = first + 1; i < last; i++) {
+                var r = orderTwin.positionToRectangle(i)
+                xs.push(r.x)
+                y = r.y
+            }
+            return xs.length ? [xs.reduce(function(a, b) { return a + b }, 0) / xs.length, y] : null
+        }
+        var unit = m.index + m[0].length - 3
+        return { text: plain, figure: m[0], digits: middle(m.index, m.index + m[1].length), unit: middle(unit, unit + 3) }
     }
     function one(name) {
         var l = find(app.sheet.contentItem, name, [])
@@ -455,6 +513,10 @@ ApplicationWindow {
                        'explainCardLimit', 'explainCardTotal'].map(function(n) { var r = find(f.contentItem, n, [])[0]; return r.visible ? rowOf(r).texts : null }),
             cardHead: one('explainCardHead'), chanIn: one('explainChanIn'), chanNote: one('explainChanNote'),
             overflow: over,
+            // (track rtl-mirror, fix round 1) m3.isolated of a literal; the figures inside the general items
+            isolatedProbe: m3.isolated('381 188 sat'),
+            itemOrders: texts(find(f.contentItem, 'explainItems', [])[0], []).map(unitOrder)
+                .filter(function(o) { return o !== null }),
             texts: ts.map(function(t) { return { text: plainOf(t), family: t.font.family, pixel: t.font.pixelSize,
                                                   weight: t.font.weight, lines: t.lineCount, h: t.height } })
         })
@@ -530,15 +592,15 @@ ApplicationWindow {
 
 
 def run_sheet(jobs, *, langs=('en_UK',), units=('sat',), setting=100, system=1.0, phone=PHONE, coverage=False,
-              fonts=None, shots=None, theme='light', timeout=900, keep_texts=False):
+              fonts=None, shots=None, theme='light', timeout=900, keep_texts=False, rtl=None):
     """jobs: [{'name', 'topic', 'maps': {'canSend': map, 'lightning': map}, 'actions': [...]}]"""
     import tempfile
     d = tempfile.mkdtemp(prefix='explain-scene-')
     scene = os.path.join(d, 'scene.qml')
     with open(scene, 'w', encoding='utf-8') as f:
-        f.write(_SCENE % dict(phone, factory=factory_from_main_qml()))
+        f.write(_SCENE % dict(phone, factory=factory_from_main_qml(), mirror=mirror_from_main_qml()))
     a = dict(m3=M3, scene=scene, jobs=jobs, langs=list(langs), units=list(units), setting=setting, system=system,
-             coverage=coverage, fonts=fonts, shots=shots, theme=theme, keepTexts=keep_texts)
+             coverage=coverage, fonts=fonts, shots=shots, theme=theme, keepTexts=keep_texts, rtl=rtl)
     argf = os.path.join(d, 'args.json')
     with open(argf, 'w', encoding='utf-8') as f:
         json.dump(a, f)

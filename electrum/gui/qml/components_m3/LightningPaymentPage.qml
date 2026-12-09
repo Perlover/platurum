@@ -172,7 +172,7 @@ M3Page {
             M3SectionHeader {
                 Layout.fillWidth: true
                 Layout.bottomMargin: -m3.space8
-                leftPadding: 0
+                flushStart: true
                 visible: lnpaymentdetails.paymentHash || lnpaymentdetails.preimage
                 text: qsTranslate('LightningPaymentDetails', 'Technical properties')
             }

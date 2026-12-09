@@ -66,6 +66,9 @@ Flickable {
         TextArea {
             id: edit
             width: parent.width
+            // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+            // field's floating label follows it); otherwise the implicit alignment as before
+            horizontalAlignment: LayoutMirroring.enabled ? TextEdit.AlignLeft : undefined
             focus: true
             wrapMode: TextEdit.Wrap
             // the Material TextArea centers its first line in its own 56 px container; without that container
@@ -85,6 +88,9 @@ Flickable {
             Text {
                 id: placeholder
                 x: edit.leftPadding
+                // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+                // field's floating label follows it); otherwise the implicit alignment as before
+                horizontalAlignment: LayoutMirroring.enabled ? Text.AlignLeft : undefined
                 y: edit.topPadding
                 width: edit.width - edit.leftPadding - edit.rightPadding
                 visible: edit.length === 0 && edit.preeditText === ''

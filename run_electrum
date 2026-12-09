@@ -124,7 +124,7 @@ from electrum.plugin import Plugins
 from electrum.commands import get_parser, get_simple_parser, known_commands, Commands, config_variables
 from electrum import daemon
 from electrum.util import create_and_start_event_loop, UserFacingException, JsonRPCError, DaemonThreadPoolExecutor
-from electrum.i18n import set_language
+from electrum.i18n import set_language, set_rtl_paragraph_marks, is_rtl_language
 from electrum import constants, platform
 
 if TYPE_CHECKING:
@@ -451,6 +451,13 @@ def main():
             except ImportError as e:
                 _logger.info(f"get_default_language: failed. got exc={e!r}")
         set_language(lang)
+        if gui_name == 'qml':
+            # Platurum (BR-128): the phone's translations written right to left get the right-to-left mark where they
+            # start with a Latin word or a placeholder (electrum/i18n.py); on before the GUI is imported, so the texts
+            # its modules translate at import time get it too — only when the language the app starts in is written
+            # right to left (as the mirroring, decided at the start: a language chosen later applies on the next start).
+            # The desktop and the CLI never turn it on.
+            set_rtl_paragraph_marks(is_rtl_language(lang))
 
     chain = config.get_selected_chain()
     chain.set_as_network()

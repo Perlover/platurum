@@ -222,7 +222,7 @@ M3FullScreenDialog {
                 M3SectionHeader {
                     Layout.fillWidth: true
                     Layout.bottomMargin: -m3.space8
-                    leftPadding: 0
+                    flushStart: true
                     text: qsTranslate('ConfirmTxDialog', 'Fee')
                 }
 

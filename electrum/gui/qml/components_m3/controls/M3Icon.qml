@@ -82,6 +82,19 @@ Item {
 
     readonly property string _dir: '../../../icons/m3/'
 
+    // Platurum (BR-138): the icons that point a way (back, forward, open, send, receive, a list, the question mark of
+    // Arabic and Persian) are drawn mirrored in the mirrored app (Arabic, Persian: LayoutMirroring, set by main.qml);
+    // every other icon (check, copy, info, QR, the logo's bolt…) never. The names Material mirrors for a right-to-left
+    // language, among those of the catalogue (M3IconCatalogue.qml)
+    readonly property var mirroredInRtl: ({ 'arrow_back': true, 'arrow_forward': true, 'chevron_right': true,
+                                            'send': true, 'open_in_new': true, 'help': true, 'list': true,
+                                            'north_east': true, 'south_west': true, 'backspace': true })
+    readonly property bool drawnMirrored: LayoutMirroring.enabled && mirroredInRtl[iconName] === true
+    transform: Scale {
+        origin.x: root.width / 2
+        xScale: root.drawnMirrored ? -1 : 1
+    }
+
     // one layer: an image tinted in one colour, centred in the icon. Sharpness: for an SVG Qt multiplies
     // `sourceSize` by the density of the screen itself, so a layer is asked for at the size of the icon in dp
     component Layer: IconImage {

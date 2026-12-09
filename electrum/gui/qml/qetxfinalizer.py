@@ -31,6 +31,19 @@ if TYPE_CHECKING:
     from electrum.simple_config import SimpleConfig
 
 
+def mempool_depth_text(config: 'SimpleConfig', depth: Optional[int]) -> str:
+    """Platurum (BR-138, track rtl-mirror): FeePolicy.depth_tooltip as the phone shows it (the fee picker's mempool
+    target, the "Mempool depth" row of a transaction): the depth ("0.12 vMB") one left-to-right isolate while the app is
+    mirrored (SimpleConfig._isolated), so the Persian and Arabic "{} from tip", which start with the placeholder and get
+    the right-to-left mark, keep the digits before the unit; the same text as depth_tooltip otherwise. (depth_tooltip's
+    own translated text, the figure in it replaced by its isolate: one sentence of the catalog, asked in one place)"""
+    text = FeePolicy.depth_tooltip(depth)
+    if depth is None:
+        return text
+    figure = FeePolicy.get_depth_mb_str(depth)
+    return text.replace(figure, config._isolated(figure), 1)
+
+
 class FeeSlider(QObject):
 
     @pyqtEnum
@@ -139,6 +152,8 @@ class FeeSlider(QObject):
             # Platurum (BR-102): the rate in the phone's one form ("12 sat/vB"; get_target_text gives "12. sat/vbyte",
             # kept for the desktop GUI and the CLI); SimpleConfig.format_fee_rate decides by the QML process's flag
             self.target = self._config.format_fee_rate(self._fee_policy.value)
+        elif self._fee_policy.method == FeeMethod.MEMPOOL:
+            self.target = mempool_depth_text(self._config, self._fee_policy.value)  # BR-138: the depth an isolate
         else:
             self.target = self._fee_policy.get_target_text()
 

@@ -50,7 +50,9 @@ M3FullScreenDialog {
                     contentColor: m3.secondaryContainerOn
                     topPadding: m3.space8
                     bottomPadding: m3.space8
-                    rightPadding: m3.space4
+                    // the narrow side at the end: the right, or the left in the mirrored app (BR-138); the other the card's
+                    leftPadding: LayoutMirroring.enabled ? m3.space4 : undefined
+                    rightPadding: LayoutMirroring.enabled ? undefined : m3.space4
 
                     RowLayout {
                         width: parent.width
@@ -81,7 +83,7 @@ M3FullScreenDialog {
                 M3SectionHeader {
                     Layout.fillWidth: true
                     Layout.bottomMargin: -m3.space8
-                    leftPadding: 0
+                    flushStart: true
                     text: qsTranslate('CpfpBumpFeeDialog', 'Child tx fee')
                 }
 
@@ -103,7 +105,7 @@ M3FullScreenDialog {
                 M3SectionHeader {
                     Layout.fillWidth: true
                     Layout.bottomMargin: -m3.space8
-                    leftPadding: 0
+                    flushStart: true
                     text: qsTranslate('CpfpBumpFeeDialog', 'Total')
                 }
 

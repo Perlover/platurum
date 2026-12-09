@@ -93,11 +93,15 @@ Rectangle {
                     // (disabled, opacity) is filled evenly.
                     readonly property bool _outer: root.model.length > 1
                         && (segment.index === 0 || segment.index === root.model.length - 1)
+                    // the segment at the left end: the first, or the last in the mirrored app (BR-138: Qt lays the
+                    // segments out from the right, the halves drawn here follow)
+                    readonly property bool _leftEnd: LayoutMirroring.enabled ? segment.index === root.model.length - 1
+                        : segment.index === 0
                     Item {
                         // the rounded fill: the whole segment, or the outer half of an outer segment
                         width: parent._outer ? parent.width / 2 : parent.width
                         height: parent.height
-                        x: parent._outer && segment.index !== 0 ? parent.width / 2 : 0
+                        x: parent._outer && !parent._leftEnd ? parent.width / 2 : 0
                         clip: parent._outer
                         Rectangle {
                             width: parent.parent.width
@@ -113,7 +117,7 @@ Rectangle {
                         visible: segment.selected && parent._outer
                         width: parent.width / 2
                         height: parent.height
-                        x: segment.index === 0 ? parent.width / 2 : 0
+                        x: parent._leftEnd ? parent.width / 2 : 0
                         color: m3.secondaryContainer
                     }
                     Rectangle {
@@ -123,6 +127,8 @@ Rectangle {
                     }
                     Rectangle {
                         visible: segment.index > 0
+                        // the line between this segment and the one before it: at its left, or its right mirrored
+                        x: LayoutMirroring.enabled ? parent.width - width : 0
                         width: 1
                         height: parent.height
                         color: m3.outline

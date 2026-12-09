@@ -216,7 +216,9 @@ WizardComponent {
                 color: m3.secondaryContainer
                 radius: m3.radiusM
                 padding: m3.space8
-                leftPadding: m3.space12
+                // the wider side at the start: the left, or the right in the mirrored app (BR-138)
+                leftPadding: LayoutMirroring.enabled ? undefined : m3.space12
+                rightPadding: LayoutMirroring.enabled ? m3.space12 : undefined
                 clickable: true
                 onClicked: root._helpOpen = true
 

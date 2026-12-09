@@ -8416,7 +8416,7 @@ msgstr "بعداً"
 
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
-msgstr "می‌توانید از تنظیمات → «پشتیبان کانال‌ها» به این بخش برگردید."
+msgstr "می‌توانید از تنظیمات ← «پشتیبان کانال‌ها» به این بخش برگردید."
 
 msgctxt "ChannelBackup|"
 msgid "Remove the file from the list?"

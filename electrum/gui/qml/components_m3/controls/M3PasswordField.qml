@@ -28,6 +28,9 @@ ColumnLayout {
     TextField {
         id: password_tf
         echoMode: TextInput.Password
+        // Platurum (BR-138): in the mirrored app the text starts at the right (Qt mirrors an explicit AlignLeft; the
+        // field's floating label follows it); otherwise the implicit alignment as before
+        horizontalAlignment: LayoutMirroring.enabled ? TextInput.AlignLeft : undefined
         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase
         Layout.fillWidth: true
         // 16 characters wide at the 100 % text size (a minimum that grew with the text would push the field out of a
@@ -37,7 +40,13 @@ ColumnLayout {
         Material.accent: root.errorText !== '' ? m3.error : m3.primary
         font.pixelSize: m3.textStyle('bodyLarge').size
         color: m3.surfaceOn
-        rightPadding: root.showReveal ? revealButton.width + m3.space4 : leftPadding
+        // the reveal button's room at its side: the right, or the left in the mirrored app (BR-138: Qt moves the button,
+        // anchored right, to the left, but not the padding); the other side keeps the style's padding (named: `undefined`
+        // would reset it to `padding`, 0, not to the style's value)
+        leftPadding: LayoutMirroring.enabled && root.showReveal ? revealButton.width + m3.space4
+                                                                : Material.textFieldHorizontalPadding
+        rightPadding: !LayoutMirroring.enabled && root.showReveal ? revealButton.width + m3.space4
+                                                                  : Material.textFieldHorizontalPadding
         onAccepted: root.accepted()
 
         M3IconButton {

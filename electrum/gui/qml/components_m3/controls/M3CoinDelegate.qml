@@ -25,8 +25,9 @@ ItemDelegate {
 
     width: ListView.view ? ListView.view.width : implicitWidth
     implicitHeight: Math.max(model.label ? 72 : 56, layout.implicitHeight + 2 * m3.space8)
-    leftPadding: m3.space16 + indent
-    rightPadding: m3.space16
+    // (BR-138: the indent is at the start — the right in the mirrored app; Qt does not mirror a control's padding)
+    leftPadding: m3.space16 + (LayoutMirroring.enabled ? 0 : indent)
+    rightPadding: m3.space16 + (LayoutMirroring.enabled ? indent : 0)
     topPadding: m3.space8
     bottomPadding: m3.space8
 

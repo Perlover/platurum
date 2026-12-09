@@ -54,6 +54,10 @@ Rectangle {
     ColumnLayout {
         id: layout
         anchors.horizontalCenter: parent.horizontalCenter
+        // Platurum (BR-138): a Latin keyboard (the seed words are English) is not mirrored in Arabic and Persian: q … p
+        // from the left, backspace at the right drawn as in English, the suggestions from the left
+        LayoutMirroring.enabled: false
+        LayoutMirroring.childrenInherit: true
         y: 0
         width: root._columnWidth
         spacing: root._vgap

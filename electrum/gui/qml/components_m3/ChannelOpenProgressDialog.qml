@@ -22,12 +22,20 @@ import "controls"
 // (spinner), `backup_failed` (Retry / Save manually / Cancel opening), `ask_sent` ("Did you send the backup?" Yes / No);
 // none of them closes. The single-channel "Save Channel Backup" window after success is gone: with "Share manually"
 // ticked the success state offers "Share the backup" (the wallet's one package, QEChannelBackup.share).
+// Platurum (BR-524): the dialog never grows past the free zone — at a large text size, or with a long reply of the node,
+// its content scrolls (as HelpDialog's text) while the headline and the buttons stay in the window; a content that
+// fits is laid out as before. No field in it: the keyboard's free zone (HelpDialog's other branch) does not apply.
 M3Dialog {
     id: dialog
 
     title: qsTranslate('ChannelOpenProgressDialog', 'Opening Channel...')
 
     allowClose: false
+
+    // (BR-524) centered: the same margin above and below, clear of the status bar and of the navigation bar
+    height: Math.min(implicitHeight, parent
+        ? parent.height - 2 * (m3.space24 + Math.max(app.statusBarHeight, app.navigationBarHeight))
+        : implicitHeight)
 
     property alias error: errorText.text
     property alias info: infoText.text
@@ -83,84 +91,102 @@ M3Dialog {
         ]
     }
 
-    contentItem: ColumnLayout {
-        spacing: m3.space16
+    contentItem: Flickable {
+        id: flick
+        implicitHeight: column.implicitHeight
+        contentHeight: column.implicitHeight
+        clip: true
+        interactive: height < contentHeight
+        boundsBehavior: Flickable.StopAtBounds
 
-        M3BusyIndicator {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 48
-            Layout.preferredHeight: 48
-            running: visible
-            visible: s.state == '' || s.state == 'saving'
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            visible: peerText.text !== ''
-            implicitHeight: peerText.implicitHeight + 2 * m3.space12
-            radius: m3.radiusM
-            color: m3.surfaceContainer
-            M3Text {
-                id: peerText
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: m3.space12
-                anchors.verticalCenter: parent.verticalCenter
-                role: 'bodyMedium'
-                wrapMode: Text.WrapAnywhere
-                horizontalAlignment: Text.AlignHCenter
-            }
-        }
-
-        // Platurum (BR-259, track open-gate): the lines of the state the gate shows
-        Repeater {
-            model: s.state === 'saving' || s.state === 'backup_failed' || s.state === 'ask_sent'
-                ? (dialog._live.lines || []) : []
-            M3Text {
-                required property string modelData
-                objectName: 'channelGateLine'
-                Layout.fillWidth: true
-                role: 'bodyMedium'
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
-                text: modelData
-            }
-        }
-
-        M3InfoText {
-            id: errorText
-            Layout.fillWidth: true
-            visible: false
-            iconStyle: M3InfoText.IconStyle.Error
-            textFormat: Text.PlainText
-        }
-
-        M3InfoText {
-            id: infoText
-            Layout.fillWidth: true
-            visible: false
-            textFormat: Text.PlainText
-        }
-
-        // the gate's buttons, one above the other (design v2 §3.5: long labels wrap inside the button)
         ColumnLayout {
-            Layout.fillWidth: true
-            spacing: m3.space8
-            visible: gateButtons.count > 0
-            Repeater {
-                id: gateButtons
-                model: s.state === 'backup_failed' || s.state === 'ask_sent' ? (dialog._live.buttons || []) : []
-                M3Button {
-                    required property var modelData
-                    required property int index
-                    objectName: 'channelGateButton'
-                    Layout.fillWidth: true
-                    variant: index === 0 ? 'filled' : 'outlined'
-                    text: modelData.text
-                    onClicked: dialog.gate.act(modelData.action, dialog._live.cid || '')
+            id: column
+            width: flick.width
+            spacing: m3.space16
+
+            M3BusyIndicator {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 48
+                Layout.preferredHeight: 48
+                running: visible
+                visible: s.state == '' || s.state == 'saving'
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: peerText.text !== ''
+                implicitHeight: peerText.implicitHeight + 2 * m3.space12
+                radius: m3.radiusM
+                color: m3.surfaceContainer
+                M3Text {
+                    id: peerText
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: m3.space12
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: 'bodyMedium'
+                    wrapMode: Text.WrapAnywhere
+                    horizontalAlignment: Text.AlignHCenter
                 }
             }
+
+            // Platurum (BR-259, track open-gate): the lines of the state the gate shows
+            Repeater {
+                model: s.state === 'saving' || s.state === 'backup_failed' || s.state === 'ask_sent'
+                    ? (dialog._live.lines || []) : []
+                M3Text {
+                    required property string modelData
+                    objectName: 'channelGateLine'
+                    Layout.fillWidth: true
+                    role: 'bodyMedium'
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    text: modelData
+                }
+            }
+
+            M3InfoText {
+                id: errorText
+                Layout.fillWidth: true
+                visible: false
+                iconStyle: M3InfoText.IconStyle.Error
+                textFormat: Text.PlainText
+            }
+
+            M3InfoText {
+                id: infoText
+                Layout.fillWidth: true
+                visible: false
+                textFormat: Text.PlainText
+            }
+
+            // the gate's buttons, one above the other (design v2 §3.5: long labels wrap inside the button)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: m3.space8
+                visible: gateButtons.count > 0
+                Repeater {
+                    id: gateButtons
+                    model: s.state === 'backup_failed' || s.state === 'ask_sent' ? (dialog._live.buttons || []) : []
+                    M3Button {
+                        required property var modelData
+                        required property int index
+                        objectName: 'channelGateButton'
+                        Layout.fillWidth: true
+                        variant: index === 0 ? 'filled' : 'outlined'
+                        text: modelData.text
+                        onClicked: dialog.gate.act(modelData.action, dialog._live.cid || '')
+                    }
+                }
+            }
+
+            // (BR-524) a zero-size item last: before the content scrolled, the state holder `s` above was this
+            // column's last item (the dialog's default property put it here) and the column's spacing below the last
+            // visible item came with it — kept, so a content that fits is laid out as before
+            Item { }
         }
+
+        ScrollIndicator.vertical: ScrollIndicator { }
     }
 
     buttons: [

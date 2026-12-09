@@ -1153,6 +1153,48 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             raise Done()
         await self._run(scenario)
 
+    async def test_r14_a_refused_round_counts_no_fee_and_a_failure_collected_without_waiting_gives_its_fee_back(self):
+        """R14 (track pay-ceiling plan v1 D3; its check E9: S8b, S10). The payment's fee budget 1 000 000 msat (the
+        cell's literal). The start of the R cells, but carol, not dave, fails p3 (temporary channel failure), and only
+        once alice asked for round 2's split; round 2's route search waits until that failure is back in her queue. So:
+        round 1 — p1 (20 000 000) over alice-bob fails at bob, p3 (30 000 000) over alice-carol is in flight; round 2 —
+        p1's halves over alice-bob, refused whole by alice; BR-461's collection without waiting then takes p3's failure;
+        round 3 — what is left. By hand: carol's fee for p3 is 1000 + 30 = 1 030 msat. Expected budgets handed to the
+        route search: round 1 1 000 000 (nothing in flight); round 2 1 000 000 − 1 030 = 998 970 (p1's fee back, p3's
+        in flight); round 3 1 000 000 (p3's fee back by that collection; the refused halves never counted)."""
+        self._setup()
+        p1, p3 = 20_000_000, 30_000_000
+        self._part_in_flight_then_round_refused_on_alice_bob(p1, p3)
+        carol_fails = asyncio.Event()
+        self._refuses_the_first('carol', 1, hold_until=carol_fails)
+        forget_hints = self.at_split[1]
+
+        def at_split_1():
+            forget_hints()
+            carol_fails.set()
+        self.at_split[1] = at_split_1
+        self._round_waits_for_queued(2, 1)
+        rounds = []
+        orig_routes = self.alice.create_routes_for_payment
+
+        def create_routes_for_payment(**kwargs):
+            rounds.append(kwargs['budget'].fee_msat)
+            return orig_routes(**kwargs)
+        self.alice.create_routes_for_payment = create_routes_for_payment
+        budget = PaymentFeeBudget.from_invoice_amount(
+            invoice_amount_msat=p1 + p3, config=self.alice.config)._replace(fee_msat=1_000_000)
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p3, include_routing_hints=True)
+            result, log = await self._pay_bounded(invoice, budget=budget)
+            print(f'R14: result={result} rounds={rounds} tried={self.tried} queued={self.queued}')
+            self.assertEqual(1, self.queued, "precondition: carol's failure of p3 back in the queue during round 2")
+            self.assertEqual([('ab', p1, ADDED), ('ac', p3, ADDED)]
+                             + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried[:4])
+            self.assertEqual([1_000_000, 998_970, 1_000_000], rounds[:3])
+            raise Done()
+        await self._run(scenario)
+
     # -- K4: the slot count of a channel --
 
     async def test_k4_a_part_refused_for_the_slot_count_does_not_end_the_payment(self):

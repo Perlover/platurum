@@ -26,7 +26,7 @@
 import json
 import queue
 from collections import defaultdict
-from typing import Sequence, Tuple, Optional, Dict, TYPE_CHECKING, Set, Callable, NamedTuple, Container
+from typing import Sequence, Tuple, Optional, Dict, TYPE_CHECKING, Set, Callable, NamedTuple, Container, Mapping
 import time
 import threading
 from threading import RLock
@@ -86,6 +86,14 @@ _NO_POLICIES = {}  # read only
 OFFLINE_NODE_MIN_REPORTERS = 3
 OFFLINE_NODE_DURATION = 600  # seconds
 OFFLINE_NODE_PENALTY_MSAT = 10**12
+# Platurum (BR-501, track pay-ceiling, plan v1 D1): a node whose different channels into the same next direction failed
+# for an amount within one payment (PaySession.dry_directions) is probably dry that way: a path that leaves it over one
+# of its other channels into that direction gets this, so that it is tried after every other path, but not excluded (a
+# node that is our only way still gets used). Like OFFLINE_NODE_PENALTY_MSAT, not scaled by the penalty weight, and not
+# applied when looking for the lowest fees (weight 0). Smaller than that one: a dry direction may still carry the part.
+DRY_DIRECTION_PENALTY_MSAT = 10**11
+# node -> {the node after its channel: the smallest part amount, in msat, the direction counts as dry for}
+DryDirections = Mapping[bytes, Mapping[bytes, int]]
 
 
 def penalty_base_msat(amount_msat: int) -> int:
@@ -1107,6 +1115,7 @@ class LNPathFinder(Logger):
             max_fee_msat: Optional[int] = None,
             penalty_weight: float = 1,
             search_info: Optional[dict] = None,
+            dry_directions: Optional[DryDirections] = None,
     ) -> Dict[bytes, PathEdge]:
         # note: we don't lock self.channel_db, so while the path finding runs,
         #       the underlying graph could potentially change... (not good but maybe ~OK?)
@@ -1189,6 +1198,13 @@ class LNPathFinder(Logger):
                 )
                 if penalty_weight and self._is_node_likely_offline(edge_startnode, now=now):
                     edge_cost += OFFLINE_NODE_PENALTY_MSAT
+                if (penalty_weight and dry_directions
+                        and (dry := dry_directions.get(edge_startnode)) is not None
+                        and (continuation := previous_hops.get(edge_endnode)) is not None
+                        and (dry_from_msat := dry.get(continuation.end_node)) is not None
+                        and invoice_amount_msat >= dry_from_msat):
+                    # (the search runs from the destination: edge_endnode's path onward is final by now)
+                    edge_cost += DRY_DIRECTION_PENALTY_MSAT
                 amount_to_forward_msat = amount_msat + fee_for_edge_msat
                 if max_fee_msat is not None and amount_to_forward_msat - invoice_amount_msat > max_fee_msat:
                     # The path would exceed the fee budget: don't extend it, so that the node can be
@@ -1224,12 +1240,14 @@ class LNPathFinder(Logger):
             max_fee_msat: Optional[int] = None,
             penalty_weight: float = 1,
             search_info: Optional[dict] = None,
+            dry_directions: Optional[DryDirections] = None,
     ) -> Optional[LNPaymentPath]:
         """Return a path from nodeA to nodeB.
         With max_fee_msat, paths whose fees (not counting the first channel) exceed it are not considered,
         and search_info['budget_pruned'] is set if a path was left out because of it.
         penalty_weight scales the costs other than the fees (liquidity penalties, cltv). With 0, return the
         path with the lowest fees among channels that can be used, the other costs only breaking ties.
+        dry_directions: see DRY_DIRECTION_PENALTY_MSAT.
         """
         assert type(nodeA) is bytes
         assert type(nodeB) is bytes
@@ -1246,7 +1264,8 @@ class LNPathFinder(Logger):
             node_filter=node_filter,
             max_fee_msat=max_fee_msat,
             penalty_weight=penalty_weight,
-            search_info=search_info)
+            search_info=search_info,
+            dry_directions=dry_directions)
 
         if nodeA not in previous_hops:
             return None  # no path found
@@ -1334,6 +1353,7 @@ class LNPathFinder(Logger):
             max_fee_msat: Optional[int] = None,
             penalty_weight: float = 1,
             search_info: Optional[dict] = None,
+            dry_directions: Optional[DryDirections] = None,
     ) -> Optional[LNPaymentRoute]:
         route = None
         if not path:
@@ -1345,7 +1365,8 @@ class LNPathFinder(Logger):
                 private_route_edges=private_route_edges,
                 max_fee_msat=max_fee_msat,
                 penalty_weight=penalty_weight,
-                search_info=search_info)
+                search_info=search_info,
+                dry_directions=dry_directions)
         if path:
             route = self.create_route_from_path(
                 path, my_channels=my_sending_channels, private_route_edges=private_route_edges)

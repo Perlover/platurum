@@ -715,7 +715,8 @@ class TestPaySplits441(test_lnpeer.TestPeer):
 
     async def test_k6d_a_re_split_round_reserves_by_the_round_amount(self):
         """K6d (plan v2 E4; BR-440 rounds): a round that splits 150 000 000 msat of the 545 111 000 msat payment with its
-        share of the budget, 5 451 110 * 150 000 000 // 545 111 000 = 1 500 000 msat (as pay_to_node scales it): each
+        share of the budget, 5 451 110 * 150 000 000 // 545 111 000 = 1 500 000 msat (the cell's round budget; since
+        track pay-ceiling D3, pay_to_node hands a round the payment's budget less the fees in flight instead): each
         channel is handed can_send - can_send * 1 500 000 // 151 500 000 (by hand: bob 285 300 991, carol 233 483 169,
         edward 34 346 535 msat — the same ratio as the first round). Taking the payment's total instead of the round's
         amount would hand bob 288 154 000 - 790 746."""

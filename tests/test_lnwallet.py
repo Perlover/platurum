@@ -1134,7 +1134,10 @@ class TestLNWallet(ElectrumTestCase):
             routes = await alice_w.create_routes_from_invoice(amount_to_pay, decoded_invoice=lnaddr)
         self.assertEqual(2, len(routes))
         budget_msat = amount_to_pay * 10_000 // 1_000_000
-        self.assertEqual([budget_msat // 2, budget_msat // 2], max_fees)
+        # (track pay-ceiling D3) routed from the largest (equal here: in order), each part its share by amount of what is
+        # left: the first half the budget; its route's fee is 0 (dave's route hint for bob -> dave carries fee 0: the
+        # peers never exchanged channel updates in this cell), so the second part is handed the whole budget
+        self.assertEqual([budget_msat // 2, budget_msat], max_fees)
         self.assertEqual([3, 3], weights)  # the penalty weight of the payment, for every part
 
     async def test_mpp_parts_inflight_accounting_is_undone_on_failure(self):

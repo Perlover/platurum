@@ -26,6 +26,20 @@ headline scrolls at the top of the content:
   headline, and the last of the gate's buttons is inside the view after the drags;
 - at ×1 the long refusal keeps the headline fixed above the content: the headline stands where M3Dialog puts it (the
   dialog's top + 24 margin + 24 icon + 16 spacing) before and after the drags.
+
+BR-526 fix round 1: the app keeps ONE instance of the dialog (main.qml) and changes its state while it is open; the
+content is shown from its top, with the headline of the new state, whenever what it shows changes. On that one instance,
+after finger drags scrolled the content away from its top:
+- at ×3 the gate's live view changes as its actions change it (`backup_failed` → Retry → `saving` → `backup_failed`
+  again; drags → Save manually → `ask_sent`; drags → «No» → `backup_failed`): after each change the view is at the top
+  of the content and the new headline (icon and title) is seen whole;
+- at ×3 `failed` read to its end, a tap on «Ok» closes it, the next opening reuses it (what OpenChannelDialog.qml's
+  handlers do) and fails with a short reply: the opening's headline and then the failure's are seen whole, the view at
+  the top;
+- at ×1 the long refusal, drags first, then the window gets shorter (800 → 560 dp): the headline moves into the content
+  and is seen whole at its top.
+Every run's stderr is kept: a binding loop or any other QML warning of the scene fails a cell of its own (the engine
+reports them only there).
 """
 import json
 import os
@@ -56,6 +70,30 @@ LIVE_BACKUP_FAILED = {'state': 'backup_failed', 'cid': '01', 'title': 'Копи�
                       'buttons': [{'action': 'retry', 'text': 'Повторить'},
                                   {'action': 'manual', 'text': 'Сохранить вручную'},
                                   {'action': 'cancel', 'text': 'Отменить открытие'}]}
+# design v2 §3.1 RU, the other two states of the gate (as tests/qml/test_qml_open_channel_width.py types them)
+LIVE_SAVING = {'state': 'saving', 'cid': '01', 'title': 'Сохраняем копию каналов…', 'buttons': [],
+               'lines': ['Транзакция открытия уйдёт в сеть, когда копия будет записана в '
+                         'platurum-channels-0a1b2c3d4e5f.txt и ещё 2 места.']}
+LIVE_ASK_SENT = {'state': 'ask_sent', 'cid': '01', 'title': 'Копию отправили?',
+                 'lines': ['Транзакция открытия уйдёт в сеть только после вашего «Да».'],
+                 'buttons': [{'action': 'yes', 'text': 'Да, открыть канал'}, {'action': 'no', 'text': 'Нет'}]}
+
+
+def _live(v):
+    return json.dumps(v, ensure_ascii=False)
+
+
+# BR-526 fix round 1: what the app does to the one instance after the case's drags (the scene's `then` steps)
+STEPS_GATE = [dict(do='live', live=_live(LIVE_SAVING)),         # Retry: the gate writes the backup again
+              dict(do='live', live=_live(LIVE_BACKUP_FAILED)),  # and fails again
+              dict(do='drags'),
+              dict(do='live', live=_live(LIVE_ASK_SENT)),       # Save manually, back from the share sheet
+              dict(do='drags'),
+              dict(do='live', live=_live(LIVE_BACKUP_FAILED))]  # «No»
+STEPS_REUSE = [dict(do='ok'),      # a finger taps «Ok»
+               dict(do='reopen'),  # the next opening: onChannelOpening of OpenChannelDialog.qml on the same instance
+               dict(do='outcome', state='failed', text=SHORT)]  # onChannelOpenError
+STEPS_SHRINK = [dict(do='height', height=560)]
 # BR-526: whole lines of the node's reply the content's view holds at ×3 in `failed` (the brief's N; the reason is in
 # the track's report)
 N_LINES = 8
@@ -143,6 +181,28 @@ def scroll_to_end(given):
             return -1
     return 60
 
+def step(s, given):
+    """(BR-526 fix round 1) one thing the app or the person does to the SAME instance, then its measure"""
+    n = None
+    if s['do'] == 'drags':
+        n = scroll_to_end(given)
+    elif s['do'] == 'live':  # the gate's live view changes, as QEChannelGate.live after an action
+        w.setLive(s['live'])
+    elif s['do'] == 'ok':  # a finger taps «Ok» (none found: no tap, the dialog stays open and a cell says so)
+        ok = json.loads(w.measure(given))['ok']
+        if ok is not None:
+            QTest.mouseClick(w, L, N, QPoint(round(ok[0] + ok[2] / 2), round(ok[1] + ok[3] / 2)))
+    elif s['do'] == 'reopen':
+        w.reopen(args['peer'])
+    elif s['do'] == 'outcome':
+        w.outcome(s['state'], s['text'])
+    elif s['do'] == 'height':
+        w.setHeight(s['height'])
+    settle(1.0)
+    m = json.loads(w.measure(s.get('text', given)))
+    m['drags'] = n
+    return m
+
 out = {}
 for case in args['cases']:
     w.showCase(args["peer"], case["state"], case["text"])
@@ -152,6 +212,7 @@ for case in args['cases']:
     r['after'] = json.loads(w.measure(case['text']))
     if args.get('shots'):
         w.grabWindow().save(os.path.join(args['shots'], 'open-progress-%s.png' % case['name']))
+    r['then'] = [step(s, case['text']) for s in case.get('then', [])]
     out[case['name']] = r
 print('JSON ' + json.dumps(out, ensure_ascii=False))
 sys.stdout.flush()
@@ -203,11 +264,37 @@ _SCENE = r'''ApplicationWindow {
         if (state === 'success') { _dlg.info = text; _dlg.state = 'success' }
     }
 
+    // (BR-526 fix round 1) on the SAME instance, as the app does: the gate's live view changes; the next opening
+    // (OpenChannelDialog.qml onChannelOpening: resetDialog, the gate — its live view empty at the start —, the peer,
+    // open); its outcome (onChannelOpenError / onChannelOpenSuccess)
+    function setLive(state) { gateStub.live = JSON.parse(state) }
+    function reopen(peer) {
+        gateStub.live = { state: '', cid: '', title: '', lines: [], buttons: [] }
+        _dlg.resetDialog()
+        _dlg.gate = gateStub
+        _dlg.peer = peer
+        _dlg.open()
+    }
+    function outcome(state, text) {
+        if (state === 'failed') { _dlg.state = 'failed'; _dlg.error = text }
+        if (state === 'success') { _dlg.info = text; _dlg.state = 'success' }
+    }
+
     function r1(v) { return Math.round(v * 10) / 10 }
     function rect(i) { var p = i.mapToItem(null, 0, 0); return [r1(p.x), r1(p.y), r1(i.width), r1(i.height)] }
+    // (BR-526 fix round 1) the part of the window where an item of the dialog can be seen: the content's view (it
+    // clips) for an item inside the content, the dialog for one in its header
+    function seenWhole(i) {
+        var clip = rect(_dlg.contentItem.parent)
+        for (var p = i.parent; p; p = p.parent)
+            if (p === _dlg.contentItem) { clip = rect(p); break }
+        var r = rect(i)
+        return r[1] >= clip[1] - 0.5 && r[1] + r[3] <= clip[1] + clip[3] + 0.5
+    }
 
     function measure(given) {
         var texts = [], outside = [], ok = null, shown = null, head = null, lastGate = null, replyLine = null
+        var headKind = null, headSeen = null
         function walk(item) {
             var kids = item.children || []
             for (var i = 0; i < kids.length; i++) {
@@ -226,6 +313,11 @@ _SCENE = r'''ApplicationWindow {
                 }
                 if (c.objectName === 'channelGateButton') lastGate = rect(c)
                 if (c.text === 'Ok' && c.lineCount === undefined) ok = rect(c)
+                // the headline shown (icon and title): the one in the header or the one at the top of the content
+                if (c.objectName === 'channelOpenFixedHeadline' || c.objectName === 'channelOpenScrollingHeadline') {
+                    headKind = c.objectName === 'channelOpenFixedHeadline' ? 'fixed' : 'scrolling'
+                    headSeen = seenWhole(c)
+                }
                 walk(c)
             }
         }
@@ -233,7 +325,8 @@ _SCENE = r'''ApplicationWindow {
         var f = _dlg.contentItem  // the content: a Flickable (contentY etc. undefined → 0: nothing to scroll)
         return JSON.stringify({ dialog: [r1(_dlg.x), r1(_dlg.y), r1(_dlg.width), r1(_dlg.height)],
                                 content: rect(f), texts: texts, shown: shown, ok: ok, head: head,
-                                lastGate: lastGate, replyLine: replyLine,
+                                lastGate: lastGate, replyLine: replyLine, headKind: headKind, headSeen: headSeen,
+                                opened: _dlg.opened === true,
                                 outside: outside, title: '' + _dlg.title,
                                 contentY: r1(f.contentY || 0), contentHeight: r1(f.contentHeight || 0),
                                 height: r1(f.height), interactive: f.interactive === true })
@@ -260,6 +353,10 @@ def run(font_scale, text_scale, cases, shots=None):
     res = json.loads(line[5:])
     if 'error' in res:
         raise AssertionError(res['error'])
+    # (BR-526 fix round 1) the QML engine reports a binding loop, a layout's endless rearrange or any other warning of a
+    # QML file (with its place: «….qml:<line>») on stderr only: kept for the cell that wants none
+    res['_qml_warnings'] = [l for l in proc.stderr.splitlines()
+                            if 'Binding loop' in l or 'recursive rearrange' in l or '.qml:' in l]
     return res
 
 
@@ -277,13 +374,15 @@ class TestTheDialogScrolls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         shots = os.environ.get('PLATURUM_SHOTS') or None
-        cls.x3 = run(2.0, 150, [dict(name='x3-long', state='failed', text=LONG),
-                                dict(name='x3-backup', state=json.dumps(LIVE_BACKUP_FAILED, ensure_ascii=False),
-                                     text=LIVE_BACKUP_FAILED['lines'][-1])], shots)
+        cls.x3 = run(2.0, 150, [dict(name='x3-long', state='failed', text=LONG, then=STEPS_REUSE),
+                                dict(name='x3-backup', state=_live(LIVE_BACKUP_FAILED),
+                                     text=LIVE_BACKUP_FAILED['lines'][-1], then=STEPS_GATE)], shots)
+        # x1-shrink last: its step leaves the window shorter
         cls.x1 = run(1.0, 100, [dict(name='x1-long', state='failed', text=LONG),
                                 dict(name='x1-progress', state='', text=''),
                                 dict(name='x1-short', state='failed', text=SHORT),
-                                dict(name='x1-success', state='success', text=INFO)], shots)
+                                dict(name='x1-success', state='success', text=INFO),
+                                dict(name='x1-shrink', state='failed', text=LONG, then=STEPS_SHRINK)], shots)
 
     def test_the_fixture(self):
         self.assertEqual(300, len(REPLY_300))
@@ -372,6 +471,49 @@ class TestTheDialogScrolls(unittest.TestCase):
                for n in ('x1-progress', 'x1-short', 'x1-success')}
         want = {n: {'dialog': v['dialog'], 'texts': sorted(v['texts'], key=key)} for n, v in BASE_SHORT.items()}
         self.assertEqual(want, got)
+
+    # (BR-526 fix round 1) the one instance, its content scrolled away from the top, then changed
+
+    @staticmethod
+    def _new_state_from_the_top(m, title):
+        """after a change: the state's headline, the content's view at the content's top, the headline (icon and
+        title) seen whole — in the header, or at the top of the content's view"""
+        return {'title': m['title'] == title, 'view at the top of the content': m['contentY'] == 0,
+                'headline seen whole': m['headSeen'] is True}
+
+    def test_x3_a_new_state_of_the_gate_shows_its_headline(self):
+        r = self.x3['x3-backup']
+        a_saving, a_failed, drags1, b_ask, drags2, c_failed = r['then']
+        got = {'scrolled before Retry': r['after']['contentY'] > 0,
+               'scrolled before Save manually': drags1['drags'] >= 1 and drags1['contentY'] > 0,
+               'scrolled before «No»': drags2['drags'] >= 1 and drags2['contentY'] > 0}
+        for name, m, title in (('saving', a_saving, LIVE_SAVING['title']),
+                               ('backup_failed again', a_failed, LIVE_BACKUP_FAILED['title']),
+                               ('ask_sent', b_ask, LIVE_ASK_SENT['title']),
+                               ('backup_failed after «No»', c_failed, LIVE_BACKUP_FAILED['title'])):
+            got.update({name + ': ' + k: v for k, v in self._new_state_from_the_top(m, title).items()})
+        self.assertEqual({k: True for k in got}, got, r['then'])
+
+    def test_x3_the_reused_dialog_shows_the_next_opening_from_its_headline(self):
+        r = self.x3['x3-long']
+        tapped, opening, failed = r['then']
+        got = {'read to its end': 0 <= r['drags'] < 60 and r['after']['contentY'] > 0,
+               '«Ok» closed it': tapped['opened'] is False, 'opened again': opening['opened'] is True}
+        got.update({'opening: ' + k: v for k, v in self._new_state_from_the_top(opening, 'Opening Channel...').items()})
+        got.update({'failed: ' + k: v for k, v in self._new_state_from_the_top(failed, 'Problem opening channel').items()})
+        self.assertEqual({k: True for k in got}, got, r['then'])
+
+    def test_x1_a_shorter_window_moves_the_headline_into_the_content_at_its_top(self):
+        r = self.x1['x1-shrink']
+        shorter, = r['then']
+        got = {'fixed headline, scrolled before': r['after']['headKind'] == 'fixed' and r['after']['contentY'] > 0,
+               'the headline in the content': shorter['headKind'] == 'scrolling'}
+        got.update(self._new_state_from_the_top(shorter, 'Problem opening channel'))
+        self.assertEqual({k: True for k in got}, got, shorter)
+
+    def test_no_qml_warning(self):
+        # a binding loop (or any QML warning) changes no number the cells above measure: it is only on stderr
+        self.assertEqual({'x3': [], 'x1': []}, {'x3': self.x3['_qml_warnings'], 'x1': self.x1['_qml_warnings']})
 
 
 # recorded by this scene on the base QML (sha 543e4ae4d; the base run's assertion output, see the report): [x, y, w, h]

@@ -31,7 +31,8 @@ import "controls"
 // content less than half of the dialog's height — at a large text size the headline alone took most of the window and
 // the content a slot of a line or two — the headline and the icon leave the header and scroll at the top of the
 // content, where they stood; the buttons below stay fixed. A dialog that fits, or whose content keeps at least half of
-// it, is laid out as before.
+// it, is laid out as before. The content is shown from its top, the headline with it, whenever what it shows changes:
+// a new state, the next opening of the one instance, the headline moving into or out of the content.
 M3Dialog {
     id: dialog
 
@@ -73,11 +74,22 @@ M3Dialog {
         peerText.text = ''
         shareBackup = false
         gate = null
+        _toTop()
     }
+
+    // (BR-526) the content from its top, the headline with it: the app keeps ONE instance (main.qml) and changes its
+    // state while it is open, so a scroll left from the state before, or from the opening before, would show the new
+    // state without its headline; a running flick is stopped first, or it would move the content on
+    function _toTop() {
+        flick.cancelFlick()
+        flick.contentY = 0
+    }
+    onHeadScrollsChanged: _toTop()
 
     Item {
         id: s
         state: dialog.state !== '' ? dialog.state : dialog._gateState
+        onStateChanged: dialog._toTop()
         states: [
             State {
                 name: 'success'
@@ -112,6 +124,7 @@ M3Dialog {
     // (BR-526) the headline with the icon above it, as M3DialogBase's header draws it (its status bar spacer left out:
     // M3Dialog never shows it); one in the header, one at the top of the content. `sideSpace` is the headline's side
     // padding, `topSpace` the space above the first of the two
+    // repeats: controls/M3DialogBase.qml, its `header:` (the icon, the headline) — a change there is one here too
     component Headline: ColumnLayout {
         id: headline
         property real sideSpace

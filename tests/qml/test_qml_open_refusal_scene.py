@@ -28,7 +28,8 @@ BEFORE_WARNING = 'open_channel timed out'
 # plan v2 D5 (English) and the Russian catalog row of this track (ru_RU.po)
 AFTER_EN = ('The node refused to open the channel: it accepts only larger channels. Try a larger amount or another '
             'node.\n\nThe node\'s reply: “' + LND + '”')
-AFTER_EN_T1 = 'The node refused to open the channel.\n\nThe node\'s reply: “internal error 42”'
+AFTER_EN_T1 = ('The node refused to open the channel. Try another node, or try this one again later.\n\n'
+               'The node\'s reply: “internal error 42”')  # T1 with its next step since BR-493
 
 _SCRIPT = r'''
 import importlib.util, json, os, sys, tempfile, time
@@ -232,6 +233,17 @@ class TestTheRefusalOnTheScreen(unittest.TestCase):
                          'сумму больше или другой узел.\n\nОтвет узла: «' + LND + '»',
                          self.by['after-lnd-ru']['given'])
         self.assertEqual('Не удалось открыть канал', self.by['after-lnd-ru']['title'])  # ru_RU.po's row
+
+    def test_the_long_cln_reason_is_on_the_screen(self):
+        # BR-493 (brief ui-batch-110a item 4): the item's CLN answer names its reason at its end; the dialog shows the
+        # whole reply, that end included (typed from the case above, not from the code)
+        reply = ('Ответ узла: «You gave bad parameters: channel capacity with funding 200000sat, reserves '
+                 '2000sat/2000sat, max_htlc_value_in_flight_msat is 200000000msat, htlc_minimum_msat is 0msat, '
+                 'max_accepted_htlcs is 30, to_self_delay is 1008/144, channel capacity is 195000sat, which is below '
+                 '250000sat»')
+        self.assertTrue(self.by['after-long-cln-ru']['given'].endswith('\n\n' + reply),
+                        self.by['after-long-cln-ru']['given'])
+        self.assertIn(self.by['after-long-cln-ru']['given'], self.by['after-long-cln-ru']['texts'])
 
     def test_nothing_past_the_screen(self):
         self.assertEqual({r['name']: [] for r in self.res}, {r['name']: r['outside'] for r in self.res})

@@ -5473,8 +5473,8 @@ msgstr "Šo sēklu nevar parādīt vārdu veidā. Saglabājiet sēklas frāzi, n
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Mezgls atteicās atvērt kanālu: tas pieņem tikai lielākus kanālus. Mēģiniet lielāku summu vai citu mezglu."
 
-msgid "The node refused to open the channel."
-msgstr "Mezgls atteicās atvērt kanālu."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Mezgls atteicās atvērt kanālu. Mēģiniet citu mezglu vai vēlāk mēģiniet vēlreiz šo pašu."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7880,6 +7880,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Pirmkods"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Ziņot par problēmu"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Konfidenciāli ziņot par drošības problēmu"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Balstīts uz Electrum"
 
@@ -9604,8 +9616,8 @@ msgid "In parts — up to ≈"
 msgstr "Pa daļām — līdz ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Maksātāja maciņam maksājums jāsadala pa vairākiem kanāliem. Ne katrs maciņš to dara, un pat tāds, kas to dara, tuvu šai summai var netikt galā."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Sūtītāja maciņam maksājums jāsadala pa vairākiem kanāliem. Ne katrs maciņš to dara, un pat tāds, kas to dara, tuvu šai summai var netikt galā."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10604,8 +10616,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Var saņemt ne vairāk kā %1 vienā maksājumā"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Šī summa pienāks tikai pa daļām: maksātāja maciņam jāsadala maksājums, un ne katrs maciņš to spēj."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Šī summa pienāks tikai pa daļām: sūtītāja maciņam jāsadala maksājums, un ne katrs maciņš to spēj."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12504,6 +12516,9 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Mezgls atteicās atvērt kanālu."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

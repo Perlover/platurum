@@ -5426,8 +5426,8 @@ msgstr "Benih ini tidak dapat ditampilkan sebagai kata-kata. Simpan frasa benih 
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Node menolak membuka saluran: node ini hanya menerima saluran yang lebih besar. Coba jumlah yang lebih besar atau node lain."
 
-msgid "The node refused to open the channel."
-msgstr "Node menolak membuka saluran."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Node menolak membuka saluran. Coba node lain, atau coba lagi node ini nanti."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7802,6 +7802,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Kode sumber"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Laporkan masalah"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Laporkan masalah keamanan secara rahasia"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Berbasis Electrum"
 
@@ -9514,8 +9526,8 @@ msgid "In parts — up to ≈"
 msgstr "Dipecah — hingga ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Dompet pembayar harus memecah pembayaran ke beberapa saluran. Tidak semua dompet melakukannya, dan dompet yang melakukannya pun bisa gagal di dekat angka ini."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Dompet pengirim harus memecah pembayaran ke beberapa saluran. Tidak semua dompet melakukannya, dan dompet yang melakukannya pun bisa gagal di dekat angka ini."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10500,8 +10512,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Dapat menerima maksimal %1 per pembayaran"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Jumlah ini hanya bisa sampai jika dipecah: dompet pembayar harus memecah pembayaran, dan tidak semua dompet mampu melakukannya."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Jumlah ini hanya bisa sampai jika dipecah: dompet pengirim harus memecah pembayaran, dan tidak semua dompet mampu melakukannya."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12390,6 +12402,9 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Node menolak membuka saluran."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

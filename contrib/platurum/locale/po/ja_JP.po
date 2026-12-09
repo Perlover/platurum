@@ -5423,8 +5423,8 @@ msgstr "このシードは単語として表示できません。ウォレット
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "ノードがチャネルのオープンを拒否しました：このノードはより大きなチャネルのみを受け付けます。より大きな金額、または別のノードでお試しください。"
 
-msgid "The node refused to open the channel."
-msgstr "ノードがチャネルのオープンを拒否しました。"
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "ノードがチャネルのオープンを拒否しました。別のノードでお試しいただくか、後でこのノードでもう一度お試しください。"
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7771,6 +7771,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "ソースコード"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "問題を報告"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "セキュリティ上の問題を非公開で報告"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Electrumをベースにしています"
 
@@ -9483,8 +9495,8 @@ msgid "In parts — up to ≈"
 msgstr "分割時 — 最大 ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "支払者のウォレットが支払いを複数のチャネルに分割する必要があります。すべてのウォレットが分割するわけではなく、分割できるウォレットでもこの金額に近いと失敗することがあります。"
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "送金者のウォレットが支払いを複数のチャネルに分割する必要があります。すべてのウォレットが分割するわけではなく、分割できるウォレットでもこの金額に近いと失敗することがあります。"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10466,8 +10478,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "1回の支払いで受信できるのは最大 %1"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "この金額は分割でしか届きません。支払者のウォレットが支払いを分割する必要がありますが、すべてのウォレットが対応しているわけではありません。"
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "この金額は分割でしか届きません。送金者のウォレットが支払いを分割する必要がありますが、すべてのウォレットが対応しているわけではありません。"
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12356,6 +12368,9 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "ノードがチャネルのオープンを拒否しました。"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

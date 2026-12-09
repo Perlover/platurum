@@ -5455,8 +5455,8 @@ msgstr "Denne seeden kan ikke vises som ord. Ta vare på seedfrasen lommeboken b
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Noden nektet å åpne kanalen: den godtar bare større kanaler. Prøv et større beløp eller en annen node."
 
-msgid "The node refused to open the channel."
-msgstr "Noden nektet å åpne kanalen."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Noden nektet å åpne kanalen. Prøv en annen node, eller prøv denne igjen senere."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "Hjemmeside"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Kildekode"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Rapporter et problem"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Rapporter et sikkerhetsproblem konfidensielt"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Basert på Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "I deler — opptil ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Betalerens lommebok må dele betalingen over flere kanaler. Ikke alle lommebøker gjør det, og selv en som gjør det, kan komme til kort nær dette beløpet."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Avsenderens lommebok må dele betalingen over flere kanaler. Ikke alle lommebøker gjør det, og selv en som gjør det, kan komme til kort nær dette beløpet."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Kan motta høyst %1 i én betaling"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Dette beløpet kommer bare fram i deler: betalerens lommebok må dele betalingen, og det klarer ikke alle lommebøker."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Dette beløpet kommer bare fram i deler: avsenderens lommebok må dele betalingen, og det klarer ikke alle lommebøker."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Noden nektet å åpne kanalen."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

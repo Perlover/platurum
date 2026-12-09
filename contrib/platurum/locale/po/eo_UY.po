@@ -5455,8 +5455,8 @@ msgstr "Ĉi tiu semo ne povas esti montrata kiel vortoj. Konservu la semfrazon, 
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "La nodo rifuzis malfermi la kanalon: ĝi akceptas nur pli grandajn kanalojn. Provu pli grandan sumon aŭ alian nodon."
 
-msgid "The node refused to open the channel."
-msgstr "La nodo rifuzis malfermi la kanalon."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "La nodo rifuzis malfermi la kanalon. Provu alian nodon, aŭ provu ĉi tiun denove poste."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "Hejmpaĝo"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Fontkodo"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Raporti problemon"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Konfidence raporti sekurecan problemon"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Bazita sur Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "En partoj — ĝis ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "La monujo de la paganto devas dividi la pagon tra pluraj kanaloj. Ne ĉiu monujo faras tion, kaj eĉ tiu, kiu faras, povas malsukcesi proksime de ĉi tiu sumo."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "La monujo de la sendinto devas dividi la pagon tra pluraj kanaloj. Ne ĉiu monujo faras tion, kaj eĉ tiu, kiu faras, povas malsukcesi proksime de ĉi tiu sumo."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Povas ricevi maksimume %1 per unu pago"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Ĉi tiu sumo alvenas nur en partoj: la monujo de la paganto devas dividi la pagon, kaj ne ĉiu monujo sukcesas pri tio."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Ĉi tiu sumo alvenas nur en partoj: la monujo de la sendinto devas dividi la pagon, kaj ne ĉiu monujo sukcesas pri tio."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "La nodo rifuzis malfermi la kanalon."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

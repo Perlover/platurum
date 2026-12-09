@@ -5434,8 +5434,8 @@ msgstr "Không thể hiển thị hạt giống này dưới dạng các từ. H
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Nút đã từ chối mở kênh: nút này chỉ chấp nhận các kênh lớn hơn. Hãy thử số tiền lớn hơn hoặc một nút khác."
 
-msgid "The node refused to open the channel."
-msgstr "Nút đã từ chối mở kênh."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Nút đã từ chối mở kênh. Hãy thử một nút khác, hoặc thử lại nút này sau."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7810,6 +7810,18 @@ msgid "Homepage"
 msgstr "Trang chủ"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Mã nguồn"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Báo cáo sự cố"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Báo cáo sự cố bảo mật một cách riêng tư"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Dựa trên Electrum"
 
@@ -9522,8 +9534,8 @@ msgid "In parts — up to ≈"
 msgstr "Chia nhỏ — tối đa ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Ví của người trả phải chia nhỏ khoản thanh toán qua nhiều kênh. Không phải ví nào cũng làm vậy, và ngay cả ví làm được cũng có thể không thành công khi gần mức này."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Ví của người gửi phải chia nhỏ khoản thanh toán qua nhiều kênh. Không phải ví nào cũng làm vậy, và ngay cả ví làm được cũng có thể không thành công khi gần mức này."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10508,8 +10520,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Có thể nhận tối đa %1 trong một khoản thanh toán"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Số tiền này chỉ đến được khi chia nhỏ: ví của người trả phải chia nhỏ khoản thanh toán, và không phải ví nào cũng làm được."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Số tiền này chỉ đến được khi chia nhỏ: ví của người gửi phải chia nhỏ khoản thanh toán, và không phải ví nào cũng làm được."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12398,6 +12410,9 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Nút đã từ chối mở kênh."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

@@ -5455,8 +5455,8 @@ msgstr "Dette seed kan ikke vises som ord. Behold den seedfrase, tegnebogen blev
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Noden afviste at åbne kanalen: den accepterer kun større kanaler. Prøv et større beløb eller en anden node."
 
-msgid "The node refused to open the channel."
-msgstr "Noden afviste at åbne kanalen."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Noden afviste at åbne kanalen. Prøv en anden node, eller prøv denne igen senere."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "Hjemmeside"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Kildekode"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Rapportér et problem"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Rapportér et sikkerhedsproblem fortroligt"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Baseret på Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "I dele — op til ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Betalerens tegnebog skal dele betalingen over flere kanaler. Ikke alle tegnebøger gør det, og selv en, der gør det, kan komme til kort tæt på dette beløb."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Afsenderens tegnebog skal dele betalingen over flere kanaler. Ikke alle tegnebøger gør det, og selv en, der gør det, kan komme til kort tæt på dette beløb."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Kan modtage højst %1 i én betaling"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Dette beløb kommer kun frem i dele: betalerens tegnebog skal dele betalingen, og det kan ikke alle tegnebøger."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Dette beløb kommer kun frem i dele: afsenderens tegnebog skal dele betalingen, og det kan ikke alle tegnebøger."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Noden afviste at åbne kanalen."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

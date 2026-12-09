@@ -5465,8 +5465,8 @@ msgstr "Tento seed nelze zobrazit jako slova. Uschovejte si seed frázi, ze kter
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Uzel odmítl otevřít kanál: přijímá jen větší kanály. Zkuste větší částku nebo jiný uzel."
 
-msgid "The node refused to open the channel."
-msgstr "Uzel odmítl otevřít kanál."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Uzel odmítl otevřít kanál. Zkuste jiný uzel, nebo to s tímto zkuste znovu později."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7836,6 +7836,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Zdrojový kód"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Nahlásit problém"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Důvěrně nahlásit bezpečnostní problém"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Založeno na Electrum"
 
@@ -9560,8 +9572,8 @@ msgid "In parts — up to ≈"
 msgstr "Po částech — až ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Peněženka plátce musí platbu rozdělit do několika kanálů. Ne každá peněženka to dělá, a i ta, která ano, může blízko této částky selhat."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Peněženka odesílatele musí platbu rozdělit do několika kanálů. Ne každá peněženka to dělá, a i ta, která ano, může blízko této částky selhat."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10557,8 +10569,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Může přijmout nejvýše %1 jednou platbou"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Tato částka dorazí jen po částech: peněženka plátce musí platbu rozdělit a ne každá peněženka to zvládne."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Tato částka dorazí jen po částech: peněženka odesílatele musí platbu rozdělit a ne každá peněženka to zvládne."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12457,6 +12469,9 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Uzel odmítl otevřít kanál."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

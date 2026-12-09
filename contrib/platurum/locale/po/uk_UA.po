@@ -5476,8 +5476,8 @@ msgstr "Цю сід-фразу неможливо показати словам�
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Вузол відмовився відкрити канал: він приймає лише більші канали. Спробуйте більшу суму або інший вузол."
 
-msgid "The node refused to open the channel."
-msgstr "Вузол відмовився відкрити канал."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Вузол відмовився відкрити канал. Спробуйте інший вузол або спробуйте цей знову пізніше."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7877,6 +7877,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Вихідний код"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Повідомити про проблему"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Конфіденційно повідомити про проблему безпеки"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "На основі Electrum"
 
@@ -9601,8 +9613,8 @@ msgid "In parts — up to ≈"
 msgstr "Частинами — до ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Гаманець платника має розділити платіж між кількома каналами. Так уміє не кожен гаманець, і навіть той, що вміє, може не впоратися, якщо сума близька до цієї."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Гаманець відправника має розділити платіж між кількома каналами. Так уміє не кожен гаманець, і навіть той, що вміє, може не впоратися, якщо сума близька до цієї."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10601,8 +10613,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Можна отримати не більше %1 одним платежем"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Ця сума надійде лише частинами: гаманець платника має розділити платіж, а це вміє не кожен гаманець."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Ця сума надійде лише частинами: гаманець відправника має розділити платіж, а це вміє не кожен гаманець."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12501,6 +12513,9 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Вузол відмовився відкрити канал."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

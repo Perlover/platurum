@@ -171,6 +171,55 @@ M3Page {
                     }
                     onClicked: Qt.openUrlExternally('https://platurum.app')
                 }
+                // Platurum (BR-472, the owner's word of 08.12.2026): the app's own source code and where to report a
+                // problem — the repository's issues, and a security problem privately, as SECURITY.md of the repository
+                // says (its «Report a vulnerability» flow). Each row shows the address a tap opens; at a large text size
+                // its headline and its address take the lines they need (never cut with «…»)
+                M3ListItem {
+                    objectName: 'sourceCodeRow'
+                    headline: qsTranslate('About', 'Source code')
+                    headlineMaxLines: 10
+                    supportingMaxLines: 8
+                    supporting: 'https://github.com/Perlover/platurum'
+                    leadingIconName: 'account_tree'
+                    trailing: Component {
+                        M3Icon {
+                            iconName: 'open_in_new'
+                            color: m3.surfaceVariantOn
+                        }
+                    }
+                    onClicked: Qt.openUrlExternally('https://github.com/Perlover/platurum')
+                }
+                M3ListItem {
+                    objectName: 'reportProblemRow'
+                    headline: qsTranslate('About', 'Report a problem')
+                    headlineMaxLines: 10
+                    supportingMaxLines: 8
+                    supporting: 'https://github.com/Perlover/platurum/issues'
+                    leadingIconName: 'bug_report'
+                    trailing: Component {
+                        M3Icon {
+                            iconName: 'open_in_new'
+                            color: m3.surfaceVariantOn
+                        }
+                    }
+                    onClicked: Qt.openUrlExternally('https://github.com/Perlover/platurum/issues')
+                }
+                M3ListItem {
+                    objectName: 'reportVulnerabilityRow'
+                    headline: qsTranslate('About', 'Report a security problem privately')
+                    headlineMaxLines: 10
+                    supportingMaxLines: 8
+                    supporting: 'https://github.com/Perlover/platurum/security/advisories/new'
+                    leadingIconName: 'verified_user'
+                    trailing: Component {
+                        M3Icon {
+                            iconName: 'open_in_new'
+                            color: m3.surfaceVariantOn
+                        }
+                    }
+                    onClicked: Qt.openUrlExternally('https://github.com/Perlover/platurum/security/advisories/new')
+                }
             }
 
             M3SectionHeader {

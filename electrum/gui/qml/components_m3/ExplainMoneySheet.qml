@@ -1268,7 +1268,7 @@ M3BottomSheet {
                         visible: root._recv && (root.m.parts || 0) > (root.m.total || 0)
                         name: root._t(qsTranslate('ExplainMoney', 'In parts — up to ≈'))
                         amount: root._alone(root.m.parts || 0, true)
-                        sub: root._t(qsTranslate('ExplainMoney', 'The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.'))
+                        sub: root._t(qsTranslate('ExplainMoney', 'The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.'))
                     }
                     M3Text {
                         objectName: 'explainNext'

@@ -5455,8 +5455,8 @@ msgstr "Bu tohum kelime olarak gösterilemez. Cüzdanın geri yüklendiği tohum
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Düğüm kanalı açmayı reddetti: yalnızca daha büyük kanalları kabul ediyor. Daha büyük bir miktar veya başka bir düğüm deneyin."
 
-msgid "The node refused to open the channel."
-msgstr "Düğüm kanalı açmayı reddetti."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Düğüm kanalı açmayı reddetti. Başka bir düğüm deneyin veya bu düğümü daha sonra yeniden deneyin."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Kaynak kodu"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Sorun bildir"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Güvenlik sorununu gizli olarak bildir"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Electrum tabanlı"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "Parçalar halinde — en fazla ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Ödeyenin cüzdanı ödemeyi birkaç kanala bölmelidir. Her cüzdan bunu yapmaz; yapan bir cüzdan bile bu tutara yaklaşınca başarısız olabilir."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Gönderenin cüzdanı ödemeyi birkaç kanala bölmelidir. Her cüzdan bunu yapmaz; yapan bir cüzdan bile bu tutara yaklaşınca başarısız olabilir."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Tek ödemede en fazla %1 alınabilir"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Bu tutar yalnızca parçalar halinde ulaşır: ödeyenin cüzdanı ödemeyi bölmelidir ve bunu her cüzdan başaramaz."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Bu tutar yalnızca parçalar halinde ulaşır: gönderenin cüzdanı ödemeyi bölmelidir ve bunu her cüzdan başaramaz."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Düğüm kanalı açmayı reddetti."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

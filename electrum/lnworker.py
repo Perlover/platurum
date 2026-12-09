@@ -4478,7 +4478,6 @@ class LNWallet(Logger):
                     # None of the htlcs are sent yet, so for path-finding count the routes we
                     # already selected as inflight, or all parts would take the same path.
                     # (the real accounting happens in pay_to_route, so this is undone below)
-                    counted_inflight_routes = []
                     path_finder = self._path_finder()
                     parts = [(chan_id, part_amount_msat) for (chan_id, _), part_amounts_msat in sc.config.items()
                              for part_amount_msat in part_amounts_msat]
@@ -4486,68 +4485,84 @@ class LNWallet(Logger):
                     # (equal ones in the configuration's order), each with its share by amount of what the parts routed
                     # before it left of the budget; they are sent in the configuration's order. When forwarding, as
                     # before: each part an equal share.
+                    # (pay-ceiling round 1, review A F3) A wider share can take a pricier path and leave a later part
+                    # of the configuration short; then the configuration is routed once more with equal shares, as
+                    # before D3 (each part within budget // number of parts: together within the budget). Nothing of
+                    # the first pass was sent: the routes are yielded only once every part of a configuration has one.
                     by_amount = not we_are_forwarding and fwd_trampoline_onion is None
-                    order = (sorted(range(len(parts)), key=lambda i: -parts[i][1]) if by_amount
-                             else list(range(len(parts))))
-                    budget_left_msat, amount_left_msat = budget.fee_msat, sum(a for _c, a in parts)
                     dry_directions = paysession.dry_directions()
-                    routed = {}  # index in parts -> what is yielded for it
-                    try:
-                        for i in order:
-                            chan_id, part_amount_msat = parts[i]
-                            if by_amount:
-                                part_budget = budget._replace(
-                                    fee_msat=budget_left_msat * part_amount_msat // amount_left_msat)
-                            else:
-                                part_budget = budget._replace(fee_msat=budget.fee_msat // len(parts))
-                            channel = self._channels[chan_id]
-                            if is_direct_path:
-                                route = self.create_direct_route(
+                    for shares_by_amount in ((True, False) if by_amount else (False,)):
+                        order = (sorted(range(len(parts)), key=lambda i: -parts[i][1]) if shares_by_amount
+                                 else list(range(len(parts))))
+                        budget_left_msat, amount_left_msat = budget.fee_msat, sum(a for _c, a in parts)
+                        routed = {}  # index in parts -> what is yielded for it
+                        counted_inflight_routes = []
+                        try:
+                            for i in order:
+                                chan_id, part_amount_msat = parts[i]
+                                if shares_by_amount:
+                                    part_budget = budget._replace(
+                                        fee_msat=budget_left_msat * part_amount_msat // amount_left_msat)
+                                else:
+                                    part_budget = budget._replace(fee_msat=budget.fee_msat // len(parts))
+                                channel = self._channels[chan_id]
+                                if is_direct_path:
+                                    route = self.create_direct_route(
+                                        amount_msat=part_amount_msat,
+                                        channel=channel,
+                                    )
+                                else:
+                                    assert not self.uses_trampoline()
+                                    route = await run_in_thread(partial(
+                                        self.create_route_for_single_htlc,
+                                        amount_msat=part_amount_msat,
+                                        invoice_pubkey=paysession.invoice_pubkey,
+                                        r_tags=paysession.r_tags,
+                                        invoice_features=paysession.invoice_features,
+                                        my_sending_channels=[channel] if is_mpp else my_active_channels,
+                                        full_path=full_path,
+                                        max_fee_msat=part_budget.fee_msat,
+                                        penalty_weight=paysession.penalty_weight(),
+                                        dry_directions=dry_directions,
+                                    ))
+                                if not is_route_within_budget(
+                                        route, budget=part_budget,
+                                        amount_msat_for_dest=part_amount_msat,
+                                        cltv_delta_for_dest=paysession.min_final_cltv_delta,
+                                        we_are_forwarding=we_are_forwarding):
+                                    self.logger.info(f"rejecting route (exceeds budget): {route=}. {budget=}")
+                                    raise FeeBudgetExceeded()
+                                shi = SentHtlcInfo(
+                                    route=route,
+                                    payment_secret_orig=paysession.payment_secret,
+                                    payment_secret_bucket=paysession.payment_secret,
                                     amount_msat=part_amount_msat,
-                                    channel=channel,
+                                    bucket_msat=paysession.amount_to_pay,
+                                    amount_receiver_msat=part_amount_msat,
+                                    trampoline_fee_level=None,
+                                    trampoline_route=None,
                                 )
-                            else:
-                                assert not self.uses_trampoline()
-                                route = await run_in_thread(partial(
-                                    self.create_route_for_single_htlc,
-                                    amount_msat=part_amount_msat,
-                                    invoice_pubkey=paysession.invoice_pubkey,
-                                    r_tags=paysession.r_tags,
-                                    invoice_features=paysession.invoice_features,
-                                    my_sending_channels=[channel] if is_mpp else my_active_channels,
-                                    full_path=full_path,
-                                    max_fee_msat=part_budget.fee_msat,
-                                    penalty_weight=paysession.penalty_weight(),
-                                    dry_directions=dry_directions,
-                                ))
-                            if not is_route_within_budget(
-                                    route, budget=part_budget,
-                                    amount_msat_for_dest=part_amount_msat,
-                                    cltv_delta_for_dest=paysession.min_final_cltv_delta,
-                                    we_are_forwarding=we_are_forwarding):
-                                self.logger.info(f"rejecting route (exceeds budget): {route=}. {budget=}")
-                                raise FeeBudgetExceeded()
-                            shi = SentHtlcInfo(
-                                route=route,
-                                payment_secret_orig=paysession.payment_secret,
-                                payment_secret_bucket=paysession.payment_secret,
-                                amount_msat=part_amount_msat,
-                                bucket_msat=paysession.amount_to_pay,
-                                amount_receiver_msat=part_amount_msat,
-                                trampoline_fee_level=None,
-                                trampoline_route=None,
-                            )
-                            routed[i] = (shi, paysession.min_final_cltv_delta, fwd_trampoline_onion)
-                            if by_amount:
-                                budget_left_msat -= _route_fee_msat(route, part_amount_msat)
-                                amount_left_msat -= part_amount_msat
-                            if not is_direct_path and path_finder:
-                                path_finder.update_num_inflight_htlcs(route, add_htlcs=True)
-                                counted_inflight_routes.append(route)
+                                routed[i] = (shi, paysession.min_final_cltv_delta, fwd_trampoline_onion)
+                                if shares_by_amount:
+                                    budget_left_msat -= _route_fee_msat(route, part_amount_msat)
+                                    amount_left_msat -= part_amount_msat
+                                if not is_direct_path and path_finder:
+                                    path_finder.update_num_inflight_htlcs(route, add_htlcs=True)
+                                    counted_inflight_routes.append(route)
+                        except FeeBudgetExceeded:
+                            # the first part routed had a share by amount no smaller than an equal one: only a later
+                            # part's failure may be the wider share's doing
+                            if shares_by_amount and routed:
+                                self.logger.info(
+                                    f"a part of {part_amount_msat} msat is over its share by amount of the fee budget: "
+                                    f"routing the configuration again with equal shares")
+                                continue
+                            raise
+                        finally:
+                            for route in counted_inflight_routes:
+                                path_finder.update_num_inflight_htlcs(route, add_htlcs=False)
                         routes.extend(routed[i] for i in range(len(parts)))
-                    finally:
-                        for route in counted_inflight_routes:
-                            path_finder.update_num_inflight_htlcs(route, add_htlcs=False)
+                        break
             except NoPathFound:
                 continue
             except FeeBudgetExceeded as e:

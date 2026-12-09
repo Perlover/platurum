@@ -6,8 +6,9 @@ near the sending ceiling.
 - 502 (plan D2): an own payment with parts still in flight is not given up after PAYMENT_TIMEOUT, only after
   PAYMENT_TIMEOUT_PARTS_IN_FLIGHT; with nothing in flight, as before.
 - 483 (plan D3): the fee budget of a round is the payment's budget less the fees of the parts in flight; inside a round
-  the parts are routed from the largest, each with its share by amount of what is left; the fees of the parts in flight
-  never exceed the budget (also through the NWC plugin's check).
+  the parts are routed from the largest, each with its share by amount of what is left (a configuration in which a
+  later part is left short is routed once more with equal shares); the fees of the parts in flight never exceed the
+  budget (also through the NWC plugin's check).
 - the normal end of a failed payment is logged at INFO without a traceback (plan D4).
 
 The real pay loop of LNWallet with peers in memory (the harness of test_lnpeer.py). In the graphs of the 501 cells,
@@ -17,12 +18,13 @@ tried). Amounts in msat; the expected values are worked out by hand in each docs
 import asyncio
 import copy
 import logging
+import time
 
 from electrum import util
 from electrum.gui.qml.qepaymenthold import PaymentHold
 from electrum.lnonion import OnionFailureCode, OnionRoutingFailure
 from electrum.lnrouter import RouteEdge
-from electrum.lnutil import LnFeatures, PaymentFeeBudget, FeeBudgetExceeded, HtlcLog, ShortChannelID, RECEIVED
+from electrum.lnutil import LnFeatures, PaymentFeeBudget, HtlcLog, ShortChannelID, RECEIVED
 from electrum.lnworker import LNWallet, PaySession, SentHtlcInfo
 from electrum.invoices import PR_PAID
 from electrum.mpp_split import SplitConfig, SplitConfigRating
@@ -324,7 +326,9 @@ class TestPaySessionBookkeeping(test_lnpeer.TestPeer):
         """C1f (plan D1): failures recorded at node n (sender_idx 0 of routes us -> n -> x -> f -> payee). The same
         channel failing twice counts once (no direction); a second channel into f makes f dry from the larger of the
         two smallest failed amounts (5 000 000 and 9 000 000 → 9 000 000); a failure whose channel ends at the payee
-        records nothing; a channel into another node g does not count for f."""
+        records nothing; a channel into another node g does not count for f. A third channel into f failing for
+        7 000 000 (review A F1): f dry from the K-th smallest, sorted [5 000 000, 7 000 000, 9 000 000][1] = 7 000 000,
+        not the largest."""
         us, n, x1, x2, x3, f, g, payee = (bytes([i]) * 33 for i in range(2, 10))
         s = self._session()
 
@@ -340,6 +344,44 @@ class TestPaySessionBookkeeping(test_lnpeer.TestPeer):
         self.assertEqual({}, s.dry_directions())
         fail(x2, 12, 5_000_000)
         self.assertEqual({n: {f: 9_000_000}}, s.dry_directions())
+        fail(x3, 14, 7_000_000)
+        self.assertEqual({n: {f: 7_000_000}}, s.dry_directions())
+
+    def test_c1k_a_dry_node_beyond_our_neighbour(self):
+        """C1k (review B F2, the erring node of plan D1): failures at sender_idx 1 (routes us -> m -> n -> x -> f ->
+        payee, n's channels 11 and 12 into x1, x2) dry n's direction f, not m's."""
+        s = self._session()
+        us, m, n, x1, x2, f, payee = (bytes([i]) * 33 for i in range(2, 9))
+        for x, scid in ((x1, 11), (x2, 12)):
+            route = [_edge(us, m, 1), _edge(m, n, 2), _edge(n, x, scid), _edge(x, f, scid + 100), _edge(f, payee, 999)]
+            s.record_failed_direction(route=route, sender_idx=1, amount_msat=5_000_000)
+        self.assertEqual({n: {f: 5_000_000}}, s.dry_directions())
+
+    async def test_c1l_only_a_temporary_channel_failure_dries_a_direction(self):
+        """C1l (review A F2, the trigger of plan D1): alice's handler of a failed htlc of her own payment
+        (_process_htlc_log) gets failures at node n, sender_idx 0 of routes alice -> n -> xi -> f -> the payee, each
+        for 5 000 000 msat. Two answered unknown_next_peer (no channel update needed), on n's channels 11 and 12 into f:
+        no direction dry. Then two temporary channel failures, on n's channels 13 and 14 into f: f dry from
+        5 000 000."""
+        graph = self.prepare_chans_and_peers_in_graph(copy.deepcopy(SQUARE))
+        alice = graph.workers['alice']
+        s = self._session()
+        us, payee = alice.node_keypair.pubkey, s.invoice_pubkey
+        n, x1, x2, x3, x4, f = (bytes([i]) * 33 for i in range(10, 16))
+
+        async def fail(x, scid, failure_msg):
+            route = [_edge(us, n, 1), _edge(n, x, scid), _edge(x, f, scid + 100), _edge(f, payee, 999)]
+            await alice._process_htlc_log(
+                paysession=s, is_forwarding_trampoline=False,
+                htlc_log=HtlcLog(success=False, amount_msat=5_000_000, route=route, sender_idx=0,
+                                 failure_msg=failure_msg))
+        unknown_next_peer = OnionRoutingFailure(code=OnionFailureCode.UNKNOWN_NEXT_PEER, data=b'')
+        await fail(x1, 11, unknown_next_peer)
+        await fail(x2, 12, unknown_next_peer)
+        self.assertEqual({}, s.dry_directions())
+        await fail(x3, 13, OnionRoutingFailure0())
+        await fail(x4, 14, OnionRoutingFailure0())
+        self.assertEqual({n: {f: 5_000_000}}, s.dry_directions())
 
     def test_c3g_fees_in_flight_count_the_route_past_our_channel_and_come_back(self):
         """C3g + the symmetry of S9 (plan D3, check E9): a part over our direct channel to the payee adds no fee; a part
@@ -534,6 +576,46 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
             self.assertIs(False, result)
             self.assertEqual(2, len(log))
             self.assertEqual([], [m for m in logs.messages() if 'going on' in m])
+            raise Done()
+        await self._run(scenario)
+
+    async def test_c2e_the_bound_is_300_s_from_the_payments_start(self):
+        """C2e (review B F1, the bound's origin, plan D2 «up to 300 s, counted from its start»): the production
+        constants; the payment's age set by moving the session's start_time back when each round starts (its only
+        reader is the time check). C2b's scenario, bob answering 0.1 s after he got the htlc. Round ages 0, 200, 350,
+        500, 1000 s. Expected by hand: after round 1 (200 s) it goes on, after round 2 (350 s) it gives up: 3 attempts
+        (a bound counted from PAYMENT_TIMEOUT, 420 s, would give 4)."""
+        self._setup()
+        self.assertEqual((120, 300), (self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT))
+        self.dave.MPP_EXPIRY = 30
+        p1, p2 = 20_000_000, 30_000_000
+        self._given_splits({0: [(self.chan_ac, [p1]), (self.chan_ab, [p2])],
+                            **{i: [(self.chan_ab, [p2])] for i in range(1, 100)}})
+        self._refuse_slowly('bob', delay=0.1)
+        self._carol_frozen_from_round(1)
+        ages = {1: 200, 2: 350, 3: 500, 4: 1000}
+        logs = self._logs()
+        inner = self.alice.create_routes_for_payment
+        calls = []
+
+        def create_routes_for_payment(**kwargs):
+            r = len(calls)
+            calls.append(r)
+            if r in ages:
+                kwargs['paysession'].start_time = time.time() - ages[r]
+            return inner(**kwargs)
+        self.alice.create_routes_for_payment = create_routes_for_payment
+
+        async def scenario():
+            lnaddr, invoice = self._invoice(p1 + p2)
+            result, log = await self._pay_bounded(invoice)
+            print(f'C2e: result={result} attempts={len(log) if log is not None else None}')
+            self.assertIs(False, result)
+            self.assertEqual(3, len(log))
+            self.assertEqual(['pay_to_node: past 120 s with 1 part(s) in flight: going on, at most until 300 s'],
+                             [m for m in logs.messages() if 'going on' in m])
+            self.assertEqual(['pay_to_node: Giving up after 3 attempts'],
+                             [m for m in logs.messages() if m.startswith('pay_to_node: Giving up after')])
             raise Done()
         await self._run(scenario)
 
@@ -789,18 +871,23 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
 
 
 class TestReverseSideOfSharesByAmount(test_lnpeer.TestPeer):
-    """C3j (check E6): what the shares by amount do when a wider share picks a pricier path"""
+    """C3j (check E6, review A F3): what the shares by amount do when a wider share picks a pricier path"""
 
-    async def test_c3j_a_wider_share_can_take_a_pricier_path_and_leave_the_small_part_short(self):
-        """C3j (plan D3's reverse side, measured as it is; check E6, its fallback declined by the coordinator). Budget
-        1 000 000; one configuration: 90 000 000 over alice-bob, 10 000 000 over alice-carol. The large part has
-        bob -> dave (400 000 msat; the cell adds a liquidity penalty of 1 000 000 to that channel) and bob -> p -> dave
-        (700 000, no penalty); the small part has only carol -> dave (450 000). Today (equal shares, 500 000) the large
-        part takes bob -> dave (700 000 is over its share) and the small one fits. Now the large part's share is
-        900 000: it takes bob -> p -> dave; the small one is left 1 000 000 - 700 000 = 300 000 < 450 000.
-        Expected: searches (90 000 000, 900 000), (10 000 000, 300 000); the configuration fails with
-        FeeBudgetExceeded."""
-        graph = self.prepare_chans_and_peers_in_graph(copy.deepcopy(REVERSE))
+    _run = TestDryDirection._run
+
+    async def test_c3j_a_part_left_short_by_a_wider_share_the_configuration_again_with_equal_shares(self):
+        """C3j (plan D3's reverse side; check E6; review A F3: the second pass with equal shares, the coordinator's
+        round 1). Budget 1 000 000; one configuration: 90 000 000 over alice-bob, 10 000 000 over alice-carol. The
+        large part has bob -> dave (400 000 msat; the cell adds a liquidity penalty of 1 000 000 to that channel) and
+        bob -> p -> dave (700 000, no penalty); the small part has only carol -> dave (450 000). By amount, the large
+        part's share is 900 000: it takes bob -> p -> dave; the small one is left 1 000 000 - 700 000 = 300 000 <
+        450 000. Then the same configuration with equal shares, 1 000 000 // 2 = 500 000 each: the large part takes
+        bob -> dave (700 000 is over 500 000), the small one carol -> dave. Expected: paid; searches
+        (90 000 000, 900 000), (10 000 000, 300 000), (90 000 000, 500 000), (10 000 000, 500 000); the large part
+        over bob -> p, then over bob -> dave; alice's htlcs of the payment exactly 10 000 000 + 450 000 and
+        90 000 000 + 400 000: fees 850 000, within 1 000 000. Without the second pass a round whose every configuration
+        fails on the budget ends the payment («Fee budget exceeded»)."""
+        self.graph = graph = self.prepare_chans_and_peers_in_graph(copy.deepcopy(REVERSE))
         alice, dave = graph.workers['alice'], graph.workers['dave']
         dave.features |= LnFeatures.BASIC_MPP_OPT
         for (a, b), chans in graph.channels.items():
@@ -828,22 +915,27 @@ class TestReverseSideOfSharesByAmount(test_lnpeer.TestPeer):
                              [e.short_channel_id for e in route]))
             return route
         alice.create_route_for_single_htlc = create_route_for_single_htlc
-        lnaddr, _invoice = self.prepare_invoice(dave, amount_msat=100_000_000, include_routing_hints=False)
-        paysession = PaySession(
-            payment_hash=lnaddr.paymenthash, payment_secret=lnaddr.payment_secret, initial_trampoline_fee_level=0,
-            invoice_features=lnaddr.get_features(), r_tags=lnaddr.get_routing_info(),
-            min_final_cltv_delta=lnaddr.get_min_final_cltv_delta(), amount_to_pay=100_000_000,
-            invoice_pubkey=lnaddr.pubkey.serialize(), uses_trampoline=False)
+        scid_bp = graph.channels[('bob', 'p')][0].short_channel_id
         budget = PaymentFeeBudget.from_invoice_amount(
             invoice_amount_msat=100_000_000, config=alice.config)._replace(fee_msat=1_000_000)
-        with self.assertRaises(FeeBudgetExceeded):
-            async for _r in alice.create_routes_for_payment(
-                    paysession=paysession, amount_msat=100_000_000, budget=budget, we_are_forwarding=False):
-                pass
-        scid_bp = graph.channels[('bob', 'p')][0].short_channel_id
-        print(f'C3j: searches={[(a, f) for a, f, _r in searches]}')
-        self.assertEqual([(90_000_000, 900_000), (10_000_000, 300_000)], [(a, f) for a, f, _r in searches])
-        self.assertEqual(scid_bp, searches[0][2][1])  # the large part over bob -> p
+
+        async def scenario():
+            lnaddr, invoice = self.prepare_invoice(dave, amount_msat=100_000_000, include_routing_hints=False)
+            try:
+                result, log = await util.wait_for2(alice.pay_invoice(invoice, budget=budget), timeout=10)
+            except asyncio.TimeoutError:
+                result, log = 'hung', None
+            htlcs = sorted(h.htlc.amount_msat for h in alice.get_payments(status=None).get(lnaddr.paymenthash, []))
+            print(f'C3j: result={result} searches={[(a, f) for a, f, _r in searches]} htlcs={htlcs}')
+            self.assertIs(True, result)
+            self.assertEqual(PR_PAID, dave.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
+            self.assertEqual([(90_000_000, 900_000), (10_000_000, 300_000), (90_000_000, 500_000), (10_000_000, 500_000)],
+                             [(a, f) for a, f, _r in searches])
+            self.assertEqual([scid_bp, scid_bd], [searches[0][2][1], searches[2][2][1]])  # the large part's second hop
+            self.assertEqual([10_450_000, 90_400_000], htlcs)
+            self.assertLessEqual(sum(htlcs) - 100_000_000, 1_000_000)
+            raise Done()
+        await self._run(scenario)
 
 
 def OnionRoutingFailure0():

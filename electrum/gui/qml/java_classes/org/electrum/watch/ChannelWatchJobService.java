@@ -44,6 +44,8 @@ public class ChannelWatchJobService extends JobService {
     public static final int NOTIFICATION_ID = 3;  // 0, 1 and 2 are taken (qeapp.py, PaymentHoldService)
     // Platurum (BR-391): the reminder to open the app; 4-9 are the saved state's, 100-109 the transactions' (qeapp.py)
     public static final int REMINDER_NOTIFICATION_ID = 10;
+    // ... on a channel of its own: the package name + this (the app's other notifications are on the package name)
+    private static final String REMINDER_CHANNEL_SUFFIX = ".reminder";
 
     private static final String EXTRA_INTERVAL_MINUTES = "interval_minutes";
     private static final String EXTRA_FLEX_MILLIS = "flex_millis";
@@ -228,18 +230,22 @@ public class ChannelWatchJobService extends JobService {
 
     /**
      * Platurum (BR-391): reminds the person to open the app, so that Android does not pause it. As
-     * postPenaltyNotification - its own copy, so that the breach's notification stays as it is - with its own id.
-     * Callable from the app and from the background process. Returns whether it got shown.
+     * postPenaltyNotification - its own copy, so that the breach's notification stays as it is - with its own id and
+     * its own channel (`channelName`: its name in the system's settings, translated): a person who turns the reminder
+     * off turns off only the reminder, never the breach's notification on the app's channel (review A F3). Not shown
+     * if that channel is off (BR-146 R2). Callable from the app and from the background process. Returns whether it got
+     * shown.
      */
-    public static boolean postReminderNotification(Context context, String title, String text) {
+    public static boolean postReminderNotification(Context context, String channelName, String title, String text) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || !nm.areNotificationsEnabled()) {
             return false;
         }
         String packageName = context.getPackageName();
+        String channelId = packageName + REMINDER_CHANNEL_SUFFIX;
         nm.createNotificationChannel(
-                new NotificationChannel(packageName, title, NotificationManager.IMPORTANCE_DEFAULT));
-        NotificationChannel channel = nm.getNotificationChannel(packageName);
+                new NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationChannel channel = nm.getNotificationChannel(channelId);
         if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
             return false;
         }
@@ -247,7 +253,7 @@ public class ChannelWatchJobService extends JobService {
         if (icon == 0) {
             icon = context.getApplicationInfo().icon;
         }
-        Notification.Builder builder = new Notification.Builder(context, packageName)
+        Notification.Builder builder = new Notification.Builder(context, channelId)
                 .setSmallIcon(icon)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -307,12 +313,15 @@ public class ChannelWatchJobService extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters params) {
-        // read before cleanUp(), which forgets the connection: a check in the background got cut (BR-395, plan v2 E4);
-        // a check in the app goes on in the app
+        // read before cleanUp(), which forgets them: a check in the background got cut (BR-395, plan v2 E4); a check
+        // in the app goes on in the app, but its finishJobInApp() then finds no job to finish, so a failure of it
+        // could ask for no retry - a retry is asked for it too (review A F1; a check that then ends well costs one
+        // more check later)
         boolean cut = connection != null;
+        boolean inApp = jobRunningInApp && runningJob == this;
         Log.i(TAG, "the job got stopped");
         cleanUp();
-        return cut && retryAllowed(params);
+        return (cut || inApp) && retryAllowed(params);
     }
 
     /**

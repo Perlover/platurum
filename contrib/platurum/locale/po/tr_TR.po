@@ -37,6 +37,9 @@ msgstr "Bir kanal eşi, kanalın eski bir durumunu yayınlayarak hile yapmaya ç
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Platurum'u zaman zaman açın: Android uzun süre açılmayan uygulamaları duraklatabilir ve bu durumda Platurum kapalıyken kanallarınızı koruyamaz."
 
+msgid "Reminders to open Platurum"
+msgstr "Platurum'u açma hatırlatıcıları"
+
 msgid "Unexpected password hash version"
 msgstr "Beklenmeyen şifre karması sürümü"
 

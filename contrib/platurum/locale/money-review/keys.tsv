@@ -13,6 +13,7 @@ msgctxt	msgid	money	by	referent	reason
 	Thanks for reporting this issue!	0	agent		crash report text
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	1	regex		MONEY_RE: funds
 	Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed.	0	implementer		BR-391 reminder to open the app; no amount, fee or balance
+	Reminders to open Platurum	0	implementer		BR-391 name of the reminder's own notification channel (fix round 1); no amount
 	Unexpected password hash version	0	agent		password hash error
 	You are most likely using an outdated version of Electrum. Please update.	0	agent		version update notice
 	Unsupported password hash version	0	agent		password hash error

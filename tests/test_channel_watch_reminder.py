@@ -7,11 +7,13 @@ stops the check of the channels (electrum/channel_watch.py: reminder_decision, m
 - TestTheReminderOfTheChecks (M2-M6, M8-M10): the real run() of the background process and the app's run_job_in_app,
   with stand-ins for the java class and, where a server would be needed, for the check.
 - TestTheUseOfTheApp (M7): qenetwork._note_channel_watch_state over every state of the application (N4).
-- TestTheAsk (K1): the condition of the one-time ask and of the Settings row (plan v2 D5).
+- TestTheAsk (K1, RB2): the condition of the one-time ask and of the Settings row (plan v2 D5); RB2 through the real
+  properties of QENetwork.
 - TestReminderLinters (L2, L3/M11) - linters (§C rule 3: they read product files as text).
 
 Expected values are literals: days written by hand (DAY = 86400 s), the file names of the plan, the English text of
-the reminder as the plan wrote it, the id 10 of the reminder and 3 of the breach.
+the reminder as the plan wrote it, the id 10 of the reminder and 3 of the breach, the English name of the reminder's
+own channel (fix round 1 item 3).
 """
 import asyncio
 import json
@@ -35,6 +37,7 @@ DAY = 86400
 T0 = 1_800_000_000  # an invented moment: day 0
 TEXT = ("Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then "
         "Platurum cannot protect your channels while it is closed.")
+CHANNEL_NAME = "Reminders to open Platurum"
 GOOD = {'channels': 1, 'penalties': 0, 'broadcast_calls': 0, 'new_breaches': 0}
 
 
@@ -48,8 +51,8 @@ class JobServiceStandIn:
         self.paused = paused
         self.running = False
 
-    def postReminderNotification(self, context, title, text):
-        self.posts.append((context, title, text))
+    def postReminderNotification(self, context, channel_name, title, text):
+        self.posts.append((context, channel_name, title, text))
         return self.answer
 
     def schedule(self, context, interval_minutes):
@@ -242,7 +245,7 @@ class TestTheReminderOfTheChecks(_Files):
             entry, job, order = await self.run_background(RuntimeError('no server could be reached'))
         self.assertEqual(entry['error'], "RuntimeError('no server could be reached')")
         self.assertEqual(order, ['preload', 'check'])
-        self.assertEqual(job.posts, [('the service', 'Platurum', TEXT)])
+        self.assertEqual(job.posts, [('the service', CHANNEL_NAME, 'Platurum', TEXT)])
         self.assertEqual(self.state(), {'reminded': T0 + 8 * DAY})
         with open(self.last_open) as f:  # M8: the background never writes the use
             self.assertEqual(f.read(), str(T0))
@@ -250,6 +253,50 @@ class TestTheReminderOfTheChecks(_Files):
         with mock.patch.object(channel_watch.time, 'time', return_value=T0 + 8 * DAY + 12 * 3600):
             entry, job, order = await self.run_background(GOOD)
         self.assertEqual(job.posts, [])
+
+    async def test_the_reminder_is_posted_before_the_network(self):  # RB1 (plan v2 D4; review A F4 = review B F1)
+        """the real run(): the post comes before the first step of the network (make_network_config), so that a check
+        the OS cuts or that hangs does not take the reminder with it"""
+        import electrum.network
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        job = JobServiceStandIn()
+        order = []
+        posted = job.postReminderNotification
+
+        def post(*args):
+            order.append('post')
+            return posted(*args)
+        job.postReminderNotification = post
+
+        def preload():
+            channel_watch._java['job_service'] = job
+            channel_watch._java['service'] = 'the service'
+
+        made = channel_watch.make_network_config
+
+        def network_config(config):
+            order.append('network')
+            return made(config)
+
+        async def stand_in(network, store, *, timeout):
+            try:
+                order.append('check')
+                return dict(GOOD)
+            finally:
+                store.stop()
+                await store.stopped_event.wait()
+        try:
+            with mock.patch.dict(os.environ, {'ANDROID_DATA': '/data'}), \
+                    mock.patch.object(channel_watch, '_set_language', lambda config: None), \
+                    mock.patch.object(channel_watch, 'preload_java_classes', preload), \
+                    mock.patch.object(channel_watch, 'make_network_config', network_config), \
+                    mock.patch.object(channel_watch, '_check_in_background', stand_in), \
+                    mock.patch.object(channel_watch.time, 'time', return_value=T0 + 8 * DAY):
+                await asyncio.to_thread(channel_watch.run, self.config, timeout=30)
+        finally:
+            electrum.network._INSTANCE = None
+        self.assertEqual(order, ['post', 'network', 'check'])
 
     async def test_the_background_check_never_writes_the_use(self):  # M8
         await self.make_store_with_a_channel()
@@ -404,6 +451,20 @@ class TestTheAsk(_Files):
         self.assertTrue(manager.open_unused_app_settings())
         self.assertEqual(job.posts, [('open', 'context')])
 
+    async def test_the_settings_row_stays_after_the_ask(self):  # RB2 (brief item 3; review A F5 = review B F2)
+        """the real properties of QENetwork that main.qml and SettingsTab.qml read, over the real manager: once the
+        one-time ask is answered, the ask is no longer due and the Settings row stays - «Not now» is no dead end"""
+        from electrum.gui.qml.qenetwork import QENetwork
+        await self.make_store_with_a_channel()
+        manager = ChannelWatchManager(self.config, job_service=JobServiceStandIn(paused=True), context='context')
+        net = SimpleNamespace(_channel_watch=manager, _logger=mock.MagicMock(),
+                              unusedAppRestrictedChanged=SimpleNamespace(emit=lambda: None))
+        row = QENetwork.__dict__['unusedAppRestricted'].fget
+        ask = QENetwork.__dict__['unusedAppAskDue'].fget
+        self.assertEqual((row(net), ask(net)), (True, True))
+        QENetwork.markUnusedAppAsked(net)
+        self.assertEqual((row(net), ask(net)), (True, False))
+
 
 class TestReminderLinters(ElectrumTestCase):
     """L2, L3 (M11) - linters (§C rule 3: they read product files as text). The device shows the notification and the
@@ -421,21 +482,38 @@ class TestReminderLinters(ElectrumTestCase):
         java = self.read(JAVA)
         self.assertIn('public static final int NOTIFICATION_ID = 3;', java)
         self.assertIn('public static final int REMINDER_NOTIFICATION_ID = 10;', java)
-        penalty = self.method(java, '    public static boolean postPenaltyNotification(Context context, String title, '
-                                    'String text) {')
-        reminder = self.method(java, '    public static boolean postReminderNotification(Context context, String '
-                                     'title, String text) {')
+        penalty_head = '    public static boolean postPenaltyNotification(Context context, String title, String text) {'
+        reminder_head = ('    public static boolean postReminderNotification(Context context, String channelName, '
+                         'String title, String text) {')
+        self.assertIn(penalty_head, java)
+        self.assertIn(reminder_head, java)
+        penalty = self.method(java, penalty_head)
+        reminder = self.method(java, reminder_head)
         self.assertEqual(re.findall(r'nm\.notify\((\w+),', penalty), ['NOTIFICATION_ID'])
         self.assertEqual(re.findall(r'nm\.notify\((\w+),', reminder), ['REMINDER_NOTIFICATION_ID'])
         # the reminder keeps the rules of the app's notifications (BR-146 R2) and opens the app
-        for needed in ('nm.areNotificationsEnabled()', 'new NotificationChannel(packageName, title,',
-                       'channel.getImportance() == NotificationManager.IMPORTANCE_NONE',
-                       'new Notification.Builder(context, packageName)', 'getLaunchIntentForPackage(packageName)',
+        for needed in ('nm.areNotificationsEnabled()', 'channel.getImportance() == NotificationManager.IMPORTANCE_NONE',
+                       'getLaunchIntentForPackage(packageName)',
                        'setContentIntent(PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE))'):
             self.assertIn(needed, reminder)
-        # the python side posts through it
-        self.assertIn("job_service.postReminderNotification(context, 'Platurum', reminder_text())",
-                      self.read(channel_watch.__file__))
+        # fix round 1 item 3 (review A F3): the reminder is on a channel of its own, so that turning it off never turns
+        # off the breach's notification: the channel created, the one whose importance the guard reads (BR-146 R2) and
+        # the one posted on are, per method, [id, name, read, posted on] - the breach's stays the app's (packageName)
+        self.assertIn('private static final String REMINDER_CHANNEL_SUFFIX = ".reminder";', java)
+        self.assertIn('String channelId = packageName + REMINDER_CHANNEL_SUFFIX;', reminder)
+
+        def channels(method):
+            return (re.findall(r'new NotificationChannel\((\w+), (\w+), NotificationManager\.IMPORTANCE_DEFAULT\)',
+                               method),
+                    re.findall(r'NotificationChannel channel = nm\.getNotificationChannel\((\w+)\);', method),
+                    re.findall(r'new Notification\.Builder\(context, (\w+)\)', method))
+        self.assertEqual(channels(penalty), ([('packageName', 'title')], ['packageName'], ['packageName']))
+        self.assertEqual(channels(reminder), ([('channelId', 'channelName')], ['channelId'], ['channelId']))
+        self.assertIn('if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {',
+                      reminder)
+        # the python side posts through it, with the channel's name in the app's language
+        self.assertIn("job_service.postReminderNotification(context, reminder_channel_name(), 'Platurum', "
+                      "reminder_text())", self.read(channel_watch.__file__))
         # the system screen and the check of the setting: platform API, no new permission
         self.assertIn('return !context.getPackageManager().isAutoRevokeWhitelisted();', java)
         self.assertIn('if (Build.VERSION.SDK_INT < 31) {', java)

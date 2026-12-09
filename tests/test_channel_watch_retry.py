@@ -298,10 +298,13 @@ class TestRetryJavaLinter(ElectrumTestCase):
         # E8: only a job of this version asks for a retry
         allowed = self.method('    private static boolean retryAllowed(JobParameters params) {')
         self.assertIn('params.getExtras().getLong(EXTRA_BACKOFF_MILLIS, -1) == BACKOFF_MILLIS', allowed)
-        # E4: onStopJob reads the connection before cleanUp() forgets it
+        # E4: onStopJob reads the connection before cleanUp() forgets it; fix round 1 item 2 (review A F1): and whether
+        # the job runs in the app - a stopped check in the app asks for a retry too (its finishJobInApp then finds no job)
         stop = self.method('    public boolean onStopJob(JobParameters params) {')
+        self.assertIn('return (cut || inApp) && retryAllowed(params);', stop)
+        self.assertIn('boolean inApp = jobRunningInApp && runningJob == this;', stop)
         self.assertLess(stop.index('boolean cut = connection != null;'), stop.index('cleanUp();'))
-        self.assertIn('return cut && retryAllowed(params);', stop)
+        self.assertLess(stop.index('boolean inApp = jobRunningInApp && runningJob == this;'), stop.index('cleanUp();'))
         # D6: in the background the marker tells, in the app `failed`; never without retryAllowed
         finish = self.method('    private void finish(String reason, boolean failed) {')
         self.assertIn('boolean marker = takeRetryMarker();', finish)

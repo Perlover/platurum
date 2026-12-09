@@ -37,6 +37,9 @@ msgstr "チャネルのピアが古いチャネル状態を公開して不正を
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "ときどきPlaturumを開いてください：Androidは長期間開かれていないアプリを一時停止することがあり、その場合Platurumは閉じている間チャネルを保護できません。"
 
+msgid "Reminders to open Platurum"
+msgstr "Platurumを開くリマインダー"
+
 msgid "Unexpected password hash version"
 msgstr ""
 

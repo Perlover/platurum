@@ -37,6 +37,9 @@ msgstr "Rekan saluran mencoba berbuat curang dengan memublikasikan status lama s
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Buka Platurum sesekali: Android dapat menjeda aplikasi yang tidak dibuka dalam waktu lama, dan Platurum lalu tidak dapat melindungi saluran Anda selama aplikasi ditutup."
 
+msgid "Reminders to open Platurum"
+msgstr "Pengingat untuk membuka Platurum"
+
 msgid "Unexpected password hash version"
 msgstr ""
 

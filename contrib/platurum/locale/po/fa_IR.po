@@ -37,6 +37,9 @@ msgstr "یکی از همتاهای کانال با انتشار یک وضعیت 
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "هر از گاهی Platurum را باز کنید: Android ممکن است برنامه‌هایی را که مدت طولانی باز نشده‌اند موقتاً متوقف کند، و آن‌وقت Platurum تا وقتی بسته است نمی‌تواند از کانال‌های شما محافظت کند."
 
+msgid "Reminders to open Platurum"
+msgstr "یادآوری‌های باز کردن Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "نسخهٔ غیرمنتظرهٔ هش گذرواژه"
 

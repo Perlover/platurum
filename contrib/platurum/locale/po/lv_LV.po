@@ -37,6 +37,9 @@ msgstr "Kanāla dalībnieks mēģināja krāpties, publicējot vecu kanāla stā
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Laiku pa laikam atveriet Platurum: Android var pauzēt lietotnes, kas ilgi netiek atvērtas, un tad Platurum nevar aizsargāt jūsu kanālus, kamēr tas ir aizvērts."
 
+msgid "Reminders to open Platurum"
+msgstr "Atgādinājumi atvērt Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Negaidīta paroles jaucējsummas versija"
 

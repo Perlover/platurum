@@ -37,6 +37,9 @@ msgstr "حاول أحد نظراء القناة الغش بنشر حالة قد�
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "افتح Platurum من حين لآخر: قد يوقف Android مؤقتًا التطبيقات التي لا تُفتح لفترة طويلة، وعندها لا يستطيع Platurum حماية قنواتك أثناء إغلاقه."
 
+msgid "Reminders to open Platurum"
+msgstr "تذكيرات بفتح Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "إصدار غير متوقع لتجزئة كلمة المرور"
 

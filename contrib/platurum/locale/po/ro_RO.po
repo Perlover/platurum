@@ -37,6 +37,9 @@ msgstr "Un partener al canalului a încercat să trișeze publicând o stare vec
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Deschide Platurum din când în când: Android poate suspenda aplicațiile care nu sunt deschise mult timp, iar atunci Platurum nu îți poate proteja canalele cât timp aplicația este închisă."
 
+msgid "Reminders to open Platurum"
+msgstr "Mementouri pentru a deschide Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Versiune neașteptată a hash-ului parolei"
 

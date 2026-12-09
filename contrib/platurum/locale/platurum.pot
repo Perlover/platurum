@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3465\n"
+"X-Platurum-SourceStringCount: 3466\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -45,6 +45,10 @@ msgstr ""
 
 #: electrum/channel_watch.py:748
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr ""
+
+#: electrum/channel_watch.py:755
+msgid "Reminders to open Platurum"
 msgstr ""
 
 #: electrum/crypto.py:210

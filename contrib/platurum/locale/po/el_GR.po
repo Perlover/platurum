@@ -37,6 +37,9 @@ msgstr "Ένας ομότιμος κόμβος καναλιού προσπάθη
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Ανοίγετε το Platurum κατά διαστήματα: το Android μπορεί να θέτει σε παύση εφαρμογές που δεν ανοίγονται για πολύ καιρό, και τότε το Platurum δεν μπορεί να προστατεύει τα κανάλια σας όσο είναι κλειστό."
 
+msgid "Reminders to open Platurum"
+msgstr "Υπενθυμίσεις για το άνοιγμα του Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Μη αναμενόμενη έκδοση κατακερματισμού κωδικού πρόσβασης"
 

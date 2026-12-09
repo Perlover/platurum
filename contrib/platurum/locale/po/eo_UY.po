@@ -37,6 +37,9 @@ msgstr "Kunulo de kanalo provis trompi, publikigante malnovan staton de la kanal
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Malfermu Platurum de tempo al tempo: Android povas paŭzigi aplikaĵojn, kiuj ne estas malfermataj dum longa tempo, kaj tiam Platurum ne povas protekti viajn kanalojn, dum ĝi estas fermita."
 
+msgid "Reminders to open Platurum"
+msgstr "Memorigoj por malfermi Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Neatendita versio de pasvorta haketo"
 

@@ -37,6 +37,9 @@ msgstr "சேனலின் பியர் ஒருவர் சேனலி
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "அவ்வப்போது Platurum-ஐத் திறக்கவும்: நீண்ட காலம் திறக்கப்படாத செயலிகளை Android இடைநிறுத்தக்கூடும், அப்போது, Platurum மூடப்பட்டிருக்கும்போது அதனால் உங்கள் சேனல்களைப் பாதுகாக்க முடியாது."
 
+msgid "Reminders to open Platurum"
+msgstr "Platurum-ஐத் திறப்பதற்கான நினைவூட்டல்கள்"
+
 msgid "Unexpected password hash version"
 msgstr "எதிர்பாராத கடவுச்சொல் ஹாஷ் பதிப்பு"
 

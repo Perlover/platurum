@@ -37,6 +37,9 @@ msgstr "Soležnik kanala je poskušal goljufati z objavo starega stanja kanala. 
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Platurum občasno odprite: Android lahko začasno ustavi aplikacije, ki dolgo niso odprte, in takrat Platurum ne more varovati vaših kanalov, ko je aplikacija zaprta."
 
+msgid "Reminders to open Platurum"
+msgstr "Opomniki za odpiranje Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Nepričakovana različica zgoščene vrednosti gesla"
 

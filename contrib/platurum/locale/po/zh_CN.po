@@ -37,6 +37,9 @@ msgstr "一个通道对等节点试图通过发布旧的通道状态进行欺诈
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "请不时打开 Platurum：Android 可能会暂停长时间未打开的应用，届时 Platurum 在关闭期间将无法保护您的通道。"
 
+msgid "Reminders to open Platurum"
+msgstr "打开 Platurum 的提醒"
+
 msgid "Unexpected password hash version"
 msgstr ""
 

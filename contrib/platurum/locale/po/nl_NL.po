@@ -37,6 +37,9 @@ msgstr "Een kanaalpartner probeerde vals te spelen door een oude kanaalstatus te
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Open Platurum af en toe: Android kan apps die lang niet worden geopend pauzeren, en dan kan Platurum je kanalen niet beschermen terwijl de app gesloten is."
 
+msgid "Reminders to open Platurum"
+msgstr "Herinneringen om Platurum te openen"
+
 msgid "Unexpected password hash version"
 msgstr ""
 

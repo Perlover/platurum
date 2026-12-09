@@ -37,6 +37,9 @@ msgstr "Партнёр по каналу попытался обмануть, о
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Открывайте Platurum время от времени: Android может приостанавливать приложения, которые долго не открывают, и тогда Platurum не может защищать ваши каналы, пока приложение закрыто."
 
+msgid "Reminders to open Platurum"
+msgstr "Напоминания открывать Platurum"
+
 msgid "Unexpected password hash version"
 msgstr ""
 

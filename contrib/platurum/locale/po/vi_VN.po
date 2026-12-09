@@ -37,6 +37,9 @@ msgstr "Một nút ngang hàng của kênh đã cố gian lận bằng cách cô
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Thỉnh thoảng hãy mở Platurum: Android có thể tạm dừng các ứng dụng không được mở trong thời gian dài, và khi đó Platurum không thể bảo vệ các kênh của bạn trong lúc ứng dụng đang đóng."
 
+msgid "Reminders to open Platurum"
+msgstr "Lời nhắc mở Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Phiên bản mã băm mật khẩu không mong đợi"
 

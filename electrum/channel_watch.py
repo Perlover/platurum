@@ -749,6 +749,12 @@ def reminder_text() -> str:
              "Platurum cannot protect your channels while it is closed.")
 
 
+def reminder_channel_name() -> str:
+    """The name of the reminder's own notification channel, in the system's settings of the app's notifications (a
+    person who turns it off keeps the notification of a breach: review A F3 of track watch-reminder)."""
+    return _("Reminders to open Platurum")
+
+
 def maybe_remind(config: 'SimpleConfig', *, now: float, post: Callable[[], bool]) -> bool:
     """Posts the reminder to open the app if it is due (reminder_decision). Returns whether it got posted; recorded
     only then (notifications off: the next check tries again). May raise: the callers fence it from the check."""
@@ -857,7 +863,7 @@ def post_reminder_notification(context=None) -> bool:
     if job_service is None or context is None:
         _logger.warning("no reminder: the java classes were not looked up on the main thread")
         return False
-    return bool(job_service.postReminderNotification(context, 'Platurum', reminder_text()))
+    return bool(job_service.postReminderNotification(context, reminder_channel_name(), 'Platurum', reminder_text()))
 
 
 async def wait_until_connected(network: 'Network', *, timeout: Optional[float] = None) -> bool:

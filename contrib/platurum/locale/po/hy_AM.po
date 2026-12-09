@@ -37,6 +37,9 @@ msgstr "Ալիքի գործընկերը փորձեց խաբել՝ հրապարա
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Ժամանակ առ ժամանակ բացեք Platurum-ը: Android-ը կարող է կասեցնել այն հավելվածները, որոնք երկար ժամանակ չեն բացվում, և այդ դեպքում Platurum-ը չի կարող պաշտպանել ձեր ալիքները, քանի դեռ այն փակ է։"
 
+msgid "Reminders to open Platurum"
+msgstr "Platurum-ը բացելու հիշեցումներ"
+
 msgid "Unexpected password hash version"
 msgstr "Գաղտնաբառի հեշի անսպասելի տարբերակ"
 

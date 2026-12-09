@@ -37,6 +37,9 @@ msgstr "En kanalmotpart försökte fuska genom att publicera ett gammalt kanalti
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Öppna Platurum då och då: Android kan pausa appar som inte öppnas på länge, och då kan Platurum inte skydda dina kanaler medan appen är stängd."
 
+msgid "Reminders to open Platurum"
+msgstr "Påminnelser om att öppna Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Oväntad version av lösenordshash"
 

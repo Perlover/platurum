@@ -37,6 +37,9 @@ msgstr "Um par do canal tentou fazer batota ao publicar um estado antigo do cana
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Abra o Platurum de vez em quando: o Android pode pausar aplicações que não são abertas durante muito tempo e, nesse caso, o Platurum não pode proteger os seus canais enquanto está fechado."
 
+msgid "Reminders to open Platurum"
+msgstr "Lembretes para abrir o Platurum"
+
 msgid "Unexpected password hash version"
 msgstr "Versão inesperada do hash da palavra-passe"
 

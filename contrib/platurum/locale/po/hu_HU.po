@@ -37,6 +37,9 @@ msgstr "Egy csatornapartner csalni próbált a csatorna egy régi állapotának 
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr "Nyisd meg időnként a Platurumot: az Android szüneteltetheti a hosszú ideje meg nem nyitott alkalmazásokat, és ilyenkor a Platurum nem tudja védeni a csatornáidat, amíg be van zárva."
 
+msgid "Reminders to open Platurum"
+msgstr "Emlékeztetők a Platurum megnyitására"
+
 msgid "Unexpected password hash version"
 msgstr ""
 

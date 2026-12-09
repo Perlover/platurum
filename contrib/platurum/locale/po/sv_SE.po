@@ -5455,8 +5455,8 @@ msgstr "Detta frö kan inte visas som ord. Spara ordfrasen som plånboken åters
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Noden vägrade att öppna kanalen: den tar bara emot större kanaler. Prova ett större belopp eller en annan nod."
 
-msgid "The node refused to open the channel."
-msgstr "Noden vägrade att öppna kanalen."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Noden vägrade att öppna kanalen. Prova en annan nod, eller prova den här igen senare."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "Webbplats"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Källkod"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Rapportera ett problem"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Rapportera ett säkerhetsproblem konfidentiellt"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Baserad på Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "I delar — upp till ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Betalarens plånbok måste dela upp betalningen över flera kanaler. Inte alla plånböcker gör det, och även en som gör det kan komma till korta nära det här beloppet."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Avsändarens plånbok måste dela upp betalningen över flera kanaler. Inte alla plånböcker gör det, och även en som gör det kan komma till korta nära det här beloppet."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Kan ta emot högst %1 per betalning"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Det här beloppet kommer bara fram i delar: betalarens plånbok måste dela upp betalningen, och det klarar inte alla plånböcker."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Det här beloppet kommer bara fram i delar: avsändarens plånbok måste dela upp betalningen, och det klarar inte alla plånböcker."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Noden vägrade att öppna kanalen."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

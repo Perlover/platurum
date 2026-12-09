@@ -5444,8 +5444,8 @@ msgstr "Esta semente não pode ser exibida como palavras. Guarde a frase de seme
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "O nó se recusou a abrir o canal: ele aceita apenas canais maiores. Tente um valor maior ou outro nó."
 
-msgid "The node refused to open the channel."
-msgstr "O nó se recusou a abrir o canal."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "O nó se recusou a abrir o canal. Tente outro nó ou tente este novamente mais tarde."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7801,6 +7801,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Código-fonte"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Relatar um problema"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Relatar um problema de segurança de forma privada"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Baseado na Electrum"
 
@@ -9519,8 +9531,8 @@ msgid "In parts — up to ≈"
 msgstr "Em partes — até ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "A carteira do pagador precisa dividir o pagamento entre vários canais. Nem toda carteira faz isso, e mesmo uma que faz pode não conseguir perto deste valor."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "A carteira do remetente precisa dividir o pagamento entre vários canais. Nem toda carteira faz isso, e mesmo uma que faz pode não conseguir perto deste valor."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10509,8 +10521,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Pode receber no máximo %1 em um pagamento"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Este valor só chega em partes: a carteira do pagador precisa dividir o pagamento, e nem toda carteira consegue."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Este valor só chega em partes: a carteira do remetente precisa dividir o pagamento, e nem toda carteira consegue."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12404,6 +12416,9 @@ msgstr "Solicitar segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "O nó se recusou a abrir o canal."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The sync app brought back an old copy: check its settings."

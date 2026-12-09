@@ -5434,8 +5434,8 @@ msgstr "ไม่สามารถแสดง Seed นี้เป็นคำ
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "โหนดปฏิเสธการเปิดช่องทาง: โหนดนี้รับเฉพาะช่องทางที่มีขนาดใหญ่กว่า โปรดลองใช้จำนวนเงินที่มากกว่านี้หรือโหนดอื่น"
 
-msgid "The node refused to open the channel."
-msgstr "โหนดปฏิเสธการเปิดช่องทาง"
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "โหนดปฏิเสธการเปิดช่องทาง โปรดลองใช้โหนดอื่น หรือลองโหนดนี้อีกครั้งในภายหลัง"
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7810,6 +7810,18 @@ msgid "Homepage"
 msgstr "เว็บไซต์"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "ซอร์สโค้ด"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "รายงานปัญหา"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "รายงานปัญหาด้านความปลอดภัยแบบส่วนตัว"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "พัฒนาต่อยอดจาก Electrum"
 
@@ -9522,8 +9534,8 @@ msgid "In parts — up to ≈"
 msgstr "แบ่งชำระ — ไม่เกิน ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "กระเป๋าเงินของผู้จ่ายต้องแบ่งการชำระผ่านหลายช่องทาง ไม่ใช่ทุกกระเป๋าเงินที่ทำเช่นนั้น และแม้แต่กระเป๋าเงินที่ทำได้ก็อาจทำไม่สำเร็จเมื่อใกล้ยอดนี้"
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "กระเป๋าเงินของผู้ส่งต้องแบ่งการชำระผ่านหลายช่องทาง ไม่ใช่ทุกกระเป๋าเงินที่ทำเช่นนั้น และแม้แต่กระเป๋าเงินที่ทำได้ก็อาจทำไม่สำเร็จเมื่อใกล้ยอดนี้"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10508,8 +10520,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "รับได้สูงสุด %1 ต่อการชำระหนึ่งครั้ง"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "ยอดนี้จะมาถึงได้แบบแบ่งเป็นส่วนเท่านั้น: กระเป๋าเงินของผู้จ่ายต้องแบ่งการชำระ และไม่ใช่ทุกกระเป๋าเงินที่ทำได้"
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "ยอดนี้จะมาถึงได้แบบแบ่งเป็นส่วนเท่านั้น: กระเป๋าเงินของผู้ส่งต้องแบ่งการชำระ และไม่ใช่ทุกกระเป๋าเงินที่ทำได้"
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12398,6 +12410,9 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "โหนดปฏิเสธการเปิดช่องทาง"
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

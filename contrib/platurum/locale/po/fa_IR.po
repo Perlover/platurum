@@ -5455,8 +5455,8 @@ msgstr "این سید را نمی‌توان به‌صورت کلمه نشان �
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "گره از باز کردن کانال خودداری کرد: فقط کانال‌های بزرگ‌تر را می‌پذیرد. مقدار بیشتر یا گرهٔ دیگری را امتحان کنید."
 
-msgid "The node refused to open the channel."
-msgstr "گره از باز کردن کانال خودداری کرد."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "گره از باز کردن کانال خودداری کرد. گرهٔ دیگری را امتحان کنید، یا بعداً دوباره همین گره را امتحان کنید."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr "وب‌سایت"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "کد منبع"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "گزارش مشکل"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "گزارش محرمانهٔ مشکل امنیتی"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "بر پایهٔ Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "در چند بخش — تا ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "کیف پول پرداخت‌کننده باید پرداخت را میان چند کانال تقسیم کند. هر کیف پولی این کار را نمی‌کند، و حتی کیف پولی که می‌کند ممکن است نزدیک این مبلغ از عهده برنیاید."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "کیف پول فرستنده باید پرداخت را میان چند کانال تقسیم کند. هر کیف پولی این کار را نمی‌کند، و حتی کیف پولی که می‌کند ممکن است نزدیک این مبلغ از عهده برنیاید."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "حداکثر %1 در یک پرداخت قابل دریافت است"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "این مبلغ فقط در چند بخش می‌رسد: کیف پول پرداخت‌کننده باید پرداخت را تقسیم کند و هر کیف پولی از پس آن برنمی‌آید."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "این مبلغ فقط در چند بخش می‌رسد: کیف پول فرستنده باید پرداخت را تقسیم کند و هر کیف پولی از پس آن برنمی‌آید."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "گره از باز کردن کانال خودداری کرد."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

@@ -5476,8 +5476,8 @@ msgstr "Эту сид-фразу нельзя показать словами. �
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Узел отказался открыть канал: он принимает только каналы большего размера. Попробуйте сумму больше или другой узел."
 
-msgid "The node refused to open the channel."
-msgstr "Узел отказался открыть канал."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Узел отказался открыть канал. Попробуйте другой узел или этот же, но позже."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7886,6 +7886,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Исходный код"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Сообщить о проблеме"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Сообщить об уязвимости конфиденциально"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "На основе Electrum"
 
@@ -9610,7 +9622,7 @@ msgid "In parts — up to ≈"
 msgstr "Частями — до ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
 msgstr "Кошелёк отправителя должен разделить платёж между несколькими каналами. Так умеет не каждый кошелёк, и даже умеющий может не справиться с суммой, близкой к этой."
 
 #, qt-format
@@ -10610,7 +10622,7 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Можно получить не больше %1 одним платежом"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
 msgstr "Эта сумма придёт только частями: кошелёк отправителя должен разделить платёж, а это умеет не каждый кошелёк."
 
 msgctxt "ReceiveDialog|"
@@ -12510,6 +12522,9 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Узел отказался открыть канал."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

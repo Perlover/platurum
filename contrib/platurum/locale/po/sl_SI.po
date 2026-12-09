@@ -5497,8 +5497,8 @@ msgstr "Tega semena ni mogoče prikazati kot besede. Shranite frazo semena, iz k
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Vozlišče je zavrnilo odprtje kanala: sprejema samo večje kanale. Poskusite z večjim zneskom ali drugim vozliščem."
 
-msgid "The node refused to open the channel."
-msgstr "Vozlišče je zavrnilo odprtje kanala."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Vozlišče je zavrnilo odprtje kanala. Poskusite z drugim vozliščem ali pozneje znova s tem."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7924,6 +7924,18 @@ msgid "Homepage"
 msgstr "Domača stran"
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Izvorna koda"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Prijavi težavo"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Zaupno prijavi varnostno težavo"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Temelji na Electrumu"
 
@@ -9654,8 +9666,8 @@ msgid "In parts — up to ≈"
 msgstr "Po delih — do ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Denarnica plačnika mora plačilo razdeliti na več kanalov. Tega ne počne vsaka denarnica, in tudi tista, ki to počne, lahko blizu tega zneska ne uspe."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Denarnica pošiljatelja mora plačilo razdeliti na več kanalov. Tega ne počne vsaka denarnica, in tudi tista, ki to počne, lahko blizu tega zneska ne uspe."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10661,8 +10673,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Lahko prejmete največ %1 v enem plačilu"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Ta znesek prispe le po delih: denarnica plačnika mora plačilo razdeliti, tega pa ne zmore vsaka denarnica."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Ta znesek prispe le po delih: denarnica pošiljatelja mora plačilo razdeliti, tega pa ne zmore vsaka denarnica."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12566,6 +12578,9 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Vozlišče je zavrnilo odprtje kanala."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

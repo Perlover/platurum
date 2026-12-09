@@ -5455,8 +5455,8 @@ msgstr "Τα δεδομένα ανάκτησης αυτού του πορτοφ�
 msgid "The node refused to open the channel: it accepts only larger channels. Try a larger amount or another node."
 msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι: δέχεται μόνο μεγαλύτερα κανάλια. Δοκιμάστε μεγαλύτερο ποσό ή άλλον κόμβο."
 
-msgid "The node refused to open the channel."
-msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι."
+msgid "The node refused to open the channel. Try another node, or try this one again later."
+msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι. Δοκιμάστε άλλον κόμβο ή δοκιμάστε ξανά αυτόν αργότερα."
 
 #, python-brace-format
 msgid "The node's reply: “{}”"
@@ -7848,6 +7848,18 @@ msgid "Homepage"
 msgstr ""
 
 msgctxt "About|"
+msgid "Source code"
+msgstr "Πηγαίος κώδικας"
+
+msgctxt "About|"
+msgid "Report a problem"
+msgstr "Αναφορά προβλήματος"
+
+msgctxt "About|"
+msgid "Report a security problem privately"
+msgstr "Εμπιστευτική αναφορά προβλήματος ασφαλείας"
+
+msgctxt "About|"
 msgid "Based on Electrum"
 msgstr "Βασίζεται στο Electrum"
 
@@ -9566,8 +9578,8 @@ msgid "In parts — up to ≈"
 msgstr "Σε τμήματα — έως ≈"
 
 msgctxt "ExplainMoney|"
-msgid "The payer’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
-msgstr "Το πορτοφόλι του πληρωτή πρέπει να χωρίσει την πληρωμή σε πολλά κανάλια. Δεν το κάνει κάθε πορτοφόλι, και ακόμη κι ένα που το κάνει μπορεί να μην τα καταφέρει κοντά σε αυτό το ποσό."
+msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
+msgstr "Το πορτοφόλι του αποστολέα πρέπει να χωρίσει την πληρωμή σε πολλά κανάλια. Δεν το κάνει κάθε πορτοφόλι, και ακόμη κι ένα που το κάνει μπορεί να μην τα καταφέρει κοντά σε αυτό το ποσό."
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -10559,8 +10571,8 @@ msgid "Can receive at most %1 in one payment"
 msgstr "Μπορείτε να λάβετε το πολύ %1 σε μία πληρωμή"
 
 msgctxt "ReceiveDialog|"
-msgid "This amount arrives only in parts: the payer’s wallet must split the payment, and not every wallet manages it."
-msgstr "Αυτό το ποσό φτάνει μόνο σε τμήματα: το πορτοφόλι του πληρωτή πρέπει να χωρίσει την πληρωμή, και δεν τα καταφέρνει κάθε πορτοφόλι."
+msgid "This amount arrives only in parts: the sender’s wallet must split the payment, and not every wallet manages it."
+msgstr "Αυτό το ποσό φτάνει μόνο σε τμήματα: το πορτοφόλι του αποστολέα πρέπει να χωρίσει την πληρωμή, και δεν τα καταφέρνει κάθε πορτοφόλι."
 
 msgctxt "ReceiveDialog|"
 msgid "Amount"
@@ -12454,6 +12466,9 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "The node refused to open the channel."
+#~ msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι."
 
 #~ msgctxt "main|"
 #~ msgid "Payment failed"

@@ -502,20 +502,37 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
     def _invoice(self, amount_msat):
         return self.prepare_invoice(self.dave, amount_msat=amount_msat, include_routing_hints=True)
 
+    def _aged_rounds(self, ages: dict):
+        """ages: {r: s} — when alice's round r (from 0) starts, the payment's age is set to s seconds by moving the
+        session's start_time back (its only reader is the time check after the round's collection): the cells of the
+        deadline run with the production constants and no wall-clock margin (coordinator, round 3)"""
+        inner = self.alice.create_routes_for_payment
+        calls = []
+
+        def create_routes_for_payment(**kwargs):
+            r = len(calls)
+            calls.append(r)
+            if r in ages:
+                kwargs['paysession'].start_time = time.time() - ages[r]
+            return inner(**kwargs)
+        self.alice.create_routes_for_payment = create_routes_for_payment
+
     # -- 502 --
 
     async def test_c2a_parts_held_past_the_timeout_the_rest_finds_its_path_after_it(self):
-        """C2a (brief item 2): PAYMENT_TIMEOUT 1 s, PAYMENT_TIMEOUT_PARTS_IN_FLIGHT 3 s (the cell's literals); dave holds
-        parts 30 s (MPP_EXPIRY). Split 1 (given): p1 20 000 000 over alice-carol (dave holds it), p2 30 000 000 over
-        alice-bob; bob answers temporary_channel_failure for p2 only 1.3 s after he got it (past the timeout). Then
-        the second split (given) puts p2 over alice-carol, which carries it. Expected:
-        paid, the INFO line «going on» once. On the base: «Giving up» at the collection after 1.3 s, not paid."""
+        """C2a (brief item 2): the production constants; round 0 starts at the payment's age of 200 s (_aged_rounds),
+        so the collection after it is past PAYMENT_TIMEOUT; dave holds parts 30 s (MPP_EXPIRY). Split 1 (given):
+        p1 20 000 000 over alice-carol (dave holds it), p2 30 000 000 over alice-bob, which bob answers with
+        temporary_channel_failure 0.1 s after he got it. Then the second split (given) puts p2 over alice-carol, which
+        carries it. Expected: paid, the INFO line «going on» once. On the base: «Giving up» at that collection, not
+        paid."""
         self._setup()
-        self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT = 1, 3
+        self.assertEqual((120, 300), (self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT))
         self.dave.MPP_EXPIRY = 30
         p1, p2 = 20_000_000, 30_000_000
         self._given_splits({0: [(self.chan_ac, [p1]), (self.chan_ab, [p2])], 1: [(self.chan_ac, [p2])]})
-        self._refuse_slowly('bob', delay=1.3, forget_before_each_round=False)
+        self._refuse_slowly('bob', delay=0.1, forget_before_each_round=False)
+        self._aged_rounds({0: 200})
         logs = self._logs()
 
         async def scenario():
@@ -524,25 +541,30 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
             going_on = [m for m in logs.messages() if 'going on, at most until' in m]
             print(f'C2a: result={result} tried={self.tried} going on={going_on}')
             self.assertIs(True, result)
-            self.assertEqual(['pay_to_node: past 1 s with 1 part(s) in flight: going on, at most until 3 s'], going_on)
+            self.assertEqual(['pay_to_node: past 120 s with 1 part(s) in flight: going on, at most until 300 s'],
+                             going_on)
             self.assertEqual([('ac', p1, ADDED), ('ab', p2, ADDED), ('ac', p2, ADDED)], self.tried)
             raise Done()
         await self._run(scenario)
 
     async def test_c2b_parts_held_forever_the_search_ends_at_its_bound(self):
-        """C2b (brief item 2, «never unbounded»; check E3): as C2a, but bob answers every htlc 0.4 s after he got it and
+        """C2b (brief item 2, «never unbounded»; check E3): the production constants; round 0 starts at the payment's
+        age of 200 s, round 1 at 350 s (_aged_rounds). As C2a, but bob answers every htlc (0.1 s after he got it) and
         the splits from the second on are given too: p2 over alice-bob each time (alice's hints forgotten before each,
         so path finding takes bob again; alice-carol frozen for sending from then on); dave holds p1 30 s. Expected:
-        the payment ends by the bound of 3 s — the INFO «Giving up after», the reason the temporary failure on the way, the last failure bob's (not dave's MPP timeout,
-        not «no route») — within the cell's 10 s; without the bound it would still be searching then ('hung')."""
+        the collection after round 0 goes on (once), the one after round 1 ends the payment by the bound: 2 attempts,
+        the INFO «Giving up after 2 attempts», the reason the temporary failure on the way, the last failure bob's (not
+        dave's MPP timeout, not «no route»); without the bound it would still be searching at the cell's 10 s
+        ('hung')."""
         self._setup()
-        self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT = 1, 3
+        self.assertEqual((120, 300), (self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT))
         self.dave.MPP_EXPIRY = 30
         p1, p2 = 20_000_000, 30_000_000
         self._given_splits({0: [(self.chan_ac, [p1]), (self.chan_ab, [p2])],
                             **{i: [(self.chan_ab, [p2])] for i in range(1, 100)}})
-        self._refuse_slowly('bob', delay=0.4)
+        self._refuse_slowly('bob', delay=0.1)
         self._carol_frozen_from_round(1)
+        self._aged_rounds({0: 200, 1: 350})
         logs = self._logs()
 
         async def scenario():
@@ -550,32 +572,41 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
             result, log = await self._pay_bounded(invoice)
             print(f'C2b: result={result} attempts={len(log) if log is not None else None}')
             self.assertIs(False, result)  # ('hung' without the bound)
+            self.assertEqual(2, len(log))
             self.assertEqual('TEMPORARY_CHANNEL_FAILURE', log[-1].failure_msg.code_name())
-            self.assertEqual(1, len([m for m in logs.messages() if m.startswith('pay_to_node: Giving up after')]))
-            self.assertEqual(1, len([m for m in logs.messages() if 'going on, at most until 3 s' in m]))
+            self.assertEqual(['pay_to_node: Giving up after 2 attempts'],
+                             [m for m in logs.messages() if m.startswith('pay_to_node: Giving up after')])
+            self.assertEqual(['pay_to_node: past 120 s with 1 part(s) in flight: going on, at most until 300 s'],
+                             [m for m in logs.messages() if 'going on' in m])
             self.assertEqual(T_ON_THE_WAY, self.alice._payment_failure_reasons.get(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
 
     async def test_c2c_nothing_in_flight_gives_up_at_the_timeout_as_before(self):
-        """C2c (plan D2): one part of 30 000 000 over alice-bob every round (given; alice-carol frozen for sending),
-        bob answering 0.7 s after he got it, nothing else in flight; PAYMENT_TIMEOUT 1 s, the bound 3 s. Expected:
-        given up at the first collection past 1 s, i.e. after 2 attempts (0.7 s, 1.4 s), no «going on»."""
+        """C2c (plan D2): the production constants; round 1 starts at the payment's age of 200 s, round 2 at 350 s
+        (_aged_rounds; round 0 at its real age, about 0). One part of 30 000 000 over alice-bob every round (given;
+        alice-carol frozen for sending), bob answering temporary_channel_failure 0.1 s after he got it, nothing else in
+        flight. Expected: the collection after round 0 is before PAYMENT_TIMEOUT; the one after round 1 (200 s,
+        nothing in flight) gives up: exactly 2 attempts, no «going on», the INFO «pay_to_node: Giving up after 2
+        attempts» (going on with nothing in flight would end by the bound after round 2: 3 attempts)."""
         self._setup()
-        self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT = 1, 3
+        self.assertEqual((120, 300), (self.alice.PAYMENT_TIMEOUT, self.alice.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT))
         p = 30_000_000
         self._given_splits({i: [(self.chan_ab, [p])] for i in range(100)})
-        self._refuse_slowly('bob', delay=0.7)
+        self._refuse_slowly('bob', delay=0.1)
         self._carol_frozen_from_round(0)
+        self._aged_rounds({1: 200, 2: 350})
         logs = self._logs()
 
         async def scenario():
             lnaddr, invoice = self._invoice(p)
             result, log = await self._pay_bounded(invoice)
-            print(f'C2c: result={result} attempts={len(log)}')
+            print(f'C2c: result={result} attempts={len(log) if log is not None else None}')
             self.assertIs(False, result)
             self.assertEqual(2, len(log))
             self.assertEqual([], [m for m in logs.messages() if 'going on' in m])
+            self.assertEqual(['pay_to_node: Giving up after 2 attempts'],
+                             [m for m in logs.messages() if m.startswith('pay_to_node: Giving up after')])
             raise Done()
         await self._run(scenario)
 
@@ -593,18 +624,8 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
                             **{i: [(self.chan_ab, [p2])] for i in range(1, 100)}})
         self._refuse_slowly('bob', delay=0.1)
         self._carol_frozen_from_round(1)
-        ages = {1: 200, 2: 350, 3: 500, 4: 1000}
+        self._aged_rounds({1: 200, 2: 350, 3: 500, 4: 1000})
         logs = self._logs()
-        inner = self.alice.create_routes_for_payment
-        calls = []
-
-        def create_routes_for_payment(**kwargs):
-            r = len(calls)
-            calls.append(r)
-            if r in ages:
-                kwargs['paysession'].start_time = time.time() - ages[r]
-            return inner(**kwargs)
-        self.alice.create_routes_for_payment = create_routes_for_payment
 
         async def scenario():
             lnaddr, invoice = self._invoice(p1 + p2)
@@ -630,6 +651,7 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
         graph = copy.deepcopy(SQUARE)
         graph['carol']['channels']['dave'] = [_chan(local_base_fee_msat=0, local_fee_rate_millionths=100)]
         self._setup(graph, budget_msat=1_000_000)
+        self.dave.MPP_EXPIRY = 30  # holds the part across the retry round (not a race with 2 s)
         self._given_splits({0: [(self.chan_ac, [60_000_000]), (self.chan_ab, [40_000_000])]})
         self._refuses_the_first('bob', 1)
 

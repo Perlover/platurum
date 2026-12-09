@@ -1,0 +1,6 @@
+• Um pedido de pagamento Lightning pode agora exceder o que um só canal recebe: é pago em várias partes.
+• Pagamentos Lightning grandes tentam mais rotas antes de falhar.
+• As quantias escrevem-se com vírgula decimal nos idiomas que a usam.
+• Com canais abertos, ao fim de uma semana sem abrir a aplicação, recebe um lembrete.
+• A página Sobre mostra o código-fonte e como comunicar um problema.
+• Em árabe e persa, a aplicação é apresentada da direita para a esquerda.

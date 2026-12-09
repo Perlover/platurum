@@ -1,0 +1,6 @@
+• Yêu cầu Lightning nay có thể vượt quá mức một kênh nhận được: khoản này được trả thành nhiều phần.
+• Các khoản thanh toán Lightning lớn thử nhiều đường đi hơn trước khi thất bại.
+• Số tiền được viết bằng dấu phẩy thập phân ở những ngôn ngữ dùng dấu này.
+• Khi có kênh đang mở, nếu bạn không mở ứng dụng trong một tuần, sẽ có lời nhắc.
+• Trang Giới thiệu hiển thị mã nguồn và cách báo cáo sự cố.
+• Với tiếng Ả Rập và tiếng Ba Tư, ứng dụng được bố trí từ phải sang trái.

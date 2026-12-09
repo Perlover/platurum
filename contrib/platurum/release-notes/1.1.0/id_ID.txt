@@ -1,0 +1,6 @@
+• Permintaan Lightning kini bisa melebihi yang dapat diterima satu saluran: dibayar dalam beberapa bagian.
+• Pembayaran Lightning besar mencoba lebih banyak rute sebelum gagal.
+• Jumlah ditulis dengan koma desimal dalam bahasa yang menggunakannya.
+• Jika ada saluran terbuka, seminggu tanpa membuka aplikasi memunculkan pengingat.
+• Halaman Tentang menampilkan kode sumber dan cara melaporkan masalah.
+• Dalam bahasa Arab dan Persia, aplikasi ditata dari kanan ke kiri.

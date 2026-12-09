@@ -1,0 +1,6 @@
+• Egy Lightning fizetési kérelem most már meghaladhatja, amit egy csatorna fogadni tud: részekben fizetik ki.
+• A nagy Lightning fizetések több útvonalat próbálnak, mielőtt meghiúsulnak.
+• Az összegekben tizedesvessző áll, ahol a nyelved ezt használja.
+• Nyitott csatornáknál emlékeztetőt kapsz, ha egy hétig nem nyitod meg az alkalmazást.
+• A Platurum névjegye most mutatja a forráskódot és a problémajelentés módját.
+• Arab és perzsa nyelven az alkalmazás jobbról balra jelenik meg.

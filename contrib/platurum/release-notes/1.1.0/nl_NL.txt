@@ -1,0 +1,6 @@
+• Een Lightning-betaalverzoek mag nu hoger zijn dan wat één kanaal kan ontvangen: het wordt in delen betaald.
+• Grote Lightning-betalingen proberen meer routes voordat ze mislukken.
+• Bedragen krijgen een decimale komma waar je taal die gebruikt.
+• Met open kanalen krijg je een herinnering als je de app een week niet hebt geopend.
+• De pagina Over Platurum toont nu de broncode en hoe je een probleem meldt.
+• Arabisch en Perzisch: de app wordt van rechts naar links weergegeven.

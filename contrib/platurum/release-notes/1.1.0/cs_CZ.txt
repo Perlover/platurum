@@ -1,0 +1,6 @@
+• Žádost o platbu Lightning nyní může přesáhnout to, co dokáže přijmout jeden kanál: zaplatí se po částech.
+• Velká platba Lightning zkusí více tras, než skončí chybou.
+• Částky se píší s desetinnou čárkou v jazycích, kde je to zvykem.
+• Máte-li otevřené kanály a aplikaci týden neotevřete, přijde připomínka.
+• Stránka O aplikaci ukazuje zdrojový kód a jak nahlásit problém.
+• V arabštině a perštině je aplikace uspořádaná zprava doleva.

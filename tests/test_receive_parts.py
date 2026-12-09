@@ -2,7 +2,7 @@
 
 - K1: M, «in parts up to ≈ M» — max(X, 78/100 of the sum of what the channels taking at least 10 000 sat take, the 10
   largest; the share is the owner's word of 09.12 ~18:55, track max-078), whole sat, rounded down; one channel: M = X;
-  two channels whose 78/100 of the sum is below the larger one: M = X (the owner's example, 09.12); a channel of
+  two channels whose 78/100 of the sum is below the larger one: M = X (the brief's example, track max-078); a channel of
   9 999 is not summed, one of exactly 10 000 is; an offline channel and a channel frozen for receiving are not summed
   (the frozen one even when it is the largest); on balances with a fraction of a sat each channel is floored to whole
   sat BEFORE the sum (plan v1 D1), and the two copies of the arithmetic — can_receive_in_parts_sat() and
@@ -88,7 +88,7 @@ class TestM(_Kit):
         self.assertEqual((600_000, 600_000, 600_000), self.figures())
 
     async def test_k1_two_channels_x_wins(self):
-        # the owner's example (track max-078): 500 000 + 100 000 = 600 000, 78 x 600 000 // 100 = 468 000 < 500 000,
+        # the brief's example (track max-078): 500 000 + 100 000 = 600 000, 78 x 600 000 // 100 = 468 000 < 500 000,
         # so M = X = 500 000 (9/10 of the sum, the rule before, gave 540 000)
         self.chan(0, 500_000), self.chan(1, 100_000)
         self.assertEqual((500_000, 500_000, 500_000), self.figures())
@@ -126,16 +126,21 @@ class TestM(_Kit):
     async def test_k1_the_formula_rounds_down(self):
         # second implementation of the rule against the shared function: 78 x 11 // 100 = 8 (8.58 down), 78 x 21 // 100
         # = 16 (16.38 down; the sum floored, not each part: 7 + 8 = 15), X wins (31 < 50), none; 78 x 100 // 100 = 78
-        # and 78 x 99 // 100 = 77 (77.22 down) pin the share itself (80/100 also gives 8 and 16)
-        self.assertEqual([8, 16, 50, 0, 78, 77],
+        # and 78 x 99 // 100 = 77 (77.22 down) pin the share itself (80/100 also gives 8 and 16); one channel taking
+        # less than 10 000 sat: no part channels, the sum 0, M = X = 9 999 (the owner, 09.12 ~18:55: one channel — all
+        # of it)
+        self.assertEqual([8, 16, 50, 0, 78, 77, 9_999],
                          [can_receive_in_parts(5, [11]), can_receive_in_parts(5, [10, 11]),
                           can_receive_in_parts(50, [20, 20]), can_receive_in_parts(0, []),
-                          can_receive_in_parts(0, [100]), can_receive_in_parts(0, [99])])
+                          can_receive_in_parts(0, [100]), can_receive_in_parts(0, [99]),
+                          can_receive_in_parts(9_999, [])])
 
     def test_k1_the_stand_uses_the_same_share(self):
-        """the regtest MPP stand computes its own M (a second implementation, contrib/platurum/regtest-mpp/mpp.py
-        inbound()) with M_SHARE: the module is imported (not read as text), its share and its M of the owner's shape are
-        compared with literals by hand (78/100; 1 047 675, as in test_k1_the_owner_shape)"""
+        """the regtest MPP stand's share, contrib/platurum/regtest-mpp/mpp.py M_SHARE: the module is imported (not
+        read as text) and the CONSTANT is compared with literals by hand — the share (78/100) and the M that share gives
+        for the owner's shape (1 047 675, as in test_k1_the_owner_shape). The stand's own formula (mpp.py inbound()) is
+        not called here: the heavy stand compares it with the product's M on every row it measures (exit 3 on a
+        mismatch)"""
         import importlib.util
         import os
         path = os.path.join(os.path.dirname(__file__), '..', 'contrib', 'platurum', 'regtest-mpp', 'mpp.py')

@@ -403,7 +403,7 @@ class Stand:
             if amountless:
                 return None, None, 'n/a: lnpay of the command line takes no amount for an invoice without one'
             self.el('sel', 'reset_liquidity_hints')
-            res = self.el('sel', 'lnpay', bolt11, '--timeout', '120', timeout=200)
+            res = self.el('sel', 'lnpay', bolt11, '--timeout', '330', timeout=360)
             if isinstance(res, dict):
                 ok = bool(res.get('success'))
                 errs = [str(x[-1]) for x in res.get('log', []) if x and x[-1]]

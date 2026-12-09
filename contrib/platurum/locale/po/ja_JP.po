@@ -34,6 +34,9 @@ msgstr ""
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "チャネルのピアが古いチャネル状態を公開して不正を試みました。チャネルの資金を回収できるように、ウォレットを開いてください。"
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "ときどきPlaturumを開いてください：Androidは長期間開かれていないアプリを一時停止することがあり、その場合Platurumは閉じている間チャネルを保護できません。"
+
 msgid "Unexpected password hash version"
 msgstr ""
 
@@ -9945,15 +9948,15 @@ msgid "Message"
 msgstr ""
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr ""
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "No"
+msgstr ""
+
+msgctxt "MessageDialog|"
+msgid "Ok"
 msgstr ""
 
 msgctxt "NetworkOverview|"
@@ -10817,6 +10820,14 @@ msgstr "通常は不要です。Wi-Fi接続中でもバックグラウンドで�
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "許可"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Platurumを数か月開かないと、Androidが一時停止することがあり、その場合Platurumは閉じている間チャネルを確認できません。Platurumのアプリ設定で一時停止をオフにしてください。"
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "設定を開く"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11848,6 +11859,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurumを終了しますか？"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "Platurumにチャネルの確認を続けさせる"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Androidは数か月開かれていないアプリを一時停止し、一時停止されたPlaturumは閉じている間ライトニングチャネルを保護できません。Platurumのアプリ設定で一時停止をオフにしてください。"
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "今はしない"
 
 msgctxt "main|"
 msgid "Payment succeeded"

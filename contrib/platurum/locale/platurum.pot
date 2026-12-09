@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3459\n"
+"X-Platurum-SourceStringCount: 3465\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -39,8 +39,12 @@ msgstr ""
 msgid "Thanks for reporting this issue!"
 msgstr ""
 
-#: electrum/channel_watch.py:659
+#: electrum/channel_watch.py:663
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr ""
+
+#: electrum/channel_watch.py:748
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr ""
 
 #: electrum/crypto.py:210
@@ -1863,7 +1867,7 @@ msgstr ""
 msgid "Error renaming wallet:\n"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:35 electrum/lnworker.py:4122
+#: electrum/gui/qml/qeinvoice.py:35 electrum/lnworker.py:4216
 msgid "This invoice has expired"
 msgstr ""
 
@@ -1873,7 +1877,7 @@ msgstr ""
 
 #: electrum/gui/qml/qeinvoice.py:37 electrum/gui/qml/qeinvoice.py:38
 #: electrum/gui/qml/qeinvoice.py:39 electrum/gui/qml/qeinvoice.py:40
-#: electrum/gui/qml/qeinvoice.py:41 electrum/lnworker.py:5182
+#: electrum/gui/qml/qeinvoice.py:41 electrum/lnworker.py:5314
 msgid "Payment in progress..."
 msgstr ""
 
@@ -1938,33 +1942,33 @@ msgstr ""
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:141
+#: electrum/gui/qml/qenetwork.py:142
 msgid "The map of the Lightning Network is loading."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:143
+#: electrum/gui/qml/qenetwork.py:144
 #, python-brace-format
 msgid "The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:146
+#: electrum/gui/qml/qenetwork.py:147
 msgid "The map of the Lightning Network is still downloading. Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:164
+#: electrum/gui/qml/qenetwork.py:165
 msgid "No route found: the map of the Lightning Network is still loading. Try again in a moment."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:166
+#: electrum/gui/qml/qenetwork.py:167
 #, python-brace-format
 msgid "No route found: the map of the Lightning Network is still downloading ({}%). Try again in a few minutes."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:168
+#: electrum/gui/qml/qenetwork.py:169
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:500
+#: electrum/gui/qml/qenetwork.py:526
 #, python-brace-format
 msgid "{} (connecting…)"
 msgstr ""
@@ -6049,7 +6053,7 @@ msgstr ""
 
 #: electrum/gui/qt/transaction_dialog.py:945
 #: electrum/gui/qt/wallet_info_dialog.py:139
-#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:3412
+#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:3479
 #: electrum/wallet.py:1954 electrum/wallet.py:1980
 msgid "unknown"
 msgstr ""
@@ -7312,139 +7316,139 @@ msgstr ""
 msgid "Fee budget exceeded"
 msgstr ""
 
-#: electrum/lnworker.py:629
+#: electrum/lnworker.py:631
 msgid "Address unknown for node:"
 msgstr ""
 
-#: electrum/lnworker.py:634
+#: electrum/lnworker.py:636
 msgid "Don't know any addresses for node:"
 msgstr ""
 
-#: electrum/lnworker.py:643
+#: electrum/lnworker.py:645
 msgid ".onion address, but no proxy configured"
 msgstr ""
 
-#: electrum/lnworker.py:647
+#: electrum/lnworker.py:649
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
-#: electrum/lnworker.py:1563
+#: electrum/lnworker.py:1565
 msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
 msgstr ""
 
-#: electrum/lnworker.py:1566
+#: electrum/lnworker.py:1568
 msgid "No route was found for part of the amount."
 msgstr ""
 
-#: electrum/lnworker.py:1572
+#: electrum/lnworker.py:1574
 msgid "The recipient did not receive the whole amount in time and returned the parts."
 msgstr ""
 
-#: electrum/lnworker.py:1574
+#: electrum/lnworker.py:1576
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr ""
 
-#: electrum/lnworker.py:1576
+#: electrum/lnworker.py:1578
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr ""
 
-#: electrum/lnworker.py:2415 electrum/lnworker.py:2427
+#: electrum/lnworker.py:2482 electrum/lnworker.py:2494
 msgid "Outdated channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2418
+#: electrum/lnworker.py:2485
 msgid "This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2420 electrum/lnworker.py:2443
+#: electrum/lnworker.py:2487 electrum/lnworker.py:2510
 msgid "Please import new backups, exported by the wallet these channels belong to."
 msgstr ""
 
-#: electrum/lnworker.py:2430
+#: electrum/lnworker.py:2497
 msgid "The Lightning channels of this wallet cannot be recovered from seed."
 msgstr ""
 
-#: electrum/lnworker.py:2431
+#: electrum/lnworker.py:2498
 msgid "Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels."
 msgstr ""
 
-#: electrum/lnworker.py:2433
+#: electrum/lnworker.py:2500
 msgid "Please export new channel backups and store them in a safe place."
 msgstr ""
 
-#: electrum/lnworker.py:2438
+#: electrum/lnworker.py:2505
 msgid "Unusable channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2441
+#: electrum/lnworker.py:2508
 msgid "This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2444
+#: electrum/lnworker.py:2511
 msgid "If you have lost access to that wallet, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:2671
+#: electrum/lnworker.py:2738
 msgid "Forwarding"
 msgstr ""
 
-#: electrum/lnworker.py:2692
+#: electrum/lnworker.py:2759
 msgid "Open channel"
 msgstr ""
 
-#: electrum/lnworker.py:2711
+#: electrum/lnworker.py:2778
 msgid "Close channel"
 msgstr ""
 
-#: electrum/lnworker.py:3062
+#: electrum/lnworker.py:3129
 msgid "Requested channel capacity is over maximum."
 msgstr ""
 
-#: electrum/lnworker.py:3319
+#: electrum/lnworker.py:3386
 msgid "add peer timed out"
 msgstr ""
 
-#: electrum/lnworker.py:3332
+#: electrum/lnworker.py:3399
 msgid "open_channel timed out"
 msgstr ""
 
-#: electrum/lnworker.py:3385
+#: electrum/lnworker.py:3452
 msgid "This invoice has been paid already"
 msgstr ""
 
-#: electrum/lnworker.py:3387
+#: electrum/lnworker.py:3454
 msgid "A payment was already initiated for this invoice"
 msgstr ""
 
-#: electrum/lnworker.py:3389
+#: electrum/lnworker.py:3456
 msgid "A previous attempt to pay this invoice did not clear"
 msgstr ""
 
-#: electrum/lnworker.py:4130
+#: electrum/lnworker.py:4224
 msgid "Missing amount"
 msgstr ""
 
-#: electrum/lnworker.py:4134
+#: electrum/lnworker.py:4228
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:5183
+#: electrum/lnworker.py:5315
 msgid "The rest of the amount cannot be sent yet; waiting for the parts on the way to come back."
 msgstr ""
 
-#: electrum/lnworker.py:6428 electrum/wallet.py:3500 electrum/wallet.py:3545
+#: electrum/lnworker.py:6560 electrum/wallet.py:3500 electrum/wallet.py:3545
 msgid "This is a watching-only wallet."
 msgstr ""
 
-#: electrum/lnworker.py:6794
+#: electrum/lnworker.py:6926
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:6800
+#: electrum/lnworker.py:6932
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:6804
+#: electrum/lnworker.py:6936
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
@@ -8315,7 +8319,7 @@ msgid "Supported Coins"
 msgstr ""
 
 #: electrum/plugins/keepkey/qt.py:475 electrum/plugins/safe_t/qt.py:384
-#: electrum/plugins/trezor/qt.py:657 electrum/simple_config.py:1014
+#: electrum/plugins/trezor/qt.py:657 electrum/simple_config.py:1026
 msgid "Language"
 msgstr ""
 
@@ -9414,19 +9418,19 @@ msgstr ""
 msgid "The QR detection library is not available."
 msgstr ""
 
-#: electrum/simple_config.py:670
+#: electrum/simple_config.py:682
 msgid "Select server automatically"
 msgstr ""
 
-#: electrum/simple_config.py:671
+#: electrum/simple_config.py:683
 msgid "If auto-connect is enabled, Electrum will always use a server that is on the longest blockchain. If it is disabled, you have to choose a server you want to use. Electrum will warn you if your server is lagging."
 msgstr ""
 
-#: electrum/simple_config.py:676
+#: electrum/simple_config.py:688
 msgid "Only connect to one server (full trust)"
 msgstr ""
 
-#: electrum/simple_config.py:678
+#: electrum/simple_config.py:690
 msgid ""
 "This is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.\n"
 "\n"
@@ -9435,84 +9439,84 @@ msgid ""
 "Getting block headers from multiple sources is useful to detect lagging servers, chain splits, and forks. Chain split detection is security-critical for determining number of confirmations."
 msgstr ""
 
-#: electrum/simple_config.py:708
+#: electrum/simple_config.py:720
 msgid "Merge duplicate outputs"
 msgstr ""
 
-#: electrum/simple_config.py:709
+#: electrum/simple_config.py:721
 msgid "Merge transaction outputs that pay to the same address into a single output that pays the sum of the original amounts."
 msgstr ""
 
-#: electrum/simple_config.py:714
+#: electrum/simple_config.py:726
 msgid "Spend only confirmed coins"
 msgstr ""
 
-#: electrum/simple_config.py:715
+#: electrum/simple_config.py:727
 msgid "Spend only confirmed inputs."
 msgstr ""
 
-#: electrum/simple_config.py:720
+#: electrum/simple_config.py:732
 msgid "Enable output value rounding"
 msgstr ""
 
-#: electrum/simple_config.py:722
+#: electrum/simple_config.py:734
 msgid "Set the value of the change output so that it has similar precision to the other outputs."
 msgstr ""
 
-#: electrum/simple_config.py:723
+#: electrum/simple_config.py:735
 msgid "This might improve your privacy somewhat."
 msgstr ""
 
-#: electrum/simple_config.py:724
+#: electrum/simple_config.py:736
 msgid "If enabled, at most 100 satoshis might be lost due to this, per transaction."
 msgstr ""
 
-#: electrum/simple_config.py:739
+#: electrum/simple_config.py:751
 msgid "Send change to Lightning"
 msgstr ""
 
-#: electrum/simple_config.py:740
+#: electrum/simple_config.py:752
 msgid "When possible, send transaction change to your Lightning balance using a swap. Swap fees apply. Otherwise, change stays on-chain."
 msgstr ""
 
-#: electrum/simple_config.py:745
+#: electrum/simple_config.py:757
 msgid "Submarine Payments"
 msgstr ""
 
-#: electrum/simple_config.py:746
+#: electrum/simple_config.py:758
 msgid "Send onchain payments directly from your Lightning balance with a submarine swap. This allows you to do onchain transactions even if your entire wallet balance is inside Lightning channels."
 msgstr ""
 
-#: electrum/simple_config.py:752
+#: electrum/simple_config.py:764
 msgid "Avoid spending from used addresses"
 msgstr ""
 
-#: electrum/simple_config.py:753
+#: electrum/simple_config.py:765
 msgid ""
 "Automatically freeze coins received to already used addresses.\n"
 "This can eliminate a serious privacy issue where a malicious user can track your spends by sending small payments\n"
 "to a previously-paid address of yours that would then be included with unrelated inputs in your future payments."
 msgstr ""
 
-#: electrum/simple_config.py:759
+#: electrum/simple_config.py:771
 msgid ""
 "Allows partial updates to be written to disk for the wallet DB.\n"
 "If disabled, the full wallet file is written to disk for every change. Experimental."
 msgstr ""
 
-#: electrum/simple_config.py:768
+#: electrum/simple_config.py:780
 msgid "Download historical rates"
 msgstr ""
 
-#: electrum/simple_config.py:772
+#: electrum/simple_config.py:784
 msgid "Show Capital Gains"
 msgstr ""
 
-#: electrum/simple_config.py:776
+#: electrum/simple_config.py:788
 msgid "Show Fiat balances"
 msgstr ""
 
-#: electrum/simple_config.py:781
+#: electrum/simple_config.py:793
 msgid ""
 "By default the client does not listen on any port for incoming BOLT-08 transports.\n"
 "Set this to an interface:port combination, such as 'localhost:9735', to open a port and start listening.\n"
@@ -9520,41 +9524,41 @@ msgid ""
 "Note: if you open multiple lightning wallets, they will all try to bind the same port, conflict, and only the first will succeed."
 msgstr ""
 
-#: electrum/simple_config.py:792
+#: electrum/simple_config.py:804
 msgid "Use trampoline routing"
 msgstr ""
 
-#: electrum/simple_config.py:793
+#: electrum/simple_config.py:805
 msgid ""
 "Lightning payments require finding a path through the Lightning Network. You may use trampoline routing, or local routing (gossip).\n"
 "\n"
 "With local routing, Platurum downloads the map of the Lightning Network: the first download takes tens of megabytes and a few minutes, then only small updates. If you use trampoline, you can only open channels with trampoline nodes."
 msgstr ""
 
-#: electrum/simple_config.py:799
+#: electrum/simple_config.py:811
 msgid "Update the network graph in the background"
 msgstr ""
 
-#: electrum/simple_config.py:800
+#: electrum/simple_config.py:812
 msgid ""
 "If you do not use trampoline routing, payments are routed using the graph of the Lightning Network that is stored on this device. While the app is not in use, the graph gets outdated, and payments made right after opening the app take longer or fail.\n"
 "\n"
 "With this option, the app updates the graph every few hours while it is not in use. This uses some data and battery."
 msgstr ""
 
-#: electrum/simple_config.py:809
+#: electrum/simple_config.py:821
 msgid "Only on unmetered networks (Wi-Fi)"
 msgstr ""
 
-#: electrum/simple_config.py:817
+#: electrum/simple_config.py:829
 msgid "Only while charging"
 msgstr ""
 
-#: electrum/simple_config.py:826
+#: electrum/simple_config.py:838
 msgid "Create recoverable channels"
 msgstr ""
 
-#: electrum/simple_config.py:827
+#: electrum/simple_config.py:839
 msgid ""
 "Add extra data to your channel funding transactions, so that a static backup can be recovered from your seed.\n"
 "\n"
@@ -9563,152 +9567,152 @@ msgid ""
 "If this is enabled, other nodes cannot open a channel to you. Channel recovery data is encrypted, so that only your wallet can decrypt it. However, blockchain analysis will be able to tell that the transaction was probably created by Electrum."
 msgstr ""
 
-#: electrum/simple_config.py:840
+#: electrum/simple_config.py:852
 msgid "Max lightning fees to pay"
 msgstr ""
 
-#: electrum/simple_config.py:841
+#: electrum/simple_config.py:853
 msgid ""
 "When sending lightning payments, this value is an upper bound for the fees we allow paying, proportional to the payment amount. The fees are paid in addition to the payment amount, by the sender.\n"
 "\n"
 "Warning: setting this to too low will result in lots of payment failures."
 msgstr ""
 
-#: electrum/simple_config.py:848
+#: electrum/simple_config.py:860
 msgid "Max lightning fees to pay for small payments"
 msgstr ""
 
-#: electrum/simple_config.py:886
+#: electrum/simple_config.py:898
 msgid "Color theme"
 msgstr ""
 
-#: electrum/simple_config.py:895
+#: electrum/simple_config.py:907
 msgid "Download missing data"
 msgstr ""
 
-#: electrum/simple_config.py:897
+#: electrum/simple_config.py:909
 msgid ""
 "Download parent transactions from the network.\n"
 "Allows filling in missing fee and input details."
 msgstr ""
 
-#: electrum/simple_config.py:902
+#: electrum/simple_config.py:914
 msgid "For CoinJoin; strip privates"
 msgstr ""
 
-#: electrum/simple_config.py:906
+#: electrum/simple_config.py:918
 msgid "For hardware device; include xpubs"
 msgstr ""
 
-#: electrum/simple_config.py:911
+#: electrum/simple_config.py:923
 msgid "Show inputs and outputs"
 msgstr ""
 
-#: electrum/simple_config.py:915
+#: electrum/simple_config.py:927
 msgid "Edit fees manually"
 msgstr ""
 
-#: electrum/simple_config.py:919
+#: electrum/simple_config.py:931
 msgid "Edit Locktime"
 msgstr ""
 
-#: electrum/simple_config.py:929
+#: electrum/simple_config.py:941
 msgid "Prevent screenshots"
 msgstr ""
 
-#: electrum/simple_config.py:932
+#: electrum/simple_config.py:944
 msgid "Signals Windows to disallow recordings and screenshots of the application window. There is no guarantee Windows will respect this signal."
 msgstr ""
 
-#: electrum/simple_config.py:951
+#: electrum/simple_config.py:963
 msgid "Zeros after decimal point"
 msgstr ""
 
-#: electrum/simple_config.py:952
+#: electrum/simple_config.py:964
 msgid "Number of zeros displayed after the decimal point. For example, if this is set to 2, \"1.\" will be displayed as \"1.00\""
 msgstr ""
 
-#: electrum/simple_config.py:956
+#: electrum/simple_config.py:968
 msgid "Show Lightning amounts with msat precision"
 msgstr ""
 
-#: electrum/simple_config.py:960
+#: electrum/simple_config.py:972
 msgid "Add thousand separators to bitcoin amounts"
 msgstr ""
 
-#: electrum/simple_config.py:965
+#: electrum/simple_config.py:977
 msgid "Online Block Explorer"
 msgstr ""
 
-#: electrum/simple_config.py:966
+#: electrum/simple_config.py:978
 msgid "Choose which online block explorer to use for functions that open a web browser"
 msgstr ""
 
-#: electrum/simple_config.py:971
+#: electrum/simple_config.py:983
 msgid "Video Device"
 msgstr ""
 
-#: electrum/simple_config.py:972
+#: electrum/simple_config.py:984
 msgid "For scanning QR codes."
 msgstr ""
 
-#: electrum/simple_config.py:973
+#: electrum/simple_config.py:985
 msgid "QR scanning requires Qt Multimedia and zxing-cpp."
 msgstr ""
 
-#: electrum/simple_config.py:979
+#: electrum/simple_config.py:991
 msgid "OpenAlias record, used to receive coins and to sign payment requests."
 msgstr ""
 
-#: electrum/simple_config.py:980
+#: electrum/simple_config.py:992
 msgid "The following alias providers are available:"
 msgstr ""
 
-#: electrum/simple_config.py:988
+#: electrum/simple_config.py:1000
 msgid "Automatically check for software updates"
 msgstr ""
 
-#: electrum/simple_config.py:992
+#: electrum/simple_config.py:1004
 msgid "Write logs to file"
 msgstr ""
 
-#: electrum/simple_config.py:993
+#: electrum/simple_config.py:1005
 msgid "Debug logs can be persisted to disk. These are useful for troubleshooting."
 msgstr ""
 
-#: electrum/simple_config.py:997
+#: electrum/simple_config.py:1009
 msgid "Old log files get deleted on startup, with only the newest few being kept."
 msgstr ""
 
-#: electrum/simple_config.py:1001
+#: electrum/simple_config.py:1013
 msgid "Secret key of the labels that replace private data in the logs the user shares."
 msgstr ""
 
-#: electrum/simple_config.py:1006
+#: electrum/simple_config.py:1018
 msgid "Old log files get deleted on startup. This value limits the max total size of the old log files kept, and also separately the max size of the current log file. Hence, the max disk usage will be twice this value."
 msgstr ""
 
-#: electrum/simple_config.py:1015
+#: electrum/simple_config.py:1027
 msgid "Select which language is used in the GUI (after restart)."
 msgstr ""
 
-#: electrum/simple_config.py:1058
+#: electrum/simple_config.py:1073
 msgid "Nostr relays"
 msgstr ""
 
-#: electrum/simple_config.py:1060
+#: electrum/simple_config.py:1075
 msgid "Nostr relays are used to send and receive submarine swap offers."
 msgstr ""
 
-#: electrum/simple_config.py:1061
+#: electrum/simple_config.py:1076
 msgid "These relays are also used for some plugins, e.g. Nostr Wallet Connect or Nostr Cosigner"
 msgstr ""
 
-#: electrum/simple_config.py:1079
+#: electrum/simple_config.py:1094
 msgid "Amount that must be kept on-chain in order to sweep anchor output channels"
 msgstr ""
 
-#: electrum/simple_config.py:1080
+#: electrum/simple_config.py:1095
 msgid "Do not set this below dust limit"
 msgstr ""
 
@@ -10439,27 +10443,27 @@ msgctxt "About|"
 msgid "Homepage"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:179
+#: electrum/gui/qml/components_m3/AboutPage.qml:180
 msgctxt "About|"
 msgid "Source code"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:194
+#: electrum/gui/qml/components_m3/AboutPage.qml:195
 msgctxt "About|"
 msgid "Report a problem"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:209
+#: electrum/gui/qml/components_m3/AboutPage.qml:210
 msgctxt "About|"
 msgid "Report a security problem privately"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:227
+#: electrum/gui/qml/components_m3/AboutPage.qml:228
 msgctxt "About|"
 msgid "Based on Electrum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:246
+#: electrum/gui/qml/components_m3/AboutPage.qml:247
 msgctxt "About|"
 msgid "Electrum developers"
 msgstr ""
@@ -11200,7 +11204,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:364
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:396
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:51
-#: electrum/gui/qml/components_m3/SettingsTab.qml:668
+#: electrum/gui/qml/components_m3/SettingsTab.qml:701
 msgctxt "main|"
 msgid "Cancel"
 msgstr ""
@@ -12777,7 +12781,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:42
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:59
-#: electrum/gui/qml/components_m3/SettingsTab.qml:551
+#: electrum/gui/qml/components_m3/SettingsTab.qml:584
 msgctxt "Preferences|"
 msgid "Share full log file"
 msgstr ""
@@ -13264,22 +13268,22 @@ msgctxt "MessageDialog|"
 msgid "Message"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/MessageDialog.qml:119
-#: electrum/gui/qml/components_m3/SettingsTab.qml:713
-msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/MessageDialog.qml:125
-#: electrum/gui/qml/components_m3/SettingsTab.qml:693
+#: electrum/gui/qml/components_m3/MessageDialog.qml:30
+#: electrum/gui/qml/components_m3/SettingsTab.qml:726
 msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/MessageDialog.qml:131
-#: electrum/gui/qml/components_m3/SettingsTab.qml:698
+#: electrum/gui/qml/components_m3/MessageDialog.qml:31
+#: electrum/gui/qml/components_m3/SettingsTab.qml:731
 msgctxt "MessageDialog|"
 msgid "No"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/MessageDialog.qml:123
+#: electrum/gui/qml/components_m3/SettingsTab.qml:746
+msgctxt "MessageDialog|"
+msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/NetworkPage.qml:34
@@ -14231,7 +14235,7 @@ msgid "%1 %"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:194
-#: electrum/gui/qml/components_m3/SettingsTab.qml:635
+#: electrum/gui/qml/components_m3/SettingsTab.qml:668
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""
@@ -14372,90 +14376,101 @@ msgctxt "Preferences|"
 msgid "Allow"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:477
+#: electrum/gui/qml/components_m3/SettingsTab.qml:498
 msgctxt "Preferences|"
-msgid "Create recoverable channels"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/SettingsTab.qml:484
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/SettingsTab.qml:485
-msgctxt "Preferences|"
-msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/SettingsTab.qml:496
-msgctxt "Preferences|"
-msgid "Advanced"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:503
+#: electrum/gui/qml/components_m3/main.qml:924
 msgctxt "Preferences|"
-msgid "Nostr Cosigner"
+msgid "Open settings"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:510
 msgctxt "Preferences|"
+msgid "Create recoverable channels"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/SettingsTab.qml:517
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/SettingsTab.qml:518
+msgctxt "Preferences|"
+msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/SettingsTab.qml:529
+msgctxt "Preferences|"
+msgid "Advanced"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/SettingsTab.qml:536
+msgctxt "Preferences|"
+msgid "Nostr Cosigner"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/SettingsTab.qml:543
+msgctxt "Preferences|"
 msgid "Enable debug logs (for developers)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:519
+#: electrum/gui/qml/components_m3/SettingsTab.qml:552
 msgctxt "Preferences|"
 msgid "Write a log file, to send it to the developers if something goes wrong"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:529
-#: electrum/gui/qml/components_m3/SettingsTab.qml:533
+#: electrum/gui/qml/components_m3/SettingsTab.qml:562
+#: electrum/gui/qml/components_m3/SettingsTab.qml:566
 msgctxt "Preferences|"
 msgid "Share log file"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:534
+#: electrum/gui/qml/components_m3/SettingsTab.qml:567
 msgctxt "Preferences|"
 msgid "The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:565
+#: electrum/gui/qml/components_m3/SettingsTab.qml:598
 msgctxt "SettingsTab|"
 msgid "More"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:572
+#: electrum/gui/qml/components_m3/SettingsTab.qml:605
 msgctxt "SettingsTab|"
 msgid "Network"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:573
-#: electrum/gui/qml/components_m3/SettingsTab.qml:604
+#: electrum/gui/qml/components_m3/SettingsTab.qml:606
+#: electrum/gui/qml/components_m3/SettingsTab.qml:637
 msgctxt "SettingsTab|"
 msgid "Disconnected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:580
+#: electrum/gui/qml/components_m3/SettingsTab.qml:613
 #: electrum/gui/qml/components_m3/main.qml:313
 msgctxt "main|"
 msgid "About"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:604
+#: electrum/gui/qml/components_m3/SettingsTab.qml:637
 msgctxt "SettingsTab|"
 msgid "Connected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:636
+#: electrum/gui/qml/components_m3/SettingsTab.qml:669
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:658
+#: electrum/gui/qml/components_m3/SettingsTab.qml:691
 msgctxt "main|"
 msgid "Close Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:663
+#: electrum/gui/qml/components_m3/SettingsTab.qml:696
 msgctxt "main|"
 msgid "On next start"
 msgstr ""
@@ -14471,62 +14486,62 @@ msgctxt "SignVerifyMessageDialog|"
 msgid "Sign/Verify Message"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:112
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:73
 msgctxt "SignVerifyMessageDialog|"
 msgid "Address"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:121
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:157
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:245
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:82
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:118
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:206
 msgctxt "SignVerifyMessageDialog|"
 msgid "Paste"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:138
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:170
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:99
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:131
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:164
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:252
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:125
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:213
 msgctxt "SignVerifyMessageDialog|"
 msgid "Share"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:199
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:160
 msgctxt "SignVerifyMessageDialog|"
 msgid "Signature"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:209
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:170
 msgctxt "SignVerifyMessageDialog|"
 msgid "Valid!"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:210
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:171
 msgctxt "SignVerifyMessageDialog|"
 msgid "Invalid!"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:258
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:219
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message signature"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:295
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:250
 msgctxt "SignVerifyMessageDialog|"
 msgid "Sign"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:312
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:265
 msgctxt "SignVerifyMessageDialog|"
 msgid "Verify"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:333
-#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:345
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:285
+#: electrum/gui/qml/components_m3/SignVerifyMessageDialog.qml:297
 msgctxt "SignVerifyMessageDialog|"
 msgid "Error"
 msgstr ""
@@ -15265,12 +15280,12 @@ msgctxt "AddressDelegate|"
 msgid "tx"
 msgid_plural "tx"
 
-#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:221
+#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:235
 msgctxt "BtcField|"
 msgid "Amount"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:384
+#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:402
 msgctxt "FiatField|"
 msgid "Amount"
 msgstr ""
@@ -15335,7 +15350,7 @@ msgctxt "FeePicker|"
 msgid "Total"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3FullScreenDialog.qml:74
+#: electrum/gui/qml/components_m3/controls/M3FullScreenDialog.qml:70
 msgctxt "M3FullScreenDialog|"
 msgid "Close"
 msgstr ""
@@ -15677,7 +15692,7 @@ msgid "Network"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/main.qml:648
-#: electrum/gui/qml/components_m3/main.qml:934
+#: electrum/gui/qml/components_m3/main.qml:972
 msgctxt "main|"
 msgid "Error"
 msgstr ""
@@ -15687,12 +15702,27 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1030
+#: electrum/gui/qml/components_m3/main.qml:921
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/main.qml:922
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/main.qml:925
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/main.qml:1068
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1088
+#: electrum/gui/qml/components_m3/main.qml:1126
 msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""

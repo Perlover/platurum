@@ -34,6 +34,9 @@ msgstr "از گزارش این مشکل سپاسگزاریم!"
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "یکی از همتاهای کانال با انتشار یک وضعیت قدیمی کانال سعی کرد تقلب کند. کیف پول را باز کنید تا وجوه کانال را مطالبه کنید."
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "هر از گاهی Platurum را باز کنید: Android ممکن است برنامه‌هایی را که مدت طولانی باز نشده‌اند موقتاً متوقف کند، و آن‌وقت Platurum تا وقتی بسته است نمی‌تواند از کانال‌های شما محافظت کند."
+
 msgid "Unexpected password hash version"
 msgstr "نسخهٔ غیرمنتظرهٔ هش گذرواژه"
 
@@ -10029,16 +10032,16 @@ msgid "Message"
 msgstr "پیام"
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr "تأیید"
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr "بله"
 
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr "خیر"
+
+msgctxt "MessageDialog|"
+msgid "Ok"
+msgstr "تأیید"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
@@ -10910,6 +10913,14 @@ msgstr "معمولاً لازم نیست. اگر به‌روزرسانی‌ها�
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "اجازه دادن"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "اگر Platurum چند ماه باز نشود، Android ممکن است آن را موقتاً متوقف کند، و آن‌وقت Platurum تا وقتی بسته است نمی‌تواند کانال‌های شما را بررسی کند. توقف موقت را برای Platurum در تنظیمات آن خاموش کنید."
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "باز کردن تنظیمات"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11945,6 +11956,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurum بسته شود؟"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "اجازه دهید Platurum به بررسی کانال‌های شما ادامه دهد"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android برنامه‌هایی را که چند ماه باز نشده‌اند موقتاً متوقف می‌کند، و Platurum متوقف‌شده تا وقتی بسته است نمی‌تواند از کانال‌های Lightning شما محافظت کند. توقف موقت را برای Platurum در تنظیمات آن خاموش کنید."
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "الان نه"
 
 msgctxt "main|"
 msgid "Payment succeeded"

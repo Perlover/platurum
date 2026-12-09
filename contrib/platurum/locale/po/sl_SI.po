@@ -34,6 +34,9 @@ msgstr "Hvala, ker ste prijavili to težavo!"
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "Soležnik kanala je poskušal goljufati z objavo starega stanja kanala. Odprite denarnico, da bo lahko prevzela sredstva kanala."
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "Platurum občasno odprite: Android lahko začasno ustavi aplikacije, ki dolgo niso odprte, in takrat Platurum ne more varovati vaših kanalov, ko je aplikacija zaprta."
+
 msgid "Unexpected password hash version"
 msgstr "Nepričakovana različica zgoščene vrednosti gesla"
 
@@ -10119,16 +10122,16 @@ msgid "Message"
 msgstr ""
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr "V redu"
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr "Da"
 
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr "Ne"
+
+msgctxt "MessageDialog|"
+msgid "Ok"
+msgstr "V redu"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
@@ -11012,6 +11015,14 @@ msgstr "Običajno ni potrebno. Če posodobitve zemljevida v ozadju ne prihajajo 
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "Dovoli"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android lahko Platurum začasno ustavi, če nekaj mesecev ni odprt, in takrat ne more preverjati vaših kanalov, ko je zaprt. Izklopite začasno ustavljanje za Platurum v nastavitvah aplikacije."
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "Odpri nastavitve"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -12055,6 +12066,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Želite zapreti Platurum?"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "Naj Platurum še naprej preverja vaše kanale"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android začasno ustavi aplikacije, ki nekaj mesecev niso odprte, in začasno ustavljen Platurum ne more varovati vaših kanalov Lightning, ko je zaprt. Izklopite začasno ustavljanje za Platurum v nastavitvah aplikacije."
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "Ne zdaj"
 
 msgctxt "main|"
 msgid "Payment succeeded"

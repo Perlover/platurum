@@ -34,6 +34,9 @@ msgstr "Cảm ơn bạn đã báo cáo sự cố này!"
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "Một nút ngang hàng của kênh đã cố gian lận bằng cách công bố một trạng thái cũ của kênh. Hãy mở ví để ví có thể nhận về tiền của kênh."
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "Thỉnh thoảng hãy mở Platurum: Android có thể tạm dừng các ứng dụng không được mở trong thời gian dài, và khi đó Platurum không thể bảo vệ các kênh của bạn trong lúc ứng dụng đang đóng."
+
 msgid "Unexpected password hash version"
 msgstr "Phiên bản mã băm mật khẩu không mong đợi"
 
@@ -9984,16 +9987,16 @@ msgid "Message"
 msgstr "Tin nhắn"
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr "OK"
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr "Có"
 
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr "Không"
+
+msgctxt "MessageDialog|"
+msgid "Ok"
+msgstr "OK"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
@@ -10859,6 +10862,14 @@ msgstr "Thường không cần thiết. Nếu bản đồ ngừng được cập
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "Cho phép"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android có thể tạm dừng Platurum nếu ứng dụng không được mở trong vài tháng, và khi đó ứng dụng không thể kiểm tra các kênh của bạn trong lúc đang đóng. Hãy tắt việc tạm dừng Platurum trong cài đặt của ứng dụng."
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "Mở cài đặt"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11890,6 +11901,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Đóng Platurum?"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "Để Platurum tiếp tục kiểm tra các kênh của bạn"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android tạm dừng các ứng dụng không được mở trong vài tháng, và Platurum khi bị tạm dừng không thể bảo vệ các kênh Lightning của bạn trong lúc ứng dụng đang đóng. Hãy tắt việc tạm dừng Platurum trong cài đặt của ứng dụng."
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "Không phải bây giờ"
 
 msgctxt "main|"
 msgid "Payment succeeded"

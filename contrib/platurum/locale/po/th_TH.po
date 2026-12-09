@@ -34,6 +34,9 @@ msgstr ""
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "เพียร์ของช่องทางพยายามโกงด้วยการเผยแพร่สถานะเก่าของช่องทาง โปรดเปิดกระเป๋าเงินเพื่อให้กระเป๋าเงินเคลมเงินของช่องทางได้"
 
+msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
+msgstr "โปรดเปิด Platurum เป็นครั้งคราว: Android อาจหยุดแอปที่ไม่ได้เปิดเป็นเวลานานไว้ชั่วคราว และเมื่อนั้น Platurum จะไม่สามารถปกป้องช่องทางของคุณได้ขณะที่แอปปิดอยู่"
+
 msgid "Unexpected password hash version"
 msgstr ""
 
@@ -9984,16 +9987,16 @@ msgid "Message"
 msgstr "ข้อความ"
 
 msgctxt "MessageDialog|"
-msgid "Ok"
-msgstr "ตกลง"
-
-msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr "ใช่"
 
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr "ไม่"
+
+msgctxt "MessageDialog|"
+msgid "Ok"
+msgstr "ตกลง"
 
 msgctxt "NetworkOverview|"
 msgid "Network"
@@ -10859,6 +10862,14 @@ msgstr "โดยปกติไม่จำเป็น หากการอ�
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr "อนุญาต"
+
+msgctxt "Preferences|"
+msgid "Android may pause Platurum if it is not opened for a few months, and then it cannot check your channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android อาจหยุด Platurum ไว้ชั่วคราวหากไม่ได้เปิดแอปเป็นเวลาสองสามเดือน และเมื่อนั้นแอปจะไม่สามารถตรวจสอบช่องทางของคุณได้ขณะที่แอปปิดอยู่ โปรดปิดการหยุดชั่วคราวสำหรับ Platurum ในการตั้งค่าของแอป"
+
+msgctxt "Preferences|"
+msgid "Open settings"
+msgstr "เปิดการตั้งค่า"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
@@ -11890,6 +11901,18 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "ปิด Platurum หรือไม่?"
+
+msgctxt "Preferences|"
+msgid "Keep Platurum checking your channels"
+msgstr "ให้ Platurum ตรวจสอบช่องทางของคุณต่อไป"
+
+msgctxt "Preferences|"
+msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+msgstr "Android จะหยุดแอปที่ไม่ได้เปิดเป็นเวลาสองสามเดือนไว้ชั่วคราว และ Platurum ที่ถูกหยุดไว้ชั่วคราวจะไม่สามารถปกป้องช่องทาง Lightning ของคุณได้ขณะที่แอปปิดอยู่ โปรดปิดการหยุดชั่วคราวสำหรับ Platurum ในการตั้งค่าของแอป"
+
+msgctxt "Preferences|"
+msgid "Not now"
+msgstr "ไม่ใช่ตอนนี้"
 
 msgctxt "main|"
 msgid "Payment succeeded"

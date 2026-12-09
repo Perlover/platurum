@@ -1,8 +1,2 @@
-20261207T014416.456390Z |    ERROR | lnworker.LNWallet.[w1] | Exception in _open_channel_coroutine: ChannelOpeningCancelled('Opening cancelled. Your funds have not moved.')
-Traceback (most recent call last):
-  File "app/electrum/util.py", line 1359, in wrapper
-  File "app/electrum/lnworker.py", line 3047, in _open_channel_coroutine
-  File "app/electrum/gui/qml/qechannelgate.py", line 407, in hold
-electrum.gui.qml.qechannelgate.ChannelOpeningCancelled: Opening cancelled. Your funds have not moved.
-20261207T014416.459229Z |    ERROR | gui.qml.qechannelopener | Problem opening channel: Opening cancelled. Your funds have not moved.
-NoneType: None
+20261207T014416.456390Z |     INFO | lnworker.LNWallet.[w1] | _open_channel_coroutine: opening cancelled by the user: Opening cancelled. Your funds have not moved.
+20261207T014416.459229Z |     INFO | gui.qml.qechannelopener | opening cancelled by the user: Opening cancelled. Your funds have not moved.

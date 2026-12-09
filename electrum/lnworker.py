@@ -7,6 +7,7 @@ import copy
 import json
 import logging
 import os
+import sys
 from decimal import Decimal
 import random
 import time
@@ -1584,24 +1585,54 @@ class PaymentGaveUp(PaymentFailure):
     are used up. The session tells it at INFO where it is raised; _log_exceptions_but_giving_up does not log it again."""
 
 
-def _log_exceptions_but_giving_up(func):
-    """Platurum (track pay-ceiling D4): util.log_exceptions (logs with the traceback, and re-raises), except for
-    PaymentGaveUp, which is not an error"""
-    assert inspect.iscoroutinefunction(func), 'func needs to be a coroutine'
+def _log_exceptions_but_normal_ends(normal_end: Callable[[BaseException], Optional[str]]):
+    """Platurum (track pay-ceiling D4; BR-479, batch-111a item 3): util.log_exceptions (logs with the traceback, and
+    re-raises) — except for a NORMAL end of the call, which is not an error: normal_end(e) gives its one INFO line
+    (no traceback), or None for an error, logged as before. PaymentGaveUp is told at INFO where it is raised: not
+    logged again. Every exception is re-raised unchanged."""
+    def decorator(func):
+        assert inspect.iscoroutinefunction(func), 'func needs to be a coroutine'
 
-    @functools.wraps(func)
-    async def wrapper(*args, **kwargs):
-        try:
-            return await func(*args, **kwargs)
-        except (asyncio.CancelledError, PaymentGaveUp):
-            raise
-        except BaseException as e:
+        @functools.wraps(func)
+        async def wrapper(*args, **kwargs):
             try:
-                args[0].logger.exception(f"Exception in {func.__name__}: {repr(e)}")
-            except BaseException as e2:
-                print(f"logging exception raised: {repr(e2)}... orig exc: {repr(e)} in {func.__name__}")
-            raise
-    return wrapper
+                return await func(*args, **kwargs)
+            except (asyncio.CancelledError, PaymentGaveUp):
+                raise
+            except BaseException as e:
+                try:
+                    line = normal_end(e)
+                    if line is not None:
+                        args[0].logger.info(f"{func.__name__}: {line}")
+                    else:
+                        args[0].logger.exception(f"Exception in {func.__name__}: {repr(e)}")
+                except BaseException as e2:
+                    print(f"logging exception raised: {repr(e2)}... orig exc: {repr(e)} in {func.__name__}")
+                raise
+        return wrapper
+    return decorator
+
+
+def _payment_normal_end(e: BaseException) -> Optional[str]:
+    """BR-479: a PaymentFailure is how a payment ends that could not be made (no path, the fee budget, our own refusal,
+    the recipient's MPP timeout, ...): the reason a user is shown, not a bug"""
+    if isinstance(e, PaymentFailure):
+        return f"the payment ended: {e!r}: {e}"  # the class and its detail as before, then the reason told
+    return None
+
+
+def _opening_normal_end(e: BaseException) -> Optional[str]:
+    """BR-479: «Cancel opening» of the Android opening window — the gate (gui/qml/qechannelgate.py) raises
+    ChannelOpeningCancelled. The core does not import the GUI: the class is looked up in the module only if that
+    module is loaded (if it is not, no exception of it can exist)"""
+    gate_module = sys.modules.get('electrum.gui.qml.qechannelgate')
+    cancelled = getattr(gate_module, 'ChannelOpeningCancelled', None)
+    if cancelled is not None and isinstance(e, cancelled):
+        return f"opening cancelled by the user: {e}"
+    return None
+
+
+_log_exceptions_but_giving_up = _log_exceptions_but_normal_ends(_payment_normal_end)
 
 
 class PaySession(Logger):
@@ -3108,7 +3139,7 @@ class LNWallet(Logger):
             password=password)
         return chan, funding_tx
 
-    @log_exceptions
+    @_log_exceptions_but_normal_ends(_opening_normal_end)  # Platurum (BR-479)
     async def _open_channel_coroutine(
             self, *,
             peer: Peer,

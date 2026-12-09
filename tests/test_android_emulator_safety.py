@@ -410,33 +410,70 @@ class TestRecordedShapes(unittest.TestCase):
 
 
 class TestCancelTracebackA1(unittest.TestCase):
-    """amendment A1 (coordinator, 07.12): the app log of S11's «Cancel opening» — fixtures/s11-cancel.applog.txt, its two
-    ERROR lines verbatim from the detector hits of run 6ad340eec-20261207-023109-smoke and the traceback's lines from that
-    run's logcat (the logcat prefix removed) — passes the detectors with THIS tree's allowlist.txt; a traceback ending in
-    another exception, or chained after the cancel, stays a hit"""
+    """amendment A1 (coordinator, 07.12), then BR-479 (brief batch-111a item 3): the app log of S11's «Cancel opening»
+    passes the detectors with THIS tree's allowlist.txt, which no longer names the cancel — since BR-479 the product
+    logs it as two INFO lines without a traceback (fixtures/s11-cancel.applog.txt, written by hand from those messages
+    in the log's line format). The excerpt recorded before BR-479 (run 6ad340eec-20261207-023109-smoke: its two ERROR
+    lines verbatim from the detector hits, the traceback's lines from that run's logcat, the logcat prefix removed) is
+    kept below: it is a hit again; so is a real error of the opening"""
+
+    RECORDED_BEFORE_BR479 = [
+        "20261207T014416.456390Z |    ERROR | lnworker.LNWallet.[w1] | Exception in _open_channel_coroutine: "
+        "ChannelOpeningCancelled('Opening cancelled. Your funds have not moved.')",
+        'Traceback (most recent call last):',
+        '  File "app/electrum/util.py", line 1359, in wrapper',
+        '  File "app/electrum/lnworker.py", line 3047, in _open_channel_coroutine',
+        '  File "app/electrum/gui/qml/qechannelgate.py", line 407, in hold',
+        'electrum.gui.qml.qechannelgate.ChannelOpeningCancelled: Opening cancelled. Your funds have not moved.',
+        '20261207T014416.459229Z |    ERROR | gui.qml.qechannelopener | Problem opening channel: Opening cancelled. '
+        'Your funds have not moved.',
+        'NoneType: None',
+    ]
 
     def scan(self, lines):
         from emutest import detectors
         al = detectors.load_allowlist(os.path.join(EMU, 'allowlist.txt'))
         return [k for k, _ in detectors.scan_applog(lines, al)]
 
-    def test_a1_the_cancel_passes_nothing_else_does(self):
-        rec = recorded('s11-cancel.applog.txt').rstrip('\n').split('\n')
+    def test_br479_the_cancel_needs_no_allowlist_entry(self):
+        since = recorded('s11-cancel.applog.txt').rstrip('\n').split('\n')
+        before = self.RECORDED_BEFORE_BR479
+        real_error = ([before[0].replace("ChannelOpeningCancelled('Opening cancelled. Your funds have not moved.')",
+                                         "RuntimeError('boom')")]
+                      + before[1:5] + ['RuntimeError: boom'])
+        got = {'the cancel as logged since BR-479': self.scan(since),
+               'the cancel as logged before BR-479': self.scan(before),
+               'a real error of the opening': self.scan(real_error)}
+        self.assertEqual({'the cancel as logged since BR-479': [],
+                          'the cancel as logged before BR-479': ['error', 'traceback', 'error'],
+                          'a real error of the opening': ['error', 'traceback']}, got)
+
+    # the three entries amendment A1 had (removed by BR-479), verbatim: what the cell above measured with them stays
+    # measured here — a traceback BLOCK passes only when its own final line is excused; one ending in another exception,
+    # or chained after the excused one, stays a hit
+    A1_ENTRIES = [
+        r"\| lnworker\.LNWallet\.\[[^]|]*\] \| Exception in _open_channel_coroutine: ChannelOpeningCancelled\('Opening "
+        r"cancelled\. Your funds have not moved\.'\)$",
+        r"\| gui\.qml\.qechannelopener \| Problem opening channel: Opening cancelled\. Your funds have not moved\.$",
+        r"^traceback: electrum\.gui\.qml\.qechannelgate\.ChannelOpeningCancelled: Opening cancelled\. Your funds have not "
+        r"moved\.$",
+    ]
+
+    def test_a1_a_traceback_is_judged_by_its_block(self):
+        from emutest import detectors
+        al = detectors.load_allowlist(self.A1_ENTRIES)
+        rec = self.RECORDED_BEFORE_BR479
         final = 'electrum.gui.qml.qechannelgate.ChannelOpeningCancelled: Opening cancelled. Your funds have not moved.'
-        assert rec.count(final) == 1
         other = [l.replace(final, "ValueError: invalid literal for int() with base 10: 'x'") for l in rec]
         at = rec.index(final) + 1
         chained = rec[:at] + ['', 'During handling of the above exception, another exception occurred:', '',
                               'Traceback (most recent call last):', '  File "app/electrum/lnworker.py", line 3050, in '
                               '_open_channel_coroutine', 'RuntimeError: the gate did not end'] + rec[at:]
-        another_error = [rec[0].replace("ChannelOpeningCancelled('Opening cancelled. Your funds have not moved.')",
-                                        "RuntimeError('boom')")] + rec[1:]
-        got = {'the recorded cancel': self.scan(rec), 'the same block ending in ValueError': self.scan(other),
-               'a chained traceback after the cancel': self.scan(chained),
-               'another exception in the ERROR line': self.scan(another_error)}
+        got = {name: [k for k, _ in detectors.scan_applog(lines, al)]
+               for name, lines in (('the recorded cancel', rec), ('the same block ending in ValueError', other),
+                                   ('a chained traceback after the cancel', chained))}
         self.assertEqual({'the recorded cancel': [], 'the same block ending in ValueError': ['traceback'],
-                          'a chained traceback after the cancel': ['traceback'],
-                          'another exception in the ERROR line': ['error']}, got)
+                          'a chained traceback after the cancel': ['traceback']}, got)
 
 
 class TestKillRegisters(unittest.TestCase):

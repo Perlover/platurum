@@ -15,6 +15,17 @@ both runs:
   measured on the base QML (sha 543e4ae4d, the run named in the report).
 No input field in the dialog: the keyboard's free zone does not apply to it. Expected bounds are worked out by hand from
 the scene's inputs (window 800, status bar 24, navigation bar 48).
+
+BR-526 (brief batch-526): at ×3 the headline with its icon took most of the dialog and only a slot under it scrolled.
+Now, when the dialog scrolls and the fixed headline would leave its content less than half of the dialog, the
+headline scrolls at the top of the content:
+- at ×3 in `failed` (the same refusal): the content's view starts right under the dialog's top padding (window
+  coordinates: the dialog's top 24 + 48 = 72, plus the padding 16), the headline is inside it before scrolling and
+  above it after the finger drags to the end, and the view holds at least N_LINES whole lines of the node's reply;
+- at ×3 in `backup_failed` (the longest gate state of the design, a stand-in of QEChannelGate.live): the same for the
+  headline, and the last of the gate's buttons is inside the view after the drags;
+- at ×1 the long refusal keeps the headline fixed above the content: the headline stands where M3Dialog puts it (the
+  dialog's top + 24 margin + 24 icon + 16 spacing) before and after the drags.
 """
 import json
 import os
@@ -37,6 +48,17 @@ LONG = ('Узел отказался открыть канал: он прини�
         'другой узел.\n\nОтвет узла: «' + REPLY_300 + '»')
 SHORT = T1 + '\n\nThe node\'s reply: “internal error 42”'
 INFO = 'Channel established.'
+# design v2 §3.1 RU, the longest gate state (as tests/qml/test_qml_open_channel_width.py types it)
+LIVE_BACKUP_FAILED = {'state': 'backup_failed', 'cid': '01', 'title': 'Копия не сохранена',
+                      'lines': ['Канал с Kestrel Mountain готов, но его копию не удалось записать в '
+                                'platurum-channels-0a1b2c3d4e5f.txt.', 'Нет доступа к файлу.',
+                                'Транзакция открытия ещё не отправлена — средства на месте.'],
+                      'buttons': [{'action': 'retry', 'text': 'Повторить'},
+                                  {'action': 'manual', 'text': 'Сохранить вручную'},
+                                  {'action': 'cancel', 'text': 'Отменить открытие'}]}
+# BR-526: whole lines of the node's reply the content's view holds at ×3 in `failed` (the brief's N; the reason is in
+# the track's report)
+N_LINES = 8
 
 _SCRIPT = r'''
 import json, os, sys, tempfile, time
@@ -158,13 +180,23 @@ _SCENE = r'''ApplicationWindow {
         property string state: 'hidden'
     }
     function handleAuthRequired(o, m, t) {}
+    QtObject {  // a stand-in of the wallet's QEChannelGate: its live view, set by a case of the gate
+        id: gateStub
+        property var live: null
+        function act(action, cid) {}
+    }
 
+    // `state`: '', 'success', 'failed', or the live view of the gate as JSON
     function showCase(peer, state, text) {  // what OpenChannelDialog.qml's handlers do
         if (_dlg) { _dlg.allowClose = true; _dlg.close(); _dlg.destroy() }
         var component = Qt.createComponent(Qt.resolvedUrl('ChannelOpenProgressDialog.qml'))
         if (component.status !== Component.Ready) console.log('ERR ' + component.errorString())
         _dlg = component.createObject(app)
         _dlg.resetDialog()
+        if (state.charAt(0) === '{') {
+            gateStub.live = JSON.parse(state)
+            _dlg.gate = gateStub
+        }
         _dlg.peer = peer
         _dlg.open()
         if (state === 'failed') { _dlg.state = 'failed'; _dlg.error = text }
@@ -175,7 +207,7 @@ _SCENE = r'''ApplicationWindow {
     function rect(i) { var p = i.mapToItem(null, 0, 0); return [r1(p.x), r1(p.y), r1(i.width), r1(i.height)] }
 
     function measure(given) {
-        var texts = [], outside = [], ok = null, shown = null
+        var texts = [], outside = [], ok = null, shown = null, head = null, lastGate = null, replyLine = null
         function walk(item) {
             var kids = item.children || []
             for (var i = 0; i < kids.length; i++) {
@@ -186,8 +218,13 @@ _SCENE = r'''ApplicationWindow {
                     outside.push(('' + c).split('(')[0])
                 if (c.text !== undefined && ('' + c.text) !== '' && c.lineCount !== undefined) {
                     texts.push({ t: ('' + c.text).slice(0, 24), r: rect(c) })
-                    if (('' + c.text) === given) shown = rect(c)
+                    if (('' + c.text) === given) {
+                        shown = rect(c)
+                        replyLine = c.lineCount > 0 ? r1(c.contentHeight / c.lineCount) : null
+                    }
+                    if (('' + c.text) === ('' + _dlg.title)) head = rect(c)
                 }
+                if (c.objectName === 'channelGateButton') lastGate = rect(c)
                 if (c.text === 'Ok' && c.lineCount === undefined) ok = rect(c)
                 walk(c)
             }
@@ -195,7 +232,8 @@ _SCENE = r'''ApplicationWindow {
         walk(_dlg.contentItem.parent)
         var f = _dlg.contentItem  // the content: a Flickable (contentY etc. undefined → 0: nothing to scroll)
         return JSON.stringify({ dialog: [r1(_dlg.x), r1(_dlg.y), r1(_dlg.width), r1(_dlg.height)],
-                                content: rect(f), texts: texts, shown: shown, ok: ok,
+                                content: rect(f), texts: texts, shown: shown, ok: ok, head: head,
+                                lastGate: lastGate, replyLine: replyLine,
                                 outside: outside, title: '' + _dlg.title,
                                 contentY: r1(f.contentY || 0), contentHeight: r1(f.contentHeight || 0),
                                 height: r1(f.height), interactive: f.interactive === true })
@@ -239,7 +277,9 @@ class TestTheDialogScrolls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         shots = os.environ.get('PLATURUM_SHOTS') or None
-        cls.x3 = run(2.0, 150, [dict(name='x3-long', state='failed', text=LONG)], shots)
+        cls.x3 = run(2.0, 150, [dict(name='x3-long', state='failed', text=LONG),
+                                dict(name='x3-backup', state=json.dumps(LIVE_BACKUP_FAILED, ensure_ascii=False),
+                                     text=LIVE_BACKUP_FAILED['lines'][-1])], shots)
         cls.x1 = run(1.0, 100, [dict(name='x1-long', state='failed', text=LONG),
                                 dict(name='x1-progress', state='', text=''),
                                 dict(name='x1-short', state='failed', text=SHORT),
@@ -284,11 +324,54 @@ class TestTheDialogScrolls(unittest.TestCase):
         got['Ok in the window'] = (r['ok'] is not None and _bottom(r['ok']) <= BOTTOM + 0.5)
         self.assertEqual({k: True for k in got}, got, r)
 
+    def _scrolls_with_the_content(self, r):
+        """(BR-526) the content's view starts under the dialog's top padding — no fixed headline above it —, the
+        headline is in the view before the drags and above it after them"""
+        after = r['after']
+        return {'the view starts at 72 + 16': r['content'][1] == 88,
+                'headline in the view before': r['head'] is not None and r['head'][1] >= r['content'][1]
+                and r['head'][1] < _bottom(r['content']),
+                'a finger drag moved the content': r['drags'] >= 1 and after['contentY'] > 0,
+                'headline above the view after': after['head'] is not None
+                and _bottom(after['head']) <= after['content'][1] + 0.5}
+
+    def test_x3_failed_the_headline_scrolls_and_the_reply_has_room(self):
+        r = self.x3['x3-long']
+        got = self._scrolls_with_the_content(r)
+        lines = int((r['content'][3] + 0.5) // r['replyLine']) if r['replyLine'] else 0
+        got['the view holds N_LINES lines of the reply'] = lines >= N_LINES
+        self.assertEqual({k: True for k in got}, got, dict(lines=lines, r=r))
+
+    def test_x3_backup_failed_the_headline_scrolls_and_the_last_button_is_reached(self):
+        r = self.x3['x3-backup']
+        self.assertEqual('Копия не сохранена', r['title'])
+        got = self._scrolls_with_the_content(r)
+        after = r['after']
+        got['finger drags reached the end'] = 0 <= r['drags'] < 60 \
+            and after['contentY'] >= after['contentHeight'] - after['height'] - 0.5
+        got['the last gate button in the view after'] = after['lastGate'] is not None \
+            and after['lastGate'][1] >= after['content'][1] - 0.5 \
+            and _bottom(after['lastGate']) <= _bottom(after['content']) + 0.5
+        got['dialog in the free zone'] = r['dialog'][1] >= TOP - 0.5 and _bottom(r['dialog']) <= BOTTOM + 0.5
+        self.assertEqual({k: True for k in got}, got, r)
+
+    def test_x1_the_headline_of_the_long_reply_stays_fixed(self):
+        # (BR-526) at 100 % the headline is M3Dialog's: dialog top (the same 72 as at ×3: the dialog is capped)
+        # + 24 margin + 24 icon + 16 spacing, before and after the drags
+        r = self.x1['x1-long']
+        self.assertEqual((72, 136, 136, True), (r['dialog'][1], r['head'][1], r['after']['head'][1],
+                                                r['after']['contentY'] > 0), r)
+
     def test_x1_the_short_states_are_laid_out_as_before(self):
-        # measured on the base QML (sha 543e4ae4d) by this scene: the dialog's rectangle and every text's
-        got = {n: {'dialog': self.x1[n]['dialog'], 'texts': self.x1[n]['texts']}
+        # measured on the base QML (sha 543e4ae4d) by this scene: the dialog's rectangle and every text's. The texts
+        # in any order (BR-526: the headline's header is the dialog's own now and the walk meets it last; the order of
+        # the items in the tree is not seen on the screen)
+        def key(t):
+            return (t['r'], t['t'])
+        got = {n: {'dialog': self.x1[n]['dialog'], 'texts': sorted(self.x1[n]['texts'], key=key)}
                for n in ('x1-progress', 'x1-short', 'x1-success')}
-        self.assertEqual(BASE_SHORT, got)
+        want = {n: {'dialog': v['dialog'], 'texts': sorted(v['texts'], key=key)} for n, v in BASE_SHORT.items()}
+        self.assertEqual(want, got)
 
 
 # recorded by this scene on the base QML (sha 543e4ae4d; the base run's assertion output, see the report): [x, y, w, h]

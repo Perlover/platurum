@@ -32,7 +32,7 @@ from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MIN_PART_SAT = 10_000          # the owner's rule M (BR-290, 08.12 ~11:25/11:40): channels taking at least this count
-M_SHARE = Decimal('0.9')       # … and 90 % of their sum
+M_SHARE = Decimal('0.78')      # … and 78 % of their sum (the owner's word of 09.12 ~18:55)
 PEERS = ('p1', 'p2', 'p3')
 TARGET_SAT = {'p1': 600_000, 'p2': 508_000, 'p3': 236_000}   # the owner's shape (BR-290, 08.12 ~10:50)
 PUSH_SAT = 20_000

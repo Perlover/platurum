@@ -2009,12 +2009,13 @@ class CanReceiveBreakdown:
 
 
 def can_receive_in_parts(one_payment_sat: int, part_sats: Sequence[int]) -> int:
-    """Platurum (BR-290, plan receive-parts v1 D1; the owner's rule of 08.12 ~11:25/11:40): M, the most a request may ask
-    over Lightning when the payer's wallet splits the payment — max(X, 9/10 of the sum of what the channels of
-    LNWallet._receive_parts_channels() take), whole sat, rounded down. `one_payment_sat`: X («Can receive», the largest
-    channel, whole sat); `part_sats`: what each of those channels takes, whole sat (each >= MIN_PART_SIZE_MSAT // 1000). One
-    channel: the sum is X, so M = X exactly."""
-    return max(int(one_payment_sat), 9 * sum(int(r) for r in part_sats) // 10)
+    """Platurum (BR-290, plan receive-parts v1 D1; the owner's rule of 08.12 ~11:25/11:40, the share 78/100 his word of
+    09.12 ~18:55, plan max-078 v1 D1): M, the most a request may ask over Lightning when the payer's wallet splits the
+    payment — max(X, 78/100 of the sum of what the channels of LNWallet._receive_parts_channels() take), whole sat,
+    rounded down. `one_payment_sat`: X («Can receive», the largest channel, whole sat); `part_sats`: what each of those
+    channels takes, whole sat (each >= MIN_PART_SIZE_MSAT // 1000). One channel: the sum is X, so M = X exactly (the
+    owner: one channel — all of it); with several, the max() keeps X when 78/100 of the sum is below it."""
+    return max(int(one_payment_sat), 78 * sum(int(r) for r in part_sats) // 100)
 
 
 @dataclasses.dataclass(frozen=True)

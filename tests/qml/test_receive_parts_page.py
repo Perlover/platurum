@@ -144,21 +144,21 @@ class TestRequestPageLine(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # the owner's shape: X 600 000, M 1 208 856
-        jobs = [dict(name='no amount', x=600_000, m=1_208_856, amount=0),
-                dict(name='in parts', x=600_000, m=1_208_856, amount=900_000),
-                dict(name='at M', x=600_000, m=1_208_856, amount=1_208_856),
-                dict(name='one payment', x=600_000, m=1_208_856, amount=600_000),
-                dict(name='above M', x=600_000, m=1_208_856, amount=1_300_000),
-                dict(name='above M, provider', x=600_000, m=1_208_856, amount=1_300_000, jit=True),
+        # the owner's shape: X 600 000, M 1 047 675 (78 x 1 343 174 // 100, the owner's share of 09.12 ~18:55)
+        jobs = [dict(name='no amount', x=600_000, m=1_047_675, amount=0),
+                dict(name='in parts', x=600_000, m=1_047_675, amount=900_000),
+                dict(name='at M', x=600_000, m=1_047_675, amount=1_047_675),
+                dict(name='one payment', x=600_000, m=1_047_675, amount=600_000),
+                dict(name='above M', x=600_000, m=1_047_675, amount=1_300_000),
+                dict(name='above M, provider', x=600_000, m=1_047_675, amount=1_300_000, jit=True),
                 dict(name='no amount, nothing to receive', x=0, m=0, amount=0),
                 dict(name='one channel, no amount', x=600_000, m=600_000, amount=0),
                 # check E7 (review round 1, F1): an on-chain request of a wallet whose channels take X / M (no invoice)
-                dict(name='on-chain, no amount', x=600_000, m=1_208_856, amount=0, onchain=True),
-                dict(name='on-chain, in parts', x=600_000, m=1_208_856, amount=900_000, onchain=True),
+                dict(name='on-chain, no amount', x=600_000, m=1_047_675, amount=0, onchain=True),
+                dict(name='on-chain, in parts', x=600_000, m=1_047_675, amount=900_000, onchain=True),
                 # ... and a Lightning request already paid when the page opens (its invoice shown, the request paid)
-                dict(name='paid, in parts', x=600_000, m=1_208_856, amount=900_000, paid=True),
-                dict(name='paid, no amount', x=600_000, m=1_208_856, amount=0, paid=True)]
+                dict(name='paid, in parts', x=600_000, m=1_047_675, amount=900_000, paid=True),
+                dict(name='paid, no amount', x=600_000, m=1_047_675, amount=0, paid=True)]
         cls.out = _run(jobs)
         cls.j = {j['name']: j['page'] for j in cls.out['jobs']}
         print('RECEIVE-PARTS PAGE', json.dumps(cls.out))

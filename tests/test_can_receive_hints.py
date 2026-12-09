@@ -91,7 +91,7 @@ class TestActiveFirst(_Kit):
         < 0.2 x 900 000); at 20 000, up to X, the old rule's set by hand: all four (30 000 can take it in one part)"""
         a, b, c, d = self.chan(0, 400_000), self.chan(1, 300_000), self.chan(2, 200_000), self.chan(3, 30_000)
         # BR-290 (receive-parts plan v1 D2): 500 000 is above X = 400 000, so every active channel taking >= 10 000 is
-        # named (M = max(400 000, 9 x 930 000 // 10 = 837 000)); was {a, b, c} by the 0.2 cut-off
+        # named (M = max(400 000, 78 x 930 000 // 100 = 725 400)); was {a, b, c} by the 0.2 cut-off
         self.assertEqual(self.ids(a, b, c, d), self.hinted(500_000 * SAT))
         self.assertEqual(self.ids(a, b, c, d), self.hinted(20_000 * SAT))
 

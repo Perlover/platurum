@@ -1,7 +1,8 @@
 """Platurum, track receive-parts (BR-290, plan v1 D1, D4 + the checker's suggestion; K1's Qt part and K6).
 
 On REAL channels (tests/explain_money_helpers.ChannelKit, the owner's shape 600 000 / 508 000 / 235 174: X 600 000,
-M 9 x 1 343 174 // 10 = 1 208 856; reserves 0, opened by us, so a channel takes exactly the node's side given):
+M 78 x 1 343 174 // 100 = 1 047 675 (the owner's share 0.78, 09.12 ~18:55); reserves 0, opened by us, so a channel
+takes exactly the node's side given):
 - K1-Q: QEWallet.lightningCanReceiveParts and the «Can receive» window's `parts` are M of ONE snapshot with
   lightningCanReceive and the window's total (one compute); the amount OBJECT the page holds is written with the others
   (read without its getter, as test_explain_money.py's objects() does: leaving it out of _write_money_objects is red);
@@ -46,11 +47,11 @@ class TestOneSnapshot(_Kit):
 
     async def test_k1_figure_object_and_window_one_snapshot(self):
         held = self.qw._lightningcanreceiveparts           # the object the page holds
-        self.assertEqual((600_000, 1_208_856), (self.qw.lightningCanReceive.satsInt,
+        self.assertEqual((600_000, 1_047_675), (self.qw.lightningCanReceive.satsInt,
                                                 self.qw.lightningCanReceiveParts.satsInt))
         m = self.qw.explainMoney('canReceive', [])
         self.assertEqual(1, self.qw._money_computes)
-        self.assertEqual((600_000, 1_208_856), (m['total'], m['parts']))
+        self.assertEqual((600_000, 1_047_675), (m['total'], m['parts']))
         self.assertIs(held, self.qw._lightningcanreceiveparts)
 
     async def test_k1_the_held_object_is_written_by_a_snapshot_another_getter_made(self):
@@ -59,8 +60,8 @@ class TestOneSnapshot(_Kit):
         self.c.storage['frozen_for_receiving'] = True      # silent; the key moves with the next event
         self.qw._balance_changed()
         self.qw.lightningCanSend                           # another figure's getter computes the snapshot
-        # 600 000 + 508 000 = 1 108 000; 9 x 1 108 000 // 10 = 997 200
-        self.assertEqual(997_200, held.satsInt)
+        # 600 000 + 508 000 = 1 108 000; 78 x 1 108 000 // 100 = 864 240
+        self.assertEqual(864_240, held.satsInt)
 
 
 class TestPageGate(_Kit):
@@ -76,4 +77,4 @@ class TestPageGate(_Kit):
 
     async def test_k6_up_to_m_an_invoice_above_none(self):
         self.assertEqual(['LNBCRT1K6', 'LNBCRT1K6', 'LNBCRT1K6', ''],
-                         [self.bolt11(a) for a in (600_000, 600_001, 1_208_856, 1_208_857)])
+                         [self.bolt11(a) for a in (600_000, 600_001, 1_047_675, 1_047_676)])

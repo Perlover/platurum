@@ -34,6 +34,45 @@ M3FullScreenDialog {
     property int _verified: SignVerifyMessageDialog.Check.Unknown
 
     title: qsTranslate('SignVerifyMessageDialog', 'Sign/Verify Message')
+    // BR-407: the title takes more lines instead of ending with «…» (a large text size, a long translation)
+    titleWraps: true
+
+    // BR-407: the label of the two buttons below — their icon beside a text that takes more lines instead of ending
+    // with «…» (M3Button's own label is one line, cut). The buttons stand one above the other first (`buttons`), so a
+    // label wraps only when a word is wider than the whole button
+    component WrappingButtonLabel: Item {
+        id: wl
+        required property M3Button button
+        readonly property real _gap: 8
+        readonly property real _pairWidth: icon.implicitWidth + _gap + label.width
+        readonly property real _pairX: (width - _pairWidth) / 2
+        implicitWidth: icon.implicitWidth + _gap + label.implicitWidth
+        implicitHeight: Math.max(icon.implicitHeight, label.implicitHeight)
+
+        M3Icon {
+            id: icon
+            // (as M3IconLabel: the icon on whole pixels; after the text when the button is mirrored)
+            x: Math.round(wl.button.mirrored ? wl._pairX + label.width + wl._gap : wl._pairX)
+            y: Math.round((wl.height - implicitHeight) / 2)
+            iconName: wl.button.iconName
+            size: 18
+            color: wl.button._fg
+            mono: wl.button.iconMono
+        }
+        Text {
+            id: label
+            x: wl.button.mirrored ? wl._pairX : wl._pairX + icon.implicitWidth + wl._gap
+            y: (wl.height - height) / 2
+            width: Math.min(implicitWidth, Math.max(0, wl.width - icon.implicitWidth - wl._gap))
+            text: wl.button.text
+            font: wl.button.font
+            color: wl.button._fg
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
 
     function validateAddress() {
         // TODO: not all types of addresses are valid (e.g. p2wsh)
@@ -234,15 +273,21 @@ M3FullScreenDialog {
             implicitHeight: buttons.implicitHeight + 2 * m3.space16
             color: m3.surface
 
-            RowLayout {
+            // BR-407: side by side while both labels fit in their half; one above the other when not
+            GridLayout {
                 id: buttons
                 readonly property int margin: m3.screenMargin(dialog.width)
                 x: Math.max(margin, (parent.width - width) / 2)
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
-                spacing: m3.space8
+                columnSpacing: m3.space8
+                rowSpacing: m3.space8
+                columns: signButton.visible
+                    && Math.max(Math.ceil(signButton.implicitWidth), Math.ceil(verifyButton.implicitWidth))
+                        <= (width - columnSpacing) / 2 ? 2 : 1
 
                 M3Button {
+                    id: signButton
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     variant: 'filled'
@@ -251,12 +296,14 @@ M3FullScreenDialog {
                     visible: Daemon.currentWallet.canSignMessage
                     enabled: _addressMine
                     iconName: 'draw'
+                    contentItem: WrappingButtonLabel { button: signButton }
                     onClicked: {
                         Daemon.currentWallet.signMessage(addressField.text, plaintext.text)
                         // emits messageSigned(sig)
                     }
                 }
                 M3Button {
+                    id: verifyButton
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     variant: Daemon.currentWallet.canSignMessage ? 'tonal' : 'filled'
@@ -264,6 +311,7 @@ M3FullScreenDialog {
                     enabled: _addressValid && signature.text
                     text: qsTranslate('SignVerifyMessageDialog', 'Verify')
                     iconName: 'verified_user'
+                    contentItem: WrappingButtonLabel { button: verifyButton }
                     onClicked: {
                         var result = Daemon.verifyMessage(addressField.text, plaintext.text, signature.text)
                         _verified = result

@@ -299,10 +299,15 @@ QtObject {
     }
 
     // --- amounts in sat and BTC (Platurum, BR-31) ---
+    // Platurum (BR-383): the decimal sign of the amounts the app shows and parses, ',' or '.': Config.decimalSign, decided
+    // at the start of the process from the app's language; '.' for a Config without the property (a test stub)
+    readonly property string decimalSign: typeof Config !== 'undefined' && Config !== null && Config.decimalSign === ','
+        ? ',' : '.'
     // Config.formatSats / formatMilliSats give the groups of digits with non-breaking spaces between them (the whole
     // bitcoins together, then eight digits 2-3-3; below one bitcoin groups of three). satsParts splits such a text: the
     // sign, the whole bitcoins (shown bold; '' below one bitcoin, for zero and for any other text), the rest, and a unit
-    // glued after the digits (' sat'). Any other text (MAX, <unknown amount>, mBTC, bits) is all `rest`.
+    // glued after the digits (' sat'). Any other text (MAX, <unknown amount>, mBTC, bits) is all `rest`. The decimal sign
+    // is the point or the comma (BR-383: the app's sign; the formatters write no other comma).
     function satsParts(text, unit) {
         var s = text === undefined || text === null ? '' : String(text)
         var suffix = ''
@@ -311,8 +316,8 @@ QtObject {
             suffix = glued
             s = s.slice(0, -glued.length)
         }
-        var m = unit === 'sat' ? /^([+-]?)([0-9]+)(\s[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\.[0-9]+)?)$/.exec(s)
-            : unit === 'BTC' ? /^([+-]?)([0-9]+)(\.[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\s[0-9]{3})?)$/.exec(s) : null
+        var m = unit === 'sat' ? /^([+-]?)([0-9]+)(\s[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:[.,][0-9]+)?)$/.exec(s)
+            : unit === 'BTC' ? /^([+-]?)([0-9]+)([.,][0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\s[0-9]{3})?)$/.exec(s) : null
         if (!m || m[2] === '0')
             return { sign: '', whole: '', rest: s, suffix: suffix }
         return { sign: m[1], whole: m[2], rest: m[3], suffix: suffix }

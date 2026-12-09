@@ -498,6 +498,8 @@ for name, sc in scenarios.items():
     config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-amount-units-')})
     config.BTC_AMOUNTS_DECIMAL_POINT = {'sat': 0, 'BTC': 8}[sc['unit']]
     config.GUI_QML_M3_TEXT_SCALE = sc.get('setting', 100)
+    if sc.get('language'):  # BR-383: the app's language, read by QEConfig at its start (the decimal sign)
+        config.LOCALIZATION_LANGUAGE = sc['language']
     SYSTEM[0] = sc.get('system', 1.0)
     QEConfig.instance = None
     q = QEConfig(config)

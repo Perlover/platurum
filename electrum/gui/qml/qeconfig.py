@@ -1,9 +1,9 @@
 import copy
 import re
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression, QLocale
 
 from electrum.bitcoin import TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
 from electrum.i18n import set_language, get_gui_lang_names, get_native_lang_names
@@ -13,6 +13,7 @@ from electrum.util import base_unit_name_to_decimal_point, decimal_point_to_base
 from electrum import platform
 from electrum import util
 from electrum.gui import messages
+from electrum.gui.default_lang import get_default_language
 
 from .qetypes import QEAmount
 from . import platurum_messages
@@ -29,9 +30,36 @@ _AMOUNT_SEPARATORS_RE = '[' + ''.join('\\x{%04x}' % ord(c) for c in AMOUNT_SEPAR
 # Platurum (BR-100): the units the phone offers (Settings); a stored mBTC or bits becomes sat on the phone
 PHONE_BASE_UNITS = ('BTC', 'sat')
 
+
+def decimal_sign_of(language: str) -> str:
+    """Platurum (BR-383): the decimal sign of the amounts the app shows in `language` (a code of the app's languages):
+    ',' where the language's own sign is a comma (QLocale, CLDR), else '.' — also for the languages whose own sign is
+    neither (ar, fa: the app writes ASCII digits, and a dot beside them)"""
+    return ',' if QLocale(language).decimalPoint() == ',' else '.'
+
+
+def app_language_at_start(config: 'SimpleConfig') -> str:
+    """Platurum (BR-383): the language the app speaks from its start: the one chosen in the settings, or for
+    "Default" the one detected (the expression run_electrum hands to set_language before the GUI loads)"""
+    return config.LOCALIZATION_LANGUAGE or get_default_language(gui_name='qml')
+
+
 # Platurum (BR-212): the store screenshots' stand hides the network chip of Home in a TEST build only. The one package
 # that may honour the switch, compared by equality (a release build is app.platurum.wallet and is refused).
 SCREENSHOT_MODE_PACKAGE = 'app.platurum.test.electrum'
+
+
+def plain_decimal_text(text: str, decimal_sign: str) -> Optional[str]:
+    """Platurum (BR-383): a typed amount (no separators left) as Decimal reads it, or None when it is not one: ASCII
+    digits with at least one digit and at most one decimal sign — the point, and with `decimal_sign` ',' also the comma
+    (written back as the point). Nothing else: no exponent, sign, NaN, other digits, or two signs ('1,840.00')."""
+    if decimal_sign == ',':
+        if not re.fullmatch(r'[0-9]*([.,][0-9]*)?', text) or not re.search(r'[0-9]', text):
+            return None
+        return text.replace(',', '.')
+    if not re.fullmatch(r'[0-9]*(\.[0-9]*)?', text) or not re.search(r'[0-9]', text):
+        return None
+    return text
 
 
 def _screenshot_mode(config: 'SimpleConfig') -> bool:
@@ -72,12 +100,23 @@ class QEConfig(AuthMixin, QObject):
         # Platurum (BR-31): in this process amounts in sat and BTC take the phone's look (whole bitcoins, then eight
         # digits 2-3-3, non-breaking spaces between groups) — SimpleConfig.format_amount; a runtime flag, never stored
         config.amt_grouped_sats = True
+        # Platurum (BR-383): the decimal sign follows the language the app speaks — decided ONCE, here, at the start of
+        # the process (a runtime flag, never stored). Never followed live: a language chosen later (the setter below,
+        # "On next start") would make a text already in an amount field, written with the old sign, parse by the new
+        # rule. Shown amounts (SimpleConfig.format_amount, QEFX) and the parse of typed ones (unitsToSats, satoshiValue,
+        # the validators) read this one attribute; util.DECIMAL_POINT and the external formats keep the dot.
+        config.amt_decimal_sign = decimal_sign_of(app_language_at_start(config))
         # Platurum (BR-212): decided once, at the start of the process (the stand writes the key before it)
         self._screenshot_mode = _screenshot_mode(config)
 
     @pyqtProperty(bool, constant=True)
     def screenshotMode(self) -> bool:
         return self._screenshot_mode
+
+    @pyqtProperty(str, constant=True)
+    def decimalSign(self) -> str:
+        """Platurum (BR-383): ',' or '.', decided at the start of the process (QML reads it as m3.decimalSign)"""
+        return self.config.amt_decimal_sign
 
     def _drop_legacy_base_unit(self):
         # Platurum (BR-100): the phone offers only BTC and sat; a wallet saved with mBTC (5) or bits (2) shows sat from
@@ -175,7 +214,9 @@ class QEConfig(AuthMixin, QObject):
         exp = '^(?:%s){0,%d}' % (digit, max_digits_before_dp)
         decimal_point += extra_precision
         if decimal_point > 0:
-            exp += '(\\.(?:%s){0,%d})?' % (digit, decimal_point)
+            # Platurum (BR-383): on a language with the decimal comma either sign, one of them, once
+            point = '[.,]' if self.config.amt_decimal_sign == ',' else '\\.'
+            exp += '(%s(?:%s){0,%d})?' % (point, digit, decimal_point)
         exp += '$'
         return QRegularExpression(exp)
 
@@ -607,10 +648,12 @@ class QEConfig(AuthMixin, QObject):
     def unitsToSats(self, unitAmount, unit=None):
         """the amount of an amount field's text (in `unit`, the base unit by default; Platurum BR-99: the
         separators of AMOUNT_SEPARATORS are removed, anything else than ASCII digits and one point gives an empty
-        amount — no exponent, sign, NaN or other digits)"""
+        amount — no exponent, sign, NaN or other digits; BR-383: on a language with the decimal comma the sign is a
+        comma or a point, one of them, once — '1,840.00' is an empty amount, never guessed)"""
         self._amount = QEAmount()
         text = ''.join(c for c in unitAmount if c not in AMOUNT_SEPARATORS)
-        if not re.fullmatch(r'[0-9]*(\.[0-9]*)?', text) or not re.search(r'[0-9]', text):
+        text = plain_decimal_text(text, self.config.amt_decimal_sign)
+        if text is None:
             return self._amount
         x = Decimal(text)
 
@@ -625,5 +668,7 @@ class QEConfig(AuthMixin, QObject):
 
     @pyqtSlot('quint64', result=str)
     def satsToUnits(self, satoshis):
-        # Platurum (BR-99): exact digits (Decimal), never a float ("1e-08" for 1 sat in BTC)
-        return format_satoshis_plain(satoshis, decimal_point=self.config.BTC_AMOUNTS_DECIMAL_POINT)
+        # Platurum (BR-99): exact digits (Decimal), never a float ("1e-08" for 1 sat in BTC); BR-383: the text goes into
+        # an amount field, in the app's decimal sign (format_satoshis_plain itself, BIP21's and the CLI's, keeps the dot)
+        text = format_satoshis_plain(satoshis, decimal_point=self.config.BTC_AMOUNTS_DECIMAL_POINT)
+        return text.replace('.', self.config.amt_decimal_sign)

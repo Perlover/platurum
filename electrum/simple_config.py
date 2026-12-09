@@ -235,6 +235,10 @@ class SimpleConfig(Logger):
         # Platurum (BR-31): amounts in sat and BTC as the phone shows them (util.format_satoshis_grouped). Set only by
         # the QML GUI (QEConfig.__init__) for its own process; never stored, the desktop GUI and the CLI never see it.
         self.amt_grouped_sats = False
+        # Platurum (BR-383): the decimal sign of the amounts this process SHOWS ('.' or ','; format_amount). Set only by
+        # the QML GUI (QEConfig.__init__, from the app's language at its start); never stored. util.DECIMAL_POINT and
+        # every external format (BIP21, CLI/JSON, exports) keep the dot.
+        self.amt_decimal_sign = util.DECIMAL_POINT
 
         self.warn_on_experimental_features()
         self._init_done = True
@@ -541,12 +545,12 @@ class SimpleConfig(Logger):
                 and self.BTC_AMOUNTS_DECIMAL_POINT in (0, 8)):
             # Platurum (BR-31): the phone's look of sat and BTC amounts; a caller that chooses the separators itself
             # (formatSatsForEditing: the text of an amount field), a column (whitespaces), mBTC and bits keep Electrum's
-            return format_satoshis_grouped(
+            return self._with_decimal_sign(format_satoshis_grouped(
                 amount_sat,
                 decimal_point=self.BTC_AMOUNTS_DECIMAL_POINT,
                 precision=precision,
                 is_diff=is_diff,
-            )
+            ))
         if add_thousands_sep is None:
             add_thousands_sep = self.amt_add_thousands_sep
         text = format_satoshis(
@@ -565,7 +569,15 @@ class SimpleConfig(Logger):
             head, point, tail = text.partition(util.DECIMAL_POINT)
             if point and not tail.strip():
                 text = head + (' ' + tail if whitespaces else '')
-        return text
+        return self._with_decimal_sign(text)
+
+    def _with_decimal_sign(self, text: str) -> str:
+        """Platurum (BR-383): format_amount's last step, the app's decimal sign (amt_decimal_sign) for util's point. A
+        text of format_satoshis / format_satoshis_grouped holds that point once or not at all ('unknown', 'max(...)'
+        hold none), so every point of it is the decimal one."""
+        if self.amt_decimal_sign == util.DECIMAL_POINT:
+            return text
+        return text.replace(util.DECIMAL_POINT, self.amt_decimal_sign)
 
     def format_amount_and_units(self, *args, **kwargs) -> str:
         return self.format_amount(*args, **kwargs) + ' ' + self.get_base_unit()

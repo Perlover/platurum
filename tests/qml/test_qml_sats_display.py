@@ -77,6 +77,15 @@ _HELPER_CASES = [
     (nb('1 50 000 000'), 'BTC', ('', '', '1 50 000 000', '1 50 000 000', '1 50 000 000')),
     (nb('1.50 000 000'), 'sat', ('', '', '1.50 000 000', '1.50 000 000', '1.50 000 000')),
 ]
+# BR-383 (track decimal-sign): the same texts as a language with the decimal comma shows them
+_HELPER_CASES_COMMA = [
+    (nb('1,50 000 000'), 'BTC', ('', '1', ',50 000 000', '<b>1</b>,50 000 000', ',50 000 000')),
+    (nb('-1,50 000 000 567'), 'BTC', ('-', '1', ',50 000 000 567', '-<b>1</b>,50 000 000 567', '-,50 000 000 567')),
+    (nb('1234 56 789 012,5'), 'sat', ('', '1234', ' 56 789 012,5', '<b>1234</b> 56 789 012,5', ' 56 789 012,5')),
+    (nb('1 00 001 234,567'), 'sat', ('', '1', ' 00 001 234,567', '<b>1</b> 00 001 234,567', ' 00 001 234,567')),
+    (nb('0,00 020 000'), 'BTC', ('', '', '0,00 020 000', '0,00 020 000', '0,00 020 000')),
+    ('1 234 567,89', 'sat', ('', '', '1 234 567,89', '1 234 567,89', '1 234 567,89')),  # a fiat value: never bold
+]
 
 _SCENE_HELPERS = r'''
 ApplicationWindow {
@@ -110,6 +119,12 @@ class TestSatsHelpers(unittest.TestCase):
         for (text, unit, expected), out in zip(_HELPER_CASES, got):
             with self.subTest(text=text, unit=unit):
                 self.assertEqual(tuple(out), expected)
+
+    def test_parts_and_markup_with_the_decimal_comma(self):
+        import json
+        cases = [[text, unit] for text, unit, _ in _HELPER_CASES_COMMA]
+        got = scene('helpers', _SCENE_HELPERS, 100, 1.0, '0', 'sat', fiat=json.dumps(cases))['out']
+        self.assertEqual([tuple(x[2]) for x in _HELPER_CASES_COMMA], [tuple(x) for x in got])
 
     def test_spaces_only_replace_the_non_breaking_ones(self):
         import json
@@ -404,15 +419,20 @@ class TestDataLeavingTheApp(unittest.TestCase):
                 if n.endswith('.py'):
                     with open(os.path.join(base, n), encoding='utf-8') as f:
                         src = f.read()
-                    self.assertNotRegex(src, r'gui\.qml|qeconfig|amt_grouped_sats', n)
-        writers = []
+                    self.assertNotRegex(src, r'gui\.qml|qeconfig|amt_grouped_sats|amt_decimal_sign', n)
+        writers, sign_writers = [], []
         for base, _dirs, names in os.walk(os.path.join(ROOT, 'electrum')):
             for n in names:
                 if n.endswith('.py'):
                     with open(os.path.join(base, n), encoding='utf-8') as f:
-                        if re.search(r'amt_grouped_sats\s*=', f.read()):
-                            writers.append(os.path.relpath(os.path.join(base, n), ROOT))
+                        src = f.read()
+                    if re.search(r'amt_grouped_sats\s*=', src):
+                        writers.append(os.path.relpath(os.path.join(base, n), ROOT))
+                    # BR-383 (track decimal-sign, E8 of its plan check): the decimal sign's flag, the same two writers
+                    if re.search(r'amt_decimal_sign\s*=(?!=)', src):
+                        sign_writers.append(os.path.relpath(os.path.join(base, n), ROOT))
         self.assertEqual(sorted(writers), ['electrum/gui/qml/qeconfig.py', 'electrum/simple_config.py'])
+        self.assertEqual(sorted(sign_writers), ['electrum/gui/qml/qeconfig.py', 'electrum/simple_config.py'])
 
 
 class TestBip21PlainWithTheFlag(unittest.TestCase):

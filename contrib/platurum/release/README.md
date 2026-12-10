@@ -440,26 +440,34 @@ One command turns a tag into the signed release files: `release-tag.sh` next to 
 `make -C contrib/platurum/release release TAG=vX.Y.Z`. It runs on the signing machine, from its checkout of the code
 repository.
 
-**The release order** (BR-534; the owner, 05.12: the emulator tests «обязательно перед релизом»):
-1. the emulator smoke of the commit to release, in the background (S1–S12 took 19.7 minutes on `6ad340eec`,
-   `contrib/platurum/emulator` README): `make -C contrib/platurum/emulator smoke REF=<commit>` — all its scenarios, no `ONLY=`;
-2. raise `PLATURUM_VERSION` if not done, tag that commit `vX.Y.Z` (on `platurum`);
-3. `make -C contrib/platurum/release release TAG=vX.Y.Z`.
+**The release order** (BR-534; the owner, 05.12: the emulator tests «обязательно перед релизом») — one commit from
+step 1 to step 4:
+1. raise `PLATURUM_VERSION` (`electrum/version.py`) and commit it on `platurum`, if not done;
+2. the emulator smoke of THAT commit, in the background (S1–S12 took 19.7 minutes on `6ad340eec`,
+   `contrib/platurum/emulator` README): `make -C contrib/platurum/emulator smoke REF=<commit>` — all its scenarios, no
+   `ONLY=`, from a checkout without uncommitted changes in `contrib/platurum/emulator`;
+3. tag that same commit `vX.Y.Z`;
+4. `make -C contrib/platurum/release release TAG=vX.Y.Z`.
 
-Step 3 refuses — before anything else is checked, built, signed or logged — unless the main checkout's evidence
-(`.apk-build/emulator-runs/*/verdict.json`) holds a smoke of the tag's commit that is green, `exit` 0, `ref` its FULL sha,
-every scenario of the harness AT THAT COMMIT green (`contrib/platurum/emulator/scenarios/s<n>.py`; a smoke narrowed by
-`ONLY=` is not one), and accepted by the harness's own validation (`make -C contrib/platurum/emulator verdict`). It is
-judged by `emu.py smoke-gate` (this checkout's). The refusal names the commit and the command of step 1, and one line
-per run of that commit it did not accept, with why (a prove, a red or error result, the scenarios not run, the
-validation's problems, an interrupted run without a verdict); a run it accepts is named on the terminal. No flag skips
-it; a rehearsal (`--arch x86_64`, `--module softhsm`, its own `--codes-log`) is judged as a release, and so is
-`release-finish` (it spends the APK's code and places a release); `release-export` is not (it builds, signs and logs
-nothing; the finish that follows is judged).
+Any commit made after the smoke, the version's too, is another commit: its own smoke is owed before it is tagged.
+
+Step 4 refuses — after the checks of the options, the tag, its branch and its version; before the release notes, the
+versionCodes, the codes log, the release root, the key files, the token and any build — unless the main checkout's
+evidence (`.apk-build/emulator-runs/*/verdict.json`) holds a smoke of the tag's commit that is green, `exit` 0, `ref` its
+FULL sha, every scenario of the harness AT THAT COMMIT green (`contrib/platurum/emulator/scenarios/s<n>.py`; a smoke
+narrowed by `ONLY=` is not one), run by an unmodified harness (its `harness.commit` does not end in `-dirty`: a harness
+whose files differed from its checkout's HEAD at run time ran tests no commit holds; a clean checkout of another commit
+is fine), and accepted by the harness's own validation (`make -C contrib/platurum/emulator verdict`). It is judged by
+`emu.py smoke-gate` (this checkout's). The refusal names the commit and the command of step 2, and one line per run of
+that commit it did not accept, with why (a prove, a red or error result, the scenarios not run, a harness modified at
+run time, the validation's problems, an interrupted run without a verdict); a run it accepts is named on the terminal.
+No flag skips it; a rehearsal (`--arch x86_64`, `--module softhsm`, its own `--codes-log`) is judged as a release, and
+so is `release-finish` (it spends the APK's code and places a release); `release-export` is not (it builds, signs and
+logs nothing; the finish that follows is judged).
 
 **What it needs.** A tag `vMAJOR.MINOR.PATCH` of that repository, on the local branch `platurum`, whose commit carries
-`PLATURUM_VERSION = 'MAJOR.MINOR.PATCH'` (`electrum/version.py`; raise it before tagging, the next PATCH after any
-release); the builder image (`contrib/platurum/build-release-apk.sh`; a first release build without a cache takes
+`PLATURUM_VERSION = 'MAJOR.MINOR.PATCH'` (`electrum/version.py`; raised and committed before the smoke, The release
+order, the next PATCH after any release); the builder image (`contrib/platurum/build-release-apk.sh`; a first release build without a cache takes
 hours, `SEED_CACHE=<a .buildozer_qml of the test builds>` copies one); `KEY_DIR` (default
 `~/.local/share/platurum-release`) with `developer.cert-sha256` and its image pin, and for the token (the default)
 `developer.token-pin` and the token image pinned (The token, steps 2, 6–8) — the command asks you to insert the token
@@ -924,8 +932,8 @@ argument line, its output tail and its `.txt` with the verification section reco
 files make it fail, report another versionCode, log a code, make the release directory or move the tag during the
 build. The cells cover every refusal before the build (tag, branch, version, the emulator smoke gate — cells RG: its
 judge `emu.py` copied into the throwaway repository with a harness of three scenarios, hand-written verdicts in that
-repository's `.apk-build/emulator-runs`, every refused kind alone and together, a real run, a rehearsal, finish, export
-not gated, and the run let through; every other cell finds a green smoke of its commit there — codes log and its form,
+repository's `.apk-build/emulator-runs`, every refused kind alone and together, a real run of each `SIGN` (both, aab,
+apk), a rehearsal, finish, export not gated, and the run let through; every other cell finds a green smoke of its commit there — codes log and its form,
 rehearsal rules, root, key files), real runs and rehearsals with the keystore and with SoftHSM (the AAB too), the token's prompts on a
 pseudo-terminal, a refused PIN and its marker, a failure at every step and what it leaves, faults injected into the
 rename and the append of the code, and the `release` target of the Makefile (`make -n` and its refusals; a whole

@@ -5,7 +5,8 @@
   run        inside the emulator container (session.sh): the scenarios, `prove`, the verdict
   verdict    host: print a verdict and validate its form
   smoke-gate host, the release command (BR-534): is there a green smoke of a commit covering every scenario of the
-             harness at that commit? exit 0 (one line: the evidence) or 1 (the refusal and the command to run)
+             harness at that commit, run by an unmodified harness? exit 0 (one line: the evidence) or 1 (the refusal
+             and the command to run)
   redact-log host, the session's cleanup: a log of the run copied to the evidence, redacted line by line (review round
              1 R3); no wordlist, no copy
 """
@@ -134,8 +135,8 @@ def span(ids):
 
 
 def smoke_reasons(v, scenario_ids):
-    """why the verdict `v` is not a green smoke covering every id of scenario_ids ([]: it is one). Its form is judged
-    first, by the harness's own validation (verdict.validate, as `emu.py verdict`)."""
+    """why the verdict `v` is not a green smoke covering every id of scenario_ids, run by an unmodified harness ([]:
+    it is one). Its form is judged first, by the harness's own validation (verdict.validate, as `emu.py verdict`)."""
     from emutest import verdict
     try:
         problems = verdict.validate(v)
@@ -146,6 +147,12 @@ def smoke_reasons(v, scenario_ids):
     out = []
     if v['result'] != 'green' or v['exit'] != 0:
         out.append(f'result {v["result"]} (exit {v["exit"]})')
+    # `prepare` marks the harness's checkout `<HEAD>-dirty` when its files differed from HEAD at run time: such a run
+    # ran edited tests, not the ones of any commit. A clean run from another checkout's HEAD stays a run of committed
+    # tests (harness.commit is not required to be the ref).
+    hc = v['harness'].get('commit') if isinstance(v['harness'], dict) else None
+    if isinstance(hc, str) and hc.endswith('-dirty'):
+        out.append(f'harness modified at run time ({hc})')
     if v['target'] != 'smoke':   # what a prove covered is not a smoke's coverage: nothing more to say of it
         return [f'target {v["target"]}, not smoke'] + out
     status = {s.get('id'): s.get('status') for s in v['scenarios'] if isinstance(s, dict)}
@@ -160,7 +167,8 @@ def smoke_reasons(v, scenario_ids):
 
 def smoke_gate(runs, commit, scenario_ids):
     """(accepted, rejected) over the evidence dirs in `runs`: accepted — the names of the dirs holding a green smoke of
-    `commit` (the FULL sha) covering every id of scenario_ids, in name order; rejected — (name, reason) of every other
+    `commit` (the FULL sha) covering every id of scenario_ids, its harness unmodified (smoke_reasons), in name order;
+    rejected — (name, reason) of every other
     dir of this commit: a verdict.json whose ref is `commit`, or a dir named `<commit[:9]>-...` without such a verdict.
     The verdicts of other commits count for nothing."""
     accepted, rejected = [], []

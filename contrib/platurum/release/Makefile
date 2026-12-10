@@ -28,10 +28,14 @@
 #                                                   with the upload key file, and file them (release-tag.sh; README "The
 #                                                   release command"). SIGN=aab: the AAB alone, no token, no prompt
 #                                                   (upload.password required), the unsigned APK kept for export;
-#                                                   SIGN=apk: the APK alone. Refused before anything else unless the
-#                                                   tag's commit has a green emulator smoke of every scenario: the order
-#                                                   is make -C contrib/platurum/emulator smoke REF=<commit> → tag → release
-#                                                   (BR-534; no flag skips it, a rehearsal neither)
+#                                                   SIGN=apk: the APK alone. After the checks of the options, the tag,
+#                                                   its branch and its version, and before the release notes, the
+#                                                   versionCodes, the codes log, the keys, the token and any build:
+#                                                   refused unless the tag's commit has a green emulator smoke of every
+#                                                   scenario by an unmodified harness. The order: commit the raised
+#                                                   PLATURUM_VERSION → make -C contrib/platurum/emulator smoke
+#                                                   REF=<that commit> → tag that same commit → release (BR-534; no flag
+#                                                   skips it, a rehearsal neither)
 #   make -C contrib/platurum/release release-export TAG=vX.Y.Z EXPORT=/abs [RELEASE_ROOT=/abs]
 #                                                   copy the kept unsigned APK and its .sha256 into EXPORT
 #   make -C contrib/platurum/release release-finish TAG=vX.Y.Z SIGNED=/abs/signed.apk [RELEASE_ROOT=/abs]

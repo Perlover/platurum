@@ -3010,6 +3010,12 @@ rg RG1 rg1 "a REAL run (keystore, the repository's log), no evidence of the comm
     v0.2.0 "${KK[@]}" --out-root "$RO/rg1"
 rg RG1b rg1b "a rehearsal (softhsm, its own log, here absent: the gate comes first), no evidence of the commit" "$GREF" \
     v0.2.0 "${RGREH[@]}" --out-root "$RO/rg1b"
+# RG1c/RG1d: each mode of SIGN alone is gated too (RG1 is SIGN=both): a REAL run of --sign aab (the upload key file
+# only: no --sign-with, which --sign aab refuses before the gate) and of --sign apk, no evidence of the commit
+rg RG1c rg1c "a REAL run of --sign aab (the repository's log), no evidence of the commit" "$GREF" \
+    v0.2.0 --sign aab --key-dir "$RR/keys/kk" --out-root "$RO/rg1c"
+rg RG1d rg1d "a REAL run of --sign apk (keystore, the repository's log), no evidence of the commit" "$GREF" \
+    v0.2.0 --sign apk "${KK[@]}" --out-root "$RO/rg1d"
 rg_clear; emu_verdict "$G9-20261201-000001-prove" "$C5" prove green 0 S1
 rg RG2 rg2 "a green prove only" "$GREF
 release-tag:   $G9-20261201-000001-prove: target prove, not smoke" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg2"

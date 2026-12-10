@@ -32,11 +32,13 @@
 #   --codes-log   the log of released versionCodes (default: released-codes.txt next to this script, in the
 #                 repository); any other file makes the run a REHEARSAL
 #
+# The release order (README "The release order", BR-534): commit the raised PLATURUM_VERSION, smoke THAT commit (make
+# -C contrib/platurum/emulator smoke REF=<commit>, every scenario), tag that same commit, then this script.
 # Steps (README "The release command"): check everything that can be checked before a build (the tag, the branch, the
-# version, a green emulator smoke of the tag's commit — make -C contrib/platurum/emulator smoke REF=<commit>, every
-# scenario, BR-534; also for --finish and a rehearsal, not for --export — the versionCodes this run spends — the APK's, the AAB's or both — against the codes already released: each
-# above every code of its own kind, never the other kind's, its version not below any released one; the release root
-# and directory, the key files, a terminal) → build the release-unsigned APK and then the AAB of the tag's commit
+# version, a green emulator smoke of the tag's commit by an unmodified harness — also for --finish and a rehearsal, not
+# for --export —, the versionCodes this run spends — the APK's, the AAB's or both — against the codes already
+# released: each above every code of its own kind, never the other kind's, its version not below any released one;
+# the release root and directory, the key files, a terminal) → build the release-unsigned APK and then the AAB of the tag's commit
 # (contrib/platurum/build-release-apk.sh, which takes the build lock itself) → cross-check what was built (both records,
 # and the AAB's permissions = the APK's without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) → sign the APK with the developer
 # key (release-key.sh) → verify it → sign the AAB with the upload key FILE (release-key.sh sign --keystore … --name
@@ -409,9 +411,10 @@ print(m.group(1) if m else "")') || die "refused: could not read electrum/versio
 # the emulator smoke (BR-534): nothing is built, signed, logged or placed for a commit without a green smoke of it —
 # a verdict in the main checkout's evidence (.apk-build/emulator-runs/*/verdict.json, contrib/platurum/emulator README
 # "Evidence") with target smoke, ref = the commit's full sha, result green, exit 0, every scenario of the harness AT
-# THAT COMMIT green (a smoke narrowed by ONLY= is not one), and accepted by the harness's own validation (emu.py
-# verdict). Judged by this checkout's emu.py smoke-gate. A rehearsal is gated as a release (no flag, no other log
-# skips it); --finish too (it spends the APK's code and places a release); --export builds, signs and spends nothing.
+# THAT COMMIT green (a smoke narrowed by ONLY= is not one), run by an unmodified harness (harness.commit not ending in
+# -dirty), and accepted by the harness's own validation (emu.py verdict). Judged by this checkout's emu.py
+# smoke-gate. A rehearsal is gated as a release (no flag, no other log skips it); --finish too (it spends the APK's
+# code and places a release); --export builds, signs and spends nothing.
 STEP=emulator-smoke
 if [ "$ACTION" != export ]; then
     EMU_PY="$REPO/contrib/platurum/emulator/emu.py"

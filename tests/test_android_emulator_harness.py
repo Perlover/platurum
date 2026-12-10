@@ -385,7 +385,8 @@ class TestSmokeGate(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def put(self, name, ref, target='smoke', ids=('S1', 'S2', 'S10'), result='green', exit=0, status=None, drop=None):
+    def put(self, name, ref, target='smoke', ids=('S1', 'S2', 'S10'), result='green', exit=0, status=None, drop=None,
+            harness_commit=None):
         v = {'format': 1, 'target': target, 'run': name, 'ref': ref, 'apk': {'path': '/x/t.apk', 'sha256': 'a' * 64},
              'images': {'emu': 'sha256:' + 'b' * 64}, 'result': result, 'exit': exit, 'errors': [],
              'harness': {k: 'c' * 64 for k in ('emutest', 'testkit', 'allowlist', 'stand')},
@@ -393,6 +394,8 @@ class TestSmokeGate(unittest.TestCase):
         v['harness'].update(scenario_files={s: 'd' * 64 for s in ids}, fault_files={})
         if drop:
             del v['harness'][drop]
+        if harness_commit is not None:   # as the runner records it: the harness checkout's HEAD, `-dirty` if modified
+            v['harness']['commit'] = harness_commit
         os.makedirs(os.path.join(self.runs, name))
         with open(os.path.join(self.runs, name, 'verdict.json'), 'w') as f:
             json.dump(v, f)
@@ -414,6 +417,11 @@ class TestSmokeGate(unittest.TestCase):
                                    [f'  {a9}-1-prove: target prove, not smoke']),
             'a red smoke only': (lambda: self.put(f'{a9}-1-smoke', a, result='red', exit=1, status={'S2': 'red'}),
                                  [f'  {a9}-1-smoke: result red (exit 1); not green: S2 red']),
+            'a green result with exit 1': (lambda: self.put(f'{a9}-1-smoke', a, exit=1),
+                                           [f'  {a9}-1-smoke: result green (exit 1)']),
+            'a green full smoke by a harness modified at run time': (
+                lambda: self.put(f'{a9}-1-smoke', a, harness_commit=b + '-dirty'),
+                [f'  {a9}-1-smoke: harness modified at run time ({b}-dirty)']),
             'a subset smoke only (ONLY=S1)': (lambda: self.put(f'{a9}-1-smoke', a, ids=('S1',)),
                                               [f'  {a9}-1-smoke: S2, S10 not run (a smoke narrowed by ONLY=)']),
             'a green smoke of ANOTHER commit': (lambda: self.put(f'{b[:9]}-1-smoke', b), []),
@@ -442,7 +450,9 @@ class TestSmokeGate(unittest.TestCase):
         a, a9 = self.a, self.a[:9]
         self.put(f'{a9}-1-prove', a, target='prove', ids=('S1',))
         self.put(f'{a9}-2-smoke', a, result='red', exit=1, status={'S2': 'red'})
-        self.put(f'{a9}-3-smoke', a, ids=('S1', 'S2', 'S10', 'S11'))   # a newer harness ran one more: still covers A's
+        # a newer harness ran one more: still covers A's; its clean checkout was another commit's (B): still a run of
+        # committed tests, accepted
+        self.put(f'{a9}-3-smoke', a, ids=('S1', 'S2', 'S10', 'S11'), harness_commit=self.b)
         self.put(f'{a9}-4-smoke', a, ids=('S1',))
         self.assertEqual((0, [f'emulator: green smoke of {a} (S1-S2, S10): {self.runs}/{a9}-3-smoke']), self.gate(a))
 

@@ -9280,8 +9280,8 @@ msgid "One channel."
 msgstr "一個通道。"
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "不拆分時，一筆付款必須整筆放入一個通道。發送方的錢包可能會拆分它，但不能指望這一點。對於 LNURL 提領服務和不拆分付款的錢包，請以這個金額為準；付款能否到達還取決於路由。"
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "不拆分時，一筆付款必須整筆放入一個通道。大多數錢包會把較大的付款拆分到多個通道；不拆分付款的錢包或 LNURL 提領服務，最多只能發送一個通道能容納的金額。付款能否到達還取決於路由。"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9374,8 +9374,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "計入錢包的「可發送」；在那裡還會從總額中扣除路由費預留。"
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "計入錢包的「可接收」；在那裡只計最大的通道，而不是總和。"
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "在錢包的「可接收」中，單筆付款只能放入最大的通道；拆分後的付款可以使用多個通道。"
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9503,6 +9503,10 @@ msgstr "合計"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "Lightning 存額為 %1 時"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "單筆付款"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12436,6 +12440,18 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "可接收：≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "不拆分時，一筆付款必須整筆放入一個通道。發送方的錢包可能會拆分它，但不能指望這一點。對於 LNURL 提領服務和不拆分付款的錢包，請以這個金額為準；付款能否到達還取決於路由。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "計入錢包的「可接收」；在那裡只計最大的通道，而不是總和。"
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "該節點拒絕開啟通道。"

@@ -100,8 +100,14 @@ class TestReceiveFigure(_Kit):
         ln = self.qw.explainMoney('lightning', [])
         recv = self.qw.explainMoney('canReceive', [])
         self.assertEqual(1, self.qw._money_computes)
-        self.assertEqual(350_000, ln['canReceive'])    # by hand, as test_r1: alice's side 360 000 less our reserve 10 000
-        self.assertEqual((ln['canReceive'], ln['canReceive']), (recv['total'], self.qw.lightningCanReceive.satsInt))
+        # BR-540 (receive-parts-ui D1): the link shows M, `canReceiveOne` is X — by hand: alice 360 000 less our reserve
+        # 10 000 = 350 000 (X, as test_r1); bob 163 499 520 msat less 4 000 = 159 499 sat; carol offline, not counted;
+        # M = max(350 000, 78 x 509 499 // 100) = 397 409
+        self.assertEqual((397_409, 350_000), (ln['canReceive'], ln['canReceiveOne']))
+        # both of the page's figures from the same snapshot
+        self.assertEqual((ln['canReceive'], ln['canReceiveOne']),
+                         (self.qw.lightningCanReceiveParts.satsInt, recv['total']))
+        self.assertEqual(recv['total'], self.qw.lightningCanReceive.satsInt)
 
     async def test_r2_a_miss_from_the_window_writes_the_page(self):
         held = self.qw.lightningCanReceive
@@ -212,7 +218,9 @@ class TestChannelPageConfig(_Kit):
 CAN_SEND_KEYS = {'kind', 'total', 'lightning', 'less', 'fee', 'rows', 'backups', 'channels', 'counted', 'anyOpen',
                  'next', 'trampoline', 'feePercent', 'feeCutoff', 'example', 'gen'}
 # BR-273 (amounts-tile plan v1 D4): + canReceive, the "Can receive" figure of the same snapshot (the window's last link)
-LIGHTNING_KEYS = {'kind', 'total', 'frozen', 'canSend', 'canReceive', 'rows', 'backups', 'channels', 'gen'}
+# BR-540 (receive-parts-ui D1): canReceive is M now, + canReceiveOne (X) for its «≈»
+LIGHTNING_KEYS = {'kind', 'total', 'frozen', 'canSend', 'canReceive', 'canReceiveOne', 'rows', 'backups', 'channels',
+                  'gen'}
 ROW_KEYS = {'id', 'name', 'amount', 'right', 'reason', 'hold', 'closingNote', 'frozenMark', 'L', 'P', 'R', 'F', 'N'}
 EXAMPLE_KEYS = {'aL', 'a', 'bL', 'bR', 'bF', 'b', 'ln', 'fee', 'total'}
 GENERAL_KEYS = {'trampoline', 'feePercent', 'feeCutoff', 'example'}

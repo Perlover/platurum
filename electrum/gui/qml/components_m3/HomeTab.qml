@@ -32,6 +32,10 @@ Item {
     // snapshot as the windows «Can send» / «Can receive» (their totals), on the same events as the balance
     property string formattedLightningCanSend
     property string formattedLightningCanReceive
+    // Platurum (BR-540, plan receive-parts-ui v1 D1-D3): the «↙» figure is M («in parts up to ≈ M»,
+    // lightningCanReceiveParts) — the same figure as the windows «Lightning» and «Wallet balance» and the Channels tab;
+    // m3.approxPrefix while M is above the one-payment figure X (an estimate), '' when M = X (one channel)
+    property string formattedLightningCanReceiveApprox
     // Platurum (BR-295, design fiat-tiles v2 §2.1, §2.2): the fiat value of each part — Python's string (QEFX.fiatValue,
     // the call of the total's fiat value); '' while fiat is off, without a rate and for a part at 0: no fiat in that part
     property string formattedConfirmedFiat
@@ -52,7 +56,11 @@ Item {
         root.formattedTotalBalance = Config.formatSats(Daemon.currentWallet.totalBalance)
         root.formattedLightningBalance = Config.formatSats(Daemon.currentWallet.lightningBalance)
         root.formattedLightningCanSend = Config.formatSats(Daemon.currentWallet.lightningCanSend)
-        root.formattedLightningCanReceive = Config.formatSats(Daemon.currentWallet.lightningCanReceive)
+        root.formattedLightningCanReceive = Config.formatSats(Daemon.currentWallet.lightningCanReceiveParts)
+        // (both read as objects first: a wallet object without them leaves no «≈» and the rest of this function runs)
+        var parts = Daemon.currentWallet.lightningCanReceiveParts
+        var one = Daemon.currentWallet.lightningCanReceive
+        root.formattedLightningCanReceiveApprox = parts && one && parts.satsInt > one.satsInt ? m3.approxPrefix : ''
         // BR-295: the parts' fiat values and the total's «≈» — on the same events and in the same moment as the total's
         // value; QML only reads the amounts' isEmpty and glues «≈» (BR-292: no arithmetic on amounts here)
         var fiatShown = Daemon.fx.enabled && Daemon.fx.rateKnown
@@ -61,7 +69,7 @@ Item {
         root.formattedConfirmedFiat = fiatShown && !onchain.isEmpty ? Daemon.fx.fiatValue(onchain, false) : ''
         root.formattedLightningFiat = fiatShown && !lightning.isEmpty ? Daemon.fx.fiatValue(lightning, false) : ''
         var canSend = Daemon.currentWallet.lightningCanSend
-        var canReceive = Daemon.currentWallet.lightningCanReceive
+        var canReceive = Daemon.currentWallet.lightningCanReceiveParts   // BR-540: the fiat value of M
         root.formattedLightningCanSendFiat = fiatShown && !canSend.isEmpty ? Daemon.fx.fiatValue(canSend, false) : ''
         root.formattedLightningCanReceiveFiat = fiatShown && !canReceive.isEmpty ? Daemon.fx.fiatValue(canReceive, false) : ''
         root.partsFiatDue = Daemon.fx.enabled
@@ -385,6 +393,7 @@ Item {
                                 fiatBeside: partsGrid.fiatBeside
                                 sendText: root.formattedLightningCanSend
                                 receiveText: root.formattedLightningCanReceive
+                                receiveApprox: root.formattedLightningCanReceiveApprox
                                 sendFiatText: root.formattedLightningCanSendFiat
                                 receiveFiatText: root.formattedLightningCanReceiveFiat
                                 topic: 'lightning'
@@ -599,6 +608,10 @@ Item {
         property string topic
         property string sendText
         property string receiveText
+        // BR-540 (plan receive-parts-ui v1 D2, check E2): '' or m3.approxPrefix before the «↙» figure — in its row, its
+        // measure (receiveSatsProbe) and the button text; not in the worst-case fiat line (receiveWorstProbe: the fiat
+        // value's own «≈» is there already)
+        property string receiveApprox
         readonly property real needWidth: 18 + m3.space4 + titleLabel.labelImplicitWidth + titleLabel.iconSpace
             + 2 * m3.space12
         // BR-295 (design v2 §2.3, §3 variant 2): the part's fiat value ('' = none: fiat off, no rate, the part at 0) shown
@@ -665,7 +678,7 @@ Item {
                     accessibleName: part.sendText === '' && part.receiveText === '' ? part.title
                         : part.title + ', ' + qsTranslate('BalanceDetails', 'Can send') + ': ' + part.sendText + ' '
                           + Config.baseUnit + ', ' + qsTranslate('BalanceDetails', 'Can receive') + ': '
-                          + part.receiveText + ' ' + Config.baseUnit
+                          + part.receiveApprox + part.receiveText + ' ' + Config.baseUnit
                     target: part
                     onExplain: app.explainMoney(part.topic, false)
                 }
@@ -743,14 +756,15 @@ Item {
                 M3Text { id: sendSatsProbe; visible: false; role: 'bodyMedium'; font.weight: Font.Normal
                          textFormat: Text.StyledText; text: m3.satsMarkup(part.sendText, Config.baseUnit) }
                 M3Text { id: receiveSatsProbe; visible: false; role: 'bodyMedium'; font.weight: Font.Normal
-                         textFormat: Text.StyledText; text: m3.satsMarkup(part.receiveText, Config.baseUnit) }
+                         textFormat: Text.StyledText; text: m3.satsMarkup(part.receiveApprox + part.receiveText, Config.baseUnit) }
                 M3Text { id: sendFiatProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
                          text: '\u2248\u00a0' + part.sendFiatText }
                 M3Text { id: receiveFiatProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
                          text: '\u2248\u00a0' + part.receiveFiatText }
                 M3Text { id: sendWorstProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
                          text: '\u2248\u00a0' + part.sendText + m3.decimalSign + part._worstZeros }
-                M3Text { id: receiveWorstProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                M3Text { id: receiveWorstProbe; objectName: 'homeReceiveWorstProbe'; visible: false; role: 'bodySmall'
+                         textFormat: Text.PlainText
                          text: '\u2248\u00a0' + part.receiveText + m3.decimalSign + part._worstZeros }
             }
             M3AmountText {
@@ -777,7 +791,8 @@ Item {
             Repeater {
                 model: part.sendText === '' && part.receiveText === '' ? []
                     : [['homePartSend', 'north_east', part.sendText, part.sendFiatText, 'homeFiatSend'],
-                       ['homePartReceive', 'south_west', part.receiveText, part.receiveFiatText, 'homeFiatReceive']]
+                       ['homePartReceive', 'south_west', part.receiveApprox + part.receiveText, part.receiveFiatText,
+                        'homeFiatReceive']]
                 ColumnLayout {
                     objectName: modelData[0]
                     Layout.fillWidth: true
@@ -905,7 +920,7 @@ Item {
         readonly property bool _unitBelow: _large && Math.ceil(besideProbe.implicitWidth) + spacing + _unitWidth > _w + 0.5
         readonly property real _amountSpace: _unitBelow ? _w : _w - spacing - _unitWidth
         readonly property bool _oneLine: !_unitBelow || Math.ceil(prefProbe.implicitWidth) <= _w + 0.5
-        readonly property var _groups: m3.satsSpaces(amountText).trim().split(/\s+/)
+        readonly property var _groups: m3.satsGroups(amountText)   // BR-540 (check E1): «≈» glued to the first group
         readonly property int _longestIndex: {
             var longest = 0
             for (var i = 1; i < _groups.length; i++)
@@ -915,7 +930,7 @@ Item {
         }
         // the longest group as drawn: the whole bitcoins (the first group) bold
         readonly property string _longestShown: _longestIndex === 0 && _parts.whole !== ''
-            ? _parts.sign + '<b>' + _parts.whole + '</b>' : m3.satsMarkup(_groups[_longestIndex], '')
+            ? m3.signMarkup(_parts.sign) + '<b>' + _parts.whole + '</b>' : m3.satsMarkup(_groups[_longestIndex], '')
         readonly property bool _wrapGroups: _groups.length > 1 && Math.ceil(groupProbe.implicitWidth) <= _w + 0.5
         readonly property bool _wraps: _large && !_oneLine && (_wrapGroups || Math.ceil(minProbe.implicitWidth) > _w + 0.5)
         // one line: the size Qt's HorizontalFit finds down to the floor (fitter); wrapped: between groups at the 100 %

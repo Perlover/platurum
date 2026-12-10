@@ -69,16 +69,20 @@ class Fx(QObject):
     @pyqtSlot(str, bool, result=str)
     def satoshiValue(self, t, plain=True): return ''
 
-class Wallet(QObject):  # shaped as QEWallet: lightningCanReceive notifies with balanceChanged
+class Wallet(QObject):  # shaped as QEWallet: lightningCanReceive(+Parts) notify with balanceChanged
     balanceChanged = pyqtSignal()
     def __init__(self):
         super().__init__()
         self._can = QEAmount(amount_sat=P['can'])
+        # BR-541 (receive-parts-ui): M, the dialog's limit; not given = one channel, M = X
+        self._parts = QEAmount(amount_sat=P.get('parts', P['can']))
     @pyqtProperty(QObject, notify=balanceChanged)
     def lightningCanReceive(self): return self._can
-    @pyqtSlot('qint64')
-    def setCanReceive(self, sats):
-        self._can = QEAmount(amount_sat=sats)
+    @pyqtProperty(QObject, notify=balanceChanged)
+    def lightningCanReceiveParts(self): return self._parts
+    def setFigures(self, x, m):
+        self._can = QEAmount(amount_sat=x)
+        self._parts = QEAmount(amount_sat=m)
         self.balanceChanged.emit()
 
 class Daemon(QObject):
@@ -187,11 +191,29 @@ ApplicationWindow {
                                 readOnly: f ? f.btcfield.readOnly : null, between: n ? n.visible : null,
                                 enabled: b ? b.enabled : null })
     }
+    function noticeText(prefix) {
+        var n = findNotice(dlg ? dlg.contentItem : null, prefix)
+        return n && n.visible ? n.text : null
+    }
     function state() {
         var f = findField(dlg ? dlg.contentItem : null)
         return JSON.stringify({ can: dlg ? dlg.walletCanReceive : null, max: dlg ? dlg.effectiveMaxWithdrawable : null,
                                 sats: f && f.textAsSats ? f.textAsSats.satsInt : null, valid: dlg ? dlg.valid : null,
                                 warn: dlg ? dlg.liquidityWarning : null })
+    }
+    // BR-541 (receive-parts-ui, fix round 1): the person types an amount into the editable field (as the step 'set' of
+    // test_qml_amount_units.py: the field's text; the field parses it and hands out textAsSats)
+    function typeAmount(t) {
+        var f = findField(dlg ? dlg.contentItem : null)
+        if (!f) return false
+        f.text = t
+        return true
+    }
+    // BR-541 (receive-parts-ui): the texts of the three notices (null: not shown)
+    function notices() {
+        return JSON.stringify({ tooLittle: noticeText('Too little incoming liquidity'),
+                                between: noticeText('Amount must be between'),
+                                larger: noticeText('The maximum withdrawable amount') })
     }
 }
 """)
@@ -208,15 +230,26 @@ def call(name):
     r = QMetaObject.invokeMethod(w, name, Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'))
     return json.loads(r.toVariant() if hasattr(r, 'toVariant') else r)
 
-out = {'opened': call('state'), 'limits': {'opened': call('limits')}}
-for name, can, busy in P['steps']:
-    if details._busy != busy:
-        details._busy = busy
-        details.busyChanged.emit()
-    daemon.currentWallet.setCanReceive(can)
+out = {'opened': call('state'), 'limits': {'opened': call('limits')}, 'notices': {'opened': call('notices')}}
+for step in P['steps']:
+    name = step[0]
+    if step[1] == 'type':   # BR-541 (fix round 1): [name, 'type', text] — an amount typed into the field
+        r = QMetaObject.invokeMethod(w, 'typeAmount', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'),
+                                     Q_ARG('QVariant', step[2]))
+        if not (r.toVariant() if hasattr(r, 'toVariant') else r):
+            print('JSON ' + json.dumps({'error': 'no amount field to type into'}))
+            sys.stdout.flush()
+            os._exit(0)
+    else:                   # [name, X, busy, M]: the wallet's balanceChanged with these figures (M not given: M = X)
+        can, busy = step[1], step[2]
+        if details._busy != busy:
+            details._busy = busy
+            details.busyChanged.emit()
+        daemon.currentWallet.setFigures(can, step[3] if len(step) > 3 else can)
     pump(100)
     out[name] = call('state')
     out['limits'][name] = call('limits')
+    out['notices'][name] = call('notices')
 r = QMetaObject.invokeMethod(w, 'withdraw', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'))
 pump(100)
 out['pressed'] = r.toVariant() if hasattr(r, 'toVariant') else r
@@ -300,3 +333,115 @@ class TestLnurlFixedVoucherAbove21Btc(unittest.TestCase):
         self.assertEqual(True, self.out['pressed'])
         self.assertEqual([2_500_000_000], self.out['asked'])
         self.assertEqual(['lnurl'], self.out['errors'])
+
+
+def _plain(text):
+    return (text or '').replace('\u00a0', ' ').replace('\u2066', '').replace('\u2069', '')
+
+
+class TestLnurlWithdrawUpToM(unittest.TestCase):
+    """BR-541 (plan receive-parts-ui v1 D4 + check E3, E6): the dialog's limit is M (lightningCanReceiveParts), the brief's
+    wallet: X = 236 000, M = max(236 000, 78/100 of 336 000) = 262 080 (literals of the brief). The service offers 1 ..
+    300 000: the limit and the field 262 080 (exact: the «between» note says 262 080 without «≈»), «≈ 262 080 sat» in the
+    warning; balanceChanged to (236 000, 250 000): 250 000; busy and balanceChanged to (236 000, 240 000): still 250 000;
+    back to (236 000, 262 080): 262 080, Withdraw asks the slot 262 080. A fixed voucher of 262 081 (one sat above M):
+    «Too little incoming liquidity», «Can receive: ≈ 262 080 sat», Withdraw disabled. One channel (X = M = 236 000): the
+    limit 236 000, no «≈»."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _run({'min': 1, 'max': 300_000, 'can': 236_000, 'parts': 262_080,
+                        'steps': [['moved', 236_000, False, 250_000], ['busy', 236_000, True, 240_000],
+                                  ['back', 236_000, False, 262_080]]})
+        cls.voucher = _run({'min': 262_081, 'max': 262_081, 'can': 236_000, 'parts': 262_080, 'steps': []})
+        cls.one = _run({'min': 1, 'max': 300_000, 'can': 236_000, 'parts': 236_000, 'steps': []})
+
+    def test_the_limit_is_m(self):
+        o = self.out['opened']
+        self.assertEqual((262_080, 262_080, 262_080, True, True),
+                         (o['can'], o['max'], o['sats'], o['valid'], o['warn']))
+
+    def test_e6_the_limit_that_decides_is_exact_the_texts_say_about(self):
+        o = self.out['opened']
+        self.assertEqual('Amount must be between 1 and 262 080 sat', _plain(self.out['notices']['opened']['between']))
+        self.assertEqual('The maximum withdrawable amount (300 000 sat) is larger than what your channels can receive '
+                         '(≈ 262 080 sat). You may need to do a submarine swap to increase your incoming liquidity.',
+                         _plain(self.out['notices']['opened']['larger']))
+
+    def test_e3_balance_changed_moves_the_limit_not_while_busy(self):
+        self.assertEqual((250_000, 250_000, 250_000), tuple(self.out['moved'][k] for k in ('can', 'max', 'sats')))
+        self.assertEqual((250_000, 250_000), tuple(self.out['busy'][k] for k in ('can', 'max')))
+        self.assertIn('(≈ 250 000 sat)', _plain(self.out['notices']['moved']['larger']))
+        self.assertEqual((262_080, 262_080, 262_080), tuple(self.out['back'][k] for k in ('can', 'max', 'sats')))
+
+    def test_withdraw_asks_m(self):
+        self.assertEqual(True, self.out['pressed'])
+        self.assertEqual([262_080], self.out['asked'])
+
+    def test_above_m_cannot(self):
+        v, lim = self.voucher['notices']['opened'], self.voucher['limits']['opened']
+        self.assertEqual((True, False), (lim['insufficient'], lim['enabled']))
+        self.assertIn('Can receive: ≈ 262 080 sat', _plain(v['tooLittle']))
+        self.assertIn('Minimum withdrawal amount: 262 081 sat', _plain(v['tooLittle']))
+
+    def test_one_channel_the_limit_is_x_without_sign(self):
+        o = self.one['opened']
+        self.assertEqual((236_000, 236_000, 236_000), (o['can'], o['max'], o['sats']))
+        larger = self.one['notices']['opened']['larger']
+        self.assertIn('(236 000 sat)', _plain(larger))
+        self.assertNotIn('\u2248', larger)
+
+
+class TestLnurlWithdrawLimitsAroundM(unittest.TestCase):
+    """BR-541, brief acceptance 4 «up to min(the service's limit, M); above M — not» (fix round 1: review A №1, №2,
+    review B F1). The brief's wallet: X = 236 000, M = 262 080 (the brief's literals). By hand:
+    - typed: the service offers 1 .. 300 000 (an editable amount); the person types 262 081 (one sat above M) and
+      270 000 — neither is valid (262 081 > 262 080), Withdraw disabled; then 262 080 — valid, Withdraw enabled, and it
+      asks the slot 262 080;
+    - voucher: a fixed amount of 250 000 (min = max) between X and M — enough (250 000 > 262 080 is false): no «Too
+      little incoming liquidity», Withdraw enabled, the slot is asked 250 000;
+    - range: the service offers 1 .. 250 000 (its maximum between X and M) — the limit and the field 250 000, no
+      «larger than what your channels can receive» warning (250 000 > 262 080 is false);
+    - X moves: the service offers 1 .. 500 000; opened at X 236 000, M 262 080 — the warning says «(≈ 262 080 sat)»;
+      balanceChanged to X = M = 400 000 (one channel now takes it all) — «(400 000 sat)», no «≈», the limit 400 000;
+      back to X 236 000, M 262 080 — «(≈ 262 080 sat)» again."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.typed = _run({'min': 1, 'max': 300_000, 'can': 236_000, 'parts': 262_080,
+                          'steps': [['above', 'type', '262081'], ['far', 'type', '270000'], ['at', 'type', '262080']]})
+        cls.voucher = _run({'min': 250_000, 'max': 250_000, 'can': 236_000, 'parts': 262_080, 'steps': []})
+        cls.range = _run({'min': 1, 'max': 250_000, 'can': 236_000, 'parts': 262_080, 'steps': []})
+        cls.moves = _run({'min': 1, 'max': 500_000, 'can': 236_000, 'parts': 262_080,
+                          'steps': [['one', 400_000, False, 400_000], ['two', 236_000, False, 262_080]]})
+
+    def test_a_typed_amount_above_m_is_refused(self):
+        t = self.typed
+        # (the field holds what was typed: the state is produced, not assumed)
+        self.assertEqual((262_081, False, False),
+                         (t['above']['sats'], t['above']['valid'], t['limits']['above']['enabled']))
+        self.assertEqual((270_000, False, False), (t['far']['sats'], t['far']['valid'], t['limits']['far']['enabled']))
+
+    def test_a_typed_m_is_withdrawn(self):
+        t = self.typed
+        self.assertEqual((262_080, True, True), (t['at']['sats'], t['at']['valid'], t['limits']['at']['enabled']))
+        self.assertEqual([262_080], t['asked'])
+
+    def test_a_voucher_between_x_and_m_is_withdrawn(self):
+        lim = self.voucher['limits']['opened']
+        self.assertEqual((False, True), (lim['insufficient'], lim['enabled']))
+        self.assertIsNone(self.voucher['notices']['opened']['tooLittle'])
+        self.assertEqual([250_000], self.voucher['asked'])
+
+    def test_a_service_max_between_x_and_m_gets_no_warning(self):
+        o = self.range['opened']
+        self.assertEqual((250_000, 250_000, False), (o['max'], o['sats'], o['warn']))
+        self.assertIsNone(self.range['notices']['opened']['larger'])
+
+    def test_x_read_again_on_balance_changed(self):
+        n = self.moves['notices']
+        self.assertIn('(≈ 262 080 sat)', _plain(n['opened']['larger']))
+        self.assertEqual((400_000, 400_000), tuple(self.moves['one'][k] for k in ('can', 'max')))
+        self.assertIn('(400 000 sat)', _plain(n['one']['larger']))
+        self.assertNotIn('\u2248', n['one']['larger'])
+        self.assertIn('(≈ 262 080 sat)', _plain(n['two']['larger']))

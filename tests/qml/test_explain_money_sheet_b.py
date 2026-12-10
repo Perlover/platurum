@@ -41,14 +41,18 @@ EX_RECV = [398_700, 402_700, 4_000, 149_700, 151_200, 1_500, 398_700, 548_400]  
 ITEMS_RECV = ["The node's side.", 'Reserve and channel fees.', 'Limit per payment.', 'One channel.',
               'Channels left out.']
 # the «One channel.» item's phrase: plan v3 D3's English, its «sender's» with the typographic ’ (review A N5)
-ONE_CHANNEL = ('Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but '
-               'that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this '
-               'amount; whether a payment arrives also depends on the route.')
+# BR-540 (receive-parts-ui D6 T4): LNURL-withdraw may ask up to M now (BR-541) — no longer «go by this amount»
+ONE_CHANNEL = ('Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over '
+               'several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits '
+               'into one channel. Whether a payment arrives also depends on the route.')
 # BR-290 (receive-parts plan v1 D5, check E5: the coordinator's wording): why «up to» under «In parts — up to ≈ M»
 PARTS_WHY = ('The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that '
              'does may fall short near this figure.')
 CH_IN_SEND = 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.'
-CH_IN_RECV = 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.'
+# BR-540 (receive-parts-ui D6 T3): «Can receive» is «in parts up to ≈ M» now; the old «only the largest channel
+# counts, not the sum» is no longer true
+CH_IN_RECV = ('In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts '
+              'can use several channels.')
 CAP = ("All the money in the channel: your side and the node's side together. While the channel is open it stays the "
        "same: payments only move money from one side to the other.")
 TAIL = ('When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by '
@@ -120,7 +124,9 @@ class TestReceiveWindow(_Maps):
             with self.subTest(case=r['job'], unit=r['unit']):
                 self.assertEqual([], r['overflow'])
                 self.assertEqual('Can receive', r['title'])
-                self.assertEqual(('Can receive', fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
+                # BR-540 (receive-parts-ui T2): with the row «in parts» (M above X) the total X is «In one payment»
+                name = 'In one payment' if m['parts'] > m['total'] else 'Can receive'
+                self.assertEqual((name, fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
                 if r['job'] in ('0', 'backups', 'opening', 'closing'):
                     # BR-293: no open channel (none at all, channel backups only, one opening, closing only): a
                     # sentence of its own, no "0 sat"

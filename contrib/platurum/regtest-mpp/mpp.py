@@ -20,7 +20,11 @@ balance change. results.json carries everything; table.md is the table.
 usage: python3 -I -B mpp.py --run <id> --work <dir> --tree <tree dir> --label <what the tree is> --out <evidence dir>
        [--senders lnd,cln,electrum] [--cases 600000,900000,1200000,M,1340000,any:900000,any:1200000]
 A case: an amount in sat, `M` (the stand's own M of the inbound read just before), or `any:<sat>` (an invoice WITHOUT
-amount paid with <sat>)."""
+amount paid with <sat>), or `lnurlw:<sat|mid|M>` (BR-541: the invoice R makes as its LNURL-withdraw dialog does —
+`stand_lnurlw`, the product's own qerequestdetails.lnurl_withdraw_invoice — for <sat>, for the middle of X and the
+stand's M, or for M; the sender plays the service that pays it). For an `lnurlw:` row the stand also checks the rule
+the product must keep (one source for M and for the hints, BR-290): the invoice's hints name every peer whose channel
+takes at least MIN_PART_SAT — a miss is exit 4."""
 import argparse
 import json
 import os
@@ -415,15 +419,22 @@ class Stand:
         self.restore()
         inb = self.inbound()
         amountless = case.startswith('any:')
-        amount = inb['m_stand_sat'] if case == 'M' else int(case.split(':')[-1])
+        lnurlw = case.startswith('lnurlw:')
+        spec = case.split(':')[-1]
+        amount = (inb['m_stand_sat'] if spec == 'M'
+                  else (inb['x_sat'] + inb['m_stand_sat']) // 2 if spec == 'mid' else int(spec))
         before = {c['remote_pubkey']: c['local_balance'] for c in self.el('r', 'list_channels')}
-        req = self.el('r', 'add_request', '0' if amountless else str(Decimal(amount) / 100_000_000), '--lightning',
-                      '--expiry', '900', '--memo', f'{sender} {case}')
+        # every node at bitcoind's height first: a sender whose chain view lags sets a CLTV the receiver finds «unreasonably
+        # close» (measured 08.12: CLN right after the bring-up's blocks, R failing every part of the first case).
+        # BR-541: before the invoice is made, so it is paid right after (the LNURL-withdraw invoice lives 120 s)
+        self.wait('every node at the chain tip', lambda: self.heights_equal(sender), tries=60, delay=2)
+        if lnurlw:
+            req = self.el('r', 'stand_lnurlw', str(amount))
+        else:
+            req = self.el('r', 'add_request', '0' if amountless else str(Decimal(amount) / 100_000_000), '--lightning',
+                          '--expiry', '900', '--memo', f'{sender} {case}')
         bolt11 = req['lightning_invoice']
         dec = self.el('r', 'stand_decode', bolt11)
-        # every node at bitcoind's height first: a sender whose chain view lags sets a CLTV the receiver finds «unreasonably
-        # close» (measured 08.12: CLN right after the bring-up's blocks, R failing every part of the first case)
-        self.wait('every node at the chain tip', lambda: self.heights_equal(sender), tries=60, delay=2)
         t0 = time.time()
         ok, parts, err = self.pay(sender, bolt11, amount, amountless)
         secs = round(time.time() - t0)
@@ -434,6 +445,7 @@ class Stand:
         arrived = status.get('status_str') == 'Paid' or status.get('status') == 3
         hint_peers = sorted(self.peer_of(h[0]['node_id']) for h in dec['hints'])
         row = dict(sender=sender, case=case, amount_sat=amount, amountless=amountless, inbound=inb,
+                   path='lnurlw' if lnurlw else 'request',
                    invoice=dict(basic_mpp=dec['basic_mpp'], hints=hint_peers, amount_msat=dec['amount_msat']),
                    sender_ok=ok, parts=parts, error=err, arrived=arrived, took_sat=took, seconds=secs,
                    request_status=status.get('status_str'))
@@ -499,6 +511,19 @@ def table(rows, label):
     return '\n'.join(out) + '\n'
 
 
+def lnurlw_hint_misses(rows):
+    """BR-541: the `lnurlw:` rows whose invoice does not name every peer M counts (the inbound rows taking at least
+    MIN_PART_SAT, read just before): (sender, case, hints, expected)"""
+    out = []
+    for r in rows:
+        if r.get('path') != 'lnurlw' or not r['inbound'].get('rows'):
+            continue
+        want = sorted(x['peer'] for x in r['inbound']['rows'] if x['r_sat'] >= MIN_PART_SAT)
+        if r['invoice']['hints'] != want:
+            out.append((r['sender'], r['case'], r['invoice']['hints'], want))
+    return out
+
+
 def m_mismatches(rows):
     """the rows where the tree's own M (stand_recv's product figure) differs from the stand's M of the same read — the
     stand's verdict on the rule (a tree without the figure, None, is not compared)"""
@@ -554,6 +579,10 @@ def main():
         if bad:   # the tree's M is not the owner's rule: the run is red
             st.say('M MISMATCH (sender, case, product, stand):', bad)
             rc = rc or 3
+        miss = lnurlw_hint_misses(rows)
+        if miss:  # BR-541: an LNURL-withdraw invoice without the hints of M's channels
+            st.say('LNURLW HINTS MISS (sender, case, hints, expected):', miss)
+            rc = rc or 4
     except (StandError, subprocess.TimeoutExpired) as e:
         st.say(f'FAILED: {e}')
         rc = 2

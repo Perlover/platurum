@@ -1357,7 +1357,7 @@ ExplainMoney|	The node keeps a reserve too and, if it opened the channel, money 
 ExplainMoney|	Limit per payment.	1	regex		MONEY_RE: payment
 ExplainMoney|	Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.	1	regex		MONEY_RE: amount
 ExplainMoney|	One channel.	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
-ExplainMoney|	Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route.	1	regex		MONEY_RE: payment
+ExplainMoney|	Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route.	1	regex		MONEY_RE: payment
 ExplainMoney|	Channels left out.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	Offline, opening, closing, frozen for receiving.	1	regex		MONEY_RE: frozen
 ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees.	1	regex		MONEY_RE: reserve
@@ -1379,7 +1379,7 @@ ExplainMoney|	Right now nothing can be sent through this channel: %1. It is not 
 ExplainMoney|	Right now one payment can bring at most %1 through this channel.	1	regex		MONEY_RE: payment
 ExplainMoney|	Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2.	1	regex		MONEY_RE: receive
 ExplainMoney|	Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.	1	regex		MONEY_RE: send
-ExplainMoney|	Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.	1	regex		MONEY_RE: receive
+ExplainMoney|	In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels.	1	regex		MONEY_RE: receive
 ExplainMoney|	Your figures	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
 ExplainMoney|	This invoice	1	regex		MONEY_RE: invoice
 InvoiceDialog|	Amount to send	1	regex		MONEY_RE: Amount
@@ -1410,6 +1410,7 @@ ExplainMoney|	Channel with node %1	1	implementer		BR-156: a sentence or a word t
 ExplainMoney|	Routing allowance	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	Total	1	regex		MONEY_RE: Total
 ExplainMoney|	with a Lightning balance of %1	1	regex		MONEY_RE: balance
+ExplainMoney|	In one payment	1	regex		MONEY_RE: payment
 ExplainMoney|	the largest channel, not the sum %1	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	Right now in your wallet	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	No channels. A channel is opened with “Open Channel”.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet

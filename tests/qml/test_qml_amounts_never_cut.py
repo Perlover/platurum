@@ -133,6 +133,10 @@ class Wallet(QObject):  # what the Lightning rows read of Daemon.currentWallet
     def lightningCanSend(self): return AMOUNT
     @pyqtProperty('QVariantMap', constant=True)
     def lightningCanReceive(self): return AMOUNT
+    # BR-540 (receive-parts-ui): the rows show M; = X (one channel, no «≈») unless the run asks for M above X (`approx`:
+    # one sat more — the stub formats every amount as the run's literal, so the shown digits are the same)
+    @pyqtProperty('QVariantMap', constant=True)
+    def lightningCanReceiveParts(self): return AMOUNT_MORE if args.get('approx') else AMOUNT
 
 class Daemon(QObject):
     def __init__(self):
@@ -146,6 +150,7 @@ class Daemon(QObject):
 
 # (the sign of the amount the run shows: a history row marks an incoming amount with '+' by satsInt > 0 — a negative
 # literal with a positive satsInt would be shown '+-…', a state the app never reaches; review A, fix round 1 of BR-31)
+AMOUNT_MORE = {'satsInt': 150000001, 'msatsInt': 0, 'isEmpty': False, 'isMax': False}
 AMOUNT = {'satsInt': -150000000 if args['amount'].startswith('-') else 150000000, 'msatsInt': 0, 'isEmpty': False,
           'isMax': False}
 ROLES = dict(amount=AMOUNT, balance=AMOUNT, capacity=AMOUNT, value=AMOUNT, local_capacity=AMOUNT,
@@ -394,13 +399,14 @@ ApplicationWindow {
 '''
 
 
-def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR', timeout=180):
+def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR', timeout=180, approx=False):
     scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
         scene.write(qml)
         scene.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
-        args = {'setting': setting, 'system': system, 'amount': amount, 'unit': unit, 'fiat': fiat, 'ccy': ccy, 'ink': ink}
+        args = {'setting': setting, 'system': system, 'amount': amount, 'unit': unit, 'fiat': fiat, 'ccy': ccy, 'ink': ink,
+                'approx': approx}
         proc = subprocess.run([sys.executable, '-c', _SCRIPT, M3, json.dumps(args), scene.name],
                               capture_output=True, text=True, env=env, timeout=timeout)
     finally:
@@ -417,10 +423,10 @@ def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR
 _RUNS = {}
 
 
-def scene(name, qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR', timeout=180):
-    key = (name, setting, system, amount, unit, ink, fiat, ccy)
+def scene(name, qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR', timeout=180, approx=False):
+    key = (name, setting, system, amount, unit, ink, fiat, ccy, approx)
     if key not in _RUNS:
-        _RUNS[key] = run_scene(qml, setting, system, amount, unit, ink, fiat, ccy, timeout)
+        _RUNS[key] = run_scene(qml, setting, system, amount, unit, ink, fiat, ccy, timeout, approx)
     return _RUNS[key]
 
 

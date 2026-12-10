@@ -1,5 +1,5 @@
 """Platurum (BR-290): the launcher of the Electrum daemons on the regtest MPP stand (the receiver R and the Electrum
-sender). It runs `run_electrum` of the tree mounted at $STAND_TREE (default /tree) with two commands of the stand only,
+sender). It runs `run_electrum` of the tree mounted at $STAND_TREE (default /tree) with three commands of the stand only,
 added before the command line is parsed (the daemon and its CLI both start through this file, so both know them):
 
   stand_recv     what the wallet can receive, channel by channel: the rows of LNWallet.can_receive_breakdown() (the
@@ -7,6 +7,9 @@ added before the command line is parsed (the daemon and its CLI both start throu
                  figure «in parts» when the tree has one (None on a tree without it). The stand computes its own M from
                  the rows (a second implementation) and compares.
   stand_decode   a bolt11 decoded by the tree's own parser: amount, the basic_mpp bits, the route hints.
+  stand_lnurlw   BR-541: the request and invoice an LNURL-withdraw service is asked to pay, made by the product's own
+                 code (electrum.gui.qml.qerequestdetails.lnurl_withdraw_invoice — what the dialog's Withdraw runs before
+                 the HTTP callback); the stand's sender then plays the service.
 
 Nothing here changes what the wallet does. The tree is read-only in the container."""
 import os
@@ -51,8 +54,21 @@ async def stand_decode(self, invoice):
                 features=int(f), hints=hints)
 
 
+@command('wl')
+async def stand_lnurlw(self, amount_sat, wallet=None):
+    """The invoice of an LNURL-withdraw request, made as the app's dialog makes it (regtest MPP stand)
+
+    arg:int:amount_sat:Amount in sat
+    """
+    from electrum.gui.qml.qerequestdetails import lnurl_withdraw_invoice
+    from electrum.logging import get_logger
+    key, bolt11 = lnurl_withdraw_invoice(wallet, int(amount_sat), 'stand lnurlw', get_logger('stand'))
+    return dict(request_id=key, lightning_invoice=bolt11)
+
+
 Commands.stand_recv = stand_recv
 Commands.stand_decode = stand_decode
+Commands.stand_lnurlw = stand_lnurlw
 
 sys.argv[0] = os.path.join(TREE, 'run_electrum')
 runpy.run_path(sys.argv[0], run_name='__main__')

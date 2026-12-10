@@ -72,7 +72,8 @@ Item {
     readonly property bool _oneLine: _hasUnit && !unitBelow || _wPref <= _amountSpace + 0.5
     // its groups of digits (separated by spaces) and the longest of them: wrapped between groups at _pref when each
     // group fits the line there
-    readonly property var _groups: (sats ? m3.satsSpaces(amountText) : amountText).trim().split(/\s+/)
+    // (BR-540, check E1: an amount's «≈» glued to its first group — m3.satsGroups)
+    readonly property var _groups: sats ? m3.satsGroups(amountText) : amountText.trim().split(/\s+/)
     readonly property int _longestIndex: {
         var longest = 0
         for (var i = 1; i < _groups.length; i++)
@@ -83,7 +84,7 @@ Item {
     readonly property string _longestGroup: _groups[_longestIndex]
     // the longest group as drawn: the whole bitcoins (the first group) bold
     readonly property string _longestShown: !sats ? _longestGroup
-        : _longestIndex === 0 && _parts.whole !== '' ? _parts.sign + '<b>' + _parts.whole + '</b>'
+        : _longestIndex === 0 && _parts.whole !== '' ? m3.signMarkup(_parts.sign) + '<b>' + _parts.whole + '</b>'
         : m3.satsMarkup(_longestGroup, '')
     readonly property bool _wrapGroups: _groups.length > 1 && Math.ceil(groupProbe.implicitWidth) <= _amountSpace + 0.5
     readonly property int _wrapSize: _wrapGroups ? _pref : _min

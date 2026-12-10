@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "En kanal."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Utan delning måste en betalning få plats helt i en kanal. Avsändarens plånbok kan dela upp den, men det går inte att räkna med. För LNURL-uttagstjänster och plånböcker som inte delar upp betalningar, utgå från det här beloppet; om en betalning kommer fram beror också på rutten."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Utan delning måste en betalning få plats helt i en kanal. De flesta plånböcker delar upp en större betalning över flera kanaler; en plånbok eller en LNURL-uttagstjänst som inte delar upp betalningar kan skicka högst det som får plats i en kanal. Om en betalning kommer fram beror också på rutten."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Räknas i plånbokens ”Kan skicka”; där hålls dessutom en buffert för routningsavgift tillbaka från summan."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Räknas i plånbokens ”Kan ta emot”; där räknas bara den största kanalen, inte summan."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "I plånbokens ”Kan ta emot” får en betalning bara plats i den största kanalen; en uppdelad betalning kan använda flera kanaler."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9546,6 +9546,10 @@ msgstr "Totalt"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "med Lightning-saldo %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "I en enda betalning"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12496,18 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Kan ta emot: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Utan delning måste en betalning få plats helt i en kanal. Avsändarens plånbok kan dela upp den, men det går inte att räkna med. För LNURL-uttagstjänster och plånböcker som inte delar upp betalningar, utgå från det här beloppet; om en betalning kommer fram beror också på rutten."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Räknas i plånbokens ”Kan ta emot”; där räknas bara den största kanalen, inte summan."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Noden vägrade att öppna kanalen."

@@ -2,7 +2,8 @@
 
 Behaviour (the REAL product files, offscreen Qt, the app's Material style, the real QEConfig formatting in sat / BTC):
 - TestTile (C1, C2, E2, N7): the real HomeTab over a stub wallet (the tab reads only its figures) — the Lightning part
-  shows «↗ N» and «↙ M» with the figures of lightningCanSend / lightningCanReceive, refreshed on balanceChanged, on a
+  shows «↗ N» and «↙ M» with the figures of lightningCanSend / lightningCanReceiveParts (BR-540; = lightningCanReceive
+  here, StubWallet's one channel), refreshed on balanceChanged, on a
   base unit change and on walletLoaded with another wallet; 0 is shown as 0; the on-chain part has no rows; the part's
   button text carries the words and both figures; a tap on a row opens only the "Lightning" window; side by side both
   parts are as tall and the on-chain part's title and amount stay where they are without the rows.

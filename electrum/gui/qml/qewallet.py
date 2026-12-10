@@ -285,10 +285,14 @@ def explain_next_limits(rows: list, shown: list):
     return None
 
 
-def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list, can_receive_sat: int = 0) -> dict:
+def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list, can_receive_sat: int = 0,
+                      can_receive_one_sat: Optional[int] = None) -> dict:
     """The map of the "Lightning" window from one lightning_breakdown(). O2 in two pools: the frozen rows add up to
     the page's "Frozen" figure, the others to the rest of the page's "Lightning" figure (plan v2, finding 4).
-    BR-273 (plan amounts-tile D4): `canReceive`, the "Can receive" figure of the same snapshot, for the window's link."""
+    BR-273 (plan amounts-tile D4): `canReceive`, the "Can receive" figure of the same snapshot, for the window's link.
+    BR-540 (plan receive-parts-ui v1 D1): that figure is M («in parts up to ≈ M», lightningCanReceiveParts) and
+    `canReceiveOne` is X (one payment, lightningCanReceive) of the same snapshot — only for the «≈» before M (M > X);
+    not given = M (no «≈»)."""
     total, frozen = int(bd.total), int(bd.frozen_total)
     rows = sorted(bd.rows, key=lambda r: (not r.sending, -r.local_msat))
     frz = [r for r in rows if r.frozen]
@@ -308,6 +312,7 @@ def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list, can_re
                  L=_sat_floor(r.local_msat), P=0, R=0, F=0, N=0)
         items.append((d['id'], d))
     return dict(kind='lightning', total=total, frozen=frozen, canSend=can_send_sat, canReceive=can_receive_sat,
+                canReceiveOne=can_receive_sat if can_receive_one_sat is None else can_receive_one_sat,
                 rows=_explain_order(items, order),
                 backups=bd.backups, channels=len(bd.rows) + len(bd.out_rows))
 
@@ -1027,8 +1032,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             lightning_sat = int(snap.lightning.total)
             can_send_sat = int(snap.can_send.total)
             if kind == 'lightning':
+                # BR-540 (plan receive-parts-ui v1 D1): the window's «Can receive» link shows M, the figure of the pages
                 m = explain_lightning(snap.lightning, can_send_sat=can_send_sat, names=names, order=order,
-                                      can_receive_sat=int(snap.can_receive.total))
+                                      can_receive_sat=int(snap.can_receive.parts_sat),
+                                      can_receive_one_sat=int(snap.can_receive.total))
             elif kind == 'canReceive':
                 m = explain_can_receive(snap.can_receive, names=names, order=order)
             else:

@@ -28,7 +28,13 @@ M3Dialog {
     property var requestDetails  // type: RequestDetails
 
     // Platurum (BR-289): every sat sum here is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps)
+    // Platurum (BR-541, plan receive-parts-ui v1 D4 + check E3, E6): the wallet's limit is M («in parts up to ≈ M»,
+    // lightningCanReceiveParts: the owner's decision — the service is asked for up to what the channels take in parts);
+    // X (lightningCanReceive, one payment) is read in the same two places only for the «≈» before M in the texts. The
+    // limit that decides (the «between» note, the field, Withdraw...) is the exact M; with one channel M = X
     property real walletCanReceive: 0
+    property real walletCanReceiveOne: 0
+    readonly property string _approx: walletCanReceive > walletCanReceiveOne ? m3.approxPrefix : ''
     property real providerMinWithdrawable: parseInt(requestDetails.lnurlData['min_withdrawable_sat'])
     property real providerMaxWithdrawable: parseInt(requestDetails.lnurlData['max_withdrawable_sat'])
     property real effectiveMinWithdrawable: Math.max(providerMinWithdrawable, 1)
@@ -53,7 +59,8 @@ M3Dialog {
     onClosed: destroy()
 
     Component.onCompleted: {
-        dialog.walletCanReceive = wallet.lightningCanReceive.satsInt
+        dialog.walletCanReceiveOne = wallet.lightningCanReceive.satsInt
+        dialog.walletCanReceive = wallet.lightningCanReceiveParts.satsInt
         amountBtc.text = Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
     }
     // Platurum (BR-99): the field is filled here, not bound — M3AmountField rewrites its own text (groups while it is
@@ -71,7 +78,8 @@ M3Dialog {
             if (!requestDetails.busy) {
                 // don't assign while busy to prevent the view from changing while receiving
                 // the incoming payment
-                dialog.walletCanReceive = wallet.lightningCanReceive.satsInt
+                dialog.walletCanReceiveOne = wallet.lightningCanReceive.satsInt
+                dialog.walletCanReceive = wallet.lightningCanReceiveParts.satsInt
             }
         }
     }
@@ -96,7 +104,7 @@ M3Dialog {
                 text: qsTranslate('LnurlWithdrawRequestDialog', 'Too little incoming liquidity to satisfy this withdrawal request.')
                           + '\n\n'
                           + qsTranslate('LnurlWithdrawRequestDialog', 'Can receive: %1')
-                            .arg(m3.isolated(Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit))
+                            .arg(m3.isolated(dialog._approx + Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit))
                           + '\n'
                           + qsTranslate('LnurlWithdrawRequestDialog', 'Minimum withdrawal amount: %1')
                             .arg(m3.isolated(Config.formatSats(dialog.providerMinWithdrawable) + ' ' + Config.baseUnit))
@@ -121,7 +129,7 @@ M3Dialog {
                 visible: dialog.liquidityWarning && !dialog.insufficientLiquidity
                 text: qsTranslate('LnurlWithdrawRequestDialog', 'The maximum withdrawable amount (%1) is larger than what your channels can receive (%2).')
                             .arg(m3.isolated(Config.formatSats(dialog.providerMaxWithdrawable) + ' ' + Config.baseUnit))
-                            .arg(m3.isolated(Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit))
+                            .arg(m3.isolated(dialog._approx + Config.formatSats(dialog.walletCanReceive) + ' ' + Config.baseUnit))
                         + ' '
                         + qsTranslate('LnurlWithdrawRequestDialog', 'You may need to do a submarine swap to increase your incoming liquidity.')
                 iconStyle: M3InfoText.IconStyle.Warn

@@ -703,3 +703,103 @@ class TestTheRowsOfThePages(_Breaks):
                         self.assertFalse(b['truncated'], b)
                         self.assertEqual((len(b['split']), ''.join(b['split'])), (b['lines'], b['text']), b)
                         self.assertEqual(_breaks_inside_groups(b, amount.replace(NB, ' ') + ' ' + unit), [], b)
+
+
+# --- BR-540 (receive-parts-ui plan v1 D3, check E1): «≈» before an estimate ------------------------------------------
+
+APPROX = '\u2248' + NB   # «≈» and a no-break space, written by hand (m3.approxPrefix is what the cell measures)
+LRI, PDI = '\u2066', '\u2069'
+
+# (text, unit) -> the markup of m3.satsMarkup, literals by hand from BR-31's rule and the plan-check's E1
+_APPROX_MARKUP = [
+    ((APPROX + nb('262 080'), 'sat'), '≈&nbsp;262 080'),
+    ((APPROX + nb('1 23 456 789'), 'sat'), '≈&nbsp;<b>1</b> 23 456 789'),
+    ((APPROX + nb('0.00 262 080'), 'BTC'), '≈&nbsp;0.00 262 080'),
+    ((LRI + APPROX + nb('262 080') + ' sat' + PDI, 'sat'), LRI + '≈&nbsp;262 080 sat' + PDI),
+    ((LRI + APPROX + nb('1 23 456 789') + ' sat' + PDI, 'sat'), LRI + '≈&nbsp;<b>1</b> 23 456 789 sat' + PDI),
+    # without the prefix: as on the base
+    ((nb('262 080'), 'sat'), '262 080'),
+    ((nb('-1 23 456 789'), 'sat'), '-<b>1</b> 23 456 789'),
+]
+# text -> m3.satsGroups: the prefix glued to the first group, never a group of its own
+_APPROX_GROUPS = [
+    (APPROX + nb('262 080'), [APPROX + '262', '080']),
+    (APPROX + '1500000000', [APPROX + '1500000000']),
+    (LRI + APPROX + nb('262 080'), [LRI + APPROX + '262', '080']),
+    (nb('262 080'), ['262', '080']),
+]
+
+_SCENE_APPROX_HELPERS = _HEAD + r'''
+    function measure() {
+        var cases = JSON.parse(Daemon.fx.fiatValue(0))
+        var markup = [], groups = []
+        for (var i = 0; i < cases.markup.length; i++)
+            markup.push(m3.satsMarkup(cases.markup[i][0], cases.markup[i][1]))
+        for (var j = 0; j < cases.groups.length; j++)
+            groups.push(m3.satsGroups(cases.groups[j]))
+        return JSON.stringify({ prefix: m3.approxPrefix, markup: markup, groups: groups })
+    }
+}
+'''
+
+
+class TestApproxPrefix(_Breaks):
+    """BR-540 (plan receive-parts-ui v1 D3, check E1): m3.satsParts reads «≈» + U+00A0 as a part of the sign in every
+    branch — the whole bitcoins stay bold, the markup glues the sign to the digits ('&nbsp;'), the groups keep it on
+    the first group; a text without it is as before. And the «Can receive» row of «Wallet balance» (M3Amount with the
+    prefix: M above X) at x2 / x2.6 / x4: the amount whole, «≈» on the line of its first group, a wrapped line breaking
+    only between groups."""
+
+    def test_the_markup_and_the_groups(self):
+        cases = {'markup': [list(a) for a, _ in _APPROX_MARKUP], 'groups': [t for t, _ in _APPROX_GROUPS]}
+        out = scene('rows-approx-helpers', _SCENE_APPROX_HELPERS, 100, 1.0, '0', 'sat', fiat=json.dumps(cases))
+        self.assertEqual(out['prefix'], APPROX)
+        self.assertEqual(len(out['markup']), len(_APPROX_MARKUP))
+        for (args, expected), got in zip(_APPROX_MARKUP, out['markup']):
+            with self.subTest(args=args):
+                self.assertEqual(got, expected)
+        self.assertEqual(len(out['groups']), len(_APPROX_GROUPS))
+        for (text, expected), got in zip(_APPROX_GROUPS, out['groups']):
+            with self.subTest(text=text):
+                self.assertEqual(got, expected)
+
+    def test_the_can_receive_row_is_whole_with_its_prefix(self):
+        """linter: the row is cut out of BalanceDetailsPage.qml as text (the pages scene of test_qml_amounts_never_cut);
+        at x2 / x2.6 / x4 the prefixed amount is shown whole, «≈» first, not cut. (It never wraps here: M3AmountText
+        shrinks the digits to their 100 % size first; the glue is measured in the narrow amount below.)"""
+        qml = _never_cut._pages_scene().replace(_MEASURE, _MEASURE_STYLED)
+        for amount, unit, fiat in _never_cut.BREAK_RUNS:
+            for setting, phone in _never_cut.SCALES:
+                boxes = scene('pages-approx', qml, setting, phone, amount, unit, fiat=fiat, ccy=_never_cut.CCY,
+                              approx=True)['controls']['canReceive']
+                with self.subTest(amount=amount, setting=setting, phone=phone):
+                    shown = [b for b in boxes if b['text'].startswith('\u2248')]
+                    self.assertEqual([b['text'] for b in shown], [APPROX + amount], boxes)
+                    self.assertFalse(shown[0]['truncated'], shown[0])
+                    self.assertLessEqual(shown[0]['x'] + shown[0]['w'], 360 + 0.5, shown[0])
+
+    def test_a_wrapped_prefixed_amount_keeps_the_sign_on_its_first_group(self):
+        """M3AmountText (sats) where each group fits its line but the amount does not — 60 dp at 100 %, 150 dp at x2.6
+        (narrower, a group itself is wider than the line and R-1 lets it be cut): «≈ 262 080» and «≈ 1 23 456 789» wrap
+        (the state is produced: 2 lines or more), the first line starts with «≈» + U+00A0 and the first group's digits,
+        every line but the last ends between groups"""
+        qml = _HEAD + r'''
+    Column {
+        width: parent.width
+        M3AmountText { id: narrow; width: m3.textScale > 1 ? 150 : 60; sats: true; fit: false
+                       amountText: m3.approxPrefix + Config.formatSats(0) }
+    }
+''' + _MEASURE_STYLED + r'''
+    function measure() { return JSON.stringify({ textScale: m3.textScale, controls: { narrow: boxes(narrow) } }) }
+}
+'''
+        for amount, first in ((nb('262 080'), '262'), (nb('1 23 456 789'), '1')):
+            for setting, phone in ((100, 1.0), (200, 1.3)):
+                boxes = scene('narrow-approx', qml, setting, phone, amount, 'sat', fiat=_FIAT, ccy=_CCY)['controls']['narrow']
+                with self.subTest(amount=amount, setting=setting):
+                    shown = [b for b in boxes if b['text'].startswith('\u2248')]
+                    self.assertEqual([APPROX + amount.replace(NB, ' ')], [b['text'] for b in shown], boxes)
+                    b = shown[0]
+                    self.assertGreaterEqual(b['lines'], 2, b)
+                    self.assertTrue(b['split'][0].startswith(APPROX + first), b['split'])
+                    self.assert_breaks_between_groups(('narrow', setting), [b], {b['text']})

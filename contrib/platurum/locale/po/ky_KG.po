@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "Бир канал."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Бөлүнбөсө, төлөм толугу менен бир каналга батышы керек. Жөнөтүүчүнүн капчыгы аны бөлүшү мүмкүн, бирок буга таянууга болбойт. LNURL аркылуу чыгаруу кызматтары жана төлөмдү бөлбөгөн капчыктар үчүн ушул суманы эске алыңыз; төлөмдүн жетиши каттамга да байланыштуу."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Бөлүнбөсө, төлөм толугу менен бир каналга батышы керек. Көпчүлүк капчыктар чоңураак төлөмдү бир нече каналга бөлүштүрөт; төлөмдү бөлбөгөн капчык же LNURL аркылуу чыгаруу кызматы эң көп бир каналга батчу сумманы гана жөнөтө алат. Төлөмдүн жетиши каттамга да байланыштуу."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Капчыктын «Жөнөтүүгө болот» суммасына кирет; анда жалпы суммадан маршрут запасы да кармалат."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Капчыктын «Алууга болот» суммасында эсептелет; анда суммасы эмес, эң чоң канал гана эсептелет."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Капчыктын «Алууга болот» суммасында бир төлөм эң чоң каналга гана батат; бөлүктөргө бөлүнгөн төлөм бир нече каналды колдоно алат."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9546,6 +9546,10 @@ msgstr "Жалпы"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "Lightning-де %1 болгондо"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Бир төлөмдө"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12496,18 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Алууга болот: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Бөлүнбөсө, төлөм толугу менен бир каналга батышы керек. Жөнөтүүчүнүн капчыгы аны бөлүшү мүмкүн, бирок буга таянууга болбойт. LNURL аркылуу чыгаруу кызматтары жана төлөмдү бөлбөгөн капчыктар үчүн ушул суманы эске алыңыз; төлөмдүн жетиши каттамга да байланыштуу."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Капчыктын «Алууга болот» суммасында эсептелет; анда суммасы эмес, эң чоң канал гана эсептелет."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Түйүн каналды ачуудан баш тартты."

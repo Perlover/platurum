@@ -9360,8 +9360,8 @@ msgid "One channel."
 msgstr "Viens kanāls."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Bez sadalīšanas maksājumam jāietilpst pilnībā vienā kanālā. Sūtītāja maciņš to var sadalīt, bet uz to nevar paļauties. LNURL izņemšanas pakalpojumiem un maciņiem, kas maksājumus nesadala, vadieties pēc šīs summas; vai maksājums pienāks, atkarīgs arī no maršruta."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Bez sadalīšanas maksājumam jāietilpst pilnībā vienā kanālā. Lielākā daļa maciņu lielāku maksājumu sadala pa vairākiem kanāliem; maciņš vai LNURL izņemšanas pakalpojums, kas maksājumus nesadala, var nosūtīt ne vairāk, kā ietilpst vienā kanālā. Vai maksājums pienāks, atkarīgs arī no maršruta."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9454,8 +9454,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Ieskaitīts maciņa „Var sūtīt“; tur no kopsummas vēl tiek atlikts krājums maršrutēšanas komisijai."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Ieskaitīts maciņa „Var saņemt“; tur skaitās tikai lielākais kanāls, nevis summa."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Maciņa „Var saņemt“ aprēķinā viens maksājums ietilpst tikai lielākajā kanālā; pa daļām sadalīts maksājums var izmantot vairākus kanālus."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9583,6 +9583,10 @@ msgstr "Kopā"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "ar Lightning bilanci %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Vienā maksājumā"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12542,6 +12546,18 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Var saņemt: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Bez sadalīšanas maksājumam jāietilpst pilnībā vienā kanālā. Sūtītāja maciņš to var sadalīt, bet uz to nevar paļauties. LNURL izņemšanas pakalpojumiem un maciņiem, kas maksājumus nesadala, vadieties pēc šīs summas; vai maksājums pienāks, atkarīgs arī no maršruta."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Ieskaitīts maciņa „Var saņemt“; tur skaitās tikai lielākais kanāls, nevis summa."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Mezgls atteicās atvērt kanālu."

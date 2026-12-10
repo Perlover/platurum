@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "Ένα κανάλι."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Χωρίς διαχωρισμό, μια πληρωμή πρέπει να χωρά ολόκληρη σε ένα κανάλι. Το πορτοφόλι του αποστολέα μπορεί να τη χωρίσει, αλλά δεν μπορείτε να βασιστείτε σε αυτό. Για υπηρεσίες ανάληψης LNURL και πορτοφόλια που δεν χωρίζουν πληρωμές, υπολογίστε με αυτό το ποσό· το αν θα φτάσει μια πληρωμή εξαρτάται και από τη διαδρομή."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Χωρίς διαχωρισμό, μια πληρωμή πρέπει να χωρά ολόκληρη σε ένα κανάλι. Τα περισσότερα πορτοφόλια χωρίζουν μια μεγαλύτερη πληρωμή σε πολλά κανάλια· ένα πορτοφόλι ή μια υπηρεσία ανάληψης LNURL που δεν χωρίζει πληρωμές μπορεί να στείλει το πολύ όσο χωράει σε ένα κανάλι. Το αν θα φτάσει μια πληρωμή εξαρτάται και από τη διαδρομή."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Μετράει στο «Μπορείτε να στείλετε» του πορτοφολιού· εκεί από το σύνολο κρατιέται και το όριο τελών."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Μετράει στο «Μπορείτε να λάβετε» του πορτοφολιού· εκεί μετράει μόνο το μεγαλύτερο κανάλι, όχι το άθροισμα."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Στο «Μπορείτε να λάβετε» του πορτοφολιού μία πληρωμή χωράει μόνο στο μεγαλύτερο κανάλι· μια πληρωμή χωρισμένη σε τμήματα μπορεί να χρησιμοποιήσει πολλά κανάλια."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9546,6 +9546,10 @@ msgstr "Σύνολο"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "με υπόλοιπο Lightning %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Με μία πληρωμή"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12496,18 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Μπορείτε να λάβετε: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Χωρίς διαχωρισμό, μια πληρωμή πρέπει να χωρά ολόκληρη σε ένα κανάλι. Το πορτοφόλι του αποστολέα μπορεί να τη χωρίσει, αλλά δεν μπορείτε να βασιστείτε σε αυτό. Για υπηρεσίες ανάληψης LNURL και πορτοφόλια που δεν χωρίζουν πληρωμές, υπολογίστε με αυτό το ποσό· το αν θα φτάσει μια πληρωμή εξαρτάται και από τη διαδρομή."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Μετράει στο «Μπορείτε να λάβετε» του πορτοφολιού· εκεί μετράει μόνο το μεγαλύτερο κανάλι, όχι το άθροισμα."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Ο κόμβος αρνήθηκε να ανοίξει το κανάλι."

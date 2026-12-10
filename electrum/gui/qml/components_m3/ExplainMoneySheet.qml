@@ -483,7 +483,9 @@ M3BottomSheet {
            [qsTranslate('ExplainMoney', 'Limit per payment.'),
             qsTranslate('ExplainMoney', 'Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.')],
            [qsTranslate('ExplainMoney', 'One channel.'),
-            qsTranslate('ExplainMoney', 'Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route.')],
+            // BR-540 (plan receive-parts-ui v1 D6 T4, check E7): «Can receive» on the pages is now «in parts up to ≈ M», and
+            // LNURL-withdraw may ask up to M (BR-541) — the old advice «go by this amount» is no longer what the app does
+            qsTranslate('ExplainMoney', 'Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route.')],
            [qsTranslate('ExplainMoney', 'Channels left out.'),
             qsTranslate('ExplainMoney', 'Offline, opening, closing, frozen for receiving.')]]
         : _send
@@ -593,7 +595,8 @@ M3BottomSheet {
             return ''
         if (root._field === 'canSend')
             return qsTranslate('ExplainMoney', 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.')
-        return qsTranslate('ExplainMoney', 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.')
+        // BR-540 (plan receive-parts-ui v1 D6 T3, check E7): true of every channel counted here — «Can receive» is M now
+        return qsTranslate('ExplainMoney', 'In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels.')
     }
     // the sentence of a card without arithmetic (holds slots / below / short; '' for a card whose reads were torn)
     function _cardHold(card) {
@@ -1138,7 +1141,8 @@ M3BottomSheet {
                         sub: root._t(qsTranslate('ExplainMoney', 'with a Lightning balance of %1')).arg(m3.isolated(root._exSat(root.m.example ? root.m.example.ln : 0)))
                     }
                     // "Can receive" (design-v2 6, model.py EX_RECV): A 402 700 − 4 000, B 151 200 − 1 500; the total is
-                    // the largest channel, not the sum
+                    // the largest channel, not the sum — BR-540 (plan receive-parts-ui v1 D6 T2): named «In one payment»,
+                    // what it is; the wallet's «Can receive» is «in parts up to ≈ M»
                     CalcRow {
                         visible: root._recv
                         name: root._t(qsTranslate('ExplainMoney', 'Channel with node %1').arg('A'))
@@ -1156,7 +1160,7 @@ M3BottomSheet {
                     CalcRow {
                         visible: root._recv
                         total: true
-                        name: root._t(qsTranslate('ExplainMoney', 'Total'))
+                        name: root._t(qsTranslate('ExplainMoney', 'In one payment'))
                         amount: '<b>' + root._exNum(398700) + '</b><font color="' + m3.surfaceVariantOn + '">&nbsp;sat</font>'
                         sub: root._t(qsTranslate('ExplainMoney', 'the largest channel, not the sum %1')).arg(m3.isolated(root._exSat(548400)))
                     }
@@ -1257,7 +1261,11 @@ M3BottomSheet {
                         total: true
                         name: root._bChain ? root._t(qsTranslate('ExplainMoney', 'Can spend'))
                             : root._bSend ? root._t(qsTranslate('ExplainMoney', 'Can send'))
-                            : root._recv ? root._t(qsTranslate('ExplainMoney', 'Can receive'))
+                            // BR-540 (plan receive-parts-ui v1 D6 T2): with the row «in parts» below, this total is X
+                            // — «In one payment»; «Can receive» on the pages is M
+                            : root._recv ? ((root.m.parts || 0) > (root.m.total || 0)
+                                            ? root._t(qsTranslate('ExplainMoney', 'In one payment'))
+                                            : root._t(qsTranslate('ExplainMoney', 'Can receive')))
                             : root._t(qsTranslate('ExplainMoney', 'Lightning'))
                         amount: root._alone(root.m.total || 0, true)
                     }
@@ -1336,7 +1344,30 @@ M3BottomSheet {
                                 color: m3.primary
                                 wrapMode: Text.Wrap
                                 textFormat: Text.StyledText
-                                text: root._t(qsTranslate('ExplainMoney', 'Can receive: %1')).arg(m3.styledText(Config.formatSats(root.m.canReceive || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
+                                // BR-540 (plan receive-parts-ui v1 D1, D2, D6 T1): M of the snapshot, «≈» before it
+                                // while it is above X (`canReceiveOne`); the key stays «Can receive: %1» (fix round 1,
+                                // reviews A 3, B N1: «≈» is a part of the amount). «≈ N sat» is one piece (its no-break
+                                // spaces as '&nbsp;', m3.styledText) while it fits a line of the link: a large text never
+                                // leaves «≈» at the end of a line and the figure on the next. A piece wider than the line
+                                // would be cut anywhere — inside the figure (measured: «≈ 0.00 262 080 BT» / «C» at
+                                // 150 % x 1.5 in BTC); then «≈» may end the line above and the figure with its unit keeps
+                                // a line of its own, as it did before «≈»
+                                text: root._t(qsTranslate('ExplainMoney', 'Can receive: %1')).arg(
+                                    !_approx ? m3.styledText(_figure)
+                                    : receiveFigureProbe.implicitWidth <= width ? m3.styledText(m3.approxPrefix + _figure)
+                                    : '\u2248 ' + m3.styledText(_figure))
+                                // (the figure of the sentence above — its amount among words, test_qml_sats_display)
+                                readonly property string _figure: Config.formatSats(root.m.canReceive || 0, true)
+                                    .replace(/ (?=\S+$)/, '\u00a0')
+                                readonly property bool _approx: (root.m.canReceive || 0) > (root.m.canReceiveOne || 0)
+                            }
+                            // (not shown) «≈ N sat» on one line in the link's role: whether the piece fits a line
+                            M3Text {
+                                id: receiveFigureProbe
+                                visible: false
+                                role: 'labelLarge'
+                                textFormat: Text.StyledText
+                                text: m3.styledText(m3.approxPrefix + receiveLinkText._figure)
                             }
                             M3Icon {
                                 iconName: 'chevron_right'

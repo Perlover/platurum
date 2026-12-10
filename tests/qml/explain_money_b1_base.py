@@ -7,7 +7,13 @@ b1-base-roboto.txt. Data, not a cell: the budget cell asserts the default window
 Track amounts-tile (BR-273, plan v1 §4 row 2, check E8): the "Lightning" rows of the languages the cell holds (all but
 LIGHTNING_CHANGED) re-measured on that track's tree after its one change of that window — the last row «Can receive: N ›» —
 each accepted only where the window grew by exactly that row's height + its column's spacing (+-1 px); the runs:
-.apk-build/evidence/amounts-tile/runs/e8-image.log, e8-phone.log."""
+.apk-build/evidence/amounts-tile/runs/e8-image.log, e8-phone.log.
+Track receive-parts-ui (BR-540, fix round 1: reviews A 4, B N3): the "Lightning" rows of the languages the cell holds
+re-measured on 11356c258 + the fix round's diff after that track's one change of that window — the link «Can receive:
+≈ M ›» (M above X on this wallet; «≈ M sat» one piece) — each accepted only where the window grew by exactly the
+link's height change (+-1 px) and the window with the link as before the track measures this file's value (+-0.001):
+image id_ID sat, nb_NO BTC, pl_PL sat, sl_SI sat; phone the same and ja_JP BTC — each the link one line more. The runs:
+.apk-build/evidence/receive-parts-ui/fix1/ (ln-base-*.log, ln-new-*.log, base_check.txt)."""
 
 BASE = '27e4633160dd487a83e5333ea721b83275f48aef'
 
@@ -67,13 +73,13 @@ PHONE = {
     ('id_ID', 'BTC', 'canSend'): 2.846,
     ('id_ID', 'BTC', 'lightning'): 2.133,
     ('id_ID', 'sat', 'canSend'): 2.695,
-    ('id_ID', 'sat', 'lightning'): 2.049,
+    ('id_ID', 'sat', 'lightning'): 2.082,
     ('it_IT', 'BTC', 'canSend'): 2.956,
     ('it_IT', 'BTC', 'lightning'): 2.005,
     ('it_IT', 'sat', 'canSend'): 2.795,
     ('it_IT', 'sat', 'lightning'): 1.921,
     ('ja_JP', 'BTC', 'canSend'): 2.871,
-    ('ja_JP', 'BTC', 'lightning'): 2.104,
+    ('ja_JP', 'BTC', 'lightning'): 2.138,
     ('ja_JP', 'sat', 'canSend'): 2.654,
     ('ja_JP', 'sat', 'lightning'): 2.054,
     ('ky_KG', 'BTC', 'canSend'): 2.960,
@@ -85,7 +91,7 @@ PHONE = {
     ('lv_LV', 'sat', 'canSend'): 2.614,
     ('lv_LV', 'sat', 'lightning'): 1.827,
     ('nb_NO', 'BTC', 'canSend'): 2.634,
-    ('nb_NO', 'BTC', 'lightning'): 2.049,
+    ('nb_NO', 'BTC', 'lightning'): 2.082,
     ('nb_NO', 'sat', 'canSend'): 2.544,
     ('nb_NO', 'sat', 'lightning'): 1.938,
     ('nl_NL', 'BTC', 'canSend'): 2.846,
@@ -95,7 +101,7 @@ PHONE = {
     ('pl_PL', 'BTC', 'canSend'): 2.564,
     ('pl_PL', 'BTC', 'lightning'): 2.082,
     ('pl_PL', 'sat', 'canSend'): 2.372,
-    ('pl_PL', 'sat', 'lightning'): 1.998,
+    ('pl_PL', 'sat', 'lightning'): 2.032,
     ('pt_BR', 'BTC', 'canSend'): 2.815,
     ('pt_BR', 'BTC', 'lightning'): 2.022,
     ('pt_BR', 'sat', 'canSend'): 2.695,
@@ -119,7 +125,7 @@ PHONE = {
     ('sl_SI', 'BTC', 'canSend'): 2.906,
     ('sl_SI', 'BTC', 'lightning'): 1.971,
     ('sl_SI', 'sat', 'canSend'): 2.755,
-    ('sl_SI', 'sat', 'lightning'): 1.878,
+    ('sl_SI', 'sat', 'lightning'): 1.911,
     ('sv_SE', 'BTC', 'canSend'): 2.644,
     ('sv_SE', 'BTC', 'lightning'): 2.022,
     ('sv_SE', 'sat', 'canSend'): 2.554,
@@ -210,7 +216,7 @@ IMAGE = {
     ('id_ID', 'BTC', 'canSend'): 2.846,
     ('id_ID', 'BTC', 'lightning'): 2.133,
     ('id_ID', 'sat', 'canSend'): 2.695,
-    ('id_ID', 'sat', 'lightning'): 2.049,
+    ('id_ID', 'sat', 'lightning'): 2.082,
     ('it_IT', 'BTC', 'canSend'): 2.956,
     ('it_IT', 'BTC', 'lightning'): 2.005,
     ('it_IT', 'sat', 'canSend'): 2.795,
@@ -228,7 +234,7 @@ IMAGE = {
     ('lv_LV', 'sat', 'canSend'): 2.614,
     ('lv_LV', 'sat', 'lightning'): 1.827,
     ('nb_NO', 'BTC', 'canSend'): 2.634,
-    ('nb_NO', 'BTC', 'lightning'): 2.049,
+    ('nb_NO', 'BTC', 'lightning'): 2.082,
     ('nb_NO', 'sat', 'canSend'): 2.544,
     ('nb_NO', 'sat', 'lightning'): 1.938,
     ('nl_NL', 'BTC', 'canSend'): 2.846,
@@ -238,7 +244,7 @@ IMAGE = {
     ('pl_PL', 'BTC', 'canSend'): 2.564,
     ('pl_PL', 'BTC', 'lightning'): 2.082,
     ('pl_PL', 'sat', 'canSend'): 2.372,
-    ('pl_PL', 'sat', 'lightning'): 1.998,
+    ('pl_PL', 'sat', 'lightning'): 2.032,
     ('pt_BR', 'BTC', 'canSend'): 2.815,
     ('pt_BR', 'BTC', 'lightning'): 2.022,
     ('pt_BR', 'sat', 'canSend'): 2.695,
@@ -262,7 +268,7 @@ IMAGE = {
     ('sl_SI', 'BTC', 'canSend'): 2.906,
     ('sl_SI', 'BTC', 'lightning'): 1.971,
     ('sl_SI', 'sat', 'canSend'): 2.755,
-    ('sl_SI', 'sat', 'lightning'): 1.878,
+    ('sl_SI', 'sat', 'lightning'): 1.911,
     ('sv_SE', 'BTC', 'canSend'): 2.644,
     ('sv_SE', 'BTC', 'lightning'): 2.022,
     ('sv_SE', 'sat', 'canSend'): 2.554,

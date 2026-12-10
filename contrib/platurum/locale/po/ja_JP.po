@@ -9241,8 +9241,8 @@ msgid "One channel."
 msgstr "1つのチャネル。"
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "分割しない場合、支払いは丸ごと1つのチャネルに収まる必要があります。送金者のウォレットが分割することもありますが、それは当てにできません。LNURL出金サービスや支払いを分割しないウォレットでは、この金額を目安にしてください。支払いが届くかどうかは経路にも左右されます。"
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "分割しない場合、支払いは丸ごと1つのチャネルに収まる必要があります。ほとんどのウォレットは大きめの支払いを複数のチャネルに分割しますが、分割しないウォレットやLNURL出金サービスが送れるのは、1つのチャネルに収まる金額までです。支払いが届くかどうかは経路にも左右されます。"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9335,8 +9335,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "ウォレットの「送信可能」に含まれます。そこでは合計からさらにルーティング枠が差し引かれます。"
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "ウォレットの「受け取り可能」に含まれます。そこでは合計ではなく、最大のチャネルだけが数えられます。"
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "ウォレットの「受け取り可能」では、1回の支払いは最大のチャネルにしか収まりません。分割された支払いは複数のチャネルを使えます。"
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9464,6 +9464,10 @@ msgstr "合計"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "ライトニング残高は %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "1回の支払いで"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12394,6 +12398,18 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "受信可能：≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "分割しない場合、支払いは丸ごと1つのチャネルに収まる必要があります。送金者のウォレットが分割することもありますが、それは当てにできません。LNURL出金サービスや支払いを分割しないウォレットでは、この金額を目安にしてください。支払いが届くかどうかは経路にも左右されます。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "ウォレットの「受け取り可能」に含まれます。そこでは合計ではなく、最大のチャネルだけが数えられます。"
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "ノードがチャネルのオープンを拒否しました。"

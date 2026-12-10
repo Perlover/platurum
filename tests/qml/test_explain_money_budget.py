@@ -24,10 +24,10 @@ language must be covered, else the cell fails. Without it the languages the imag
 The bound is a guard, 4.0 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
 it opens only when the user wants to know — «пускай будет больше»; it was the brief's 3.0, then 3.5; batch chan-batch,
 BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
-numbers in its report) — and 4.9 for hy_AM, 5.0 for ta_IN, 4.1 for el_GR in the «Can receive» window (track
-can-receive, BR-275: its «One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words, then track
-receive-parts, BR-290: its «In parts — up to ≈» row and why-line; BUDGET_OVER below); the cell prints every measured
-value.
+numbers in its report) — and 5.0 for hy_AM, 5.1 for ta_IN, 4.2 for el_GR, 4.1 for bg_BG in the «Can receive»
+window (track can-receive, BR-275: its «One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words,
+then track receive-parts, BR-290: its «In parts — up to ≈» row and why-line, then track receive-parts-ui, BR-540: its
+«In one payment» and «One channel.» texts; BUDGET_OVER below); the cell prints every measured value.
 """
 import os
 
@@ -55,7 +55,14 @@ BUDGET = 4.0
 # fonts — the gated run, EXPLAIN_PHONE_FONTS set — measured on a7d401b0c; el_GR there 4.018 / 4.061, under its 4.1); the
 # texts are not shortened (the same rule 25.11), each guard raised to its larger value rounded up to 0.1 — hy_AM 4.9,
 # ta_IN 5.0
-BUDGET_OVER = {('hy_AM', 'canReceive'): 4.9, ('ta_IN', 'canReceive'): 5.0, ('el_GR', 'canReceive'): 4.1}
+# track receive-parts-ui (BR-540, T2/T4: «In one payment», the «One channel.» item rewritten, ~30 % longer): bg_BG
+# 4.007 and el_GR 4.115 in BTC (the test image's fonts, measured on 276cfda5c + the track's diff, its run 2) — bg_BG
+# 4.1, el_GR 4.2: the larger value rounded up to 0.1, the texts not shortened (the owner's rule 25.11). The same texts
+# took hy_AM to 4.814 / 4.932 and ta_IN to 4.943 / 5.045 (sat / BTC, the phone's fonts — EXPLAIN_PHONE_FONTS set —
+# measured on 11356c258 + its fix round 1's diff, .apk-build/evidence/receive-parts-ui/fix1/budget-phone.log): hy_AM
+# 5.0, ta_IN 5.1, the same rule
+BUDGET_OVER = {('hy_AM', 'canReceive'): 5.0, ('ta_IN', 'canReceive'): 5.1, ('el_GR', 'canReceive'): 4.2,
+               ('bg_BG', 'canReceive'): 4.1}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}

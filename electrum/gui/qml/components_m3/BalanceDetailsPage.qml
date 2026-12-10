@@ -285,7 +285,11 @@ M3Page {
                                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                                 Layout.fillWidth: false
                                 Layout.preferredWidth: Math.min(oneLineWidth, receiveRow.width)
-                                amount: Daemon.currentWallet.lightningCanReceive
+                                // Platurum (BR-540, plan receive-parts-ui v1 D1, D2): M («in parts up to ≈ M»), the
+                                // figure of the home tile; «≈» while it is above the one-payment figure X
+                                amount: Daemon.currentWallet.lightningCanReceiveParts
+                                prefix: Daemon.currentWallet.lightningCanReceiveParts.satsInt
+                                    > Daemon.currentWallet.lightningCanReceive.satsInt ? m3.approxPrefix : ''
                             }
                         }
                     }

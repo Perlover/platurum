@@ -43,6 +43,12 @@ max(largest, 78 % of the sum of the channels taking at least 10 000 sat), rounde
 `any:<sat>`, an invoice WITHOUT amount paid with `<sat>` (LND `payinvoice --amt`, CLN `xpay amount_msat`; Electrum's
 `lnpay` cannot do that from the command line — `n/a`). The stand CHECKS the rule, it does not set it.
 
+`lnurlw:<sat|mid|M>` (BR-541): R makes the invoice as its LNURL-withdraw dialog does — the stand command
+`stand_lnurlw` runs the product's own `electrum.gui.qml.qerequestdetails.lnurl_withdraw_invoice` — for `<sat>`, for the
+middle of X and the stand's M (`mid`), or for M; the sender plays the service that pays it. The invoice is made after
+every node reached the chain tip, right before the payment (it lives 120 s, as the app's). Example:
+`make -C contrib/platurum/regtest-mpp measure SENDERS=lnd,cln CASES=lnurlw:mid,lnurlw:M,M`.
+
 ## Evidence
 
 `<main checkout>/.apk-build/regtest-mpp-runs/<sha or wt-sha>-<time>/`: `table.md` (sender × case), `results.json`
@@ -53,4 +59,6 @@ max(largest, 78 % of the sum of the channels taking at least 10 000 sat), rounde
 The run is red (exit 3) when on any row the tree's own «in parts» figure (`can_receive_in_parts_sat`, read through
 `stand_recv`) differs from the stand's M of the same read; exit 1 on a case the stand itself could not run, 2 when the
 bring-up failed. Whether a sender's payment arrived is MEASURED, not judged: it is the table. A recorded run is checked
-again with `python3 -I mpp.py --check-results <evidence>/results.json`.
+again with `python3 -I mpp.py --check-results <evidence>/results.json`. An `lnurlw:` row whose invoice does not name every peer
+whose channel takes at least 10 000 sat (the channels M counts; BR-290: one source for M and for such an invoice's
+hints) makes the run exit 4.

@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "یک کانال."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "بدون تقسیم، پرداخت باید به‌طور کامل در یک کانال جا شود. کیف پول فرستنده ممکن است آن را تقسیم کند، اما نمی‌توان روی آن حساب کرد. برای سرویس‌های برداشت LNURL و کیف پول‌هایی که پرداخت را تقسیم نمی‌کنند، همین مبلغ را مبنا بگیرید؛ رسیدن پرداخت به مسیر هم بستگی دارد."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "بدون تقسیم، پرداخت باید به‌طور کامل در یک کانال جا شود. بیشتر کیف پول‌ها پرداخت بزرگ‌تر را میان چند کانال تقسیم می‌کنند؛ کیف پول یا سرویس برداشت LNURL که پرداخت را تقسیم نمی‌کند، حداکثر همان مبلغی را می‌تواند بفرستد که در یک کانال جا می‌شود. رسیدن پرداخت به مسیر هم بستگی دارد."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "در «می توان ارسال نمود» کیف پول حساب می‌شود؛ آنجا سپس حاشیهٔ مسیریابی از کل کسر می‌شود."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "در «قابل دریافت» کیف پول حساب می‌شود؛ آنجا فقط بزرگ‌ترین کانال حساب می‌شود، نه مجموع."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "در «قابل دریافت» کیف پول، یک پرداخت فقط در بزرگ‌ترین کانال جا می‌شود؛ پرداختی که به چند بخش تقسیم شود می‌تواند از چند کانال استفاده کند."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9546,6 +9546,10 @@ msgstr "جمع کل"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "با موجودی Lightning برابر %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "در یک پرداخت"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12496,18 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "قابل دریافت: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "بدون تقسیم، پرداخت باید به‌طور کامل در یک کانال جا شود. کیف پول فرستنده ممکن است آن را تقسیم کند، اما نمی‌توان روی آن حساب کرد. برای سرویس‌های برداشت LNURL و کیف پول‌هایی که پرداخت را تقسیم نمی‌کنند، همین مبلغ را مبنا بگیرید؛ رسیدن پرداخت به مسیر هم بستگی دارد."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "در «قابل دریافت» کیف پول حساب می‌شود؛ آنجا فقط بزرگ‌ترین کانال حساب می‌شود، نه مجموع."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "گره از باز کردن کانال خودداری کرد."

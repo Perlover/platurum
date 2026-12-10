@@ -9409,8 +9409,8 @@ msgid "One channel."
 msgstr "En kanal."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Brez delitve mora plačilo v celoti iti v en kanal. Denarnica pošiljatelja ga lahko razdeli, vendar na to ni mogoče računati. Pri storitvah dviga LNURL in denarnicah, ki plačil ne delijo, se ravnajte po tem znesku; ali plačilo prispe, je odvisno tudi od poti."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Brez delitve mora plačilo v celoti iti v en kanal. Večina denarnic večje plačilo razdeli na več kanalov; denarnica ali storitev dviga LNURL, ki plačil ne deli, lahko pošlje največ toliko, kolikor gre v en kanal. Ali plačilo prispe, je odvisno tudi od poti."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9503,8 +9503,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Šteje v „Lahko pošljete“ denarnice; tam se od celote še odšteje odmerek za usmerjanje."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Šteje v „Lahko prejmete“ denarnice; tam šteje le največji kanal, ne vsota."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "V „Lahko prejmete“ denarnice gre eno plačilo le v največji kanal; plačilo, razdeljeno na dele, lahko uporabi več kanalov."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9632,6 +9632,10 @@ msgstr "Skupaj"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "pri stanju Lightning %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "V enem plačilu"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12604,6 +12608,18 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Lahko prejmete: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Brez delitve mora plačilo v celoti iti v en kanal. Denarnica pošiljatelja ga lahko razdeli, vendar na to ni mogoče računati. Pri storitvah dviga LNURL in denarnicah, ki plačil ne delijo, se ravnajte po tem znesku; ali plačilo prispe, je odvisno tudi od poti."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Šteje v „Lahko prejmete“ denarnice; tam šteje le največji kanal, ne vsota."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Vozlišče je zavrnilo odprtje kanala."

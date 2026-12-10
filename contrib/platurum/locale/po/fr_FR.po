@@ -9301,8 +9301,8 @@ msgid "One channel."
 msgstr "Un canal."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Sans division, un paiement doit tenir entièrement dans un seul canal. Le portefeuille de l’expéditeur peut le diviser, mais on ne peut pas compter dessus. Pour les services de retrait LNURL et les portefeuilles qui ne divisent pas les paiements, fiez-vous à ce montant ; l’arrivée d’un paiement dépend aussi de la route."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Sans division, un paiement doit tenir entièrement dans un seul canal. La plupart des portefeuilles divisent un paiement plus important sur plusieurs canaux ; un portefeuille ou un service de retrait LNURL qui ne divise pas les paiements peut envoyer au plus ce qui tient dans un seul canal. L’arrivée d’un paiement dépend aussi de la route."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9395,8 +9395,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Compté dans « Peut envoyer » du portefeuille ; la marge de routage y est ensuite retenue sur le total."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Compté dans « Peut recevoir » du portefeuille ; seul le plus grand canal y compte, pas la somme."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Dans « Peut recevoir » du portefeuille, un paiement ne tient que dans le plus grand canal ; un paiement divisé en plusieurs parties peut utiliser plusieurs canaux."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9524,6 +9524,10 @@ msgstr "Total"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "avec un solde Lightning de %1"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "En un seul paiement"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12470,6 +12474,18 @@ msgstr "Demander le secret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Conditions générales"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Peut recevoir : ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Sans division, un paiement doit tenir entièrement dans un seul canal. Le portefeuille de l’expéditeur peut le diviser, mais on ne peut pas compter dessus. Pour les services de retrait LNURL et les portefeuilles qui ne divisent pas les paiements, fiez-vous à ce montant ; l’arrivée d’un paiement dépend aussi de la route."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Compté dans « Peut recevoir » du portefeuille ; seul le plus grand canal y compte, pas la somme."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Le nœud a refusé d'ouvrir le canal."

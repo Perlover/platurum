@@ -9289,8 +9289,8 @@ msgid "One channel."
 msgstr "Egy csatorna."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Felosztás nélkül a fizetésnek egészében egy csatornába kell beférnie. A küldő tárcája feloszthatja, de erre nem lehet számítani. LNURL-kifizetési szolgáltatásoknál és a fizetést nem felosztó tárcáknál ehhez az összeghez igazodj; az is az útvonalon múlik, hogy a fizetés megérkezik-e."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Felosztás nélkül a fizetésnek egészében egy csatornába kell beférnie. A legtöbb tárca a nagyobb fizetést több csatornára osztja fel; az a tárca vagy LNURL-kifizetési szolgáltatás, amely nem osztja fel a fizetést, legfeljebb annyit küldhet, amennyi egy csatornába befér. Az is az útvonalon múlik, hogy a fizetés megérkezik-e."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9383,8 +9383,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Beleszámít a tárca „Küldhet” értékébe; ott a teljes összegből még visszatartunk egy keretet az útvonaldíjra."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Beleszámít a tárca „Fogadhat” értékébe; ott csak a legnagyobb csatorna számít, nem az összeg."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "A tárca „Fogadhat” értékében egy fizetés csak a legnagyobb csatornába fér be; a részekre osztott fizetés több csatornát is használhat."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9512,6 +9512,10 @@ msgstr "Összesen"
 msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "%1 Lightning egyenleg mellett"
+
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Egy fizetésben"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12455,6 +12459,18 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Fogadhat: ≈ %1"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Felosztás nélkül a fizetésnek egészében egy csatornába kell beférnie. A küldő tárcája feloszthatja, de erre nem lehet számítani. LNURL-kifizetési szolgáltatásoknál és a fizetést nem felosztó tárcáknál ehhez az összeghez igazodj; az is az útvonalon múlik, hogy a fizetés megérkezik-e."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Beleszámít a tárca „Fogadhat” értékébe; ott csak a legnagyobb csatorna számít, nem az összeg."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "A csomópont elutasította a csatorna megnyitását."

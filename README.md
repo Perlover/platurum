@@ -16,16 +16,12 @@ not involved in it and do not endorse it.
 
 <table>
   <tr>
-    <td align="center"><img src="contrib/platurum/screenshots/home.png" width="200" alt="The home screen: the balance, on-chain and Lightning"></td>
-    <td align="center"><img src="contrib/platurum/screenshots/paid.png" width="200" alt="A Lightning invoice just paid"></td>
-    <td align="center"><img src="contrib/platurum/screenshots/history.png" width="200" alt="The history, dark theme"></td>
-    <td align="center"><img src="contrib/platurum/screenshots/explain.png" width="200" alt="What the Lightning figure means"></td>
+    <td align="center"><img src="contrib/platurum/screenshots/home.png" width="200" alt="The home screen: the balance, on-chain and Lightning"><br>Balance: on-chain and Lightning</td>
+    <td align="center"><img src="contrib/platurum/screenshots/paid.png" width="200" alt="A Lightning invoice just paid"><br>A Lightning payment, paid</td>
   </tr>
   <tr>
-    <td align="center">Balance: on-chain and Lightning</td>
-    <td align="center">A Lightning payment, paid</td>
-    <td align="center">History (dark theme)</td>
-    <td align="center">What a figure means (ⓘ)</td>
+    <td align="center"><img src="contrib/platurum/screenshots/history.png" width="200" alt="The history, dark theme"><br>History (dark theme)</td>
+    <td align="center"><img src="contrib/platurum/screenshots/explain.png" width="200" alt="What the Lightning figure means"><br>What a figure means (ⓘ)</td>
   </tr>
 </table>
 

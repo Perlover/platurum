@@ -10,6 +10,8 @@ make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S12 
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S12>  # one scenario per session, all its faults
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict
+python3 -I -B contrib/platurum/emulator/emu.py smoke-gate --repo . --commit <full sha> --runs <main checkout>/.apk-build/emulator-runs
+                                                                      # the release command's gate (BR-534), Evidence
 make -C contrib/platurum/emulator clean                              # leftovers; refused while a session runs, keeps a queued run's dir
 ```
 
@@ -122,6 +124,16 @@ whose text was masked, or a secure one, is not photographed. The verdict records
 `emutest/` and `testkit/`, `allowlist.txt`, the stand (`stand.sh` + `stand/`), REF and the image IDs: a change of any of
 them invalidates a proof. A record without `harness.stand` predates BR-459 and is not a proof for any later tip
 (`make verdict` reports it as `harness.stand missing`).
+
+**The release gate** (BR-534). `make -C contrib/platurum/release release TAG=…` builds nothing unless `emu.py
+smoke-gate` finds here a verdict of the tag's commit with `target` smoke, `ref` its full sha, `result` green, `exit` 0,
+every scenario of the harness at that commit (its `scenarios/s<n>.py`) green, `harness.commit` not ending in `-dirty`
+(`prepare` adds it when this directory differed from its checkout's HEAD at run time: those were edited tests, not a
+commit's; a clean checkout of another commit is accepted), and no problem found by `verdict.validate` (the check of
+`make verdict`). So the smoke is run on the commit that is then tagged — the version already raised and committed —
+from a checkout without changes here (release README, "The release order": version commit → smoke → tag → release).
+Its refusal names `make -C contrib/platurum/emulator smoke REF=<sha>` and, one line each, why every run of that commit
+here was not accepted. It lives in `emu.py`, not in `emutest/`, so it is not part of `harness.emutest`.
 
 ## Measured 05.12–06.12.2026 on `ec9dd25fb` (the questions V1–V10 of the inventory, §2.10; V11, V12 added)
 

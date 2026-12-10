@@ -32,10 +32,13 @@
 #   --codes-log   the log of released versionCodes (default: released-codes.txt next to this script, in the
 #                 repository); any other file makes the run a REHEARSAL
 #
+# The release order (README "The release order", BR-534): commit the raised PLATURUM_VERSION, smoke THAT commit (make
+# -C contrib/platurum/emulator smoke REF=<commit>, every scenario), tag that same commit, then this script.
 # Steps (README "The release command"): check everything that can be checked before a build (the tag, the branch, the
-# version, the versionCodes this run spends — the APK's, the AAB's or both — against the codes already released: each
-# above every code of its own kind, never the other kind's, its version not below any released one; the release root
-# and directory, the key files, a terminal) → build the release-unsigned APK and then the AAB of the tag's commit
+# version, a green emulator smoke of the tag's commit by an unmodified harness — also for --finish and a rehearsal, not
+# for --export —, the versionCodes this run spends — the APK's, the AAB's or both — against the codes already
+# released: each above every code of its own kind, never the other kind's, its version not below any released one;
+# the release root and directory, the key files, a terminal) → build the release-unsigned APK and then the AAB of the tag's commit
 # (contrib/platurum/build-release-apk.sh, which takes the build lock itself) → cross-check what was built (both records,
 # and the AAB's permissions = the APK's without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) → sign the APK with the developer
 # key (release-key.sh) → verify it → sign the AAB with the upload key FILE (release-key.sh sign --keystore … --name
@@ -404,6 +407,27 @@ TV=$(git -C "$REPO" show "$COMMIT:electrum/version.py" | python3 -I -c 'import r
 m = re.search(r"PLATURUM_VERSION = '"'"'(.*)'"'"'", sys.stdin.read())
 print(m.group(1) if m else "")') || die "refused: could not read electrum/version.py of $COMMIT"
 [ "$TV" = "$V" ] || die "refused: $TAG names version $V, its commit carries PLATURUM_VERSION '$TV'"
+
+# the emulator smoke (BR-534): nothing is built, signed, logged or placed for a commit without a green smoke of it —
+# a verdict in the main checkout's evidence (.apk-build/emulator-runs/*/verdict.json, contrib/platurum/emulator README
+# "Evidence") with target smoke, ref = the commit's full sha, result green, exit 0, every scenario of the harness AT
+# THAT COMMIT green (a smoke narrowed by ONLY= is not one), run by an unmodified harness (harness.commit not ending in
+# -dirty), and accepted by the harness's own validation (emu.py verdict). Judged by this checkout's emu.py
+# smoke-gate. A rehearsal is gated as a release (no flag, no other log skips it); --finish too (it spends the APK's
+# code and places a release); --export builds, signs and spends nothing.
+STEP=emulator-smoke
+if [ "$ACTION" != export ]; then
+    EMU_PY="$REPO/contrib/platurum/emulator/emu.py"
+    [ -f "$EMU_PY" ] || die "refused: no emulator harness in $REPO (contrib/platurum/emulator/emu.py): the smoke of $TAG cannot be judged"
+    if ! GATE_OUT=$(python3 -I -B "$EMU_PY" smoke-gate --repo "$REPO" --commit "$COMMIT" \
+            --runs "$MAIN/.apk-build/emulator-runs" 2>&1); then
+        # its lines, printable ASCII only (a verdict's fields are quoted in them), each as a line of this script
+        GATE_OUT=$(printf '%s\n' "$GATE_OUT" | LC_ALL=C tr -cd '\n -~')
+        [[ "$GATE_OUT" == refused:* ]] || GATE_OUT="refused: the emulator smoke of $COMMIT could not be judged (emu.py smoke-gate failed)"
+        die "$(printf '%s\n' "$GATE_OUT" | sed '2,$s/^/release-tag: /')"
+    fi
+    echo "release-tag: $(printf '%s\n' "$GATE_OUT" | LC_ALL=C tr -cd '\n -~')"
+fi
 mkdir "$TMPD/v"
 git -C "$REPO" archive "$COMMIT" electrum/version.py contrib/android/get_apk_versioncode.py | tar -x -C "$TMPD/v"
 CODE=$(python3 -I -B "$TMPD/v/contrib/android/get_apk_versioncode.py" --release "$ARCH") \

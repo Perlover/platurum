@@ -2496,6 +2496,14 @@ mkdir -p "$RREPO"/{electrum,contrib/android,contrib/platurum/release}
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q -b platurum "$RREPO"
 cp -- "$REPO/contrib/android/get_apk_versioncode.py" "$RREPO/contrib/android/"
 for f in release-tag.sh release-key.sh Dockerfile.token Makefile aab-entries.py apk-entries.py; do cp -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/"; done
+# BR-534: the emulator smoke gate's judge — copies of emu.py and the two emutest modules `emu.py smoke-gate` loads
+# (RG0) — and a harness of three scenarios at every commit below (empty files: the gate reads their names only). The
+# evidence lives where release-tag.sh looks, the throwaway repository's own .apk-build/emulator-runs (EV), outside git.
+mkdir -p "$RREPO/contrib/platurum/emulator/emutest" "$RREPO/contrib/platurum/emulator/scenarios"
+for f in emu.py emutest/__init__.py emutest/verdict.py; do cp -- "$REPO/contrib/platurum/emulator/$f" "$RREPO/contrib/platurum/emulator/$f"; done
+for f in s1 s2 s3; do : > "$RREPO/contrib/platurum/emulator/scenarios/$f.py"; done
+mkdir -p "$RREPO/.git/info"; printf '.apk-build/\n' >> "$RREPO/.git/info/exclude"
+EV="$RREPO/.apk-build/emulator-runs"
 # the codes log: the product's header only — its data lines are real releases of the real key, and a throwaway key on a
 # real path would meet the certificate rule (D10) instead of the case its cell builds
 grep '^#' "$SELF_DIR/released-codes.txt" > "$RREPO/contrib/platurum/release/released-codes.txt"
@@ -2725,6 +2733,9 @@ ver 0.9.10; rgit commit -qam c4; rgit tag v0.9.10
 ver 0.2.0; rgit commit -qam c5; rgit tag v0.2.0; C5=$(rgit rev-parse HEAD)
 ok_eq RT0b "LINTER (reads the product files as bytes; a fixture check, not behaviour): throwaway repository: copies of release-tag.sh, release-key.sh, Dockerfile.token, Makefile, aab-entries.py, apk-entries.py identical to the product, released-codes.txt its header lines (of 7); 5 tags" \
     "$(for f in release-tag.sh release-key.sh Dockerfile.token Makefile aab-entries.py apk-entries.py; do cmp -s -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/$f" && echo same; done | grep -c same) $(grep '^#' "$SELF_DIR/released-codes.txt" | cmp -s - "$RREPO/contrib/platurum/release/released-codes.txt" && echo same) $(rgit tag | wc -l)" "6 same 5"
+ok_eq RG0 "LINTER (reads the product files as bytes; a fixture check, not behaviour): throwaway repository: copies of emu.py, emutest/__init__.py, emutest/verdict.py identical to the product; the scenarios of v0.2.0's commit; .apk-build ignored by its git" \
+    "$(for f in emu.py emutest/__init__.py emutest/verdict.py; do cmp -s -- "$REPO/contrib/platurum/emulator/$f" "$RREPO/contrib/platurum/emulator/$f" && echo same; done | grep -c same) $(rgit ls-tree --name-only "$C5:contrib/platurum/emulator/scenarios" | tr '\n' ' ')$(rgit check-ignore -q "$EV/x" && echo ignored)" \
+    "3 s1.py s2.py s3.py ignored"
 # pins of $MK's keys to the builder image (as pin writes them), key directories of links
 printf '%s\n' "$PIN_ID" > "$MK/developer.image-id"; printf '%s\n' "$PIN_ID" > "$MK/upload.image-id"
 kdl() { local d="$RR/keys/$1" m; shift; mkdir -m 700 "$d"; for m in "$@"; do ln -s -- "${m#*=}" "$d/${m%%=*}"; done; }
@@ -2752,11 +2763,42 @@ ok_eq RT0c "fixtures: dev-t store without count low (own pkcs11-tool), \$MK uplo
 printf '\n' > "$RR/enter"
 printf '#!/bin/sh\nexit 0\n' > "$RR/mvshim/mv"; chmod 700 "$RR/mvshim/mv"
 REH=(--module softhsm --softhsm-dir "$H/rt")
+# emu_verdict NAME REF TARGET RESULT EXIT ID...: a hand-written verdict.json in EV/NAME, of the form
+# contrib/platurum/emulator/emutest/verdict.py writes (BR-534); an ID is S<n> (green) or S<n>=<status>; NOSTAND=1
+# leaves out harness.stand (a record the harness's own validation refuses)
+emu_verdict() {
+    local name=$1 ref=$2 target=$3 result=$4 ex=$5; shift 5
+    mkdir -p "$EV/$name"
+    python3 -I - "$EV/$name/verdict.json" "$name" "$ref" "$target" "$result" "$ex" "${NOSTAND:-0}" "$@" <<'EOF'
+import json, sys
+out, run, ref, target, result, ex, nostand, *ids = sys.argv[1:]
+sc = [{'id': i.split('=')[0], 'status': (i.split('=') + ['green'])[1], 'checks': []} for i in ids]
+h = {k: 'c' * 64 for k in ('emutest', 'testkit', 'allowlist', 'stand')}
+h.update(scenario_files={x['id']: 'd' * 64 for x in sc}, fault_files={})
+if nostand == '1':
+    del h['stand']
+json.dump({'format': 1, 'target': target, 'run': run, 'ref': ref, 'apk': {'path': '/x/t.apk', 'sha256': 'a' * 64},
+           'images': {'emu': 'sha256:' + 'b' * 64}, 'harness': h, 'scenarios': sc, 'result': result,
+           'exit': int(ex), 'errors': []}, open(out, 'w'))
+EOF
+}
+# emu_fill: before every run, each commit of the throwaway repository without one gets a green smoke of S1-S3
+# (EV/<sha9>-fill-smoke): the cells that are not about the gate pass it as a release that was smoked; the RG cells
+# switch it off (EMU_FILL=0) and make their commit's evidence themselves
+EMU_FILL=1
+emu_fill() {
+    local c
+    [ "$EMU_FILL" = 1 ] || return 0
+    for c in $(rgit rev-list --all); do
+        [ -e "$EV/${c:0:9}-fill-smoke" ] || emu_verdict "${c:0:9}-fill-smoke" "$c" smoke green 0 S1 S2 S3
+    done
+}
 # rr ID ARGS...: release-tag.sh of the throwaway repository, traced like rk; rr_tty as rk_tty; rr_nott without a terminal
-rr() { RK_SCRIPT=$RT; RK_ENV=("PLATURUM_RELEASE_BUILD_DIR=$RR/area" "${RK_ENV[@]}"); rk "$@"; }
-rr_tty() { RK_SCRIPT=$RT; RK_ENV=("PLATURUM_RELEASE_BUILD_DIR=$RR/area" "${RK_ENV[@]}"); rk_tty "$@"; }
+rr() { emu_fill; RK_SCRIPT=$RT; RK_ENV=("PLATURUM_RELEASE_BUILD_DIR=$RR/area" "${RK_ENV[@]}"); rk "$@"; }
+rr_tty() { emu_fill; RK_SCRIPT=$RT; RK_ENV=("PLATURUM_RELEASE_BUILD_DIR=$RR/area" "${RK_ENV[@]}"); rk_tty "$@"; }
 rr_nott() {
     local id=$1; shift
+    emu_fill
     RUNS=$((RUNS + 1))
     ( ulimit -S -c "$CORE_HARD"; exec setsid -w "${TRACE_ENV[@]}" "PLATURUM_RELEASE_BUILD_DIR=$RR/area" "${STRACE[@]}" -o "$T/trace/$id.log" \
         bash "$RT" "$@" ) > "$T/io/$id.out" 2> "$T/io/$id.err" < /dev/null
@@ -2904,8 +2946,10 @@ r24 R7c r7c "release-tag: refused: the codes log $RR/logs/l7c line 1 is malforme
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7c" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
 r24 R7d r7d "release-tag: refused: the codes log $RR/logs/l7d line 2 is malformed (the line is not printed)" "a letter in the code" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7d" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
-ok_eq R7f "R7b-d: no output of the three runs holds their lines' text (the commit on each line, own grep)" \
-    "$(cat -- "$T"/io/r7b.out "$T"/io/r7b.err "$T"/io/r7c.out "$T"/io/r7c.err "$T"/io/r7d.out "$T"/io/r7d.err | grep -cF -- "$C1")" 0
+# (BR-534: the commit alone is no longer the mark — the smoke gate's line names the tag's commit on every run it lets
+# through; the mark is the text each of the three lines carries around it: "<commit> <date>")
+ok_eq R7f "R7b-d: no output of the three runs holds their lines' text (the commit and the date on each line, own grep)" \
+    "$(cat -- "$T"/io/r7b.out "$T"/io/r7b.err "$T"/io/r7c.out "$T"/io/r7c.err "$T"/io/r7d.out "$T"/io/r7d.err | grep -cF -- "$C1 2026-11-27T00:00:00Z")" 0
 r24 R7e r7e "release-tag: refused: the codes log $RR/logs/l7e does not end with a newline" "no final newline" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7e" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
 # R7g-R7k (A1): a codes log that is a key file is refused before it is read (it would also be appended to): by its name,
@@ -2940,6 +2984,83 @@ rm -f -- "$RR/logs/hardlink"
 printf '%s\n' "$PIN_ID" > "$RR/c:d/developer.image-id"
 r24 R16m r16m "release-tag: refused: path contains ':' or ',': $RR/c:d/developer.cert-sha256" "the developer certificate file through a link to a path with ':' (its pin next to it)" \
     v0.1.0 --sign-with keystore --key-dir "$RR/keys/kcolon" --out-root "$RO/r16m"
+
+# ---------- RG (BR-534): no green emulator smoke of the tag's commit, no release — refused first, the command named ----------
+# v0.2.0 (C5): its harness has S1-S3 (RG0). Each cell makes C5's evidence itself (EMU_FILL=0); the other commits keep
+# their green fill (a green smoke of ANOTHER commit is beside every cell). The expected lines are written here.
+emu_fill; EMU_FILL=0; G9=${C5:0:9}
+rg_clear() { rm -rf -- "$EV/$G9"-*; }
+GREF="release-tag: refused: no green emulator smoke of $C5 covering S1-S3 in $EV; run make -C contrib/platurum/emulator smoke REF=$C5 (in the background), then this command again"
+RGLOG=$(sha256sum < "$RLOG")
+# rg CELL ID WHAT EXPECTED-STDERR ARGS...: refused at the gate: exit code, stderr exactly, no build, no container, no
+# token, no root, the repository's codes log unchanged
+rg() {
+    local cell=$1 id=$2 what=$3 want=$4; shift 4
+    br; rr "$id" "$@"
+    ok_eq "$cell" "$what: exit code, stderr (exactly), no build, no container, no token, no root, the codes log unchanged" \
+        "$RC|$(cat "$T/io/$id.err")|$(dB) $(dS) $(dT) $(absent "$RO/$id") $([ "$(sha256sum < "$RLOG")" = "$RGLOG" ] && echo same)" \
+        "1|$want|0 0 0 absent same"
+}
+RGREH=("${REH[@]}" --codes-log "$RR/logs/none" --key-dir "$RR/keys/kt")
+rg_clear
+ok_eq RG "fixture: no evidence of $G9, a green smoke of v0.1.0's commit beside it (the fill)" \
+    "$(ls -d "$EV/$G9"-* 2>/dev/null | wc -l) $(python3 -I -c 'import json, sys; v = json.load(open(sys.argv[1])); print(v["ref"] == sys.argv[2], v["target"], v["result"], len(v["scenarios"]))' "$EV/${C1:0:9}-fill-smoke/verdict.json" "$C1")" \
+    "0 True smoke green 3"
+rg RG1 rg1 "a REAL run (keystore, the repository's log), no evidence of the commit (a green smoke of another commit only)" "$GREF" \
+    v0.2.0 "${KK[@]}" --out-root "$RO/rg1"
+rg RG1b rg1b "a rehearsal (softhsm, its own log, here absent: the gate comes first), no evidence of the commit" "$GREF" \
+    v0.2.0 "${RGREH[@]}" --out-root "$RO/rg1b"
+# RG1c/RG1d: each mode of SIGN alone is gated too (RG1 is SIGN=both): a REAL run of --sign aab (the upload key file
+# only: no --sign-with, which --sign aab refuses before the gate) and of --sign apk, no evidence of the commit
+rg RG1c rg1c "a REAL run of --sign aab (the repository's log), no evidence of the commit" "$GREF" \
+    v0.2.0 --sign aab --key-dir "$RR/keys/kk" --out-root "$RO/rg1c"
+rg RG1d rg1d "a REAL run of --sign apk (keystore, the repository's log), no evidence of the commit" "$GREF" \
+    v0.2.0 --sign apk "${KK[@]}" --out-root "$RO/rg1d"
+rg_clear; emu_verdict "$G9-20261201-000001-prove" "$C5" prove green 0 S1
+rg RG2 rg2 "a green prove only" "$GREF
+release-tag:   $G9-20261201-000001-prove: target prove, not smoke" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg2"
+rg_clear; emu_verdict "$G9-20261201-000002-smoke" "$C5" smoke red 1 S1 S2=red S3
+rg RG3 rg3 "a red smoke only" "$GREF
+release-tag:   $G9-20261201-000002-smoke: result red (exit 1); not green: S2 red" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg3"
+rg_clear; emu_verdict "$G9-20261201-000003-smoke" "$C5" smoke green 0 S1
+rg RG4 rg4 "a green smoke narrowed by ONLY=S1 only" "$GREF
+release-tag:   $G9-20261201-000003-smoke: S2-S3 not run (a smoke narrowed by ONLY=)" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg4"
+rg_clear; emu_verdict "$G9-20261201-000004-smoke" "$C1" smoke green 0 S1 S2 S3
+rg RG5 rg5 "a green full smoke of ANOTHER commit (v0.1.0's) in a folder named for this one" "$GREF
+release-tag:   $G9-20261201-000004-smoke: its ref is '$C1', not $C5" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg5"
+rg_clear; NOSTAND=1 emu_verdict "$G9-20261201-000005-smoke" "$C5" smoke green 0 S1 S2 S3
+rg RG6 rg6 "a green full smoke the harness's own validation refuses (no harness.stand)" "$GREF
+release-tag:   $G9-20261201-000005-smoke: rejected by emu.py verdict: harness.stand missing" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg6"
+rg_clear; mkdir -p "$EV/$G9-20261201-000006-smoke"
+rg RG8 rg8 "--finish (it spends the APK's code): no evidence, an interrupted run" "$GREF
+release-tag:   $G9-20261201-000006-smoke: no verdict.json (an interrupted run)" v0.2.0 --finish "$RR/ctl/in.apk" --codes-log "$(logs lrg8)" --key-dir "$RR/keys/kk" --out-root "$RO/rg8"
+# RG7: everything above at once, one line each in name order, then a green full smoke beside them: let through
+rg_clear
+emu_verdict "$G9-20261201-000001-prove" "$C5" prove green 0 S1
+emu_verdict "$G9-20261201-000002-smoke" "$C5" smoke red 1 S1 S2=red S3
+emu_verdict "$G9-20261201-000003-smoke" "$C5" smoke green 0 S1
+emu_verdict "$G9-20261201-000004-smoke" "$C1" smoke green 0 S1 S2 S3
+NOSTAND=1 emu_verdict "$G9-20261201-000005-smoke" "$C5" smoke green 0 S1 S2 S3
+mkdir -p "$EV/$G9-20261201-000006-smoke"
+rg RG7a rg7a "every refused kind together: one line each, in name order" "$GREF
+release-tag:   $G9-20261201-000001-prove: target prove, not smoke
+release-tag:   $G9-20261201-000002-smoke: result red (exit 1); not green: S2 red
+release-tag:   $G9-20261201-000003-smoke: S2-S3 not run (a smoke narrowed by ONLY=)
+release-tag:   $G9-20261201-000004-smoke: its ref is '$C1', not $C5
+release-tag:   $G9-20261201-000005-smoke: rejected by emu.py verdict: harness.stand missing
+release-tag:   $G9-20261201-000006-smoke: no verdict.json (an interrupted run)" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg7a"
+emu_verdict "$G9-20261201-000007-smoke" "$C5" smoke green 0 S1 S2 S3
+br; rr rg7b v0.2.0 "${RGREH[@]}" --out-root "$RO/rg7b"
+ok_eq RG7b "a green full smoke of the commit beside them: exit code, the gate's line naming it (stdout), the NEXT step's refusal (the rehearsal's absent codes log, as R7a) as before this gate, no build" \
+    "$RC $(inout rg7b "release-tag: emulator: green smoke of $C5 (S1-S3): $EV/$G9-20261201-000007-smoke") $(inerr rg7b "release-tag: refused: the codes log does not exist: $RR/logs/none (an empty file is an empty log)") $(dB)" \
+    "1 1 1 0"
+# RG9: --export is not gated (it builds, signs, logs and places nothing): with no evidence it is refused by its OWN rule
+rg_clear
+br; rr rg9 v0.2.0 --export "$RR/st/rg9" --codes-log "$(logs lrg9)" --out-root "$RO/rg9"
+ok_eq RG9 "--export, no evidence: exit code, its own refusal (no kept APK), not the gate's, no build" \
+    "$RC|$(cat "$T/io/rg9.err")|$(grep -c 'emulator' "$T/io/rg9.out" "$T/io/rg9.err" | cut -d: -f2 | tr '\n' ' ')$(dB)" \
+    "1|release-tag: refused: no unsigned APK of v0.2.0 is kept in $RO/rg9/.pending/Platurum-0.2.0-apk; make release TAG=v0.2.0 SIGN=aab keeps one (or sign the website APK on this computer: SIGN=apk)|0 0 0"
+rg_clear; EMU_FILL=1
 
 # ---------- R1: a real release (keystore, the repository's log): the APK and the AAB (BR-182) ----------
 br

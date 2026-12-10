@@ -350,6 +350,130 @@ class TestEntryRefusals(unittest.TestCase):
         self.assertEqual({k: (2, True) for k in got}, got)
 
 
+class TestSmokeGate(unittest.TestCase):
+    """BR-534: `emu.py smoke-gate`, the release command's gate, run as release-tag.sh runs it (a subprocess), over a
+    throwaway git repository whose commit A carries the scenario files s1.py, s2.py, s10.py (B carries none) and a
+    runs dir of hand-written verdicts. Every expected line is a literal written here; the verdicts' form is judged by
+    the REAL verdict.validate."""
+
+    maxDiff = None   # a red row of a case table is named in the failure
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        tmp = self._tmp.name
+        self.repo = os.path.join(tmp, 'repo')
+        scen = os.path.join(self.repo, 'contrib', 'platurum', 'emulator', 'scenarios')
+        os.makedirs(scen)
+        git = ['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        sh = lambda *a: subprocess.run(git + list(a), cwd=self.repo, check=True, capture_output=True, text=True,
+                                       timeout=60, env=env).stdout.strip()
+        sh('init', '-q')
+        with open(os.path.join(self.repo, 'x.txt'), 'w') as f:
+            f.write('b\n')
+        sh('add', '-A')
+        sh('commit', '-qm', 'b')
+        self.b = sh('rev-parse', 'HEAD')
+        for n in ('s1.py', 's2.py', 's10.py', '__init__.py'):
+            open(os.path.join(scen, n), 'w').close()
+        sh('add', '-A')
+        sh('commit', '-qm', 'a')
+        self.a = sh('rev-parse', 'HEAD')
+        self.runs = os.path.join(tmp, 'runs')
+        os.makedirs(self.runs)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def put(self, name, ref, target='smoke', ids=('S1', 'S2', 'S10'), result='green', exit=0, status=None, drop=None,
+            harness_commit=None):
+        v = {'format': 1, 'target': target, 'run': name, 'ref': ref, 'apk': {'path': '/x/t.apk', 'sha256': 'a' * 64},
+             'images': {'emu': 'sha256:' + 'b' * 64}, 'result': result, 'exit': exit, 'errors': [],
+             'harness': {k: 'c' * 64 for k in ('emutest', 'testkit', 'allowlist', 'stand')},
+             'scenarios': [{'id': s, 'status': (status or {}).get(s, 'green'), 'checks': []} for s in ids]}
+        v['harness'].update(scenario_files={s: 'd' * 64 for s in ids}, fault_files={})
+        if drop:
+            del v['harness'][drop]
+        if harness_commit is not None:   # as the runner records it: the harness checkout's HEAD, `-dirty` if modified
+            v['harness']['commit'] = harness_commit
+        os.makedirs(os.path.join(self.runs, name))
+        with open(os.path.join(self.runs, name, 'verdict.json'), 'w') as f:
+            json.dump(v, f)
+
+    def gate(self, commit):
+        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'smoke-gate', '--repo', self.repo,
+                            '--commit', commit, '--runs', self.runs], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout.splitlines()
+
+    def refusal(self, commit):
+        return (f'refused: no green emulator smoke of {commit} covering S1-S2, S10 in {self.runs}; run make -C '
+                f'contrib/platurum/emulator smoke REF={commit} (in the background), then this command again')
+
+    def test_each_refused_case_alone(self):
+        a, b, a9 = self.a, self.b, self.a[:9]
+        cases = {   # name: (how the runs dir is made, the lines after the refusal's first)
+            'no evidence at all': (lambda: None, []),
+            'a green prove only': (lambda: self.put(f'{a9}-1-prove', a, target='prove', ids=('S1',)),
+                                   [f'  {a9}-1-prove: target prove, not smoke']),
+            'a red smoke only': (lambda: self.put(f'{a9}-1-smoke', a, result='red', exit=1, status={'S2': 'red'}),
+                                 [f'  {a9}-1-smoke: result red (exit 1); not green: S2 red']),
+            'a green result with exit 1': (lambda: self.put(f'{a9}-1-smoke', a, exit=1),
+                                           [f'  {a9}-1-smoke: result green (exit 1)']),
+            'a green full smoke by a harness modified at run time': (
+                lambda: self.put(f'{a9}-1-smoke', a, harness_commit=b + '-dirty'),
+                [f'  {a9}-1-smoke: harness modified at run time ({b}-dirty)']),
+            'a subset smoke only (ONLY=S1)': (lambda: self.put(f'{a9}-1-smoke', a, ids=('S1',)),
+                                              [f'  {a9}-1-smoke: S2, S10 not run (a smoke narrowed by ONLY=)']),
+            'a green smoke of ANOTHER commit': (lambda: self.put(f'{b[:9]}-1-smoke', b), []),
+            'the other commit\'s smoke in a dir named for this one': (
+                lambda: self.put(f'{a9}-1-smoke', b), [f"  {a9}-1-smoke: its ref is '{b}', not {a}"]),
+            'a short ref': (lambda: self.put(f'{a9}-1-smoke', a9), [f"  {a9}-1-smoke: its ref is '{a9}', not {a}"]),
+            'refused by the harness\'s validation': (
+                lambda: self.put(f'{a9}-1-smoke', a, drop='stand'),
+                [f'  {a9}-1-smoke: rejected by emu.py verdict: harness.stand missing']),
+            'a scenario skipped under a green result': (
+                lambda: self.put(f'{a9}-1-smoke', a, status={'S10': 'skipped'}),
+                [f'  {a9}-1-smoke: not green: S10 skipped']),
+            'an interrupted run': (lambda: os.makedirs(os.path.join(self.runs, f'{a9}-1-smoke')),
+                                   [f'  {a9}-1-smoke: no verdict.json (an interrupted run)']),
+        }
+        got, want = {}, {}
+        for name, (make, lines) in cases.items():
+            shutil.rmtree(self.runs)
+            os.makedirs(self.runs)
+            make()
+            got[name] = self.gate(a)
+            want[name] = (1, [self.refusal(a)] + lines)
+        self.assertEqual(want, got)
+
+    def test_the_green_full_smoke_is_accepted_among_the_rejected(self):
+        a, a9 = self.a, self.a[:9]
+        self.put(f'{a9}-1-prove', a, target='prove', ids=('S1',))
+        self.put(f'{a9}-2-smoke', a, result='red', exit=1, status={'S2': 'red'})
+        # a newer harness ran one more: still covers A's; its clean checkout was another commit's (B): still a run of
+        # committed tests, accepted
+        self.put(f'{a9}-3-smoke', a, ids=('S1', 'S2', 'S10', 'S11'), harness_commit=self.b)
+        self.put(f'{a9}-4-smoke', a, ids=('S1',))
+        self.assertEqual((0, [f'emulator: green smoke of {a} (S1-S2, S10): {self.runs}/{a9}-3-smoke']), self.gate(a))
+
+    def test_every_rejected_dir_one_line_in_name_order(self):
+        a, a9 = self.a, self.a[:9]
+        self.put(f'{a9}-3-smoke', a, ids=('S1',))
+        self.put(f'{a9}-1-prove', a, target='prove', ids=('S1',), result='red', exit=1)
+        os.makedirs(os.path.join(self.runs, f'{a9}-2-smoke'))
+        self.assertEqual((1, [self.refusal(a), f'  {a9}-1-prove: target prove, not smoke; result red (exit 1)',
+                              f'  {a9}-2-smoke: no verdict.json (an interrupted run)',
+                              f'  {a9}-3-smoke: S2, S10 not run (a smoke narrowed by ONLY=)']), self.gate(a))
+
+    def test_a_commit_without_the_harness_and_a_short_commit(self):
+        self.put(f'{self.b[:9]}-1-smoke', self.b)
+        self.assertEqual({'no scenarios at B': (1, [f'refused: {self.b} carries no emulator harness (no '
+                                                    'contrib/platurum/emulator/scenarios/s<n>.py): there is no list of '
+                                                    'the scenarios its smoke must cover']),
+                          'a short sha': (2, [f"refused: --commit must be a full sha, got '{self.a[:9]}'"])},
+                         {'no scenarios at B': self.gate(self.b), 'a short sha': self.gate(self.a[:9])})
+
+
 class TestPackagedPathLinter(unittest.TestCase):
     """linter: reads contrib/android/buildozer_qml.spec as text"""
 

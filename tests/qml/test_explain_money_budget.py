@@ -24,10 +24,10 @@ language must be covered, else the cell fails. Without it the languages the imag
 The bound is a guard, 4.0 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
 it opens only when the user wants to know — «пускай будет больше»; it was the brief's 3.0, then 3.5; batch chan-batch,
 BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
-numbers in its report) — and 4.9 for hy_AM, 5.0 for ta_IN, 4.1 for el_GR in the «Can receive» window (track
-can-receive, BR-275: its «One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words, then track
-receive-parts, BR-290: its «In parts — up to ≈» row and why-line; BUDGET_OVER below); the cell prints every measured
-value.
+numbers in its report) — and 5.0 for hy_AM, 5.1 for ta_IN, 4.2 for el_GR, 4.1 for bg_BG in the «Can receive»
+window (track can-receive, BR-275: its «One channel.» item, then texts-batch-2 fix round 1: BR-189's and BR-190's words,
+then track receive-parts, BR-290: its «In parts — up to ≈» row and why-line, then track receive-parts-ui, BR-540: its
+«In one payment» and «One channel.» texts; BUDGET_OVER below); the cell prints every measured value.
 """
 import os
 
@@ -56,8 +56,12 @@ BUDGET = 4.0
 # texts are not shortened (the same rule 25.11), each guard raised to its larger value rounded up to 0.1 — hy_AM 4.9,
 # ta_IN 5.0
 # track receive-parts-ui (BR-540, T2/T4: «In one payment», the «One channel.» item rewritten, ~30 % longer): bg_BG
-# 4.007 and el_GR 4.115 in BTC on that run (the report) — bg_BG 4.1, el_GR 4.2, the texts not shortened
-BUDGET_OVER = {('hy_AM', 'canReceive'): 4.9, ('ta_IN', 'canReceive'): 5.0, ('el_GR', 'canReceive'): 4.2,
+# 4.007 and el_GR 4.115 in BTC (the test image's fonts, measured on 276cfda5c + the track's diff, its run 2) — bg_BG
+# 4.1, el_GR 4.2: the larger value rounded up to 0.1, the texts not shortened (the owner's rule 25.11). The same texts
+# took hy_AM to 4.814 / 4.932 and ta_IN to 4.943 / 5.045 (sat / BTC, the phone's fonts — EXPLAIN_PHONE_FONTS set —
+# measured on 11356c258 + its fix round 1's diff, .apk-build/evidence/receive-parts-ui/fix1/budget-phone.log): hy_AM
+# 5.0, ta_IN 5.1, the same rule
+BUDGET_OVER = {('hy_AM', 'canReceive'): 5.0, ('ta_IN', 'canReceive'): 5.1, ('el_GR', 'canReceive'): 4.2,
                ('bg_BG', 'canReceive'): 4.1}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
@@ -74,10 +78,6 @@ SEND_LINE_CHANGED = {('vi_VN', 'sat')}
 # (sat and BTC) took the longer word «ช่องทาง» for «ช่อง» — measured and printed beside the base, not held; the guard
 # BUDGET still holds it (brief item 5: the texts are not shortened)
 CHANNEL_WORD_CHANGED = {'th_TH'}
-# BR-540 (track receive-parts-ui, T1): the "Lightning" window's link «Can receive: %1» became «Can receive: ≈ M» (M of
-# the wallet's channels, above X on the 3-channel wallet) in EVERY language — the window is measured and printed beside
-# the base, not held to it; the guard BUDGET still holds it
-LIGHTNING_LINK_CHANGED = True
 # the languages whose scripts the image's fonts lack (Arabic, Persian, Armenian, Japanese, Tamil, Thai, Chinese)
 NOT_IN_IMAGE_FONTS = {'ar_SA', 'fa_IR', 'hy_AM', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
 
@@ -125,7 +125,7 @@ class TestBudget(ElectrumTestCase):
             changed = ((r['topic'] == 'canSend'
                         and (r['lang'] in TITLE_CHANGED or (r['lang'], r['unit']) in SEND_LINE_CHANGED
                              or r['lang'] in CHANNEL_WORD_CHANGED))
-                       or (r['topic'] == 'lightning' and (r['lang'] in LIGHTNING_CHANGED or LIGHTNING_LINK_CHANGED)))
+                       or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
                 print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (
                     r['lang'], r['unit'], r['topic'], base.get((r['lang'], r['unit'], r['topic']), -1), screens))

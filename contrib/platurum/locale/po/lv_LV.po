@@ -9636,11 +9636,6 @@ msgstr "„Iesaldēts“ lapā (%1): kanāli augstāk ar atzīmi „iesaldēts�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Can receive: ≈ %1"
-msgstr "Var saņemt: ≈ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr "Var saņemt: %1"
 
@@ -12551,6 +12546,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Var saņemt: ≈ %1"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."

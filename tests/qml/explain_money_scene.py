@@ -473,6 +473,34 @@ ApplicationWindow {
         var unit = m.index + m[0].length - 3
         return { text: plain, figure: m[0], digits: middle(m.index, m.index + m[1].length), unit: middle(unit, unit + 3) }
     }
+    // BR-540 (receive-parts-ui fix round 1, reviews A 3 / B N1): the lines of a text's «≈» and of the first digit after
+    // it — the y of the cursor right after «≈» and right after that digit, by the same twin TextEdit as unitOrder (its
+    // own line count beside the text's, to show the twin lays the text out as drawn); null without «≈» and a digit
+    function approxLines(t) {
+        if (!t)
+            return null
+        var plain = ('' + t.text).replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0')
+            .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+        var m = /\u2248[ \u00a0]*[0-9]/.exec(plain)
+        if (!m)
+            return null
+        orderTwin.font = t.font
+        orderTwin.width = t.width - t.leftPadding - t.rightPadding
+        orderTwin.wrapMode = TextEdit.Wrap
+        orderTwin.horizontalAlignment = t.effectiveHorizontalAlignment
+        orderTwin.text = plain
+        var laid = [], y = null
+        for (var i = 0; i < plain.length; i++) {   // the twin's lines, each its text (a character on its cursor's line)
+            var cy = orderTwin.positionToRectangle(i).y
+            if (y === null || cy !== y)
+                laid.push('')
+            y = cy
+            laid[laid.length - 1] += plain.charAt(i)
+        }
+        return { text: plain, approx: orderTwin.positionToRectangle(m.index + 1).y,
+                 digit: orderTwin.positionToRectangle(m.index + m[0].length).y,
+                 twinLines: orderTwin.lineCount, lines: t.lineCount, laid: laid }
+    }
     function one(name) {
         var l = find(app.sheet.contentItem, name, [])
         return l.length ? { visible: l[0].visible, text: l[0].text !== undefined ? plainOf(l[0]) : '' } : null
@@ -501,6 +529,8 @@ ApplicationWindow {
             // BR-273 (amounts-tile D4): the «Can receive» link of the "Lightning" window, the button and its text
             receiveLink: one('explainReceiveLink'), receiveLinkText: one('explainReceiveLinkText'),
             receiveLinkH: find(f.contentItem, 'explainReceiveLink', []).length ? find(f.contentItem, 'explainReceiveLink', [])[0].height : -1,
+            // BR-540 (receive-parts-ui fix round 1): where the link's «≈» and its figure are laid out
+            receiveLinkBreak: approxLines(find(f.contentItem, 'explainReceiveLinkText', [])[0]),
             nowSpacing: find(f.contentItem, 'explainReceiveLink', []).length ? find(f.contentItem, 'explainReceiveLink', [])[0].parent.spacing : -1,
             jump: one('explainJump'), now: one('explainNow'),
             foot: one('explainFrozenFoot'), backups: rowOf(find(f.contentItem, 'explainBackups', [])[0]), nowY: find(f.contentItem, 'explainNow', [])[0].y,

@@ -12,6 +12,8 @@ design (0 / 21 000 sat / 2 BTC / 21 BTC in EACH part, the total twice that), plu
   heights the design measured, no Qt message but the known binding loop of HomeFitAmount.
 - TestRateLate: the rate comes after the start (as after every launch) — on a phone the card does not move; on the
   unfolded Fold the measured jump of the card (the design's named risk) is printed.
+- TestFramesApprox, TestRateLateApprox, TestRateFlipsApprox (BR-540, track receive-parts-ui fix round 1): the same with
+  «↙ ≈ M» — M above X, the stub's `approx` (the frames above: one channel, M = X, no «≈»).
 Expected values: literals computed by hand from the made-up rates (below), and the design's own statements and
 measurements (design-v2.md §3, its table of heights), never the code under test.
 Frames as PNG: set FIAT_TILES_FRAMES=<dir> (the evidence run); the cells do not write files otherwise.
@@ -93,10 +95,13 @@ class StubWallet(QObject):
     away = False
     def __init__(self):
         super().__init__()
-        self._a = {k: QEAmount(amount_sat=0, parent=self) for k in ('c', 'l', 't', 's', 'r')}
-    def set(self, sums):
+        self._a = {k: QEAmount(amount_sat=0, parent=self) for k in ('c', 'l', 't', 's', 'r', 'x')}
+    def set(self, sums, approx=False):
         for k, v in zip(('c', 'l', 't', 's', 'r'), sums):
             self._a[k].satsInt = v
+        # BR-540 (receive-parts-ui fix round 1, review B F2): «↙» is M (the sums' «can receive»); X is M as well (one
+        # channel), or one sat less in a frame with `approx` (two channels: M above X, the tile draws «≈ M»)
+        self._a['x'].satsInt = sums[4] - 1 if approx and sums[4] > 0 else sums[4]
         self.balanceChanged.emit()
     @pyqtProperty(bool, constant=True)
     def isLightning(self): return True
@@ -113,8 +118,8 @@ class StubWallet(QObject):
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanSend(self): return self._a['s']
     @pyqtProperty(QEAmount, notify=balanceChanged)
-    def lightningCanReceive(self): return self._a['r']
-    # BR-540 (receive-parts-ui D1): the tile's «↙» is M; one channel here, M = X (the same object)
+    def lightningCanReceive(self): return self._a['x']
+    # BR-540 (receive-parts-ui D1): the tile's «↙» is M; X above (= M but in a frame with `approx`)
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceiveParts(self): return self._a['r']
     @pyqtProperty(QObject, constant=True)
@@ -208,7 +213,9 @@ def rulers(m, decimals):
     lines = [('on', m['tiles']['on']), ('ln', m['tiles']['ln'])] + sorted(m['tiles']['ln']['rows'].items())
     for name, line in lines:
         fiat = line['fiatAmount']['text'] if line['fiatAmount'] else None
-        out[name] = {'worst': [w.ruler(APPROX + line['sats']['text'] + '.' + '0' * decimals), w.ruler(m['ccy'])],
+        # BR-540 (receive-parts-ui fix round 1, review B F2): «↙ ≈ M» — the worst fiat line is «≈ M.00», one «≈»
+        sats = line['sats']['text'][len(APPROX):] if line['sats']['text'].startswith(APPROX) else line['sats']['text']
+        out[name] = {'worst': [w.ruler(APPROX + sats + '.' + '0' * decimals), w.ruler(m['ccy'])],
                      'fiat': [w.ruler(fiat), w.ruler(m['ccy'])] if fiat else None}
     return out
 
@@ -235,7 +242,7 @@ for f in args['frames']:
     qeconfig.m3TextScale = f['setting']
     w.setProperty('width', f['width'])
     w.setSystemScale(f['system'])
-    wallet.set(f['sums'])
+    wallet.set(f['sums'], f.get('approx', False))
     qefx.quotesUpdated.emit()
     settle(args['settle'])
     m = json.loads(w.measure())
@@ -261,6 +268,7 @@ for f in args['frames']:
         settle(args['settle'])
         m = {'before': m, 'after': json.loads(w.measure())}
         m['after']['ccy'] = f['ccy']
+        m['ruler'] = rulers(m['after'], f.get('decimals', 2))   # (BR-540 fix round 1: TestRateLateApprox)
     elif f.get('away'):   # offline / synchronizing, then back: only that flips, nothing else is set or emitted; the
         seen = len(messages)   # frame's messages: those of the round trip
         obj = keep[1] if f['away'] == 'offline' else wallet
@@ -1104,7 +1112,7 @@ class TestRateFlips(unittest.TestCase):
         table = {}
         for f, r in cls.runs:
             off = r['steps'][-1]
-            if off['sideBySide'] and all(off['tiles'][t]['sats']['px'] == round(off['satsFull']) for t in ('on', 'ln')):
+            if off['sideBySide'] and all(_sats_line(off, line, row) is not None for _n, line, row in _lines(off)):
                 try:   # and the line the rate itself draws (fiat on one line at full size; else not printed)
                     drawn = round(_line_need(r['steps'][1], r['rulerRate'])[0], 1)
                 except AssertionError:
@@ -1119,7 +1127,9 @@ class TestRateFlips(unittest.TestCase):
         off = r['steps'][-1]
         if not off['sideBySide']:
             return False
-        if any(off['tiles'][t]['sats']['px'] != round(off['satsFull']) for t in ('on', 'ln')):
+        # (BR-540 fix round 1, review B F2: the rows «↗ / ↙» too — «↙ ≈ M» may be fitted smaller where its digits alone
+        # would not be)
+        if any(_sats_line(off, line, row) is None for _n, line, row in _lines(off)):
             return False    # fiat off, the sats alone are fitted smaller in a half: no fiat line fits there
         need, half = _worst_need(off, r['ruler'])
         if abs(need - half) < 3:
@@ -1323,6 +1333,139 @@ class TestRateFlipsDifferentSums(TestRateFlips):
         cls.runs = _run_by(frames, 'ccy')
         print('FIAT-TILES asym flips (sideBySide: start, rate, failed fetch, stale, back; fiat off)', json.dumps(
             {f['name']: [x['sideBySide'] for x in r['steps']] for f, r in cls.runs}))
+
+# --- BR-540 (track receive-parts-ui, fix round 1, review B F2): «↙ ≈ M» — the tile's «can receive» is M with «≈» while
+# it is above X (two channels). The frames above have one channel (M = X, no «≈»); the frames below the same sums with
+# M above X (the stub: X = M - 1, `approx`), so the «↙» row draws «≈ M» — wider by «≈» and its no-break space
+
+
+def _approx_premise(test, m, f):
+    """the frame is what the cell says: «↙» drawn with «≈» exactly when its sum is not 0"""
+    receive = m['tiles']['ln']['rows']['receive']['sats']['text']
+    test.assertEqual(f['sums'][4] > 0, receive.startswith(APPROX), receive)
+
+
+class TestFramesApprox(unittest.TestCase):
+    """acceptance 5 with «↙ ≈ M»: the frame matrix of TestFrames (light; EUR and RUB; every width, text size and sum)
+    with M above X — no text cut, elided, wider than its box, outside its part or the card, or over another; no Qt
+    message but the known loop"""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = [dict(f, name='approx-' + f['name'], approx=True) for f in _frames() if f['theme'] == 'light']
+        cls.frames = _run_by(frames, 'ccy')
+        print('FIAT-TILES approx frames:', len(cls.frames))
+
+    def test_the_frames_draw_the_sign(self):
+        for f, m in self.frames:
+            with self.subTest(frame=f['name']):
+                _approx_premise(self, m, f)
+
+    def test_a5_nothing_cut(self):
+        for f, m in self.frames:
+            with self.subTest(frame=f['name']):
+                self.assertEqual([], m['problems'])
+
+    def test_a5_no_qml_message_but_the_known_loop(self):
+        for f, m in self.frames:
+            with self.subTest(frame=f['name']):
+                self.assertEqual([], [x for x in m['messages'] if not ('HomeTab.qml' in x and '"width"' in x
+                                                                       and 'Binding loop detected for property' in x)])
+
+
+class TestRateLateApprox(unittest.TestCase):
+    """the rate comes after the start (as TestRateLate) with «↙ ≈ M»: EUR, x1.0, 344 / 360 / 690 dp — 21 000 sat and
+    2 BTC in each part (SUMS). The columns never move with the rate (BR-304), nothing is cut before or after it; where
+    every line holds its fiat beside its sats the card neither moves nor changes its height (21 000 sat on the phones,
+    2 BTC on the unfolded Fold).
+    RECORDED, not a goal (the owner's word is asked, fix round 1 of receive-parts-ui): 2 BTC on the phones (344 / 360
+    dp) — the «↙ ≈ M» line with its fiat needs more than the room less 4 dp (the second measure, _line_need), so the
+    fiat of every line goes under the sats when the rate comes and the card grows by those four fiat lines (one
+    bodySmall line each, _FIAT_LINE) — as 21 BTC in roubles and 2 BTC at x1.5 already do without «≈» (_HEIGHTS). A
+    cure turns this red on purpose: rewrite it then"""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = [dict(name='late-approx-%s-%d' % (s, width), sum=s, ccy='EUR', width=width, scale='x1.0',
+                       theme='light', fx='norate', sums=SUMS[s], setting=100, system=1.0, late=True, approx=True)
+                  for s, widths in (('21k', (344, 360)), ('2btc', (344, 360, 690))) for width in widths]
+        cls.runs = {(f['sum'], f['width']): (f, m) for f, m in zip(frames, _run(frames))}
+        table = {}
+        for k, (f, m) in cls.runs.items():
+            try:   # the widest line with the rate and the room less 4 dp (None: a line not at its full size)
+                need, half, one = _line_need(m['after'], m['ruler'])
+                edge = [round(need, 2), round((half if m['after']['sideBySide'] else one) - 4, 2)]
+            except AssertionError:
+                edge = [None, None]
+            table['%s-%d' % k] = [m['before']['card']['height'], m['after']['card']['height'],
+                                  m['before']['sideBySide'], m['after']['sideBySide']] + edge
+        print('FIAT-TILES late approx (height before, after; side by side before, after; need, room less 4)',
+              json.dumps(table))
+
+    def test_the_frames_draw_the_sign(self):
+        for k, (f, m) in self.runs.items():
+            with self.subTest(frame=k):
+                _approx_premise(self, m['before'], f)
+                _approx_premise(self, m['after'], f)
+
+    def test_the_columns_never_move_nothing_cut(self):
+        for k, (f, m) in self.runs.items():
+            with self.subTest(frame=k):
+                self.assertEqual(m['before']['sideBySide'], m['after']['sideBySide'])
+                self.assertEqual(([], []), (m['before']['problems'], m['after']['problems']))
+
+    def test_no_jump_where_the_fiat_stands_beside(self):
+        for k in (('21k', 344), ('21k', 360), ('2btc', 690)):
+            with self.subTest(frame=k):
+                f, m = self.runs[k]
+                self.assertEqual(['beside'] * 4, [line['fiatWhere'] for _n, line, _r in _lines(m['after'])])
+                self.assertAlmostEqual(m['before']['card']['height'], m['after']['card']['height'], delta=0.5)
+
+    def test_recorded_2btc_on_a_phone_the_fiat_goes_below(self):
+        for k in (('2btc', 344), ('2btc', 360)):
+            with self.subTest(frame=k):
+                f, m = self.runs[k]
+                a = m['after']
+                need, half, one = _line_need(a, m['ruler'])
+                self.assertGreater(need, (half if a['sideBySide'] else one) - 4)
+                self.assertEqual(['below'] * 4, [line['fiatWhere'] for _n, line, _r in _lines(a)])
+                blocks = [line['fiatBox']['height'] for _n, line, _r in _lines(a)]
+                for b in blocks:
+                    self.assertAlmostEqual(_FIAT_LINE['x1.0'], b, delta=0.5)
+                self.assertAlmostEqual(m['before']['card']['height'] + sum(blocks), a['card']['height'], delta=1)
+
+
+# the sums of TestRateFlipsApprox: FLIP_SUMS, but the inbound-only wallet's «↙» at 100 000 sat — with «≈» its worst-case
+# line of 1 000 000 sat lands within 3 dp of a half on the unfolded Fold at x1.0, where the second measure gives no
+# verdict (fix round 1 run); the frame at 580 dp keeps 1 000 000
+APPROX_FLIP_SUMS = dict(FLIP_SUMS, inbound=(0, 0, 0, 0, 100_000))
+
+
+class TestRateFlipsApprox(TestRateFlips):
+    """BR-304 with «↙ ≈ M»: TestRateFlips' two cells (the columns the same at every rate step, nothing cut) over its
+    frames in EUR and RUB with M above X (APPROX_FLIP_SUMS) — the second measure takes the row's «≈» in its drawn line
+    and not in its worst-case fiat line (as the tab, check E2)"""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = [_frame('flipx-%s-%s-%d-%s' % (s, ccy, width, scale), APPROX_FLIP_SUMS[s], ccy, width, scale, sum=s,
+                         seq=FLIP_SEQ, approx=True)
+                  for ccy in ('EUR', 'RUB') for scale in ('x1.0', 'x1.5') for width in (344, 360, 690)
+                  for s in APPROX_FLIP_SUMS]
+        frames.append(_frame('flipx-inbound-EUR-580-x1.0', FLIP_SUMS['inbound'], 'EUR', 580, 'x1.0', sum='inbound',
+                             seq=FLIP_SEQ, approx=True))
+        for f in frames:
+            f['fx'] = 'norate'
+        cls.runs = _run_by(frames, 'ccy')
+        print('FIAT-TILES approx flips (sideBySide: start, rate, failed fetch, stale, back; fiat off)', json.dumps(
+            {f['name']: [x['sideBySide'] for x in r['steps']] for f, r in cls.runs}))
+
+    def test_the_frames_draw_the_sign(self):
+        for f, r in self.runs:
+            with self.subTest(frame=f['name']):
+                for step in r['steps']:
+                    _approx_premise(self, step, f)
+
 
 if __name__ == '__main__':
     unittest.main()

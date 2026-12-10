@@ -15,6 +15,11 @@ Behaviour (real QML, offscreen, the app's Material style, the real QEConfig form
   «Can receive: ≈ 262 080 sat» (M of the map, `canReceiveOne` = X), «Can receive: 236 000 sat» when they are equal; the
   «Can receive» window's total row is named «In one payment» while the row «In parts — up to ≈» is shown, «Can receive»
   otherwise; the example's total is «In one payment»; the item «One channel.» no longer says «go by this amount».
+- TestSheetLinkWraps (T1, fix round 1: reviews A 3, B N1): the same link at large text sizes, where it takes two lines
+  (the phone's 360 dp; the app's 150 % and the phone's font 1.3 / 1.5) — where «≈ N sat» fits a line, «≈» stays on the
+  line of the figure; where it does not (BTC at 1.5), the figure with its unit stays whole on its line and «≈» ends the
+  line above. Where the text breaks is read by the scene's twin TextEdit (approxLines), which lays the text out as
+  drawn (its line count is the text's, asserted).
 Linter (reads product files as text): TestBalanceAndChannelsRows (N3) — the «Can receive» row of BalanceDetailsPage.qml
 and the «You can receive» row of ChannelsTab.qml (with ChannelsAmountRow) cut out as text, over the stub wallet: both
 show «≈ 262 080» and its fiat value 26.21 EUR; with M = X «236 000» without «≈».
@@ -149,6 +154,44 @@ class TestSheet(unittest.TestCase):
                       'channel', items)
         self.assertNotIn('go by this amount', items)
         self.assertNotIn('cannot be counted on', items)
+
+
+class TestSheetLinkWraps(unittest.TestCase):
+    """T1 (fix round 1, reviews A 3 / B N1): the link «Can receive: ≈ 262 080 sat ›» at large text sizes"""
+
+    @classmethod
+    def setUpClass(cls):
+        jobs = [dict(name='approx', topic='lightning', maps={'lightning': _ln_map(262_080, 236_000)})]
+        cls.runs = {}
+        for system, langs, units in ((1.3, ('en_UK', 'ru_RU'), ('sat', 'BTC')), (1.5, ('en_UK',), ('sat', 'BTC'))):
+            out = run_sheet(jobs, langs=langs, units=units, setting=150, system=system)
+            for r in out['runs']:
+                cls.runs[(system, r['lang'], r['unit'])] = r['receiveLinkBreak']
+
+    FIGURE = {'sat': '262\u00a0080\u00a0sat', 'BTC': '0.00\u00a0262\u00a0080\u00a0BTC'}
+
+    def check_laid(self, b):
+        self.assertEqual(b['lines'], b['twinLines'])   # the twin lays the text out as drawn
+        self.assertGreaterEqual(b['lines'], 2)         # the state: the link wraps
+        self.assertEqual(b['lines'], len(b['laid']))
+
+    def test_the_sign_stays_with_the_figure(self):
+        """«≈ N sat» fits a line: one line holds all of it"""
+        for k in ((1.3, 'en_UK', 'sat'), (1.3, 'en_UK', 'BTC'), (1.3, 'ru_RU', 'sat'), (1.3, 'ru_RU', 'BTC'),
+                  (1.5, 'en_UK', 'sat')):
+            with self.subTest(size=k):
+                b = self.runs[k]
+                self.check_laid(b)
+                self.assertEqual(1, sum(APPROX + self.FIGURE[k[2]] in line for line in b['laid']), b['laid'])
+
+    def test_a_figure_wider_than_the_line_is_never_cut(self):
+        """BTC at 150 % x 1.5: «≈ 0.00 262 080 BTC» is wider than a line — the figure with its unit whole on its line,
+        «≈» at the end of the line above it"""
+        b = self.runs[(1.5, 'en_UK', 'BTC')]
+        self.check_laid(b)
+        whole = [i for i, line in enumerate(b['laid']) if self.FIGURE['BTC'] in line]
+        self.assertEqual(1, len(whole), b['laid'])
+        self.assertEqual('\u2248', b['laid'][whole[0] - 1].rstrip()[-1:], b['laid'])
 
 
 # --- N3: «Wallet balance» and the Channels tab (linter) --------------------------------------------------------------

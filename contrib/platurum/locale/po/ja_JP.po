@@ -9515,11 +9515,6 @@ msgstr "ページの「凍結済み」（%1）：上の「凍結」と表示さ�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Can receive: ≈ %1"
-msgstr "受信可能：≈ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr "受信可能：%1"
 
@@ -12403,6 +12398,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "受信可能：≈ %1"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."

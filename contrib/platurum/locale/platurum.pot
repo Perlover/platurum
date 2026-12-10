@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3468\n"
+"X-Platurum-SourceStringCount: 3467\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -10826,14 +10826,14 @@ msgid "Lightning Liquidity"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:247
-#: electrum/gui/qml/components_m3/HomeTab.qml:677
+#: electrum/gui/qml/components_m3/HomeTab.qml:679
 #: electrum/gui/qml/components_m3/InvoicePage.qml:764
 msgctxt "BalanceDetails|"
 msgid "Can send"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:279
-#: electrum/gui/qml/components_m3/HomeTab.qml:678
+#: electrum/gui/qml/components_m3/HomeTab.qml:680
 msgctxt "BalanceDetails|"
 msgid "Can receive"
 msgstr ""
@@ -11802,7 +11802,7 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/CurrencySheet.qml:17
-#: electrum/gui/qml/components_m3/HomeTab.qml:262
+#: electrum/gui/qml/components_m3/HomeTab.qml:264
 #: electrum/gui/qml/components_m3/SettingsTab.qml:240
 msgctxt "SettingsTab|"
 msgid "Currency"
@@ -11853,7 +11853,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:74
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:859
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1263
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1449
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1468
 msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
@@ -11861,7 +11861,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:70
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:75
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1268
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1450
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1469
 msgctxt "ExplainMoney|"
 msgid "Can receive"
 msgstr ""
@@ -12707,69 +12707,63 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1350
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can receive: ≈ %1"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1351
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1355
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1404
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1423
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1405
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1424
 msgctxt "ExplainMoney|"
 msgid "By its last state"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1409
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1428
 msgctxt "ExplainMoney|"
 msgid "Your side"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1410
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1429
 msgctxt "ExplainMoney|"
 msgid "The node's side"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1417
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1436
 msgctxt "ExplainMoney|"
 msgid "− in flight"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1423
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1442
 msgctxt "ExplainMoney|"
 msgid "− reserve"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1429
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1448
 msgctxt "ExplainMoney|"
 msgid "− channel fees"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1436
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1455
 msgctxt "ExplainMoney|"
 msgid "By balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1442
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1461
 msgctxt "ExplainMoney|"
 msgid "The node lets through per payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1443
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1462
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1452
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1471
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
 msgstr ""
@@ -12812,75 +12806,75 @@ msgid "Close"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HistoryTab.qml:60
-#: electrum/gui/qml/components_m3/HomeTab.qml:577
+#: electrum/gui/qml/components_m3/HomeTab.qml:579
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:175
-#: electrum/gui/qml/components_m3/HomeTab.qml:202
+#: electrum/gui/qml/components_m3/HomeTab.qml:177
+#: electrum/gui/qml/components_m3/HomeTab.qml:204
 msgctxt "BalanceSummary|"
 msgid "Balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:372
+#: electrum/gui/qml/components_m3/HomeTab.qml:374
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "On-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:387
+#: electrum/gui/qml/components_m3/HomeTab.qml:389
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:416
+#: electrum/gui/qml/components_m3/HomeTab.qml:418
 msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:432
+#: electrum/gui/qml/components_m3/HomeTab.qml:434
 #: electrum/gui/qml/components_m3/SendPage.qml:26
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:466
+#: electrum/gui/qml/components_m3/HomeTab.qml:468
 msgctxt "HomeTab|"
 msgid "Server is lagging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:473
+#: electrum/gui/qml/components_m3/HomeTab.qml:475
 #: electrum/gui/qml/components_m3/NetworkPage.qml:113
 msgctxt "NetworkOverview|"
 msgid "Chain tips:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:479
+#: electrum/gui/qml/components_m3/HomeTab.qml:481
 #: electrum/gui/qml/components_m3/NetworkPage.qml:275
 #: electrum/gui/qml/components_m3/NetworkPage.qml:282
 msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:496
+#: electrum/gui/qml/components_m3/HomeTab.qml:498
 #: electrum/gui/qml/components_m3/NetworkPage.qml:250
 msgctxt "NetworkOverview|"
 msgid "Gossip"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:509
+#: electrum/gui/qml/components_m3/HomeTab.qml:511
 msgctxt "HomeTab|"
 msgid "Recent"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:513
+#: electrum/gui/qml/components_m3/HomeTab.qml:515
 msgctxt "HomeTab|"
 msgid "All"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:585
+#: electrum/gui/qml/components_m3/HomeTab.qml:587
 msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr ""

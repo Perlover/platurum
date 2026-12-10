@@ -1345,10 +1345,29 @@ M3BottomSheet {
                                 wrapMode: Text.Wrap
                                 textFormat: Text.StyledText
                                 // BR-540 (plan receive-parts-ui v1 D1, D2, D6 T1): M of the snapshot, «≈» before it
-                                // while it is above X (`canReceiveOne`)
-                                text: root._t((root.m.canReceive || 0) > (root.m.canReceiveOne || 0)
-                                              ? qsTranslate('ExplainMoney', 'Can receive: ≈ %1')
-                                              : qsTranslate('ExplainMoney', 'Can receive: %1')).arg(m3.styledText(Config.formatSats(root.m.canReceive || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
+                                // while it is above X (`canReceiveOne`); the key stays «Can receive: %1» (fix round 1,
+                                // reviews A 3, B N1: «≈» is a part of the amount). «≈ N sat» is one piece (its no-break
+                                // spaces as '&nbsp;', m3.styledText) while it fits a line of the link: a large text never
+                                // leaves «≈» at the end of a line and the figure on the next. A piece wider than the line
+                                // would be cut anywhere — inside the figure (measured: «≈ 0.00 262 080 BT» / «C» at
+                                // 150 % x 1.5 in BTC); then «≈» may end the line above and the figure with its unit keeps
+                                // a line of its own, as it did before «≈»
+                                text: root._t(qsTranslate('ExplainMoney', 'Can receive: %1')).arg(
+                                    !_approx ? m3.styledText(_figure)
+                                    : receiveFigureProbe.implicitWidth <= width ? m3.styledText(m3.approxPrefix + _figure)
+                                    : '\u2248 ' + m3.styledText(_figure))
+                                // (the figure of the sentence above — its amount among words, test_qml_sats_display)
+                                readonly property string _figure: Config.formatSats(root.m.canReceive || 0, true)
+                                    .replace(/ (?=\S+$)/, '\u00a0')
+                                readonly property bool _approx: (root.m.canReceive || 0) > (root.m.canReceiveOne || 0)
+                            }
+                            // (not shown) «≈ N sat» on one line in the link's role: whether the piece fits a line
+                            M3Text {
+                                id: receiveFigureProbe
+                                visible: false
+                                role: 'labelLarge'
+                                textFormat: Text.StyledText
+                                text: m3.styledText(m3.approxPrefix + receiveLinkText._figure)
                             }
                             M3Icon {
                                 iconName: 'chevron_right'

@@ -9576,11 +9576,6 @@ msgstr "« Bloqué » sur la page (%1) : les canaux marqués « bloqué » ci-de
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Can receive: ≈ %1"
-msgstr "Peut recevoir : ≈ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr "Peut recevoir : %1"
 
@@ -12479,6 +12474,10 @@ msgstr "Demander le secret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Conditions générales"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Peut recevoir : ≈ %1"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."

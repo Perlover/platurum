@@ -113,6 +113,9 @@ class BalanceWallet(HomeWallet):
         self._empty = QEAmount(parent=self)
         self._send = QEAmount(amount_sat=673_287, parent=self)
         self._recv = QEAmount(amount_sat=500_000, parent=self)
+        # BR-540 (receive-parts-ui fix round 1, review B N2): M of two channels, one sat above X — the page's «Can
+        # receive» draws «≈ 500 001»
+        self._parts = QEAmount(amount_sat=500_001, parent=self)
         self.asked = []
     @pyqtProperty(QEAmount, constant=True)
     def lightningBalanceFrozen(self): return self._empty
@@ -124,9 +127,9 @@ class BalanceWallet(HomeWallet):
     def lightningCanSend(self): return self._send
     @pyqtProperty(QEAmount, constant=True)
     def lightningCanReceive(self): return self._recv
-    # BR-540 (receive-parts-ui D1): the page's «Can receive» is M; one channel here, M = X (the same object)
+    # BR-540 (receive-parts-ui D1): the page's «Can receive» is M (fix round 1: above X, two channels)
     @pyqtProperty(QEAmount, constant=True)
-    def lightningCanReceiveParts(self): return self._recv
+    def lightningCanReceiveParts(self): return self._parts
     @pyqtProperty(str, constant=True)
     def channelFundingNote(self): return ''
     @pyqtSlot(result='QVariantMap')
@@ -287,6 +290,7 @@ if args['mode'] == 'home':
 elif args['mode'] == 'balance':
     from PyQt6.QtCore import QCoreApplication, QEvent
     out['rows'] = {}
+    out['amounts'] = {n: json.loads(w.rowAmounts(n)) for n in ('Can send', 'Can receive')}   # BR-540 fix round 1
     for name in ('On-chain', 'Total'):
         daemon.currentWallet.asked.clear()
         QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point(name))
@@ -550,6 +554,29 @@ ApplicationWindow {
         }
         return mid(label)
     }
+    // BR-540 (receive-parts-ui fix round 1, review B N2): the amounts the row `name` draws (in its label's target: the
+    // row), as their M3AmountText is given them
+    function rowAmounts(name) {
+        var stack = [page], label = null
+        while (stack.length) {
+            var it = stack.pop()
+            if (it.labelImplicitWidth !== undefined && it.text === name && it.visible) { label = it; break }
+            var kids = it.children || []
+            for (var i = 0; i < kids.length; i++) stack.push(kids[i])
+            if (it.contentItem && it.contentItem !== it && kids.indexOf(it.contentItem) < 0) stack.push(it.contentItem)
+        }
+        var acc = [], todo = label ? [label.target] : []
+        while (todo.length) {
+            var x = todo.pop()
+            if (!x || x.visible === false)
+                continue
+            if (x.amountText !== undefined && x.sats === true)
+                acc.push(x.amountText)
+            var ks = x.children || []
+            for (var k = 0; k < ks.length; k++) todo.push(ks[k])
+        }
+        return JSON.stringify(label ? acc : null)
+    }
     function sheetState() {
         var s = app._explainSheet
         return JSON.stringify({ n: app.activeDialogs.length, topic: s ? s.topic : '', title: s ? s.title : '',
@@ -663,6 +690,13 @@ class TestBalancePage(unittest.TestCase):
     def test_s4_a_row_without_an_explanation_opens_none(self):
         """linter (the factory cut out of main.qml as text); the page and the tap are the real ones"""
         self.assertEqual(dict(n=0, topic='', title='', opened=False, asked=[]), self.out['rows']['Total'])
+
+    def test_br540_can_receive_is_m_with_its_sign(self):
+        """linter (the factory cut out of main.qml as text); the page is the real one — BR-540 (receive-parts-ui fix
+        round 1, review B N2): over a wallet whose M (500 001) is above X (500 000) «Can receive» draws «≈ 500 001»;
+        «Can send» its own figure, 673 287, without «≈» (the stub's literals)"""
+        self.assertEqual({'Can send': ['673\u00a0287'], 'Can receive': ['\u2248\u00a0500\u00a0001']},
+                         self.out['amounts'])
 
 
 class TestInvoiceCard(unittest.TestCase):

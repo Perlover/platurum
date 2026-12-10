@@ -9554,11 +9554,6 @@ msgstr "頁面上的「已凍結」（%1）：即上方標有「凍結」的通�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Can receive: ≈ %1"
-msgstr "可接收：≈ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr "可接收：%1"
 
@@ -12445,6 +12440,10 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "可接收：≈ %1"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."

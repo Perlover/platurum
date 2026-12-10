@@ -9598,11 +9598,6 @@ msgstr "«Fryst» på siden (%1): kanalene ovenfor merket «fryst»."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Can receive: ≈ %1"
-msgstr "Kan motta: ≈ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr "Kan motta: %1"
 
@@ -12501,6 +12496,10 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Can receive: ≈ %1"
+#~ msgstr "Kan motta: ≈ %1"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."

@@ -12,6 +12,23 @@ Platurum is a non-custodial Bitcoin and Lightning wallet for Android, based on
 Platurum is a separate app built on Electrum's open-source code. The Electrum developers are
 not involved in it and do not endorse it.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="contrib/platurum/screenshots/home.png" width="200" alt="The home screen: the balance, on-chain and Lightning"></td>
+    <td align="center"><img src="contrib/platurum/screenshots/paid.png" width="200" alt="A Lightning invoice just paid"></td>
+    <td align="center"><img src="contrib/platurum/screenshots/history.png" width="200" alt="The history, dark theme"></td>
+    <td align="center"><img src="contrib/platurum/screenshots/explain.png" width="200" alt="What the Lightning figure means"></td>
+  </tr>
+  <tr>
+    <td align="center">Balance: on-chain and Lightning</td>
+    <td align="center">A Lightning payment, paid</td>
+    <td align="center">History (dark theme)</td>
+    <td align="center">What a figure means (ⓘ)</td>
+  </tr>
+</table>
+
 ## What is different from Electrum
 
 - A new Android interface (Material 3, light and dark), in 35 languages — `electrum/gui/qml/`.

@@ -56,8 +56,8 @@ _SCENE = _HEAD.replace('    id: app\n', '    id: app\n' + mirror_from_main_qml()
             return find(item.contentItem, test)
         return null
     }
-    function fieldOf(label) {   // the M3TextField of that label (its `field` is the Controls TextField)
-        return find(target.contentItem, function (it) { return it.label === label && it.field !== undefined })
+    function fieldOf(label) {   // the SHOWN M3TextField of that label (its `field` is the Controls TextField)
+        return find(target.contentItem, function (it) { return it.label === label && it.field !== undefined && app.shown(it) })
     }
     function pointOf(name) {
         var f = fieldOf(name === 'total' ? 'Total' : 'Rate').field
@@ -72,7 +72,10 @@ _SCENE = _HEAD.replace('    id: app\n', '    id: app\n' + mirror_from_main_qml()
     // mirroring, the alignment of the text inside the field and of its floating label (the field's child showing the
     // label's text)
     function row(label) {
-        var f = fieldOf(label), r = f.parent, unit = null
+        var f = fieldOf(label)
+        if (!f)   // the row is not shown in this window
+            return null
+        var r = f.parent, unit = null
         for (var i = 0; i < r.children.length; i++)
             if (r.children[i] !== f && r.children[i].text !== undefined)
                 unit = r.children[i]
@@ -159,6 +162,30 @@ class TestManualFeeReadsFieldThenUnit(unittest.TestCase):
     def test_no_errors(self):
         for out in self.outs:
             self.assertEqual((out['pythonErrors'], out['messages']), ([], []))
+
+
+class TestTheOtherWindowsOfThePicker(unittest.TestCase):
+    """Arabic, the three other windows of the picker (the REAL dialogs over the same stand-in fee slider: their own
+    figures are absent, so the QML messages are not asserted): the one manual row each of them shows stands at the
+    literals of EN_BASE, mirrored. linter part: as in the class above."""
+
+    # dialog -> its finalizer property, the manual row it shows, the one it does not
+    WINDOWS = {'BumpFeeDialog': ('rbffeebumper', 'rate', 'total'), 'CancelTxDialog': ('txcanceller', 'rate', 'total'),
+               'CpfpDialog': ('cpfpfeebumper', 'total', 'rate')}
+    _CONFIRM = 'ConfirmTxDialog { id: target; finalizer: theFinalizer; satoshis: theAmount }'
+
+    def test_field_then_unit(self):
+        self.assertEqual(1, _SCENE.count(self._CONFIRM))
+        for dialog, (prop, shown, hidden) in self.WINDOWS.items():
+            with self.subTest(dialog=dialog):
+                scene = _SCENE.replace(self._CONFIRM, '%s { id: target; %s: theFinalizer }' % (dialog, prop))
+                out = _run_light('script', scene, script=[['call', 'manual', MANUAL], ['measure', 'manual']],
+                                 language='ar_SA', setting=100, system=1.0)
+                g = out['steps'][0]['state']
+                self.assertIsNone(g[hidden])
+                r = g[shown]
+                edges = {k: (round(r[k]['x']), round(r[k]['x'] + r[k]['w'])) for k in ('field', 'unit')}
+                self.assertEqual((True, EN_BASE[shown], ALIGN_RIGHT), (r['mirrored'], edges, r['textAlign']))
 
 
 # --- the keyboard (the rule of BR-427): the row with the field changed, so one tap with the keyboard open ------------

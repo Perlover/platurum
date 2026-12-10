@@ -194,11 +194,15 @@ Item {
         }
 
         // manual fee rate
+        // Platurum (BR-537, the rule of BR-138): mirrored (Arabic, Persian), the unit still stands after the field
+        // ("Rate | sat/vB", as in English): the row's own order is reversed back, its children stay mirrored (the text
+        // in the field and its floating label keep their alignment)
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: m3.space8
             visible: root.showPicker && root.manualFeeEntry && root.allowPickerFeeRates
             spacing: m3.space8
+            layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
 
             M3TextField {
                 id: rate
@@ -225,12 +229,13 @@ Item {
             }
         }
 
-        // manual absolute fee
+        // manual absolute fee (BR-537: the unit after the field when mirrored, as the manual rate above)
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: m3.space8
             visible: root.showPicker && root.manualFeeEntry && root.allowPickerAbsFees
             spacing: m3.space8
+            layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
 
             M3TextField {
                 id: absolute

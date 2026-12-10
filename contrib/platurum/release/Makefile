@@ -28,12 +28,16 @@
 #                                                   with the upload key file, and file them (release-tag.sh; README "The
 #                                                   release command"). SIGN=aab: the AAB alone, no token, no prompt
 #                                                   (upload.password required), the unsigned APK kept for export;
-#                                                   SIGN=apk: the APK alone
+#                                                   SIGN=apk: the APK alone. Refused before anything else unless the
+#                                                   tag's commit has a green emulator smoke of every scenario: the order
+#                                                   is make -C contrib/platurum/emulator smoke REF=<commit> → tag → release
+#                                                   (BR-534; no flag skips it, a rehearsal neither)
 #   make -C contrib/platurum/release release-export TAG=vX.Y.Z EXPORT=/abs [RELEASE_ROOT=/abs]
 #                                                   copy the kept unsigned APK and its .sha256 into EXPORT
 #   make -C contrib/platurum/release release-finish TAG=vX.Y.Z SIGNED=/abs/signed.apk [RELEASE_ROOT=/abs]
 #                                                   accept the APK signed on another computer (token-sign) only if it is
-#                                                   the kept build plus the developer key's signature, and file it
+#                                                   the kept build plus the developer key's signature, and file it (the
+#                                                   same smoke gate as release)
 #   make -C contrib/platurum/release password-file  write KEY_DIR/upload.password for the existing upload key (typed
 #                                                   twice, proven to open it); afterwards any process of this user can
 #                                                   sign an AAB with it

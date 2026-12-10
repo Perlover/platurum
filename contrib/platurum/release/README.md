@@ -440,6 +440,23 @@ One command turns a tag into the signed release files: `release-tag.sh` next to 
 `make -C contrib/platurum/release release TAG=vX.Y.Z`. It runs on the signing machine, from its checkout of the code
 repository.
 
+**The release order** (BR-534; the owner, 05.12: the emulator tests «обязательно перед релизом»):
+1. the emulator smoke of the commit to release, in the background (S1–S12 took 19.7 minutes on `6ad340eec`,
+   `contrib/platurum/emulator` README): `make -C contrib/platurum/emulator smoke REF=<commit>` — all its scenarios, no `ONLY=`;
+2. raise `PLATURUM_VERSION` if not done, tag that commit `vX.Y.Z` (on `platurum`);
+3. `make -C contrib/platurum/release release TAG=vX.Y.Z`.
+
+Step 3 refuses — before anything else is checked, built, signed or logged — unless the main checkout's evidence
+(`.apk-build/emulator-runs/*/verdict.json`) holds a smoke of the tag's commit that is green, `exit` 0, `ref` its FULL sha,
+every scenario of the harness AT THAT COMMIT green (`contrib/platurum/emulator/scenarios/s<n>.py`; a smoke narrowed by
+`ONLY=` is not one), and accepted by the harness's own validation (`make -C contrib/platurum/emulator verdict`). It is
+judged by `emu.py smoke-gate` (this checkout's). The refusal names the commit and the command of step 1, and one line
+per run of that commit it did not accept, with why (a prove, a red or error result, the scenarios not run, the
+validation's problems, an interrupted run without a verdict); a run it accepts is named on the terminal. No flag skips
+it; a rehearsal (`--arch x86_64`, `--module softhsm`, its own `--codes-log`) is judged as a release, and so is
+`release-finish` (it spends the APK's code and places a release); `release-export` is not (it builds, signs and logs
+nothing; the finish that follows is judged).
+
 **What it needs.** A tag `vMAJOR.MINOR.PATCH` of that repository, on the local branch `platurum`, whose commit carries
 `PLATURUM_VERSION = 'MAJOR.MINOR.PATCH'` (`electrum/version.py`; raise it before tagging, the next PATCH after any
 release); the builder image (`contrib/platurum/build-release-apk.sh`; a first release build without a cache takes
@@ -484,7 +501,7 @@ traceback, `Fatal signal`, `UnsatisfiedLinkError` and `dlopen failed` in the `:c
 release that does not touch these files needs no such check.
 
 **What it does**, stopping at the first failure: checks everything that can be checked before a build (the tag, the
-branch, the version, both versionCodes — the APK's and the AAB's — against every code already released, the release
+branch, the version, the emulator smoke of the tag's commit (The release order), both versionCodes — the APK's and the AAB's — against every code already released, the release
 root and directory, the key files, the terminal) → builds the release-unsigned APK of the tag's commit for phones
 (`arm64-v8a`; the tag is resolved once, the build gets the commit), then the release-unsigned AAB for Google Play
 (`build-release-apk.sh arm64-v8a --aab`: the same app without the permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`,
@@ -905,8 +922,11 @@ The release command (`release-tag.sh`, "The release command") is tested in a thr
 byte-identical copies of the product files and a FAKE `build-release-apk.sh` that speaks the real one's interface (its
 argument line, its output tail and its `.txt` with the verification section recorded from a real release build); hook
 files make it fail, report another versionCode, log a code, make the release directory or move the tag during the
-build. The cells cover every refusal before the build (tag, branch, version, codes log and its form, rehearsal rules,
-root, key files), real runs and rehearsals with the keystore and with SoftHSM (the AAB too), the token's prompts on a
+build. The cells cover every refusal before the build (tag, branch, version, the emulator smoke gate — cells RG: its
+judge `emu.py` copied into the throwaway repository with a harness of three scenarios, hand-written verdicts in that
+repository's `.apk-build/emulator-runs`, every refused kind alone and together, a real run, a rehearsal, finish, export
+not gated, and the run let through; every other cell finds a green smoke of its commit there — codes log and its form,
+rehearsal rules, root, key files), real runs and rehearsals with the keystore and with SoftHSM (the AAB too), the token's prompts on a
 pseudo-terminal, a refused PIN and its marker, a failure at every step and what it leaves, faults injected into the
 rename and the append of the code, and the `release` target of the Makefile (`make -n` and its refusals; a whole
 `make release` is not run). The release in parts (BR-366): `SIGN=aab` without a terminal and without the password file,

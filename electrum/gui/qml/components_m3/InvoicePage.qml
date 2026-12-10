@@ -327,6 +327,10 @@ M3Page {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: oneLine
                                 spacing: m3.space8
+                                // Platurum (BR-535, the rule of BR-138): mirrored (Arabic, Persian) the pair still
+                                // reads "digits, then unit" ("20 000 sat"): the row is not mirrored, it stays centred
+                                LayoutMirroring.enabled: false
+                                LayoutMirroring.childrenInherit: true
 
                                 readonly property string amountText: root._isLightning
                                     ? Config.formatMilliSats(root.invoice.amount, false)

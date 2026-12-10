@@ -1,0 +1,12 @@
+{
+ "id": "s13-buttons-unlocked",
+ "layer": "qml",
+ "scenario": "S13",
+ "check": "s13.blocked",
+ "br": "BR-538",
+ "why": "BR-259 open gate, the window's lock undone: OpenChannelDialog treats the place of the channel backup as chosen, so Connect and «Open Channel...» are enabled before any place (inventory open-blocked-until-place; its own fault, _place_chosen() -> True in QEChannelOpener, is hidden by this QML lock — the track's report)",
+ "target": "electrum/gui/qml/components_m3/OpenChannelDialog.qml",
+ "old": "    readonly property bool _placeChosen: root._badge.chosen === true\n",
+ "new": "    readonly property bool _placeChosen: true /* PLATURUM-FAULT s13-buttons-unlocked */\n",
+ "expect": "Connect and «Open Channel...» enabled while the badge says no place is chosen"
+}

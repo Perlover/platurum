@@ -555,7 +555,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's7-close-app-left': 'harness',
                           's8-no-hold-on-create': 1, 's9-no-bg-notify': 1,
                           's10-no-persist': 1, 's10-backup-key-xpub': 1, 's11-gate-no-hold': 1, 's12-no-penalty': 1,
-                          's12-no-notify': 1}, got)
+                          's12-no-notify': 1, 's13-buttons-unlocked': 1, 's14-failed-place-written': 1, 's15-no-sends': 1,
+                          's16-scan-skips-marked': 1, 's16-restart-cancel-sends': 1}, got)
 
 
 # --- review round 1 ---------------------------------------------------------------------------------------------------

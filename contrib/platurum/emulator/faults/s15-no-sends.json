@@ -1,0 +1,12 @@
+{
+ "id": "s15-no-sends",
+ "layer": "py",
+ "scenario": "S15",
+ "check": "s15.no_keeps_held",
+ "br": "BR-538",
+ "why": "BR-259 plan v2 Р5 undone: «No» to «Did you send the backup?» resolves the held opening as «Yes» and sends it (inventory open-gate-save-manually)",
+ "target": "electrum/gui/qml/qechannelgate.py",
+ "old": "        elif action == 'no' and g.phase == 'ask_sent':\n            with self._lock:\n                g.phase = 'backup_failed' if g.live else 'decide'\n",
+ "new": "        elif action == 'no' and g.phase == 'ask_sent':\n            _platurum_fault = 'PLATURUM-FAULT s15-no-sends'\n            self._resolve(g, 'yes')\n",
+ "expect": "after «No» the funding in the mempool and no «Backup not saved» buttons"
+}

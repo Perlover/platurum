@@ -6,8 +6,8 @@ scenario turns RED on its named check, then green again after the revert. Releas
 probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
-make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S12 (in number order); exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S12>  # one scenario per session, all its faults
+make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S16 (in number order); exit 0 only when all are green
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S16>  # one scenario per session, all its faults
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict
 python3 -I -B contrib/platurum/emulator/emu.py smoke-gate --repo . --commit <full sha> --runs <main checkout>/.apk-build/emulator-runs
@@ -36,12 +36,12 @@ another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the 
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
 | `stand.sh`, `stand/` | bitcoind + electrumx (Ф0), W1 from an invented seed funded 0.025 BTC; Ф1: peer B (REF's daemon, `lightning_listen`) and a channel W1–B of 0.02 BTC opened by a CLI daemon of W1 pushing 0.005 BTC, then handed to the app (`stand/handover.py`); the seed chosen by `stand/seedpick.py`; S4's invented gossip db (`stand/mkgossip.py`). BR-462: a 0.08 BTC top-up; Ф6: peers C1–C5, one channel each with a revoked commitment of the peer recorded (`f6.json`); the channel-backup decoder pinned to the tag `v1.0.3` (`stand/backupdecode.py`, `pemu-<run>-dec`); bitcoind's watch-only wallet `w1watch` of W1 |
 | `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
-| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12) |
+| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12); BR-538: `places.py` also the opening window's steps (moved from S11) and a held opening, `safety.py` bitcoind's and B's reads of an opening and the judges of S13–S16 |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
-| `scenarios/s1.py`…`s12.py` | one file per scenario: its checks, its named faults, its stimuli |
+| `scenarios/s1.py`…`s16.py` | one file per scenario: its checks, its named faults, its stimuli |
 | `faults/<id>.json` | one fault: target, the old text (exactly once), the new text with the marker, the check it must turn red |
 | `allowlist.txt` | log lines the detectors ignore, each with its reason; hashed into every proof |
-| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown) |
+| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown); BR-538: `dumpsys activity activities` with the chooser of «Save manually» resumed (S15) |
 
 ## The probe (testkit)
 
@@ -83,6 +83,10 @@ keys are tapped (S4).
 | S10 place-add-file-saf | `s10.place.persisted` ← `s10-no-persist`; `s10.file.decoded` ← `s10-backup-key-xpub` | Ф1(+Ф6): places cleared first; two files made by DocumentsUI in the device storage's Download (No, Yes); Android's grants gained exactly their URIs, persisted read+write; after `force-stop`, a start and B's payment both files rewritten (checked); each file opened by the v1.0.3 decoder with the seed's key: exactly the stand's channel ids, the xpub does not open it |
 | S11 open-gate-waits-for-file | `s11.mempool.empty` ← `s11-gate-no-hold` | Ф1 + top-up: an opening of 1 000 000 sat to B succeeds with the place written (order: diagnostic); then the place files moved out, the same opening: B holds it (produced), «Cancel opening» → «Opening cancelled…»; read twice — after the cancel, and after the files are back, a restart and a backup round: W1's outpoints (w1watch) unspent, the opening's funding nowhere in bitcoind |
 | S12 watch-breach-app-killed | `s12.chain.penalty` ← `s12-no-penalty`; `s12.notif.breach` ← `s12-no-notify` | Ф6: one Ci per run; `s12.job.scheduled`; the app SIGKILLed; bitcoind broadcasts Ci's revoked commitment; `run -f` of job 7615; the check ran in `:channelwatch` only (logcat); the revoked to_local spent by a confirmed transaction paying only W1 (`w1watch`); notification id 3 with the inventory's text posted after the clock |
+| S13 open-blocked-until-place | `s13.blocked` ← `s13-buttons-unlocked` (qml) | Ф1 + top-up (BR-538): places cleared; the opening window with B's connect string and 1 000 000 sat typed: the badge's line is the inventory's, «Connect» and «Open Channel...» disabled (the probe's `enabled`), pressed anyway: no «Connected to», B gains nothing, W1's outpoints unspent; a file place chosen in the badge's sheet → both enabled, the opening's funding (B's new channel) in bitcoind |
+| S14 open-gate-backup-failed-cancel | `s14.funds_not_moved` ← `s14-failed-place-written` | Ф1 + top-up: a written place, its file moved out, the opening held (B lists it): «Backup not saved», the inventory's line, Retry / Save manually / Cancel opening; the funding never in bitcoind while polled; «Cancel opening» → «Opening cancelled…»; W1's outpoints unspent (`gettxout`), B's channel not OPEN |
+| S15 open-gate-save-manually | `s15.no_keeps_held` ← `s15-no-sends` | Ф1 + top-up: S14's held opening → «Save manually» → the system chooser resumed (`dumpsys activity activities`) → BACK → «Did you send the backup?» → No: the three buttons back, nothing in bitcoind, outpoints unspent → again → «Yes, open the channel»: the funding in bitcoind |
+| S16 open-gate-held-after-restart | `s16.row_after_restart` ← `s16-scan-skips-marked`, `s16-restart-cancel-sends` (the track's own) | Ф1 + top-up: S14's held opening → `am force-stop` + start (files still out): the Channels tab's dot, the row «The channel with … is waiting for its backup» with «Cancel opening» → the row gone; the funding nowhere, outpoints unspent, no «channel gate: the end of a held opening» in the app log |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
 the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
@@ -232,3 +236,22 @@ The emulator build of `6ad340eec` (`…-230959-x86_64-6ad340eec-emu.apk`), image
 
 Sessions of the final series: smoke S1–S12 **19.7 min** (runner 14.0); `prove` S1 8.8, S2 7.7, S3 15.1, S4 12.2, S5 8.2,
 S6 9.6, S7 8.8, S8 18.8, S9 11.1, S10 16.3, S11 15.2, S12 12.4 (all within the 45-minute bound).
+
+## Measured 10.12.2026 by track emu-open-gate (BR-538): S13–S16
+
+The emulator build of `8bae5486f` (`…-074313-x86_64-8bae5486f-emu.apk`), image `2725a5ee2970` (API 34). Evidence:
+`.apk-build/emulator-runs/8bae5486f-20261210-*` (smoke `…-084540-smoke`; proves S13 `…-091327`, S14 `…-095339`, S15 `…-104200`,
+S11 `…-115608`, S16 `…-123815`); the track's report.
+
+| | question | answer, measured |
+|---|---|---|
+| G1 | is the opening window locked twice? | yes: QML (`_placeChosen` from the gate's badge) and Python (`QEChannelOpener._place_chosen`); with no place the probe reads `enabled=false` on «Connect» and «Open Channel...»; one fault opens only one lock, so S13's fault is the QML one (the Python one is hidden behind it) |
+| G2 | «Open Channel...» in the probe's tree | twice: `TxDialogButtonBar` and its `M3Button`, the same text — `places.button_states` counts the M3Button only |
+| G3 | the places sheet of the badge | its `objectName` sits on the Popup; the probe lists its item, found by `channelBackupSheetFlick` |
+| G4 | a held opening whose file is gone | «Backup not saved» 0.5–0.6 s after «Yes»; after «Cancel opening» B's side of that channel is `FORCE_CLOSING` |
+| G5 | «Save manually» | the system chooser `com.android.intentresolver/.ChooserActivity` resumed over the app (fixtures/); BACK returns to «Did you send the backup?» |
+| G6 | a held opening after `am force-stop` and a start, its file still gone | the Channels tab's row «The channel with <16 hex of B's id> is waiting for its backup» with Retry / Save manually / Cancel opening, and the tab's dot; with the gate's scan broken the row says «No access to the backup place» (the place, not the opening) and the dot is still there — the dot alone does not tell the gate |
+| G7 | the app log's «opening channel» | QEChannelOpener's debug line is in the app log: 0 lines from the presses without a place, 2 from the opening (S13 judges both) |
+| G8 | `uiautomator` itself can die | once (`FATAL EXCEPTION: UiAutomation`, «Bad file descriptor», during a `--windows` dump): the detector counts it — a red no smoke retries |
+
+Sessions: smoke S1–S16 **27.8 min** (runner 21.3); `prove` S11 16.8, S13 13.5, S14 13.7, S15 14.2, S16 19.3 (both faults; all within the 45-minute bound).

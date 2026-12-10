@@ -714,9 +714,9 @@ class TestEntryOrder(unittest.TestCase):
         return r.stdout.strip().split('\n')[-1] if r.returncode == 0 else f'exit {r.returncode}: {r.stderr.strip()}'
 
     def test_c10_known_and_in_number_order(self):
-        got = {o: self.scenarios(o) for o in ('', 'S9,S1,S5', 'S6 S6 S2')}
-        self.assertEqual({'': '[S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12]', 'S9,S1,S5': '[S1 S5 S9]', 'S6 S6 S2': '[S2 S6]'},
-                         got)
+        got = {o: self.scenarios(o) for o in ('', 'S9,S1,S5', 'S6 S6 S2', 'S16,S2,S13')}
+        self.assertEqual({'': '[S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 S16]', 'S9,S1,S5': '[S1 S5 S9]',
+                          'S6 S6 S2': '[S2 S6]', 'S16,S2,S13': '[S2 S13 S16]'}, got)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,12 @@
+{
+ "id": "s16-scan-skips-marked",
+ "layer": "py",
+ "scenario": "S16",
+ "check": "s16.row_after_restart",
+ "br": "BR-538",
+ "why": "BR-259 plan v2 Р7/Р8 undone: after a restart QEChannelGate._scan skips every marked opening, so a held opening has no row on the Channels tab and cannot be cancelled (inventory open-gate-held-after-restart)",
+ "target": "electrum/gui/qml/qechannelgate.py",
+ "old": "            if not held(self.wallet, chan, store):\n                continue\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s16-scan-skips-marked'\n            continue\n",
+ "expect": "no state row «The channel with … is waiting for its backup», no dot"
+}

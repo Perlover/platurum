@@ -207,7 +207,8 @@ class TestSettleInFinally(unittest.TestCase):
                 _ctx(lambda: calls.append('settled') or {}).run_scenario(scen)
             if calls:
                 settled.append(sid)
-        self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12'],
+        self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
+                           'S16'],
                           ['S7', 'S8', 'S9', 'S10', 'S11']), (sids, settled))
 
 
@@ -505,6 +506,104 @@ class TestS11Judge(unittest.TestCase):
         got = {k: safety.judge_held_opening(v)[0] for k, v in cases.items()}
         self.assertEqual({'held and cancelled': True, 'funding in the mempool': False, 'an outpoint spent': False,
                           'no Cancel opening': False, 'no «Opening cancelled»': False}, got)
+
+
+class TestOpenGateJudges(unittest.TestCase):
+    """BR-538: the judges of S13–S16, each fed reads that differ from a green one in ONE value; the texts below are the
+    inventory's (inventory-2026-12-05, rows 518 and 520–522), typed here, not imported from the harness"""
+
+    def test_s13_blocked(self):
+        after = {'connect': [True], 'open': [True], 'b_new': ['ff:0'], 'funding': 'mempool'}
+        ok = {'badge_line': 'First choose where to keep it. Until then you cannot connect or open a channel.',
+              'connect': [False], 'open': [False], 'connected_line': False, 'b_new': [], 'spent': [], 'after': after,
+              'opening_log': (3, 3, 5)}
+        cases = {'green': ok, 'funding in the chain': dict(ok, after=dict(after, funding='chain')),
+                 'logged on the press': dict(ok, opening_log=(3, 4, 5)), 'a blind log': dict(ok, opening_log=(3, 3, 3)),
+                 'another badge line': dict(ok, badge_line='Channel backup'),
+                 'Connect enabled': dict(ok, connect=[True]), 'no Connect at all': dict(ok, connect=[]),
+                 'Open enabled': dict(ok, open=[True]), 'Connected to': dict(ok, connected_line=True),
+                 'B gained a channel': dict(ok, b_new=['aa:0']), 'an outpoint spent': dict(ok, spent=['tt:1']),
+                 'no place made': dict(ok, after=None),
+                 'Connect still off after': dict(ok, after=dict(after, connect=[False])),
+                 'Open still off after': dict(ok, after=dict(after, open=[False])),
+                 'no channel after': dict(ok, after=dict(after, b_new=[])),
+                 'not sent after': dict(ok, after=dict(after, funding=None))}
+        got = {k: safety.judge_blocked(v)[0] for k, v in cases.items()}
+        self.assertEqual({'green': True, 'funding in the chain': True, 'logged on the press': False,
+                          'a blind log': False, 'another badge line': False,
+                          'Connect enabled': False, 'no Connect at all': False, 'Open enabled': False,
+                          'Connected to': False, 'B gained a channel': False, 'an outpoint spent': False,
+                          'no place made': False, 'Connect still off after': False, 'Open still off after': False,
+                          'no channel after': False, 'not sent after': False}, got)
+
+    WINDOW = {'title': True, 'lines': ['The channel with B is ready, but its backup could not be written to “f.txt”.',
+                                       'No access to the file.',
+                                       'The opening transaction has not been sent yet: your funds have not moved.'],
+              'buttons': ['Retry', 'Save manually', 'Cancel opening']}
+
+    def test_s14_failed_cancel(self):
+        w = self.WINDOW
+        ok = {'window': w, 'ever': None, 'cancel_tapped': True, 'cancelled_seen': True, 'spent': [],
+              'funding_seen': None, 'b_state': 'OPENING'}
+        cases = {'green': ok, 'B forgot the channel': dict(ok, b_state=None),
+                 'no title': dict(ok, window=dict(w, title=False)),
+                 'no not-sent line': dict(ok, window=dict(w, lines=w['lines'][:2])),
+                 'buttons reordered': dict(ok, window=dict(w, buttons=['Cancel opening', 'Retry', 'Save manually'])),
+                 'seen in the mempool meanwhile': dict(ok, ever='mempool'),
+                 'in the chain after': dict(ok, funding_seen='chain'), 'an outpoint spent': dict(ok, spent=['tt:0']),
+                 'no cancel': dict(ok, cancel_tapped=False), 'no «Opening cancelled»': dict(ok, cancelled_seen=False),
+                 'B OPEN': dict(ok, b_state='OPEN')}
+        got = {k: safety.judge_failed_cancel(v)[0] for k, v in cases.items()}
+        self.assertEqual({'green': True, 'B forgot the channel': True, 'no title': False, 'no not-sent line': False,
+                          'buttons reordered': False, 'seen in the mempool meanwhile': False,
+                          'in the chain after': False, 'an outpoint spent': False, 'no cancel': False,
+                          'no «Opening cancelled»': False, 'B OPEN': False}, got)
+
+    def test_s15_save_manually(self):
+        no = {'asked': True, 'window': self.WINDOW, 'spent': [], 'funding_seen': None}
+        yes = {'asked': True, 'funding_seen': 'mempool'}
+        cases = {'green': (no, yes), 'mined at once': (no, dict(yes, funding_seen='chain')),
+                 'not asked': (dict(no, asked=False), yes),
+                 'buttons not back': (dict(no, window=dict(self.WINDOW, buttons=[])), yes),
+                 'sent on No': (dict(no, funding_seen='mempool'), yes),
+                 'spent on No': (dict(no, spent=['tt:0']), yes), 'Yes not reached': (no, None),
+                 'not asked again': (no, dict(yes, asked=False)), 'Yes sends nothing': (no, dict(yes, funding_seen=None))}
+        got = {k: safety.judge_save_manually(*v)[0] for k, v in cases.items()}
+        self.assertEqual({'green': True, 'mined at once': True, 'not asked': False, 'buttons not back': False,
+                          'sent on No': False, 'spent on No': False, 'Yes not reached': False,
+                          'not asked again': False, 'Yes sends nothing': False}, got)
+
+    def test_s15_the_labels_s15_taps(self):
+        """the labels of the question's buttons (the inventory says «Yes» / «No»; the catalog's msgids, the report's line)"""
+        self.assertEqual(('Did you send the backup?', 'Yes, open the channel', 'No'),
+                         (safety.ASK_TITLE, safety.ASK_YES, safety.ASK_NO))
+
+    def test_s15_the_recorded_chooser(self):
+        with open(os.path.join(EMU, 'fixtures', 's15-chooser.dumpsys.txt'), encoding='utf-8') as f:
+            rec = f.read()
+        top_only = '\n'.join(l for l in rec.split('\n') if l.startswith('topResumedActivity='))
+        home = rec.replace('com.android.intentresolver/.ChooserActivity', 'app.platurum.test.electrum/org.kivy.android.'
+                                                                           'PythonActivity')
+        got = {k: safety.resumed_activity(v) for k, v in
+               {'recorded': rec, 'top line only': top_only, 'the app': home, 'nothing': ''}.items()}
+        self.assertEqual({'recorded': 'com.android.intentresolver/.ChooserActivity',
+                          'top line only': 'com.android.intentresolver/.ChooserActivity',
+                          'the app': 'app.platurum.test.electrum/org.kivy.android.PythonActivity', 'nothing': None}, got)
+
+    def test_s16_held_row(self):
+        ok = {'dot': True, 'title': 'The channel with 02a1b2c3d4e5f6a7 is waiting for its backup',
+              'buttons': ['Retry', 'Save manually', 'Cancel opening'], 'cancel_tapped': True, 'row_gone': True,
+              'spent': [], 'funding_seen': None, 'gate_errors': 0}
+        cases = {'green': ok, 'cancel only': dict(ok, buttons=['Cancel opening']),
+                 'no row': dict(ok, title=None), 'another row': dict(ok, title='Channel backup is not saved'),
+                 'no Cancel': dict(ok, buttons=['Retry', 'Save manually']), 'no dot': dict(ok, dot=False),
+                 'never tapped': dict(ok, cancel_tapped=False), 'row stays': dict(ok, row_gone=False),
+                 'sent': dict(ok, funding_seen='mempool'), 'spent': dict(ok, spent=['tt:0']),
+                 'the gate failed': dict(ok, gate_errors=1)}
+        got = {k: safety.judge_held_row(v)[0] for k, v in cases.items()}
+        self.assertEqual({'green': True, 'cancel only': True, 'no row': False, 'another row': False,
+                          'no Cancel': False, 'no dot': False, 'never tapped': False, 'row stays': False,
+                          'sent': False, 'spent': False, 'the gate failed': False}, got)
 
 
 class TestChooser(unittest.TestCase):

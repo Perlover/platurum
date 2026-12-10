@@ -7,6 +7,8 @@ takes exactly the node's side given):
   lightningCanReceive and the window's total (one compute); the amount OBJECT the page holds is written with the others
   (read without its getter, as test_explain_money.py's objects() does: leaving it out of _write_money_objects is red);
   a channel event moves it.
+- N2a (track receive-parts-ui, BR-540): the «Lightning» window's map: its link figure `canReceive` is M, `canReceiveOne`
+  X, one snapshot.
 - K6: the REAL QERequestDetails.bolt11 gate over the real lnworker: a request for M gets its invoice, M + 1 sat none;
   600 001 (above X) gets one too.
 Expected values: the literals above, by hand.
@@ -62,6 +64,16 @@ class TestOneSnapshot(_Kit):
         self.qw.lightningCanSend                           # another figure's getter computes the snapshot
         # 600 000 + 508 000 = 1 108 000; 78 x 1 108 000 // 100 = 864 240
         self.assertEqual(864_240, held.satsInt)
+
+
+class TestLightningWindowLink(_Kit):
+
+    async def test_n2a_the_link_is_m_and_its_x_for_the_sign(self):
+        """BR-540 (track receive-parts-ui, plan v1 D1, N2a): the «Lightning» window's link figure is M of the same
+        snapshot (the pages' «Can receive»), `canReceiveOne` is X — literals of the kit, by hand"""
+        m = self.qw.explainMoney('lightning', [])
+        self.assertEqual((1_047_675, 600_000), (m['canReceive'], m['canReceiveOne']))
+        self.assertEqual(1, self.qw._money_computes)
 
 
 class TestPageGate(_Kit):

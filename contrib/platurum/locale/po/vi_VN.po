@@ -9280,8 +9280,8 @@ msgid "One channel."
 msgstr "Một kênh."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Nếu không chia nhỏ, khoản thanh toán phải vừa trọn trong một kênh. Ví của người gửi có thể chia nhỏ nó, nhưng không thể trông chờ vào điều đó. Với dịch vụ rút tiền LNURL và các ví không chia nhỏ thanh toán, hãy dựa vào số tiền này; thanh toán có đến được hay không còn tùy vào lộ trình."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Nếu không chia nhỏ, khoản thanh toán phải vừa trọn trong một kênh. Hầu hết các ví chia nhỏ khoản thanh toán lớn hơn qua nhiều kênh; ví hoặc dịch vụ rút tiền LNURL không chia nhỏ thanh toán chỉ có thể gửi tối đa số tiền vừa trong một kênh. Thanh toán có đến được hay không còn tùy vào lộ trình."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9374,8 +9374,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Được tính vào “Có thể gửi” của ví; ở đó phần dành cho phí định tuyến còn được trừ khỏi tổng."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Được tính vào “Có thể nhận” của ví; ở đó chỉ tính kênh lớn nhất, không phải tổng."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Trong “Có thể nhận” của ví, một khoản thanh toán chỉ vừa trong kênh lớn nhất; khoản thanh toán được chia nhỏ có thể dùng nhiều kênh."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9504,6 +9504,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "với số dư Lightning %1"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Một lần thanh toán"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9547,6 +9551,11 @@ msgstr "Ví của người gửi phải chia nhỏ khoản thanh toán qua nhi�
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "“Đã đóng băng” trên trang (%1): các kênh ở trên có ghi “đóng băng”."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "Có thể nhận: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12436,6 +12445,14 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Nếu không chia nhỏ, khoản thanh toán phải vừa trọn trong một kênh. Ví của người gửi có thể chia nhỏ nó, nhưng không thể trông chờ vào điều đó. Với dịch vụ rút tiền LNURL và các ví không chia nhỏ thanh toán, hãy dựa vào số tiền này; thanh toán có đến được hay không còn tùy vào lộ trình."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Được tính vào “Có thể nhận” của ví; ở đó chỉ tính kênh lớn nhất, không phải tổng."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Nút đã từ chối mở kênh."

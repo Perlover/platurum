@@ -318,6 +318,11 @@ QtObject {
     // sign, the whole bitcoins (shown bold; '' below one bitcoin, for zero and for any other text), the rest, and a unit
     // glued after the digits (' sat'). Any other text (MAX, <unknown amount>, mBTC, bits) is all `rest`. The decimal sign
     // is the point or the comma (BR-383: the app's sign; the formatters write no other comma).
+    // Platurum (BR-540, plan receive-parts-ui v1 D3 + check E1): an amount that is an estimate starts with
+    // `approxPrefix` («≈» and a no-break space, inside the isolate when there is one); it is read as a part of the sign
+    // in every branch (whole bitcoins or not, any other text), so the digits after it are parsed as without it and the
+    // markup glues it to them (satsMarkup: '&nbsp;'). A text without it gives what it gave before.
+    readonly property string approxPrefix: '\u2248\u00a0'
     function satsParts(text, unit) {
         var s = text === undefined || text === null ? '' : String(text)
         // BR-138: an amount isolated by the formatter (LRI … PDI) is read without the two marks; `isolated` says so,
@@ -325,6 +330,9 @@ QtObject {
         var iso = s.length > 1 && s.charAt(0) === '\u2066' && s.charAt(s.length - 1) === '\u2069'
         if (iso)
             s = s.slice(1, -1)
+        var approx = s.length > approxPrefix.length && s.indexOf(approxPrefix) === 0 ? approxPrefix : ''
+        if (approx !== '')
+            s = s.slice(approx.length)
         var suffix = ''
         var glued = ' ' + unit
         if (unit && s.length > glued.length && s.slice(-glued.length) === glued) {
@@ -334,8 +342,23 @@ QtObject {
         var m = unit === 'sat' ? /^([+-]?)([0-9]+)(\s[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:[.,][0-9]+)?)$/.exec(s)
             : unit === 'BTC' ? /^([+-]?)([0-9]+)([.,][0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\s[0-9]{3})?)$/.exec(s) : null
         if (!m || m[2] === '0')
-            return { sign: '', whole: '', rest: s, suffix: suffix, isolated: iso }
-        return { sign: m[1], whole: m[2], rest: m[3], suffix: suffix, isolated: iso }
+            return { sign: approx, whole: '', rest: s, suffix: suffix, isolated: iso }
+        return { sign: approx + m[1], whole: m[2], rest: m[3], suffix: suffix, isolated: iso }
+    }
+    // the sign as Text.StyledText: the no-break space after «≈» as '&nbsp;' (a bare U+00A0 breaks in StyledText)
+    function signMarkup(sign) {
+        return _styledEscape(sign === undefined || sign === null ? '' : String(sign)).replace(/\u00a0/g, '&nbsp;')
+    }
+    // the groups of digits of an amount (split where satsSpaces lets a line break) — BR-540 (check E1): an `approxPrefix`
+    // is glued to the first group (never a group of its own, never alone on a line)
+    function satsGroups(text) {
+        var s = text === undefined || text === null ? '' : String(text)
+        var lead = s.charAt(0) === '\u2066' ? '\u2066' : ''
+        s = s.slice(lead.length)
+        var approx = s.length > approxPrefix.length && s.indexOf(approxPrefix) === 0 ? approxPrefix : ''
+        var groups = satsSpaces(s.slice(approx.length)).trim().split(/\s+/)
+        groups[0] = lead + approx + groups[0]
+        return groups
     }
     // the non-breaking spaces between the groups as ordinary spaces: a line may break there (an amount alone on its
     // line breaks only between groups); in a sentence the amount keeps them and is never split
@@ -348,7 +371,7 @@ QtObject {
     // the amount as Text.StyledText: the whole bitcoins in <b>, the rest as it is (escaped), spaces between groups
     function satsMarkup(text, unit) {
         var p = satsParts(text, unit)
-        var markup = p.sign + (p.whole !== '' ? '<b>' + p.whole + '</b>' : '') + _styledEscape(satsSpaces(p.rest + p.suffix))
+        var markup = signMarkup(p.sign) + (p.whole !== '' ? '<b>' + p.whole + '</b>' : '') + _styledEscape(satsSpaces(p.rest + p.suffix))
         return p.isolated ? '\u2066' + markup + '\u2069' : markup
     }
     // a plain text as Text.StyledText that draws as the same text with Text.PlainText (BR-111): '&', '<' and '>' as

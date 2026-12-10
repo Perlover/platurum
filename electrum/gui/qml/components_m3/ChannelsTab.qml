@@ -239,7 +239,11 @@ Item {
                     }
                     ChannelsAmountRow {
                         title: qsTranslate('Channels', 'You can receive')
-                        amount: root._lightning ? Daemon.currentWallet.lightningCanReceive : null
+                        // Platurum (BR-540, plan receive-parts-ui v1 D1, D2): M, the figure of the home tile; «≈» while
+                        // it is above the one-payment figure X
+                        amount: root._lightning ? Daemon.currentWallet.lightningCanReceiveParts : null
+                        prefix: root._lightning && Daemon.currentWallet.lightningCanReceiveParts.satsInt
+                            > Daemon.currentWallet.lightningCanReceive.satsInt ? m3.approxPrefix : ''
                         explainTopic: root._lightning ? 'canReceive' : ''
                     }
                     // Platurum (BR-39): the wallet's own node id, to give to a node or a service that opens a
@@ -387,6 +391,7 @@ Item {
         id: amountRow
         property string title
         property var amount
+        property string prefix: ''   // BR-540: M3Amount.prefix ('' or m3.approxPrefix)
         property string explainTopic: ''
         // the row's width, from its parent (not from this row: that one grows with what it holds)
         readonly property real _width: parent ? parent.width - Layout.leftMargin - Layout.rightMargin : 0
@@ -432,6 +437,7 @@ Item {
                 active: amountRow.amount !== null && amountRow.amount !== undefined
                 sourceComponent: M3Amount {
                     amount: amountRow.amount
+                    prefix: amountRow.prefix
                     role: 'titleMedium'
                     unitRole: 'bodyMedium'
                     fiatRole: 'bodySmall'

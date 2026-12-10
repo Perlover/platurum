@@ -9366,8 +9366,8 @@ msgid "One channel."
 msgstr "Un canal."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Fără împărțire, o plată trebuie să încapă în întregime într-un singur canal. Portofelul expeditorului o poate împărți, dar nu te poți baza pe asta. Pentru serviciile de retragere LNURL și portofelele care nu împart plățile, ia ca reper această sumă; dacă plata ajunge depinde și de rută."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Fără împărțire, o plată trebuie să încapă în întregime într-un singur canal. Majoritatea portofelelor împart o plată mai mare pe mai multe canale; un portofel sau un serviciu de retragere LNURL care nu împarte plățile poate trimite cel mult cât încape într-un singur canal. Dacă plata ajunge depinde și de rută."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9460,8 +9460,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Intră în „Poate trimite” din portofel; acolo din total se mai reține apoi marja pentru comisioanele de rutare."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Intră în „Poate primi” din portofel; acolo contează doar cel mai mare canal, nu suma."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "În „Poate primi” din portofel o plată încape doar în cel mai mare canal; o plată împărțită în părți poate folosi mai multe canale."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9590,6 +9590,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "la un sold Lightning de %1"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Într-o singură plată"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9635,6 +9639,11 @@ msgstr "Portofelul expeditorului trebuie să împartă plata pe mai multe canale
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "„Înghețat” pe pagină (%1): canalele de mai sus marcate „înghețat”."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "Poate primi: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12548,6 +12557,14 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Fără împărțire, o plată trebuie să încapă în întregime într-un singur canal. Portofelul expeditorului o poate împărți, dar nu te poți baza pe asta. Pentru serviciile de retragere LNURL și portofelele care nu împart plățile, ia ca reper această sumă; dacă plata ajunge depinde și de rută."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Intră în „Poate primi” din portofel; acolo contează doar cel mai mare canal, nu suma."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Nodul a refuzat să deschidă canalul."

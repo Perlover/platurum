@@ -9280,8 +9280,8 @@ msgid "One channel."
 msgstr "ช่องทางเดียว"
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "หากไม่แบ่ง การชำระต้องผ่านช่องทางเดียวได้ทั้งจำนวน กระเป๋าเงินของผู้ส่งอาจแบ่งการชำระ แต่พึ่งพาสิ่งนั้นไม่ได้ สำหรับบริการถอนผ่าน LNURL และกระเป๋าเงินที่ไม่แบ่งการชำระ ให้ยึดยอดนี้ไว้ และการชำระจะมาถึงหรือไม่ก็ขึ้นกับเส้นทางด้วย"
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "หากไม่แบ่ง การชำระต้องผ่านช่องทางเดียวได้ทั้งจำนวน กระเป๋าเงินส่วนใหญ่จะแบ่งการชำระที่มียอดสูงผ่านหลายช่องทาง; กระเป๋าเงินหรือบริการถอนผ่าน LNURL ที่ไม่แบ่งการชำระจะส่งได้ไม่เกินยอดที่ผ่านช่องทางเดียวได้ การชำระจะมาถึงหรือไม่ก็ขึ้นกับเส้นทางด้วย"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9374,8 +9374,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "นับรวมใน “สามารถส่ง” ของกระเป๋าเงิน; ที่นั่นจะหักค่าเผื่อเส้นทางออกจากยอดรวม"
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "นับรวมใน “สามารถรับ” ของกระเป๋าเงิน; ที่นั่นนับเฉพาะช่องทางที่ใหญ่ที่สุด ไม่ใช่ผลรวม"
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "ใน “สามารถรับ” ของกระเป๋าเงิน การชำระครั้งเดียวจะรับผ่านได้เฉพาะช่องทางที่ใหญ่ที่สุด; การชำระที่แบ่งเป็นส่วนสามารถใช้หลายช่องทางได้"
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9504,6 +9504,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "ที่ยอดคงเหลือ Lightning %1"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "ในการชำระครั้งเดียว"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9547,6 +9551,11 @@ msgstr "กระเป๋าเงินของผู้ส่งต้อง
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "“แช่แข็ง” บนหน้า (%1): ช่องทางด้านบนที่ระบุว่า “แช่แข็ง”"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "สามารถรับ: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12436,6 +12445,14 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "หากไม่แบ่ง การชำระต้องผ่านช่องทางเดียวได้ทั้งจำนวน กระเป๋าเงินของผู้ส่งอาจแบ่งการชำระ แต่พึ่งพาสิ่งนั้นไม่ได้ สำหรับบริการถอนผ่าน LNURL และกระเป๋าเงินที่ไม่แบ่งการชำระ ให้ยึดยอดนี้ไว้ และการชำระจะมาถึงหรือไม่ก็ขึ้นกับเส้นทางด้วย"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "นับรวมใน “สามารถรับ” ของกระเป๋าเงิน; ที่นั่นนับเฉพาะช่องทางที่ใหญ่ที่สุด ไม่ใช่ผลรวม"
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "โหนดปฏิเสธการเปิดช่องทาง"

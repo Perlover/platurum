@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "ஒரே சேனல்."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "பிரிக்கப்படாவிட்டால், பணப்பரிமாற்றம் முழுவதும் ஒரே சேனலில் பொருந்த வேண்டும். அனுப்புபவரின் வாலட் அதைப் பிரிக்கலாம், ஆனால் அதை நம்ப முடியாது. LNURL திரும்பப்பெறும் சேவைகளுக்கும் பணப்பரிமாற்றங்களைப் பிரிக்காத வாலட்களுக்கும் இந்தத் தொகையையே கணக்கில் கொள்ளுங்கள்; பணப்பரிமாற்றம் வந்து சேர்வது வழியையும் பொறுத்தது."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "பிரிக்கப்படாவிட்டால், பணப்பரிமாற்றம் முழுவதும் ஒரே சேனலில் பொருந்த வேண்டும். பெரும்பாலான வாலட்கள் பெரிய பணப்பரிமாற்றத்தைப் பல சேனல்களில் பிரிக்கின்றன; பணப்பரிமாற்றங்களைப் பிரிக்காத வாலட் அல்லது LNURL திரும்பப்பெறும் சேவை ஒரே சேனலில் பொருந்தும் அளவுக்கு மேல் அனுப்ப முடியாது. பணப்பரிமாற்றம் வந்து சேர்வது வழியையும் பொறுத்தது."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "வாலட்டின் “அனுப்பக்கூடியது”-இல் சேரும்; அங்கே மொத்தத்திலிருந்து வழிக் கட்டண வரம்பு பின்னர் ஒதுக்கப்படும்."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "வாலட்டின் “பெறக்கூடியது”-இல் சேரும்; அங்கே கூட்டுத்தொகை அல்ல, மிகப்பெரிய சேனல் மட்டுமே கணக்கிடப்படும்."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "வாலட்டின் “பெறக்கூடியது”-இல் ஒரு பணப்பரிமாற்றம் மிகப்பெரிய சேனலில் மட்டுமே பொருந்தும்; பகுதிகளாகப் பிரிக்கப்பட்ட பணப்பரிமாற்றம் பல சேனல்களைப் பயன்படுத்தலாம்."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9547,6 +9547,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "Lightning இருப்பு: %1"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "ஒரு பணப்பரிமாற்றத்தில்"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9591,6 +9595,11 @@ msgstr "அனுப்புபவரின் வாலட் பணப்ப�
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "பக்கத்தில் “உறையவைக்கப்பட்டது” (%1): மேலே “உறையவைத்தது” எனக் குறிக்கப்பட்ட சேனல்கள்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "பெறக்கூடியது: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12501,14 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "பிரிக்கப்படாவிட்டால், பணப்பரிமாற்றம் முழுவதும் ஒரே சேனலில் பொருந்த வேண்டும். அனுப்புபவரின் வாலட் அதைப் பிரிக்கலாம், ஆனால் அதை நம்ப முடியாது. LNURL திரும்பப்பெறும் சேவைகளுக்கும் பணப்பரிமாற்றங்களைப் பிரிக்காத வாலட்களுக்கும் இந்தத் தொகையையே கணக்கில் கொள்ளுங்கள்; பணப்பரிமாற்றம் வந்து சேர்வது வழியையும் பொறுத்தது."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "வாலட்டின் “பெறக்கூடியது”-இல் சேரும்; அங்கே கூட்டுத்தொகை அல்ல, மிகப்பெரிய சேனல் மட்டுமே கணக்கிடப்படும்."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "நோட் சேனலைத் திறக்க மறுத்துவிட்டது."

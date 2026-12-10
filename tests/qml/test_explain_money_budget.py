@@ -55,7 +55,10 @@ BUDGET = 4.0
 # fonts — the gated run, EXPLAIN_PHONE_FONTS set — measured on a7d401b0c; el_GR there 4.018 / 4.061, under its 4.1); the
 # texts are not shortened (the same rule 25.11), each guard raised to its larger value rounded up to 0.1 — hy_AM 4.9,
 # ta_IN 5.0
-BUDGET_OVER = {('hy_AM', 'canReceive'): 4.9, ('ta_IN', 'canReceive'): 5.0, ('el_GR', 'canReceive'): 4.1}
+# track receive-parts-ui (BR-540, T2/T4: «In one payment», the «One channel.» item rewritten, ~30 % longer): bg_BG
+# 4.007 and el_GR 4.115 in BTC on that run (the report) — bg_BG 4.1, el_GR 4.2, the texts not shortened
+BUDGET_OVER = {('hy_AM', 'canReceive'): 4.9, ('ta_IN', 'canReceive'): 5.0, ('el_GR', 'canReceive'): 4.2,
+               ('bg_BG', 'canReceive'): 4.1}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
@@ -71,6 +74,10 @@ SEND_LINE_CHANGED = {('vi_VN', 'sat')}
 # (sat and BTC) took the longer word «ช่องทาง» for «ช่อง» — measured and printed beside the base, not held; the guard
 # BUDGET still holds it (brief item 5: the texts are not shortened)
 CHANNEL_WORD_CHANGED = {'th_TH'}
+# BR-540 (track receive-parts-ui, T1): the "Lightning" window's link «Can receive: %1» became «Can receive: ≈ M» (M of
+# the wallet's channels, above X on the 3-channel wallet) in EVERY language — the window is measured and printed beside
+# the base, not held to it; the guard BUDGET still holds it
+LIGHTNING_LINK_CHANGED = True
 # the languages whose scripts the image's fonts lack (Arabic, Persian, Armenian, Japanese, Tamil, Thai, Chinese)
 NOT_IN_IMAGE_FONTS = {'ar_SA', 'fa_IR', 'hy_AM', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
 
@@ -118,7 +125,7 @@ class TestBudget(ElectrumTestCase):
             changed = ((r['topic'] == 'canSend'
                         and (r['lang'] in TITLE_CHANGED or (r['lang'], r['unit']) in SEND_LINE_CHANGED
                              or r['lang'] in CHANNEL_WORD_CHANGED))
-                       or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
+                       or (r['topic'] == 'lightning' and (r['lang'] in LIGHTNING_CHANGED or LIGHTNING_LINK_CHANGED)))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
                 print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (
                     r['lang'], r['unit'], r['topic'], base.get((r['lang'], r['unit'], r['topic']), -1), screens))

@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "Մեկ ալիք։"
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Առանց բաժանման վճարումը պետք է ամբողջությամբ տեղավորվի մեկ ալիքում։ Ուղարկողի դրամապանակը կարող է բաժանել այն, բայց դրա վրա հույս դնել չի կարելի։ LNURL-ով դուրսբերման ծառայությունների և վճարումները չբաժանող դրամապանակների համար հիմք ընդունեք այս գումարը. վճարման հասնելը կախված է նաև երթուղուց։"
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Առանց բաժանման վճարումը պետք է ամբողջությամբ տեղավորվի մեկ ալիքում։ Դրամապանակների մեծ մասը ավելի մեծ վճարումը բաժանում է մի քանի ալիքների միջև. վճարումները չբաժանող դրամապանակը կամ LNURL-ով դուրսբերման ծառայությունը կարող է ուղարկել առավելագույնը այնքան, որքան տեղավորվում է մեկ ալիքում։ Վճարման հասնելը կախված է նաև երթուղուց։"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Հաշվվում է դրամապանակի «Կարող եք ուղարկել»-ում. այնտեղ ընդհանուր գումարից հանվում է միջնորդավճարի սահմանը։"
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Հաշվվում է դրամապանակի «Կարող եք ստանալ»-ում, այնտեղ հաշվվում է միայն ամենամեծ ալիքը, ոչ թե հանրագումարը։"
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Դրամապանակի «Կարող եք ստանալ»-ում մեկ վճարումը տեղավորվում է միայն ամենամեծ ալիքում, իսկ մասերի բաժանված վճարումը կարող է օգտագործել մի քանի ալիք։"
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9547,6 +9547,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "երբ Lightning-ում %1 է"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Մեկ վճարումով"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9591,6 +9595,11 @@ msgstr "Ուղարկողի դրամապանակը պետք է վճարումը �
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "«Սառեցված» էջում (%1): վերևում «սառեցված» նշումով ալիքները։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "Կարող եք ստանալ: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12501,14 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Առանց բաժանման վճարումը պետք է ամբողջությամբ տեղավորվի մեկ ալիքում։ Ուղարկողի դրամապանակը կարող է բաժանել այն, բայց դրա վրա հույս դնել չի կարելի։ LNURL-ով դուրսբերման ծառայությունների և վճարումները չբաժանող դրամապանակների համար հիմք ընդունեք այս գումարը. վճարման հասնելը կախված է նաև երթուղուց։"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Հաշվվում է դրամապանակի «Կարող եք ստանալ»-ում, այնտեղ հաշվվում է միայն ամենամեծ ալիքը, ոչ թե հանրագումարը։"
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Հանգույցը հրաժարվեց բացել ալիքը։"

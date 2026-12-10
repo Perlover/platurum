@@ -26,6 +26,11 @@ GridLayout {
     property int timestamp: 0
     // the amount's font shrinks to fit the width given, down to its 100 % size, before the unit goes below (M3AmountText)
     property bool fit: true
+    // Platurum (BR-540, plan receive-parts-ui v1 D3): '' or m3.approxPrefix — «≈» before the digits of an estimate, glued
+    // to them (m3.satsParts reads it as a part of the sign); the fiat value is not prefixed
+    property string prefix: ''
+    // the amount as the formatter gives it (the prefix glued before it below)
+    readonly property string _formatted: root.amount.msatsInt != 0 ? Config.formatMilliSats(root.amount) : Config.formatSats(root.amount)
 
     // the width of the amount, its unit and the fiat value (beside it unless fiatBelow) on one line, at the full size
     // (whole px per text, as a layout sizes them)
@@ -52,7 +57,7 @@ GridLayout {
         unitColor: root.unitColor
         spacing: m3.space4
         fit: root.fit
-        amountText: root.amount.msatsInt != 0 ? Config.formatMilliSats(root.amount) : Config.formatSats(root.amount)
+        amountText: root.prefix + root._formatted
     }
 
     M3Text {

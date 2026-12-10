@@ -9323,8 +9323,8 @@ msgid "One channel."
 msgstr "Tek kanal."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Bölünmeden bir ödeme tümüyle tek bir kanala sığmalıdır. Gönderenin cüzdanı ödemeyi bölebilir, ama buna güvenilemez. LNURL çekim hizmetleri ve ödemeleri bölmeyen cüzdanlar için bu tutarı esas alın; ödemenin ulaşıp ulaşmaması rotaya da bağlıdır."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Bölünmeden bir ödeme tümüyle tek bir kanala sığmalıdır. Çoğu cüzdan daha büyük bir ödemeyi birkaç kanala böler; ödemeleri bölmeyen bir cüzdan veya LNURL çekim hizmeti en fazla tek bir kanala sığan tutarı gönderebilir. Ödemenin ulaşıp ulaşmaması rotaya da bağlıdır."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9417,8 +9417,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Cüzdanın “Gönderilebilir” tutarına dahil; orada toplamdan ayrıca yönlendirme ücreti payı ayrılır."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Cüzdanın “Alınabilir” tutarına dahil; orada toplam değil, yalnızca en büyük kanal sayılır."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Cüzdanın “Alınabilir” tutarında tek bir ödeme yalnızca en büyük kanala sığar; parçalara bölünen bir ödeme birkaç kanalı kullanabilir."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9547,6 +9547,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "%1 Lightning bakiyesiyle"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Tek ödemede"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9591,6 +9595,11 @@ msgstr "Gönderenin cüzdanı ödemeyi birkaç kanala bölmelidir. Her cüzdan b
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "Sayfadaki “Donmuş” (%1): yukarıda “dondurulmuş” işaretli kanallar."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "Alınabilir: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12492,6 +12501,14 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Bölünmeden bir ödeme tümüyle tek bir kanala sığmalıdır. Gönderenin cüzdanı ödemeyi bölebilir, ama buna güvenilemez. LNURL çekim hizmetleri ve ödemeleri bölmeyen cüzdanlar için bu tutarı esas alın; ödemenin ulaşıp ulaşmaması rotaya da bağlıdır."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Cüzdanın “Alınabilir” tutarına dahil; orada toplam değil, yalnızca en büyük kanal sayılır."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Düğüm kanalı açmayı reddetti."

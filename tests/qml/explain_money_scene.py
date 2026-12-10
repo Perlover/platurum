@@ -157,7 +157,9 @@ def record_wallet(kit, qw):
     return {'canSend': qw.explainMoney('canSend', []), 'lightning': qw.explainMoney('lightning', []),
             'canReceive': qw.explainMoney('canReceive', []), 'channels': channels,
             'figures': {'lightning': qw.lightningBalance.satsInt, 'canSend': qw.lightningCanSend.satsInt,
-                        'frozen': qw.lightningBalanceFrozen.satsInt, 'canReceive': qw.lightningCanReceive.satsInt}}
+                        'frozen': qw.lightningBalanceFrozen.satsInt, 'canReceive': qw.lightningCanReceive.satsInt,
+                        # BR-540 (receive-parts-ui): M, the «Can receive» figure of the pages and of the window's link
+                        'canReceiveParts': qw.lightningCanReceiveParts.satsInt}}
 
 
 

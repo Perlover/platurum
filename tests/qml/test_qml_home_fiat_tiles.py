@@ -114,6 +114,9 @@ class StubWallet(QObject):
     def lightningCanSend(self): return self._a['s']
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceive(self): return self._a['r']
+    # BR-540 (receive-parts-ui D1): the tile's «↙» is M; one channel here, M = X (the same object)
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningCanReceiveParts(self): return self._a['r']
     @pyqtProperty(QObject, constant=True)
     def historyModel(self): return None
 

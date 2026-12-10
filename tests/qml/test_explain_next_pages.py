@@ -124,6 +124,9 @@ class BalanceWallet(HomeWallet):
     def lightningCanSend(self): return self._send
     @pyqtProperty(QEAmount, constant=True)
     def lightningCanReceive(self): return self._recv
+    # BR-540 (receive-parts-ui D1): the page's «Can receive» is M; one channel here, M = X (the same object)
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningCanReceiveParts(self): return self._recv
     @pyqtProperty(str, constant=True)
     def channelFundingNote(self): return ''
     @pyqtSlot(result='QVariantMap')

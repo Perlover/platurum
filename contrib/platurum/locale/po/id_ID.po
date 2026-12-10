@@ -9272,8 +9272,8 @@ msgid "One channel."
 msgstr "Satu saluran."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "Tanpa dipecah, pembayaran harus muat seluruhnya di satu saluran. Dompet pengirim bisa memecahnya, tetapi itu tidak bisa diandalkan. Untuk layanan penarikan LNURL dan dompet yang tidak memecah pembayaran, berpeganglah pada jumlah ini; sampai atau tidaknya pembayaran juga bergantung pada rutenya."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "Tanpa dipecah, pembayaran harus muat seluruhnya di satu saluran. Sebagian besar dompet memecah pembayaran yang lebih besar ke beberapa saluran; dompet atau layanan penarikan LNURL yang tidak memecah pembayaran paling banyak hanya bisa mengirim sejumlah yang muat di satu saluran. Sampai atau tidaknya pembayaran juga bergantung pada rutenya."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9366,8 +9366,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "Dihitung dalam “Dapat mengirim” dompet; di sana jatah biaya perutean lalu dipotong dari total."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "Dihitung dalam “Dapat menerima” dompet; di sana hanya saluran terbesar yang dihitung, bukan jumlah."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "Dalam “Dapat menerima” dompet, satu pembayaran hanya muat di saluran terbesar; pembayaran yang dipecah bisa memakai beberapa saluran."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9496,6 +9496,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "dengan saldo Lightning %1"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "Dalam satu pembayaran"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9539,6 +9543,11 @@ msgstr "Dompet pengirim harus memecah pembayaran ke beberapa saluran. Tidak semu
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "“Dibekukan” di halaman (%1): saluran di atas yang bertanda “dibekukan”."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "Dapat menerima: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12428,6 +12437,14 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "Tanpa dipecah, pembayaran harus muat seluruhnya di satu saluran. Dompet pengirim bisa memecahnya, tetapi itu tidak bisa diandalkan. Untuk layanan penarikan LNURL dan dompet yang tidak memecah pembayaran, berpeganglah pada jumlah ini; sampai atau tidaknya pembayaran juga bergantung pada rutenya."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "Dihitung dalam “Dapat menerima” dompet; di sana hanya saluran terbesar yang dihitung, bukan jumlah."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "Node menolak membuka saluran."

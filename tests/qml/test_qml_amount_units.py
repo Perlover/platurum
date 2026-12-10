@@ -283,6 +283,9 @@ class Wallet(QObject):  # what LnurlWithdrawDialog reads of Daemon.currentWallet
         self._can = QEAmount(amount_sat=300000)
     @pyqtProperty(QObject, notify=balanceChanged)
     def lightningCanReceive(self): return self._can
+    # BR-541 (receive-parts-ui D4): the dialog's limit is M; one channel here, M = X (the same object)
+    @pyqtProperty(QObject, notify=balanceChanged)
+    def lightningCanReceiveParts(self): return self._can
     @pyqtSlot('qint64')
     def setCanReceive(self, sats):
         self._can = QEAmount(amount_sat=sats)

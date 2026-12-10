@@ -110,10 +110,13 @@ class TestSheetDrawsTheMap(_Maps):
                         self.assertEqual(fig['frozen'], digits(r['foot']['text'].split('(')[1].split(')')[0]))
                     self.assertEqual(fig['canSend'] < fig['lightning'], r['link']['visible'])
                     # BR-273 (amounts-tile D4, S7): the last row «Can receive: N ›» always, N the page's «Can receive»
-                    # figure (QEWallet.lightningCanReceive, recorded beside the maps)
+                    # figure — BR-540 (receive-parts-ui D1, D2, T1): M (QEWallet.lightningCanReceiveParts, recorded
+                    # beside the maps), «≈» before it while it is above X
                     self.assertEqual((True, True), (r['receiveLink']['visible'], r['receiveLinkText']['visible']))
-                    self.assertEqual(fig['canReceive'], digits(r['receiveLinkText']['text']))
-                    self.assertTrue(r['receiveLinkText']['text'].startswith('Can receive: '), r['receiveLinkText'])
+                    self.assertEqual(fig['canReceiveParts'], digits(r['receiveLinkText']['text']))
+                    lead = 'Can receive: ≈ ' if fig['canReceiveParts'] > fig['canReceive'] else 'Can receive: '
+                    self.assertTrue(r['receiveLinkText']['text'].replace('\u00a0', ' ').startswith(lead),
+                                    r['receiveLinkText'])
                 if r['topic'] == 'canSend':   # (a part of the "Lightning" window only)
                     self.assertFalse(r['receiveLink']['visible'])
                 self.check_case(r)

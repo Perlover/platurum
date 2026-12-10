@@ -1,5 +1,5 @@
 from enum import IntEnum
-from typing import Optional
+from typing import Optional, Tuple
 from urllib.parse import urlparse
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, pyqtEnum, QVariant
@@ -20,6 +20,31 @@ from .qewallet import QEWallet, note_request_for_payment_hold
 from .qetypes import QEAmount
 from .qepaymenthold import PaymentHold, wants_hold
 from .util import status_update_timer_interval
+
+
+def lnurl_withdraw_invoice(wallet, amount_sat: int, message: str, logger) -> Tuple[str, str]:
+    """Platurum (BR-541, plan receive-parts-ui v1 D5): the request and the BOLT-11 invoice an LNURL-withdraw service is
+    asked to pay — the lines of QERequestDetails.lnurlRequestWithdrawal moved here as they were, in the same order (the
+    request, the payment hold, the payment info, the invoice), so that the regtest MPP stand runs this very code
+    (contrib/platurum/regtest-mpp/rx.py, stand_lnurlw). The invoice is made as a request's (wallet.get_bolt11_invoice):
+    lnworker.get_bolt11_invoice without `channels`, so an amount above X carries the route hints of the channels M counts
+    (LNWallet._hint_channels_for_invoice, BR-290). Returns (request key, invoice)."""
+    key = wallet.create_request(
+        amount_sat=amount_sat,
+        message=message,
+        exp_delay=120,
+        address=None,
+    )
+    req = wallet.get_request(key)
+    # Platurum (BR-157): the request is paid by the service at once; it holds the wallet as any new request
+    note_request_for_payment_hold(wallet, key, logger)
+    info = wallet.lnworker.get_payment_info(req.payment_hash, direction=RECEIVED)
+    _lnaddr, b11_invoice = wallet.lnworker.get_bolt11_invoice(
+        payment_info=info,
+        message=req.get_message(),
+        fallback_address=None,
+    )
+    return key, b11_invoice
 
 
 class QERequestDetails(QObject, QtEventListener):
@@ -294,21 +319,8 @@ class QERequestDetails(QObject, QtEventListener):
         self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')
 
         try:
-            key = self._wallet.wallet.create_request(
-                amount_sat=amount_sat,
-                message=self._lnurlData.get('default_description', ''),
-                exp_delay=120,
-                address=None,
-            )
-            req = self._wallet.wallet.get_request(key)
-            # Platurum (BR-157): the request is paid by the service at once; it holds the wallet as any new request
-            note_request_for_payment_hold(self._wallet.wallet, key, self._logger)
-            info = self._wallet.wallet.lnworker.get_payment_info(req.payment_hash, direction=RECEIVED)
-            _lnaddr, b11_invoice = self._wallet.wallet.lnworker.get_bolt11_invoice(
-                payment_info=info,
-                message=req.get_message(),
-                fallback_address=None,
-            )
+            _key, b11_invoice = lnurl_withdraw_invoice(self._wallet.wallet, amount_sat,
+                                                       self._lnurlData.get('default_description', ''), self._logger)
         except Exception as e:
             self._logger.exception('')
             self.lnurlError.emit(

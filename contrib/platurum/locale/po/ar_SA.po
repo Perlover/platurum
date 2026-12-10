@@ -9490,8 +9490,8 @@ msgid "One channel."
 msgstr "قناة واحدة."
 
 msgctxt "ExplainMoney|"
-msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
-msgstr "دون تقسيم، يجب أن تدخل الدفعة كاملةً في قناة واحدة. قد تقسّم محفظة المرسل الدفعة، لكن لا يمكن الاعتماد على ذلك. مع خدمات سحب LNURL والمحافظ التي لا تقسّم الدفعات، اعتمد على هذا المبلغ؛ ووصول الدفعة يتوقف أيضًا على المسار."
+msgid "Without splitting, a payment must fit entirely into one channel. Most wallets split a larger payment over several channels; a wallet or an LNURL-withdraw service that does not split can send at most what fits into one channel. Whether a payment arrives also depends on the route."
+msgstr "دون تقسيم، يجب أن تدخل الدفعة كاملةً في قناة واحدة. تقسّم معظم المحافظ الدفعة الأكبر على عدة قنوات؛ أما المحفظة أو خدمة سحب LNURL التي لا تقسّم الدفعات فلا يمكنها أن ترسل أكثر مما يدخل في قناة واحدة. ووصول الدفعة يتوقف أيضًا على المسار."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -9584,8 +9584,8 @@ msgid "Counted in the wallet’s “Can send”; there the routing fee allowance
 msgstr "تُحتسب في «يمكن الإرسال» للمحفظة؛ وهناك يُحجز بعدها هامش التوجيه من الإجمالي."
 
 msgctxt "ExplainMoney|"
-msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
-msgstr "تُحتسب في «يمكن الاستلام» للمحفظة؛ وهناك تُحتسب أكبر قناة فقط، لا المجموع."
+msgid "In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels."
+msgstr "في «يمكن الاستلام» للمحفظة لا تدخل الدفعة الواحدة إلا في أكبر قناة؛ أما الدفعة المقسّمة على أجزاء فيمكنها استخدام عدة قنوات."
 
 msgctxt "ExplainMoney|"
 msgid "Your figures"
@@ -9714,6 +9714,10 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "برصيد Lightning قدره %1"
 
+msgctxt "ExplainMoney|"
+msgid "In one payment"
+msgstr "بدفعة واحدة"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the largest channel, not the sum %1"
@@ -9762,6 +9766,11 @@ msgstr "يجب أن تقسّم محفظة المرسل الدفعة على عد�
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "«مجمّد» في الصفحة (%1): القنوات أعلاه المعلَّمة «مجمّدة»."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: ≈ %1"
+msgstr "يمكن الاستلام: ≈ %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -12711,6 +12720,14 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+#~ msgstr "دون تقسيم، يجب أن تدخل الدفعة كاملةً في قناة واحدة. قد تقسّم محفظة المرسل الدفعة، لكن لا يمكن الاعتماد على ذلك. مع خدمات سحب LNURL والمحافظ التي لا تقسّم الدفعات، اعتمد على هذا المبلغ؛ ووصول الدفعة يتوقف أيضًا على المسار."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+#~ msgstr "تُحتسب في «يمكن الاستلام» للمحفظة؛ وهناك تُحتسب أكبر قناة فقط، لا المجموع."
 
 #~ msgid "The node refused to open the channel."
 #~ msgstr "رفضت العقدة فتح القناة."

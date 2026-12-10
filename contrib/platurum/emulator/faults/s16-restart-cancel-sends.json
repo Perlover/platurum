@@ -1,0 +1,12 @@
+{
+ "id": "s16-restart-cancel-sends",
+ "layer": "py",
+ "scenario": "S16",
+ "check": "s16.row_after_restart",
+ "br": "BR-538",
+ "why": "the track's own mutation (cell rule 6, not from the inventory): after a restart the row's «Cancel opening» ends the held opening by SENDING its funding (QEChannelGate._finish_restart, send=False -> True)",
+ "target": "electrum/gui/qml/qechannelgate.py",
+ "old": "                await self.lnworker.finish_held_opening(g.chan, send=False)\n",
+ "new": "                _platurum_fault = 'PLATURUM-FAULT s16-restart-cancel-sends'\n                await self.lnworker.finish_held_opening(g.chan, send=True, mark_sent=lambda: self.mark_sent(g.chan))\n",
+ "expect": "the row gone after «Cancel opening», but the funding in the mempool and W1's outpoints spent"
+}

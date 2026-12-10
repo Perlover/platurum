@@ -1,0 +1,5 @@
+# `adb shell dumpsys activity activities`: its lines holding ResumedActivity, leading spaces stripped, recorded on the
+# emulator (API 34, image 2725a5ee2970) by track emu-open-gate (BR-538) in smoke 8bae5486f-20261210-082820 while the
+# chooser of «Save manually» was over the app (verdict measurement s15_resumed_lines)
+topResumedActivity=ActivityRecord{594fee9 u0 com.android.intentresolver/.ChooserActivity t10}
+ResumedActivity: ActivityRecord{594fee9 u0 com.android.intentresolver/.ChooserActivity t10}

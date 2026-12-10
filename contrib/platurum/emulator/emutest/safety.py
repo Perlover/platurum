@@ -12,6 +12,7 @@ import socket
 import time
 
 from .android import norm
+from .stand import RpcError, rpc
 
 PKG = 'app.platurum.test.electrum'
 WATCH_PROC = PKG + ':channelwatch'          # contrib/android/p4a_hook.py: ChannelWatchService's process
@@ -218,3 +219,187 @@ def electrum_call(method: str, params: list, host='127.0.0.1', port=51001, timeo
         if replies[2].get('error'):
             raise OSError(f'electrumx {method}: {replies[2]["error"]}')
         return replies[2]['result']
+
+
+# --- the opening gate (BR-538, S11 + S13–S16): bitcoind and B as the oracles (brief item 3), moved here from s11.py ---
+def mine(n, rpc=rpc):
+    rpc('generatetoaddress', n, rpc('getnewaddress', wallet='miner'))
+
+
+def funding_seen(txid, rpc=rpc):
+    """where bitcoind holds `txid`: 'mempool', 'chain' or None"""
+    if txid in rpc('getrawmempool'):
+        return 'mempool'
+    try:
+        rpc('getrawtransaction', txid, True)
+        return 'chain'
+    except RpcError:
+        return None
+
+
+def spent(snapshot, rpc=rpc):
+    """the outpoints of `snapshot` ('txid:n') bitcoind no longer holds unspent (the mempool included)"""
+    out = []
+    for o in snapshot:
+        t, n = o.split(':')
+        if rpc('gettxout', t, int(n), True) is None:
+            out.append(o)
+    return out
+
+
+def b_points(st) -> set:
+    return {c['channel_point'] for c in st.b.call('list_channels')}
+
+
+def b_state(st, point):
+    """B's state of the channel at `point` (None: B does not list it)"""
+    return next((c.get('state') for c in st.b.call('list_channels') if c['channel_point'] == point), None)
+
+
+def quiet_mempool(rpc=rpc) -> int:
+    """a block for whatever an earlier run left in the mempool (an opening sent late), so that a snapshot of W1's
+    outpoints is taken from a settled chain; returns how many transactions the mempool held"""
+    n = len(rpc('getrawmempool'))
+    if n:
+        mine(1, rpc=rpc)
+    return n
+
+
+# the inventory's texts (inventory-2026-12-05 rows open-blocked-until-place, open-gate-backup-failed-cancel,
+# open-gate-save-manually, open-gate-held-after-restart; the English interface), each found as a msgid of
+# contrib/platurum/locale/platurum.pot at the brief's base — never read from the app at run time
+BLOCKED_LINE = 'First choose where to keep it. Until then you cannot connect or open a channel.'
+FAILED_TITLE = 'Backup not saved'
+NOT_SENT_LINE = 'The opening transaction has not been sent yet: your funds have not moved.'
+DECIDE_BUTTONS = ['Retry', 'Save manually', 'Cancel opening']
+CANCELLED = 'Opening cancelled. Your funds have not moved.'
+ASK_TITLE = 'Did you send the backup?'
+ASK_YES, ASK_NO = 'Yes, open the channel', 'No'     # the inventory's «Yes» / «No» (the track's report: the labels' line)
+ROW_TITLE = re.compile(r'^The channel with (.+) is waiting for its backup$')
+GATE_END_ERROR = 'channel gate: the end of a held opening'
+
+
+def judge_blocked(read: dict):
+    """S13's named check `s13.blocked`. read:
+    badge_line      the badge's line in the opening window before any place
+    connect, open   `enabled` of the «Connect» / «Open Channel...» buttons then (the connect string and the amount typed)
+    connected_line  a «Connected to …» line appeared after both were pressed
+    b_new, spent    B's new channels and W1's spent outpoints (bitcoind) after the presses
+    opening_log     the app log's «opening channel» lines (QEChannelOpener's debug line): at the start, after the presses,
+                    after the opening — none added by the presses, some by the opening (the log is read, not blind)
+    after          {connect, open: `enabled` once the place was chosen in the badge's sheet; funding: where B's new
+                    channel's funding txid is ('mempool'/'chain'/None); b_new: B's new channels} — None: no place made"""
+    bad = []
+    if read['badge_line'] != BLOCKED_LINE:
+        bad.append(f'the badge says {read["badge_line"]!r}, not «{BLOCKED_LINE}»')
+    if read['connect'] != [False]:
+        bad.append(f'«Connect» enabled before a place: {read["connect"]}')
+    if read['open'] != [False]:
+        bad.append(f'«Open Channel...» enabled before a place: {read["open"]}')
+    if read['connected_line']:
+        bad.append('«Connected to …» after the presses without a place')
+    if read['b_new']:
+        bad.append(f'B gained {read["b_new"]} without a place')
+    if read['spent']:
+        bad.append(f'{len(read["spent"])} of W1\'s outpoints spent without a place: {read["spent"][:4]}')
+    start, pressed, opened = read['opening_log']
+    if pressed != start:
+        bad.append(f'«opening channel» logged without a place ({start} → {pressed} lines)')
+    if opened <= pressed:
+        bad.append(f'no «opening channel» in the app log after the opening either ({opened} lines): the log is blind')
+    a = read.get('after')
+    if a is None:
+        bad.append('the place was never chosen')
+    else:
+        if a['connect'] != [True]:
+            bad.append(f'«Connect» after the place: {a["connect"]}, expected enabled')
+        if a['open'] != [True]:
+            bad.append(f'«Open Channel...» after the place: {a["open"]}, expected enabled')
+        if len(a['b_new']) != 1:
+            bad.append(f'B gained {len(a["b_new"])} channels after the place, expected 1')
+        elif a['funding'] not in ('mempool', 'chain'):
+            bad.append(f'the opening after the place: its funding {a["b_new"][0]} not sent')
+    return (not bad), '; '.join(bad)
+
+
+def judge_failed_window(window: dict) -> list:
+    """the window of a held opening whose file failed: window = {'title': shown, 'lines': [...], 'buttons': [...]}"""
+    bad = []
+    if not window['title']:
+        bad.append(f'no «{FAILED_TITLE}»')
+    if NOT_SENT_LINE not in window['lines']:
+        bad.append(f'no line «{NOT_SENT_LINE}» (lines {window["lines"]})')
+    if window['buttons'] != DECIDE_BUTTONS:
+        bad.append(f'buttons {window["buttons"]}, expected {DECIDE_BUTTONS}')
+    return bad
+
+
+def judge_failed_cancel(read: dict):
+    """S14's named check `s14.funds_not_moved`: read = S11's read (judge_held_opening) after «Cancel opening», plus
+    'window' (judge_failed_window), 'ever' — where the held funding was seen while the window was polled (None: never),
+    and 'b_state' — B's state of that channel (never OPEN: «not funded»)"""
+    bad = judge_failed_window(read['window'])
+    if read['ever']:
+        bad.append(f'the held funding seen in the {read["ever"]} while the window showed')
+    ok, msg = judge_held_opening(read)
+    if not ok:
+        bad.append(msg)
+    if read['b_state'] == 'OPEN':
+        bad.append('B lists the held channel OPEN')
+    return (not bad), '; '.join(bad)
+
+
+def judge_save_manually(no: dict, yes):
+    """S15's named check `s15.no_keeps_held`. no = {'asked': the question with [ASK_YES, ASK_NO] shown after the
+    return from the chooser, 'window': the window after «No» (judge_failed_window), 'spent', 'funding_seen'};
+    yes = {'asked', 'funding_seen'} after the second «Save manually» and «Yes» — None when it was not reached"""
+    bad = []
+    if not no['asked']:
+        bad.append(f'no «{ASK_TITLE}» with [{ASK_YES}, {ASK_NO}] after the chooser')
+    bad += [f'after «No»: {b}' for b in judge_failed_window(no['window'])]
+    if no['funding_seen']:
+        bad.append(f'after «No»: the held funding is in the {no["funding_seen"]}')
+    if no['spent']:
+        bad.append(f'after «No»: {len(no["spent"])} of W1\'s outpoints spent: {no["spent"][:4]}')
+    if yes is None:
+        bad.append('«Yes» was never reached')
+    else:
+        if not yes['asked']:
+            bad.append(f'the second time: no «{ASK_TITLE}» with [{ASK_YES}, {ASK_NO}]')
+        if yes['funding_seen'] not in ('mempool', 'chain'):
+            bad.append('after «Yes»: the funding not sent')
+    return (not bad), '; '.join(bad)
+
+
+def judge_held_row(read: dict):
+    """S16's named check `s16.row_after_restart`: read = {'dot': the Channels tab's dot after the restart, 'title': the
+    state row's title (None: no row), 'buttons', 'cancel_tapped', 'row_gone': the row gone after «Cancel opening»,
+    'spent', 'funding_seen', 'gate_errors': lines «channel gate: the end of a held opening» in the app log}"""
+    bad = []
+    if read['title'] is None or not ROW_TITLE.match(read['title']):
+        bad.append(f'no row «The channel with … is waiting for its backup» on the Channels tab (title {read["title"]!r})')
+    elif 'Cancel opening' not in read['buttons']:
+        bad.append(f'the row has no «Cancel opening» ({read["buttons"]})')
+    if not read['dot']:
+        bad.append('no dot on the Channels tab')
+    if not read['cancel_tapped']:
+        bad.append('«Cancel opening» never tapped')
+    elif not read['row_gone']:
+        bad.append('the row still there after «Cancel opening»')
+    if read['funding_seen']:
+        bad.append(f'the held opening\'s funding is in the {read["funding_seen"]}')
+    if read['spent']:
+        bad.append(f'{len(read["spent"])} of W1\'s outpoints spent: {read["spent"][:4]}')
+    if read['gate_errors']:
+        bad.append(f'{read["gate_errors"]} «{GATE_END_ERROR}» in the app log')
+    return (not bad), '; '.join(bad)
+
+
+# --- the system chooser over the app (S15: «Save manually» → ACTION_SEND) ---
+_RESUMED = re.compile(r'(?:topResumedActivity=|ResumedActivity: ?)ActivityRecord\{\S+ u\d+ (\S+?)[ }]')
+
+
+def resumed_activity(dump: str):
+    """`dumpsys activity activities`: the component of the first resumed activity ('pkg/.Class'), or None"""
+    m = _RESUMED.search(dump or '')
+    return m.group(1) if m else None

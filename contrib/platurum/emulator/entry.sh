@@ -12,7 +12,7 @@ set -Eeuo pipefail
 TARGET=${1:-}; REF=${2:-}; ONLY=${3:-}
 HERE=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
 die() { echo "emulator: REFUSED: $*" >&2; exit 2; }
-ALL="S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12"
+ALL="S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 S16"
 FAULT=
 case "$TARGET" in
     smoke)

@@ -1,0 +1,12 @@
+{
+ "id": "s14-failed-place-written",
+ "layer": "py",
+ "scenario": "S14",
+ "check": "s14.funds_not_moved",
+ "br": "BR-538",
+ "why": "BR-259 open gate: QEChannelGate._evaluate counts a finished write round as «written» whatever its places answered, so an opening whose file is gone is sent (inventory open-gate-backup-failed-cancel)",
+ "target": "electrum/gui/qml/qechannelgate.py",
+ "old": "        if g.rounds_done >= 1 and (_places(store) or store.get('manual')) and all_written(store, g.cid):\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s14-failed-place-written'\n        if g.rounds_done >= 1 and (_places(store) or store.get('manual')):\n",
+ "expect": "the held opening's funding in the mempool, W1's outpoints spent, no «Cancel opening» to tap"
+}

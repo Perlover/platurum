@@ -479,8 +479,9 @@ ApplicationWindow {
     function approxLines(t) {
         if (!t)
             return null
-        var plain = ('' + t.text).replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0')
-            .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+        // review B R1 (round 1): in StyledText a bare U+00A0 breaks like a space; only &nbsp; holds - read it so
+        var plain = ('' + t.text).replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/\u00a0/g, ' ')
+            .replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
         var m = /\u2248[ \u00a0]*[0-9]/.exec(plain)
         if (!m)
             return null

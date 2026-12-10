@@ -1133,17 +1133,28 @@ class ChannelWatchManager(EventListener):
             return False
         return bool(self.job_service.isPausedIfUnused(self.context))
 
-    def is_unused_app_ask_due(self) -> bool:
-        """The one-time ask (plan v2 D5): as is_paused_if_unused, and never asked before."""
-        if self.config.PLATURUM_UNUSED_APP_ASKED:
-            return False
-        return self.is_paused_if_unused()
+    def is_unused_app_card_hidden(self) -> bool:
+        """BR-539: the person pressed «Hide» on the card of the Channels tab: it never comes back."""
+        return bool(self.config.PLATURUM_UNUSED_APP_CARD_HIDDEN)
 
-    def mark_unused_app_asked(self) -> None:
-        self.config.PLATURUM_UNUSED_APP_ASKED = True
+    def hide_unused_app_card(self) -> None:
+        self.config.PLATURUM_UNUSED_APP_CARD_HIDDEN = True
+
+    def is_unused_app_card_seen(self) -> bool:
+        """BR-539: the card was on the screen once (the Channels tab opened while it showed): the tab's dot is out."""
+        return bool(self.config.PLATURUM_UNUSED_APP_CARD_SEEN)
+
+    def mark_unused_app_card_seen(self) -> None:
+        if not self.config.PLATURUM_UNUSED_APP_CARD_SEEN:
+            self.config.PLATURUM_UNUSED_APP_CARD_SEEN = True
+
+    def unused_app_switch_kind(self) -> str:
+        """How this phone's settings name the switch (BR-539): 'samsung', 'manage' (Android 15+) or 'pause'."""
+        return str(self.job_service.unusedAppSwitchKind())
 
     def open_unused_app_settings(self) -> bool:
-        """Shows the system screen of the app with «Pause app activity if unused». Returns whether it got shown."""
+        """Shows the app's system screen that holds «Pause app activity if unused» (BR-539: with the extra that scrolls
+        to that row where the Settings app knows it). Returns whether it got shown."""
         return bool(self.job_service.openUnusedAppSettings(self.context))
 
     @event_listener

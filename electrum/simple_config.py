@@ -1062,9 +1062,11 @@ Warning: setting this to too low will result in lots of payment failures."""),
     # channel opening from the open-channel window (electrum/gui/qml/qepeersuggestion.py). The app's config, not a
     # wallet's file; optional, None when empty
     SUGGEST_FAILED_NODES = ConfigVar('platurum_suggest_failed_nodes', default=None, type_=dict)
-    # Platurum (BR-391, track watch-reminder plan v2 D5): the one-time ask to turn off «Pause app activity if unused»
-    # was shown (whatever the answer): never again; Settings keeps its row
-    PLATURUM_UNUSED_APP_ASKED = ConfigVar('platurum_unused_app_asked', default=False, type_=bool)
+    # Platurum (BR-539, 1.1.1): the card «Channel checks in the background» of the Channels tab (turn off «Pause app
+    # activity if unused»): hidden by the person's «Hide» (never again), and seen (the tab's dot out). The one-time
+    # window of 1.1.0 (its key platurum_unused_app_asked) is gone; who saw it still gets the card
+    PLATURUM_UNUSED_APP_CARD_HIDDEN = ConfigVar('platurum_unused_app_card_hidden', default=False, type_=bool)
+    PLATURUM_UNUSED_APP_CARD_SEEN = ConfigVar('platurum_unused_app_card_seen', default=False, type_=bool)
 
     # connect to remote submarine swap server
     SWAPSERVER_URL = ConfigVar('swapserver_url', default='', type_=str)

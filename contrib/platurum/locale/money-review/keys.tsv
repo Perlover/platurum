@@ -2000,6 +2000,15 @@ main|	Close Platurum?	0	agent		close app question
 Preferences|	Keep Platurum checking your channels	0	implementer		BR-391 title of the one-time ask; no amount
 Preferences|	Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings.	0	implementer		BR-391 text of the one-time ask; no amount
 Preferences|	Not now	0	implementer		button that closes the ask
+UnusedAppCard|	Done: Platurum will keep checking your channels	0	implementer		BR-539 card: the switch is off; no amount
+UnusedAppCard|	Channel checks in the background	0	implementer		BR-539 title of the card in the Channels tab; no amount
+UnusedAppCard|	If Platurum is not opened for a few months, Android may pause it, and the channel checks stop.	0	implementer		BR-539 text of the card; no amount
+UnusedAppCard|	In Platurum's settings, turn off:	0	implementer		BR-539 label before the switch's name; no amount
+UnusedAppCard|	“Remove permissions if app is unused”	0	implementer		BR-539 name of the system switch on Samsung; no amount
+UnusedAppCard|	“Pause app activity if unused”	0	implementer		BR-539 name of the system switch of Android 12-14; no amount
+UnusedAppCard|	“Manage app if unused”	0	implementer		BR-539 name of the system switch of Android 15 and later; no amount
+UnusedAppCard|	The switch is still on	0	implementer		BR-539 back from the settings, the switch still on; no amount
+UnusedAppCard|	Hide	0	implementer		BR-539 button that hides the card for good; no amount
 main|	Payment succeeded	1	regex		MONEY_RE: Payment
 main|	Invalid Password	0	agent		password error
 WCHaveSeed|	Here is your master public key. Please share it with your cosigners	0	agent		xpub sharing

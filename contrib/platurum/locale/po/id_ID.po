@@ -11308,6 +11308,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "Output (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "Selesai: Platurum akan terus memeriksa saluran Anda"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "Pemeriksaan saluran di latar belakang"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Jika Platurum tidak dibuka selama beberapa bulan, Android dapat menjedanya, dan pemeriksaan saluran berhenti."
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "Di pengaturan Platurum, matikan:"
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "“Hapus izin jika aplikasi tidak digunakan”"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "“Kelola aplikasi jika tidak digunakan”"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "“Jeda aktivitas aplikasi jika tak dipakai”"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "Tombol masih aktif"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "Sembunyikan"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Detail dompet"
@@ -11901,18 +11937,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Tutup Platurum?"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Biarkan Platurum tetap memeriksa saluran Anda"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android menjeda aplikasi yang tidak dibuka selama beberapa bulan, dan Platurum yang dijeda tidak dapat melindungi saluran Lightning Anda selama aplikasi ditutup. Matikan penjedaan untuk Platurum di pengaturan aplikasinya."
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "Jangan sekarang"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Pembayaran berhasil"
@@ -12432,6 +12456,18 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Biarkan Platurum tetap memeriksa saluran Anda"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android menjeda aplikasi yang tidak dibuka selama beberapa bulan, dan Platurum yang dijeda tidak dapat melindungi saluran Lightning Anda selama aplikasi ditutup. Matikan penjedaan untuk Platurum di pengaturan aplikasinya."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "Jangan sekarang"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

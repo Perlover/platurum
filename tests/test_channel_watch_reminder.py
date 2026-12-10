@@ -7,8 +7,8 @@ stops the check of the channels (electrum/channel_watch.py: reminder_decision, m
 - TestTheReminderOfTheChecks (M2-M6, M8-M10): the real run() of the background process and the app's run_job_in_app,
   with stand-ins for the java class and, where a server would be needed, for the check.
 - TestTheUseOfTheApp (M7): qenetwork._note_channel_watch_state over every state of the application (N4).
-- TestTheAsk (K1, RB2): the condition of the one-time ask and of the Settings row (plan v2 D5); RB2 through the real
-  properties of QENetwork.
+- TestTheCard (K1, BR-539): the state of the card of the Channels tab (ask / still / done / hidden, its dot) and of the
+  Settings row, through the real properties and slots of QENetwork over the real manager and config.
 - TestReminderLinters (L2, L3/M11) - linters (§C rule 3: they read product files as text).
 
 Expected values are literals: days written by hand (DAY = 86400 s), the file names of the plan, the English text of
@@ -76,6 +76,9 @@ class JobServiceStandIn:
     def openUnusedAppSettings(self, context):
         self.posts.append(('open', context))
         return True
+
+    def unusedAppSwitchKind(self):
+        return getattr(self, 'kind', 'pause')
 
 
 class TestTheRule(ElectrumTestCase):
@@ -421,49 +424,94 @@ class TestTheUseOfTheApp(_Files):
         self.assertTrue(os.path.isdir(self.last_open))
 
 
-class TestTheAsk(_Files):
-    """K1: the one-time ask is due with channels, while Android may pause the app, and never twice."""
+class TestTheCard(_Files):
+    """K1 (BR-539): the card of the Channels tab — the state QENetwork gives it over the real manager and config: it asks
+    with channels while Android may pause the app; «still» / «done» only after its own «Open settings»; «Hide» and
+    «seen» are written to the config file; the window of 1.1.0 (platurum_unused_app_asked) changes nothing"""
+
+    def net(self, job):
+        from electrum.gui.qml.qenetwork import QENetwork
+        manager = ChannelWatchManager(self.config, job_service=job, context='context')
+        net = SimpleNamespace(_channel_watch=manager, _logger=mock.MagicMock(), _unused_app_card_opened=False,
+                              unusedAppRestrictedChanged=SimpleNamespace(emit=lambda: None))
+        net._unused_app_card = lambda: QENetwork._unused_app_card(net)
+        net.openUnusedAppSettings = lambda: QENetwork.openUnusedAppSettings(net)
+
+        def read():
+            return tuple(QENetwork.__dict__[name].fget(net)
+                         for name in ('unusedAppRestricted', 'unusedAppCard', 'unusedAppCardDot'))
+        return net, read, QENetwork
+
+    def stored(self):
+        if not os.path.exists(os.path.join(self.electrum_path, 'config')):
+            return None, None
+        with open(os.path.join(self.electrum_path, 'config'), encoding='utf-8') as f:
+            d = json.load(f)
+        return d.get('platurum_unused_app_card_hidden'), d.get('platurum_unused_app_card_seen')
 
     async def test_the_condition(self):
-        for channels, paused, asked, restricted, due in (
-                (False, True, False, False, False),
-                (True, False, False, False, False),
-                (True, True, False, True, True),
-                (True, True, True, True, False)):
+        for channels, paused, asked, expected in (
+                (False, True, False, (False, '', False)),
+                (True, False, False, (False, '', False)),
+                (True, True, False, (True, 'ask', True)),
+                (True, True, True, (True, 'ask', True))):
             with self.subTest(channels=channels, paused=paused, asked=asked):
                 if channels and not os.path.exists(store_path(self.config)):
                     await self.make_store_with_a_channel()
-                job = JobServiceStandIn(paused=paused)
-                self.config.PLATURUM_UNUSED_APP_ASKED = asked
-                manager = ChannelWatchManager(self.config, job_service=job, context='context')
-                self.assertEqual(manager.is_paused_if_unused(), restricted)
-                self.assertEqual(manager.is_unused_app_ask_due(), due)
+                self.config.set_key('platurum_unused_app_asked', asked)
+                _net, read, _q = self.net(JobServiceStandIn(paused=paused))
+                self.assertEqual(read(), expected)
 
-    async def test_asked_once(self):
+    async def test_still_done_and_leaving(self):
         await self.make_store_with_a_channel()
         job = JobServiceStandIn(paused=True)
-        manager = ChannelWatchManager(self.config, job_service=job, context='context')
-        self.assertTrue(manager.is_unused_app_ask_due())
-        manager.mark_unused_app_asked()
-        self.assertFalse(manager.is_unused_app_ask_due())
-        self.assertTrue(manager.is_paused_if_unused())  # the Settings row stays
-        self.assertIs(SimpleConfig({'electrum_path': self.electrum_path}).get('platurum_unused_app_asked'), True)
-        self.assertTrue(manager.open_unused_app_settings())
+        net, read, q = self.net(job)
+        q.openUnusedAppSettingsFromCard(net)
         self.assertEqual(job.posts, [('open', 'context')])
+        self.assertEqual(read(), (True, 'still', False))
+        job.paused = False
+        self.assertEqual(read(), (False, 'done', False))
+        q.leaveUnusedAppCard(net)
+        self.assertEqual(read(), (False, '', False))
+        job.paused = True  # turned on again later: the card asks again
+        self.assertEqual(read(), (True, 'ask', True))
 
-    async def test_the_settings_row_stays_after_the_ask(self):  # RB2 (brief item 3; review A F5 = review B F2)
-        """the real properties of QENetwork that main.qml and SettingsTab.qml read, over the real manager: once the
-        one-time ask is answered, the ask is no longer due and the Settings row stays - «Not now» is no dead end"""
-        from electrum.gui.qml.qenetwork import QENetwork
+    async def test_the_settings_row_does_not_make_done(self):
         await self.make_store_with_a_channel()
-        manager = ChannelWatchManager(self.config, job_service=JobServiceStandIn(paused=True), context='context')
-        net = SimpleNamespace(_channel_watch=manager, _logger=mock.MagicMock(),
-                              unusedAppRestrictedChanged=SimpleNamespace(emit=lambda: None))
-        row = QENetwork.__dict__['unusedAppRestricted'].fget
-        ask = QENetwork.__dict__['unusedAppAskDue'].fget
-        self.assertEqual((row(net), ask(net)), (True, True))
-        QENetwork.markUnusedAppAsked(net)
-        self.assertEqual((row(net), ask(net)), (True, False))
+        job = JobServiceStandIn(paused=True)
+        net, read, q = self.net(job)
+        q.openUnusedAppSettings(net)  # the Settings row's button
+        job.paused = False
+        self.assertEqual(read(), (False, '', False))
+
+    async def test_seen_and_hidden_are_written(self):
+        await self.make_store_with_a_channel()
+        job = JobServiceStandIn(paused=True)
+        net, read, q = self.net(job)
+        self.assertEqual(self.stored(), (None, None))
+        q.markUnusedAppCardSeen(net)
+        self.assertEqual(read(), (True, 'ask', False))
+        self.assertEqual(self.stored(), (None, True))
+        q.hideUnusedAppCard(net)
+        self.assertEqual(read(), (True, '', False))  # the Settings row stays
+        self.assertEqual(self.stored(), (True, True))
+        # a new start over the config file
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        _net, read, _q = self.net(job)
+        self.assertEqual(read(), (True, '', False))
+
+    async def test_the_switch_kind_and_the_screen(self):
+        await self.make_store_with_a_channel()
+        job = JobServiceStandIn(paused=True)
+        net, _read, q = self.net(job)
+        kind = q.__dict__['unusedAppSwitchKind'].fget
+        self.assertEqual(kind(net), 'pause')
+        for told in ('samsung', 'manage'):
+            job.kind = told
+            self.assertEqual(kind(net), told)
+        self.assertEqual(kind(SimpleNamespace(_channel_watch=None, _logger=mock.MagicMock())), 'pause')
+        self.assertTrue(net._channel_watch.open_unused_app_settings())
+        self.assertEqual(job.posts, [('open', 'context')])
 
 
 class TestReminderLinters(ElectrumTestCase):

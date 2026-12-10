@@ -11413,6 +11413,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "Виходи (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "Готово: Platurum і далі перевірятиме ваші канали"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "Перевірка каналів у фоновому режимі"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Якщо Platurum не відкривати кілька місяців, Android може його призупинити, і перевірка каналів припиниться."
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "У налаштуваннях Platurum вимкніть:"
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "«Видалити дозволи, якщо програма не використовується»"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "«Керувати додатком, що не використовується»"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "«Призупинити дії в неактивному додатку»"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "Перемикач усе ще ввімкнений"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "Приховати"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Відомості про гаманець"
@@ -12010,18 +12046,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Закрити Platurum?"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Нехай Platurum і далі перевіряє ваші канали"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android призупиняє застосунки, які не відкривають кілька місяців, і призупинений Platurum не може захищати ваші канали Lightning, поки він закритий. Вимкніть призупинення для Platurum у налаштуваннях застосунку."
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "Не зараз"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Платіж успішний"
@@ -12543,6 +12567,18 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Нехай Platurum і далі перевіряє ваші канали"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android призупиняє застосунки, які не відкривають кілька місяців, і призупинений Platurum не може захищати ваші канали Lightning, поки він закритий. Вимкніть призупинення для Platurum у налаштуваннях застосунку."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "Не зараз"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

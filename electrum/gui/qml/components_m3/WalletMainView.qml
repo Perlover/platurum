@@ -52,11 +52,28 @@ M3Page {
     // user's action, an incoming channel left it unprotected or a place failed; it goes when the tab is opened
     readonly property var _channelBackup: Daemon.currentWallet && Daemon.currentWallet.isLightning
         ? Daemon.currentWallet.channelBackup : null
-    readonly property bool _channelsBadge: !!_channelBackup && _channelBackup.dot === true
+    // Platurum (BR-539): or while the card «Channel checks in the background» asks and was never on the screen; seen
+    // once the tab is open while it asks (also when it appears on the open tab); leaving the tab ends its «Done»
+    readonly property bool _unusedAppDot: typeof Network !== 'undefined' && Network !== null
+        && !!Daemon.currentWallet && Daemon.currentWallet.isLightning && Network.unusedAppCardDot === true
+    readonly property bool _channelsBadge: (!!_channelBackup && _channelBackup.dot === true) || _unusedAppDot
+    on_UnusedAppDotChanged: {
+        // later, not inside the change: the mark changes the same property again
+        if (_unusedAppDot && currentTab == 1)
+            Qt.callLater(function () { Network.markUnusedAppCardSeen() })
+    }
     onCurrentTabChanged: {
         if (currentTab == 1 && !!_channelBackup) {
             _channelBackup.dotSeen()
             _channelBackup.verifyIfStale()
+        }
+        if (typeof Network !== 'undefined' && Network !== null && typeof Network.leaveUnusedAppCard === 'function') {
+            if (currentTab == 1) {
+                if (_unusedAppDot)
+                    Network.markUnusedAppCardSeen()
+            } else {
+                Network.leaveUnusedAppCard()
+            }
         }
     }
 

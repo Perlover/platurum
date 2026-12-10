@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3467\n"
+"X-Platurum-SourceStringCount: 3473\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -1972,7 +1972,7 @@ msgstr ""
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:526
+#: electrum/gui/qml/qenetwork.py:527
 #, python-brace-format
 msgid "{} (connecting…)"
 msgstr ""
@@ -9700,23 +9700,23 @@ msgstr ""
 msgid "Select which language is used in the GUI (after restart)."
 msgstr ""
 
-#: electrum/simple_config.py:1082
+#: electrum/simple_config.py:1084
 msgid "Nostr relays"
 msgstr ""
 
-#: electrum/simple_config.py:1084
+#: electrum/simple_config.py:1086
 msgid "Nostr relays are used to send and receive submarine swap offers."
 msgstr ""
 
-#: electrum/simple_config.py:1085
+#: electrum/simple_config.py:1087
 msgid "These relays are also used for some plugins, e.g. Nostr Wallet Connect or Nostr Cosigner"
 msgstr ""
 
-#: electrum/simple_config.py:1103
+#: electrum/simple_config.py:1105
 msgid "Amount that must be kept on-chain in order to sweep anchor output channels"
 msgstr ""
 
-#: electrum/simple_config.py:1104
+#: electrum/simple_config.py:1106
 msgid "Do not set this below dust limit"
 msgstr ""
 
@@ -11519,55 +11519,55 @@ msgctxt "Channels|"
 msgid "You have %1 open channel"
 msgid_plural "You have %1 open channels"
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:236
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:243
 msgctxt "Channels|"
 msgid "You can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:241
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:248
 msgctxt "Channels|"
 msgid "You can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:255
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:265
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:262
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:272
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:200
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:204
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:262
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:269
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:263
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:270
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:287
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:294
 msgctxt "Channels|"
 msgid "Swap"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:302
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:309
 msgctxt "Channels|"
 msgid "Open Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:322
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:329
 msgctxt "Channels|"
 msgid "Lightning Channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:344
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:351
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:362
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:369
 msgctxt "Channels|"
 msgid "Channel backups"
 msgstr ""
@@ -13417,7 +13417,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/NetworkPage.qml:308
 #: electrum/gui/qml/components_m3/SettingsPage.qml:15
 #: electrum/gui/qml/components_m3/WalletMainView.qml:29
-#: electrum/gui/qml/components_m3/WalletMainView.qml:116
+#: electrum/gui/qml/components_m3/WalletMainView.qml:133
 #: electrum/gui/qml/components_m3/main.qml:312
 msgctxt "WalletMainView|"
 msgid "Settings"
@@ -14391,7 +14391,7 @@ msgid "Android may pause Platurum if it is not opened for a few months, and then
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:505
-#: electrum/gui/qml/components_m3/main.qml:932
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:139
 msgctxt "Preferences|"
 msgid "Open settings"
 msgstr ""
@@ -14956,6 +14956,51 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr ""
 
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:50
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:51
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:61
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:93
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:101
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:102
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:103
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:127
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/UnusedAppCard.qml:145
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr ""
+
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:31
 msgctxt "WalletDetails|"
 msgid "Wallet details"
@@ -15204,13 +15249,13 @@ msgid "Failed to update biometric authentication to new password: "
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:27
-#: electrum/gui/qml/components_m3/WalletMainView.qml:114
+#: electrum/gui/qml/components_m3/WalletMainView.qml:131
 msgctxt "WalletMainView|"
 msgid "Channels"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:28
-#: electrum/gui/qml/components_m3/WalletMainView.qml:115
+#: electrum/gui/qml/components_m3/WalletMainView.qml:132
 msgctxt "WalletMainView|"
 msgid "History"
 msgstr ""
@@ -15230,7 +15275,7 @@ msgctxt "WalletMainView|"
 msgid "watch-only"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/WalletMainView.qml:113
+#: electrum/gui/qml/components_m3/WalletMainView.qml:130
 msgctxt "WalletMainView|"
 msgid "Wallet"
 msgstr ""
@@ -15703,7 +15748,7 @@ msgid "Network"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/main.qml:656
-#: electrum/gui/qml/components_m3/main.qml:980
+#: electrum/gui/qml/components_m3/main.qml:949
 msgctxt "main|"
 msgid "Error"
 msgstr ""
@@ -15713,27 +15758,12 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:929
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:930
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:933
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:1076
+#: electrum/gui/qml/components_m3/main.qml:1045
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1134
+#: electrum/gui/qml/components_m3/main.qml:1103
 msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""

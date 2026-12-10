@@ -11316,6 +11316,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "輸出（%1）"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "完成：Platurum 將繼續檢查您的通道"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "背景通道檢查"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "如果 Platurum 幾個月未開啟，Android 可能會將其暫停，通道檢查也會隨之停止。"
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "在 Platurum 的設定中關閉："
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "「若未使用應用程式，則移除權限」"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "「管理未使用的應用程式」"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "「暫停未使用的應用程式活動」"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "開關仍為開啟狀態"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "隱藏"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "錢包詳細資料"
@@ -11909,18 +11945,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "要關閉 Platurum 嗎？"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "讓 Platurum 繼續檢查您的通道"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android 會暫停幾個月未開啟的應用程式，被暫停的 Platurum 在關閉期間無法保護您的 Lightning 通道。請在 Platurum 的應用程式設定中為它關閉暫停功能。"
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "暫時不要"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "付款成功"
@@ -12440,6 +12464,18 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "讓 Platurum 繼續檢查您的通道"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android 會暫停幾個月未開啟的應用程式，被暫停的 Platurum 在關閉期間無法保護您的 Lightning 通道。請在 Platurum 的應用程式設定中為它關閉暫停功能。"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "暫時不要"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

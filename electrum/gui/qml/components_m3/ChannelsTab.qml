@@ -229,6 +229,13 @@ Item {
                     }
                 }
 
+                // Platurum (BR-539): «Channel checks in the background» (UnusedAppCard.qml). Below the backup's row: that
+                // row asks for an action that keeps the funds recoverable now, this one for a setting that matters only
+                // after months without opening the app
+                UnusedAppCard {
+                    Layout.fillWidth: true
+                }
+
                 M3ListGroup {
                     Layout.fillWidth: true
 

@@ -177,10 +177,25 @@ public class ChannelWatchJobService extends JobService {
         return !context.getPackageManager().isAutoRevokeWhitelisted();
     }
 
-    /** Shows the system screen of the app that holds "Pause app activity if unused". Returns whether it got shown. */
+    /**
+     * Platurum (BR-539): the key of the row "Pause app activity if unused" on the app's screen of the Settings app
+     * (AOSP packages/apps/Settings, HibernationSwitchPreferenceController, res/xml/app_info_settings.xml), passed as
+     * the extra that scrolls to that row and highlights it.
+     */
+    static final String HIBERNATION_ROW_KEY = "hibernation_switch";
+    static final String EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key";
+
+    /**
+     * Shows the system screen nearest to "Pause app activity if unused" (BR-539): the app's screen of the Settings app,
+     * which holds that switch on Android 12 and later (as androidx IntentCompat.createManageUnusedAppRestrictionsIntent
+     * does there), with the extra that scrolls to the row where the Settings app knows it. Measured on the emulator
+     * (Android 14 and 15): ACTION_AUTO_REVOKE_PERMISSIONS opens the very same screen, and the new Settings ignore the
+     * extra; not taken, as on other makers it may open the permissions instead. Returns whether it got shown.
+     */
     public static boolean openUnusedAppSettings(Context context) {
-        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.getPackageName(), null));
+        Uri app = Uri.fromParts("package", context.getPackageName(), null);
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app);
+        intent.putExtra(EXTRA_FRAGMENT_ARG_KEY, HIBERNATION_ROW_KEY);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(intent);
@@ -189,6 +204,18 @@ public class ChannelWatchJobService extends JobService {
             Log.w(TAG, "could not open the settings of the app", e);
             return false;
         }
+    }
+
+    /**
+     * How this phone's settings name the switch (BR-539): "samsung" (One UI: "Remove permissions if app is unused"),
+     * "manage" (Android 15 and later: "Manage app if unused", AOSP unused_apps_switch_v2, measured on the emulator's
+     * Android 15), "pause" (Android 12 to 14: "Pause app activity if unused", AOSP unused_apps_switch).
+     */
+    public static String unusedAppSwitchKind() {
+        if ("samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+            return "samsung";
+        }
+        return Build.VERSION.SDK_INT >= 35 ? "manage" : "pause";
     }
 
     /**

@@ -237,6 +237,7 @@ class QENetwork(QObject, QtEventListener):
 
         self._background_catch_up = None  # type: Optional[BackgroundCatchUpManager]
         self._channel_watch = None  # type: Optional[ChannelWatchManager]  # (Android: _init_channel_watch)
+        self._unused_app_card_opened = False  # BR-539: «Open settings» of the card pressed, the tab not left since
         if 'ANDROID_DATA' in os.environ:
             try:
                 self._init_background_catch_up()
@@ -607,25 +608,85 @@ class QENetwork(QObject, QtEventListener):
             self._logger.exception("could not tell whether the OS may pause the app")
             return False
 
+    def _unused_app_card(self) -> str:
+        manager = getattr(self, '_channel_watch', None)
+        if not manager or manager.is_unused_app_card_hidden():
+            return ''
+        opened = getattr(self, '_unused_app_card_opened', False)
+        if manager.is_paused_if_unused():
+            return 'still' if opened else 'ask'
+        return 'done' if opened else ''
+
+    @pyqtProperty(str, notify=unusedAppRestrictedChanged)
+    def unusedAppCard(self):
+        """Platurum (BR-539, 1.1.1): the card «Channel checks in the background» of the Channels tab, instead of the
+        window of 1.1.0 at the start. '' — not shown (Android cannot pause the app, or the person hid the card);
+        'ask' — Android may pause it (as unusedAppRestricted); 'still' — the person came back from the settings the
+        card opened and the switch is still on; 'done' — came back with it off (until the tab is left:
+        leaveUnusedAppCard)"""
+        try:
+            return self._unused_app_card()
+        except Exception:
+            self._logger.exception("could not tell the state of the card about pausing the app")
+            return ''
+
     @pyqtProperty(bool, notify=unusedAppRestrictedChanged)
-    def unusedAppAskDue(self):
-        """the one-time ask at the start (main.qml maybeAskUnusedApp): as unusedAppRestricted, never asked before"""
+    def unusedAppCardDot(self):
+        """the red dot of the Channels tab: the card asks and was never on the screen (markUnusedAppCardSeen)"""
         manager = getattr(self, '_channel_watch', None)
         try:
-            return bool(manager and manager.is_unused_app_ask_due())
+            return self._unused_app_card() == 'ask' and not manager.is_unused_app_card_seen()
         except Exception:
-            self._logger.exception("could not tell whether to ask about pausing the app")
+            self._logger.exception("could not tell whether the card about pausing the app was seen")
             return False
 
+    @pyqtProperty(str, notify=unusedAppRestrictedChanged)
+    def unusedAppSwitchKind(self):
+        """how this phone's settings name the switch: 'samsung' («Remove permissions if app is unused»), 'manage'
+        (Android 15+: «Manage app if unused»), 'pause' (Android 12-14: «Pause app activity if unused»)"""
+        manager = getattr(self, '_channel_watch', None)
+        try:
+            return manager.unused_app_switch_kind() if manager else 'pause'
+        except Exception:
+            self._logger.exception("could not tell how the phone names the switch")
+            return 'pause'
+
     @pyqtSlot()
-    def markUnusedAppAsked(self):
+    def markUnusedAppCardSeen(self):
+        """the Channels tab is open while the card asks: its dot goes out for good"""
+        manager = getattr(self, '_channel_watch', None)
+        try:
+            if manager and self._unused_app_card() == 'ask' and not manager.is_unused_app_card_seen():
+                manager.mark_unused_app_card_seen()
+                self.unusedAppRestrictedChanged.emit()
+        except Exception:
+            self._logger.exception("could not record that the card about pausing the app was seen")
+
+    @pyqtSlot()
+    def hideUnusedAppCard(self):
+        """«Hide»: the card never comes back (the Settings row stays)"""
         manager = getattr(self, '_channel_watch', None)
         try:
             if manager:
-                manager.mark_unused_app_asked()
+                manager.hide_unused_app_card()
         except Exception:
-            self._logger.exception("could not record the ask about pausing the app")
+            self._logger.exception("could not hide the card about pausing the app")
+        self._unused_app_card_opened = False
         self.unusedAppRestrictedChanged.emit()
+
+    @pyqtSlot()
+    def openUnusedAppSettingsFromCard(self):
+        """«Open settings» of the card: on the way back the card says «Done» or «The switch is still on»"""
+        self._unused_app_card_opened = True
+        self.openUnusedAppSettings()
+        self.unusedAppRestrictedChanged.emit()
+
+    @pyqtSlot()
+    def leaveUnusedAppCard(self):
+        """the Channels tab was left: «Done» goes away, «still on» is the ask again"""
+        if getattr(self, '_unused_app_card_opened', False):
+            self._unused_app_card_opened = False
+            self.unusedAppRestrictedChanged.emit()
 
     @pyqtSlot()
     def openUnusedAppSettings(self):

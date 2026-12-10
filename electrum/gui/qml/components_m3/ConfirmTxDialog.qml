@@ -103,6 +103,10 @@ M3FullScreenDialog {
                         id: btcRow
                         Layout.alignment: Qt.AlignHCenter
                         visible: oneLine
+                        // Platurum (BR-536, the rule of BR-138): mirrored (Arabic, Persian) the pair still reads "digits,
+                        // then unit" ("50 000 sat"): the row is not mirrored, it stays centred
+                        LayoutMirroring.enabled: false
+                        LayoutMirroring.childrenInherit: true
                         // Platurum (BR-387, plan amount-fiat-quote v2 D3): with no amount (a MAX send not yet valid) the
                         // line stays, empty, one line high — at 100 % nothing below moves when the amount comes
                         Layout.minimumHeight: btcValue.lineHeight
@@ -169,6 +173,9 @@ M3FullScreenDialog {
                         id: fiatRow
                         Layout.alignment: Qt.AlignHCenter
                         visible: Daemon.fx.enabled && oneLine
+                        // Platurum (BR-536, the rule of BR-138): "92.00 EUR" in Arabic and Persian too, as btcRow
+                        LayoutMirroring.enabled: false
+                        LayoutMirroring.childrenInherit: true
                         // Platurum (BR-363, plan fiat-show v2 D3): with no figure the line stays, empty, one line high —
                         // nothing below it moves when the quote comes or goes
                         Layout.minimumHeight: fiatCurrency.lineHeight

@@ -1,0 +1,4 @@
+• Všechny obrazovky teď ukazují, kolik přibližně lze přes Lightning přijmout po částech, nejen jedním kanálem.
+• Výplata do peněženky přes Lightning pomocí odkazu nebo voucheru teď může být vyšší, než kolik přijme jeden kanál.
+• V arabštině a perštině je jednotka teď vpravo od čísla: v žádostech, při odesílání a u ručně zadaných poplatků.
+• Upozornění, že Android pozastavuje nepoužívanou aplikaci, už není v okně při spuštění, ale v rámečku na panelu „Kanály“.

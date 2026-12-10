@@ -1,0 +1,4 @@
+• Giờ đây, mọi màn hình đều hiển thị số tiền ước chừng bạn có thể nhận qua Lightning khi chia thành nhiều phần, không chỉ qua một kênh.
+• Khoản rút tiền Lightning về ví của bạn bằng liên kết hoặc voucher giờ có thể lớn hơn mức một kênh nhận được.
+• Tiếng Ả Rập và tiếng Ba Tư: đơn vị giờ nằm bên phải con số trong yêu cầu thanh toán, khi gửi và ở phí thủ công.
+• Thông báo về việc Android tạm dừng ứng dụng lâu không dùng giờ là một thẻ trong tab “Kênh”, không còn là cửa sổ lúc khởi động.

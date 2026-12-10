@@ -1,0 +1,4 @@
+• Chaque écran affiche désormais le montant approximatif que vous pouvez recevoir via Lightning en plusieurs parties, pas seulement par un canal.
+• Un retrait Lightning vers votre portefeuille par lien ou bon peut désormais dépasser ce qu'un canal peut recevoir.
+• En arabe et en persan, l'unité passe à droite du nombre (demandes, envoi, frais manuels).
+• La fenêtre au démarrage signalant qu'Android met en pause une appli inutilisée devient un encadré de l'onglet « Canaux ».

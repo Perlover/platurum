@@ -1,0 +1,4 @@
+• Ogni schermata mostra ora quanto puoi ricevere all'incirca via Lightning in più parti, non solo tramite un canale.
+• Un prelievo Lightning verso il tuo portafoglio con link o voucher ora può superare quanto può ricevere un canale.
+• In arabo e persiano l'unità è ora a destra del numero nelle richieste, nell'invio e nelle commissioni manuali.
+• L'avviso che Android mette in pausa un'app inutilizzata non è più una finestra all'avvio, ma un riquadro nella scheda «Canali».

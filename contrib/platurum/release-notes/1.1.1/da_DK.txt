@@ -1,4 +1,4 @@
 • Alle skærme viser nu cirka, hvor meget du kan modtage i dele via Lightning, ikke kun gennem én kanal.
 • Med et link eller en voucher kan du nu få udbetalt mere til din tegnebog via Lightning, end én kanal kan modtage.
-• Arabisk og persisk: valutaenheden står nu til højre for tallet i betalingsanmodninger, når du sender, og i manuelle gebyrer.
+• Arabisk og persisk: valutaenheden står nu til højre for tallet i fakturaer, når du sender, og i manuelle gebyrer.
 • I stedet for et vindue ved opstart fortæller et kort på fanen »Kanaler« nu, at Android sætter apps, der ikke bruges, på pause.

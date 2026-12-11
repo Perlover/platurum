@@ -132,7 +132,9 @@ for every build of the version (the store build and the site build).
    per subagent. Give each a brief file with: the en
    text; what each line MEANS (the change behind it, so it translates the meaning); the format rules above; "exactly
    the same number of lines in the same order"; the terms: `contrib/platurum/locale/glossary/<lang>.md` and the
-   catalog `contrib/platurum/locale/po/<lang>.po` (grep the words the app itself shows) — never an earlier version's
+   catalog `contrib/platurum/locale/po/<lang>.po` (grep the words the app itself shows; an EMPTY string there means the
+   app shows Electrum's own translation — look it up in the built `.mo` or Electrum's catalog: the tab "Channels" is
+   empty in 24 of 34 languages, 12.2026) — never an earlier version's
    `<lang>.txt`, because a term the glossary fixed later stays wrong in old notes and a translator copying it brings the
    old word back (BR-420 renamed th "channel" to «ช่องทาง», the th notes of 1.0.1–1.0.3 still said «ช่อง»: BR-455);
    the glossary also decides how "Lightning" is written — not Latin in every script (ja ライトニング, zh_CN 闪电网络 /

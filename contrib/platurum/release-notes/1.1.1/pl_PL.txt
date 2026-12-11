@@ -1,4 +1,4 @@
 • Każdy ekran pokazuje teraz, ile w przybliżeniu można odebrać przez Lightning w częściach, a nie tylko jednym kanałem.
 • Wypłata do portfela przez Lightning z linku lub vouchera może teraz być większa, niż przyjmie jeden kanał.
-• Po arabsku i po persku jednostka jest teraz na prawo od liczby: w żądaniach, przy wysyłaniu i przy prowizji ustawionej ręcznie.
+• Po arabsku i po persku jednostka jest teraz na prawo od liczby: w rachunkach, przy wysyłaniu i przy prowizji ustawionej ręcznie.
 • Informacja, że Android wstrzymuje nieużywaną aplikację, nie jest już w oknie przy uruchomieniu, lecz w ramce na karcie „Kanały”.

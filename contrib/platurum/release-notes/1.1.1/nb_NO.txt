@@ -1,4 +1,4 @@
 • Alle skjermer viser nå omtrent hvor mye du kan motta i deler via Lightning, ikke bare gjennom én kanal.
 • Med en lenke eller verdikupong kan du nå ta ut mer til lommeboken via Lightning enn én kanal kan motta.
-• Arabisk og persisk: valutaenheten står nå til høyre for tallet i betalingsforespørsler, når du sender, og i manuelle gebyrer.
+• Arabisk og persisk: valutaenheten står nå til høyre for tallet i fakturaer, når du sender, og i manuelle gebyrer.
 • I stedet for et vindu ved oppstart forteller et kort i fanen «Kanaler» nå at Android setter apper som ikke brukes, på pause.

@@ -1,4 +1,4 @@
 • Vsi zasloni zdaj kažejo, koliko približno lahko prejmete po delih prek omrežja Lightning, ne le po enem kanalu.
 • Dvig v denarnico prek omrežja Lightning s povezavo ali bonom je zdaj lahko višji od zneska, ki ga sprejme en kanal.
-• V arabščini in perzijščini je enota zdaj desno od števila: v zahtevkih, pri pošiljanju in pri ročno določenih provizijah.
+• V arabščini in perzijščini je enota zdaj desno od števila: v računih, pri pošiljanju in pri ročno določenih provizijah.
 • Obvestilo, da Android začasno ustavi neuporabljeno aplikacijo, ni več okno ob zagonu, ampak kartica na zavihku „Kanali“.

@@ -1,4 +1,4 @@
 • Alla skärmar visar nu ungefär hur mycket du kan ta emot i delar via Lightning, inte bara genom en enda kanal.
 • Med en länk eller voucher kan du nu ta ut mer till plånboken via Lightning än vad en enda kanal kan ta emot.
-• Arabiska och persiska: valutaenheten står nu till höger om talet i betalningsbegäranden, när du skickar och i manuella avgifter.
+• Arabiska och persiska: valutaenheten står nu till höger om talet i fakturor, när du skickar och i manuella avgifter.
 • I stället för ett fönster vid start meddelar nu ett kort på fliken ”Kanaler” att Android pausar appar som inte används.

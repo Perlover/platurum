@@ -1,4 +1,4 @@
 • Tüm ekranlar artık yalnızca tek bir kanaldan değil, Lightning ile parçalar halinde yaklaşık ne kadar alabileceğinizi gösteriyor.
 • Bağlantı veya kuponla cüzdanınıza yapılan Lightning çekimi artık tek bir kanalın alabileceğinden büyük olabilir.
-• Arapça ve Farsça: ödeme taleplerinde, gönderirken ve elle girilen ücretlerde birim artık sayının sağında.
+• Arapça ve Farsça: faturalarda, gönderirken ve elle girilen ücretlerde birim artık sayının sağında.
 • Android'in kullanılmayan uygulamayı duraklatmasıyla ilgili açılış penceresinin yerini “Kanallar” sekmesindeki bir kart aldı.

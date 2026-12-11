@@ -1,4 +1,4 @@
 • Todas las pantallas muestran ahora cuánto puede recibir aproximadamente por Lightning en partes, no solo por un canal.
 • Un retiro Lightning a su cartera mediante enlace o vale ahora puede superar lo que puede recibir un canal.
-• En árabe y persa, la unidad está ahora a la derecha del número en solicitudes, envíos y comisiones manuales.
+• En árabe y persa, la unidad está ahora a la derecha del número en facturas, envíos y comisiones manuales.
 • El aviso de que Android pausa una aplicación que no se usa ya no es una ventana al iniciar, sino una tarjeta en la pestaña «Canales».

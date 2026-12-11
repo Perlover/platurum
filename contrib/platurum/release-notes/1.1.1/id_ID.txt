@@ -1,4 +1,4 @@
 • Semua layar kini menampilkan perkiraan jumlah yang dapat Anda terima via Lightning dalam beberapa bagian, bukan hanya lewat satu saluran.
 • Penarikan Lightning ke dompet Anda via tautan atau voucer kini dapat melebihi batas terima satu saluran.
-• Bahasa Arab dan Persia: satuan kini di sebelah kanan angka pada permintaan, pengiriman, dan biaya manual.
+• Bahasa Arab dan Persia: satuan kini di sebelah kanan angka pada tagihan, pengiriman, dan biaya manual.
 • Info bahwa Android menjeda aplikasi yang lama tak dipakai kini berupa kartu di tab “Saluran”, bukan jendela saat aplikasi dibuka.

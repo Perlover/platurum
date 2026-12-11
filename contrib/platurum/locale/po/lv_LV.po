@@ -11416,6 +11416,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "Izvadi (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "Gatavs: Platurum turpinās pārbaudīt jūsu kanālus"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "Kanālu pārbaude fonā"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Ja Platurum netiek atvērts dažus mēnešus, Android var to pauzēt, un kanālu pārbaude apstājas."
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "Platurum iestatījumos izslēdziet:"
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "„Noņemt atļaujas, ja lietotne netiek izmantota“"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "„Pārvaldīt lietotni, ja tā netiek lietota“"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "„Apturēt lietotni, ja tā netiek izmantota“"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "Slēdzis joprojām ir ieslēgts"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "Paslēpt"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Maciņa informācija"
@@ -12013,18 +12049,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Aizvērt Platurum?"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Ļaujiet Platurum turpināt pārbaudīt jūsu kanālus"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android pauzē lietotnes, kas netiek atvērtas dažus mēnešus, un pauzēts Platurum nevar aizsargāt jūsu Lightning kanālus, kamēr tas ir aizvērts. Izslēdziet Platurum pauzēšanu tā iestatījumos."
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "Ne tagad"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Maksājums izdevās"
@@ -12546,6 +12570,18 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Ļaujiet Platurum turpināt pārbaudīt jūsu kanālus"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android pauzē lietotnes, kas netiek atvērtas dažus mēnešus, un pauzēts Platurum nevar aizsargāt jūsu Lightning kanālus, kamēr tas ir aizvērts. Izslēdziet Platurum pauzēšanu tā iestatījumos."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "Ne tagad"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

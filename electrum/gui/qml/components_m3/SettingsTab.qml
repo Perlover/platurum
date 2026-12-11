@@ -478,8 +478,8 @@ Item {
                 // Platurum (BR-391, track watch-reminder plan v2 D5): shown while Android (12+) may pause the app when it
                 // is not opened for long, which stops the check of the channels (Network.unusedAppRestricted: channels
                 // watched, «Pause app activity if unused» on); the button opens the app's system screen with that
-                // setting. The same shape as the battery note above: no headline, the text and a text button; the
-                // one-time ask at the start (main.qml maybeAskUnusedApp) is never a dead end
+                // setting. The same shape as the battery note above: no headline, the text and a text button; it stays
+                // when the card of the Channels tab (UnusedAppCard.qml, BR-539) is hidden
                 Item {
                     objectName: 'unusedAppRow'
                     visible: typeof Network !== 'undefined' && Network !== null && Network.unusedAppRestricted === true

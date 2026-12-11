@@ -900,44 +900,13 @@ ApplicationWindow
     function startupWarningsDone() {
         // later, not now: the Wallets page answers the same walletLoaded after this handler and pops itself only while
         // it is on top (E9: a page pushed now left the Wallets list under it)
+        // Platurum (BR-539): nothing else at the start — the ask about pausing the app (BR-391's window of 1.1.0) is
+        // the card of the Channels tab now (UnusedAppCard.qml)
         Qt.callLater(function () {
-            // Platurum (BR-391, track watch-reminder plan v2 D5): the ask about pausing the app, when no step was shown
-            if (!maybeShowRestoreStep() && typeof app.maybeAskUnusedApp === 'function')
-                app.maybeAskUnusedApp()
+            maybeShowRestoreStep()
         })
     }
 
-    // Platurum (BR-391, track watch-reminder plan v2 D5): ONE ask ever to let Platurum keep checking the channels when
-    // it is not opened for long (Android 12+ pauses unused apps, which stops the check) - after unlock and the wallet's
-    // warnings, only at the wallet's root with no dialog, no popup and no link waiting to be paid, and only while the
-    // ask is due (channels watched, not exempt, never asked: Network.unusedAppAskDue). Marked as asked when it opens,
-    // whatever the answer; Settings keeps a row with the same button.
-    function maybeAskUnusedApp() {
-        if (typeof Network === 'undefined' || !Network.unusedAppAskDue)
-            return false
-        if (Qt.application.state !== Qt.ApplicationActive)
-            return false
-        if (!app.stack || app.stack.depth !== 1 || app.activeDialogs.length > 0 || app.pendingIntent)
-            return false
-        var overlay = app.Overlay.overlay
-        var kids = overlay ? overlay.children : []
-        for (var i = 0; i < kids.length; i++)
-            if (kids[i].visible && String(kids[i]).indexOf('QQuickPopupItem') === 0)
-                return false
-        Network.markUnusedAppAsked()
-        var dialog = app.messageDialog.createObject(app, {
-            title: qsTranslate('Preferences', 'Keep Platurum checking your channels'),
-            text: qsTranslate('Preferences', 'Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings.'),
-            yesno: true,
-            yesText: qsTranslate('Preferences', 'Open settings'),
-            noText: qsTranslate('Preferences', 'Not now')
-        })
-        dialog.accepted.connect(function() {
-            Network.openUnusedAppSettings()
-        })
-        dialog.open()
-        return true
-    }
     function maybeShowRestoreStep() {
         var w = Daemon.currentWallet
         if (!w || !w.isLightning || !w.channelBackup || !w.channelBackup.restorePending)

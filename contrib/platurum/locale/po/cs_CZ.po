@@ -11369,6 +11369,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "Výstupy (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "Hotovo: Platurum bude dál kontrolovat vaše kanály"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "Kontrola kanálů na pozadí"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Pokud se Platurum několik měsíců neotevře, Android ho může pozastavit a kontrola kanálů se zastaví."
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "V nastavení aplikace Platurum vypněte:"
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "„Odebrat oprávnění, pokud se aplikace nepoužívá“"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "„Správa nepoužívané aplikace“"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "„Pozastavit aktivitu při nepoužívání“"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "Přepínač je stále zapnutý"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "Skrýt"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr ""
@@ -11966,18 +12002,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Zavřít Platurum?"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Ať Platurum dál kontroluje vaše kanály"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android pozastavuje aplikace, které se několik měsíců neotevřou, a pozastavené Platurum nemůže chránit vaše Lightning kanály, dokud je zavřené. Vypněte pozastavování pro Platurum v jeho nastavení."
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "Teď ne"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
@@ -12499,6 +12523,18 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Ať Platurum dál kontroluje vaše kanály"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android pozastavuje aplikace, které se několik měsíců neotevřou, a pozastavené Platurum nemůže chránit vaše Lightning kanály, dokud je zavřené. Vypněte pozastavování pro Platurum v jeho nastavení."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "Teď ne"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

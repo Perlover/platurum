@@ -15,6 +15,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -177,10 +178,34 @@ public class ChannelWatchJobService extends JobService {
         return !context.getPackageManager().isAutoRevokeWhitelisted();
     }
 
-    /** Shows the system screen of the app that holds "Pause app activity if unused". Returns whether it got shown. */
+    /**
+     * Platurum (BR-539): the key of the row "Pause app activity if unused" on the app's screen of the Settings app
+     * (AOSP packages/apps/Settings, HibernationSwitchPreferenceController, res/xml/app_info_settings.xml; read in the
+     * Settings of the emulator's Android 14 and 15), and where a Settings screen made of fragments looks for the key of
+     * the row to scroll to and highlight: in its fragment's arguments, which SettingsActivity fills from the Bundle of
+     * the extra ":settings:show_fragment_args" (SettingsPreferenceFragment; an extra of the intent itself under the
+     * same key is not read there).
+     */
+    static final String HIBERNATION_ROW_KEY = "hibernation_switch";
+    static final String EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key";
+    static final String EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args";
+
+    /**
+     * Shows the system screen nearest to "Pause app activity if unused" (BR-539): the app's screen of the Settings app,
+     * which holds that switch on Android 12 and later (the screen androidx
+     * IntentCompat.createManageUnusedAppRestrictionsIntent opens there). The key of the switch's row is our own
+     * addition, androidx passes none: the Settings of Android 14 and 15 show this screen without fragments and ignore
+     * it (measured on the emulator: no scroll), so it can only help on a phone whose Settings still use them (Android 12
+     * and 13, maybe Samsung's One UI) - not checked on any of these, there is no image of them; where it is not known it
+     * does nothing. ACTION_AUTO_REVOKE_PERMISSIONS opens the very same screen on the emulator; not taken, as on other
+     * makers it may open the permissions instead. Returns whether it got shown.
+     */
     public static boolean openUnusedAppSettings(Context context) {
-        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.getPackageName(), null));
+        Uri app = Uri.fromParts("package", context.getPackageName(), null);
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app);
+        Bundle fragmentArguments = new Bundle();
+        fragmentArguments.putString(EXTRA_FRAGMENT_ARG_KEY, HIBERNATION_ROW_KEY);
+        intent.putExtra(EXTRA_SHOW_FRAGMENT_ARGUMENTS, fragmentArguments);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(intent);
@@ -189,6 +214,18 @@ public class ChannelWatchJobService extends JobService {
             Log.w(TAG, "could not open the settings of the app", e);
             return false;
         }
+    }
+
+    /**
+     * How this phone's settings name the switch (BR-539): "samsung" (One UI: "Remove permissions if app is unused"),
+     * "manage" (Android 15 and later: "Manage app if unused", AOSP unused_apps_switch_v2, measured on the emulator's
+     * Android 15), "pause" (Android 12 to 14: "Pause app activity if unused", AOSP unused_apps_switch).
+     */
+    public static String unusedAppSwitchKind() {
+        if ("samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+            return "samsung";
+        }
+        return Build.VERSION.SDK_INT >= 35 ? "manage" : "pause";
     }
 
     /**

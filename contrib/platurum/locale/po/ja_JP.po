@@ -11274,6 +11274,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "アウトプット (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "完了：Platurumは引き続きチャネルを確認します"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "バックグラウンドでのチャネル確認"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Platurumを数か月開かないと、Androidが一時停止することがあり、チャネルの確認が止まります。"
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "Platurumの設定で次をオフにしてください："
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "「アプリが使用されていない場合は権限を削除」"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "「使用していないアプリを管理する」"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "「使用していないアプリを一時停止する」"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "スイッチはまだオンです"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "非表示"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr ""
@@ -11867,18 +11903,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurumを終了しますか？"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Platurumにチャネルの確認を続けさせる"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Androidは数か月開かれていないアプリを一時停止し、一時停止されたPlaturumは閉じている間ライトニングチャネルを保護できません。Platurumのアプリ設定で一時停止をオフにしてください。"
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "今はしない"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
@@ -12398,6 +12422,18 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Platurumにチャネルの確認を続けさせる"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Androidは数か月開かれていないアプリを一時停止し、一時停止されたPlaturumは閉じている間ライトニングチャネルを保護できません。Platurumのアプリ設定で一時停止をオフにしてください。"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "今はしない"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

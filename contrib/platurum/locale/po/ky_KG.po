@@ -11369,6 +11369,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "Чыгыштар (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "Даяр: Platurum каналдарыңызды текшере берет"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "Каналдарды фондо текшерүү"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Platurum бир нече ай ачылбаса, Android аны тындырып коюшу мүмкүн, анда каналдарды текшерүү токтойт."
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "Platurum-дун ырастоолорунда өчүрүңүз:"
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "«Колдонмо колдонулбаса, уруксаттарды алып салуу»"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "«Колдонмо колдонулбаса, аны тескеңиз»"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "«Колдонулбаган колдонмолордун ишин тындыруу»"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "Которгуч дагы эле күйүк"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "Жашыруу"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Капчыктын чоо-жайы"
@@ -11964,18 +12000,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurum жабылсынбы?"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Platurum каналдарыңызды текшерип турсун"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android бир нече ай ачылбаган колдонмолорду тындырат, ал эми тындырылган Platurum жабык турганда Lightning каналдарыңызды коргой албайт. Platurum-дун ырастоолорунда тындырууну өчүрүңүз."
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "Азыр эмес"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Төлөм ийгиликтүү аткарылды"
@@ -12496,6 +12520,18 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Platurum каналдарыңызды текшерип турсун"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android бир нече ай ачылбаган колдонмолорду тындырат, ал эми тындырылган Platurum жабык турганда Lightning каналдарыңызды коргой албайт. Platurum-дун ырастоолорунда тындырууну өчүрүңүз."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "Азыр эмес"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

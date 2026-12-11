@@ -11369,6 +11369,42 @@ msgctxt "TxIoSection|"
 msgid "Outputs (%1)"
 msgstr "Utdata (%1)"
 
+msgctxt "UnusedAppCard|"
+msgid "Done: Platurum will keep checking your channels"
+msgstr "Klart: Platurum fortsätter att kontrollera dina kanaler"
+
+msgctxt "UnusedAppCard|"
+msgid "Channel checks in the background"
+msgstr "Kanalkontroller i bakgrunden"
+
+msgctxt "UnusedAppCard|"
+msgid "If Platurum is not opened for a few months, Android may pause it, and the channel checks stop."
+msgstr "Om Platurum inte öppnas på några månader kan Android pausa appen, och då stoppas kanalkontrollerna."
+
+msgctxt "UnusedAppCard|"
+msgid "In Platurum's settings, turn off:"
+msgstr "Stäng av i inställningarna för Platurum:"
+
+msgctxt "UnusedAppCard|"
+msgid "“Remove permissions if app is unused”"
+msgstr "”Ta bort behörigheter om appen inte används”"
+
+msgctxt "UnusedAppCard|"
+msgid "“Manage app if unused”"
+msgstr "”Hantera appen om den inte används”"
+
+msgctxt "UnusedAppCard|"
+msgid "“Pause app activity if unused”"
+msgstr "”Pausa appaktivitet om appen inte används”"
+
+msgctxt "UnusedAppCard|"
+msgid "The switch is still on"
+msgstr "Reglaget är fortfarande på"
+
+msgctxt "UnusedAppCard|"
+msgid "Hide"
+msgstr "Dölj"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Plånboksdetaljer"
@@ -11964,18 +12000,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Stäng Platurum?"
 
-msgctxt "Preferences|"
-msgid "Keep Platurum checking your channels"
-msgstr "Låt Platurum fortsätta kontrollera dina kanaler"
-
-msgctxt "Preferences|"
-msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
-msgstr "Android pausar appar som inte öppnas på några månader, och när Platurum är pausad kan den inte skydda dina Lightning-kanaler medan den är stängd. Stäng av pausning för Platurum i appens inställningar."
-
-msgctxt "Preferences|"
-msgid "Not now"
-msgstr "Inte nu"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Betalningen lyckades"
@@ -12496,6 +12520,18 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Keep Platurum checking your channels"
+#~ msgstr "Låt Platurum fortsätta kontrollera dina kanaler"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Android pauses apps that are not opened for a few months, and a paused Platurum cannot protect your Lightning channels while it is closed. Turn off pausing for Platurum in its settings."
+#~ msgstr "Android pausar appar som inte öppnas på några månader, och när Platurum är pausad kan den inte skydda dina Lightning-kanaler medan den är stängd. Stäng av pausning för Platurum i appens inställningar."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Not now"
+#~ msgstr "Inte nu"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Can receive: ≈ %1"

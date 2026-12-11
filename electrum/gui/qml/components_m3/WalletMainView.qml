@@ -63,6 +63,10 @@ M3Page {
             Qt.callLater(function () { Network.markUnusedAppCardSeen() })
     }
     onCurrentTabChanged: {
+        // BR-539: the dot stands for something at the top of the tab (the backup's row, the card): the tab opened by it
+        // shows its beginning, also when the person had scrolled it away before
+        if (currentTab == 1 && _channelsBadge && typeof channelsTab.showBeginning === 'function')
+            channelsTab.showBeginning()
         if (currentTab == 1 && !!_channelBackup) {
             _channelBackup.dotSeen()
             _channelBackup.verifyIfStale()
@@ -117,7 +121,9 @@ M3Page {
             HomeTab {
                 paymentFlow: _paymentFlow
             }
-            ChannelsTab {}
+            ChannelsTab {
+                id: channelsTab
+            }
             HistoryTab {}
             SettingsTab {}
         }

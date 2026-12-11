@@ -1133,6 +1133,11 @@ class ChannelWatchManager(EventListener):
             return False
         return bool(self.job_service.isPausedIfUnused(self.context))
 
+    def is_unused_app_switch_off(self) -> bool:
+        """BR-539: channels are watched and Android will not pause the app: the person turned the switch off. Not the
+        opposite of is_paused_if_unused(), which is also False with no channel or a store that cannot be read."""
+        return bool(count_watched_channels(self.config)) and not self.job_service.isPausedIfUnused(self.context)
+
     def is_unused_app_card_hidden(self) -> bool:
         """BR-539: the person pressed «Hide» on the card of the Channels tab: it never comes back."""
         return bool(self.config.PLATURUM_UNUSED_APP_CARD_HIDDEN)
@@ -1153,8 +1158,8 @@ class ChannelWatchManager(EventListener):
         return str(self.job_service.unusedAppSwitchKind())
 
     def open_unused_app_settings(self) -> bool:
-        """Shows the app's system screen that holds «Pause app activity if unused» (BR-539: with the extra that scrolls
-        to that row where the Settings app knows it). Returns whether it got shown."""
+        """Shows the app's system screen that holds «Pause app activity if unused» (BR-539: with the key of that row,
+        for a Settings app that scrolls to it). Returns whether it got shown."""
         return bool(self.job_service.openUnusedAppSettings(self.context))
 
     @event_listener

@@ -6,6 +6,8 @@ settings, «Hide» for good. The Settings row of BR-391 stays (TestTheSettingsRo
   maybeShowRestoreStep, cut from the file and run in a QJSEngine over stand-ins (as BR-26's and BR-259's cells do), with
   a Network that would have asked in 1.1.0 (Android may pause the app, never asked): nothing opens, nothing is
   marked; the restore step still comes when due; the window's function and texts are gone from the file.
+- TestTheWayBack - linter (reads main.qml as text): main.qml's own handler of the application's state, cut from the file
+  and run in a QJSEngine: the app coming to the front asks Network for the card's state again, no other state does.
 - TestTheCard: scenes (offscreen Qt, Material style, Roboto; the driver and the window of test_qml_whats_new_scenes):
   the REAL UnusedAppCard.qml over a Network whose properties and slots are the REAL ones of QENetwork (its functions
   bound to a scene object with the same signal), over the REAL ChannelWatchManager and a REAL SimpleConfig in a
@@ -15,6 +17,13 @@ settings, «Hide» for good. The Settings row of BR-391 stays (TestTheSettingsRo
 - TestTheDot: the REAL WalletMainView.qml (its four tabs plain stand-ins, as test_qml_whats_new_scenes) over the same
   Network: the dot of the Channels tab while the card asks and was never seen; opening the tab puts it out for good;
   a card that appears while the tab is open never lights it; leaving the tab ends «Done».
+- TestTheTopOfTheTab: the REAL ChannelsTab.qml inside the REAL WalletMainView.qml over the same Network, with a wallet of
+  channels (its model, amounts and the state of its channel backup are stand-ins): the card stands below the backup's
+  row, and the tab shows its beginning - «You have N open channels», that row, the card's top - however its header grew:
+  the card there since the start, «The switch is still on» after it, the card appearing while the app is alive (on the
+  open tab and while another tab is open), no card at all, «Hide», a list with no channel. A list the person scrolled
+  away stays where it is while the card comes and goes; once they are back at the top it stays at the top again; opened
+  by the tab's dot it shows its beginning, what the dot is for. Real touches and drags.
 - TestNothingCut: the card at 320 and 360 dp, x1 and x3 (system font 2.0 x «Text size» 150 %), light and dark,
   English, Russian and Arabic from the shipped catalog (the app's translator): every text whole and inside the card,
   the buttons inside the card, the card inside the window; Arabic mirrored (the window given main.qml's two
@@ -124,6 +133,43 @@ var app = {
                 self.assertNotIn(gone, self.src)
 
 
+class TestTheWayBack(unittest.TestCase):
+    """linter (reads main.qml as text and runs one of its functions): the card's «Done» and «still on» come from here."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+        with open(os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3', 'main.qml'), encoding='utf-8') as f:
+            cls.src = f.read()
+
+    def calls(self, state):
+        from PyQt6.QtQml import QJSEngine
+        # the handler of Connections { target: Qt.application }
+        block = self.src[self.src.index('        target: Qt.application\n'):]
+        start = block.index('        function onStateChanged() {')
+        code = block[start:block.index('\n        }\n', start) + len('\n        }\n')]
+        engine = QJSEngine()
+        result = engine.evaluate('''(function () {
+var calls = [];
+var Qt = { ApplicationActive: 4, application: { state: @STATE@ } };
+var Network = { refreshBackgroundRestricted: function () { calls.push('battery') },
+                refreshUnusedAppRestricted: function () { calls.push('pausing') } };
+'''.replace('@STATE@', str(state)) + code + '''onStateChanged();
+return JSON.stringify(calls);
+})()''')
+        self.assertFalse(result.isError(), result.toString())
+        return json.loads(result.toString())
+
+    def test_the_app_in_front_again_reads_the_switch(self):
+        self.assertEqual(self.calls(4), ['battery', 'pausing'])
+
+    def test_no_other_state_does(self):
+        for state in (0, 1, 2):  # suspended, hidden, inactive
+            with self.subTest(state=state):
+                self.assertEqual(self.calls(state), [])
+
+
 # ----------------------------------------------------------------------------------------------------- the scenes
 # the Network of the scenes: QENetwork's own functions of the card, bound to a scene object with the same signal, over
 # the real ChannelWatchManager and the scene's real SimpleConfig (`sc`); the Java job service and the count of watched
@@ -150,7 +196,7 @@ class JobService:  # ChannelWatchJobService.java: the three calls of the card
 
     def openUnusedAppSettings(self, context):
         self.opened += 1
-        return True
+        return bool(args.get('opens', True))
 
 
 job = JobService()
@@ -202,9 +248,9 @@ class Network(QObject):
     def openUnusedAppSettingsFromCard(self):
         QENetwork.openUnusedAppSettingsFromCard(self)
 
-    @pyqtSlot()
+    @pyqtSlot(result=bool)
     def openUnusedAppSettings(self):
-        QENetwork.openUnusedAppSettings(self)
+        return QENetwork.openUnusedAppSettings(self)
 
     @pyqtSlot()
     def leaveUnusedAppCard(self):
@@ -251,6 +297,142 @@ def _driver():
 
 
 _DRIVER = _driver()
+
+# the wallet of the Channels tab's scene: what ChannelsTab.qml and M3ChannelDelegate read of it (args: `nchan` channels;
+# `backup`: whether the backup has its state row; `backup_dot`: whether it lights the tab's dot)
+_WALLET_OF_CHANNELS = r'''
+from PyQt6.QtCore import QAbstractListModel, QModelIndex, Qt
+from electrum.gui.qml.qetypes import QEAmount
+
+
+class Channels(QAbstractListModel):
+    numChanged = pyqtSignal()
+    ROLES = ('cid', 'state', 'state_code', 'initiator', 'capacity', 'can_send', 'can_receive', 'l_csv_delay',
+             'r_csv_delay', 'send_frozen', 'receive_frozen', 'type', 'node_id', 'node_alias', 'short_cid',
+             'funding_tx', 'is_backup', 'is_imported', 'local_capacity', 'remote_capacity', 'state_text')
+
+    def __init__(self):
+        super().__init__()
+        self.n = args.get('nchan', 6)
+        self.amount = QEAmount(amount_sat=300000)
+
+    def rowCount(self, index=QModelIndex()):
+        return self.n
+
+    @pyqtProperty(int, notify=numChanged)
+    def count(self):
+        return self.n
+
+    @pyqtProperty(int, notify=numChanged)
+    def numOpenChannels(self):
+        return self.n
+
+    def roleNames(self):
+        return {int(Qt.ItemDataRole.UserRole) + i: x.encode() for i, x in enumerate(self.ROLES)}
+
+    def data(self, index, role):
+        name = self.ROLES[role - int(Qt.ItemDataRole.UserRole)]
+        if name in ('capacity', 'can_send', 'can_receive', 'local_capacity', 'remote_capacity'):
+            return self.amount
+        return {'cid': 'c%d' % index.row(), 'state': 'OPEN', 'state_text': 'Open', 'state_code': 4,
+                'node_id': '02' + 'ab' * 32, 'node_alias': '', 'short_cid': '122x1x1', 'send_frozen': False,
+                'receive_frozen': False, 'is_backup': False, 'is_imported': False}.get(name)
+
+
+class Backup(QObject):
+    changed = pyqtSignal()
+
+    @pyqtProperty('QVariantMap', notify=changed)
+    def state(self):
+        if not args.get('backup', True):
+            return {'number': 0}
+        return {'number': 2, 'tone': 'warn', 'title': 'Backup only on this phone',
+                'lines': ['If the phone is lost, the funds in your channels can be lost.'],
+                'buttons': [{'text': 'Protect', 'action': 'protect'}]}
+
+    @pyqtProperty(bool, notify=changed)
+    def dot(self):
+        return bool(args.get('backup_dot', False))
+
+    @pyqtSlot()
+    def dotSeen(self):
+        pass
+
+    @pyqtSlot()
+    def verifyIfStale(self):
+        pass
+
+
+class Wallet(QObject):
+    nameChanged = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self._channels, self._backup = Channels(), Backup()
+        self._amount = QEAmount(amount_sat=1500000)
+
+    @pyqtProperty(str, constant=True)
+    def name(self):
+        return 'w'
+
+    @pyqtProperty(bool, constant=True)
+    def isLightning(self):
+        return True
+
+    @pyqtProperty(bool, constant=True)
+    def canHaveLightning(self):
+        return True
+
+    @pyqtProperty(bool, constant=True)
+    def isWatchOnly(self):
+        return False
+
+    @pyqtProperty(QObject, constant=True)
+    def channelModel(self):
+        return self._channels
+
+    @pyqtProperty(QObject, constant=True)
+    def channelBackup(self):
+        return self._backup
+
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningCanSend(self):
+        return self._amount
+
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningCanReceive(self):
+        return self._amount
+
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningCanReceiveParts(self):
+        return self._amount
+
+    @pyqtProperty(QEAmount, constant=True)
+    def confirmedBalance(self):
+        return self._amount
+
+    @pyqtProperty(str, constant=True)
+    def lightningNodePubkey(self):
+        return '03' + 'cd' * 32
+
+    @pyqtProperty(str, constant=True)
+    def channelFundingNote(self):
+        return ''
+
+    @pyqtSlot(str, result=bool)
+    def isValidChannelBackup(self, s):
+        return False
+
+
+'''
+
+
+def _tab_driver():
+    d = _DRIVER
+    return d[:d.index('class Wallet(QObject):')] + _WALLET_OF_CHANNELS + d[d.index('class Daemon(QObject):'):]
+
+
+_TAB_DRIVER = _tab_driver()
 
 _CARD_HELPERS = r'''
     function _tap(x, y) {
@@ -352,18 +534,96 @@ _WALLET = wn._WALLET[:-2] + r'''
 }
 '''
 
+# the same with the real ChannelsTab: where the parts of its top stand, down from the list's top edge
+assert _WALLET.endswith('}\n')
+_TAB = _WALLET.replace('import "controls"', 'import QtTest\n\nimport "controls"')[:-2] + r'''
+    TestCase { id: tc; when: false; name: 'tab' }
+    function explainMoney(topic, flag) {}
+    function startSwap() {}
+    function _starting(item, text) {  // the visible text that starts so
+        if (!item || !item.visible)
+            return null
+        if (item.lineCount !== undefined && ('' + item.text).indexOf(text) === 0)
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var found = _starting(kids[i], text)
+            if (found)
+                return found
+        }
+        return null
+    }
+    function _tabList(item) {  // the tab's list: the one with a header
+        if (item.headerItem)
+            return item
+        for (var i = 0; i < item.children.length; i++) {
+            var found = _tabList(item.children[i])
+            if (found)
+                return found
+        }
+        return null
+    }
+    function top() {
+        var list = _tabList(view)
+        var edge = list.mapToItem(null, 0, 0).y
+        function at(item) {
+            return item && item.visible ? [Math.round((item.mapToItem(null, 0, 0).y - edge) * 10) / 10, item.height]
+                                        : null
+        }
+        var card = _named(view, 'unusedAppCard')
+        return JSON.stringify({ card: card ? card.cardState : 'no card in the tab', badge: view._channelsBadge,
+                                height: list.height, title: at(_starting(list, 'You have ')),
+                                backup: at(_named(view, 'channelBackupStateRow')), box: at(card),
+                                still: at(_named(view, 'unusedAppCardStill')),
+                                node: at(_starting(list, 'Lightning Node ID')) })
+    }
+    function _touch(kind, x, y) {
+        var s = tc.touchEvent(app.contentItem)
+        s[kind](0, app.contentItem, x, y)
+        s.commit()
+    }
+    function press(name) {
+        var b = _named(view, name)
+        if (!b)
+            return top()
+        var p = b.mapToItem(null, b.width / 2, b.height / 2)
+        _touch('press', p.x, p.y)
+        tc.wait(30)
+        _touch('release', p.x, p.y)
+        tc.wait(300)
+        return top()
+    }
+    // a finger moving by dy (up: the list goes down) and resting before it is lifted: no flick
+    function drag(dy) {
+        var y = dy < 0 ? 600 : 200
+        _touch('press', 180, y)
+        for (var i = 1; i <= 20; i++) {
+            tc.wait(10)
+            _touch('move', 180, y + dy * i / 20)
+        }
+        for (i = 0; i < 5; i++) {
+            tc.wait(40)
+            _touch('move', 180, y + dy)
+        }
+        _touch('release', 180, y + dy)
+        tc.wait(300)
+        return top()
+    }
+}
+'''
+
 M = ['q', ['measure']]
 
 
 class _Scenes(wn._Scenes):
 
-    def play(self, scene, steps, copy='real', **args):
-        return _play(self.tmp, self.notes, self.addCleanup, self, scene, steps, copy, **args)
+    def play(self, scene, steps, copy='real', driver=None, **args):
+        return _play(self.tmp, self.notes, self.addCleanup, self, scene, steps, copy, driver, **args)
 
 
-def _play(tmp, default_notes, cleanup, owner, scene, steps, copy='real', **args):
+def _play(tmp, default_notes, cleanup, owner, scene, steps, copy='real', driver=None, **args):
     saved = wn._DRIVER
-    wn._DRIVER = _DRIVER
+    wn._DRIVER = driver or _DRIVER
     try:
         return wn._play(tmp, default_notes, cleanup, owner, scene, steps, copy, **args)
     finally:
@@ -400,6 +660,17 @@ class TestTheCard(_Scenes):
         self.assertEqual(r[3]['state'], 'still')
         self.assertEqual(r[3]['texts'], [TITLE, BODY, LEAD, STOCK, STILL, 'Open settings', 'Hide'])
         self.assertEqual([p['button'] for p in r[3]['parts'] if 'button' in p], ['Open settings', 'Hide'])
+
+    def test_the_card_stays_as_it_is_until_the_person_is_back(self):
+        # brief item 5: the app coming to the front changes the card, not the press on «Open settings»
+        r = self.play(_CARD, [['q', ['tapOpen']], ['settle', 0.2], M, ['back', True], M], paused=True)
+        self.assertEqual((r[2]['state'], r[2]['texts']), ('ask', ASK_TEXTS))
+        self.assertEqual(r[4]['state'], 'still')
+
+    def test_a_screen_android_did_not_show_is_no_way_back(self):
+        r = self.play(_CARD, [['q', ['tapOpen']], ['opened', None], ['back', True], M], paused=True, opens=False)
+        self.assertEqual(r[1], 1)
+        self.assertEqual((r[3]['state'], r[3]['texts']), ('ask', ASK_TEXTS))
 
     def test_back_with_the_switch_off_says_done_until_the_tab_is_left(self):
         r = self.play(_CARD, [['q', ['tapOpen']], ['back', False], M, ['q', ['leave']], ['back', False], M],
@@ -468,6 +739,121 @@ class TestTheDot(_Scenes):
         self.assertEqual(r[4]['card'], 'done')
         self.assertEqual(r[5]['card'], '')
         self.assertEqual(r[6]['card'], '')
+
+
+T = ['q', ['top']]
+REST = ['settle', 0.4]
+
+
+class TestTheTopOfTheTab(_Scenes):
+    """behaviour: the real ChannelsTab in the real WalletMainView over the real state of QENetwork. At rest at its
+    beginning the tab starts with its title 16 dp (m3.space16, the column's margin) below the edge; the parts of the
+    column are 16 dp apart (its spacing)"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        shutil.copy(os.path.join(M3, 'ChannelsTab.qml'),
+                    os.path.join(cls.tmp, 'wallet', 'electrum', 'gui', 'qml', 'components_m3', 'ChannelsTab.qml'))
+
+    def walk(self, steps, **kw):
+        """the answers of the steps that have one, after the wallet's page was opened on its first tab"""
+        r = self.play(_TAB, [['q', ['open']], REST] + steps, copy='wallet', driver=_TAB_DRIVER, **kw)
+        return [x for x in r[1:] if x is not None]
+
+    def assert_at_the_top(self, r, card, *, backup=True):
+        """the beginning of the tab in view: the title, the backup's row, then the card, whole above the list's end"""
+        self.assertEqual(r['card'], card, r)
+        self.assertIsNotNone(r['title'], r)
+        self.assertEqual(r['title'][0], 16, r)
+        end = sum(r['title'])
+        if backup:
+            self.assertIsNotNone(r['backup'], r)
+            self.assertEqual(r['backup'][0], end + 16, r)
+            end = sum(r['backup'])
+        else:
+            self.assertIsNone(r['backup'], r)
+        if card:
+            self.assertIsNotNone(r['box'], r)
+            self.assertEqual(r['box'][0], end + 16, r)
+            end = sum(r['box'])
+        else:
+            self.assertIsNone(r['box'], r)
+        self.assertLess(end, r['height'], r)
+
+    def test_the_card_there_since_the_start_and_the_way_back(self):
+        _tab, ask, pressed, still, _pressed, done = self.walk([
+            ['q', ['tab', 1]], REST, T, ['q', ['press', 'unusedAppCardOpen']], ['back', True], REST, T,
+            ['q', ['press', 'unusedAppCardOpen']], ['back', False], REST, T], paused=True)
+        self.assert_at_the_top(ask, 'ask')
+        self.assert_at_the_top(pressed, 'ask')  # the press itself changes nothing
+        self.assertEqual((pressed['box'], pressed['still']), (ask['box'], None))
+        self.assert_at_the_top(still, 'still')
+        self.assertIsNotNone(still['still'], still)
+        self.assertGreater(still['box'][1], ask['box'][1])  # its line «The switch is still on»
+        self.assert_at_the_top(done, 'done')
+
+    def test_the_card_appears_while_another_tab_is_open(self):
+        for visited in (False, True):
+            with self.subTest(visited=visited):
+                before = [['q', ['tab', 1]], REST, ['q', ['tab', 0]]] if visited else []
+                r = self.walk(before + [['back', True], REST, ['q', ['dot']], ['q', ['tab', 1]], REST, T], paused=False)
+                self.assertEqual((r[-3]['badge'], r[-3]['tab'], r[-3]['card']), (True, 0, 'ask'))
+                self.assert_at_the_top(r[-1], 'ask')
+                self.assertIs(r[-1]['badge'], False)
+
+    def test_the_card_appears_on_the_open_tab_and_is_hidden(self):
+        for backup in (True, False):
+            with self.subTest(backup=backup):
+                _tab, before, here, _pressed, hidden = self.walk([
+                    ['q', ['tab', 1]], REST, T, ['back', True], REST, T, ['q', ['press', 'unusedAppCardHide']], REST, T],
+                    paused=False, backup=backup)
+                self.assert_at_the_top(before, '', backup=backup)
+                self.assert_at_the_top(here, 'ask', backup=backup)
+                self.assert_at_the_top(hidden, '', backup=backup)
+
+    def test_a_wallet_without_a_channel(self):
+        # the channels are counted over all wallets: the card asks in a wallet that has none too
+        _tab, before, here = self.walk([['q', ['tab', 1]], REST, T, ['back', True], REST, T], paused=False, nchan=0)
+        self.assert_at_the_top(before, '')
+        self.assert_at_the_top(here, 'ask')
+
+    def test_a_list_the_person_scrolled_stays_where_it_is(self):
+        _tab, _drag, away, here, gone, _drag, back, again = self.walk([
+            ['q', ['tab', 1]], REST, ['q', ['drag', -150]], REST, T, ['back', True], REST, T, ['back', False], REST, T,
+            ['q', ['drag', 300]], REST, T, ['back', True], REST, T], paused=False)
+        self.assertLess(away['title'][0], 0, away)  # the drag moved the list
+        self.assertGreater(away['node'][0], 0, away)
+        self.assertEqual((here['card'], here['node']), ('ask', away['node']))
+        self.assertEqual((gone['card'], gone['node']), ('', away['node']))
+        # back at the beginning by hand: it stays there again
+        self.assert_at_the_top(back, '')
+        self.assert_at_the_top(again, 'ask')
+
+    def test_opened_by_its_dot_the_tab_shows_its_beginning(self):
+        # brief item 4: the dot goes out for good, so the card it stood for has to be seen - also when the person had
+        # scrolled the tab away and left it
+        _tab, _drag, away, _tab, dot, _tab, here, _tab, _tab, stays = self.walk([
+            ['q', ['tab', 1]], REST, ['q', ['drag', -300]], REST, T, ['q', ['tab', 0]], ['back', True], REST,
+            ['q', ['dot']], ['q', ['tab', 1]], REST, T, ['q', ['tab', 0]], ['q', ['tab', 1]], REST, T], paused=False)
+        self.assertLess(away['title'][0], 0, away)
+        self.assertEqual((dot['badge'], dot['card']), (True, 'ask'))
+        self.assert_at_the_top(here, 'ask')
+        self.assertEqual(stays['box'], here['box'])
+
+    def test_opened_by_the_dot_of_the_backup_too(self):
+        _tab, _drag, away, _tab, _tab, here = self.walk([
+            ['q', ['tab', 1]], REST, ['q', ['drag', -300]], REST, T, ['q', ['tab', 0]], ['q', ['tab', 1]], REST, T],
+            paused=False, backup_dot=True)
+        self.assertLess(away['title'][0], 0, away)
+        self.assert_at_the_top(here, '')
+
+    def test_opened_without_a_dot_it_is_where_it_was_left(self):
+        _tab, _drag, away, _tab, _tab, here = self.walk([
+            ['q', ['tab', 1]], REST, ['q', ['drag', -300]], REST, T, ['q', ['tab', 0]], ['q', ['tab', 1]], REST, T],
+            paused=True)
+        self.assertLess(away['title'][0], 0, away)
+        self.assertEqual(here['title'], away['title'])
 
 
 WIDTHS = ((360, 1.0, 100), (320, 2.0, 150), (360, 2.0, 150))

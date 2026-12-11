@@ -8,7 +8,9 @@ stops the check of the channels (electrum/channel_watch.py: reminder_decision, m
   with stand-ins for the java class and, where a server would be needed, for the check.
 - TestTheUseOfTheApp (M7): qenetwork._note_channel_watch_state over every state of the application (N4).
 - TestTheCard (K1, BR-539): the state of the card of the Channels tab (ask / still / done / hidden, its dot) and of the
-  Settings row, through the real properties and slots of QENetwork over the real manager and config.
+  Settings row, through the real properties and slots of QENetwork over the real manager, config and store of channels;
+  «Open settings» itself changes nothing, a screen that did not open is no way back, «Done» needs a channel and the
+  switch off.
 - TestReminderLinters (L2, L3/M11) - linters (§C rule 3: they read product files as text).
 
 Expected values are literals: days written by hand (DAY = 86400 s), the file names of the plan, the English text of
@@ -19,6 +21,7 @@ import asyncio
 import json
 import os
 import re
+import sqlite3
 from types import SimpleNamespace
 from unittest import mock
 
@@ -75,7 +78,7 @@ class JobServiceStandIn:
 
     def openUnusedAppSettings(self, context):
         self.posts.append(('open', context))
-        return True
+        return getattr(self, 'opens', True)  # whether the OS showed the screen
 
     def unusedAppSwitchKind(self):
         return getattr(self, 'kind', 'pause')
@@ -432,8 +435,9 @@ class TestTheCard(_Files):
     def net(self, job):
         from electrum.gui.qml.qenetwork import QENetwork
         manager = ChannelWatchManager(self.config, job_service=job, context='context')
+        self.emitted = []
         net = SimpleNamespace(_channel_watch=manager, _logger=mock.MagicMock(), _unused_app_card_opened=False,
-                              unusedAppRestrictedChanged=SimpleNamespace(emit=lambda: None))
+                              unusedAppRestrictedChanged=SimpleNamespace(emit=lambda: self.emitted.append(1)))
         net._unused_app_card = lambda: QENetwork._unused_app_card(net)
         net.openUnusedAppSettings = lambda: QENetwork.openUnusedAppSettings(net)
 
@@ -475,6 +479,57 @@ class TestTheCard(_Files):
         self.assertEqual(read(), (False, '', False))
         job.paused = True  # turned on again later: the card asks again
         self.assertEqual(read(), (True, 'ask', True))
+
+    async def test_open_settings_changes_nothing_before_the_way_back(self):
+        # brief item 5: the card changes on the way back (the app's refresh), not under the finger
+        await self.make_store_with_a_channel()
+        job = JobServiceStandIn(paused=True)
+        net, read, q = self.net(job)
+        q.openUnusedAppSettingsFromCard(net)
+        self.assertEqual((job.posts, self.emitted), ([('open', 'context')], []))
+        q.refreshUnusedAppRestricted(net)
+        self.assertEqual((self.emitted, read()), ([1], (True, 'still', False)))
+
+    async def test_a_screen_that_did_not_open_is_no_way_back(self):
+        await self.make_store_with_a_channel()
+        for name, opens in (('refused', False), ('raises', None)):
+            with self.subTest(name):
+                job = JobServiceStandIn(paused=True)
+                job.opens = opens
+                if opens is None:
+                    job.openUnusedAppSettings = mock.Mock(side_effect=RuntimeError('no screen'))
+                net, read, q = self.net(job)
+                q.openUnusedAppSettingsFromCard(net)
+                self.assertEqual(read(), (True, 'ask', True))
+                job.paused = False
+                self.assertEqual(read(), (False, '', False))
+
+    async def test_done_only_with_channels_and_the_switch_off(self):
+        # brief item 5: «Done: Platurum will keep checking your channels» is said of channels and of the switch, both
+        # read: neither of a store without a channel, nor of one that cannot be read, whatever the switch
+        def no_channel(path):
+            conn = sqlite3.connect(path)
+            conn.execute('DELETE FROM channels')
+            conn.commit()
+            conn.close()
+
+        def unreadable(path):
+            with open(path, 'wb') as f:
+                f.write(b'not a database' * 100)
+        for name, spoil, count in (('no channel', no_channel, 0), ('unreadable', unreadable, None)):
+            for paused in (True, False):
+                with self.subTest(name, paused=paused):
+                    if os.path.exists(store_path(self.config)):
+                        os.remove(store_path(self.config))
+                    await self.make_store_with_a_channel()
+                    job = JobServiceStandIn(paused=True)
+                    net, read, q = self.net(job)
+                    q.openUnusedAppSettingsFromCard(net)
+                    self.assertEqual(read(), (True, 'still', False))
+                    spoil(store_path(self.config))
+                    job.paused = paused
+                    self.assertEqual(channel_watch.count_watched_channels(self.config), count)
+                    self.assertEqual(read(), (False, '', False))
 
     async def test_the_settings_row_does_not_make_done(self):
         await self.make_store_with_a_channel()
@@ -566,6 +621,16 @@ class TestReminderLinters(ElectrumTestCase):
         self.assertIn('return !context.getPackageManager().isAutoRevokeWhitelisted();', java)
         self.assertIn('if (Build.VERSION.SDK_INT < 31) {', java)
         self.assertIn('new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,', java)
+        # BR-539: the key of the switch's row where a Settings screen made of fragments reads it: in the Bundle of its
+        # fragment's arguments, not in an extra of the intent itself
+        opens = self.method(java, '    public static boolean openUnusedAppSettings(Context context) {')
+        self.assertEqual(re.findall(r'static final String (\w+) = "([:\w]+)";', java)[-3:],
+                         [('HIBERNATION_ROW_KEY', 'hibernation_switch'),
+                          ('EXTRA_FRAGMENT_ARG_KEY', ':settings:fragment_args_key'),
+                          ('EXTRA_SHOW_FRAGMENT_ARGUMENTS', ':settings:show_fragment_args')])
+        self.assertEqual(re.findall(r'(\w+)\.put\w+\((\w+), (\w+)\)', opens),
+                         [('fragmentArguments', 'EXTRA_FRAGMENT_ARG_KEY', 'HIBERNATION_ROW_KEY'),
+                          ('intent', 'EXTRA_SHOW_FRAGMENT_ARGUMENTS', 'fragmentArguments')])
 
     def test_the_use_is_followed_before_the_manager(self):  # L3 = M11 (E13)
         qenetwork = self.read(os.path.join(ROOT, 'electrum', 'gui', 'qml', 'qenetwork.py'))

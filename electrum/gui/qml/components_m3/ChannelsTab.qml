@@ -28,6 +28,14 @@ Item {
     readonly property bool _lightning: Daemon.currentWallet !== null && Daemon.currentWallet.isLightning
     readonly property bool _canEnable: Daemon.currentWallet !== null && !_lightning && Daemon.currentWallet.canHaveLightning
 
+    // Platurum (BR-539): the tab from its beginning, wherever the person left it (WalletMainView: opened by its dot,
+    // which stands for something at the top of this tab)
+    function showBeginning() {
+        listview._atBeginning = true
+        if (listview.height > 0)
+            listview.positionViewAtBeginning()
+    }
+
     // Channels.qml:137-153
     function openChannel() {
         if (Daemon.currentWallet.channelModel.count == 0) {
@@ -109,6 +117,17 @@ Item {
         readonly property int _margin: m3.screenMargin(width)
         readonly property int _columnWidth: Math.min(width, m3.maxContentWidth) - 2 * _margin
         readonly property bool _empty: !root._lightning || count == 0
+
+        // Platurum (BR-539): at its beginning the list stays there when its header grows or shrinks (the card «Channel
+        // checks in the background», the backup's row, texts that wrap once the tab has its width): a ListView keeps
+        // contentY then, which leaves the title and the top of the card above the edge. A list the person scrolled away
+        // stays where it is, until they are back at the beginning. Not while the tab has no height (never opened yet):
+        // the beginning is placed wrong there
+        property bool _atBeginning: true
+        onMovementStarted: _atBeginning = false
+        onMovementEnded: _atBeginning = atYBeginning
+        onAtYBeginningChanged: if (atYBeginning) _atBeginning = true
+        onOriginYChanged: if (_atBeginning && height > 0) Qt.callLater(positionViewAtBeginning)
 
         header: Item {
             width: ListView.view.width

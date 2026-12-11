@@ -615,15 +615,16 @@ class QENetwork(QObject, QtEventListener):
         opened = getattr(self, '_unused_app_card_opened', False)
         if manager.is_paused_if_unused():
             return 'still' if opened else 'ask'
-        return 'done' if opened else ''
+        # «Done» only on the switch itself: no channel left, or a store that cannot be read now, says nothing of it
+        return 'done' if opened and manager.is_unused_app_switch_off() else ''
 
     @pyqtProperty(str, notify=unusedAppRestrictedChanged)
     def unusedAppCard(self):
         """Platurum (BR-539, 1.1.1): the card «Channel checks in the background» of the Channels tab, instead of the
         window of 1.1.0 at the start. '' — not shown (Android cannot pause the app, or the person hid the card);
         'ask' — Android may pause it (as unusedAppRestricted); 'still' — the person came back from the settings the
-        card opened and the switch is still on; 'done' — came back with it off (until the tab is left:
-        leaveUnusedAppCard)"""
+        card opened and the switch is still on; 'done' — came back with it off and channels are still watched (until
+        the tab is left: leaveUnusedAppCard)"""
         try:
             return self._unused_app_card()
         except Exception:
@@ -676,10 +677,11 @@ class QENetwork(QObject, QtEventListener):
 
     @pyqtSlot()
     def openUnusedAppSettingsFromCard(self):
-        """«Open settings» of the card: on the way back the card says «Done» or «The switch is still on»"""
-        self._unused_app_card_opened = True
-        self.openUnusedAppSettings()
-        self.unusedAppRestrictedChanged.emit()
+        """«Open settings» of the card: on the way back the card says «Done» or «The switch is still on»
+        (refreshUnusedAppRestricted, main.qml): the card does not change under the finger before the person left. If
+        the screen did not open, nobody was in the settings: the card keeps asking"""
+        if self.openUnusedAppSettings():
+            self._unused_app_card_opened = True
 
     @pyqtSlot()
     def leaveUnusedAppCard(self):
@@ -688,14 +690,15 @@ class QENetwork(QObject, QtEventListener):
             self._unused_app_card_opened = False
             self.unusedAppRestrictedChanged.emit()
 
-    @pyqtSlot()
-    def openUnusedAppSettings(self):
+    @pyqtSlot(result=bool)
+    def openUnusedAppSettings(self) -> bool:
+        """returns whether the screen of the OS got shown"""
         manager = getattr(self, '_channel_watch', None)
         try:
-            if manager:
-                manager.open_unused_app_settings()
+            return bool(manager and manager.open_unused_app_settings())
         except Exception:
             self._logger.exception("could not open the settings of the app")
+            return False
 
     @pyqtSlot()
     def refreshUnusedAppRestricted(self):

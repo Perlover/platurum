@@ -48,6 +48,13 @@ Item {
             width: ListView.view.width
             height: sectionHeader.implicitHeight
             color: m3.surface
+            // the header takes a tap and a press-and-hold made on it: stuck at the top it covers the row under it, and
+            // a tap there must not open (or light up) a transaction the person does not see. A swipe that starts on it
+            // still scrolls the list: the view filters the presses of its children and takes the move past the drag
+            // threshold (the area does not prevent stealing)
+            MouseArea {
+                anchors.fill: parent
+            }
             M3SectionHeader {
                 id: sectionHeader
                 width: listview._columnWidth
@@ -76,10 +83,12 @@ Item {
         property real _keptOffset: 0
         function _keepTopRow() {
             _keptRow = -1
+            // (indexAt is -1 where the top of the view lies on a section header in the flow: the walk then starts at
+            // row 0, and the rows above the view that the list has not made are skipped, not taken as the end)
             for (var i = Math.max(0, indexAt(width / 2, contentY)); i >= 0 && i < count; i++) {
                 var it = itemAtIndex(i)
                 if (!it)
-                    break
+                    continue
                 if (it.y + it.height > contentY) {  // the first row whose bottom is in view
                     _keptRow = i
                     _keptOffset = it.y - contentY

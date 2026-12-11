@@ -3,7 +3,11 @@ M3HistoryDelegate rows, offscreen Qt in a subprocess with the app's Material sty
 whose rows carry the roles the core's model gives (section, date: hand-written literals of the brief) and that announces
 a change of the dates as the core's model does it (datesAboutToChange, dataChanged of the rows' section and date,
 datesChanged). Options: the window's width, the text size (the setting, %), the dark theme, the mirrored app (the
-window's two LayoutMirroring lines cut out of main.qml, as test_qml_rtl_scenes). Used by test_qml_history_month_bar."""
+window's two LayoutMirroring lines cut out of main.qml, as test_qml_rtl_scenes). A step may put the top of the view a
+few px above a row (on the section header in the flow above it) and make a gesture — real pointer events of QtTest's
+TestCase, touch or mouse: a tap, a press held, a swipe up or down — on the header stuck at the top or on the first row
+drawn whole below it; the scene records what the rows asked the window to open (app.pushPage) and which rows were
+pressed while a press was held. Used by test_qml_history_month_bar."""
 import json
 import os
 import subprocess
@@ -136,7 +140,7 @@ ctx.setContextProperty('Config', config)
 ctx.setContextProperty('Daemon', daemon)
 ctx.setContextProperty('AppController', controller)
 ctx.setContextProperty('History', history)
-qml = ('import QtQuick\nimport QtQuick.Controls\nimport "%s"\nimport "%s"\n'
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtTest\nimport "%s"\nimport "%s"\n'
        % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
        + open(scene, encoding='utf-8').read())
 c = QQmlComponent(engine)
@@ -171,10 +175,18 @@ out = {'steps': []}
 for step in args['steps']:
     if 'scroll' in step:  # the list scrolled to this place (contentY, px)
         w.scrollTo(step['scroll'])
+    if 'scrollAbove' in step:  # [row, px]: the top of the view that many px above the row's top
+        w.scrollAboveRow(*step['scrollAbove'])
     if 'redate' in step:
         history.redate(step['redate'])
+    gesture = None
+    if 'gesture' in step:  # {'kind': 'touch' | 'mouse', 'on': 'sticky' | 'rowBelow', 'dy': px, 'hold': ms}
+        settle()
+        gesture = json.loads(w.gesture(json.dumps(step['gesture'])))
     settle()
     m = json.loads(w.measure())
+    if gesture is not None:
+        m['gesture'] = gesture
     if step.get('band'):  # the colours drawn in the band of the sticky header (its whole height)
         img = w.grabWindow()
         m['band'] = (pixels(img, max(0, m['sticky']['y'] + 1), m['sticky']['y'] + m['sticky']['height'] - 1)
@@ -195,11 +207,72 @@ ApplicationWindow {
     color: m3.surface
     property QtObject m3: M3Theme {}
     property var routes: ({})
-    function pushPage(a, b) {}
+    property var pushed: []  // what the rows asked the window to open (a row's tap: its key)
+    function pushPage(a, b) { pushed.push(b) }
     MIRROR_LINES
     M3HistoryList { id: list; anchors.fill: parent; model: History }
     readonly property var view: list.children[0]
     function scrollTo(y) { view.contentY = y; view.returnToBounds() }
+    function scrollAboveRow(i, d) {
+        view.positionViewAtIndex(i, ListView.Beginning)
+        view.forceLayout()
+        view.contentY = view.itemAtIndex(i).y - d
+    }
+    TestCase { id: tc; when: false; name: 'gestures' }
+    function _pressedRows() {
+        var out = []
+        for (var i = 0; i < view.count; i++) {
+            var it = view.itemAtIndex(i)
+            if (it && (it.children[0].pressed || it.children[0].down))
+                out.push(i)
+        }
+        return out
+    }
+    // where a gesture starts, in the window (= the view's coordinates: the list fills it): 'sticky' — the middle of the
+    // header stuck at the top, and the row drawn under that point (the row it covers); 'rowBelow' — the middle of the
+    // first row drawn whole below that header
+    function _point(on) {
+        var m = JSON.parse(measure())
+        if (on === 'sticky') {
+            var y = m.sticky.y + m.sticky.height / 2
+            var under = m.rows.filter(function (r) { return r.y <= y && r.y + r.height > y })
+            return { x: view.width / 2, y: y, row: under.length ? under[0].index : -1 }
+        }
+        var top = m.sticky ? m.sticky.y + m.sticky.height : 0
+        var r = m.rows.filter(function (r) { return r.y >= top && r.y + r.height <= view.height })[0]
+        return { x: view.width / 2, y: r.y + r.height / 2, row: r.index }
+    }
+    function gesture(json) {
+        var g = JSON.parse(json)
+        var p = _point(g.on)
+        var target = app.contentItem
+        var dy = g.dy || 0, steps = 20, held = null
+        var before = view.contentY, atRelease = null
+        pushed = []
+        if (g.kind === 'touch') {
+            var s = tc.touchEvent(target)
+            s.press(0, target, p.x, p.y); s.commit()
+            if (g.hold) { tc.wait(g.hold); held = _pressedRows() }
+            for (var i = 1; dy && i <= steps; i++) {
+                tc.wait(8)
+                s = tc.touchEvent(target); s.move(0, target, p.x, p.y + dy * i / steps); s.commit()
+            }
+            atRelease = view.contentY
+            s = tc.touchEvent(target); s.release(0, target, p.x, p.y + dy); s.commit()
+        } else {
+            tc.mousePress(target, p.x, p.y)
+            if (g.hold) { tc.wait(g.hold); held = _pressedRows() }
+            for (var j = 1; dy && j <= steps; j++) {
+                tc.wait(8)
+                tc.mouseMove(target, p.x, p.y + dy * j / steps)
+            }
+            atRelease = view.contentY
+            tc.mouseRelease(target, p.x, p.y + dy)
+        }
+        tc.wait(400)
+        return JSON.stringify({ at: p, pushed: pushed, pressedWhileHeld: held, contentYBefore: before,
+                                contentYAtRelease: atRelease, dragThreshold: Qt.styleHints.startDragDistance })
+    }
     function _sections(item, acc) {  // the section headers the list made (each delegate has `section`)
         for (var i = 0; i < item.children.length; i++) {
             var c = item.children[i]
@@ -243,7 +316,8 @@ ApplicationWindow {
                          contentWidth: t.contentWidth, pixelSize: t.fontInfo.pixelSize }
             })
             rows.push({ index: i, y: p.y, height: row.height, supporting: row.supporting, z: it.z, shown: st.text,
-                        lines: st.lineCount, truncated: st.truncated, texts: texts, right: p.x + row.width })
+                        lines: st.lineCount, truncated: st.truncated, texts: texts, right: p.x + row.width,
+                        pressed: row.pressed })
         }
         var heads = _sections(view, []).map(function (s) {
             var p = s.mapToItem(view, 0, 0)
@@ -257,6 +331,10 @@ ApplicationWindow {
         var visibleRows = rows.filter(function (r) { return r.y + r.height > 0.5 && r.y < view.height })
         return JSON.stringify({ rows: rows, heads: heads, sticky: top.length ? top[0] : null,
                                 currentSection: view.currentSection, contentY: view.contentY,
+                                // the row at the top of the view (-1: a section header in the flow lies there) and
+                                // whether the list has made row 0
+                                indexAtTop: view.indexAt(view.width / 2, view.contentY),
+                                row0Made: view.itemAtIndex(0) !== null,
                                 topRow: visibleRows.length ? visibleRows[0].index : -1, surface: '' + m3.surface,
                                 primary: '' + m3.primary, viewWidth: view.width, mirrored: view.LayoutMirroring.enabled })
     }
@@ -265,8 +343,9 @@ ApplicationWindow {
 
 
 def run(rows, steps, *, width=360, height=640, setting=100, phone=1.0, dark=False, rtl=False, tr=()):
-    """the scene's measures after each step (a step: {'scroll': contentY} and/or {'redate': [(row, section, date)]},
-    'band': the colours of the sticky header's band, 'grab': a file for a picture)"""
+    """the scene's measures after each step (a step: {'scroll': contentY} or {'scrollAbove': [row, px]}, and/or
+    {'redate': [(row, section, date)]}, and/or {'gesture': {'kind', 'on', 'dy', 'hold'}} — its result in the measure's
+    'gesture'; 'band': the colours of the sticky header's band, 'grab': a file for a picture)"""
     qml = _LIST.replace('MIRROR_LINES', mirror_from_main_qml() if rtl else '')
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:

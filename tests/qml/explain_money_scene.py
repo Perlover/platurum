@@ -475,18 +475,22 @@ ApplicationWindow {
     }
     // BR-549: on which side of its figure each «≈» of a text is drawn — 'left' or 'right' of the middle of the figure's
     // digits (the digits and their group spaces after the «≈» in the text's order, isolate marks and spaces between
-    // them skipped), by the same twin TextEdit as unitOrder; [] for a text without «≈» before a figure
+    // them skipped), by the same twin TextEdit as unitOrder; null for a text without «≈» before a figure. sameLine
+    // (fix round 1): for each «≈», whether it is laid out on the line of its figure's first digit (a side read across
+    // a line break says nothing)
     function approxSides(t) {
         var plain = ('' + t.text).replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0')
             .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
         var re = /\u2248[ \u00a0\u2066\u2067\u2068\u2069]*([0-9](?:[0-9 \u00a0]*[0-9])?)/g
-        var out = [], m
+        var out = [], same = [], m
         orderTwin.font = t.font
         orderTwin.width = t.width - t.leftPadding - t.rightPadding
         orderTwin.wrapMode = TextEdit.Wrap
         orderTwin.horizontalAlignment = t.effectiveHorizontalAlignment
         orderTwin.text = plain
         while ((m = re.exec(plain)) !== null) {
+            same.push(orderTwin.positionToRectangle(m.index + 1).y
+                      === orderTwin.positionToRectangle(m.index + m[0].length - m[1].length + 1).y)
             // the cursor right after «≈» (between it and the space after it: one direction on both sides, never a
             // boundary of runs) and the cursors strictly inside the figure's digits
             var a = orderTwin.positionToRectangle(m.index + 1).x
@@ -499,7 +503,7 @@ ApplicationWindow {
             var d = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2
             out.push(a < d ? 'left' : 'right')
         }
-        return out.length ? { text: plain, sides: out } : null
+        return out.length ? { text: plain, sides: out, sameLine: same } : null
     }
     // BR-540 (receive-parts-ui fix round 1, reviews A 3 / B N1): the lines of a text's «≈» and of the first digit after
     // it — the y of the cursor right after «≈» and right after that digit, by the same twin TextEdit as unitOrder (its

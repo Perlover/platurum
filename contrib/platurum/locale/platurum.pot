@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3473\n"
+"X-Platurum-SourceStringCount: 3467\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -11492,82 +11492,82 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:35
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:44
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:77
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:86
 msgctxt "ChannelsTab|"
 msgid "This wallet has no Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:87
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:96
 msgctxt "ChannelsTab|"
 msgid "Lightning can be enabled in Wallet details."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:93
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:102
 #: electrum/gui/qml/components_m3/main.qml:268
 msgctxt "WalletMainView|"
 msgid "Wallet details"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:129
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:149
 #, qt-format
 msgctxt "Channels|"
 msgid "You have %1 open channel"
 msgid_plural "You have %1 open channels"
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:243
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:263
 msgctxt "Channels|"
 msgid "You can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:248
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:268
 msgctxt "Channels|"
 msgid "You can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:262
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:272
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:282
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:292
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:200
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:204
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:269
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:289
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:270
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:290
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:294
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:314
 msgctxt "Channels|"
 msgid "Swap"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:309
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:329
 msgctxt "Channels|"
 msgid "Open Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:329
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:349
 msgctxt "Channels|"
 msgid "Lightning Channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:351
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:371
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:369
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:389
 msgctxt "Channels|"
 msgid "Channel backups"
 msgstr ""
@@ -11853,7 +11853,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:74
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:859
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1263
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1468
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1472
 msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
@@ -11861,7 +11861,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:70
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:75
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1268
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1469
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1473
 msgctxt "ExplainMoney|"
 msgid "Can receive"
 msgstr ""
@@ -12569,7 +12569,7 @@ msgid "One payment carries less: every channel keeps its reserve and channel fee
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:942
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1317
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1321
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
@@ -12691,79 +12691,80 @@ msgctxt "ExplainMoney|"
 msgid "Right now no channel takes part."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1277
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1279
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1280
 msgctxt "ExplainMoney|"
 msgid "In parts — up to ≈"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1279
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1283
 msgctxt "ExplainMoney|"
 msgid "The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1300
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1304
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1355
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1359
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1423
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1427
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1424
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1428
 msgctxt "ExplainMoney|"
 msgid "By its last state"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1428
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1432
 msgctxt "ExplainMoney|"
 msgid "Your side"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1429
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1433
 msgctxt "ExplainMoney|"
 msgid "The node's side"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1436
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1440
 msgctxt "ExplainMoney|"
 msgid "− in flight"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1442
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1446
 msgctxt "ExplainMoney|"
 msgid "− reserve"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1448
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1452
 msgctxt "ExplainMoney|"
 msgid "− channel fees"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1455
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1459
 msgctxt "ExplainMoney|"
 msgid "By balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1461
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1465
 msgctxt "ExplainMoney|"
 msgid "The node lets through per payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1462
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1466
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1471
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1475
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
 msgstr ""
@@ -13417,7 +13418,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/NetworkPage.qml:308
 #: electrum/gui/qml/components_m3/SettingsPage.qml:15
 #: electrum/gui/qml/components_m3/WalletMainView.qml:29
-#: electrum/gui/qml/components_m3/WalletMainView.qml:133
+#: electrum/gui/qml/components_m3/WalletMainView.qml:147
 #: electrum/gui/qml/components_m3/main.qml:312
 msgctxt "WalletMainView|"
 msgid "Settings"
@@ -15249,13 +15250,13 @@ msgid "Failed to update biometric authentication to new password: "
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:27
-#: electrum/gui/qml/components_m3/WalletMainView.qml:131
+#: electrum/gui/qml/components_m3/WalletMainView.qml:145
 msgctxt "WalletMainView|"
 msgid "Channels"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:28
-#: electrum/gui/qml/components_m3/WalletMainView.qml:132
+#: electrum/gui/qml/components_m3/WalletMainView.qml:146
 msgctxt "WalletMainView|"
 msgid "History"
 msgstr ""
@@ -15275,7 +15276,7 @@ msgctxt "WalletMainView|"
 msgid "watch-only"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/WalletMainView.qml:130
+#: electrum/gui/qml/components_m3/WalletMainView.qml:144
 msgctxt "WalletMainView|"
 msgid "Wallet"
 msgstr ""
@@ -15396,12 +15397,12 @@ msgctxt "FeeMethodComboBox|"
 msgid "Manual"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3FeePicker.qml:206
+#: electrum/gui/qml/components_m3/controls/M3FeePicker.qml:210
 msgctxt "FeePicker|"
 msgid "Rate"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3FeePicker.qml:238
+#: electrum/gui/qml/components_m3/controls/M3FeePicker.qml:243
 msgctxt "FeePicker|"
 msgid "Total"
 msgstr ""
@@ -15422,49 +15423,19 @@ msgctxt "M3HistoryDelegate|"
 msgid "%1 conf."
 msgid_plural "%1 conf."
 
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:34
+#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:36
 msgctxt "History|"
 msgid "Local"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:35
+#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:37
 msgctxt "History|"
 msgid "Mempool"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:36
-msgctxt "History|"
-msgid "Today"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:37
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
 #: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:38
 msgctxt "History|"
-msgid "Earlier this week"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:39
-msgctxt "History|"
-msgid "Last week"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:40
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:41
-msgctxt "History|"
-msgid "Last month"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/controls/M3HistoryList.qml:42
-msgctxt "History|"
-msgid "Older"
+msgid "Today"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/controls/M3IconThemeDialog.qml:163

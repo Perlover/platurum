@@ -9516,7 +9516,7 @@ msgstr "ページの「凍結済み」（%1）：上の「凍結」と表示さ�
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
-msgstr "受信可能：%1"
+msgstr "受け取り可能：%1"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -10531,7 +10531,7 @@ msgstr "1回の支払いで最大 %1 · 分割で最大 ≈ %2"
 #, qt-format
 msgctxt "AmountLimit|"
 msgid "Can receive: %1"
-msgstr "受信可能：%1"
+msgstr "受け取り可能：%1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"
@@ -11649,30 +11649,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr ""
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "今週"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "今月"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr ""
-
-msgctxt "History|"
-msgid "Older"
-msgstr ""
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12422,6 +12398,14 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "今週"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "今月"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr ""
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Bu hafta içinde"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Bu ay içinde"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr ""
-
-msgctxt "History|"
-msgid "Older"
-msgstr ""
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,14 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Bu hafta içinde"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Bu ay içinde"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

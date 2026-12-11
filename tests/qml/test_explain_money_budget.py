@@ -67,8 +67,9 @@ BUDGET_OVER = {('hy_AM', 'canReceive'): 5.0, ('ta_IN', 'canReceive'): 5.1, ('el_
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
 # the default "Lightning" window whose sentence «One payment carries less: … nodes limit each payment …» chan-batch's
-# fix round 1 rewrote (the coordinator's addition to BR-180): measured and printed beside the base, not held to it
-LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_VN'}
+# fix round 1 rewrote (the coordinator's addition to BR-180): measured and printed beside the base, not held to it;
+# de_DE since BR-547 (batch-554): its link «Kann erhalten: ≈ …» (was «Kann empfangen») no longer wraps at 150 %
+LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_VN', 'de_DE'}
 # the default "Can send" window whose send lines track texts-batch-2 rewrote (BR-190: «in one payment», not «one time»;
 # «… less than the Lightning balance (%3) by %2»): measured and printed beside the base, not held to it — the guard
 # BUDGET still holds it. Keyed by (lang, unit): only the sat window moved; vi_VN BTC stays held to its base (fix

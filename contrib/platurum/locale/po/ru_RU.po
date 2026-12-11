@@ -11801,30 +11801,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Сегодня"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Ранее на этой неделе"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Ранее в этом месяце"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr ""
-
-msgctxt "History|"
-msgid "Older"
-msgstr ""
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12576,6 +12552,14 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Ранее на этой неделе"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Ранее в этом месяце"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

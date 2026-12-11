@@ -1,0 +1,4 @@
+• Toate ecranele arată acum cât poți primi aproximativ prin Lightning în mai multe părți, nu doar printr-un singur canal.
+• O retragere Lightning în portofelul tău, prin link sau voucher, poate depăși acum ceea ce poate primi un canal.
+• În arabă și persană, unitatea este acum în dreapta numărului: în facturi, la trimitere și la comisionul manual.
+• Mesajul că Android suspendă o aplicație nefolosită nu mai este o fereastră la pornire, ci o casetă în fila „Canale”.

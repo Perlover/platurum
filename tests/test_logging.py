@@ -380,7 +380,7 @@ class TestSetFileLogging(ElectrumTestCase):
         # the build of the app, next to the number of Electrum (BR-142)
         header = [line.split(' | ', 3)[3] for line in path.read_text(encoding='utf-8').splitlines()
                   if ' | logging | ' in line and 'version' in line]
-        self.assertEqual('Platurum version: 1.1.0', header[0])
+        self.assertEqual('Platurum version: 1.1.1', header[0])
         self.assertTrue(header[1].startswith('Electrum version: 4.8.4 - https://electrum.org - '), header[1])
         set_file_logging(self.config, True)  # again: nothing changes
         self.assertEqual(path, electrum_logging.get_logfile_path())
@@ -418,7 +418,7 @@ class TestSetFileLogging(ElectrumTestCase):
                 set_file_logging(self.config, False)
                 header = [line.split(' | ', 3)[3] for line in path.read_text(encoding='utf-8').splitlines()
                           if ' | logging | ' in line and line.split(' | ', 3)[3].startswith('Platurum ')]
-                self.assertEqual(['Platurum version: 1.1.0', f'Platurum package: {package}'], header)
+                self.assertEqual(['Platurum version: 1.1.1', f'Platurum package: {package}'], header)
 
 
 class TestDescribeAppPackage(ElectrumTestCase):

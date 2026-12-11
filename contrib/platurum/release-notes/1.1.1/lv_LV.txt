@@ -1,0 +1,4 @@
+• Visos ekrānos tagad redzams, cik aptuveni var saņemt pa daļām Lightning tīklā, ne tikai vienā kanālā.
+• Lightning izmaksa maciņā, izmantojot saiti vai kuponu, tagad var būt lielāka, nekā spēj saņemt viens kanāls.
+• Arābu un persiešu valodā vienība tagad ir pa labi no skaitļa: rēķinos, sūtot un manuāli iestatītā komisijas maksā.
+• Paziņojums, ka Android pauzē ilgi neatvērtu lietotni, vairs nav logs, kas parādās palaišanas brīdī, bet gan kartīte cilnē „Kanāli“.

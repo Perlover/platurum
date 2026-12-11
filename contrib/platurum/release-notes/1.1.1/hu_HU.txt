@@ -1,0 +1,4 @@
+• Már minden képernyő mutatja, körülbelül mennyit fogadhatsz részekben Lightningon, nem csak egy csatornán át.
+• Linkkel vagy utalvánnyal a tárcádba kért Lightning kivét már nagyobb lehet, mint amennyit egy csatorna fogadni tud.
+• Arab és perzsa nyelven a pénzegység már a számtól jobbra áll a fizetési kérelmekben, küldéskor és a kézi díjaknál.
+• Az indításkori ablak helyett már egy kártya jelzi a „Csatornák” lapon, hogy az Android szünetelteti a nem használt alkalmazásokat.

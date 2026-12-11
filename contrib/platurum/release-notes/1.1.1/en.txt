@@ -1,0 +1,4 @@
+• Every screen now shows about how much you can receive over Lightning in parts, not just through one channel.
+• A Lightning withdrawal to your wallet by link or voucher can now exceed what one channel can receive.
+• Arabic and Persian: the unit is now to the right of the number in invoices, sending and manual fees.
+• The start-up window about Android pausing an unused app is now a card in the Channels tab.

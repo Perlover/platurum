@@ -1,0 +1,4 @@
+• Todas as telas agora mostram quanto, aproximadamente, você pode receber em partes pela Lightning, não só por um canal.
+• Um saque Lightning para a sua carteira por link ou voucher agora pode superar o que um canal pode receber.
+• Em árabe e persa, a unidade agora fica à direita do número nas faturas, no envio e nas taxas manuais.
+• O aviso de que o Android pausa um app sem uso não é mais uma janela ao iniciar, e sim um cartão na aba “Canais”.

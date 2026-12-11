@@ -1,0 +1,4 @@
+• Überall steht jetzt, wie viel Sie ungefähr über Lightning in Teilen empfangen können, nicht nur über einen Kanal.
+• Per Link oder Gutschein können Sie sich jetzt über Lightning mehr auszahlen lassen, als ein Kanal empfangen kann.
+• Arabisch, Persisch: Die Einheit steht jetzt rechts von der Zahl in Rechnungen, beim Senden und bei manuellen Gebühren.
+• Statt eines Fensters beim Start meldet jetzt eine Karte im Tab „Kanäle“, dass Android ungenutzte Apps pausiert.

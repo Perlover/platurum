@@ -1,0 +1,4 @@
+• Elk scherm toont nu ongeveer hoeveel je in delen via Lightning kunt ontvangen, niet alleen via één kanaal.
+• Een Lightning-opname naar je portemonnee via een link of voucher kan nu hoger zijn dan wat één kanaal kan ontvangen.
+• Arabisch en Perzisch: de eenheid staat nu rechts van het getal in facturen, bij verzenden en bij handmatige vergoedingen.
+• In plaats van een venster bij opstarten meldt nu een kaart op het tabblad ‘Kanalen’ dat Android ongebruikte apps pauzeert.

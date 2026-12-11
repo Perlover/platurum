@@ -1,0 +1,4 @@
+• Ĉiuj ekranoj nun montras, kiom proksimume vi povas ricevi en partoj per Lightning, ne nur tra unu kanalo.
+• Per ligilo aŭ kupono vi nun povas per Lightning en vian monujon elpreni pli ol unu kanalo povas ricevi.
+• Araba kaj persa: la monunuo nun staras dekstre de la nombro en fakturoj, ĉe sendado kaj ĉe mane difinitaj honorarioj.
+• Anstataŭ fenestro ĉe lanĉo nun karto en la langeto “Kanaloj” informas, ke Android paŭzigas neuzatajn aplikaĵojn.

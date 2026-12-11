@@ -841,6 +841,30 @@ class TestTheTopOfTheTab(_Scenes):
         self.assert_at_the_top(here, 'ask')
         self.assertEqual(stays['box'], here['box'])
 
+    def test_the_list_brought_back_by_the_card_that_went_stays_at_the_top(self):
+        # the person scrolled less than the card's height: the card going away brings the list back to its beginning with
+        # no movement of theirs; it stays there when the header grows again
+        _tab, _drag, away, gone, again = self.walk([
+            ['q', ['tab', 1]], REST, ['q', ['drag', -60]], REST, T, ['back', False], REST, T, ['back', True], REST, T],
+            paused=True)
+        self.assertLess(away['title'][0], 16, away)
+        self.assert_at_the_top(gone, '')
+        self.assert_at_the_top(again, 'ask')
+
+    def test_a_card_above_a_scrolled_list_keeps_its_dot_until_it_is_seen(self):
+        # seen at the next opening of the tab, which shows its beginning, or when the person scrolls back to the top
+        for way in ('opened again', 'scrolled back'):
+            with self.subTest(way=way):
+                back = [['q', ['tab', 0]], ['q', ['tab', 1]]] if way == 'opened again' else [['q', ['drag', 600]]]
+                r = self.walk([['q', ['tab', 1]], REST, ['q', ['drag', -300]], ['back', True], REST, T, ['keys', None]]
+                              + back + [REST, T, ['keys', None]], paused=False)
+                above, kept, here, seen = r[2], r[3], r[-2], r[-1]
+                self.assertEqual(above['card'], 'ask')
+                self.assertLess(sum(above['box']), 0, above)  # wholly above the edge
+                self.assertEqual((above['badge'], kept['platurum_unused_app_card_seen']), (True, None))
+                self.assert_at_the_top(here, 'ask')
+                self.assertEqual((here['badge'], seen['platurum_unused_app_card_seen']), (False, True))
+
     def test_opened_by_the_dot_of_the_backup_too(self):
         _tab, _drag, away, _tab, _tab, here = self.walk([
             ['q', ['tab', 1]], REST, ['q', ['drag', -300]], REST, T, ['q', ['tab', 0]], ['q', ['tab', 1]], REST, T],

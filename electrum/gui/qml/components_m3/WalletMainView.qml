@@ -57,9 +57,17 @@ M3Page {
     readonly property bool _unusedAppDot: typeof Network !== 'undefined' && Network !== null
         && !!Daemon.currentWallet && Daemon.currentWallet.isLightning && Network.unusedAppCardDot === true
     readonly property bool _channelsBadge: (!!_channelBackup && _channelBackup.dot === true) || _unusedAppDot
-    on_UnusedAppDotChanged: {
+    on_UnusedAppDotChanged: _markUnusedAppCardSeen()
+    Connections {
+        target: channelsTab
+        ignoreUnknownSignals: true
+        function onAtBeginningChanged() { root._markUnusedAppCardSeen() }
+    }
+    // the card on the open tab counts as seen when the tab stands at its beginning: above the edge of a list the person
+    // scrolled away it keeps its dot (the next opening shows the beginning)
+    function _markUnusedAppCardSeen() {
         // later, not inside the change: the mark changes the same property again
-        if (_unusedAppDot && currentTab == 1)
+        if (_unusedAppDot && currentTab == 1 && channelsTab.atBeginning !== false)
             Qt.callLater(function () { Network.markUnusedAppCardSeen() })
     }
     onCurrentTabChanged: {

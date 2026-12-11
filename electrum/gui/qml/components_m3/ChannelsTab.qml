@@ -30,6 +30,7 @@ Item {
 
     // Platurum (BR-539): the tab from its beginning, wherever the person left it (WalletMainView: opened by its dot,
     // which stands for something at the top of this tab)
+    readonly property bool atBeginning: listview._atBeginning
     function showBeginning() {
         listview._atBeginning = true
         if (listview.height > 0)

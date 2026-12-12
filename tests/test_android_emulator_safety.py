@@ -18,6 +18,10 @@ Behaviour (the harness's modules run):
 - TestFloor (D6): S1's floor over every payment and funding the stand made, fees from a stand-in bitcoind.
 - TestDecoder (D3): the pinned decoder's code (run here on this tree's electrum as a stand-in for the tag's) on packages
   made by the product's writer: keyed → ids; legacy → `xpub_opens`; a key from the xpub → unreadable.
+Fix round 1 of track emu-sessions (BR-553, review B):
+- TestIncomingAfterTheAppIsLeft (B 5): the REAL run() of S19 and S20 — B opens its channel only after Android resumed
+  another package's activity and 1 s more; an app never left is a harness error.
+- TestS20ReadsDownload (B 3): S20's «the channel in no file» reads every file of Download.
 Linters (they read files as TEXT — labelled each):
 - TestMemoWordsLinter (F1): no B request memo of a scenario holds a BIP39 word.
 - TestPinnedDecoderLinter (D3): stand.sh pins the commit of the tag v1.0.3 and the decoder's container mounts no /ref.
@@ -660,6 +664,121 @@ class TestStateAndIncomingJudges(unittest.TestCase):
                 'another row': dict(ok, title='No access to the backup place'), 'no row': dict(ok, title=None),
                 'no button': dict(ok, buttons=['View'])}
         self.assertEqual({k: k == 'green' for k in rows}, {k: safety.judge_unprotected(v)[0] for k, v in rows.items()})
+
+
+class _AwayRun:
+    """fix round 1: S19's and S20's REAL run() over scripted surroundings — every step that touches the device, the stand or
+    B records itself in `events`; `dumpsys activity activities` answers the next of `dumps` (the last repeats), in the
+    forms safety.resumed_activity reads (fixtures/s15-chooser.dumpsys.txt); a clock moved only by the scenario's sleeps.
+    The judges are the real ones; the notification is the inventory's text, posted after the clock"""
+    APP = 'topResumedActivity=ActivityRecord{1a2b3c u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t17}'
+    HOME = 'topResumedActivity=ActivityRecord{4d5e6f u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t16}'
+    NONE = 'mFocusedApp=null'
+    UPDATED = 'Another node opened a channel to your wallet “w1”. The channel backup is updated.'
+    UNSAVED = 'Another node opened a channel to your wallet “w1”. Its backup is not saved yet: open the wallet.'
+
+    def __init__(self, sid, dumps, download=None):
+        self.scen, self.events, self.dumps, self.t = _runner().load_scenario(sid), [], list(dumps), 1000.0
+        self.download = dict(download or {})            # {name of a Download file: the channel ids the decoder reads}
+        text = self.UPDATED if sid == 'S19' else self.UNSAVED
+        rec = self.rec
+
+        def dumpsys(cmd, check=True):
+            assert cmd == 'dumpsys activity activities', cmd
+            self.events.append('read')
+            return self.dumps.pop(0) if len(self.dumps) > 1 else self.dumps[0]
+
+        self.ctx = types.SimpleNamespace(
+            ensure_home=rec('home'), ln_gate=rec('gate'), boot=rec('boot'), tree=lambda: [], save_evidence=lambda n, **k: n,
+            wait_for=lambda pred, _t: pred([]), dev=types.SimpleNamespace(shell=dumpsys),
+            stand=types.SimpleNamespace(b=types.SimpleNamespace(call=lambda m: [{'channel_point': 'p:0', 'state': 'OPEN'}])))
+        self.places = types.SimpleNamespace(
+            B_COINS_SAT=places.B_COINS_SAT, ensure_place=rec('place'), place_files=lambda ctx: ['place.txt'],
+            move_out=lambda ctx, where: rec('move out')(ctx) or ['place.txt'], move_back=lambda ctx, where: ['place.txt'],
+            connect_and_leave=lambda ctx: rec('Connect, HOME')(ctx) or 1000,
+            incoming=lambda ctx, since: rec('B opens')(ctx) or {'error': None, 'since': since, 'known': [], 'channel_id': 'cid',
+                                                               'notes': [{'id': 1, 'when': 2000, 'text': text}]},
+            read_backup=lambda ctx, name, where=None: {'ids': ['cid'] if sid == 'S19' else self.download[name]},
+            downloads=lambda ctx: {n: 'sha' for n in self.download}, reopen=rec('reopen'), nav=rec('nav'),
+            state_row=lambda its: {'title': 'The channel from 02a1b2c3d4e5f6a7 is not protected yet', 'lines': [],
+                                   'buttons': ['View', 'Save manually']})
+        self.safety = types.SimpleNamespace(
+            resumed_activity=safety.resumed_activity, judge_incoming=safety.judge_incoming,
+            judge_unprotected=safety.judge_unprotected, INCOMING_ID=safety.INCOMING_ID,
+            UNPROTECTED_TITLE=safety.UNPROTECTED_TITLE, fund_b=rec('fund B'), mine=rec('mine'))
+
+    def rec(self, what):
+        return lambda *a, **k: self.events.append(what)
+
+    def sleep(self, s):
+        self.events.append(f'sleep {s}')
+        self.t += s
+
+    def run(self):
+        from unittest import mock
+        clock = types.SimpleNamespace(time=lambda: self.t, sleep=self.sleep)
+        stand_ins = dict(places=self.places, safety=self.safety, time=clock)
+        if hasattr(self.scen, 'away'):                   # S19 reads the shade after the return; S20 does not import away
+            stand_ins['away'] = types.SimpleNamespace(shade=lambda ctx: [])
+        with mock.patch.multiple(self.scen, **stand_ins):
+            try:
+                return {c.id: (c.ok, c.message) for c in self.scen.run(self.ctx)}
+            except HarnessError as e:
+                return str(e)
+
+    def between(self):
+        """the events from Connect and HOME up to B's opening"""
+        e = self.events
+        return e[e.index('Connect, HOME'):e.index('B opens') + 1] if 'B opens' in e else e[e.index('Connect, HOME'):]
+
+
+class TestIncomingAfterTheAppIsLeft(unittest.TestCase):
+    """fix round 1, review B finding 5: in S19 and S20 B opens its channel only once Android resumed another package's
+    activity after HOME, and 1 s more (the app tells «away» by Qt's application state, which follows the pause); an app
+    still in front after AWAY_S is a harness error. Asserted by the recorded order of reads, sleeps and B's opening"""
+
+    def test_b_opens_after_the_app_is_left(self):
+        a = _AwayRun
+        home = 'com.google.android.apps.nexuslauncher/.NexusLauncherActivity'
+        for sid in ('S19', 'S20'):
+            rows = {'left at the third read': [a.APP, a.APP, a.HOME], 'nothing resumed, then the launcher': [a.NONE, a.HOME],
+                    'never left': [a.APP]}
+            got = {}
+            for name, dumps in rows.items():
+                r = _AwayRun(sid, dumps)
+                out = r.run()
+                got[name] = (r.between(), out if isinstance(out, str) else out[f'{sid.lower()}.left'])
+            self.assertEqual({
+                'left at the third read': (['Connect, HOME', 'read', 'sleep 0.5', 'read', 'sleep 0.5', 'read', 'sleep 1',
+                                            'B opens'],
+                                           (True, f'after HOME Android resumed {home} (3 read(s), 1.0 s); B opened its '
+                                                  'channel 1 s later')),
+                'nothing resumed, then the launcher': (['Connect, HOME', 'read', 'sleep 0.5', 'read', 'sleep 1', 'B opens'],
+                                                       (True, f'after HOME Android resumed {home} (2 read(s), 0.5 s); B '
+                                                              'opened its channel 1 s later')),
+                'never left': (['Connect, HOME'] + ['read', 'sleep 0.5'] * 21 + ['read'],
+                               f'{sid}: the app is not left 10 s after HOME (resumed: '
+                               'app.platurum.test.electrum/org.kivy.android.PythonActivity)')}, got, sid)
+
+
+class TestS20ReadsDownload(unittest.TestCase):
+    """fix round 1, review B finding 3: S20's «the channel in no file» reads every file of Download, the place's folder
+    (the moved file lies in the shell's /data/local/tmp, out of the app's reach), each by the decoder; a file there holding
+    the new channel turns s20.honest red with its own words — the judge's `in_file` speaks of the moved file"""
+
+    def test_the_channel_in_no_file_of_download(self):
+        a = _AwayRun
+        rows = {'Download empty': {}, 'a file without the channel': {'x.txt': ['other']},
+                'a file holding the channel': {'x.txt': ['other'], 'y.txt': ['cid', 'other']}}
+        got = {}
+        for name, download in rows.items():
+            out = _AwayRun('S20', [a.HOME], download).run()
+            got[name] = (out['s20.honest'], out['s20.download'])
+        self.assertEqual({
+            'Download empty': ((True, ''), (True, "Download after B's channel: []")),
+            'a file without the channel': ((True, ''), (True, "Download after B's channel: ['x.txt']")),
+            'a file holding the channel': ((False, "the new channel is in ['y.txt'] of Download (nothing was unsaved)"),
+                                           (False, "Download after B's channel: ['x.txt', 'y.txt']"))}, got)
 
 
 class TestWindowDump(unittest.TestCase):

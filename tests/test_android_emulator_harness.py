@@ -39,6 +39,12 @@ BR-553 (track emu-sessions, plan v2 + edits F1–F6):
 - TestSmokeGateParts (D5, D6): everything that must not let a smoke of several sessions pass; TestSmokeGate stays as it was:
   format 1 is judged as before, and TestVerdict111 judges the recorded verdict of the release 1.1.1.
 - TestEveryProcessOfAScenario (D7), TestExpectLog (D10, F6), the detector cells of BR-545.
+Fix round 1 (reviews A and B of track emu-sessions):
+- TestHarnessMark: a link to a DIRECTORY out of the tree makes the copy `-dirty` (A Ф1).
+- TestEntryParts: a run of the commit started in the same second as another is refused before any queue (A Ф3).
+- TestS3ReadsTheAppLogAsEveryScenario (B 1): the REAL s3.run and Device over a stand-in adb — S3 reads the app's log by
+  the sizes at its start and what was written since, so a reading that sees nothing turns S3 red.
+- TestDeviceReboot (B 2): after `adb reboot` a new `adb logcat` appends to the session's logcat file and runs on.
 Linters (they read files as TEXT — labelled each):
 - TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
   exists in the tree (untracked included).
@@ -760,6 +766,11 @@ class TestHarnessMark(unittest.TestCase):
         os.symlink('a.py', os.path.join(self.dir, 'l.py'))
         got['a symlink'] = self.snapshot()
         os.remove(os.path.join(self.dir, 'l.py'))
+        # review A Ф1: a link to a DIRECTORY out of the tree — the copy keeps the link, and code beyond the commit would run
+        _write(os.path.join(self._tmp.name, 'outside', 'traceback.py'), 'print("CANARY")\n')
+        os.symlink(os.path.join(self._tmp.name, 'outside'), os.path.join(self.dir, 'emutest', 'tb'))
+        got['a link to a directory out of the tree'] = self.snapshot()
+        os.remove(os.path.join(self.dir, 'emutest', 'tb'))
         _write(os.path.join(self._tmp.name, 'elsewhere.py'), 'one\n')      # the committed bytes, but not the committed file
         os.remove(a)
         os.symlink(os.path.join(self._tmp.name, 'elsewhere.py'), a)
@@ -773,6 +784,7 @@ class TestHarnessMark(unittest.TestCase):
                           'a file git ignores': (0, dirty, ['a.py', 'a.py.swp', 'emutest/b.py']),
                           'a file git does not know': (0, dirty, ['a.py', 'emutest/b.py', 'new.py']),
                           'a symlink': (0, dirty, ['a.py', 'emutest/b.py', 'l.py']),
+                          'a link to a directory out of the tree': (0, dirty, both),
                           'a file replaced by a link to its own bytes': (0, dirty, both), 'git does not answer': (2, '')}, got)
 
 
@@ -852,18 +864,21 @@ class TestEntryParts(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def entry(self, plan, only='', signal_at=None, target='smoke'):
+    def entry(self, plan, only='', signal_at=None, target='smoke', taken=None, stamp=None):
         """{part.turn: what run.sh does} → (exit code, the log of run.sh, what is left in the work dirs' place, the run's
-        dir, the output)"""
+        dir, the output). taken: the name of an evidence dir that exists before the run (holding the file `mine`); stamp:
+        what `date '+%Y%m%d-%H%M%S'` answers (the stand-in date of the cell that wants it)"""
         cell = os.path.join(self.tmp, 'cell')
         shutil.rmtree(cell, ignore_errors=True)
         shutil.rmtree(os.path.join(self.repo, '.apk-build'), ignore_errors=True)
+        if taken:
+            _write(os.path.join(self.repo, '.apk-build', 'emulator-runs', taken, 'mine'), 'the other run\n')
         for k, what in plan.items():
             _write(os.path.join(cell, 'plan', k), what + '\n')
         log = os.path.join(cell, 'log')
         _write(log, '')
         env = {**os.environ, 'PATH': os.path.join(self.tmp, 'bin') + os.pathsep + os.environ['PATH'], 'CELL': cell,
-               'TREE': self.emu, 'PEMU_SHM': self.shm, 'GIT_CONFIG_GLOBAL': os.devnull}
+               'TREE': self.emu, 'PEMU_SHM': self.shm, 'GIT_CONFIG_GLOBAL': os.devnull, **({'FAKE_STAMP': stamp} if stamp else {})}
         p = subprocess.Popen(['bash', os.path.join(self.emu, 'entry.sh'), target, 'HEAD', only], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, env=env)
         if signal_at:
@@ -927,6 +942,27 @@ class TestEntryParts(unittest.TestCase):
         rc, log, left, d, _o = self.entry({'1.1': '0 hang', '2.1': '0'}, signal_at='part 1 hangs')
         self.assertEqual((143, ['part 1 hangs', 'part 1 got TERM', 'part 1 ended'], [], ['part-1', 'part-2']),
                          (rc, log[1:], left, sorted(n for n in os.listdir(d) if n.startswith('part-'))))
+
+    def test_a_run_of_the_same_second_is_refused_before_any_queue(self):
+        """fix round 1, review A Ф3: the evidence dir's name holds the second, not the pid. A smoke of the commit whose
+        dir of that second exists (another run began then; here a stand-in `date` answers one second) is refused, exit 2,
+        before any queue: no part ran, nothing is left in /dev/shm, the other run's dir holds what it held. With the dir
+        free the run of that second writes its parts there, under the name the gate and `make verdict` read as before"""
+        _write(os.path.join(self.tmp, 'bin', 'date'),
+               '#!/bin/bash\n[ "$*" != \'+%Y%m%d-%H%M%S\' ] || [ -z "${FAKE_STAMP:-}" ] || exec echo "$FAKE_STAMP"\n'
+               'PATH=${PATH#*:} exec date "$@"\n')
+        os.chmod(os.path.join(self.tmp, 'bin', 'date'), 0o755)
+        name = f'{self.head[:9]}-20261212-120000-smoke'
+        rc, log, left, d, out = self.entry({'1.1': '0', '2.1': '0'}, taken=name, stamp='20261212-120000')
+        self.assertEqual((2, [], [], name, ['mine'],
+                          [f'emulator: REFUSED: the evidence dir {d} is taken: another smoke of this commit began in the '
+                           'same second; start again']),
+                         (rc, log, left, os.path.basename(d), sorted(os.listdir(d)),
+                          [l for l in out.splitlines() if 'REFUSED' in l]))
+        rc, log, left, d, _o = self.entry({'1.1': '0', '2.1': '0'}, stamp='20261212-120000')
+        self.assertEqual((0, 2, [], name, ['part-1', 'part-2'], ([name], [])),
+                         (rc, len(log), left, os.path.basename(d), sorted(n for n in os.listdir(d) if n.startswith('part-')),
+                          emu.smoke_gate(os.path.dirname(d), self.head, ['S1', 'S2'])))
 
 
 class TestPackagedPathLinter(unittest.TestCase):
@@ -1619,6 +1655,157 @@ class TestS1Floor(unittest.TestCase):
         self.assertEqual({'bitcoind holds the stand\'s floor, Home shows it': ('green', 1),
                           'the stand funded nothing, Home shows 0': ('harness error', 0),
                           'bitcoind holds other than the floor': ('harness error', 0)}, got)
+
+
+# --- fix round 1 (reviews A and B of track emu-sessions) ---------------------------------------------------------------
+
+# a stand-in adb for the REAL Device: `exec-out "run-as <pkg> sh -c '<cmd>'"` runs the device's command line as it is (a
+# stand-in `run-as` enters $FAKE_ADB/app, laid out as the app's own dir: files/data/…); `shell` answers the reads the cells
+# make; `reboot` gives another boot id; `logcat -v threadtime` writes the new boot's first lines and stays
+_FAKE_ADB = r"""#!/bin/bash
+case "$1" in
+    exec-out) exec sh -c "$2" ;;
+    shell) case "$2" in
+        'cat /proc/sys/kernel/random/boot_id') cat "$FAKE_ADB/boot_id" ;;
+        'getprop sys.boot_completed') if [ -e "$FAKE_ADB/rebooted" ]; then echo 1; else echo 0; fi ;;
+        'pidof app.platurum.test.electrum') cat "$FAKE_ADB/pid" ;;
+        *) echo "stand-in adb: shell $2" >&2; exit 1 ;;
+    esac ;;
+    reboot) echo second-boot > "$FAKE_ADB/boot_id"; : > "$FAKE_ADB/rebooted" ;;
+    logcat) [ "$*" = 'logcat -v threadtime' ] || exit 1
+        echo '--------- beginning of main'; echo '12-12 10:00:00.000   100   100 I init    : the new boot'
+        exec sleep 60 ;;
+    *) echo "stand-in adb: $*" >&2; exit 1 ;;
+esac
+"""
+_FAKE_RUNAS = '#!/bin/sh\n[ "$1" = app.platurum.test.electrum ] || exit 1\nshift\ncd "$FAKE_ADB/app" || exit 1\nexec "$@"\n'
+
+
+class _FakeAdb:
+    """the REAL emutest.device.Device over _FAKE_ADB (its ADB patched; /.dockerenv answered present for the constructor)"""
+
+    def __init__(self, case):
+        from emutest import device
+        self.tmp = tempfile.mkdtemp()
+        case.addCleanup(shutil.rmtree, self.tmp, True)
+        self.state, self.app = os.path.join(self.tmp, 'state'), os.path.join(self.tmp, 'state', 'app')
+        os.makedirs(os.path.join(self.app, 'files', 'data', 'logs'))
+        for name, text in (('adb', _FAKE_ADB), ('run-as', _FAKE_RUNAS)):
+            _write(os.path.join(self.tmp, 'bin', name), text)
+            os.chmod(os.path.join(self.tmp, 'bin', name), 0o755)
+        _write(os.path.join(self.state, 'boot_id'), 'first-boot\n')
+        self.logcat = os.path.join(self.tmp, 'logcat.txt')
+        _write(self.logcat, '')
+        for p in (mock.patch.object(device, 'ADB', os.path.join(self.tmp, 'bin', 'adb')),
+                  mock.patch.dict(os.environ, {'PATH': os.path.join(self.tmp, 'bin') + os.pathsep + os.environ['PATH'],
+                                               'FAKE_ADB': self.state})):
+            p.start()
+            case.addCleanup(p.stop)
+        real = os.path.exists
+        with mock.patch('os.path.exists', side_effect=lambda q: q == '/.dockerenv' or real(q)):
+            self.dev = device.Device(os.path.join(self.tmp, 'raw'), self.logcat)
+
+    def app_file(self, name, text, append=False):
+        with open(os.path.join(self.app, name), 'a' if append else 'w', encoding='utf-8') as f:
+            f.write(text)
+
+
+class _S3Ctx:
+    """a scripted context for the REAL s3.run: the overlay and the loaded checks always succeed; a boot is a new process
+    whose log file the app writes — with the stimuli the planted QML error and Python exception (the shapes of
+    test_app_log_kinds), after the revert a clean start"""
+    QML = ('20261212T100001.000000Z |  WARNING | gui.qml.qeapp | file:///x/HomeTab.qml:1126: ReferenceError: '
+           'platurumPlantedS3 is not defined')
+    PY = ['20261212T100002.000000Z |    ERROR | gui.qml.qeapp.Exception_Hook | exception caught by crash reporter',
+          'Traceback (most recent call last):', '  File "electrum/gui/qml/qetransactionlistmodel.py", line 1, in initModel',
+          'RuntimeError: planted by the emulator harness (S3)']
+    OK = '20261212T100000.000000Z |     INFO | gui.qml.qeapp | fine'
+
+    def __init__(self, fake, planted=True):
+        self.fake, self.dev, self.planted, self.boots, self.overlaid = fake, fake.dev, planted, 0, set()
+        self.faults = {'s3-stim-qml': {'layer': 'qml', 'target': 'electrum/gui/qml/components_m3/HomeTab.qml'},
+                       's3-stim-py': {'layer': 'py', 'target': 'electrum/gui/qml/qetransactionlistmodel.py'}}
+
+    def allowlist(self):
+        return []
+
+    def overlay(self, f):
+        self.overlaid.add(f)
+
+    def revert(self, f):
+        self.overlaid.discard(f)
+
+    def boot(self, py_targets=()):
+        self.boots += 1
+        pid = 4000 + self.boots
+        lines = [self.OK] + ([self.QML] + self.PY if self.overlaid and self.planted else []) + [self.OK]
+        self.fake.app_file(f'files/data/logs/electrum_log_20261212T10000{self.boots}Z_{pid}.log', '\n'.join(lines) + '\n')
+        _write(os.path.join(self.fake.state, 'pid'), f'{pid}\n')
+
+    def check_overlaid(self, fids):
+        return {}
+
+    def check_reverted(self, fids):
+        return True, {}
+
+
+class TestS3ReadsTheAppLogAsEveryScenario(unittest.TestCase):
+    """fix round 1, review B finding 1: S3's positive control reads the app's log by the path run_scenario reads every
+    other scenario's (BR-553 D7) — Device.app_log_sizes at S3's start, then app_log_since. The REAL s3.run (its sleeps
+    skipped) over _S3Ctx and the REAL Device over the stand-in adb: the device's own command lines run in a dir laid out as
+    the app's. Before S3 a process of the previous scenario left its log file. Expected (by hand): the planted errors
+    reported with the reading alive; «detector blind» on both planted checks when the sizes read as none — what run-as
+    answering nothing gives (`check=False`), the state in which the other scenarios' detectors would see nothing — and
+    when the planted lines were all written before S3 began (an earlier run of the session: not this one's)"""
+
+    def run_s3(self, planted=True, before='', blind=False):
+        from emutest import device
+        s3 = _runner().load_scenario('S3')
+        fake = _FakeAdb(self)
+        fake.app_file('files/data/logs/electrum_log_20261212T095900Z_3999.log', _S3Ctx.OK + '\n' + before)
+        ctx = _S3Ctx(fake, planted)
+        with mock.patch.object(s3, 'time', types.SimpleNamespace(sleep=lambda _s: None)):
+            if blind:
+                with mock.patch.object(device.Device, 'app_log_sizes', lambda _self: {}):
+                    checks = s3.run(ctx)
+            else:
+                checks = s3.run(ctx)
+        return {c.id: (c.ok, c.message) for c in checks if c.id in ('s3.qml_error', 's3.py_traceback')}
+
+    def test_the_planted_errors_by_the_scenarios_reading(self):
+        earlier = '\n'.join([_S3Ctx.QML] + _S3Ctx.PY) + '\n'
+        got = {'the reading alive': self.run_s3(), 'the sizes read as none': self.run_s3(blind=True),
+               'planted before S3 began only': self.run_s3(planted=False, before=earlier)}
+        blind = {'s3.qml_error': (False, 'detector blind: the planted QML error (HomeTab.qml, platurumPlantedS3) was not '
+                                         'reported (it is in the app log 0 times)'),
+                 's3.py_traceback': (False, 'detector blind: the planted Python exception was not reported (its line is in '
+                                            'the app log 0 times)')}
+        self.assertEqual({'the reading alive': {'s3.qml_error': (True, ''), 's3.py_traceback': (True, '')},
+                          'the sizes read as none': blind, 'planted before S3 began only': blind}, got)
+
+
+class TestDeviceReboot(unittest.TestCase):
+    """fix round 1, review B finding 2: Device.reboot (BR-553 D9) over the stand-in adb — another boot id and
+    boot_completed, then a NEW `adb logcat` that APPENDS to the session's logcat file: the lines of before stay, the new
+    boot's follow, and that logcat runs on (the detectors of S18's rest, S19 and S20 read it)"""
+
+    def test_the_logcat_goes_on_in_the_same_file(self):
+        fake = _FakeAdb(self)
+        _write(fake.logcat, '12-12 09:59:59.000   200   200 I app     : a line of the boot before\n')
+        fake.dev.reboot(timeout=30)
+        want = ('12-12 09:59:59.000   200   200 I app     : a line of the boot before\n--------- beginning of main\n'
+                '12-12 10:00:00.000   100   100 I init    : the new boot\n')
+        t0 = time.time()
+        while time.time() - t0 < 10 and open(fake.logcat).read() != want:      # a bound on the wait only
+            time.sleep(0.1)
+        logcat = getattr(fake.dev, 'logcat', None)
+        try:
+            self.assertEqual((want, 'second-boot', True),
+                             (open(fake.logcat).read(), fake.dev.boot_id(), logcat is not None and logcat.poll() is None))
+        finally:
+            if logcat is not None:
+                logcat.kill()
+                logcat.wait()
 
 
 if __name__ == '__main__':

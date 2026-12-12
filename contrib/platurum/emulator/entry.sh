@@ -71,7 +71,11 @@ for img in "$EMU_IMAGE" "$STAND_IMAGE"; do
 done
 
 EVID="$MAIN/.apk-build/emulator-runs/${RUN%-*}-$TARGET"
-mkdir -p "$EVID"
+# the run's evidence dir is its own (review A, Ф3): the name holds the second, not the pid, so a run of the same commit
+# started in the same second is refused here, before any queue — it would mix its parts' logs into this one's and take
+# their `started` for its own
+mkdir -p "${EVID%/*}"
+mkdir "$EVID" 2>/dev/null || die "the evidence dir $EVID is taken: another $TARGET of this commit began in the same second; start again"
 mapfile -t PARTS <<<"$SCEN"
 N=${#PARTS[@]}
 echo "emulator: $TARGET of $COMMIT, $N session(s): $(paste -sd'|' <<<"$SCEN")${FAULT:+, fault $FAULT only}; harness $MARK; run $RUN; evidence $EVID"

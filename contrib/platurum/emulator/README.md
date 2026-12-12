@@ -33,7 +33,12 @@ that is not 0; `smoke.txt` sums the run up with each session's minutes.
 **What runs is a copy of this directory**, taken when the command starts (`emu.py snapshot`; without `__pycache__/` and
 `*.pyc`): a tree edited while the run waits or runs changes nothing of it. `harness.commit` is the commit whose
 `contrib/platurum/emulator` the copy equals byte for byte — the checkout's HEAD, else REF — and `<HEAD>-dirty` when it equals
-neither; any other file there counts, one git ignores too.
+neither; any other file there counts, one git ignores too, and so does a symbolic link, to a file or to a directory.
+**Not refuted: the mark is set by the code it marks.** `emu.py snapshot` runs from the tree it copies, and the copy's own
+code writes the verdict; a tree edited to lie about itself writes any mark and any hash it likes, and the release gate
+reads that record, it does not rebuild it. No run can measure this, as none could before BR-553 (`prepare` ran from the
+same tree). What holds instead: an edit by accident or forgotten is caught, the bytes being compared; a lie needs a
+deliberate edit of this directory's code, a change reviewed and committed as any other.
 
 `ONLY=S<n>:<fault id>` (BR-462) proves one fault of the scenario in its own session, for a scenario whose faults do not
 fit one 45-minute session: entry.sh refuses (exit 2, before any queue) an id without its `faults/<id>.json`, a fault of
@@ -108,8 +113,15 @@ the proof says how many (`expected_log_lines`). `allowlist.txt` would silence th
 | S16 open-gate-held-after-restart | `s16.row_after_restart` ← `s16-scan-skips-marked`, `s16-restart-cancel-sends` (the track's own) | Ф1 + top-up: S14's held opening → `am force-stop` + start (files still out): the row «The channel with … is waiting for its backup» with «Cancel opening» → the row gone; the funding nowhere, outpoints unspent (the tab's dot: a diagnostic, G6; a failed end of the opening: the detector `error`) |
 | S17 state-written-after-payment | `s17.state.front` ← `s17-first-states`; `s17.state.away` ← `s17-away-no-round` (the track's own) | Ф1 (BR-553): a written place; B pays a request, the app in front, then another, the app left (read before it is opened again): the state record of the stand's channel in the file (the v1.0.3 decoder) is B's `remote_ctn`, grown, `clean` |
 | S18 place-persist-after-reboot | `s18.after_reboot` ← `s18-no-persist` | Ф1: a new file place, 20 s, `adb reboot`: Android's persisted read+write grant of its document, read before any start of the app; after B's payment the file rewritten, its record B's ctn; no «No access to the backup place» |
-| S19 incoming-allowed-after-connect | `s19.incoming` ← `s19-no-allowance` | Ф1 + coins for B: Connect to B, HOME, B opens a channel of 0.02 BTC: before the return the notification id 1 «… The channel backup is updated.» and the channel in the place file; after it one new channel of B, OPEN |
-| S20 incoming-unprotected | `s20.honest` ← `s20-says-saved` | S19 with the place's file moved out: «… Its backup is not saved yet: open the wallet.», the channel in no file; the tab's row «The channel from … is not protected yet» with «Save manually» |
+| S19 incoming-allowed-after-connect | `s19.incoming` ← `s19-no-allowance` | Ф1 + coins for B: Connect to B, HOME; once Android resumed another package's activity, and 1 s more, B opens a channel of 0.02 BTC: before the return the notification id 1 «… The channel backup is updated.» and the channel in the place file; after it one new channel of B, OPEN |
+| S20 incoming-unprotected | `s20.honest` ← `s20-says-saved` | S19 with the place's file moved out of Download (to the shell's `/data/local/tmp`, out of the app's reach): «… Its backup is not saved yet: open the wallet.»; the channel in no file of Download, each read by the decoder (none is there unless the app made or brought one back); the tab's row «The channel from … is not protected yet» with «Save manually» |
+
+**Of the inventory's rows, taken otherwise or not on the device** (the rest of track emu-sessions' table is in its plan):
+
+| row | what | how |
+|---|---|---|
+| 523 incoming-allowed-after-connect | a channel only from the node the person pressed Connect on; one channel per allowance | not measured on the device: S19 has one node, B, and opens one channel (a core fault «accept without an allowance» leaves S19 green). The desktop cells hold both: `tests/test_lnwallet.py` К1 `test_incoming_channel_only_from_the_allowed_node_and_own_channels_stay_recoverable`, К2 `test_a_late_refusal_keeps_the_allowance_and_one_channel_spends_it` |
+| 529 place-persist-after-reboot | the half «after a force-stop» | not taken by S18: `s10.file.rewritten` holds it, red under `s10-no-persist` (`222590f0e-20261212-003855-prove`) |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
 the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
@@ -154,7 +166,8 @@ screen is a verdict error (`seed_words_on_screens`), named by the item's class a
 
 ## Evidence
 
-`<main checkout>/.apk-build/emulator-runs/<commit>-<stamp>-<target>/` — for a smoke, its `part-<k>/` each: `verdict.json`,
+`<main checkout>/.apk-build/emulator-runs/<commit>-<stamp>-<target>/` — one run's alone: a second run of the commit started
+in the same second is refused before any queue (exit 2). For a smoke, its `part-<k>/` each: `verdict.json`,
 `verdict.txt`, `logcat.txt`, the build log, and per failed check the probe's tree and a screenshot. The probe's raw replies stay in
 `/dev/shm/pemu-<run>` and die with the run. Every text copied to disk — the trees, the uiautomator dumps, the verdict,
 the logcat and the emulator's log (line by line) — is redacted against the run's invented seed and any run of three
@@ -308,7 +321,7 @@ final series on `222590f0e` (`.apk-build/emulator-runs/222590f0e-2026121*`).
 | R4 | the app's side | its files, the Download folder and POST_NOTIFICATIONS are kept; no lock screen, the screen on; the app starts at once, the taps' calibration of before holds (S18) |
 | R5 | B's connection with the rebooted app | gone from B's peers by the time the device was back (`b_noticed_s` 0.0) |
 | R6 | the state in the place file | at B's ctn at the first read after B settled, the app in front or away (S17: 1 → 3 → 5) |
-| R7 | B opens a channel right after HOME | accepted, the notification posted, the file written before Android freezes the process; B's channel OPEN once the app is back; the notification goes when the Channels tab is opened |
+| R7 | B opens a channel 1 s after Android resumed another app (`wait_away`: the launcher resumed at the first read, 0.1 s after HOME, in the proves and the smoke of `14e1eff64`) | accepted, the notification posted and the file written while the app was in the background (before the process freezer's ~10 s, which these runs did not reach); B's channel OPEN once the app is back; the notification goes when the Channels tab is opened |
 | R8 | the refusal of `s19-no-allowance` | two lines of the app's log (`ERROR … Exception in …: Exception('not accepting channels')` and its traceback): `expected_log_lines` 2 |
 | R9 | `uiautomator dump` while windows change | died once in DocumentsUI (`FATAL EXCEPTION: main`, a NullPointerException of its `childNafCheck`, `…-114050-prove`) and left no dump: `places.uia_nodes` takes it again, three times at most (`uia_dump_repeated`) |
 

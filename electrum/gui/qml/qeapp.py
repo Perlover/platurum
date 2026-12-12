@@ -1119,6 +1119,10 @@ class QEAppController(BaseCrashReporter, QObject):
         self._secureWindow = False
         self._system_bars_painted = False  # setSystemBarColors has changed the system bars
         self._system_bars_disabled = False  # set by resetSystemBarColors: no more setSystemBarColors
+        # Platurum (BR-556): the areas kept from Android's edge gestures (setGestureExclusion): owner -> (x, y, w, h) in the
+        # window's logical px on the screen; GestureExclusion, the Java class, once looked up
+        self._gesture_exclusions = {}  # type: dict[str, tuple]
+        self._gesture_exclusion_class = None
 
         # map of permissions and grant status _after_ asking user
         self._permissions = {}  # type: dict[str, bool]
@@ -1903,6 +1907,36 @@ class QEAppController(BaseCrashReporter, QObject):
             self.logger.warning(f'systemFontScale: cannot read the font scale: {e!r}')
             return 1.0
         return scale if math.isfinite(scale) and scale > 0 else 1.0
+
+    @pyqtSlot(str, float, float, float, float)
+    def setGestureExclusion(self, owner: str, x: float, y: float, width: float, height: float) -> None:
+        """Platurum (BR-556): keep an area of the screen from Android's system gestures (Back from the side edges with
+        gesture navigation): a drag that starts there goes to the app. `owner` names the caller's area (one per caller;
+        a new call replaces it, an empty one — width or height 0 — removes it); x, y, width, height in the logical px of
+        the screen (QML's mapToGlobal). Every area kept goes to the window's decor view at each change, in physical px
+        (View.setSystemGestureExclusionRects, API 29+; the Java side posts it to the UI thread and does nothing below
+        29). Off Android only remembered."""
+        if width > 0 and height > 0:
+            area = (x, y, width, height)
+            if self._gesture_exclusions.get(owner) == area:
+                return
+            self._gesture_exclusions[owner] = area
+        elif self._gesture_exclusions.pop(owner, None) is None:
+            return
+        if not self.isAndroid():
+            return
+        # the scale of the window's screen (an external display has its own; no window in focus: the primary screen's)
+        screen = w.screen() if (w := QGuiApplication.focusWindow()) is not None else QGuiApplication.primaryScreen()
+        dpr = screen.devicePixelRatio() if screen is not None else 1.0
+        rects = []
+        for key in sorted(self._gesture_exclusions):
+            rects += [round(v * dpr) for v in self._gesture_exclusions[key]]
+        try:
+            if self._gesture_exclusion_class is None:
+                self._gesture_exclusion_class = autoclass('org.electrum.ui.GestureExclusion')
+            self._gesture_exclusion_class.set(jpythonActivity, rects)
+        except Exception as e:
+            self.logger.warning(f'setGestureExclusion: {type(e).__name__}: {e}')
 
     @pyqtSlot(result=bool)
     def enforcesEdgeToEdge(self) -> bool:

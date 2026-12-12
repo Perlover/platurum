@@ -323,6 +323,27 @@ QtObject {
     // in every branch (whole bitcoins or not, any other text), so the digits after it are parsed as without it and the
     // markup glues it to them (satsMarkup: '&nbsp;'). A text without it gives what it gave before.
     readonly property string approxPrefix: '\u2248\u00a0'
+    // Platurum (BR-549): «≈» stands with its figure on every screen of the mirrored app (Arabic, Persian): inside the
+    // figure's left-to-right isolate, before its digits («≈ 262 080 sat» read left to right, «≈» left of the digits), as
+    // in the other languages. approxFigure: «≈» and a no-break space before a figure (a breaking space: `breakable`),
+    // moved into the figure's isolate (LRI … PDI) when it has one, else one isolate made around both — only while the
+    // app is mirrored; otherwise the text as before ('≈' + the space + the figure). approxIsolated: a translated
+    // sentence (StyledText) whose «≈ %N» would leave «≈» outside the figure's isolate (on the other side of the digits
+    // in a right-to-left line): while the app is mirrored, «≈ %N» becomes one isolate «LRI ≈&nbsp;%N PDI»; otherwise
+    // the sentence as it is
+    function approxFigure(figure, breakable) {
+        var s = figure === undefined || figure === null ? '' : String(figure)
+        var sign = '\u2248' + (breakable ? ' ' : '\u00a0')
+        if (!rtl)
+            return sign + s
+        if (s.length > 1 && s.charAt(0) === '\u2066' && s.charAt(s.length - 1) === '\u2069')
+            return '\u2066' + sign + s.slice(1)
+        return '\u2066' + sign + s + '\u2069'
+    }
+    function approxIsolated(sentence) {
+        var s = sentence === undefined || sentence === null ? '' : String(sentence)
+        return rtl ? s.replace(/\u2248(?: |\u00a0|&nbsp;)+(%[0-9]+)/g, '\u2066\u2248&nbsp;$1\u2069') : s
+    }
     function satsParts(text, unit) {
         var s = text === undefined || text === null ? '' : String(text)
         // BR-138: an amount isolated by the formatter (LRI … PDI) is read without the two marks; `isolated` says so,

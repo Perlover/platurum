@@ -11801,30 +11801,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Azi"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Ieri"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Mai devreme în această săptămână"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Săptămâna trecută"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Mai devreme în această lună"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Luna trecută"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Mai vechi"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12576,6 +12552,30 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Ieri"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Mai devreme în această săptămână"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Săptămâna trecută"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Mai devreme în această lună"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Luna trecută"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Mai vechi"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

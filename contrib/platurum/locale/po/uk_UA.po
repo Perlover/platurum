@@ -9634,7 +9634,7 @@ msgstr "«Заморожено» на сторінці (%1) — канали в�
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
-msgstr "Можна отримати: %1"
+msgstr "Можна отримувати: %1"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -10666,7 +10666,7 @@ msgstr "Одним платежем до %1 · частинами до ≈ %2"
 #, qt-format
 msgctxt "AmountLimit|"
 msgid "Can receive: %1"
-msgstr "Можна отримати: %1"
+msgstr "Можна отримувати: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"
@@ -11792,30 +11792,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Сьогодні"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Учора"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Раніше цього тижня"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Минулого тижня"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Раніше цього місяця"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Минулого місяця"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Давніше"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12567,6 +12543,30 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Учора"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Раніше цього тижня"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Минулого тижня"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Раніше цього місяця"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Минулого місяця"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Давніше"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

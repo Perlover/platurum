@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Hodiaŭ"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Hieraŭ"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Pli frue ĉi-semajne"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Pasintsemajne"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Pli frue ĉi-monate"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Pasintmonate"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Pli malnovaj"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,30 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Hieraŭ"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Pli frue ĉi-semajne"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Pasintsemajne"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Pli frue ĉi-monate"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Pasintmonate"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Pli malnovaj"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

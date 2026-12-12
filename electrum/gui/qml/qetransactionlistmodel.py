@@ -1,10 +1,12 @@
 import functools
-from datetime import datetime, timedelta
+import time
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Dict, Any, Optional
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtCore import Qt, QAbstractListModel, QModelIndex, QLocale
+from PyQt6.QtCore import Qt, QAbstractListModel, QModelIndex, QLocale, QTimer
 
+from electrum.i18n import is_rtl_language
 from electrum.logging import get_logger
 from electrum.util import Satoshis, TxMinedInfo
 from electrum.address_synchronizer import (TX_HEIGHT_FUTURE, TX_HEIGHT_LOCAL, TX_HEIGHT_UNCONF_PARENT,
@@ -53,6 +55,13 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
         self.requestRefresh.connect(lambda: self.initModel())
+
+        self._clock_read = None  # (today, the UTC offset, the language) the rows' dates were computed with
+        # BR-554: the clock read once a minute while the app is open (refreshDates)
+        self._clock = QTimer(self)
+        self._clock.setInterval(self.CLOCK_INTERVAL_MS)
+        self._clock.timeout.connect(self.refreshDates)
+        self._clock.start()
 
         self._dirty = True
         self.initModel()
@@ -221,71 +230,175 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
                 status, status_str = self.wallet.get_tx_status(txid, tx_mined_info=tx_mined_info)
                 item['date'] = status_str
         else:  # lightning or already mined (and SPV-ed) onchain txs
-            item['section'] = self.get_section_by_timestamp(item['timestamp'])
-            item['date'] = self.format_date_by_section(item['section'], datetime.fromtimestamp(item['timestamp']),
-                                                       language=self._app_language())
+            today, _, language = self._clock_read
+            item['section'], item['date'] = self._date_of(item['timestamp'], today, language)
 
         return item
 
-    @staticmethod
-    def get_section_by_timestamp(timestamp):
-        txts = datetime.fromtimestamp(timestamp)
-        today = datetime.today().replace(hour=0, minute=0, second=0, microsecond=0)
-        first_day_of_week = QLocale.system().firstDayOfWeek()
-        # Qt.DayOfWeek and isoweekday() both count Monday=1 .. Sunday=7
-        this_week_start = today - timedelta(days=(today.isoweekday() - first_day_of_week.value) % 7)
-        this_month_start = today.replace(day=1)
-        last_month_start = (this_month_start - timedelta(days=1)).replace(day=1)
+    # Platurum (BR-554, BR-555): the date of a row and its section, one rule on the Wallet tab's «Recent», the History tab
+    # and an address's history. A row of today (the calendar day of the phone's time zone) shows its time («11:54»);
+    # an older row of this year its day and month with the time («10 дек, 07:36»), of another year also the year
+    # («31 дек 2025, 14:44»). The section of a row is 'today', else its month and year as the header shows it
+    # («Декабрь 2026»): the month's full name in the nominative, the header's first letter a capital (a name after the
+    # year starts lower case). The order of the parts and
+    # the month's names are those of the app's language (Unicode CLDR: Qt's month names, the order of ICU's skeletons
+    # MMMd / yMMMd / yMMMM); the calendar is the Gregorian one and the digits are ASCII in every language (as the rest
+    # of the app). The day, the section and the date are computed from one reading of the clock, in one time zone.
+    # (b: the month's short name as a date writes it; B: its full name standing alone; M: its number)
+    _DATE_PATTERNS = {
+        # language: (day and month, day month and year, the header's month and year, date with the time)
+        'en': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'ar': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}، {time}'),
+        'bg': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'cs': ('{d}. {b}', '{d}. {b} {y}', '{B} {y}', '{date} {time}'),
+        'da': ('{d}. {b}', '{d}. {b} {y}', '{B} {y}', '{date}, {time}'),
+        'de': ('{d}. {b}', '{d}. {b} {y}', '{B} {y}', '{date}, {time}'),
+        'el': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'eo': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'es': ('{d} {b}', '{d} {b} {y}', '{B} de {y}', '{date}, {time}'),
+        'fa': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}، {time}'),
+        'fr': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'hu': ('{b} {d}.', '{y}. {b} {d}.', '{y}. {B}', '{date} {time}'),
+        'hy': ('{d} {b}', '{d} {b}, {y} թ.', '{y} թ․ {B}', '{date}, {time}'),
+        'id': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'it': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'ja': ('{M}月{d}日', '{y}年{M}月{d}日', '{y}年{M}月', '{date} {time}'),
+        'ky': ('{d}-{b}', '{y}-ж. {d}-{b}', '{y}-ж., {B}', '{date} {time}'),
+        'lv': ('{d}. {b}', '{y}. g. {d}. {b}', '{y}. g. {B}', '{date} {time}'),
+        'nb': ('{d}. {b}', '{d}. {b} {y}', '{B} {y}', '{date}, {time}'),
+        'nl': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'pl': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'pt': ('{d} de {b}', '{d} de {b} de {y}', '{B} de {y}', '{date}, {time}'),
+        'ro': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'ru': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'sk': ('{d}. {b}', '{d}. {b} {y}', '{B} {y}', '{date}, {time}'),
+        'sl': ('{d}. {b}', '{d}. {b} {y}', '{B} {y}', '{date}, {time}'),
+        'sv': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date} {time}'),
+        'ta': ('{b} {d}', '{d} {b}, {y}', '{B} {y}', '{date}, {time}'),
+        'th': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date} {time}'),
+        'tr': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date} {time}'),
+        'uk': ('{d} {b}', '{d} {b} {y}', '{B} {y}', '{date}, {time}'),
+        'vi': ('{d} {b}', '{d} {b}, {y}', '{B} năm {y}', '{time} {date}'),
+        'zh': ('{M}月{d}日', '{y}年{M}月{d}日', '{y}年{M}月', '{date} {time}'),
+    }
+    # the languages whose short month names lose their abbreviation's dot (BR-554, the owner's «10 дек, 07:36»)
+    _MONTH_WITHOUT_DOT = ('ru',)
 
-        # calendar based, the most specific section wins (e.g. on mondays sunday is 'yesterday', not 'lastweek')
-        if txts >= today:
-            return 'today'
-        elif txts >= today - timedelta(days=1):
-            return 'yesterday'
-        elif txts >= this_week_start:
-            return 'thisweek'
-        elif txts >= this_week_start - timedelta(days=7):
-            return 'lastweek'
-        elif txts >= this_month_start:
-            return 'thismonth'
-        elif txts >= last_month_start:
-            return 'lastmonth'
-        else:
-            return 'older'
-
     @staticmethod
-    def format_date_by_section(section: str, date: datetime, *, language: Optional[str] = None):
-        # Platurum (BR-71): the weekday is the short name of the app's language (`language`, a code of
-        # electrum.i18n.languages; None: English, as before), from Qt's locale data: strftime's %a is the weekday of the
-        # process's C locale, English whatever language the app shows. Only the weekday changes: the digits, the order
-        # and the punctuation are strftime's as before (with English the text is exactly the old one).
-        dfmt = {
-            'today': '%H:%M',
-            'yesterday': '%H:%M',
-            'thisweek': '%a, %H:%M',
-            'lastweek': '%a %d, %H:%M',
-            'thismonth': '%a %d, %H:%M',
-            'lastmonth': '%a %d, %H:%M',
-            'older': '%Y-%m-%d %H:%M'
-        }
-        if section not in dfmt:
-            section = 'older'
-        fmt = dfmt[section]
-        if fmt.startswith('%a'):  # the weekday's name, then the rest by strftime (an ASCII format, as before)
-            return QETransactionListModel._weekday_names(language)[date.isoweekday() - 1] + date.strftime(fmt[2:])
-        return date.strftime(fmt)
+    def _base_language(language: Optional[str]) -> str:
+        base = (language or '').replace('-', '_').split('_')[0].lower()
+        return base if base in QETransactionListModel._DATE_PATTERNS else 'en'
 
     @staticmethod
     @functools.lru_cache(maxsize=None)
-    def _weekday_names(language: Optional[str]) -> tuple:
-        """Platurum (BR-71): the short weekday names Monday..Sunday of a language of the app (English for None)"""
+    def _month_names(language: Optional[str]) -> tuple:
+        """Platurum (BR-554, BR-555): the months January..December of a language of the app (English for None) — the short
+        names as a date writes them, the full names standing alone (Qt's locale data, the Unicode CLDR)"""
         locale = QLocale(language) if language else QLocale(QLocale.Language.English)
-        return tuple(locale.dayName(d, QLocale.FormatType.ShortFormat) for d in range(1, 8))
+        short = tuple(locale.monthName(m, QLocale.FormatType.ShortFormat) for m in range(1, 13))
+        if QETransactionListModel._base_language(language) in QETransactionListModel._MONTH_WITHOUT_DOT:
+            short = tuple(name[:-1] if name.endswith('.') else name for name in short)
+        full = tuple(locale.standaloneMonthName(m, QLocale.FormatType.LongFormat) for m in range(1, 13))
+        return short, full
+
+    @staticmethod
+    def _parts(date, language: Optional[str]) -> dict:
+        short, full = QETransactionListModel._month_names(language)
+        return dict(d=date.day, M=date.month, y=date.year, b=short[date.month - 1], B=full[date.month - 1])
+
+    @staticmethod
+    def today() -> date:
+        """the calendar day of the phone's clock (a function: the cells set the clock through it)"""
+        return datetime.now().date()
+
+    @staticmethod
+    def get_section_by_timestamp(timestamp, *, today: Optional[date] = None, language: Optional[str] = None) -> str:
+        """Platurum (BR-555): 'today' for a row of today (or later: a block's time may run ahead of the phone's clock),
+        else the header of the row's month in the app's language («Декабрь 2026»)"""
+        today = today or QETransactionListModel.today()
+        txdate = datetime.fromtimestamp(timestamp).date()
+        if txdate >= today:
+            return 'today'
+        lang = QETransactionListModel._base_language(language)
+        pattern = QETransactionListModel._DATE_PATTERNS[lang][2]
+        parts = QETransactionListModel._parts(txdate, language)
+        if not pattern.startswith('{B}'):  # a month's name after the year is a word inside the line (ky: «2026-ж., декабрь»)
+            parts['B'] = parts['B'][:1].lower() + parts['B'][1:]
+        text = pattern.format(**parts)
+        return text[:1].upper() + text[1:]
+
+    @staticmethod
+    def format_date(when: datetime, *, today: Optional[date] = None, language: Optional[str] = None) -> str:
+        """Platurum (BR-554): «11:54» today (or later), «10 дек, 07:36» earlier this year, «31 дек 2025, 14:44» in
+        another year — in the app's language (`language`, a code of electrum.i18n.languages; None: English). A language
+        written right to left gets its date as one isolate (FSI … PDI): «· date» after a Latin word keeps its order"""
+        today = today or QETransactionListModel.today()
+        time_text = when.strftime('%H:%M')
+        if when.date() >= today:
+            return time_text
+        lang = QETransactionListModel._base_language(language)
+        md, ymd, _, with_time = QETransactionListModel._DATE_PATTERNS[lang]
+        day = (md if when.year == today.year else ymd).format(**QETransactionListModel._parts(when, language))
+        text = with_time.format(date=day, time=time_text)
+        return '⁨' + text + '⁩' if is_rtl_language(language) else text
 
     def _app_language(self) -> str:
         """Platurum (BR-71): the language the app shows: the one chosen in the settings, or for "Default" the one the
         app detects at its start (run_electrum: the same choice, before the GUI loads)"""
         return self.wallet.config.LOCALIZATION_LANGUAGE or _default_language()
+
+    def _date_of(self, timestamp, today: date, language: str) -> tuple:
+        """(section, date) of a row with a time, from one reading of the clock (`today`)"""
+        return (self.get_section_by_timestamp(timestamp, today=today, language=language),
+                self.format_date(datetime.fromtimestamp(timestamp), today=today, language=language))
+
+    # Platurum (BR-554): a model that showed its rows yesterday shows them again with today's dates — after midnight, or
+    # after the phone's time zone changed — while it is shown and without a new transaction. The clock is read once a
+    # minute by _clock (Qt runs a timer only while the app is open, and on the way back to the front it runs the one
+    # that fell due at once), and whenever a view of the model asks for it (initModel, when a tab or page is shown).
+    # Why a timer: no system event tells the app that a day began, and Python follows a new time zone only when told
+    # (time.tzset). Only the rows whose section or date changed are announced (dataChanged): no row moves, and the view
+    # keeps its place.
+    CLOCK_INTERVAL_MS = 60_000
+
+    def _read_clock(self) -> tuple:
+        if hasattr(time, 'tzset'):  # (not on Windows)
+            time.tzset()  # a new time zone of the phone, for datetime.fromtimestamp / now
+        return self.today(), time.localtime().tm_gmtoff, self._app_language()
+
+    @pyqtSlot()
+    def refreshDates(self):
+        """the rows' sections and dates again, if the day or the time zone changed since they were computed"""
+        clock = self._read_clock()
+        if clock == self._clock_read:
+            return
+        self._clock_read = clock
+        today, _, language = clock
+        changed = []
+        for i, item in enumerate(self.tx_history):
+            if not item.get('timestamp') or item.get('section') in ('local', 'mempool'):
+                continue
+            section, date_text = self._date_of(item['timestamp'], today, language)
+            if section != item.get('section') or date_text != item.get('date'):
+                item['section'], item['date'] = section, date_text
+                changed.append(i)
+        if not changed:
+            return
+        self.datesAboutToChange.emit()
+        roles = [self._ROLE_RMAP['section'], self._ROLE_RMAP['date']]
+        first = prev = changed[0]
+        for i in changed[1:] + [None]:  # one dataChanged per run of neighbouring rows
+            if i is not None and i == prev + 1:
+                prev = i
+                continue
+            self.dataChanged.emit(self.index(first, 0), self.index(prev, 0), roles)
+            if i is not None:
+                first = prev = i
+        self.datesChanged.emit()
+
+    # (BR-554) around the rows whose date changed: a view keeps its top row in place (M3HistoryList)
+    datesAboutToChange = pyqtSignal()
+    datesChanged = pyqtSignal()
 
     @staticmethod
     def _tx_mined_info_from_tx_item(tx_item: Dict[str, Any]) -> TxMinedInfo:
@@ -303,9 +416,11 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
     def initModel(self, force: bool = False):
         # only (re)construct if dirty or forced
         if not self._dirty and not force:
+            self.refreshDates()  # BR-554: a view shown again on another day
             return
 
         self._logger.debug('retrieving history')
+        self._clock_read = self._read_clock()  # BR-554: every row's date from one reading of the clock
         history = self.wallet.get_full_history(
             onchain_domain=self.onchain_domain,
             include_lightning=self.include_lightning,
@@ -363,9 +478,9 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
         tx['height'] = info.height()
         tx['confirmations'] = info.conf
         tx['timestamp'] = info.timestamp
-        tx['section'] = self.get_section_by_timestamp(info.timestamp)
-        tx['date'] = self.format_date_by_section(tx['section'], datetime.fromtimestamp(info.timestamp),
-                                                 language=self._app_language())
+        self.refreshDates()  # (BR-554: the other rows' dates of the same reading of the clock)
+        today, _, language = self._clock_read
+        tx['section'], tx['date'] = self._date_of(info.timestamp, today, language)
         index = self.index(i, 0)
         roles = [self._ROLE_RMAP[x] for x in ['section', 'height', 'confirmations', 'timestamp', 'date']]
         self.dataChanged.emit(index, index, roles)

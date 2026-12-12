@@ -407,6 +407,29 @@ ApplicationWindow {
             c = c.parent
         return c
     }
+    // BR-549: the side of its first digits on which a text's «≈» is drawn ('left' / 'right'; '' without «≈» before a
+    // figure): a twin TextEdit (the text's plain characters, font and effective alignment, not mirrored itself) gives the
+    // x of the «≈» and of the middle of the digits after it (as explain_money_scene.approxSides)
+    TextEdit { id: approxTwin; visible: false; readOnly: true; textFormat: TextEdit.PlainText
+               LayoutMirroring.enabled: false }
+    function approxSide(t) {
+        var p = plain(t.text)
+        var m = /\u2248[ \u00a0\u2066\u2067\u2068\u2069]*([0-9](?:[0-9 \u00a0]*[0-9])?)/.exec(p)
+        if (!m)
+            return ''
+        approxTwin.font = t.font
+        approxTwin.width = Math.max(t.width, t.implicitWidth)
+        approxTwin.horizontalAlignment = t.effectiveHorizontalAlignment
+        approxTwin.text = p
+        var a = approxTwin.positionToRectangle(m.index + 1).x   // right after «≈»: one direction on both sides
+        var first = m.index + m[0].length - m[1].length
+        var xs = []
+        for (var i = first + 1; i < first + m[1].length; i++)   // strictly inside the digits
+            xs.push(approxTwin.positionToRectangle(i).x)
+        if (!xs.length)
+            xs = [approxTwin.positionToRectangle(first).x, approxTwin.positionToRectangle(first + 1).x]
+        return a < (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2 ? 'left' : 'right'
+    }
     // a line of a part: its sats (fit: the HomeFitAmount), and its fiat value (one of the two items by name)
     function lineOf(fit, names, scope) {
         var fiats = [find(scope, names[0]), find(scope, names[1])]
@@ -416,7 +439,7 @@ ApplicationWindow {
                 fiat = fiats[i]
                 where = i === 0 ? 'beside' : 'below'
             }
-        return { sats: drawn(fit.children[0]), satUnit: drawn(fit.children[1]),
+        return { sats: drawn(fit.children[0]), satUnit: drawn(fit.children[1]), approx: approxSide(fit.children[0]),
                  fiatWhere: where, fiatsShown: fiats.filter(function(x) { return x && shown(x) }).length,
                  fiatAmount: fiat ? drawn(fiat.amountItem) : null, fiatUnit: fiat ? drawn(fiat.unitItem) : null,
                  fiatBox: fiat ? rect(fiat) : null }

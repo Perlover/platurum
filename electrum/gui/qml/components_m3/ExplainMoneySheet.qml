@@ -242,7 +242,7 @@ M3BottomSheet {
     }
     function _outSub(r) {
         if (r.reason === 'closing_out')
-            return root._t(qsTranslate('ExplainMoney', 'closing, already out of Lightning · ≈ %1 will come back as regular bitcoin')).arg(root._num(r.L))
+            return m3.approxIsolated(root._t(qsTranslate('ExplainMoney', 'closing, already out of Lightning · ≈ %1 will come back as regular bitcoin'))).arg(root._num(r.L))
         if (r.reason === 'closed')
             return root._t(qsTranslate('ExplainMoney', 'closed · your part is still being swept as regular bitcoin'))
         var why = root._why(r.reason)
@@ -544,7 +544,7 @@ M3BottomSheet {
             first = qsTranslate('ExplainMoney', 'The channel is closing, but this money is still in your Lightning balance for now.')
             break
         case 'closing_out':
-            return root._t(qsTranslate('ExplainMoney', 'The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin.')).arg(m3.styledText(Config.formatSats(root.m.local.L, true).replace(/ (?=\S+$)/, ' ')))
+            return m3.approxIsolated(root._t(qsTranslate('ExplainMoney', 'The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin.'))).arg(m3.styledText(Config.formatSats(root.m.local.L, true).replace(/ (?=\S+$)/, ' ')))
         case 'closed':
             return root._t(qsTranslate('ExplainMoney', 'The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin.'))
         case 'backup':
@@ -1274,8 +1274,12 @@ M3BottomSheet {
                     CalcRow {
                         objectName: 'explainParts'
                         visible: root._recv && (root.m.parts || 0) > (root.m.total || 0)
-                        name: root._t(qsTranslate('ExplainMoney', 'In parts — up to ≈'))
-                        amount: root._alone(root.m.parts || 0, true)
+                        // BR-549: in the mirrored app «≈» goes from the end of the name to the amount, before its
+                        // digits (the name's end is the amount's right side there, its left side in English)
+                        name: m3.rtl ? root._t(qsTranslate('ExplainMoney', 'In parts — up to ≈')).replace(/[\s\u00a0]*(?:&nbsp;)*\u2248\s*$/, '')
+                                     : root._t(qsTranslate('ExplainMoney', 'In parts — up to ≈'))
+                        amount: m3.rtl ? '\u2066\u2248&nbsp;' + root._alone(root.m.parts || 0, true) + '\u2069'
+                                       : root._alone(root.m.parts || 0, true)
                         sub: root._t(qsTranslate('ExplainMoney', 'The sender’s wallet must split the payment over several channels. Not every wallet does, and even one that does may fall short near this figure.'))
                     }
                     M3Text {
@@ -1354,8 +1358,8 @@ M3BottomSheet {
                                 // a line of its own, as it did before «≈»
                                 text: root._t(qsTranslate('ExplainMoney', 'Can receive: %1')).arg(
                                     !_approx ? m3.styledText(_figure)
-                                    : receiveFigureProbe.implicitWidth <= width ? m3.styledText(m3.approxPrefix + _figure)
-                                    : '\u2248 ' + m3.styledText(_figure))
+                                    : receiveFigureProbe.implicitWidth <= width ? m3.styledText(m3.approxFigure(_figure))
+                                    : m3.styledText(m3.approxFigure(_figure, true)))
                                 // (the figure of the sentence above — its amount among words, test_qml_sats_display)
                                 readonly property string _figure: Config.formatSats(root.m.canReceive || 0, true)
                                     .replace(/ (?=\S+$)/, '\u00a0')
@@ -1367,7 +1371,7 @@ M3BottomSheet {
                                 visible: false
                                 role: 'labelLarge'
                                 textFormat: Text.StyledText
-                                text: m3.styledText(m3.approxPrefix + receiveLinkText._figure)
+                                text: m3.styledText(m3.approxFigure(receiveLinkText._figure))
                             }
                             M3Icon {
                                 iconName: 'chevron_right'

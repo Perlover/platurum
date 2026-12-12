@@ -69,6 +69,11 @@ TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
 # the default "Lightning" window whose sentence «One payment carries less: … nodes limit each payment …» chan-batch's
 # fix round 1 rewrote (the coordinator's addition to BR-180): measured and printed beside the base, not held to it
 LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_VN'}
+# the same window whose link BR-547 (batch-554) reworded — de_DE «Kann erhalten: ≈ …» (was «Kann empfangen»): in sat it
+# no longer wraps at 150 %, the window got shorter; measured and printed beside the base, not held to it — the guard
+# BUDGET still holds it. Keyed by (lang, unit): only the sat window moved; de_DE BTC stays held to its base (batch-554
+# fix round 1, review finding 4)
+LIGHTNING_LINK_CHANGED = {('de_DE', 'sat')}
 # the default "Can send" window whose send lines track texts-batch-2 rewrote (BR-190: «in one payment», not «one time»;
 # «… less than the Lightning balance (%3) by %2»): measured and printed beside the base, not held to it — the guard
 # BUDGET still holds it. Keyed by (lang, unit): only the sat window moved; vi_VN BTC stays held to its base (fix
@@ -125,7 +130,9 @@ class TestBudget(ElectrumTestCase):
             changed = ((r['topic'] == 'canSend'
                         and (r['lang'] in TITLE_CHANGED or (r['lang'], r['unit']) in SEND_LINE_CHANGED
                              or r['lang'] in CHANNEL_WORD_CHANGED))
-                       or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
+                       or (r['topic'] == 'lightning'
+                           and (r['lang'] in LIGHTNING_CHANGED
+                                or (r['lang'], r['unit']) in LIGHTNING_LINK_CHANGED)))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
                 print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (
                     r['lang'], r['unit'], r['topic'], base.get((r['lang'], r['unit'], r['topic']), -1), screens))

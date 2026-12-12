@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Бүгүн"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Кечээ"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Ушул жумада эртерээк"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Өткөн жума"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Ушул айда эртерээк"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Өткөн ай"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Эскирээк"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,30 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Кечээ"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Ушул жумада эртерээк"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Өткөн жума"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Ушул айда эртерээк"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Өткөн ай"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Эскирээк"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

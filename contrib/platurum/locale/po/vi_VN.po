@@ -11691,30 +11691,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Hôm nay"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Hôm qua"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Tuần này"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Tuần trước"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Tháng này"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Tháng trước"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Cũ hơn"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12464,6 +12440,30 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Hôm qua"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Tuần này"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Tuần trước"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Tháng này"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Tháng trước"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Cũ hơn"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

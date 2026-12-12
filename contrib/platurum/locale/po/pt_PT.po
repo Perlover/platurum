@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Hoje"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Ontem"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Esta semana"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Semana passada"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Este mês"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Mês passado"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Mais antigas"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,30 @@ msgstr "Pedir segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termos e condições"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Ontem"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Esta semana"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Semana passada"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Este mês"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Mês passado"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Mais antigas"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

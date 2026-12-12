@@ -11856,30 +11856,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Danes"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Včeraj"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Prej ta teden"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Prejšnji teden"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Prej ta mesec"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Prejšnji mesec"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Starejše"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr "Prekliči"
@@ -12632,6 +12608,30 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Včeraj"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Prej ta teden"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Prejšnji teden"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Prej ta mesec"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Prejšnji mesec"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Starejše"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

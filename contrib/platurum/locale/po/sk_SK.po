@@ -11792,30 +11792,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "Dnes"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "Včera"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Skôr tento týždeň"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Minulý týždeň"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Skôr tento mesiac"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Minulý mesiac"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Staršie"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12567,6 +12543,30 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "Včera"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Skôr tento týždeň"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Minulý týždeň"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Skôr tento mesiac"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Minulý mesiac"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Staršie"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr ""
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Tidigare i veckan"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Förra veckan"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Tidigare i månaden"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Förra månaden"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Äldre"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,26 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Tidigare i veckan"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Förra veckan"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Tidigare i månaden"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Förra månaden"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Äldre"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

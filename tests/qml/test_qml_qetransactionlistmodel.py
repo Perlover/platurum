@@ -1,9 +1,8 @@
 import gc
+import os
 import time
-from datetime import datetime
+from datetime import date, datetime, timezone
 from unittest.mock import patch
-
-from PyQt6.QtCore import Qt
 
 from electrum import SimpleConfig
 from electrum.gui.qml import qetransactionlistmodel as qetlm
@@ -13,160 +12,134 @@ from electrum.util import LightningHistoryItem, TxMinedInfo
 from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
 from .qt_util import create_qcoreapplication, delete_qobject, receive_incoming_tx
 
+FSI, PDI = '\u2068', '\u2069'
+
 
 class TestQETransactionListModel(ElectrumTestCase):
 
-    def test_get_section_by_timestamp(self):
-        f = QETransactionListModel.get_section_by_timestamp
+    # Platurum (BR-554, BR-555): the date of a row and its section. The expected texts are literals: the brief's
+    # («11:54», «10 дек, 07:36», «31 дек 2025, 14:44», «12月10日», «dec. 10.»), and for every language of the app the
+    # output of a second implementation — ICU 78.2 / CLDR 48 (node's Intl.DateTimeFormat, Gregorian calendar, Latin
+    # digits, 24-hour clock), recorded 11.12.2026 — with the deviations the track chose, each named below the table
+    TODAY = date(2026, 12, 11)  # (the brief's «now»: 11.12.2026, 11:56)
 
-        mock_today = datetime(2023, 6, 15, 0, 0, 0, 0)  # thursday
-        with patch('electrum.gui.qml.qetransactionlistmodel.datetime') as mock_dt, \
-                patch('electrum.gui.qml.qetransactionlistmodel.QLocale') as mock_locale:
-            mock_dt.today.return_value = mock_today
-            mock_dt.fromtimestamp = datetime.fromtimestamp
-            mock_first_day_of_week = mock_locale.system.return_value.firstDayOfWeek
-            mock_first_day_of_week.return_value = Qt.DayOfWeek.Monday
+    # language: (10.12.2026 07:36, 31.12.2025 14:44, the section of December 2026)
+    EVERY_LANGUAGE = {
+        'ar_SA': ('10 ديسمبر، 07:36', '31 ديسمبر 2025، 14:44', 'ديسمبر 2026'),
+        'bg_BG': ('10 дек, 07:36', '31 дек 2025, 14:44', 'Декември 2026'),
+        'cs_CZ': ('10. pro 07:36', '31. pro 2025 14:44', 'Prosinec 2026'),
+        'da_DK': ('10. dec., 07:36', '31. dec. 2025, 14:44', 'December 2026'),
+        'de_DE': ('10. Dez., 07:36', '31. Dez. 2025, 14:44', 'Dezember 2026'),
+        'el_GR': ('10 Δεκ, 07:36', '31 Δεκ 2025, 14:44', 'Δεκέμβριος 2026'),
+        'eo_UY': ('10 Dec, 07:36', '31 Dec 2025, 14:44', 'Decembro 2026'),
+        'en_UK': ('10 Dec, 07:36', '31 Dec 2025, 14:44', 'December 2026'),
+        'es_ES': ('10 dic, 07:36', '31 dic 2025, 14:44', 'Diciembre de 2026'),
+        'fa_IR': ('10 دسامبر، 07:36', '31 دسامبر 2025، 14:44', 'دسامبر 2026'),
+        'fr_FR': ('10 déc., 07:36', '31 déc. 2025, 14:44', 'Décembre 2026'),
+        'hu_HU': ('dec. 10. 07:36', '2025. dec. 31. 14:44', '2026. december'),
+        'hy_AM': ('10 դեկ, 07:36', '31 դեկ, 2025 թ., 14:44', '2026 թ\u2024 դեկտեմբեր'),
+        'id_ID': ('10 Des, 07:36', '31 Des 2025, 14:44', 'Desember 2026'),
+        'it_IT': ('10 dic, 07:36', '31 dic 2025, 14:44', 'Dicembre 2026'),
+        'ja_JP': ('12月10日 07:36', '2025年12月31日 14:44', '2026年12月'),
+        'ky_KG': ('10-дек. 07:36', '2025-ж. 31-дек. 14:44', '2026-ж., декабрь'),
+        'lv_LV': ('10. dec. 07:36', '2025. g. 31. dec. 14:44', '2026. g. decembris'),
+        'nb_NO': ('10. des., 07:36', '31. des. 2025, 14:44', 'Desember 2026'),
+        'nl_NL': ('10 dec, 07:36', '31 dec 2025, 14:44', 'December 2026'),
+        'pl_PL': ('10 gru, 07:36', '31 gru 2025, 14:44', 'Grudzień 2026'),
+        'pt_BR': ('10 de dez., 07:36', '31 de dez. de 2025, 14:44', 'Dezembro de 2026'),
+        'pt_PT': ('10 de dez., 07:36', '31 de dez. de 2025, 14:44', 'Dezembro de 2026'),
+        'ro_RO': ('10 dec., 07:36', '31 dec. 2025, 14:44', 'Decembrie 2026'),
+        'ru_RU': ('10 дек, 07:36', '31 дек 2025, 14:44', 'Декабрь 2026'),
+        'sk_SK': ('10. dec, 07:36', '31. dec 2025, 14:44', 'December 2026'),
+        'sl_SI': ('10. dec., 07:36', '31. dec. 2025, 14:44', 'December 2026'),
+        'sv_SE': ('10 dec. 07:36', '31 dec. 2025 14:44', 'December 2026'),
+        'ta_IN': ('டிச. 10, 07:36', '31 டிச., 2025, 14:44', 'டிசம்பர் 2026'),
+        'th_TH': ('10 ธ.ค. 07:36', '31 ธ.ค. 2025 14:44', 'ธันวาคม 2026'),
+        'tr_TR': ('10 Ara 07:36', '31 Ara 2025 14:44', 'Aralık 2026'),
+        'uk_UA': ('10 груд., 07:36', '31 груд. 2025, 14:44', 'Грудень 2026'),
+        'vi_VN': ('07:36 10 thg 12', '14:44 31 thg 12, 2025', 'Tháng 12 năm 2026'),
+        'zh_CN': ('12月10日 07:36', '2025年12月31日 14:44', '2026年12月'),
+        'zh_TW': ('12月10日 07:36', '2025年12月31日 14:44', '2026年12月'),
+    }
+    # where the table differs from ICU's output, and why: every header starts with a capital (the owner's «Декабрь
+    # 2026»); the time is HH:MM with a colon in every language (as the app's rows before: da, id have «07.36» in ICU);
+    # ru: no abbreviation dot, no «г.» (the brief's «10 дек, 07:36», «31 дек 2025», «Декабрь 2026»), uk and bg the same
+    # convention (no «р.» / «г.»); bg, cs, sk, pt_PT: the month as a word (ICU: «10.12», «10. 12.», «10/12»; the brief:
+    # the month's abbreviation in every language), in the language's order of «d MMMM»; the month names are Qt's
+    # (the app's CLDR data): en «Sep» (ICU en-GB «Sept»)
 
-            today_ts = datetime(2023, 6, 15, 10, 30, 0).timestamp()
-            self.assertEqual(f(today_ts), 'today')
+    def test_the_brief_examples(self):
+        f = QETransactionListModel.format_date
+        ru = dict(today=self.TODAY, language='ru_RU')
+        self.assertEqual(f(datetime(2026, 12, 11, 11, 54), **ru), '11:54')
+        self.assertEqual(f(datetime(2026, 12, 10, 7, 36), **ru), '10 дек, 07:36')
+        self.assertEqual(f(datetime(2026, 10, 12, 14, 44), **ru), '12 окт, 14:44')
+        self.assertEqual(f(datetime(2025, 12, 31, 14, 44), **ru), '31 дек 2025, 14:44')
+        self.assertEqual(f(datetime(2026, 9, 12, 14, 44), **ru), '12 сент, 14:44')
+        self.assertEqual(f(datetime(2026, 5, 3, 9, 5), **ru), '3 мая, 09:05')  # (the day's genitive: «мая»)
+        # 2 January 2027: a payment of 31.12.2026 has its year
+        self.assertEqual(f(datetime(2026, 12, 31, 14, 44), today=date(2027, 1, 2), language='ru_RU'),
+                         '31 дек 2026, 14:44')
+        self.assertEqual(f(datetime(2026, 12, 10, 7, 36), today=self.TODAY, language='ja_JP'), '12月10日 07:36')
+        self.assertEqual(f(datetime(2026, 12, 10, 7, 36), today=self.TODAY, language='zh_CN'), '12月10日 07:36')
+        self.assertEqual(f(datetime(2026, 12, 10, 7, 36), today=self.TODAY, language='hu_HU'), 'dec. 10. 07:36')
+        # the Gregorian year also in Thai and Persian (not their own calendars: 2569, 1404)
+        self.assertEqual(f(datetime(2025, 12, 31, 14, 44), today=self.TODAY, language='th_TH'), '31 ธ.ค. 2025 14:44')
+        self.assertIn('2025', f(datetime(2025, 12, 31, 14, 44), today=self.TODAY, language='fa_IR'))
 
-            today_edge_ts = datetime(2023, 6, 15, 0, 0, 0).timestamp()
-            self.assertEqual(f(today_edge_ts), 'today')
+    def test_today_is_the_calendar_day(self):
+        # «today» is the calendar day, not the last 24 hours: at 00:30 a payment of 23:00 the day before has its date
+        f = QETransactionListModel.format_date
+        s = QETransactionListModel.get_section_by_timestamp
+        ru = dict(today=self.TODAY, language='ru_RU')
+        self.assertEqual(f(datetime(2026, 12, 11, 0, 0, 0), **ru), '00:00')
+        self.assertEqual(f(datetime(2026, 12, 10, 23, 59, 59), **ru), '10 дек, 23:59')
+        self.assertEqual(s(datetime(2026, 12, 11, 0, 0, 0).timestamp(), **ru), 'today')
+        self.assertEqual(s(datetime(2026, 12, 10, 23, 59, 59).timestamp(), **ru), 'Декабрь 2026')
+        # a block's time ahead of the phone's clock (tomorrow) stays a row of today, as before
+        self.assertEqual(f(datetime(2026, 12, 12, 0, 20), **ru), '00:20')
+        self.assertEqual(s(datetime(2026, 12, 12, 0, 20).timestamp(), **ru), 'today')
 
-            yesterday_ts = datetime(2023, 6, 14, 15, 0, 0).timestamp()
-            self.assertEqual(f(yesterday_ts), 'yesterday')
+    def test_the_sections_are_the_months(self):
+        s = QETransactionListModel.get_section_by_timestamp
+        ru = dict(today=self.TODAY, language='ru_RU')
+        self.assertEqual(s(datetime(2026, 12, 1, 0, 0).timestamp(), **ru), 'Декабрь 2026')
+        self.assertEqual(s(datetime(2026, 11, 30, 23, 59).timestamp(), **ru), 'Ноябрь 2026')
+        self.assertEqual(s(datetime(2026, 5, 3, 12, 0).timestamp(), **ru), 'Май 2026')  # the nominative, not «мая»
+        self.assertEqual(s(datetime(2025, 12, 31, 12, 0).timestamp(), **ru), 'Декабрь 2025')
+        self.assertEqual(s(datetime(2026, 12, 10, 12, 0).timestamp(), today=self.TODAY, language='en_UK'),
+                         'December 2026')
+        # no language: English, as before
+        self.assertEqual(s(datetime(2026, 12, 10, 12, 0).timestamp(), today=self.TODAY), 'December 2026')
+        self.assertEqual(QETransactionListModel.format_date(datetime(2026, 12, 10, 7, 36), today=self.TODAY),
+                         '10 Dec, 07:36')
 
-            yesterday_edge_ts = datetime(2023, 6, 13, 23, 59, 59).timestamp()
-            self.assertEqual(f(yesterday_edge_ts), 'thisweek')
-
-            thisweek_boundary_ts = datetime(2023, 6, 12, 0, 0, 0).timestamp()
-            self.assertEqual(f(thisweek_boundary_ts), 'thisweek')
-
-            lastweek_ts = datetime(2023, 6, 11, 23, 59, 59).timestamp()
-            self.assertEqual(f(lastweek_ts), 'lastweek')
-
-            lastweek_boundary_ts = datetime(2023, 6, 5, 0, 0, 0).timestamp()
-            self.assertEqual(f(lastweek_boundary_ts), 'lastweek')
-
-            thismonth_ts = datetime(2023, 6, 4, 23, 59, 59).timestamp()
-            self.assertEqual(f(thismonth_ts), 'thismonth')
-
-            thismonth_boundary_ts = datetime(2023, 6, 1, 0, 0, 0).timestamp()
-            self.assertEqual(f(thismonth_boundary_ts), 'thismonth')
-
-            lastmonth_ts = datetime(2023, 5, 31, 23, 59, 59).timestamp()
-            self.assertEqual(f(lastmonth_ts), 'lastmonth')
-
-            lastmonth_boundary_ts = datetime(2023, 5, 1, 0, 0, 0).timestamp()
-            self.assertEqual(f(lastmonth_boundary_ts), 'lastmonth')
-
-            older_ts = datetime(2023, 4, 30, 23, 59, 59).timestamp()
-            self.assertEqual(f(older_ts), 'older')
-
-            much_older_ts = datetime(2022, 1, 1, 0, 0, 0).timestamp()
-            self.assertEqual(f(much_older_ts), 'older')
-
-            # the week boundaries follow the locale's first day of the week
-            sunday_ts = datetime(2023, 6, 11, 12, 0, 0).timestamp()
-            prev_sunday_ts = datetime(2023, 6, 4, 12, 0, 0).timestamp()
-            prev_saturday_ts = datetime(2023, 6, 3, 12, 0, 0).timestamp()
-            self.assertEqual(f(sunday_ts), 'lastweek')
-            self.assertEqual(f(prev_sunday_ts), 'thismonth')
-            mock_first_day_of_week.return_value = Qt.DayOfWeek.Sunday
-            self.assertEqual(f(sunday_ts), 'thisweek')
-            self.assertEqual(f(prev_sunday_ts), 'lastweek')
-            self.assertEqual(f(prev_saturday_ts), 'thismonth')
-            mock_first_day_of_week.return_value = Qt.DayOfWeek.Saturday
-            self.assertEqual(f(sunday_ts), 'thisweek')
-            self.assertEqual(f(prev_saturday_ts), 'lastweek')
-
-            # the more specific section wins where weeks and months overlap
-            mock_first_day_of_week.return_value = Qt.DayOfWeek.Monday
-            mock_dt.today.return_value = datetime(2023, 5, 2, 0, 0, 0, 0)  # tuesday
-            self.assertEqual(f(datetime(2023, 5, 1, 12, 0, 0).timestamp()), 'yesterday')
-            self.assertEqual(f(datetime(2023, 4, 30, 12, 0, 0).timestamp()), 'lastweek')
-            self.assertEqual(f(datetime(2023, 4, 23, 12, 0, 0).timestamp()), 'lastmonth')
-
-    def test_format_date_by_section(self):
-        f = QETransactionListModel.format_date_by_section
-
-        test_date = datetime(2023, 6, 15, 14, 30, 45)
-
-        result = f('today', test_date)
-        self.assertEqual(result, '14:30')
-
-        result = f('yesterday', test_date)
-        self.assertEqual(result, '14:30')
-
-        result = f('thisweek', test_date)
-        self.assertEqual(result, 'Thu, 14:30')
-
-        result = f('lastweek', test_date)
-        self.assertEqual(result, 'Thu 15, 14:30')
-
-        result = f('thismonth', test_date)
-        self.assertEqual(result, 'Thu 15, 14:30')
-
-        result = f('lastmonth', test_date)
-        self.assertEqual(result, 'Thu 15, 14:30')
-
-        result = f('older', test_date)
-        self.assertEqual(result, '2023-06-15 14:30')
-
-        result = f('unknown_section', test_date)
-        self.assertEqual(result, '2023-06-15 14:30')
-
-    def test_format_date_by_section_in_the_app_language(self):
-        # Platurum (BR-71): the weekday in the app's language, the rest as before. The names are the short weekday
-        # names of the Unicode CLDR (hand-written here; 2023-06-15 is a Thursday, 2023-06-12 a Monday)
-        f = QETransactionListModel.format_date_by_section
-        thu = datetime(2023, 6, 15, 14, 30, 45)
-        mon = datetime(2023, 6, 12, 9, 5, 0)
-        thursday = {
-            'en_UK': 'Thu', 'ru_RU': 'чт', 'uk_UA': 'чт', 'de_DE': 'Do.', 'fr_FR': 'jeu.', 'es_ES': 'jue',
-            'pl_PL': 'czw.', 'ja_JP': '木', 'zh_CN': '周四',
-            # the codes whose weekday differs from their language's base one (zh: Simplified, pt: Brazil): the
-            # language's variant, not its base, is what the app shows
-            'zh_TW': '週四', 'pt_PT': 'quinta',
-        }
-        for lang, name in thursday.items():
-            with self.subTest(lang=lang):
-                self.assertEqual(f('thisweek', thu, language=lang), name + ', 14:30')
-                self.assertEqual(f('lastweek', thu, language=lang), name + ' 15, 14:30')
-                self.assertEqual(f('thismonth', thu, language=lang), name + ' 15, 14:30')
-                self.assertEqual(f('lastmonth', thu, language=lang), name + ' 15, 14:30')
-                # the rows without a weekday are as before
-                self.assertEqual(f('today', thu, language=lang), '14:30')
-                self.assertEqual(f('yesterday', thu, language=lang), '14:30')
-                self.assertEqual(f('older', thu, language=lang), '2023-06-15 14:30')
-                self.assertEqual(f('unknown_section', thu, language=lang), '2023-06-15 14:30')
-        self.assertEqual(f('lastweek', mon, language='ru_RU'), 'пн 12, 09:05')
-        self.assertEqual(f('thisweek', mon, language='de_DE'), 'Mo., 09:05')
-        # digits as before (ASCII) also in the languages whose own digits differ
-        self.assertEqual(f('lastweek', thu, language='ar_SA'), 'الخميس 15, 14:30')
-        self.assertEqual(f('lastweek', thu, language='fa_IR'), 'پنجشنبه 15, 14:30')
-
-    def test_every_language_of_the_app_has_its_own_weekday(self):
-        # Platurum (BR-71): every language the app offers (electrum.i18n.languages) but English shows a weekday that is
-        # not the English one, followed by the old digits; English (and "no language") as before
+    def test_every_language_of_the_app(self):
         from electrum.i18n import languages
-        f = QETransactionListModel.format_date_by_section
-        thu = datetime(2023, 6, 15, 14, 30, 45)
-        self.assertEqual(f('lastweek', thu), 'Thu 15, 14:30')
-        self.assertEqual(f('lastweek', thu, language=''), 'Thu 15, 14:30')
-        self.assertEqual(f('lastweek', thu, language='en_UK'), 'Thu 15, 14:30')
-        others = [code for code in languages if code not in ('', 'en_UK')]
-        self.assertEqual(len(others), 34)
-        for lang in others:
+        f = QETransactionListModel.format_date
+        s = QETransactionListModel.get_section_by_timestamp
+        self.assertEqual(sorted(self.EVERY_LANGUAGE), sorted(code for code in languages if code))
+        for lang, (this_year, other_year, header) in self.EVERY_LANGUAGE.items():
             with self.subTest(lang=lang):
-                text = f('lastweek', thu, language=lang)
-                self.assertTrue(text.endswith(' 15, 14:30'), text)
-                name = text[:-len(' 15, 14:30')]
-                self.assertNotIn(name, ('', 'Thu'))  # (Vietnamese names the weekdays by number: «Thứ 5»)
+                plain = lambda text: text.replace(FSI, '').replace(PDI, '')
+                self.assertEqual(plain(f(datetime(2026, 12, 10, 7, 36), today=self.TODAY, language=lang)), this_year)
+                self.assertEqual(plain(f(datetime(2025, 12, 31, 14, 44), today=self.TODAY, language=lang)), other_year)
+                self.assertEqual(f(datetime(2026, 12, 11, 11, 54), today=self.TODAY, language=lang), '11:54')
+                self.assertEqual(s(datetime(2026, 12, 10, 7, 36).timestamp(), today=self.TODAY, language=lang), header)
+
+    def test_a_language_written_right_to_left_isolates_its_date(self):
+        # Arabic, Persian: the date is one isolate (FSI … PDI), so «Lightning · date» keeps the date's own order; the
+        # others get no mark (the time of today has none either)
+        f = QETransactionListModel.format_date
+        when = datetime(2026, 12, 10, 7, 36)
+        self.assertEqual(f(when, today=self.TODAY, language='ar_SA'), FSI + '10 ديسمبر، 07:36' + PDI)
+        self.assertEqual(f(when, today=self.TODAY, language='fa_IR'), FSI + '10 دسامبر، 07:36' + PDI)
+        self.assertEqual(f(when, today=self.TODAY, language='ru_RU'), '10 дек, 07:36')
+        self.assertEqual(f(datetime(2026, 12, 11, 7, 36), today=self.TODAY, language='ar_SA'), '07:36')
 
 
 class TestQETransactionListModelDateLanguage(ElectrumTestCase):
-    """Platurum (BR-71): the history rows' dates follow the language the app shows (the model's two paths that
+    """Platurum (BR-71, BR-554): the history rows' dates follow the language the app shows (the model's two paths that
     format a date: a row made from the history, and a row whose transaction was verified later)"""
     TESTNET = True
     THU = datetime(2023, 6, 15, 14, 30, 45)  # a Thursday
@@ -191,8 +164,8 @@ class TestQETransactionListModelDateLanguage(ElectrumTestCase):
             group_id=None, timestamp=int(self.THU.timestamp()), label='', direction=None)}
         for patcher in (
                 patch.object(self.wallet.lnworker, 'get_lightning_history', return_value=lightning_history),
-                # the section of the dates (it depends on today; measured apart in test_get_section_by_timestamp)
-                patch.object(QETransactionListModel, 'get_section_by_timestamp', return_value='lastweek')):
+                # (BR-554) the model's clock: five days after the payment (an older row: its day and month)
+                patch.object(QETransactionListModel, 'today', return_value=date(2023, 6, 20))):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -213,18 +186,18 @@ class TestQETransactionListModelDateLanguage(ElectrumTestCase):
         return ln, self._row(model, self.txid_x)['date']
 
     async def test_the_chosen_language(self):
-        self.assertEqual(self._dates('ru_RU'), ('чт 15, 14:30', 'чт 15, 14:30'))
-        self.assertEqual(self._dates('fr_FR'), ('jeu. 15, 14:30', 'jeu. 15, 14:30'))
+        self.assertEqual(self._dates('ru_RU'), ('15 июн, 14:30', '15 июн, 14:30'))
+        self.assertEqual(self._dates('fr_FR'), ('15 juin, 14:30', '15 juin, 14:30'))
 
     async def test_english_as_before(self):
-        self.assertEqual(self._dates('en_UK'), ('Thu 15, 14:30', 'Thu 15, 14:30'))
+        self.assertEqual(self._dates('en_UK'), ('15 Jun, 14:30', '15 Jun, 14:30'))
 
     async def test_default_is_the_language_the_app_detected(self):
         # "Default": the language run_electrum gave the app at its start (get_default_language of the qml GUI)
         with patch('electrum.gui.qml.qetransactionlistmodel.get_default_language', return_value='de_DE') as detect:
             qetlm._default_language.cache_clear()
             self.addCleanup(qetlm._default_language.cache_clear)
-            self.assertEqual(self._dates(''), ('Do. 15, 14:30', 'Do. 15, 14:30'))
+            self.assertEqual(self._dates(''), ('15. Juni, 14:30', '15. Juni, 14:30'))
         self.assertEqual([c.kwargs for c in detect.call_args_list], [{'gui_name': 'qml'}])
 
     async def test_default_on_a_phone_with_a_regional_locale(self):
@@ -239,7 +212,7 @@ class TestQETransactionListModelDateLanguage(ElectrumTestCase):
         with patch('electrum.gui.default_lang.jLocale', AustrianPhone()):
             qetlm._default_language.cache_clear()
             self.addCleanup(qetlm._default_language.cache_clear)
-            self.assertEqual(self._dates(''), ('Do. 15, 14:30', 'Do. 15, 14:30'))
+            self.assertEqual(self._dates(''), ('15. Juni, 14:30', '15. Juni, 14:30'))
 
 
 class TestQETransactionListModelLabels(ElectrumTestCase):
@@ -305,3 +278,130 @@ class TestQETransactionListModelLabels(ElectrumTestCase):
         self.assertEqual('Reverse swap 0.0006 tBTC', self._row(self.txid_claim)['label'])
         self.wallet.set_label(self.txid_claim, None)
         self.assertEqual('Reverse swap 0.0006 tBTC', self._row(self.txid_claim)['label'])
+
+
+class TestQETransactionListModelNewDay(ElectrumTestCase):
+    """Platurum (BR-554): a model that computed its rows' dates on one day shows the next day's dates — after midnight
+    (its clock, read once a minute; a view shown again) and after the time zone changed — by announcing the rows whose
+    section or date changed, without rebuilding the list: no reset, no row inserted, removed or moved. The day is the
+    model's clock (QETransactionListModel.today, set here); the dates are literals of the brief's rule (Russian)"""
+    TESTNET = True
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.addClassCleanup(gc.collect)
+        create_qcoreapplication(cls)
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.config.LOCALIZATION_LANGUAGE = 'ru_RU'
+        self.wallet = restore_wallet_from_text__for_unittest(
+            'bitter grass shiver impose acquire brush forget axis eager alone wine silver',
+            path=None, config=self.config, gap_limit=4)['wallet']
+        self.addr_a = self.wallet.get_receiving_addresses()[0]
+        self.txid_x = receive_incoming_tx(self.wallet, '11', [(self.addr_a, 30_000)])  # unverified: no date
+        times = {'aa': datetime(2026, 12, 11, 9, 0), 'bb': datetime(2026, 12, 10, 23, 0),
+                 'cc': datetime(2026, 11, 20, 12, 0)}
+        self.keys = {name: name * 32 for name in times}
+        lightning_history = {h: LightningHistoryItem(
+            type='payment', payment_hash=h, preimage=None, amount_msat=5_000_000, fee_msat=0, group_id=None,
+            timestamp=int(times[name].timestamp()), label='', direction=None) for name, h in self.keys.items()}
+        self.day = date(2026, 12, 11)
+        for patcher in (
+                patch.object(self.wallet.lnworker, 'get_lightning_history', return_value=lightning_history),
+                patch.object(QETransactionListModel, 'today', side_effect=lambda: self.day)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.model = QETransactionListModel(self.wallet)
+        self.addCleanup(delete_qobject, self.model)
+        self.signals = []
+        m = self.model
+        m.modelReset.connect(lambda: self.signals.append('reset'))
+        m.rowsInserted.connect(lambda *a: self.signals.append('inserted'))
+        m.rowsRemoved.connect(lambda *a: self.signals.append('removed'))
+        m.rowsMoved.connect(lambda *a: self.signals.append('moved'))
+        m.layoutChanged.connect(lambda *a: self.signals.append('layout'))
+        m.datesAboutToChange.connect(lambda: self.signals.append('about'))
+        m.datesChanged.connect(lambda: self.signals.append('changed'))
+        m.dataChanged.connect(lambda a, b, roles: self.signals.append(
+            ('data', a.row(), b.row(), sorted(m._ROLE_NAMES[r - m._ROLE_KEYS[0]] for r in roles))))
+
+    def _rows(self):
+        return [(item['key'], item.get('section'), item.get('date')) for item in self.model.tx_history]
+
+    def _row(self, name):
+        return [r for r in self._rows() if r[0] == self.keys[name]][0][1:]
+
+    async def test_the_rows_of_the_day_the_model_was_built(self):
+        self.assertEqual(self._row('aa'), ('today', '09:00'))
+        self.assertEqual(self._row('bb'), ('Декабрь 2026', '10 дек, 23:00'))
+        self.assertEqual(self._row('cc'), ('Ноябрь 2026', '20 нояб, 12:00'))
+
+    async def test_the_same_day_changes_nothing(self):
+        before = self._rows()
+        self.model.refreshDates()
+        self.model._clock.timeout.emit()
+        self.model.initModel()
+        self.assertEqual(self.signals, [])
+        self.assertEqual(self._rows(), before)
+
+    async def test_midnight_while_open(self):
+        before = self._rows()
+        self.day = date(2026, 12, 12)
+        self.model._clock.timeout.emit()  # the minute's tick of the open app
+        self.assertEqual(self._row('aa'), ('Декабрь 2026', '11 дек, 09:00'))
+        self.assertEqual(self._row('bb'), ('Декабрь 2026', '10 дек, 23:00'))
+        self.assertEqual(self._row('cc'), ('Ноябрь 2026', '20 нояб, 12:00'))
+        row = [k for k, _, _ in before].index(self.keys['aa'])
+        self.assertEqual(self.signals, ['about', ('data', row, row, ['date', 'section']), 'changed'])
+        # the same rows in the same order; the rows without a time (unverified) untouched
+        self.assertEqual([k for k, _, _ in self._rows()], [k for k, _, _ in before])
+        unverified = [r for r in before if r[0] == self.txid_x]
+        self.assertEqual(len(unverified), 1)
+        self.assertEqual([r for r in self._rows() if r[0] == self.txid_x], unverified)
+
+    async def test_shown_again_on_another_day(self):
+        self.day = date(2027, 1, 2)  # the app came back to the front: a tab shown asks the model (initModel)
+        self.model.initModel()
+        self.assertEqual(self._row('aa'), ('Декабрь 2026', '11 дек 2026, 09:00'))
+        self.assertEqual(self._row('cc'), ('Ноябрь 2026', '20 нояб 2026, 12:00'))
+        self.assertNotIn('reset', self.signals)
+        self.assertNotIn('inserted', self.signals)
+        self.assertEqual(self.signals.count('about'), 1)
+        self.assertEqual(self.signals.count('changed'), 1)
+
+    async def test_the_clock_is_read_once_a_minute(self):
+        # the brief: no timer more often than once a minute
+        self.assertEqual(self.model._clock.interval(), 60_000)
+        self.assertTrue(self.model._clock.isActive())
+        self.assertFalse(self.model._clock.isSingleShot())
+
+    async def test_a_new_time_zone(self):
+        # the phone's time zone changed (POSIX TZ strings: no zone database needed): a payment of 22:00 UTC is 07:00 the
+        # next day in Tokyo; the day of the clock is the same, the hour of the row is not
+        old_tz = os.environ.get('TZ')
+
+        def restore():
+            if old_tz is None:
+                os.environ.pop('TZ', None)
+            else:
+                os.environ['TZ'] = old_tz
+            time.tzset()
+        self.addCleanup(restore)
+        os.environ['TZ'] = 'UTC0'
+        time.tzset()
+        ts = int(datetime(2026, 12, 10, 22, 0, tzinfo=timezone.utc).timestamp())
+        self.wallet.lnworker.get_lightning_history.return_value[self.keys['cc']] = LightningHistoryItem(
+            type='payment', payment_hash=self.keys['cc'], preimage=None, amount_msat=5_000_000, fee_msat=0,
+            group_id=None, timestamp=ts, label='', direction=None)
+        self.day = date(2026, 12, 20)
+        self.model.initModel(True)
+        self.assertEqual(self._row('cc'), ('Декабрь 2026', '10 дек, 22:00'))
+        self.signals.clear()
+        os.environ['TZ'] = 'JST-9'  # (the model calls time.tzset itself)
+        self.model._clock.timeout.emit()
+        self.assertEqual(self._row('cc'), ('Декабрь 2026', '11 дек, 07:00'))
+        self.assertNotIn('reset', self.signals)
+        self.assertEqual(self.signals.count('changed'), 1)

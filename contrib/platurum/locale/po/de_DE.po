@@ -9546,7 +9546,7 @@ msgstr "„Eingefroren“ auf der Seite (%1): die Kanäle oben mit „eingefrore
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can receive: %1"
-msgstr "Kann empfangen: %1"
+msgstr "Kann erhalten: %1"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -10568,7 +10568,7 @@ msgstr "Eine Zahlung bis %1 · in Teilen bis ≈ %2"
 #, qt-format
 msgctxt "AmountLimit|"
 msgid "Can receive: %1"
-msgstr "Kann empfangen: %1"
+msgstr "Kann erhalten: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"
@@ -11688,30 +11688,6 @@ msgstr "Mempool"
 
 msgctxt "History|"
 msgid "Today"
-msgstr ""
-
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr ""
-
-msgctxt "History|"
-msgid "Last week"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr ""
-
-msgctxt "History|"
-msgid "Last month"
-msgstr ""
-
-msgctxt "History|"
-msgid "Older"
 msgstr ""
 
 msgctxt "M3OptionsDialog|"

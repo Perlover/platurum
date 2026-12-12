@@ -65,10 +65,10 @@ M3Dialog {
         var parts = m.satsInt > n.satsInt
         dialog._limitSat = parts ? m.satsInt : n.satsInt
         dialog._limitText = parts
-            ? m3.styledText(qsTranslate('AmountLimit', 'One payment up to %1 · in parts up to ≈ %2')).arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0'))).arg(m3.styledText(Config.formatSats(m.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
+            ? m3.approxIsolated(m3.styledText(qsTranslate('AmountLimit', 'One payment up to %1 · in parts up to ≈ %2'))).arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0'))).arg(m3.styledText(Config.formatSats(m.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
             : qsTranslate('AmountLimit', 'Can receive: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
         dialog._limitFiat = !(Daemon.fx.enabled && Daemon.fx.rateKnown) ? ''
-            : parts ? m3.styledText(qsTranslate('AmountLimit', 'One payment up to %1 · in parts up to ≈ %2')).arg(m3.isolated('\u2248 ' + _fiat(n))).arg(m3.isolated(_fiat(m)))
+            : parts ? m3.approxIsolated(m3.styledText(qsTranslate('AmountLimit', 'One payment up to %1 · in parts up to ≈ %2'))).arg(m3.isolated('\u2248 ' + _fiat(n))).arg(m3.isolated(_fiat(m)))
             : '\u2248 ' + _fiat(n)
     }
     function _putMax() {

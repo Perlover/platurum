@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr "امروز"
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr "دیروز"
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "پیش‌تر در این هفته"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "هفتهٔ گذشته"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "پیش‌تر در این ماه"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "ماه گذشته"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "قدیمی‌تر"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,30 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "History|"
+#~ msgid "Yesterday"
+#~ msgstr "دیروز"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "پیش‌تر در این هفته"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "هفتهٔ گذشته"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "پیش‌تر در این ماه"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "ماه گذشته"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "قدیمی‌تر"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

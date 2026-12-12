@@ -11746,30 +11746,6 @@ msgctxt "History|"
 msgid "Today"
 msgstr ""
 
-msgctxt "History|"
-msgid "Yesterday"
-msgstr ""
-
-msgctxt "History|"
-msgid "Earlier this week"
-msgstr "Νωρίτερα αυτή την εβδομάδα"
-
-msgctxt "History|"
-msgid "Last week"
-msgstr "Την προηγούμενη εβδομάδα"
-
-msgctxt "History|"
-msgid "Earlier this month"
-msgstr "Νωρίτερα αυτόν τον μήνα"
-
-msgctxt "History|"
-msgid "Last month"
-msgstr "Τον προηγούμενο μήνα"
-
-msgctxt "History|"
-msgid "Older"
-msgstr "Παλαιότερα"
-
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"
 msgstr ""
@@ -12520,6 +12496,26 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this week"
+#~ msgstr "Νωρίτερα αυτή την εβδομάδα"
+
+#~ msgctxt "History|"
+#~ msgid "Last week"
+#~ msgstr "Την προηγούμενη εβδομάδα"
+
+#~ msgctxt "History|"
+#~ msgid "Earlier this month"
+#~ msgstr "Νωρίτερα αυτόν τον μήνα"
+
+#~ msgctxt "History|"
+#~ msgid "Last month"
+#~ msgstr "Τον προηγούμενο μήνα"
+
+#~ msgctxt "History|"
+#~ msgid "Older"
+#~ msgstr "Παλαιότερα"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

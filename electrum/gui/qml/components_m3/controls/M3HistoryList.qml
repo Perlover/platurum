@@ -72,6 +72,9 @@ Item {
         delegate: Item {
             width: ListView.view.width
             height: row.height
+            // Platurum (BR-556): a row handed on to another (reuseItems, above) shows its new label and state at once:
+            // M3ListItem fits them later (Qt.callLater), and until then they would be the former row's
+            ListView.onReused: row._fit()
             M3HistoryDelegate {
                 id: row
                 width: listview._columnWidth
@@ -79,7 +82,8 @@ Item {
             }
         }
 
-        ScrollIndicator.vertical: ScrollIndicator { }
+        // Platurum (BR-556): a long list shows the scrubber's handle at the same edge instead (one marker, not two)
+        ScrollIndicator.vertical: ScrollIndicator { visible: !scrubber.isLong }
 
         // Platurum (BR-554): when the model gives rows new dates (a new day, another time zone: datesAboutToChange,
         // dataChanged, datesChanged) a section header may come or go above the rows in view (yesterday's «Сегодня»

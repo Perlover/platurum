@@ -95,17 +95,24 @@ Item {
         hideTimer.restart()
     }
 
+    // the handle is put at the list's place first and shown after: the area first kept from the edge gestures (at the
+    // show) is already the handle's
     Connections {
         target: root.view
         function onContentYChanged() {
+            if (root.shown || root.view.moving)
+                root._follow()
             if (root.view.moving)
                 root._show()
-            if (root.shown)
-                root._follow()
         }
-        function onMovementStarted() { root._show() }
+        function onMovementStarted() {
+            root._follow()
+            root._show()
+        }
     }
-    onIsLongChanged: if (!isLong) shown = false
+    // a list that stops being long hides the handle, but not from under the finger that holds it (the release hides it
+    // after hideDelay, as any release)
+    onIsLongChanged: if (!isLong && !dragging) shown = false
 
     Timer {
         id: hideTimer

@@ -192,6 +192,8 @@ for step in args['steps']:
     if 'scrub' in step:  # {'to': fraction of the track, 'moves': n, 'every': ms, 'tapAfter': {...}}
         settle()
         scrub = json.loads(w.scrub(json.dumps(step['scrub'])))
+    if 'minScreens' in step:  # the scrubber's minScreens: a list stops (or starts) being long, e.g. while held
+        w.setMinScreens(step['minScreens'])
     if 'wait' in step:
         settle(step['wait'] / 1000.0)
     if step.get('scrubRelease'):
@@ -245,6 +247,7 @@ ApplicationWindow {
     TestCase { id: tc; when: false; name: 'gestures' }
     // BR-556: the scrubber (the list's second child) and the window's frames (ms since the epoch, each swap)
     readonly property var scrubber: list.children[1]
+    function setMinScreens(n) { scrubber.minScreens = n }
     property var frames: []
     onFrameSwapped: frames.push(Date.now())
     function scrubberState() {
@@ -256,6 +259,7 @@ ApplicationWindow {
                                 handle: { x: hp.x, y: hp.y, w: h.width, h: h.height, color: '' + h.color },
                                 touch: { x: tp.x, y: tp.y, w: t.width, h: t.height, globalX: tg.x, globalY: tg.y },
                                 atYBeginning: view.atYBeginning, atYEnd: view.atYEnd, originY: view.originY,
+                                moving: view.moving, indicatorVisible: view.ScrollIndicator.vertical.visible,
                                 bubble: { x: bp.x, y: bp.y, w: b.width, h: b.height, visible: b.visible,
                                           color: '' + b.color, text: scrubber.bubbleText },
                                 count: view.count, contentHeight: view.contentHeight, height: view.height })
@@ -263,7 +267,8 @@ ApplicationWindow {
     // a swipe up on the middle of the list (it scrolls: the scrubber shows), then the handle pressed in its middle and
     // dragged in `moves` equal steps (`every` ms apart) to the place `to` (0..1) of its track, then released
     // a finger (mouse) drag on the middle of the list: `moves` moves of `dy` px, `every` ms apart — the time each move
-    // took and the window's frames meanwhile (the baseline of the scrubber's measure)
+    // took and the window's frames meanwhile (the baseline of the scrubber's measure); `still` (ms): the finger stays
+    // that long before it lifts (the release's time stamp that much after the last move: the list does not fling)
     function swipeMeasure(json) {
         var g = JSON.parse(json)
         var target = app.contentItem
@@ -278,7 +283,12 @@ ApplicationWindow {
             moveMs.push(Date.now() - t0)
         }
         var swaps = frames.slice()
-        tc.mouseRelease(target, x0, y0 + g.dy * g.moves)
+        if (g.still) {
+            tc.wait(g.still)
+            tc.mouseRelease(target, x0, y0 + g.dy * g.moves, Qt.LeftButton, Qt.NoModifier, g.still)
+        } else {
+            tc.mouseRelease(target, x0, y0 + g.dy * g.moves)
+        }
         var intervals = []
         for (var k = 1; k < swaps.length; k++)
             intervals.push(swaps[k] - swaps[k - 1])
@@ -305,7 +315,7 @@ ApplicationWindow {
         var trackTop = scrubber._trackTop, trackHeight = scrubber._trackHeight
         var dy = trackTop + g.to * trackHeight - h.y
         var moves = g.moves || 20, every = g.every || 16
-        var during = [], moveMs = [], made = []
+        var during = [], moveMs = [], made = [], labels = []
         function collect() {  // the row objects of the list (its delegates), each counted once
             var kids = view.contentItem.children
             for (var c = 0; c < kids.length; c++) {
@@ -327,6 +337,8 @@ ApplicationWindow {
             during.push({ fraction: scrubber.fraction, row: scrubber._lastRow, bubble: scrubber.bubbleText,
                           bubbleVisible: scrubber.bubble.visible, currentSection: view.currentSection,
                           contentY: view.contentY, atYEnd: view.atYEnd })
+            if (g.labels)
+                labels.push(_rowTexts())
         }
         tc.wait(every)
         var swaps = frames.slice()
@@ -351,9 +363,19 @@ ApplicationWindow {
             intervals.push(swaps[k] - swaps[k - 1])
         return JSON.stringify({ shownBefore: shownBefore, pressAt: p, pressed: pressed, during: during,
                                 moveMs: moveMs, frameIntervals: intervals, beforeRelease: beforeRelease,
-                                rowsMade: rowsMade,
+                                rowsMade: rowsMade, labels: labels,
                                 afterRelease: { dragging: scrubber.dragging, bubbleVisible: scrubber.bubble.visible,
                                                 contentY: view.contentY, pushed: pushed.slice() } })
+    }
+    // the rows in view now, each with the texts it shows: [{index, texts}]
+    function _rowTexts() {
+        var out = []
+        for (var r = 0; r < view.count; r++) {
+            var it = view.itemAtIndex(r)
+            if (it && it.y + it.height > view.contentY && it.y < view.contentY + view.height)
+                out.push({ index: r, texts: _allTexts(it.children[0], []).map(function (t) { return t.text }) })
+        }
+        return out
     }
     function _pressedRows() {
         var out = []
@@ -490,9 +512,12 @@ ApplicationWindow {
 def run(rows, steps, *, width=360, height=640, setting=100, phone=1.0, dark=False, rtl=False, tr=()):
     """the scene's measures after each step (a step: {'scroll': contentY} or {'scrollAbove': [row, px]}, and/or
     {'redate': [(row, section, date)]}, and/or {'gesture': {'kind', 'on', 'dy', 'hold'}} — its result in the measure's
-    'gesture'; 'band': the colours of the sticky header's band, 'grab': a file for a picture); BR-556: {'scrub': {'to',
-    'moves', 'every', 'release'}} — its result in 'scrub' ('release': False keeps the handle held, {'scrubRelease': True}
-    lets it go), {'wait': ms}; every measure carries 'scrubber' (its state) and 'exclusions' (AppController's calls)"""
+    'gesture'; 'band': the colours of the sticky header's band, 'grab': a file for a picture); BR-556: {'scrub':
+    {'to', 'moves', 'every', 'release', 'labels'}} — its result in 'scrub' ('release': False keeps the handle held,
+    {'scrubRelease': True} lets it go; 'labels': the texts of the rows in view right after each move), {'wait': ms},
+    {'minScreens': n} (the scrubber's), {'swipeMeasure': {'moves', 'dy', 'every', 'still'}} (a finger drag on the list);
+    every measure carries 'scrubber' (its state, the view's `moving`, whether the list's scroll indicator is visible)
+    and 'exclusions' (AppController's calls)"""
     qml = _LIST.replace('MIRROR_LINES', mirror_from_main_qml() if rtl else '')
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     a = None

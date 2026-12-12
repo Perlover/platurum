@@ -21,8 +21,18 @@ Behaviour:
   of the row now at the top; at the release the bubble said «Январь 2026», the sticky header says «Январь 2026», the top
   row is one of January's; the release hides the bubble, opens no row. To the end of the track: the list at its end;
   back to the top: «Сегодня» (the translator's 'Today'), the list at its beginning.
+  Right after each move (no wait), every row in view shows its own label and state (the stand-in's literals for that
+  row), not those of the row it was handed on from.
 - TestShowsAndHides: a long list (2000 rows) shows the scrubber when swiped and hides it about 2 s after; hidden, its
-  touch area takes no press; a short list (30 rows, fewer than four screens) shows nothing after a swipe.
+  touch area takes no press; a short list (30 rows, fewer than four screens) shows nothing after a swipe and keeps the
+  list's scroll indicator.
+- TestFingerScroll: a list of MEDIUM length (a few months, longer than four screens) put at a row by the program, then
+  scrolled by a finger: a swipe that keeps that row at the top shows the handle and asks to keep exactly one area, the
+  handle's (its place set before it shows); a longer swipe moves the list several rows on — at rest the handle stands
+  for the row at the top (row / (count - 1)) and the last area asked for is where the handle now is; the list shows no
+  scroll indicator (the handle is its marker).
+- TestHeldWhileItStopsBeingLong: the handle held while the list stops being long (the scrubber's minScreens raised
+  under the finger): the handle stays shown under the finger; the release hides it about 2 s after.
 - TestRowsStillOpen: with the handle shown, a tap on the amount of the row beside the handle and in that row's empty
   end padding outside the handle's area opens that row (its key); a tap on the handle opens nothing.
 - TestEdgeGesture: while shown, the list asks AppController to keep the handle's touch area from the edge gestures
@@ -34,8 +44,9 @@ Behaviour:
   (the list's jump included) and the window's frames are printed as warnings (the measure of the brief's item 5; a
   duration is not asserted); the cell asserts that each move moved the list and that the drag made fewer row objects
   than moves (the rows are handed on while the handle is dragged, not made anew at each move).
-- TestExclusionSlot: QEAppController.setGestureExclusion on a stand-in: the areas in physical px (× the screen's ratio)
-  to the Java class, all owners together, a removal sends the rest, off Android nothing goes to Java.
+- TestExclusionSlot: QEAppController.setGestureExclusion on a stand-in: the areas in physical px (× the screen's ratio:
+  that of the window in focus, else the primary screen's) to the Java class, all owners together, a removal sends the
+  rest, off Android nothing goes to Java.
 - TestGestureExclusionJava (linter): the Java class posts to the UI thread and does nothing below API 29.
 """
 import os
@@ -79,6 +90,10 @@ def _fraction(row, count=2000):
     return row / (count - 1)
 
 
+def _plain(text):  # a row's text as read: no markup, no-break spaces as spaces
+    return re.sub(r'<[^>]+>', '', text).replace('&nbsp;', ' ').replace('\u00a0', ' ')
+
+
 def _key(row):  # what a row asks the window to open (M3HistoryDelegate.onClicked: the page's properties)
     return {'txid': 'k%d' % row}
 
@@ -87,8 +102,10 @@ class TestDragTravels(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        out = run(LONG, [{'scrub': {'to': _fraction(960), 'moves': 20}},
-                         {'scrub': {'to': 1.0, 'moves': 10}},
+        out = run(LONG, [{'scrub': {'to': _fraction(960), 'moves': 20, 'labels': True}},
+                         # past the track's end, as TestSmooth: QtTest rounds the touch points to whole pixels, and
+                         # exactly 1.0 could land a fraction of a pixel short of the last row
+                         {'scrub': {'to': 1.05, 'moves': 10}},
                          {'scrub': {'to': 0.0, 'moves': 10}}], tr=TR)
         cls.mid, cls.end, cls.top = out['steps']
 
@@ -112,11 +129,26 @@ class TestDragTravels(unittest.TestCase):
         drawn = [r for r in self.mid['rows'] if r['y'] + r['height'] > 0 and r['y'] < 640]
         self.assertGreaterEqual(len(drawn), 6)
         for r in drawn:
-            texts = [re.sub(r'<[^>]+>', '', t['text']).replace('&nbsp;', ' ').replace('\u00a0', ' ')
-                     for t in r['texts']]
+            texts = [_plain(t['text']) for t in r['texts']]
             label, sats = LONG[r['index']][0], LONG[r['index']][1]
             self.assertIn(label, texts, r['index'])
             self.assertIn('+' + '{:,}'.format(sats).replace(',', ' '), texts, r['index'])
+
+    def test_each_row_shows_its_own_label_and_state_right_after_each_move(self):
+        # read right after each move, with no wait: a row handed on to another row (reuseItems) shows the new row's
+        # label at once, and its state («On-chain · date», for the rows whose date fits its line) — the stand-in's
+        # literals for that row, not the texts of the row it served before
+        moves = self.mid['scrub']['labels']
+        self.assertEqual(len(moves), 20)
+        wrong = []
+        for k, rows in enumerate(moves):
+            for r in rows:
+                texts = [_plain(t) for t in r['texts']]
+                label, date = LONG[r['index']][0], LONG[r['index']][2]
+                if label not in texts or (r['index'] % 5 and 'On-chain \u00b7 ' + date not in texts):
+                    wrong.append((k, r['index'], texts))
+        self.assertEqual(wrong, [])
+        self.assertGreaterEqual(min(len(rows) for rows in moves), 6)
 
     def test_the_list_moves_with_every_move_before_the_release(self):
         during = self.mid['scrub']['during']
@@ -174,6 +206,7 @@ class TestShowsAndHides(unittest.TestCase):
         self.assertEqual((m['scrubber']['long'], m['scrubber']['shown'], m['scrub']['shownBefore']),
                          (False, False, False))
         self.assertEqual(m['exclusions'], [])
+        self.assertEqual(m['scrubber']['indicatorVisible'], True)  # the list's scroll indicator, as before
 
 
 class TestRowsStillOpen(unittest.TestCase):
@@ -223,6 +256,66 @@ class TestEdgeGesture(unittest.TestCase):
         self.assertEqual((x, y, w, h), (t['globalX'], t['globalY'], 32, 64))  # the same area, on the screen
         self.assertEqual(hidden['exclusions'][-1][1:], [0, 0, 0, 0])
         self.assertEqual(hidden['exclusions'][-1][0], owner)
+
+
+MEDIUM = _rows(n_months=2, per_month=60)  # today's rows, then December and November 2026: longer than four screens
+
+
+class TestFingerScroll(unittest.TestCase):
+    """the list put at row 60 by the program (the scrubber hidden: it does not follow a list it does not show), then a
+    short finger swipe (the top row stays row 60), then a longer one; the finger stays still before it lifts (no fling:
+    the list is at rest where the finger left it)"""
+
+    @classmethod
+    def setUpClass(cls):
+        out = run(MEDIUM, [{'scrollAbove': [60, 0]},
+                           {'swipeMeasure': {'moves': 4, 'dy': -10, 'every': 100, 'still': 200}},
+                           {'swipeMeasure': {'moves': 30, 'dy': -20, 'every': 30, 'still': 200}}], tr=TR)
+        cls.put, cls.short, cls.rest = out['steps']
+
+    def test_the_first_area_kept_is_the_handle_s(self):
+        # the handle shows at the place of row 60 (set before it shows): one area asked for, where the handle is
+        self.assertEqual((self.put['scrubber']['shown'], self.put['exclusions']), (False, []))
+        s = self.short['scrubber']
+        self.assertEqual((s['shown'], s['moving'], self.short['topRow']), (True, False, 60))
+        t = s['touch']
+        self.assertEqual([c[1:] for c in self.short['exclusions']], [[t['globalX'], t['globalY'], 32, 64]])
+
+    def test_the_handle_follows_the_list(self):
+        # at rest after the longer swipe: the handle's place stands for the row now at the top (the scene's own reading
+        # of the rows drawn; the handle's row covers the view's first px, the scene's top row has its bottom below
+        # half a px: they may name neighbours)
+        s = self.rest['scrubber']
+        self.assertEqual((s['shown'], s['moving']), (True, False))
+        top = self.rest['topRow']
+        self.assertGreaterEqual(top - 60, 4)  # produced: the swipe moved the list several rows on
+        self.assertLessEqual(abs(round(s['fraction'] * (len(MEDIUM) - 1)) - top), 1, (s['fraction'], top))
+
+    def test_the_area_kept_follows_the_handle(self):
+        # at rest: the last area asked for is the handle's touch area where it is now, not where it showed
+        s = self.rest['scrubber']
+        self.assertEqual((s['shown'], s['moving']), (True, False))
+        t = s['touch']
+        calls = self.rest['exclusions']
+        self.assertNotEqual(calls[0][2], t['globalY'])  # produced: the handle moved after it showed
+        self.assertEqual(calls[-1][1:], [t['globalX'], t['globalY'], 32, 64], (calls, t))
+
+    def test_a_long_list_shows_no_scroll_indicator(self):
+        self.assertEqual((self.rest['scrubber']['long'], self.rest['scrubber']['indicatorVisible']), (True, False))
+
+
+class TestHeldWhileItStopsBeingLong(unittest.TestCase):
+
+    def test_the_held_handle_stays_then_hides_after_the_release(self):
+        out = run(MEDIUM, [{'scrub': {'to': 0.5, 'moves': 5, 'release': False}},
+                           {'minScreens': 1000},
+                           {'scrubRelease': True},
+                           {'wait': 2600}], tr=TR)
+        held, shrunk, released, later = (m['scrubber'] for m in out['steps'])
+        self.assertEqual((held['dragging'], held['long'], held['shown']), (True, True, True))
+        self.assertEqual((shrunk['dragging'], shrunk['long'], shrunk['shown'], shrunk['handleOpacity']),
+                         (True, False, True, 1))
+        self.assertEqual((released['dragging'], later['shown'], later['handleOpacity']), (False, False, 0))
 
 
 class TestMirroredDarkLarge(unittest.TestCase):
@@ -294,13 +387,15 @@ class TestExclusionSlot(unittest.TestCase):
         self.autoclass = mock.Mock(return_value=java)
         self.me = SimpleNamespace(isAndroid=lambda: True, logger=mock.Mock(), _gesture_exclusions={},
                                   _gesture_exclusion_class=None)
+        self.window = None  # the window in focus (none: the primary screen's ratio)
 
     def _call(self, *a, android=True):
         self.me.isAndroid = lambda: android
         screen = SimpleNamespace(devicePixelRatio=lambda: 2.75)
         with mock.patch.object(self.qeapp, 'autoclass', self.autoclass, create=True), \
                 mock.patch.object(self.qeapp, 'jpythonActivity', 'ACTIVITY', create=True), \
-                mock.patch.object(self.qeapp.QGuiApplication, 'primaryScreen', lambda: screen):
+                mock.patch.object(self.qeapp.QGuiApplication, 'primaryScreen', lambda: screen), \
+                mock.patch.object(self.qeapp.QGuiApplication, 'focusWindow', lambda: self.window):
             self.qeapp.QEAppController.setGestureExclusion(self.me, *a)
 
     def test_areas_in_physical_px_all_owners(self):
@@ -315,6 +410,12 @@ class TestExclusionSlot(unittest.TestCase):
         self.assertEqual(self.sent[-1], ('ACTIVITY', []))
         self.assertEqual(len(self.sent), 4)
         self.assertEqual(self.autoclass.call_count, 1)  # looked up once
+
+    def test_the_ratio_of_the_window_s_screen(self):
+        # the window in focus on a screen of ratio 3 (an external display), the primary screen's 2.75: the window's
+        self.window = SimpleNamespace(screen=lambda: SimpleNamespace(devicePixelRatio=lambda: 3.0))
+        self._call('a', 328.0, 200.0, 32.0, 64.0)
+        self.assertEqual(self.sent, [('ACTIVITY', [984, 600, 96, 192])])  # by hand: 328, 200, 32, 64 × 3
 
     def test_nothing_new_sends_nothing(self):
         self._call('a', 328.0, 200.0, 32.0, 64.0)

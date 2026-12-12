@@ -1925,7 +1925,8 @@ class QEAppController(BaseCrashReporter, QObject):
             return
         if not self.isAndroid():
             return
-        screen = QGuiApplication.primaryScreen()
+        # the scale of the window's screen (an external display has its own; no window in focus: the primary screen's)
+        screen = w.screen() if (w := QGuiApplication.focusWindow()) is not None else QGuiApplication.primaryScreen()
         dpr = screen.devicePixelRatio() if screen is not None else 1.0
         rects = []
         for key in sorted(self._gesture_exclusions):

@@ -14,7 +14,7 @@ import traceback
 
 from . import detectors, redact, verdict
 from .device import (APP_DIR, DATA_DIR, PKG, Device, HarnessError, Mapper, Probe, center, find, items,
-                     wifi_reset)
+                     wifi_reset, wifi_route_ok)
 from .faults import sha256
 from .stand import Stand
 
@@ -116,6 +116,9 @@ class Ctx:
         config = {'regtest': True, 'server': '10.0.2.2:51001:t', 'oneserver': True, 'auto_connect': False,
                   'config_version': 3, 'platurum_terms_of_use_accepted': 1, 'use_exchange_rate': False,
                   'use_gossip': True, 'fee_policy': {'default': FEE_POLICY},
+                  # BR-454 note (6): the card about pausing the app (BR-539) counts as seen, so the only dot the Channels tab
+                  # can show is the channel backup's
+                  'platurum_unused_app_card_seen': True,
                   'current_wallet': f'{DATA_ABS}/regtest/wallets/{WALLET}'}
         if testkit:
             config['platurum_testkit'] = True
@@ -309,6 +312,25 @@ class Ctx:
             if self.stand.c[e['i']].has_peer(self.stand.f1['w1_node']):
                 raise HarnessError(f'Ф6: W1 reached C{e["i"]} while the app ran without the probe')
 
+    def reboot(self) -> dict:
+        """BR-553 D9: `adb reboot` inside a scenario, up to a device the app can be started on (ctx.boot is the caller's, who
+        may read Android before any start). B settled first; the scenario's logcat so far is judged with the pids the
+        harness stopped until now, which are forgotten then: the numbers are used again; the Wi-Fi's route comes by itself
+        (measured, README R3), reset only when it does not; B has noticed the dead connection — it would refuse
+        the app's new one, and `ln_gate` would take the old one for live"""
+        self.stand.b.settled()
+        self.judge_logcat()
+        self.dev.stopped_pids.clear()
+        took = {'boot_s': self.dev.reboot()}
+        t0 = time.time()
+        while not wifi_route_ok(self.dev) and time.time() - t0 < 30:
+            time.sleep(1)
+        if not wifi_route_ok(self.dev) and not wifi_reset(self.dev):
+            raise HarnessError('no route to 10.0.2.0/24 after the reboot (Wi-Fi reset tried)')
+        took['b_noticed_s'] = self.stand.b.wait_gone(self.stand.f1['w1_node'])
+        self.measure.setdefault('reboots', []).append(took)
+        return took
+
     def ln_gate(self):
         """D4'(c): the app holds a live channel with B — W1 among B's peers and peer_state GOOD within 90 s"""
         return self.stand.b.wait_live(self.stand.f1['w1_node'])
@@ -438,13 +460,17 @@ class Ctx:
         return ok, got
 
     # --- one scenario ---
+    def judge_logcat(self):
+        """the detectors over the logcat since the last call of this scenario (its start, or a reboot)"""
+        off, self.logcat_mark = self.logcat_mark, self.dev.logcat_offset()
+        self.logcat_hits += detectors.scan_logcat(self.dev.logcat_since(off), self.allowlist(),
+                                                  stopped_pids=self.dev.stopped_pids)
+
     def run_scenario(self, scen):
-        """runs scen.run(ctx); returns {'checks': [...], 'detectors': [...]}"""
-        off = self.dev.logcat_offset()
-        log_marks = {}
-        pid = self.dev.pid()
-        if pid:
-            log_marks[pid] = len(self.dev.app_log(pid))
+        """runs scen.run(ctx); returns {'checks': [...], 'detectors': [...]}. The app's logs are read of every process of the
+        scenario (BR-553 D7): the files as they were at its start, and whatever was written beyond"""
+        self.logcat_mark, self.logcat_hits = self.dev.logcat_offset(), []
+        log_sizes = self.dev.app_log_sizes()
         self.dev.stopped_pids.clear()
         checks = []
         self.last_teardown = None
@@ -456,15 +482,19 @@ class Ctx:
             # beside the scenario's own outcome, never in its place
             if getattr(scen, 'SETTLES_B', False):
                 self.last_teardown = self.settle_b()
-            hits = []
+            hits, expected = [], 0
             if getattr(scen, 'DETECTORS', True):
-                al = self.allowlist()
-                hits += [{'kind': k, 'line': l} for k, l in
-                         detectors.scan_logcat(self.dev.logcat_since(off), al, stopped_pids=self.dev.stopped_pids)]
-                for p in sorted(set(list(log_marks) + [x for x in [self.dev.pid()] if x])):
-                    lines = self.dev.app_log(p)[log_marks.get(p, 0):]
-                    hits += [{'kind': k, 'line': l} for k, l in detectors.scan_applog(lines, al)]
-        return {'checks': checks, 'detectors': hits, 'teardown': self.last_teardown}
+                self.judge_logcat()
+                lines = self.dev.app_log_since(log_sizes)
+                found = detectors.scan_applog(lines, self.allowlist())
+                if self.options.get('expect_log'):       # D10: the lines this fault is bound to cause, counted
+                    rest = detectors.scan_applog(lines, self.allowlist() + [re.compile(x) for x in self.options['expect_log']])
+                    expected, found = len(found) - len(rest), rest
+                hits = [{'kind': k, 'line': l} for k, l in self.logcat_hits + found]
+        out = {'checks': checks, 'detectors': hits, 'teardown': self.last_teardown}
+        if self.options.get('expect_log'):
+            out['expected_log_lines'] = expected
+        return out
 
     def settle_b(self):
         """B's channel read settled (peer.settled); None, or what kept it from settling"""
@@ -497,6 +527,7 @@ def smoke(ctx, sids):
     out = []
     for sid in sids:
         scen = load_scenario(sid)
+        t0 = time.time()
         try:
             res = ctx.run_scenario(scen)
         except HarnessError as e:
@@ -505,6 +536,7 @@ def smoke(ctx, sids):
                      'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')}
             if ctx.last_teardown:
                 entry['teardown'] = ctx.last_teardown
+            entry['seconds'] = round(time.time() - t0)
             out.append(entry)
             continue
         failed = [c for c in res['checks'] if not c.diagnostic and not c.ok]
@@ -516,6 +548,7 @@ def smoke(ctx, sids):
             out.append(scenario_entry(sid, scen, res, retried=first))
         else:
             out.append(scenario_entry(sid, scen, res))
+        out[-1]['seconds'] = round(time.time() - t0)
     return out, []
 
 
@@ -561,6 +594,8 @@ def prove(ctx, sid):
                     ctx.options = {}
             else:
                 ctx.options = dict(meta['harness'])
+            if meta.get('expect_log'):
+                ctx.options['expect_log'] = meta['expect_log']
             res = ctx.run_scenario(scen)
             if product and getattr(scen, 'BOOTS', False):
                 proof['loaded'] = ctx.check_overlaid([fid])
@@ -570,6 +605,8 @@ def prove(ctx, sid):
                             'kind': None if c is None else c.kind, 'message': '' if c is None else c.message}
             proof['other_checks'] = [x.as_dict() for x in res['checks'] if x.id != check_id]
             proof['detectors'] = res['detectors']
+            if 'expected_log_lines' in res:
+                proof['expected_log_lines'] = res['expected_log_lines']
             if res.get('teardown'):
                 proof['teardown'] = res['teardown']
         except HarnessError as e:
@@ -670,5 +707,7 @@ def run(args):
         'device': device, 'measurements': ctx.measure, 'errors': errors,
         'scenarios': scenarios, 'proofs': proofs, 'result': result, 'exit': code,
     }
+    if args.target == 'smoke':
+        v['smoke'] = getattr(args, 'smoke', None)          # BR-553: which part of which run this session is (run.json, entry.sh)
     print(ctx.write_verdict(v))
     return code

@@ -6,10 +6,10 @@ scenario turns RED on its named check, then green again after the revert. Releas
 probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
-make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # S1–S16 (in number order); exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S16>  # one scenario per session, all its faults
+make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # every scenario, in the sessions of sessions.txt; exit 0 only when all are green
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S20>  # one scenario per session, all its faults
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
-make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict
+make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict, or a smoke's run with all its parts
 python3 -I -B contrib/platurum/emulator/emu.py smoke-gate --repo . --commit <full sha> --runs <main checkout>/.apk-build/emulator-runs
                                                                       # the release command's gate (BR-534), Evidence
 make -C contrib/platurum/emulator clean                              # leftovers; refused while a session runs, keeps a queued run's dir
@@ -21,6 +21,20 @@ group is signalled and its trap removes the containers and copies the logs befor
 exactly once at REF) stops the target with `stale fault <id>` and exit 4 before any queue or emulator; a harness failure
 is exit 3, a red scenario or an unproven fault exit 1. A `prove` that made no proof (a red baseline) is an error (exit 3).
 
+**A smoke is one run of several sessions** (BR-553). `sessions.txt` divides the scenarios: one line, one session with its own
+stand, its own turn in the test queue and its own 45 minutes; between two sessions the queue is free for others. Every
+`scenarios/s<n>.py` stands there exactly once, in number order inside its line, else the run is refused before any queue
+(exit 2): a new scenario is its file and its number there. The sessions write `part-1/`, `part-2/`, … of one evidence dir.
+A session that ended red, in an error or at its bound does not stop the ones after it (one run shows everything); a cancel
+does, and so does a session that never began (no APK). A session refused by the queue or the lock before it began is queued
+again, three times at most; one that began is never repeated. The exit code is 3 if a session ended so, else the first
+that is not 0; `smoke.txt` sums the run up with each session's minutes.
+
+**What runs is a copy of this directory**, taken when the command starts (`emu.py snapshot`; without `__pycache__/` and
+`*.pyc`): a tree edited while the run waits or runs changes nothing of it. `harness.commit` is the commit whose
+`contrib/platurum/emulator` the copy equals byte for byte — the checkout's HEAD, else REF — and `<HEAD>-dirty` when it equals
+neither; any other file there counts, one git ignores too.
+
 `ONLY=S<n>:<fault id>` (BR-462) proves one fault of the scenario in its own session, for a scenario whose faults do not
 fit one 45-minute session: entry.sh refuses (exit 2, before any queue) an id without its `faults/<id>.json`, a fault of
 another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the runner as the work dir's
@@ -31,17 +45,18 @@ another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the 
 
 | path | what |
 |---|---|
-| `Makefile`, `entry.sh` | targets; argument checks, `heavy-lock.sh check`, the faults checked on REF, the test queue |
+| `Makefile`, `entry.sh` | targets; argument checks, the copy of this directory, `heavy-lock.sh check`, the faults checked on REF, the sessions one after another, each through the test queue |
+| `sessions.txt` | BR-553: the division of the smoke into sessions |
 | `run.sh` | inside the queue: build (or reuse) the APK, compare its QML fault targets with REF, the session under the heavy lock |
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
 | `stand.sh`, `stand/` | bitcoind + electrumx (Ф0), W1 from an invented seed funded 0.025 BTC; Ф1: peer B (REF's daemon, `lightning_listen`) and a channel W1–B of 0.02 BTC opened by a CLI daemon of W1 pushing 0.005 BTC, then handed to the app (`stand/handover.py`); the seed chosen by `stand/seedpick.py`; S4's invented gossip db (`stand/mkgossip.py`). BR-462: a 0.08 BTC top-up; Ф6: peers C1–C5, one channel each with a revoked commitment of the peer recorded (`f6.json`); the channel-backup decoder pinned to the tag `v1.0.3` (`stand/backupdecode.py`, `pemu-<run>-dec`); bitcoind's watch-only wallet `w1watch` of W1 |
 | `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
-| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12); BR-538: `places.py` also the opening window's steps (moved from S11) and a held opening, `safety.py` bitcoind's and B's reads of an opening and the judges of S13–S16 |
+| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12); BR-538: `places.py` also the opening window's steps (moved from S11) and a held opening, `safety.py` bitcoind's and B's reads of an opening and the judges of S13–S16; BR-553: `places.py` the state record of a place file, the Channels tab's row and a channel B opens to the app, `safety.py` the judges of S17–S20, `device.py` a reboot of the device and the app's logs by file, `peer.py` B's `open_channel` |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
-| `scenarios/s1.py`…`s16.py` | one file per scenario: its checks, its named faults, its stimuli |
+| `scenarios/s1.py`…`s20.py` | one file per scenario: its checks, its named faults, its stimuli |
 | `faults/<id>.json` | one fault: target, the old text (exactly once), the new text with the marker, the check it must turn red |
 | `allowlist.txt` | log lines the detectors ignore, each with its reason; hashed into every proof |
-| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown); BR-538: `dumpsys activity activities` with the chooser of «Save manually» resumed (S15) |
+| `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown); BR-538: `dumpsys activity activities` with the chooser of «Save manually» resumed (S15); BR-553: `uiautomator`'s own FATAL EXCEPTION (logcat of 10.12.2026), the smoke verdict of the release 1.1.1 (format 1) |
 
 ## The probe (testkit)
 
@@ -67,6 +82,10 @@ is not a revert: p4a re-extracts the app only when its private version changes.
 A harness fault (`harness`) changes the harness's own run — a line added to the run's allowlist (S3), the order Gboard's
 keys are tapped (S4).
 
+`expect_log` (BR-553, any fault): the lines of the app's log the fault is bound to cause, as expressions ending in `$` — the
+core itself logs the refusal `s19-no-allowance` provokes. The detectors pass them over in the run under this fault alone and
+the proof says how many (`expected_log_lines`). `allowlist.txt` would silence them in the release's smoke too.
+
 ## Scenarios
 
 | id | named check ← its fault | stand |
@@ -84,9 +103,13 @@ keys are tapped (S4).
 | S11 open-gate-waits-for-file | `s11.mempool.empty` ← `s11-gate-no-hold` | Ф1 + top-up: an opening of 1 000 000 sat to B succeeds with the place written (order: diagnostic); then the place files moved out, the same opening: B holds it (produced), «Cancel opening» → «Opening cancelled…»; read twice — after the cancel, and after the files are back, a restart and a backup round: W1's outpoints (w1watch) unspent, the opening's funding nowhere in bitcoind |
 | S12 watch-breach-app-killed | `s12.chain.penalty` ← `s12-no-penalty`; `s12.notif.breach` ← `s12-no-notify` | Ф6: one Ci per run; `s12.job.scheduled`; the app SIGKILLed; bitcoind broadcasts Ci's revoked commitment; `run -f` of job 7615; the check ran in `:channelwatch` only (logcat); the revoked to_local spent by a confirmed transaction paying only W1 (`w1watch`); notification id 3 with the inventory's text posted after the clock |
 | S13 open-blocked-until-place | `s13.blocked` ← `s13-buttons-unlocked` (qml) | Ф1 + top-up (BR-538): places cleared; the opening window with B's connect string and 1 000 000 sat typed: the badge's line is the inventory's, «Connect» and «Open Channel...» disabled (the probe's `enabled`), pressed anyway: no «Connected to», B gains nothing, W1's outpoints unspent; a file place chosen in the badge's sheet → both enabled, the opening's funding (B's new channel) in bitcoind |
-| S14 open-gate-backup-failed-cancel | `s14.funds_not_moved` ← `s14-failed-place-written` | Ф1 + top-up: a written place, its file moved out, the opening held (B lists it): «Backup not saved», the inventory's line, Retry / Save manually / Cancel opening; the funding never in bitcoind while polled; «Cancel opening» → «Opening cancelled…»; W1's outpoints unspent (`gettxout`), B's channel not OPEN |
+| S14 open-gate-backup-failed-cancel | `s14.funds_not_moved` ← `s14-failed-place-written`, `s14-timeout-sends` | Ф1 + top-up: a written place, its file moved out, the opening held (B lists it): «Backup not saved», the inventory's line, Retry / Save manually / Cancel opening; the funding never in bitcoind while polled, 20 s at least (the gate's own timer is 15 s); «Cancel opening» → «Opening cancelled…»; W1's outpoints unspent (`gettxout`), B's channel not OPEN |
 | S15 open-gate-save-manually | `s15.no_keeps_held` ← `s15-no-sends` | Ф1 + top-up: S14's held opening → «Save manually» → the system chooser resumed (`dumpsys activity activities`) → BACK → «Did you send the backup?» → No: the three buttons back, nothing in bitcoind, outpoints unspent → again → «Yes, open the channel»: the funding in bitcoind |
-| S16 open-gate-held-after-restart | `s16.row_after_restart` ← `s16-scan-skips-marked`, `s16-restart-cancel-sends` (the track's own) | Ф1 + top-up: S14's held opening → `am force-stop` + start (files still out): the Channels tab's dot, the row «The channel with … is waiting for its backup» with «Cancel opening» → the row gone; the funding nowhere, outpoints unspent, no «channel gate: the end of a held opening» in the app log |
+| S16 open-gate-held-after-restart | `s16.row_after_restart` ← `s16-scan-skips-marked`, `s16-restart-cancel-sends` (the track's own) | Ф1 + top-up: S14's held opening → `am force-stop` + start (files still out): the row «The channel with … is waiting for its backup» with «Cancel opening» → the row gone; the funding nowhere, outpoints unspent (the tab's dot: a diagnostic, G6; a failed end of the opening: the detector `error`) |
+| S17 state-written-after-payment | `s17.state.front` ← `s17-first-states`; `s17.state.away` ← `s17-away-no-round` (the track's own) | Ф1 (BR-553): a written place; B pays a request, the app in front, then another, the app left (read before it is opened again): the state record of the stand's channel in the file (the v1.0.3 decoder) is B's `remote_ctn`, grown, `clean` |
+| S18 place-persist-after-reboot | `s18.after_reboot` ← `s18-no-persist` | Ф1: a new file place, 20 s, `adb reboot`: Android's persisted read+write grant of its document, read before any start of the app; after B's payment the file rewritten, its record B's ctn; no «No access to the backup place» |
+| S19 incoming-allowed-after-connect | `s19.incoming` ← `s19-no-allowance` | Ф1 + coins for B: Connect to B, HOME, B opens a channel of 0.02 BTC: before the return the notification id 1 «… The channel backup is updated.» and the channel in the place file; after it one new channel of B, OPEN |
+| S20 incoming-unprotected | `s20.honest` ← `s20-says-saved` | S19 with the place's file moved out: «… Its backup is not saved yet: open the wallet.», the channel in no file; the tab's row «The channel from … is not protected yet» with «Save manually» |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
 the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
@@ -94,6 +117,18 @@ timeout is never retried. `prove` never retries. S1 refuses (harness error) a st
 the stand's floor (0.025 BTC funded, less the 0.02 BTC channel and the funding transaction's fee read from bitcoind).
 S7–S9 start with a live gate (B sees the app's W1 and the channel's peer is GOOD within 90 s, else a harness error);
 B's balance is read only settled (no HTLC in flight and two reads 2 s apart with the same ctns); B's ctns never go back.
+B never pays with money in another channel with W1 (a harness error): its payment would go over the fuller channel and the
+stand's would look settled for nothing — so S19 and S20, which leave B such a channel, stand last in their session.
+
+**The detectors** read the logcat and the app's log files over the scenario's window: of every process the app had in it,
+by the files' names (BR-553; before, the first and the last process only). A `FATAL EXCEPTION` counts for the app's
+processes — the package and `<package>:<name>` — by the `Process:` line Android writes after it; one with only `PID:` is
+no app's (`uiautomator`, G8), one with neither counts (BR-545).
+
+**A reboot inside a session** (`Ctx.reboot`, BR-553): B settled, the logcat so far judged (the pids are used again after it),
+`adb reboot`, another boot id and `boot_completed`, the Wi-Fi's route (reset only when it does not come by itself), a new
+`adb logcat` into the same file, B rid of the dead connection — it would refuse the app's new one. The stand lives on. The
+taps' calibration is kept: a miss at the unlock is a harness error.
 
 **Ф1's ownership rule.** The channel is the app's alone once it holds W1: the stand stops W1's CLI daemon and waits for
 its container to be gone (a 60 s bound that fails the stand, never `rm -f`) before the wallet file is touched; the
@@ -119,8 +154,8 @@ screen is a verdict error (`seed_words_on_screens`), named by the item's class a
 
 ## Evidence
 
-`<main checkout>/.apk-build/emulator-runs/<commit>-<stamp>-<target>/`: `verdict.json`, `verdict.txt`, `logcat.txt`,
-the build log, and per failed check the probe's tree and a screenshot. The probe's raw replies stay in
+`<main checkout>/.apk-build/emulator-runs/<commit>-<stamp>-<target>/` — for a smoke, its `part-<k>/` each: `verdict.json`,
+`verdict.txt`, `logcat.txt`, the build log, and per failed check the probe's tree and a screenshot. The probe's raw replies stay in
 `/dev/shm/pemu-<run>` and die with the run. Every text copied to disk — the trees, the uiautomator dumps, the verdict,
 the logcat and the emulator's log (line by line) — is redacted against the run's invented seed and any run of three
 BIP39 words, inside one text and across consecutive items of a tree (a seed page shows one word per item); a screen
@@ -130,11 +165,14 @@ them invalidates a proof. A record without `harness.stand` predates BR-459 and i
 (`make verdict` reports it as `harness.stand missing`).
 
 **The release gate** (BR-534). `make -C contrib/platurum/release release TAG=…` builds nothing unless `emu.py
-smoke-gate` finds here a verdict of the tag's commit with `target` smoke, `ref` its full sha, `result` green, `exit` 0,
-every scenario of the harness at that commit (its `scenarios/s<n>.py`) green, `harness.commit` not ending in `-dirty`
-(`prepare` adds it when this directory differed from its checkout's HEAD at run time: those were edited tests, not a
-commit's; a clean checkout of another commit is accepted), and no problem found by `verdict.validate` (the check of
-`make verdict`). So the smoke is run on the commit that is then tagged — the version already raised and committed —
+smoke-gate` finds here ONE run of the tag's commit, whole: as many parts as its division has sessions, each in the dir of
+its number, all with the same run id, division, `ref` (the commit's full sha), `apk.sha256`, images, Android version and
+`harness.{emutest,testkit,allowlist,stand,commit}`; each `target` smoke, `result` green, `exit` 0, without a problem found
+by `verdict.validate` (the check of `make verdict`), its scenarios exactly its session's; no `ONLY=`; `harness.commit` not
+ending in `-dirty` (those were edited tests, of no commit; a clean copy of another commit is accepted); and what RAN covers
+every scenario of the harness at that commit (its `scenarios/s<n>.py`). Parts of different runs never make a smoke: a red
+scenario is not made up for by another run of it. A run of before BR-553 — `format` 1, one session, `verdict.json` in the
+run's own dir — is judged by the rules it was written under. So the smoke is run on the commit that is then tagged — the version already raised and committed —
 from a checkout without changes here (release README, "The release order": version commit → smoke → tag → release).
 Its refusal names `make -C contrib/platurum/emulator smoke REF=<sha>` and, one line each, why every run of that commit
 here was not accepted. It lives in `emu.py`, not in `emutest/`, so it is not part of `harness.emutest`.
@@ -245,13 +283,38 @@ S11 `…-115608`, S16 `…-123815`); the track's report.
 
 | | question | answer, measured |
 |---|---|---|
-| G1 | is the opening window locked twice? | yes: QML (`_placeChosen` from the gate's badge) and Python (`QEChannelOpener._place_chosen`); with no place the probe reads `enabled=false` on «Connect» and «Open Channel...»; one fault opens only one lock, so S13's fault is the QML one (the Python one is hidden behind it) |
+| G1 | is the opening window locked twice? | yes: QML (`_placeChosen` from the gate's badge) and Python (`QEChannelOpener._place_chosen`); with no place the probe reads `enabled=false` on «Connect» and «Open Channel...»; one fault opens only one lock, so S13's fault is the QML one (the Python one is hidden behind it). What measures the Python lock instead: the desktop cells `TestTheBackupPlaceFirst` of `tests/qml/test_qml_channel_window.py`, red when `_place_chosen` lets everything through |
 | G2 | «Open Channel...» in the probe's tree | twice: `TxDialogButtonBar` and its `M3Button`, the same text — `places.button_states` counts the M3Button only |
 | G3 | the places sheet of the badge | its `objectName` sits on the Popup; the probe lists its item, found by `channelBackupSheetFlick` |
-| G4 | a held opening whose file is gone | «Backup not saved» 0.5–0.6 s after «Yes»; after «Cancel opening» B's side of that channel is `FORCE_CLOSING` |
+| G4 | a held opening whose file is gone | «Backup not saved» 0.5–2.1 s after B lists the held channel (`s14.window.seconds` of the six green verdicts with S14 up to 11.12: `8bae5486f-20261210-072707-smoke` 0.6, `…-080656-smoke` 0.5, `…-084540-smoke` 2.1, `…-095339-prove` 0.7, `3f53d7c9d-20261210-135727-prove` 0.5, `0f35654fc-20261211-083407-smoke` 1.2); after «Cancel opening» B's side of that channel is `FORCE_CLOSING` |
 | G5 | «Save manually» | the system chooser `com.android.intentresolver/.ChooserActivity` resumed over the app (fixtures/); BACK returns to «Did you send the backup?» |
 | G6 | a held opening after `am force-stop` and a start, its file still gone | the Channels tab's row «The channel with <16 hex of B's id> is waiting for its backup» with Retry / Save manually / Cancel opening, and the tab's dot; with the gate's scan broken the row says «No access to the backup place» (the place, not the opening) and the dot is still there — the dot alone does not tell the gate |
 | G7 | the app log's «opening channel» | QEChannelOpener's debug line is in the app log: 0 lines from the presses without a place, 2 from the opening (S13 judges both) |
-| G8 | `uiautomator` itself can die | once (`FATAL EXCEPTION: UiAutomation`, «Bad file descriptor», during a `--windows` dump): the detector counts it — a red no smoke retries |
+| G8 | `uiautomator` itself can die | once (`FATAL EXCEPTION: UiAutomation`, «Bad file descriptor», during a `--windows` dump): the detector counted it — a red no smoke retries — until BR-553 (BR-545: another process's exception is no hit) |
 
 Sessions: smoke S1–S16 **27.8 min** (runner 21.3); `prove` S11 16.8, S13 13.5, S14 13.7, S15 14.2, S16 19.3 (both faults; all within the 45-minute bound).
+
+## Measured 11.12.2026 by track emu-sessions (BR-553): a reboot, S17–S20, the smoke in sessions
+
+Image `2725a5ee2970` (API 34). R1–R4: a probe before the plan, the emulator alone with the APK of `0f35654fc`; the rest: the
+emulator build of `03bbfeec6` (a commit object of the track), evidence `.apk-build/emulator-runs/03bbfeec6-20261211-*`; the
+final series on `222590f0e` (`.apk-build/emulator-runs/222590f0e-2026121*`).
+
+| | question | answer, measured |
+|---|---|---|
+| R1 | does the device come back from `adb reboot`? | yes: gone after 1 s, adb again after 16 s, `boot_completed` after 30 s (28.2 s in the first session of S18); the emulator's process is the same, `boot_id` another |
+| R2 | `adb logcat` | dies with the device; a new one gives the new boot's log from its first line |
+| R3 | the Wi-Fi's route, `/sdcard` | back by themselves 35 s after the reboot |
+| R4 | the app's side | its files, the Download folder and POST_NOTIFICATIONS are kept; no lock screen, the screen on; the app starts at once, the taps' calibration of before holds (S18) |
+| R5 | B's connection with the rebooted app | gone from B's peers by the time the device was back (`b_noticed_s` 0.0) |
+| R6 | the state in the place file | at B's ctn at the first read after B settled, the app in front or away (S17: 1 → 3 → 5) |
+| R7 | B opens a channel right after HOME | accepted, the notification posted, the file written before Android freezes the process; B's channel OPEN once the app is back; the notification goes when the Channels tab is opened |
+| R8 | the refusal of `s19-no-allowance` | two lines of the app's log (`ERROR … Exception in …: Exception('not accepting channels')` and its traceback): `expected_log_lines` 2 |
+| R9 | `uiautomator dump` while windows change | died once in DocumentsUI (`FATAL EXCEPTION: main`, a NullPointerException of its `childNafCheck`, `…-114050-prove`) and left no dump: `places.uia_nodes` takes it again, three times at most (`uia_dump_repeated`) |
+
+Sessions of the final series on `222590f0e` (`session-seconds.txt` of each): smoke **part-1 S1–S12 21.1 min, part-2 S13–S20
+19.2 min** (`…-184201-smoke`; the runner's seconds per scenario in its verdict); `prove` S1 9.5, S2 8.6, S3 15.2, S4 11.7,
+S5 8.6, S6 8.3, S7 10.9, S8 20.3, S9 11.3, S10 16.5, S11 15.1, S12 13.2, S13 12.7, S14 16.8 (both faults), S15 12.7, S16 18.7,
+S17 15.9, S18 16.3, S19 12.1, S20 11.6 (all within the 45-minute bound). The first `prove` S12 ended in a harness error
+at its first boot (`…-005917-prove`: the «Open Wallet» dialog closed before the password, which went into the Wallets page's
+search field); the same set again proved both faults (`…-031042-prove`).

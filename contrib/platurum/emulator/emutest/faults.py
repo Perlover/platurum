@@ -7,6 +7,10 @@ in that file at REF (else `stale fault <id>`) by a NEW text carrying the literal
   - qml: the marker is a comment (`/* … */` for a mid-line anchor).
 A harness fault (`layer` harness) changes the harness's own run, never a product file: `allowlist_append` (a line added
 to the run's copy of allowlist.txt), `typing` (how S4 types letters) or `close_app` (S7 leaves «Close Platurum?» open).
+`expect_log` (BR-553 D10, any fault): the lines the app's own log is bound to gain under the fault — the core logs the very
+refusal the fault provokes — as regular expressions, each ending in `$`; a traceback is named by `^traceback: <its final
+line>$`. The detectors pass them over in `prove`, in the run under this fault alone, and the proof counts them; never an
+allowlist entry, which would silence the line in the release's smoke too.
 Faults are applied on an INSTALLED emulator build (emutest.device), never compiled into a build.
 """
 import hashlib
@@ -14,6 +18,7 @@ import io
 import json
 import marshal
 import os
+import re
 import subprocess
 import tarfile
 import zipfile
@@ -54,6 +59,14 @@ def load(path: str) -> dict:
         raise FaultError(f'{path}: id {fault["id"]} is not the file name')
     if fault['layer'] not in LAYERS:
         raise FaultError(f'{path}: layer {fault["layer"]}')
+    expect = fault.get('expect_log', [])
+    if not isinstance(expect, list) or not all(isinstance(x, str) and len(x) > 1 and x.endswith('$') for x in expect):
+        raise FaultError(f'{path}: expect_log must be a list of expressions, each ending in $')
+    for x in expect:
+        try:
+            re.compile(x)
+        except re.error as e:
+            raise FaultError(f'{path}: expect_log {x!r}: {e}')
     if fault['layer'] == 'harness':
         h = fault.get('harness')
         if not isinstance(h, dict) or not h:
@@ -100,7 +113,8 @@ def prepare(repo: str, ref: str, faults: list, out_dir: str) -> dict:
     written to out_dir/<id>/{original,faulted}; returns {id: meta}"""
     metas = {}
     for fault in faults:
-        meta = {k: fault.get(k) for k in ('id', 'layer', 'scenario', 'check', 'br', 'target', 'harness', 'expect')}
+        meta = {k: fault.get(k) for k in ('id', 'layer', 'scenario', 'check', 'br', 'target', 'harness', 'expect',
+                                          'expect_log')}
         if fault['layer'] != 'harness':
             original = git_show(repo, ref, fault['target'])
             faulted = apply(original.decode('utf-8'), fault).encode('utf-8')

@@ -113,10 +113,17 @@ def clear(ctx) -> int:
 
 
 def uia_nodes(ctx) -> list:
-    """every node of every window (uiautomator --windows, V2): [{'text', 'desc', 'rid', 'pkg', 'center'}]"""
-    ctx.dev.shell('rm -f /sdcard/uiaw.xml', check=False)
-    ctx.dev.shell('timeout 30 uiautomator dump --windows /sdcard/uiaw.xml', timeout=40, check=False)
-    xml = ctx.dev.shell('cat /sdcard/uiaw.xml', check=False)
+    """every node of every window (uiautomator --windows, V2): [{'text', 'desc', 'rid', 'pkg', 'center'}]. The tool itself dies
+    now and then while the windows change (G8; 11.12.2026: a NullPointerException of its childNafCheck) and leaves no
+    whole dump: taken again, three times at most, each repeat counted (`uia_dump_repeated`)"""
+    for attempt in range(3):
+        ctx.dev.shell('rm -f /sdcard/uiaw.xml', check=False)
+        ctx.dev.shell('timeout 30 uiautomator dump --windows /sdcard/uiaw.xml', timeout=40, check=False)
+        xml = ctx.dev.shell('cat /sdcard/uiaw.xml 2>/dev/null', check=False)
+        if '<node ' in xml and xml.rstrip().endswith('>'):
+            break
+        ctx.measure['uia_dump_repeated'] = ctx.measure.get('uia_dump_repeated', 0) + 1
+        time.sleep(1)
     out = []
     for m in re.finditer(r'<node ([^>]*)>', xml):
         a = dict(re.findall(r'(\S+?)="([^"]*)"', m.group(1)))
@@ -193,6 +200,36 @@ def add_file(ctx, synced: bool) -> str:
     ctx.tap_item(its[i])
     time.sleep(2)
     return new[0]
+
+
+def place_files(ctx) -> list:
+    """the files of Download whose documents the app holds a persisted read+write grant for (a file «Save manually» wrote
+    there is none)"""
+    from . import safety
+    g = safety.uri_grants(ctx.dev.shell('dumpsys activity permissions', check=False))
+    return [n for n in sorted(downloads(ctx)) if g.get(safety.download_uri(n), 0) & 3 == 3]
+
+
+def read_backup(ctx, name: str, where=DOWNLOAD) -> dict:
+    """the pinned decoder's answer on the file `name` of the folder `where`"""
+    return ctx.stand.decode(ctx.dev.adb('exec-out', f"cat '{where}/{name}'", check=False))
+
+
+def state_record(answer: dict, channel_id: str):
+    """(ctn, kind) of the state record of `channel_id` in a decoder's answer; None: the file has none"""
+    return next(((s['ctn'], s['kind']) for s in answer.get('states') or [] if s['id'] == channel_id), None)
+
+
+def state_row(its) -> dict:
+    """the channel backup's row of the Channels tab: {'title' (None: no row), 'lines', 'buttons'}"""
+    title = find(its, name='channelBackupStateTitle')
+    lines = []
+    if title:
+        row = find(its, name='channelBackupStateRow')
+        at = row[0] if row else title[0]
+        lines = [it.get('text') for it in subtree(its, at) if it.get('text')]
+    return {'title': its[title[0]].get('text') if title else None, 'lines': lines,
+            'buttons': [its[i].get('text') for i in find(its, name='channelBackupStateButton')]}
 
 
 # --- typing a connect string (plan v2, S11 row; measured: 80 of 80 characters arrived) ---
@@ -445,20 +482,20 @@ def gate_window(its) -> dict:
             'buttons': [its[i].get('text') for i in find(its, name='channelGateButton')]}
 
 
-def wait_failed_window(ctx, txid: str, timeout=45, settle=3.0) -> dict:
+def wait_failed_window(ctx, txid: str, timeout=45, settle=3.0, hold=0.0) -> dict:
     """polls the window until «Backup not saved» with its three buttons, or «Success!», or the timeout, then `settle`
     seconds more (a held opening stays held; a gate that would still send gets the time to — the window is read again at
-    the end); the funding txid is looked up in bitcoind at every poll. Returns {'window', 'ever' (where the funding was
+    the end), and `hold` seconds in all at least (BR-454 note (1): past the gate's own timer); the funding txid is looked up in bitcoind at every poll. Returns {'window', 'ever' (where the funding was
     first seen, None: never), 'seconds' (to the first sight)}"""
     from . import safety
     t0, ever, w, seen = time.time(), None, None, None
-    while time.time() - t0 < timeout or (seen is not None and time.time() - seen < settle):
+    while time.time() - t0 < max(timeout, hold) or (seen is not None and time.time() - seen < settle):
         its = ctx.tree()
         w = gate_window(its)
         ever = ever or safety.funding_seen(txid)
         if seen is None and ((w['title'] and w['buttons'] == safety.DECIDE_BUTTONS) or find(its, text='Success!')):
             seen = time.time()
-        if seen is not None and time.time() - seen >= settle:
+        if seen is not None and time.time() - seen >= settle and time.time() - t0 >= hold:
             break
         time.sleep(0.5)
     return {'window': w, 'ever': ever, 'seconds': round((seen or time.time()) - t0, 1)}
@@ -481,3 +518,45 @@ def close_window(ctx):
             tap_button(ctx, label)
             return label
     return None
+
+
+# --- a channel B opens to the app (BR-553, S19, S20; here, not in s19.py: a proof of S20 hashes emutest/, not S19's file) ---
+B_OPENS_BTC = '0.02'
+B_COINS_SAT = 3_000_000
+INCOMING_NOTE_S = 30
+
+
+def connect_and_leave(ctx):
+    """the window's Connect to B, then HOME; returns the device's clock read right before it"""
+    from . import away
+    open_window(ctx)
+    type_connect(ctx, connect_string(ctx.stand))
+    connect(ctx)
+    if not ctx.stand.b.has_peer(ctx.stand.f1['w1_node']):
+        raise HarnessError('B does not list W1 among its peers after «Connected to …»')
+    since = away.device_ms(ctx)
+    ctx.dev.keyevent('3')
+    return since
+
+
+def incoming(ctx, since: int) -> dict:
+    """B opens the channel to the app that was just left, and the shade is polled for id 1 (≤ INCOMING_NOTE_S)"""
+    from . import away, safety
+    st = ctx.stand
+    known = safety.b_points(st)
+    got = st.b.open_channel(st.f1['w1_node'], B_OPENS_BTC)
+    notes, t0 = [], time.time()
+    while not got['error'] and time.time() - t0 < INCOMING_NOTE_S:
+        notes = away.shade(ctx)
+        if any(n['id'] == safety.INCOMING_ID and (n['when'] or 0) >= since for n in notes):
+            break
+        time.sleep(1)
+    cid = next((c['channel_id'] for c in st.b.call('list_channels') if c['channel_point'] == got['point']), None)
+    return {'error': got['error'], 'notes': notes or away.shade(ctx), 'since': since, 'known': known, 'channel_id': cid}
+
+
+def reopen(ctx):
+    """the app opened again on its opening window; Back to Home"""
+    from . import away
+    away.come_back(ctx)
+    leave_page(ctx)

@@ -1,0 +1,12 @@
+{
+ "id": "s20-says-saved",
+ "layer": "py",
+ "scenario": "S20",
+ "check": "s20.honest",
+ "br": "BR-553",
+ "why": "BR-259 Р-О undone: the notification of an incoming channel says «The channel backup is updated.» whatever the round wrote (inventory incoming-unprotected)",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        if saved:\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s20-says-saved'\n        if True:\n",
+ "expect": "the notification says the backup is updated while no file holds the channel"
+}

@@ -10,8 +10,10 @@ import json
 import re
 import socket
 import time
+from decimal import Decimal
 
 from .android import norm
+from .device import HarnessError
 from .stand import RpcError, rpc
 
 PKG = 'app.platurum.test.electrum'
@@ -276,7 +278,6 @@ CANCELLED = 'Opening cancelled. Your funds have not moved.'
 ASK_TITLE = 'Did you send the backup?'
 ASK_YES, ASK_NO = 'Yes, open the channel', 'No'     # the inventory's «Yes» / «No» (the track's report: the labels' line)
 ROW_TITLE = re.compile(r'^The channel with (.+) is waiting for its backup$')
-GATE_END_ERROR = 'channel gate: the end of a held opening'
 
 
 def judge_blocked(read: dict):
@@ -372,16 +373,15 @@ def judge_save_manually(no: dict, yes):
 
 
 def judge_held_row(read: dict):
-    """S16's named check `s16.row_after_restart`: read = {'dot': the Channels tab's dot after the restart, 'title': the
-    state row's title (None: no row), 'buttons', 'cancel_tapped', 'row_gone': the row gone after «Cancel opening»,
-    'spent', 'funding_seen', 'gate_errors': lines «channel gate: the end of a held opening» in the app log}"""
+    """S16's named check `s16.row_after_restart`: read = {'title': the state row's title (None: no row), 'buttons',
+    'cancel_tapped', 'row_gone': the row gone after «Cancel opening», 'spent', 'funding_seen'}. The tab's dot is a
+    diagnostic (the place's own failure raises it as well), and a failed end of the gate is the detector `error`'s: an
+    ERROR of any process of the scenario (BR-454 notes (2), (3))"""
     bad = []
     if read['title'] is None or not ROW_TITLE.match(read['title']):
         bad.append(f'no row «The channel with … is waiting for its backup» on the Channels tab (title {read["title"]!r})')
     elif 'Cancel opening' not in read['buttons']:
         bad.append(f'the row has no «Cancel opening» ({read["buttons"]})')
-    if not read['dot']:
-        bad.append('no dot on the Channels tab')
     if not read['cancel_tapped']:
         bad.append('«Cancel opening» never tapped')
     elif not read['row_gone']:
@@ -390,9 +390,99 @@ def judge_held_row(read: dict):
         bad.append(f'the held opening\'s funding is in the {read["funding_seen"]}')
     if read['spent']:
         bad.append(f'{len(read["spent"])} of W1\'s outpoints spent: {read["spent"][:4]}')
-    if read['gate_errors']:
-        bad.append(f'{read["gate_errors"]} «{GATE_END_ERROR}» in the app log')
     return (not bad), '; '.join(bad)
+
+
+# --- the channel's state in the place file, and a channel another node opens (BR-553, S17–S20) ---
+# the inventory's texts (rows incoming-allowed-after-connect, incoming-unprotected, place-persist-after-reboot; the English
+# interface), each found as a msgid of contrib/platurum/locale/platurum.pot at the brief's base; “w1” is the stand's wallet
+INCOMING_ID = 1                             # qeapp.py IncomingChannelNotifier: the notification of such a channel
+INCOMING_SAVED = 'Another node opened a channel to your wallet “w1”. The channel backup is updated.'
+INCOMING_UNSAVED = 'Another node opened a channel to your wallet “w1”. Its backup is not saved yet: open the wallet.'
+UNPROTECTED_TITLE = re.compile(r'^The channel from (.+) is not protected yet$')
+NO_ACCESS_TITLE = 'No access to the backup place'
+WRITTEN_TITLE = 'Channel backup written'
+
+
+def judge_state(before: int, b_ctn: int, record):
+    """S17's named checks: the state record of the stand's channel in the place file after a payment. before — B's ctn of
+    the app's commitment (its `remote_ctn`) ahead of the payment; b_ctn — the same once B settled after it; record —
+    (ctn, kind) of the file by the pinned decoder, None: no record"""
+    if b_ctn <= before:
+        return False, f'B\'s ctn did not grow over the payment ({before} → {b_ctn})'
+    if record == (b_ctn, 'clean'):
+        return True, ''
+    return False, f'expected the state of ctn {b_ctn} (B\'s), clean, in the place file; it holds {record} ({before} before)'
+
+
+def judge_after_reboot(read: dict):
+    """S18's named check `s18.after_reboot`: read = {'uri', 'grants': Android's grants read after the reboot, before any start
+    of the app, 'rewritten': the file's bytes changed after the payment, 'state': judge_state's answer, 'title': the
+    backup's row on the Channels tab (None: no row)}"""
+    bad = []
+    flags = read['grants'].get(read['uri'])
+    if flags is None or flags & 3 != 3:
+        bad.append(f'after the reboot Android holds no persisted read+write grant of {read["uri"]} (flags {flags})')
+    if not read['rewritten']:
+        bad.append('the place file was not rewritten after the payment')
+    ok, msg = read['state']
+    if not ok:
+        bad.append(msg)
+    if read['title'] == NO_ACCESS_TITLE:
+        bad.append(f'the Channels tab says «{NO_ACCESS_TITLE}»')
+    return (not bad), '; '.join(bad)
+
+
+def judge_incoming_notification(notes: list, since_ms: int, text: str) -> list:
+    """one notification id 1 with `text` (and no other text), posted at or after since_ms"""
+    got = [n['text'] for n in notes if n['id'] == INCOMING_ID and (n['when'] or 0) >= since_ms]
+    return [] if got == [norm(text)] else [f'expected the notification id {INCOMING_ID} «{text}», got {got}']
+
+
+def judge_incoming(read: dict):
+    """S19's named check `s19.incoming`: read = {'error': B's own answer to its open_channel (None: opened), 'notes',
+    'since', 'in_file': the new channel's id in the place file — both before the app is opened again; 'b_new': [(point,
+    B's state)] of B's new channels after it}"""
+    bad = []
+    if read['error']:
+        bad.append(f'the app refused the channel: {read["error"]}')
+    bad += judge_incoming_notification(read['notes'], read['since'], INCOMING_SAVED)
+    if not read['in_file']:
+        bad.append('the new channel is not in the place file')
+    if [s for _p, s in read['b_new']] != ['OPEN']:
+        bad.append(f'expected one new channel of B, OPEN; got {read["b_new"]}')
+    return (not bad), '; '.join(bad)
+
+
+def judge_unprotected(read: dict):
+    """S20's named check `s20.honest`: read = {'error', 'notes', 'since', 'in_file': the new channel's id in the file that was
+    moved out, 'title', 'buttons': the backup's row on the Channels tab once the app is opened}"""
+    bad = []
+    if read['error']:
+        bad.append(f'the app refused the channel: {read["error"]}')
+    bad += judge_incoming_notification(read['notes'], read['since'], INCOMING_UNSAVED)
+    if read['in_file']:
+        bad.append('the new channel is in the place file that was moved out (nothing was unsaved)')
+    if not UNPROTECTED_TITLE.match(read['title'] or ''):
+        bad.append(f'the row says {read["title"]!r}, not «The channel from … is not protected yet»')
+    if 'Save manually' not in read['buttons']:
+        bad.append(f'no «Save manually» in the row ({read["buttons"]})')
+    return (not bad), '; '.join(bad)
+
+
+def fund_b(st, sat: int, rpc=rpc, timeout=60):
+    """coins for a channel B opens: the stand gives B none. The miner pays B's address, a block, B sees them confirmed"""
+    def confirmed():
+        return Decimal(str(st.b.call('getbalance').get('confirmed') or 0)) * 100_000_000
+    if confirmed() >= sat:
+        return
+    rpc('sendtoaddress', st.b.call('getunusedaddress'), str(Decimal(sat) / 100_000_000), wallet='miner')
+    mine(1, rpc=rpc)
+    t0 = time.time()
+    while confirmed() < sat:
+        if time.time() - t0 > timeout:
+            raise HarnessError(f'B never saw its {sat} sat')
+        time.sleep(1)
 
 
 # --- the system chooser over the app (S15: «Save manually» → ACTION_SEND) ---

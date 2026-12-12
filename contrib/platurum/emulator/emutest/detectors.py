@@ -17,8 +17,10 @@ LOGCAT_PATTERNS = (
 )
 CHECKJNI = 'Late-enabling -Xcheck:jni'
 
-# the app's log: `<stamp> | <LEVEL> | <logger> | <message>`
-_APPLOG = re.compile(r'^\S+ \|\s*([A-Z]+) \| (\S+) \| (.*)$')
+# the app's log: `<stamp> | <LEVEL> | <logger> | <message>`; a logger's name may hold spaces (`lnpeer.Peer.[<wallet>, <the
+# transport>]`, electrum/lnpeer.py diagnostic_name — BR-553: such a line was no record before, so its ERROR was not seen and
+# it ran into the traceback above it)
+_APPLOG = re.compile(r'^\S+ \|\s*([A-Z]+) \| ([^|]+) \| (.*)$')
 _QML_LOC = re.compile(r'\.qml:\d+(?::\d+)?:? ')
 _QML_ERROR_WORDS = ('TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'is not a function', 'is not defined',
                     'Cannot read propert', 'Unable to assign', 'Cannot assign', 'Error:')
@@ -37,10 +39,36 @@ def allowed(line: str, allowlist) -> bool:
     return any(p.search(line) for p in allowlist)
 
 
+# `E AndroidRuntime: …` in `logcat -v threadtime`: the pid and the message
+_RUNTIME = re.compile(r'^\S+ \S+\s+(\d+)\s+\d+ E AndroidRuntime\s*: (.*)$')
+_PROCESS = re.compile(r'^Process: ([^,\s]+)')
+
+
+def foreign_exception(lines, i) -> bool:
+    """BR-545: the FATAL EXCEPTION at lines[i] is another process's. Android writes `Process: <name>, PID: <n>` next for
+    an app's process, and `PID: <n>` alone for one that is no app (`uiautomator`, recorded 10.12.2026,
+    fixtures/uiautomator-fatal.logcat.txt). The app's own processes: the package and `<package>:<name>`. Neither line
+    there: not told apart, so it counts as ours"""
+    m = _RUNTIME.match(lines[i])
+    if not m:
+        return False
+    for line in lines[i + 1:i + 20]:      # other processes' lines may stand between
+        n = _RUNTIME.match(line)
+        if not n or n.group(1) != m.group(1):
+            continue
+        p = _PROCESS.match(n.group(2))
+        if p:
+            return p.group(1) != PACKAGE and not p.group(1).startswith(PACKAGE + ':')
+        return n.group(2).startswith('PID: ')
+    return False
+
+
 def scan_logcat(lines, allowlist, *, stopped_pids=()):
-    """hits in logcat lines: (kind, line). A death of a pid the harness itself stopped is not a hit."""
+    """hits in logcat lines: (kind, line). A death of a pid the harness itself stopped is not a hit, nor a FATAL EXCEPTION
+    of another process (foreign_exception)."""
+    lines = list(lines)
     hits = []
-    for line in lines:
+    for i, line in enumerate(lines):
         if allowed(line, allowlist):
             continue
         for kind, pat in LOGCAT_PATTERNS:
@@ -48,6 +76,8 @@ def scan_logcat(lines, allowlist, *, stopped_pids=()):
             if not m:
                 continue
             if kind == 'death' and int(m.group(1)) in stopped_pids:
+                continue
+            if kind == 'fatal_exception' and foreign_exception(lines, i):
                 continue
             if kind == 'fatal_signal' and PACKAGE[-15:] not in line and PACKAGE not in line:
                 continue

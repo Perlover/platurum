@@ -1,0 +1,12 @@
+{
+ "id": "s17-first-states",
+ "layer": "py",
+ "scenario": "S17",
+ "check": "s17.state.front",
+ "br": "BR-553",
+ "why": "BR-267 undone: the rounds after the first one carry the state records of the first, so the place keeps a state the payments made old (inventory state-written-after-payment)",
+ "target": "electrum/gui/qml/qechannelbackup.py",
+ "old": "            states = lw.wallet_channel_state_records(frozenset(cid for cid, _r in records), self._saved_at_for)\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s17-first-states'\n            states = getattr(self, '_fault_states', None) or lw.wallet_channel_state_records(\n                frozenset(cid for cid, _r in records), self._saved_at_for)\n            self._fault_states = states\n",
+ "expect": "the place file's record stays at the ctn of before the payment"
+}

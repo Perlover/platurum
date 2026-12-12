@@ -9,24 +9,30 @@
 # docker clients, the stand — so session.sh's trap runs and removes the containers; with --foreground only session.sh
 # was signalled, its trap waited for a hanging `docker exec`, and the KILL a minute later left the emulator running.
 # A cancel of the queued run reaches every process of the run anyway (scripts/test-lock forwards it to the run's scope).
-# usage: run.sh <run> <work dir> <commit> <evidence dir> <target> <scenario…>
+# BR-553: this file is the run's copy (entry.sh), outside any git tree, so the repository and the main checkout are
+# arguments; the APK the first session of a run took is named in <apk file> (path, sha256) and the others take exactly
+# that one. `started` in the evidence dir (session.sh) tells entry.sh that the session began.
+# usage: run.sh <run> <work dir> <commit> <evidence dir> <target> <repository> <main checkout> <apk file> <scenario…>
 set -Eeuo pipefail
-RUN=$1; W=$2; COMMIT=$3; EVID=$4; TARGET=$5; shift 5
+RUN=$1; W=$2; COMMIT=$3; EVID=$4; TARGET=$5; REPO=$6; MAIN=$7; APK_FILE=$8; shift 8
 SCEN=("$@")
 HERE=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
-REPO=$(git -C "$HERE" rev-parse --show-toplevel)
-COMMON_DIR=$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)
-BUILD_DIR="${PLATURUM_BUILD_DIR:-$(dirname "$COMMON_DIR")/.apk-build}"
+BUILD_DIR="${PLATURUM_BUILD_DIR:-$MAIN/.apk-build}"
 say() { echo "== [$(date '+%F %T')] run: $*"; }
 die() { echo "emulator: REFUSED: $*" >&2; exit 2; }
 
 TK_SHA=$(cd "$HERE/testkit" && find . -maxdepth 1 -type f -name '*.py' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
+ours() { grep -qx "emulator: yes  testkit sha256: $TK_SHA" "$1"; }   # the build record names this copy's probe
 APK=""
-for txt in $(ls -t "$BUILD_DIR"/out/Platurum-test-*-x86_64-"${COMMIT:0:9}"-emu.txt 2>/dev/null); do
+if [ -f "$APK_FILE" ]; then
+    read -r WANT APK < "$APK_FILE"
+    [ -f "$APK" ] && [ "$(sha256sum "$APK" | cut -c1-64)" = "$WANT" ] || die "the APK of this run's first session is gone or changed: $APK"
+fi
+[ -n "$APK" ] || for txt in $(ls -t "$BUILD_DIR"/out/Platurum-test-*-x86_64-"${COMMIT:0:9}"-emu.txt 2>/dev/null); do
     cand="${txt%.txt}.apk"
     [ -f "$cand" ] || continue
     grep -qE "^ref: .*  commit: $COMMIT  with-diff: none  arch: x86_64  variant: play\$" "$txt" || continue
-    grep -qx "emulator: yes  testkit sha256: $TK_SHA" "$txt" || continue
+    ours "$txt" || continue
     [ "$(sed -n 's/^size bytes: [0-9]*  sha256: //p' "$txt")" = "$(sha256sum "$cand" | cut -c1-64)" ] || continue
     APK="$cand"; break
 done
@@ -39,7 +45,10 @@ else
         || die "the emulator build failed (log: $EVID/build.log)"
     APK=$(sed -n 's/^apk: //p' <<<"$out" | tail -n1)
     [ -f "$APK" ] || die "the build printed no APK"
+    # build-test-apk.sh takes the probe from the live tree, the run from its copy: edited in between, they differ
+    ours "${APK%.apk}.txt" || { echo "emulator: the APK was built with another probe (testkit/) than this run's copy" >&2; exit 3; }
 fi
+[ -f "$APK_FILE" ] || echo "$(sha256sum "$APK" | cut -c1-64) $APK" > "$APK_FILE"
 echo "$APK" > "$EVID/apk.txt"
 python3 -I -B "$HERE/emu.py" check-apk --apk "$APK" --faults "$W/faults"
 
@@ -49,6 +58,7 @@ bash "$REPO/contrib/platurum/tests/heavy-lock.sh" run -- timeout --kill-after=60
     bash "$HERE/session.sh" "$RUN" "$W" "$APK" "$EVID" --target "$TARGET" --scenarios "${SCEN[@]}"
 RC=$?
 set -e
+[ ! -f "$EVID/started" ] || echo $(( $(date +%s) - $(cat "$EVID/started") )) > "$EVID/session-seconds.txt"
 if [ "$RC" = 124 ] || [ "$RC" = 137 ]; then
     echo "emulator: the session hit its 45-minute bound" >&2
 fi

@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.join(EMU, 'stand'))
 
 import handover  # noqa: E402
 from emutest import peer as peermod  # noqa: E402
-from emutest import safety  # noqa: E402
+from emutest import places, safety  # noqa: E402
 from emutest.device import HarnessError  # noqa: E402
 
 W1 = '02' + 'aa' * 32
@@ -110,6 +110,12 @@ class _Dev:
         return []
 
     def app_log(self, pid):
+        return []
+
+    def app_log_sizes(self):
+        return {}
+
+    def app_log_since(self, sizes):
         return []
 
 
@@ -191,7 +197,7 @@ class TestSettleInFinally(unittest.TestCase):
     def test_f5_the_real_scenarios_that_leave_b_settled(self):
         """every file of scenarios/ loaded as the runner loads it, its run() made to fail at once: the scenarios after
         which run_scenario settled B before the error left. Expected from BR-462's F5 (S7–S9) and plan v1's F5 row (S7–S11,
-        kept by v2) — every scenario that pays or is paid over B's channel; the scenarios expected: entry.sh's list"""
+        kept by v2) — every scenario that pays or is paid over B's channel, S17 and S18 of BR-553 too"""
         runner = _runner()
         sdir = os.path.join(EMU, 'scenarios')
         sids = sorted((n[:-3].upper() for n in os.listdir(sdir) if re.fullmatch(r's\d+\.py', n)), key=lambda s: int(s[1:]))
@@ -208,8 +214,8 @@ class TestSettleInFinally(unittest.TestCase):
             if calls:
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
-                           'S16'],
-                          ['S7', 'S8', 'S9', 'S10', 'S11']), (sids, settled))
+                           'S16', 'S17', 'S18', 'S19', 'S20'],
+                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18']), (sids, settled))
 
 
 def chan(point, local, ctn=5):
@@ -591,19 +597,136 @@ class TestOpenGateJudges(unittest.TestCase):
                           'the app': 'app.platurum.test.electrum/org.kivy.android.PythonActivity', 'nothing': None}, got)
 
     def test_s16_held_row(self):
-        ok = {'dot': True, 'title': 'The channel with 02a1b2c3d4e5f6a7 is waiting for its backup',
+        ok = {'title': 'The channel with 02a1b2c3d4e5f6a7 is waiting for its backup',
               'buttons': ['Retry', 'Save manually', 'Cancel opening'], 'cancel_tapped': True, 'row_gone': True,
-              'spent': [], 'funding_seen': None, 'gate_errors': 0}
+              'spent': [], 'funding_seen': None}
         cases = {'green': ok, 'cancel only': dict(ok, buttons=['Cancel opening']),
                  'no row': dict(ok, title=None), 'another row': dict(ok, title='Channel backup is not saved'),
-                 'no Cancel': dict(ok, buttons=['Retry', 'Save manually']), 'no dot': dict(ok, dot=False),
+                 'no Cancel': dict(ok, buttons=['Retry', 'Save manually']),
+                 'no dot (a diagnostic since BR-553)': dict(ok, dot=False),
                  'never tapped': dict(ok, cancel_tapped=False), 'row stays': dict(ok, row_gone=False),
-                 'sent': dict(ok, funding_seen='mempool'), 'spent': dict(ok, spent=['tt:0']),
-                 'the gate failed': dict(ok, gate_errors=1)}
+                 'sent': dict(ok, funding_seen='mempool'), 'spent': dict(ok, spent=['tt:0'])}
         got = {k: safety.judge_held_row(v)[0] for k, v in cases.items()}
         self.assertEqual({'green': True, 'cancel only': True, 'no row': False, 'another row': False,
-                          'no Cancel': False, 'no dot': False, 'never tapped': False, 'row stays': False,
-                          'sent': False, 'spent': False, 'the gate failed': False}, got)
+                          'no Cancel': False, 'no dot (a diagnostic since BR-553)': True, 'never tapped': False,
+                          'row stays': False, 'sent': False, 'spent': False}, got)
+
+
+class TestStateAndIncomingJudges(unittest.TestCase):
+    """BR-553: the judges of S17–S20; the texts are the inventory's, written here again"""
+    UPDATED = 'Another node opened a channel to your wallet “w1”. The channel backup is updated.'
+    UNSAVED = 'Another node opened a channel to your wallet “w1”. Its backup is not saved yet: open the wallet.'
+
+    def note(self, text, when=2000, nid=1):
+        return {'pkg': 'app.platurum.test.electrum', 'id': nid, 'when': when, 'title': 'Platurum', 'text': text}
+
+    def test_s17_the_state_in_the_file(self):
+        rows = {'B\'s ctn, clean': (4, 6, (6, 'clean')), 'the state of before': (4, 6, (4, 'clean')),
+                'one behind': (4, 6, (5, 'clean')), 'ahead of B': (4, 6, (7, 'clean')), 'stale': (4, 6, (6, 'stale')),
+                'no record': (4, 6, None), 'B never moved': (6, 6, (6, 'clean'))}
+        self.assertEqual({'B\'s ctn, clean': True, 'the state of before': False, 'one behind': False, 'ahead of B': False,
+                          'stale': False, 'no record': False, 'B never moved': False},
+                         {k: safety.judge_state(*v)[0] for k, v in rows.items()})
+
+    def test_s17_the_record_is_the_stand_channels(self):
+        a = {'states': [{'id': 'bb', 'ctn': 9, 'kind': 'clean'}, {'id': 'aa', 'ctn': 6, 'kind': 'clean'}]}
+        self.assertEqual([(6, 'clean'), None, None],
+                         [places.state_record(a, 'aa'), places.state_record(a, 'cc'), places.state_record({}, 'aa')])
+
+    def test_s18_after_the_reboot(self):
+        ok = {'uri': 'u', 'grants': {'u': 3, 'w': 3}, 'rewritten': True, 'state': (True, ''), 'title': 'Channel backup written'}
+        rows = {'green': ok, 'no row': dict(ok, title=None), 'no grant': dict(ok, grants={'w': 3}),
+                'a temporary grant': dict(ok, grants={'u': 0}), 'read only': dict(ok, grants={'u': 1}),
+                'not rewritten': dict(ok, rewritten=False), 'an old state': dict(ok, state=(False, 'm')),
+                'the card': dict(ok, title='No access to the backup place')}
+        self.assertEqual({k: k in ('green', 'no row') for k in rows},
+                         {k: safety.judge_after_reboot(v)[0] for k, v in rows.items()})
+
+    def test_s19_incoming(self):
+        ok = {'error': None, 'notes': [self.note('Payment received', nid=100), self.note(self.UPDATED)], 'since': 1000,
+              'in_file': True, 'b_new': [('t:0', 'OPEN')]}
+        rows = {'green': ok, 'refused': dict(ok, error='TimeoutError'), 'no notification': dict(ok, notes=[]),
+                'says unsaved': dict(ok, notes=[self.note(self.UNSAVED)]), 'an old one': dict(ok, since=3000),
+                'another id': dict(ok, notes=[self.note(self.UPDATED, nid=2)]), 'not in the file': dict(ok, in_file=False),
+                'not OPEN': dict(ok, b_new=[('t:0', 'FUNDED')]), 'none at B': dict(ok, b_new=[]),
+                'two at B': dict(ok, b_new=[('t:0', 'OPEN'), ('u:0', 'OPEN')])}
+        self.assertEqual({k: k == 'green' for k in rows}, {k: safety.judge_incoming(v)[0] for k, v in rows.items()})
+
+    def test_s20_unprotected(self):
+        ok = {'error': None, 'notes': [self.note(self.UNSAVED)], 'since': 1000, 'in_file': False,
+              'title': 'The channel from 02a1b2c3d4e5f6a7 is not protected yet', 'buttons': ['View', 'Save manually']}
+        rows = {'green': ok, 'refused': dict(ok, error='x'), 'says updated': dict(ok, notes=[self.note(self.UPDATED)]),
+                'no notification': dict(ok, notes=[]), 'the file holds it': dict(ok, in_file=True),
+                'another row': dict(ok, title='No access to the backup place'), 'no row': dict(ok, title=None),
+                'no button': dict(ok, buttons=['View'])}
+        self.assertEqual({k: k == 'green' for k in rows}, {k: safety.judge_unprotected(v)[0] for k, v in rows.items()})
+
+
+class TestWindowDump(unittest.TestCase):
+    """BR-553: a `uiautomator dump` that died (no file, or half of one) is taken again, three times at most"""
+    XML = ('<?xml version="1.0"?><displays><node text="Download" resource-id="android:id/title" content-desc="" '
+           'package="com.google.android.documentsui" bounds="[0,10][100,30]" /></displays>\n')
+
+    def dump(self, files):
+        left = list(files)
+        ctx = types.SimpleNamespace(measure={}, dev=types.SimpleNamespace(
+            shell=lambda cmd, **kw: left.pop(0) if cmd.startswith('cat') else ''))
+        sleep, places.time.sleep = places.time.sleep, lambda s: None
+        try:
+            return [(n['text'], n['center']) for n in places.uia_nodes(ctx)], ctx.measure.get('uia_dump_repeated', 0)
+        finally:
+            places.time.sleep = sleep
+
+    def test_a_dump_that_died(self):
+        hit = [('Download', (50.0, 20.0))]
+        self.assertEqual([(hit, 0), (hit, 1), (hit, 2), ([], 3)],
+                         [self.dump(f) for f in ([self.XML], ['', self.XML], [self.XML[:-30], '', self.XML], [''] * 3)])
+
+
+class TestBMoneyElsewhere(unittest.TestCase):
+    """BR-553 D11, D9: B never pays with money in another channel with W1; the dead connection of a rebooted device"""
+
+    def peer(self, others, log):
+        def call(method, params, timeout):
+            log.append(method)
+            chans = [{'channel_point': 'aa:0', 'remote_pubkey': 'W1', 'local_balance': 500}] + others
+            return {'result': {'list_channels': chans, 'lnpay': {'success': True}}[method]}
+        return peermod.Peer(1, 'u', 'p', call=call, sleep=lambda s: None, point='aa:0')
+
+    def test_lnpay(self):
+        rows = {'the stand\'s alone': [], 'the app\'s openings': [('bb:0', 'W1', 0)], 'a channel of B': [('bb:0', 'W1', 7)],
+                'another node\'s': [('bb:0', 'X', 7)]}
+        got = {}
+        for k, others in rows.items():
+            log = []
+            p = self.peer([{'channel_point': a, 'remote_pubkey': b, 'local_balance': c} for a, b, c in others], log)
+            try:
+                got[k] = (p.lnpay('ln')['success'], 'lnpay' in log)
+            except HarnessError:
+                got[k] = ('refused', 'lnpay' in log)
+        self.assertEqual({'the stand\'s alone': (True, True), 'the app\'s openings': (True, True),
+                          'a channel of B': ('refused', False), 'another node\'s': (True, True)}, got)
+
+    def test_wait_gone(self):
+        got = {}
+        for name, rounds in (('gone after two reads', 2), ('never', 99)):
+            clock, left = [0.0], [rounds]
+
+            def call(method, params, timeout, left=left):
+                left[0] -= 1
+                return {'result': [{'node_id': 'W1'}] if left[0] >= 0 else []}
+            p = peermod.Peer(1, 'u', 'p', call=call, sleep=lambda s, c=clock: c.__setitem__(0, c[0] + s), clock=lambda c=clock: c[0])
+            try:
+                got[name] = p.wait_gone('W1')
+            except HarnessError:
+                got[name] = 'harness error'
+        self.assertEqual({'gone after two reads': 4.0, 'never': 'harness error'}, got)
+
+    def test_open_channel_hands_the_refusal_over(self):
+        p = peermod.Peer(1, 'u', 'p', call=lambda m, a, t: {'error': {'message': 'TimeoutError()'}} if a['amount'] == '1'
+                         else {'result': 'tt:0'})
+        self.assertEqual([{'point': None, 'error': 'B open_channel: TimeoutError()'}, {'point': 'tt:0', 'error': None}],
+                         [p.open_channel('W1', '1'), p.open_channel('W1', '0.02')])
 
 
 class TestChooser(unittest.TestCase):
@@ -638,7 +761,10 @@ class TestDenylistLabelsLinter(unittest.TestCase):
     # memory…», «Backup only on this phone», «Channel backup written», «Connect», «Connected to …», «Open Channel...»,
     # «Open Lightning channel?», «Success!», «Cancel opening», «Opening cancelled. Your funds have not moved.»
     LABEL_WORDS = {'file', 'you', 'choose', 'add', 'another', 'this', 'phone', 'memory', 'only', 'written', 'connect',
-                   'open', 'channel', 'success', 'cancel', 'your', 'funds', 'have', 'not', 'moved', 'yes', 'ok'}
+                   'open', 'channel', 'success', 'cancel', 'your', 'funds', 'have', 'not', 'moved', 'yes', 'ok',
+                   # S17–S20 (BR-553): «No access to the backup place», «The channel from … is not protected yet»,
+                   # «Save manually»
+                   'no', 'access', 'to', 'the', 'backup', 'place', 'from', 'is', 'protected', 'yet', 'save', 'manually'}
 
     def test_d4_the_labels_are_in_the_denylist(self):
         import seedpick
@@ -703,6 +829,29 @@ class TestDecoder(unittest.TestCase):
                           'not keyed (three zero bytes)': ('legacy', [], False),
                           'not base64': ('unreadable', [], False), 'empty': ('unreadable', [], False)}, got)
         self.assertEqual(('tpub', os.path.join(ROOT, 'electrum')), (dec.tpub[:4], os.path.dirname(dec.origin)))
+
+    def test_br553_the_state_records(self):
+        """a package with two state records built here byte by byte (version 1: the layout of BR-267's plan v2 D1), through
+        the product's own package writer of this tree; the answer names the channel, ctn and kind, and no secret"""
+        from electrum import constants, lnutil
+        from tests import channel_backup_vectors as V
+        saved = constants.net
+        self.addCleanup(setattr, constants, 'net', saved)
+        import backupdecode
+        dec = backupdecode.Decoder(ROOT, '9dk')
+        secret = b'\x5a' * 32
+
+        def record(cid: str, kind: int, ctn: int) -> bytes:
+            head = (b'\x01' + bytes.fromhex(cid) + bytes([kind]) + ctn.to_bytes(8, 'big') + (1700000000).to_bytes(8, 'big')
+                    + b'\x02' * 33 + b'\x03' * 33 + (7).to_bytes(8, 'big') + b'\x01' + b'\x00' + secret + (8).to_bytes(8, 'big'))
+            return head + (b'\x04' + b'\xaa' * 4 + b'\xbb' * 64 if kind == 1 else b'')
+        other = 'ab' * 32
+        states = [record(other, 2, 258), record(V.CHANNEL_ID, 1, 6)]
+        text = lnutil.encrypt_channel_backup_package([bytes.fromhex(V.RECORD)], _key_by_hand('9dk'), states=states)
+        got = dec.decode(text.encode())
+        self.assertEqual(('keyed', [{'id': V.CHANNEL_ID, 'ctn': 6, 'kind': 'clean'}, {'id': other, 'ctn': 258, 'kind': 'stale'}]),
+                         (got['kind'], sorted(got['states'], key=lambda s: s['ctn'])))
+        self.assertNotIn(secret.hex(), json.dumps(got))
 
 
 class TestMemoWordsLinter(unittest.TestCase):

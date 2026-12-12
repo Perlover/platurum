@@ -409,10 +409,11 @@ print(m.group(1) if m else "")') || die "refused: could not read electrum/versio
 [ "$TV" = "$V" ] || die "refused: $TAG names version $V, its commit carries PLATURUM_VERSION '$TV'"
 
 # the emulator smoke (BR-534): nothing is built, signed, logged or placed for a commit without a green smoke of it —
-# a verdict in the main checkout's evidence (.apk-build/emulator-runs/*/verdict.json, contrib/platurum/emulator README
-# "Evidence") with target smoke, ref = the commit's full sha, result green, exit 0, every scenario of the harness AT
-# THAT COMMIT green (a smoke narrowed by ONLY= is not one), run by an unmodified harness (harness.commit not ending in
-# -dirty), and accepted by the harness's own validation (emu.py verdict). Judged by this checkout's emu.py
+# ONE run in the main checkout's evidence (.apk-build/emulator-runs/<run>/part-<k>/verdict.json, every session of it; a run
+# of before BR-553: <run>/verdict.json; contrib/platurum/emulator README "Evidence") with target smoke, ref = the commit's
+# full sha, result green, exit 0, every scenario of the harness AT THAT COMMIT green (a smoke narrowed by ONLY= is not
+# one), run by a committed harness (harness.commit not ending in -dirty), and accepted by the harness's own validation
+# (emu.py verdict). Judged by this checkout's emu.py
 # smoke-gate. A rehearsal is gated as a release (no flag, no other log skips it); --finish too (it spends the APK's
 # code and places a release); --export builds, signs and spends nothing.
 STEP=emulator-smoke

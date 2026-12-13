@@ -1,0 +1,3 @@
+# adb exec-out "run-as app.platurum.no.such.package sh -c 'echo x'" on the emulator (API 34, smoke 8d24bf912-20261213-040651, measurement runas_refused)
+# exit 0
+run-as: unknown package: app.platurum.no.such.package

@@ -1,0 +1,12 @@
+{
+ "id": "s23-ack-free",
+ "layer": "qml",
+ "scenario": "S23",
+ "check": "s23.ack",
+ "br": "BR-296",
+ "why": "BR-296 plan v2 D6′ undone: «Close from the copy» is enabled without the acknowledgement (inventory restore-close-now-from-state's cheap fault)",
+ "target": "electrum/gui/qml/components_m3/CloseChannelDialog.qml",
+ "old": "                         || (fromStateAck.checked && channeldetails.fromStateLive))\n",
+ "new": "                         || (/* PLATURUM-FAULT s23-ack-free */ channeldetails.fromStateLive))\n",
+ "expect": "the button enabled while the acknowledgement is unticked"
+}

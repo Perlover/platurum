@@ -7,7 +7,7 @@ probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
 make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # every scenario, in the sessions of sessions.txt; exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S20>  # one scenario per session, all its faults
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S23>  # one scenario per session, all its faults
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict, or a smoke's run with all its parts
 python3 -I -B contrib/platurum/emulator/emu.py smoke-gate --repo . --commit <full sha> --runs <main checkout>/.apk-build/emulator-runs
@@ -56,9 +56,9 @@ another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the 
 | `session.sh` | one session: the emulator container, boot, logcat, the stand, the runner; a trap removes everything |
 | `stand.sh`, `stand/` | bitcoind + electrumx (Ф0), W1 from an invented seed funded 0.025 BTC; Ф1: peer B (REF's daemon, `lightning_listen`) and a channel W1–B of 0.02 BTC opened by a CLI daemon of W1 pushing 0.005 BTC, then handed to the app (`stand/handover.py`); the seed chosen by `stand/seedpick.py`; S4's invented gossip db (`stand/mkgossip.py`). BR-462: a 0.08 BTC top-up; Ф6: peers C1–C5, one channel each with a revoked commitment of the peer recorded (`f6.json`); the channel-backup decoder pinned to the tag `v1.0.3` (`stand/backupdecode.py`, `pemu-<run>-dec`); bitcoind's watch-only wallet `w1watch` of W1 |
 | `images.env` | the ONE pin of the images, by ID (the emulator image built by `make image`), the system image of each Android version a run may ask for (`API=`), and the default version |
-| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12); BR-538: `places.py` also the opening window's steps (moved from S11) and a held opening, `safety.py` bitcoind's and B's reads of an opening and the judges of S13–S16; BR-553: `places.py` the state record of a place file, the Channels tab's row and a channel B opens to the app, `safety.py` the judges of S17–S20, `device.py` a reboot of the device and the app's logs by file, `peer.py` B's `open_channel` |
+| `emu.py`, `emutest/` | the runner (stdlib only): adb, the probe's client, faults, detectors, redaction, the verdict; `peer.py` (B as the Lightning oracle), `android.py` (the shade and the process by `dumpsys`), `away.py` (a request made in the app, the app left); BR-462: `places.py` (the backup page, a file place through DocumentsUI, typing on Gboard), `safety.py` (the URI grants, the job host's logcat, the job's state, electrumx, the judges of S10–S12); BR-538: `places.py` also the opening window's steps (moved from S11) and a held opening, `safety.py` bitcoind's and B's reads of an opening and the judges of S13–S16; BR-553: `places.py` the state record of a place file, the Channels tab's row and a channel B opens to the app, `safety.py` the judges of S17–S20, `device.py` a reboot of the device and the app's logs by file, `peer.py` B's `open_channel`; track emu-restore: `restore.py` (Ф7: the old phone's copies, the new phone, the wizard and the seed, the restore step), `peer.py` a peer's `stop` |
 | `testkit/` | the probe; packed only by `build-test-apk.sh x86_64 --emulator` as `electrum/gui/qml/testkit/` |
-| `scenarios/s1.py`…`s20.py` | one file per scenario: its checks, its named faults, its stimuli |
+| `scenarios/s1.py`…`s23.py` | one file per scenario: its checks, its named faults, its stimuli |
 | `faults/<id>.json` | one fault: target, the old text (exactly once), the new text with the marker, the check it must turn red |
 | `allowlist.txt` | log lines the detectors ignore, each with its reason; hashed into every proof |
 | `fixtures/` | excerpts of track crash-v56-426's real logcats (S3's positive control); `dumpsys` excerpts and the device's `date` recorded on the emulator by track emu-money-1 (the parsers' cells); BR-462: `dumpsys activity permissions` (a persisted and a temporary grant), the job host's logcat after `run -f`, `get-job-state` (scheduled, unknown); BR-538: `dumpsys activity activities` with the chooser of «Save manually» resumed (S15); BR-553: `uiautomator`'s own FATAL EXCEPTION (logcat of 10.12.2026), the smoke verdict of the release 1.1.1 (format 1) |
@@ -115,6 +115,9 @@ the proof says how many (`expected_log_lines`). `allowlist.txt` would silence th
 | S18 place-persist-after-reboot | `s18.after_reboot` ← `s18-no-persist` | Ф1: a new file place, 20 s, `adb reboot`: Android's persisted read+write grant of its document, read before any start of the app; after B's payment the file rewritten, its record B's ctn; no «No access to the backup place» |
 | S19 incoming-allowed-after-connect | `s19.incoming` ← `s19-no-allowance` | Ф1 + coins for B: Connect to B, HOME; once Android resumed another package's activity, and 1 s more, B opens a channel of 0.02 BTC: before the return the notification id 1 «… The channel backup is updated.» and the channel in the place file; after it one new channel of B, OPEN |
 | S20 incoming-unprotected | `s20.honest` ← `s20-says-saved` | S19 with the place's file moved out of Download (to the shell's `/data/local/tmp`, out of the app's reach): «… Its backup is not saved yet: open the wallet.»; the channel in no file of Download, each read by the decoder (none is there unless the app made or brought one back); the tab's row «The channel from … is not protected yet» with «Save manually» |
+| S21 restore-step-first-run | `s21.step` ← `s21-no-pending`; `s21.later` ← `s21-later-keeps` (the track's own) | Ф7: the new phone restored from W1's seed; the restore page «Get your Lightning funds back» with its three source rows and «You can come back to this in Settings → “Channel backup”.»; «Later», then a round of the tabs: gone; the second start (unlock to Home or the page): Home, and after a round of the tabs no page |
+| S22 restore-justice-old-state | `s22.chain.justice` ← `s22-no-justice` | Ф6 + Ф7: the new phone imports copy B through DocumentsUI (its read grant persisted); one Ci per run; bitcoind broadcasts Ci's revoked commitment, one block; the revoked to_local spent by a confirmed transaction paying only W1 (`w1watch`) |
+| S23 restore-close-now-from-state | `s23.chain.close` ← `s23-old-ctn`; `s23.ack` ← `s23-ack-free` (qml) | Ф6 + Ф7: copies A then B imported; one Ci per run, its `remote_ctn` and balance read, then stopped by RPC (RPC and port refuse); the channel page by Ci's node id and its funding outpoint; «Close now from the saved state» → «Close from the copy» disabled until the acknowledgement → the password; the funding spent by the commitment of copy B's record (its txid by the pinned decoder; its ctn = Ci's remote ctn); after the record's `remote_delay` blocks our to_local swept to W1 |
 
 **Of the inventory's rows, taken otherwise or not on the device** (the rest of track emu-sessions' table is in its plan):
 
@@ -136,6 +139,39 @@ stand's would look settled for nothing — so S19 and S20, which leave B such a 
 by the files' names (BR-553; before, the first and the last process only). A `FATAL EXCEPTION` counts for the app's
 processes — the package and `<package>:<name>` — by the `Process:` line Android writes after it; one with only `PID:` is
 no app's (`uiautomator`, G8), one with neither counts (BR-545).
+
+**Ф7 — the new phone inside a session** (track emu-restore, `emutest/restore.py`). The old phone is the emulator as the stand
+left it. Once per session, in the first Ф7 scenario and before any `pm clear`, two copies of W1's place file go to the shell's
+`/data/local/tmp/pemu-f7/` (`pemuf7a.txt`, `pemuf7b.txt`: no BIP39 word in a name the app shows): copy A with every channel's
+record clean at its peer's `remote_ctn` (read settled), copy B after each Ci paid the app a request (each Ci's record one state
+further). The new phone: every process of the app stopped and its pids registered (their deaths are the harness's) → the
+app's logs written so far judged (and the lines of an `expect_log` fault counted, summed over both halves) → `pm clear`
+(`Success`, `files/` empty) → POST_NOTIFICATIONS granted again (its state after the clear measured) → a config without a
+wallet (`provision` is refused after the clear: the stand's W1 is never put on the new phone) → a start that unpacks the app
+and stops at the wizard's first page → a fault overlaid again when `prove` runs one (Ф7 scenarios are `BOOTS`; `prove` checks
+`loaded` after the run) → the new-wallet wizard restores W1 from its seed (name w1, password 135791: `boot` works after it).
+After a clear only a scenario marked `F7` may run in the session (else a harness error): S21–S23 have their own line in
+`sessions.txt`. After a clear every boot's `wallet path` lines are judged from the first `load wallet` on (the wizard's
+name page opens a storage per name typed), each exactly the new phone's path (F4 below), and an unlock may end on the
+restore step over Home (a wallet a fault left waiting for it). A copy is put into Download only by `cp` from `/data/local/tmp`, its sha checked; its choice in DocumentsUI is
+proved by the persisted read grant of its document.
+
+**The seed on the new phone** is typed on the app's own keyboard (M3SeedKeyboard; the field is read-only on Android, no IME):
+each letter by its key, each word closed by its suggestion chip, the field read back. A scenario declares the seed entry
+window (`restore.seed_window`); every item of every polled tree is classified: a word of the seed is allowed only inside the
+WCHaveSeed page while the probe says `secure`, or while the page lies wholly off screen (a SwipeView page behind; measured
+`seed_words_offscreen`); on screen and not secure is the error «securePage lost»; anywhere else, or after the window, the
+error D8' kept. Android's own window flag is read once per seed (`dumpsys window windows`: `SECURE` among the app window's
+`fl=`; `seed_window_flag_secure`), its absence an error.
+
+**BR-563, BR-564** (track emu-restore). `adb exec-out` passes no exit code of the command it runs: a `run-as` answer must end in
+the harness's end mark, else a harness error (what a refused `run-as` answers is measured once per session,
+`runas_refused`); no log file at all while a process of the app lives is a harness error. A fault with `expect_log` whose run
+found none of its lines is not proven. After `adb reboot` a new `adb logcat` must live and have written the new boot's first
+header within 30 s; the shutdown's tail up to that header is judged with the app's pids registered, the new boot without them.
+The «Open Wallet» dialog is read only once its rectangle held still on two snapshots, its password field only inside it; a
+dialog closed before the password is opened again from the wallet list once (`open_wallet_reopened`). DocumentsUI's nodes are
+dumped again until the one wanted is there (≤ 10 s, `docsui_redumps`).
 
 **A reboot inside a session** (`Ctx.reboot`, BR-553): B settled, the logcat so far judged (the pids are used again after it),
 `adb reboot`, another boot id and `boot_completed`, the Wi-Fi's route (reset only when it does not come by itself), a new
@@ -331,3 +367,23 @@ S5 8.6, S6 8.3, S7 10.9, S8 20.3, S9 11.3, S10 16.5, S11 15.1, S12 13.2, S13 12.
 S17 15.9, S18 16.3, S19 12.1, S20 11.6 (all within the 45-minute bound). The first `prove` S12 ended in a harness error
 at its first boot (`…-005917-prove`: the «Open Wallet» dialog closed before the password, which went into the Wallets page's
 search field); the same set again proved both faults (`…-031042-prove`).
+
+## Measured 13.12.2026 by track emu-restore: Ф7, S21–S23, BR-563/564
+
+Image `2725a5ee2970` (API 34). The track's work objects (commit objects of no branch): drafts on `8d24bf912`, `11ac1c82d`,
+`0b2ded7f5`, evidence `.apk-build/emulator-runs/{8d24bf912,11ac1c82d,0b2ded7f5}-20261213-*`.
+
+| | question | answer, measured |
+|---|---|---|
+| F1 | does `pm clear` keep POST_NOTIFICATIONS? | no: `granted=false` after every clear (`f7_notifications_after_clear`); the harness grants it again |
+| F2 | a start right after `pm clear` | the clear removes the app's task asynchronously: a start at once was killed («Killing … remove task», 0.1 s, `…-040651-smoke`); 3 s after the clear, and one more start if the first died (`f7_start_retried`) |
+| F3 | the new-wallet wizard's name page | opens a storage for every name typed (`wallet path …/files/data/wallets/w`, `…/w1`); Gboard keeps the typed letters as its composing text (`text` empty, `displayText` the letters) until the keyboard goes down, and re-composes a word erased letter by letter («w1walle»): the field is emptied by select-all + Delete and read after Back |
+| F4 | where the wizard puts the wallet on a regtest config | `files/data/wallets/<name>`, the mainnet dir (two SimpleConfig at start: `chain=mainnet`, then `chain=regtest`; BR-570): after `pm clear` W1's path is `…/files/data/wallets/w1` (`runner.F7_WALLET_PATH`) |
+| F5 | the seed page in the probe's tree | `WCHaveSeed_QMLTYPE_<n>`, the SwipeView's other pages a window's width aside; letter keys are `M3Text` labels inside `M3SeedKeyboard`; a word is closed by its chip; the probe's `secure` true on the page (88–89 trees a run), the page behind off screen (24–25), Android's flag `fl=… SECURE …` (`fixtures/f7-dumpsys-window.txt`) |
+| F6 | a refused `run-as` through `adb exec-out` | stdout «run-as: unknown package: …», exit 0 (`fixtures/runas-refused.txt`) |
+| F7 | the restore page after a file | «6 channels in the backup», the file in «Backup files the closing is checked against»; «Close» and «Add another backup» lie below the window's edge on a page with no tab bar (`restore.in_window`); the first press on «Add another backup» after DocumentsUI returned changed nothing once (`f7_add_pressed_again`) |
+| F8 | S22: justice from the copy | the revoked to_local of C1 spent 8 s after its block, every output W1's; 11–13 app log lines `to_local_for_revoked_ctx` |
+| F9 | S23: «Close now from the saved state» without «Request closing» | enabled with the node stopped (its RPC and port refused within 0.2 s); the funding spent by copy B's commitment, ctn 5 = C1's remote ctn; CSV 1008 from the record; our to_local swept to W1 after it |
+| F10 | the old phone's copies | copy A: every channel clean at its peer's `remote_ctn` (B 1, each Ci 3); one payment of each Ci moves its ctn by 2 (copy B: 5) |
+
+Session: smoke S21–S23 16.6 min (`0b2ded7f5-20261213-104315-smoke`).

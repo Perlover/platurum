@@ -17,6 +17,8 @@ APP_DIR = 'files/app'          # p4a extracts private.tar here (the app's cwd)
 DATA_DIR = 'files/data'        # Electrum's user dir on Android
 TESTKIT_DIR = f'{DATA_DIR}/testkit'
 QML_CACHE = 'cache/qmlcache'   # Qt's disk cache under the app's cache dir (V11)
+LOGCAT_HEADER = b'--------- beginning of '   # logcat's first line of a buffer (BR-563 item 2)
+END_MARK = '__pemu_end__'      # BR-563 item 1: the last line of a run-as answer that ran to its end
 
 
 class HarnessError(Exception):
@@ -37,6 +39,7 @@ class Device:
         self.raw_dir = raw_dir
         self.logcat_path = logcat_path
         self.stopped_pids = set()
+        self.boot_mark = None          # BR-563 item 3: the logcat offset of the last reboot's first header
         os.makedirs(raw_dir, exist_ok=True)
 
     # --- adb ---
@@ -127,16 +130,26 @@ class Device:
 
     def app_log_sizes(self) -> dict:
         """{name: bytes} of every log file the app's processes wrote (BR-553: by name, not by pid — a pid is used again
-        after a reboot, and a scenario may start the app several times)"""
-        out = self.runas(f'for f in $(find {DATA_DIR} -name "electrum_log_*.log"); do echo "$(wc -c < $f) $f"; done',
-                         check=False).decode(errors='replace')
-        return {p[1]: int(p[0]) for p in (l.split() for l in out.split('\n')) if len(p) == 2 and p[0].isdigit()}
+        after a reboot, and a scenario may start the app several times). BR-563 item 1: `adb exec-out` passes no exit code
+        of the command it runs (a refused `run-as` answers on stdout and exits 0 — fixtures/runas-refused.txt), so the
+        answer must end in END_MARK, else a harness error; no files dir (right after `pm clear`) is a lawful {}"""
+        out = self.runas(f'for f in $(find {DATA_DIR} -name "electrum_log_*.log" 2>/dev/null); do echo "$(wc -c < $f) $f"; '
+                         f'done; echo {END_MARK}', check=False).decode(errors='replace')
+        lines = out.replace('\r', '').rstrip('\n').split('\n')
+        if not lines or lines[-1] != END_MARK:
+            raise HarnessError(f'run-as failed reading the app\'s logs: {out.strip()[:200]!r}')
+        return {p[1]: int(p[0]) for p in (l.split() for l in lines[:-1]) if len(p) == 2 and p[0].isdigit()}
 
     def app_log_since(self, sizes: dict) -> list:
         """the lines of every log file beyond `sizes` (an app_log_sizes() of before), file after file: a file that was
-        not there is read whole; a line that was not finished then is read again from its beginning"""
+        not there is read whole; a line that was not finished then is read again from its beginning. BR-563 item 1: no
+        log file at all while a process of the app lives is a harness error (the app always writes one: its detectors
+        would be blind)"""
+        now = self.app_log_sizes()
+        if not now and self.pids():
+            raise HarnessError('no log file of the app while it runs: the app\'s logs read as none')
         out = []
-        for name, size in sorted(self.app_log_sizes().items()):
+        for name, size in sorted(now.items()):
             if size == sizes.get(name):
                 continue
             body = self.get(name) or b''
@@ -144,15 +157,51 @@ class Device:
             out += body[body.rfind(b'\n', 0, at) + 1:].decode(errors='replace').split('\n')
         return out
 
+    def pids(self) -> list:
+        """every live process of the package: the app and its `:<name>` processes (`:channelwatch`)"""
+        out = self.shell('ps -A -o PID,NAME', check=False)
+        main = self.pid()
+        got = [main] if main else []
+        for line in out.split('\n'):
+            p = line.split()
+            if len(p) == 2 and p[0].isdigit() and (p[1] == PKG or p[1].startswith(PKG + ':')):
+                got.append(int(p[0]))
+        return sorted(set(got))
+
+    def stop_all(self) -> list:
+        """Ф7 (plan v2 Р1 п. 1): every process of the package registered as the harness's (its death is no crash), then
+        `am force-stop` until none lives; returns the pids"""
+        alive = self.pids()
+        self.stopped_pids.update(alive)
+        self.shell(f'am force-stop {PKG}')
+        for _ in range(50):
+            if not self.pids():
+                return alive
+            time.sleep(0.2)
+        raise HarnessError(f'a process of the app outlived `am force-stop`: {self.pids()}')
+
+    def clear_data(self):
+        """Ф7 (plan v2 Р1 п. 3): `pm clear` — the app's data and its files gone (the shared storage stays)"""
+        out = self.shell(f'pm clear {PKG}', timeout=120, check=False).strip()
+        if out.split('\n')[-1].strip() != 'Success':
+            raise HarnessError(f'pm clear: {out[:200]!r}')
+        time.sleep(3)          # the clear removes the app's task asynchronously (restore.start_new_phone)
+        left = self.runas(f'ls -A files 2>/dev/null; echo {END_MARK}', check=False).decode(errors='replace').split()
+        if not left or left[-1] != END_MARK or left[:-1]:
+            raise HarnessError(f'pm clear left the app\'s files: {left[:6]}')
+
     # --- a reboot of the device inside a session (BR-553 D9; measured, README R1–R4: `adb reboot` returns, the device
     # goes and comes back, the emulator's process lives on, the app's files stay, no lock screen; `adb logcat` dies, a new
     # one begins with the new boot's first line) ---
     def boot_id(self) -> str:
         return self.shell('cat /proc/sys/kernel/random/boot_id', check=False).strip()
 
-    def reboot(self, timeout=180) -> float:
+    def reboot(self, timeout=180, logcat_bound=30) -> float:
         """reboots the device and waits for its boot_completed, under another boot id; the logcat goes on in the same
-        file. Returns the seconds it took"""
+        file. Returns the seconds it took. BR-563 item 2: a new `adb logcat` must live and have written the new boot's
+        first header (`--------- beginning of`) at or after the offset it started at, within `logcat_bound` s, else a
+        harness error (the detectors of the rest of the session would read nothing); that header's offset is
+        `boot_mark` (item 3: the shutdown's tail ends there)"""
         before, t0 = self.boot_id(), time.time()
         self.adb('reboot', timeout=60)
         while time.time() - t0 < timeout:
@@ -160,13 +209,31 @@ class Device:
             try:
                 now = self.boot_id()
                 if now and now != before and self.shell('getprop sys.boot_completed', check=False).strip() == '1':
-                    with open(self.logcat_path, 'ab') as f:
-                        self.logcat = subprocess.Popen([ADB, 'logcat', '-v', 'threadtime'], stdout=f,
-                                                       stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
-                    return round(time.time() - t0, 1)
+                    took = round(time.time() - t0, 1)
+                    self.boot_mark = self._new_logcat(logcat_bound)
+                    return took
             except subprocess.TimeoutExpired:
                 pass
         raise HarnessError(f'the device did not come back from `adb reboot` within {timeout} s')
+
+    def _new_logcat(self, bound) -> int:
+        start = self.logcat_offset()
+        with open(self.logcat_path, 'ab') as f:
+            self.logcat = subprocess.Popen([ADB, 'logcat', '-v', 'threadtime'], stdout=f,
+                                           stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        t0 = time.time()
+        while time.time() - t0 < bound:
+            if self.logcat.poll() is not None:
+                break
+            with open(self.logcat_path, 'rb') as f:
+                f.seek(start)
+                at = f.read().find(LOGCAT_HEADER)
+            if at >= 0:
+                return start + at
+            time.sleep(0.5)
+        alive = self.logcat.poll() is None
+        raise HarnessError(f'no live `adb logcat` of the new boot within {bound} s of the reboot (process '
+                           f'{"alive" if alive else "gone"}, no «{LOGCAT_HEADER.decode()}» after offset {start})')
 
     def logcat_offset(self) -> int:
         try:
@@ -174,10 +241,12 @@ class Device:
         except FileNotFoundError:
             return 0
 
-    def logcat_since(self, offset: int) -> list:
+    def logcat_since(self, offset: int, end: int = None) -> list:
+        """the session's logcat from `offset` to the end of the file, or to `end`"""
         with open(self.logcat_path, 'rb') as f:
             f.seek(offset)
-            return f.read().decode(errors='replace').split('\n')
+            body = f.read() if end is None else f.read(max(0, end - offset))
+            return body.decode(errors='replace').split('\n')
 
     # --- input (real Android input, plan v1 P3) ---
     def tap(self, x: float, y: float):

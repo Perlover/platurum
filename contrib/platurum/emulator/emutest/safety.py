@@ -187,11 +187,12 @@ def judge_held_opening(read: dict):
     return (not bad), '; '.join(bad)
 
 
-def choose_ci(f6: list, funding_unspent) -> dict:
-    """S12's channel for this run: the first Ci (by its number) whose funding output bitcoind still holds unspent —
-    a breached channel is never used twice; none left is a harness error of the caller"""
+def choose_ci(f6: list, funding_unspent, alive=None) -> dict:
+    """S12's (S22's, S23's) channel for this run: the first Ci (by its number) whose funding output bitcoind still holds
+    unspent — a breached or closed channel is never used twice; `alive` (S23): and whose daemon still answers (a stopped
+    Ci whose closing never came is not used again); none left is a harness error of the caller"""
     for e in sorted(f6, key=lambda e: e['i']):
-        if funding_unspent(e['channel_point']):
+        if funding_unspent(e['channel_point']) and (alive is None or alive(e)):
             return e
     return None
 
@@ -493,3 +494,78 @@ def resumed_activity(dump: str):
     """`dumpsys activity activities`: the component of the first resumed activity ('pkg/.Class'), or None"""
     m = _RESUMED.search(dump or '')
     return m.group(1) if m else None
+
+
+# --- Ф7 (track emu-restore, plan v2/v3): the judges of S21–S23 ---
+# the inventory's texts (inventory-2026-12-05 row restore-step-first-run; the English interface), each a msgid of
+# contrib/platurum/locale/platurum.pot at the brief's base — never read from the app at run time
+STEP_TITLE = 'Get your Lightning funds back'
+STEP_ROWS = ['Open a backup file', 'Paste a backup string', 'Scan a backup QR code']
+STEP_LATER_LINE = 'You can come back to this in Settings → “Channel backup”.'
+
+
+def judge_step(read: dict):
+    """S21's named check `s21.step`. read: {'page': the restore page seen after the wallet loaded (bool), 'title', 'rows':
+    the source rows' texts, 'line': the page's texts include STEP_LATER_LINE, 'after_later': the page still in the tree
+    after «Later» and a round of the tabs (bool)}"""
+    bad = []
+    if not read['page']:
+        bad.append(f'no «{STEP_TITLE}» page after the restored wallet loaded and a round of the tabs')
+    else:
+        if read['title'] != STEP_TITLE:
+            bad.append(f'the page is titled {read["title"]!r}, not «{STEP_TITLE}»')
+        missing = [r for r in STEP_ROWS if r not in (read['rows'] or [])]
+        if missing:
+            bad.append(f'rows missing: {missing} (rows: {read["rows"]})')
+        if not read['line']:
+            bad.append(f'no line «{STEP_LATER_LINE}»')
+        if read.get('after_later'):
+            bad.append('the page is still there after «Later» and a round of the tabs')
+    return (not bad), '; '.join(bad)
+
+
+def judge_second_start(read: dict):
+    """S21's named check `s21.later`: at the second start after «Later» the unlock ended on Home, and after a round of the
+    tabs no restore page. read: {'outcome': 'home' | 'restore_step', 'title': the page's title if one, 'after_round':
+    the page in the tree after the round (bool)}"""
+    if read['outcome'] != 'home':
+        return False, (f'the second start after «Later» opened the page {read.get("title")!r} over Home (the step must '
+                       f'not come back)')
+    if read['after_round']:
+        return False, 'the restore page came over Home at the second start after «Later» (seen after a round of the tabs)'
+    return True, ''
+
+
+def commitment_to_local(outputs: list, ci_local_sat: int):
+    """S23 (plan v3 F2): the to_local output of OUR published commitment — of `outputs` [(n, value sat)], the two anchors
+    of 330 sat out, then the output paying Ci its balance (`local_balance` read settled before its stop) out; exactly one
+    must be left, else None"""
+    rest = [(n, v) for n, v in outputs if v != 330]
+    rest = [(n, v) for n, v in rest if v != ci_local_sat]
+    return rest[0][0] if len(rest) == 1 else None
+
+
+def judge_close(read: dict):
+    """S23's named check `s23.chain.close`. read:
+    spender_txid      the transaction bitcoind holds spending Ci's funding (None: unspent)
+    want_txid         the txid of the commitment of Ci's channel in copy B's state record (the pinned decoder)
+    record_ctn        that record's ctn; ci_remote_ctn: Ci's remote_ctn read settled before its stop
+    sweep             {'outpoint', 'spender' (getrawtransaction verbose or None), 'outputs_ismine': [(address, mine)]}
+                      of our commitment's to_local after the CSV and a block — None: no commitment of ours to look at"""
+    bad = []
+    if read['spender_txid'] is None:
+        bad.append('Ci\'s funding is unspent: no closing from the copy')
+    elif read['spender_txid'] != read['want_txid']:
+        bad.append(f'the funding is spent by {read["spender_txid"]}, not by the commitment of the newest copy '
+                   f'{read["want_txid"]} (ctn {read["record_ctn"]})')
+    if read['record_ctn'] != read['ci_remote_ctn']:
+        bad.append(f'the newest copy\'s record has ctn {read["record_ctn"]}, Ci\'s remote ctn is {read["ci_remote_ctn"]}')
+    sw = read.get('sweep')
+    if not bad:
+        if sw is None:
+            bad.append('no to_local of our commitment to look at')
+        else:
+            ok, msg = judge_penalty(sw['spender'], sw['outputs_ismine'], sw['outpoint'])
+            if not ok:
+                bad.append('to_local not swept to W1: ' + msg)
+    return (not bad), '; '.join(bad)

@@ -1049,7 +1049,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's12-no-notify': 1, 's13-buttons-unlocked': 1, 's14-failed-place-written': 1, 's15-no-sends': 1,
                           's16-scan-skips-marked': 1, 's16-restart-cancel-sends': 1, 's14-timeout-sends': 1,
                           's17-first-states': 1, 's17-away-no-round': 1, 's18-no-persist': 1, 's19-no-allowance': 1,
-                          's20-says-saved': 1}, got)
+                          's20-says-saved': 1, 's21-no-pending': 1, 's21-later-keeps': 1, 's22-no-justice': 1,
+                          's23-old-ctn': 1, 's23-ack-free': 1}, got)
 
 
 class _LogDev:
@@ -1774,14 +1775,21 @@ class TestS3ReadsTheAppLogAsEveryScenario(unittest.TestCase):
 
     def test_the_planted_errors_by_the_scenarios_reading(self):
         earlier = '\n'.join([_S3Ctx.QML] + _S3Ctx.PY) + '\n'
-        got = {'the reading alive': self.run_s3(), 'the sizes read as none': self.run_s3(blind=True),
-               'planted before S3 began only': self.run_s3(planted=False, before=earlier)}
+        got = {'the reading alive': self.run_s3(), 'planted before S3 began only': self.run_s3(planted=False, before=earlier)}
+        # track emu-restore (BR-563 item 1, plan v2 Р5 (1)): sizes read as none while the app runs are a harness error now,
+        # no longer a blind S3
+        from emutest.device import HarnessError
+        try:
+            got['the sizes read as none'] = self.run_s3(blind=True)
+        except HarnessError as e:
+            got['the sizes read as none'] = str(e)
         blind = {'s3.qml_error': (False, 'detector blind: the planted QML error (HomeTab.qml, platurumPlantedS3) was not '
                                          'reported (it is in the app log 0 times)'),
                  's3.py_traceback': (False, 'detector blind: the planted Python exception was not reported (its line is in '
                                             'the app log 0 times)')}
         self.assertEqual({'the reading alive': {'s3.qml_error': (True, ''), 's3.py_traceback': (True, '')},
-                          'the sizes read as none': blind, 'planted before S3 began only': blind}, got)
+                          'the sizes read as none': "no log file of the app while it runs: the app's logs read as none",
+                          'planted before S3 began only': blind}, got)
 
 
 class TestDeviceReboot(unittest.TestCase):

@@ -1,0 +1,12 @@
+{
+ "id": "s23-old-ctn",
+ "layer": "py",
+ "scenario": "S23",
+ "check": "s23.chain.close",
+ "br": "BR-270",
+ "why": "BR-270 merge rule 1 undone: of a channel's saved states the SMALLEST ctn is kept, so the close from the copy signs the older copy's commitment (the track's form of the inventory's «ctn−1»: a record holds one commitment, signed by the node — plan v2 Р3)",
+ "target": "electrum/lnworker.py",
+ "old": "    top = max(rec.ctn for rec, _s in by_bytes.values())\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s23-old-ctn'\n    top = min(rec.ctn for rec, _s in by_bytes.values())\n",
+ "expect": "the funding spent by copy A's commitment, not copy B's"
+}

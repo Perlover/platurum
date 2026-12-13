@@ -1,0 +1,12 @@
+{
+ "id": "s21-later-keeps",
+ "layer": "py",
+ "scenario": "S21",
+ "check": "s21.later",
+ "br": "BR-259",
+ "why": "BR-259 plan v2 Р8 undone: «Later» on the step leaves the wallet waiting for it, so the step comes back at every start (the track's own fault for the inventory's «Later» half)",
+ "target": "electrum/gui/qml/qechannelrestore.py",
+ "old": "            backup.skipRestore()\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s21-later-keeps'\n",
+ "expect": "the restore page over Home at the second start after «Later»"
+}

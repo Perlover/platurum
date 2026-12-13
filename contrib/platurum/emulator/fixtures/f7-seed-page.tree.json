@@ -1,0 +1,5414 @@
+{
+"secure": true,
+"redacted": 72,
+"result": {
+"items": [
+{
+"id": 0,
+"depth": 0,
+"class": "QQuickRootItem",
+"name": "ApplicationWindow",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 1,
+"depth": 1,
+"class": "M3TopAppBar_QMLTYPE_213_QML_227",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+64.0
+],
+"title": "[redacted]",
+"enabled": true
+},
+{
+"id": 2,
+"depth": 2,
+"class": "QQuickContentItem",
+"name": "M3TopAppBar",
+"opacity": 1.0,
+"rect": [
+4.0,
+0.0,
+403.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 3,
+"depth": 3,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+0.0,
+403.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 4,
+"depth": 4,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+18.0,
+343.0,
+29.0
+],
+"enabled": true
+},
+{
+"id": 5,
+"depth": 5,
+"class": "M3Text_QMLTYPE_4_QML_215",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+18.0,
+343.0,
+29.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 6,
+"depth": 4,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+359.0,
+32.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 7,
+"depth": 4,
+"class": "M3IconButton_QMLTYPE_26",
+"name": "",
+"opacity": 1.0,
+"rect": [
+359.0,
+8.0,
+48.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 8,
+"depth": 5,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+359.0,
+8.0,
+48.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 9,
+"depth": 6,
+"class": "QQuickRectangle_QML_30",
+"name": "",
+"opacity": 1.0,
+"rect": [
+363.0,
+12.0,
+40.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 10,
+"depth": 5,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+371.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 11,
+"depth": 6,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+371.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 12,
+"depth": 7,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+371.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 13,
+"depth": 7,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+371.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 14,
+"depth": 2,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 15,
+"depth": 1,
+"class": "QQuickControl",
+"name": "ApplicationWindowContentControl",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 16,
+"depth": 2,
+"class": "QQuickContentItem",
+"name": "ApplicationWindow",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 17,
+"depth": 3,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 18,
+"depth": 4,
+"class": "StackView_QMLTYPE_217_QML_229",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 19,
+"depth": 5,
+"class": "Wallets_QMLTYPE_116",
+"name": "Wallets",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"title": "[redacted]",
+"enabled": true
+},
+{
+"id": 20,
+"depth": 6,
+"class": "QQuickContentItem",
+"name": "Wallets",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 21,
+"depth": 7,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 22,
+"depth": 8,
+"class": "QQuickColumnLayout_QML_127",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+80.0,
+379.0,
+706.0
+],
+"enabled": true
+},
+{
+"id": 23,
+"depth": 9,
+"class": "M3TextField_QMLTYPE_123",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+80.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 24,
+"depth": 10,
+"class": "TextField_QMLTYPE_88",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+80.0,
+379.0,
+56.0
+],
+"placeholderText": "[redacted]",
+"enabled": true
+},
+{
+"id": 25,
+"depth": 11,
+"class": "QQuickMaterialPlaceholderText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+32.0,
+97.0,
+347.0,
+22.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 26,
+"depth": 11,
+"class": "QQuickMouseArea_QML_125",
+"name": "completionTap",
+"opacity": 1.0,
+"rect": [
+16.0,
+80.0,
+379.0,
+56.0
+],
+"enabled": false
+},
+{
+"id": 27,
+"depth": 11,
+"class": "QQuickMaterialTextContainer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+80.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 28,
+"depth": 9,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+152.0,
+379.0,
+626.0
+],
+"enabled": true
+},
+{
+"id": 29,
+"depth": 10,
+"class": "QQuickListView",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+160.0,
+379.0,
+610.0
+],
+"enabled": true
+},
+{
+"id": 30,
+"depth": 11,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+160.0,
+379.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 31,
+"depth": 11,
+"class": "ScrollIndicator_QMLTYPE_37",
+"name": "",
+"opacity": 1.0,
+"rect": [
+387.0,
+160.0,
+8.0,
+610.0
+],
+"enabled": true
+},
+{
+"id": 32,
+"depth": 8,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+786.0,
+411.0,
+80.0
+],
+"enabled": true
+},
+{
+"id": 33,
+"depth": 9,
+"class": "QQuickRowLayout_QML_130",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+802.0,
+379.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 34,
+"depth": 10,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+826.0,
+214.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 35,
+"depth": 10,
+"class": "M3Button_QMLTYPE_5",
+"name": "",
+"opacity": 1.0,
+"rect": [
+236.0,
+802.0,
+159.0,
+48.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 36,
+"depth": 11,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+236.0,
+806.0,
+159.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 37,
+"depth": 11,
+"class": "M3IconLabel_QMLTYPE_6",
+"name": "",
+"opacity": 1.0,
+"rect": [
+260.0,
+814.0,
+111.0,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 38,
+"depth": 12,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+260.0,
+817.0,
+18.0,
+18.0
+],
+"enabled": true
+},
+{
+"id": 39,
+"depth": 13,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+260.05,
+817.05,
+17.9,
+17.9
+],
+"enabled": true
+},
+{
+"id": 40,
+"depth": 13,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+260.05,
+817.05,
+17.9,
+17.9
+],
+"enabled": true
+},
+{
+"id": 41,
+"depth": 12,
+"class": "QQuickText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+286.15,
+816.5,
+84.7,
+19.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 42,
+"depth": 6,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+802.0
+],
+"enabled": true
+},
+{
+"id": 43,
+"depth": 3,
+"class": "Label_QMLTYPE_1",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+0.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 44,
+"depth": 1,
+"class": "QQuickOverlay",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 45,
+"depth": 2,
+"class": "M3KeyboardZone_QMLTYPE_216",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 46,
+"depth": 2,
+"class": "QQuickRectangle_QML_230",
+"name": "",
+"opacity": 0.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 47,
+"depth": 2,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 48,
+"depth": 2,
+"class": "QQuickPopupItem",
+"name": "NewWalletWizard",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"title": "[redacted]",
+"enabled": true
+},
+{
+"id": 49,
+"depth": 3,
+"class": "QQuickRectangle_QML_72",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+794.0,
+411.0,
+72.0
+],
+"enabled": true
+},
+{
+"id": 50,
+"depth": 4,
+"class": "QQuickGridLayout_QML_73",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+794.0,
+379.0,
+72.0
+],
+"enabled": true
+},
+{
+"id": 51,
+"depth": 5,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+830.0,
+293.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 52,
+"depth": 5,
+"class": "M3Button_QMLTYPE_5",
+"name": "",
+"opacity": 1.0,
+"rect": [
+317.0,
+806.0,
+78.0,
+48.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": false
+},
+{
+"id": 53,
+"depth": 6,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+317.0,
+810.0,
+78.0,
+40.0
+],
+"enabled": false
+},
+{
+"id": 54,
+"depth": 6,
+"class": "M3IconLabel_QMLTYPE_6",
+"name": "",
+"opacity": 1.0,
+"rect": [
+341.0,
+818.0,
+30.0,
+24.0
+],
+"text": "[redacted]",
+"enabled": false
+},
+{
+"id": 55,
+"depth": 7,
+"class": "QQuickText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+341.27,
+820.5,
+29.47,
+19.0
+],
+"text": "[redacted]",
+"enabled": false
+},
+{
+"id": 56,
+"depth": 4,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+866.0,
+411.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 57,
+"depth": 3,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 58,
+"depth": 4,
+"class": "SwipeView_QMLTYPE_71_QML_74",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 59,
+"depth": 5,
+"class": "QQuickListView",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 60,
+"depth": 6,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1233.0,
+64.0,
+1644.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 61,
+"depth": 7,
+"class": "WCWalletName_QMLTYPE_240",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1233.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 62,
+"depth": 8,
+"class": "QQuickContentItem",
+"name": "WCWalletName",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 63,
+"depth": 9,
+"class": "QQuickFlickable",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 64,
+"depth": 10,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+72.0,
+379.0,
+120.0
+],
+"enabled": true
+},
+{
+"id": 65,
+"depth": 11,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+72.0,
+379.0,
+104.0
+],
+"enabled": true
+},
+{
+"id": 66,
+"depth": 12,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+80.0,
+379.0,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 67,
+"depth": 12,
+"class": "M3TextField_QMLTYPE_123",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+120.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"displayText": "[redacted]",
+"enabled": true
+},
+{
+"id": 68,
+"depth": 13,
+"class": "TextField_QMLTYPE_88",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+120.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"displayText": "[redacted]",
+"enabled": true
+},
+{
+"id": 69,
+"depth": 14,
+"class": "QQuickMaterialPlaceholderText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1201.0,
+137.0,
+347.0,
+22.0
+],
+"enabled": true
+},
+{
+"id": 70,
+"depth": 14,
+"class": "QQuickMouseArea_QML_125",
+"name": "completionTap",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+120.0,
+379.0,
+56.0
+],
+"enabled": false
+},
+{
+"id": 71,
+"depth": 14,
+"class": "QQuickMaterialTextContainer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1217.0,
+120.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 72,
+"depth": 8,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-1233.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 73,
+"depth": 7,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 74,
+"depth": 7,
+"class": "WCWalletType_QMLTYPE_247",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-822.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 75,
+"depth": 8,
+"class": "QQuickContentItem",
+"name": "WCWalletType",
+"opacity": 1.0,
+"rect": [
+-806.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 76,
+"depth": 9,
+"class": "QQuickFlickable",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 77,
+"depth": 10,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+72.0,
+379.0,
+296.0
+],
+"enabled": true
+},
+{
+"id": 78,
+"depth": 11,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+72.0,
+379.0,
+280.0
+],
+"enabled": true
+},
+{
+"id": 79,
+"depth": 12,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+80.0,
+379.0,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 80,
+"depth": 12,
+"class": "M3ListGroup_QMLTYPE_154",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+120.0,
+379.0,
+232.0
+],
+"enabled": true
+},
+{
+"id": 81,
+"depth": 13,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+120.0,
+379.0,
+232.0
+],
+"enabled": true
+},
+{
+"id": 82,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_248",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+120.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"checked": true,
+"enabled": true
+},
+{
+"id": 83,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+128.0,
+347.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 84,
+"depth": 16,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+136.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 85,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+136.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 86,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+136.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 87,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+137.0,
+255.0,
+22.0
+],
+"enabled": true
+},
+{
+"id": 88,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+137.0,
+255.0,
+22.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 89,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-479.0,
+148.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 90,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-463.0,
+138.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 91,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-458.0,
+143.0,
+10.0,
+10.0
+],
+"enabled": true
+},
+{
+"id": 92,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+120.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 93,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_249",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+176.0,
+379.0,
+60.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 94,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+184.0,
+347.0,
+44.0
+],
+"enabled": true
+},
+{
+"id": 95,
+"depth": 16,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+194.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 96,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+194.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 97,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+194.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 98,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+184.0,
+255.0,
+44.0
+],
+"enabled": true
+},
+{
+"id": 99,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+184.0,
+255.0,
+44.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 100,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-479.0,
+206.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 101,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-463.0,
+196.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 102,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-453.0,
+206.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 103,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+176.0,
+379.0,
+60.0
+],
+"enabled": true
+},
+{
+"id": 104,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_250",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+236.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 105,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+244.0,
+347.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 106,
+"depth": 16,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+252.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 107,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+252.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 108,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+252.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 109,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+253.0,
+255.0,
+22.0
+],
+"enabled": true
+},
+{
+"id": 110,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+253.0,
+255.0,
+22.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 111,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-479.0,
+264.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 112,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-463.0,
+254.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 113,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-453.0,
+264.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 114,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+236.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 115,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_251",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+292.0,
+379.0,
+60.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 116,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+300.0,
+347.0,
+44.0
+],
+"enabled": true
+},
+{
+"id": 117,
+"depth": 16,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+310.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 118,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+310.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 119,
+"depth": 17,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+310.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 120,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+300.0,
+255.0,
+44.0
+],
+"enabled": true
+},
+{
+"id": 121,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-750.0,
+300.0,
+255.0,
+44.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 122,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-479.0,
+322.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 123,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-463.0,
+312.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 124,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-453.0,
+322.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 125,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+292.0,
+379.0,
+60.0
+],
+"enabled": true
+},
+{
+"id": 126,
+"depth": 13,
+"class": "QQuickRectangle_QML_155",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+176.0,
+347.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 127,
+"depth": 13,
+"class": "QQuickRectangle_QML_155",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+236.0,
+347.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 128,
+"depth": 13,
+"class": "QQuickRectangle_QML_155",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-790.0,
+292.0,
+347.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 129,
+"depth": 13,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-806.0,
+120.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 130,
+"depth": 8,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-822.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 131,
+"depth": 7,
+"class": "WCKeystoreType_QMLTYPE_252",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-411.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 132,
+"depth": 8,
+"class": "QQuickContentItem",
+"name": "WCKeystoreType",
+"opacity": 1.0,
+"rect": [
+-395.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 133,
+"depth": 9,
+"class": "QQuickFlickable",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 134,
+"depth": 10,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+72.0,
+379.0,
+256.0
+],
+"enabled": true
+},
+{
+"id": 135,
+"depth": 11,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+72.0,
+379.0,
+240.0
+],
+"enabled": true
+},
+{
+"id": 136,
+"depth": 12,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+80.0,
+379.0,
+48.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 137,
+"depth": 12,
+"class": "M3ListGroup_QMLTYPE_154",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+144.0,
+379.0,
+168.0
+],
+"enabled": true
+},
+{
+"id": 138,
+"depth": 13,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+144.0,
+379.0,
+168.0
+],
+"enabled": true
+},
+{
+"id": 139,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_253",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+144.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 140,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+152.0,
+347.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 141,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+161.0,
+295.0,
+22.0
+],
+"enabled": true
+},
+{
+"id": 142,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+161.0,
+295.0,
+22.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 143,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-68.0,
+172.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 144,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-52.0,
+162.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 145,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-42.0,
+172.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 146,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+144.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 147,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_254",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+200.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"checked": true,
+"enabled": true
+},
+{
+"id": 148,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+208.0,
+347.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 149,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+217.0,
+295.0,
+22.0
+],
+"enabled": true
+},
+{
+"id": 150,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+217.0,
+295.0,
+22.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 151,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-68.0,
+228.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 152,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-52.0,
+218.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 153,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-47.0,
+223.0,
+10.0,
+10.0
+],
+"enabled": true
+},
+{
+"id": 154,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+200.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 155,
+"depth": 14,
+"class": "M3RadioRow_QMLTYPE_241_QML_255",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+256.0,
+379.0,
+56.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 156,
+"depth": 15,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+264.0,
+347.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 157,
+"depth": 16,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+273.0,
+295.0,
+22.0
+],
+"enabled": true
+},
+{
+"id": 158,
+"depth": 17,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+273.0,
+295.0,
+22.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 159,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-68.0,
+284.0,
+36.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 160,
+"depth": 15,
+"class": "RadioIndicator_QMLTYPE_243",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-52.0,
+274.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 161,
+"depth": 16,
+"class": "QQuickRectangle_QML_245",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-42.0,
+284.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 162,
+"depth": 15,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+256.0,
+379.0,
+56.0
+],
+"enabled": true
+},
+{
+"id": 163,
+"depth": 13,
+"class": "QQuickRectangle_QML_155",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+200.0,
+347.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 164,
+"depth": 13,
+"class": "QQuickRectangle_QML_155",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-379.0,
+256.0,
+347.0,
+1.0
+],
+"enabled": true
+},
+{
+"id": 165,
+"depth": 13,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-395.0,
+144.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 166,
+"depth": 8,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+-411.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 167,
+"depth": 7,
+"class": "WCHaveSeed_QMLTYPE_267",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 168,
+"depth": 8,
+"class": "QQuickContentItem",
+"name": "WCHaveSeed",
+"opacity": 1.0,
+"rect": [
+16.0,
+72.0,
+379.0,
+722.0
+],
+"enabled": true
+},
+{
+"id": 169,
+"depth": 9,
+"class": "QQuickFlickable",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+72.0,
+379.0,
+442.0
+],
+"enabled": true
+},
+{
+"id": 170,
+"depth": 10,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+72.0,
+379.0,
+161.0
+],
+"enabled": true
+},
+{
+"id": 171,
+"depth": 11,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+72.0,
+379.0,
+145.0
+],
+"enabled": true
+},
+{
+"id": 172,
+"depth": 12,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+80.0,
+379.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 173,
+"depth": 13,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+90.0,
+66.0,
+20.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 174,
+"depth": 13,
+"class": "M3SegmentedButton_QMLTYPE_180",
+"name": "",
+"opacity": 1.0,
+"rect": [
+98.0,
+80.0,
+297.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 175,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+295.0,
+38.0
+],
+"enabled": true
+},
+{
+"id": 176,
+"depth": 15,
+"class": "AbstractButton_QMLTYPE_9_QML_181",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+147.5,
+38.0
+],
+"text": "[redacted]",
+"checked": true,
+"enabled": true
+},
+{
+"id": 177,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+147.5,
+38.0
+],
+"enabled": true
+},
+{
+"id": 178,
+"depth": 17,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+136.0,
+90.0,
+74.2,
+20.0
+],
+"enabled": true
+},
+{
+"id": 179,
+"depth": 18,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+136.0,
+90.0,
+9.64,
+20.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 180,
+"depth": 18,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+153.64,
+90.0,
+56.56,
+20.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 181,
+"depth": 16,
+"class": "QQuickItem_QML_182",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+147.5,
+38.0
+],
+"enabled": true
+},
+{
+"id": 182,
+"depth": 17,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+73.75,
+38.0
+],
+"enabled": true
+},
+{
+"id": 183,
+"depth": 18,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+147.5,
+38.0
+],
+"enabled": true
+},
+{
+"id": 184,
+"depth": 17,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+172.75,
+81.0,
+73.75,
+38.0
+],
+"enabled": true
+},
+{
+"id": 185,
+"depth": 15,
+"class": "AbstractButton_QMLTYPE_9_QML_181",
+"name": "",
+"opacity": 1.0,
+"rect": [
+246.5,
+81.0,
+147.5,
+38.0
+],
+"text": "[redacted]",
+"checked": false,
+"enabled": true
+},
+{
+"id": 186,
+"depth": 16,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+246.5,
+81.0,
+147.5,
+38.0
+],
+"enabled": true
+},
+{
+"id": 187,
+"depth": 17,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+301.5,
+90.0,
+38.08,
+20.0
+],
+"enabled": true
+},
+{
+"id": 188,
+"depth": 18,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+301.5,
+90.0,
+38.08,
+20.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 189,
+"depth": 16,
+"class": "QQuickItem_QML_182",
+"name": "",
+"opacity": 1.0,
+"rect": [
+246.5,
+81.0,
+147.5,
+38.0
+],
+"enabled": true
+},
+{
+"id": 190,
+"depth": 17,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+320.25,
+81.0,
+73.75,
+38.0
+],
+"enabled": true
+},
+{
+"id": 191,
+"depth": 18,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+246.5,
+81.0,
+147.5,
+38.0
+],
+"enabled": true
+},
+{
+"id": 192,
+"depth": 17,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+246.5,
+81.0,
+1.0,
+38.0
+],
+"enabled": true
+},
+{
+"id": 193,
+"depth": 15,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+99.0,
+81.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 194,
+"depth": 12,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+136.0,
+379.0,
+81.0
+],
+"enabled": true
+},
+{
+"id": 195,
+"depth": 13,
+"class": "M3SeedField_QMLTYPE_266",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+136.0,
+379.0,
+81.0
+],
+"text": "[redacted]",
+"placeholderText": "[redacted]",
+"enabled": true
+},
+{
+"id": 196,
+"depth": 14,
+"class": "TextArea_QMLTYPE_142",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+136.0,
+379.0,
+80.72
+],
+"text": "[redacted]",
+"placeholderText": "[redacted]",
+"enabled": true
+},
+{
+"id": 197,
+"depth": 15,
+"class": "QQuickMaterialPlaceholderText",
+"name": "",
+"opacity": 1.0,
+"rect": [
+32.0,
+128.8,
+277.6,
+14.4
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 198,
+"depth": 15,
+"class": "QQuickMaterialTextContainer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+136.0,
+379.0,
+80.72
+],
+"enabled": true
+},
+{
+"id": 199,
+"depth": 9,
+"class": "M3SeedKeyboard_QMLTYPE_258",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+514.0,
+411.0,
+280.0
+],
+"enabled": true
+},
+{
+"id": 200,
+"depth": 10,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+514.0,
+403.0,
+272.0
+],
+"enabled": true
+},
+{
+"id": 201,
+"depth": 11,
+"class": "QQuickFlickable",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+514.0,
+406.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 202,
+"depth": 12,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+514.0,
+0.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 203,
+"depth": 13,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+538.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 204,
+"depth": 14,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+538.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 205,
+"depth": 11,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+570.0,
+406.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 206,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 207,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 208,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+18.0,
+582.0,
+9.19,
+24.0
+],
+"enabled": true
+},
+{
+"id": 209,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+18.0,
+582.0,
+9.19,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 210,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 211,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 212,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 213,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+58.0,
+582.0,
+12.02,
+24.0
+],
+"enabled": true
+},
+{
+"id": 214,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+58.0,
+582.0,
+12.02,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 215,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 216,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+86.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 217,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+86.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 218,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+101.0,
+582.0,
+8.7,
+24.0
+],
+"enabled": true
+},
+{
+"id": 219,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+101.0,
+582.0,
+8.7,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 220,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+86.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 221,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+127.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 222,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+127.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 223,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+143.0,
+582.0,
+5.8,
+24.0
+],
+"enabled": true
+},
+{
+"id": 224,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+143.0,
+582.0,
+5.8,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 225,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+127.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 226,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+168.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 227,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+168.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 228,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+184.0,
+582.0,
+5.47,
+24.0
+],
+"enabled": true
+},
+{
+"id": 229,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+184.0,
+582.0,
+5.47,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 230,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+168.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 231,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+209.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 232,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+209.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 233,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+224.0,
+582.0,
+7.97,
+24.0
+],
+"enabled": true
+},
+{
+"id": 234,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+224.0,
+582.0,
+7.97,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 235,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+209.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 236,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+250.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 237,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+250.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 238,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+264.0,
+582.0,
+9.03,
+24.0
+],
+"enabled": true
+},
+{
+"id": 239,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+264.0,
+582.0,
+9.03,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 240,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+250.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 241,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+291.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 242,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+291.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 243,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+308.0,
+582.0,
+4.22,
+24.0
+],
+"enabled": true
+},
+{
+"id": 244,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+308.0,
+582.0,
+4.22,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 245,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+291.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 246,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+332.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 247,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+332.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 248,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+346.0,
+582.0,
+9.22,
+24.0
+],
+"enabled": true
+},
+{
+"id": 249,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+346.0,
+582.0,
+9.22,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 250,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+332.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 251,
+"depth": 12,
+"class": "SeedKey_QML_263",
+"name": "",
+"opacity": 1.0,
+"rect": [
+373.0,
+570.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 252,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+373.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 253,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+387.0,
+582.0,
+9.12,
+24.0
+],
+"enabled": true
+},
+{
+"id": 254,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+387.0,
+582.0,
+9.12,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 255,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+373.0,
+570.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 256,
+"depth": 12,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+570.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 257,
+"depth": 11,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+13.0,
+626.0,
+388.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 258,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+13.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 259,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+13.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 260,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+28.0,
+638.0,
+8.77,
+24.0
+],
+"enabled": true
+},
+{
+"id": 261,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+28.0,
+638.0,
+8.77,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 262,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+13.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 263,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+54.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 264,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+54.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 265,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+69.0,
+638.0,
+8.38,
+24.0
+],
+"enabled": true
+},
+{
+"id": 266,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+69.0,
+638.0,
+8.38,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 267,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+54.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 268,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+95.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 269,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+95.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 270,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+109.0,
+638.0,
+9.16,
+24.0
+],
+"enabled": true
+},
+{
+"id": 271,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+109.0,
+638.0,
+9.16,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 272,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+95.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 273,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+136.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 274,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+136.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 275,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+152.0,
+638.0,
+5.78,
+24.0
+],
+"enabled": true
+},
+{
+"id": 276,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+152.0,
+638.0,
+5.78,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 277,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+136.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 278,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+177.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 279,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+177.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 280,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+191.0,
+638.0,
+9.2,
+24.0
+],
+"enabled": true
+},
+{
+"id": 281,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+191.0,
+638.0,
+9.2,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 282,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+177.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 283,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+218.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 284,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+218.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 285,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+232.0,
+638.0,
+9.03,
+24.0
+],
+"enabled": true
+},
+{
+"id": 286,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+232.0,
+638.0,
+9.03,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 287,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+218.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 288,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+259.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 289,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+259.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 290,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+276.0,
+638.0,
+4.16,
+24.0
+],
+"enabled": true
+},
+{
+"id": 291,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+276.0,
+638.0,
+4.16,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 292,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+259.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 293,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+300.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 294,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+300.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 295,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+314.0,
+638.0,
+9.48,
+24.0
+],
+"enabled": true
+},
+{
+"id": 296,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+314.0,
+638.0,
+9.48,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 297,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+300.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 298,
+"depth": 12,
+"class": "SeedKey_QML_264",
+"name": "",
+"opacity": 1.0,
+"rect": [
+341.0,
+626.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 299,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+341.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 300,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+358.0,
+638.0,
+4.22,
+24.0
+],
+"enabled": true
+},
+{
+"id": 301,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+358.0,
+638.0,
+4.22,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 302,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+341.0,
+626.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 303,
+"depth": 12,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+13.0,
+626.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 304,
+"depth": 12,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+382.0,
+650.0,
+18.35,
+1.0
+],
+"enabled": true
+},
+{
+"id": 305,
+"depth": 11,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+682.0,
+324.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 306,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 307,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 308,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+60.0,
+694.0,
+8.19,
+24.0
+],
+"enabled": true
+},
+{
+"id": 309,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+60.0,
+694.0,
+8.19,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 310,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 311,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+86.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 312,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+86.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 313,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+101.0,
+694.0,
+8.19,
+24.0
+],
+"enabled": true
+},
+{
+"id": 314,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+101.0,
+694.0,
+8.19,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 315,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+86.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 316,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+127.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 317,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+127.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 318,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+142.0,
+694.0,
+8.48,
+24.0
+],
+"enabled": true
+},
+{
+"id": 319,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+142.0,
+694.0,
+8.48,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 320,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+127.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 321,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+168.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 322,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+168.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 323,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+183.0,
+694.0,
+8.08,
+24.0
+],
+"enabled": true
+},
+{
+"id": 324,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+183.0,
+694.0,
+8.08,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 325,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+168.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 326,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+209.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 327,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+209.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 328,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+223.0,
+694.0,
+9.12,
+24.0
+],
+"enabled": true
+},
+{
+"id": 329,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+223.0,
+694.0,
+9.12,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 330,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+209.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 331,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+250.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 332,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+250.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 333,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+264.0,
+694.0,
+9.05,
+24.0
+],
+"enabled": true
+},
+{
+"id": 334,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+264.0,
+694.0,
+9.05,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 335,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+250.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 336,
+"depth": 12,
+"class": "SeedKey_QML_265",
+"name": "",
+"opacity": 1.0,
+"rect": [
+291.0,
+682.0,
+37.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 337,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+291.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 338,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+303.0,
+694.0,
+14.08,
+24.0
+],
+"enabled": true
+},
+{
+"id": 339,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+303.0,
+694.0,
+14.08,
+24.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 340,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+291.0,
+682.0,
+37.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 341,
+"depth": 12,
+"class": "QQuickRepeater",
+"name": "",
+"opacity": 1.0,
+"rect": [
+45.0,
+682.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 342,
+"depth": 12,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+332.0,
+706.0,
+36.7,
+1.0
+],
+"enabled": true
+},
+{
+"id": 343,
+"depth": 11,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+25.0,
+738.0,
+364.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 344,
+"depth": 12,
+"class": "SeedKey",
+"name": "",
+"opacity": 1.0,
+"rect": [
+25.0,
+738.0,
+78.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 345,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+25.0,
+738.0,
+78.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 346,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+36.0,
+752.0,
+55.39,
+20.0
+],
+"enabled": true
+},
+{
+"id": 347,
+"depth": 15,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+36.0,
+752.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 348,
+"depth": 16,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+35.9,
+751.9,
+20.19,
+20.19
+],
+"enabled": true
+},
+{
+"id": 349,
+"depth": 16,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+35.9,
+751.9,
+20.19,
+20.19
+],
+"enabled": true
+},
+{
+"id": 350,
+"depth": 15,
+"class": "M3Text_QMLTYPE_4_QML_261",
+"name": "",
+"opacity": 1.0,
+"rect": [
+60.0,
+752.0,
+31.39,
+20.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 351,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+25.0,
+738.0,
+78.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 352,
+"depth": 12,
+"class": "SeedKey",
+"name": "",
+"opacity": 1.0,
+"rect": [
+107.0,
+738.0,
+200.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 353,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+107.0,
+738.0,
+200.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 354,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+207.0,
+762.0,
+0.0,
+0.0
+],
+"enabled": true
+},
+{
+"id": 355,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+107.0,
+738.0,
+200.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 356,
+"depth": 12,
+"class": "SeedKey",
+"name": "",
+"opacity": 1.0,
+"rect": [
+311.0,
+738.0,
+78.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 357,
+"depth": 13,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+311.0,
+738.0,
+78.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 358,
+"depth": 14,
+"class": "QQuickRow",
+"name": "",
+"opacity": 1.0,
+"rect": [
+340.0,
+752.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 359,
+"depth": 15,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+340.0,
+752.0,
+20.0,
+20.0
+],
+"enabled": true
+},
+{
+"id": 360,
+"depth": 16,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+339.9,
+751.9,
+20.19,
+20.19
+],
+"enabled": true
+},
+{
+"id": 361,
+"depth": 16,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+339.9,
+751.9,
+20.19,
+20.19
+],
+"enabled": true
+},
+{
+"id": 362,
+"depth": 13,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+311.0,
+738.0,
+78.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 363,
+"depth": 8,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+64.0,
+411.0,
+730.0
+],
+"enabled": true
+},
+{
+"id": 364,
+"depth": 3,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 365,
+"depth": 4,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 366,
+"depth": 5,
+"class": "QQuickRowLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+0.0,
+391.0,
+64.0
+],
+"enabled": true
+},
+{
+"id": 367,
+"depth": 6,
+"class": "M3IconButton_QMLTYPE_26_QML_75",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+8.0,
+48.0,
+48.0
+],
+"checked": false,
+"enabled": true
+},
+{
+"id": 368,
+"depth": 7,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+4.0,
+8.0,
+48.0,
+48.0
+],
+"enabled": true
+},
+{
+"id": 369,
+"depth": 8,
+"class": "QQuickRectangle_QML_30",
+"name": "",
+"opacity": 1.0,
+"rect": [
+8.0,
+12.0,
+40.0,
+40.0
+],
+"enabled": true
+},
+{
+"id": 370,
+"depth": 7,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 371,
+"depth": 8,
+"class": "M3Icon_QMLTYPE_7",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 372,
+"depth": 9,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 373,
+"depth": 9,
+"class": "Layer",
+"name": "",
+"opacity": 1.0,
+"rect": [
+16.0,
+20.0,
+24.0,
+24.0
+],
+"enabled": true
+},
+{
+"id": 374,
+"depth": 6,
+"class": "QQuickColumnLayout",
+"name": "",
+"opacity": 1.0,
+"rect": [
+56.0,
+18.0,
+339.0,
+29.0
+],
+"enabled": true
+},
+{
+"id": 375,
+"depth": 7,
+"class": "M3Text_QMLTYPE_4",
+"name": "",
+"opacity": 1.0,
+"rect": [
+56.0,
+18.0,
+339.0,
+29.0
+],
+"text": "[redacted]",
+"enabled": true
+},
+{
+"id": 376,
+"depth": 3,
+"class": "QQuickRectangle",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": true
+},
+{
+"id": 377,
+"depth": 1,
+"class": "QQuickItem",
+"name": "",
+"opacity": 1.0,
+"rect": [
+0.0,
+0.0,
+411.0,
+866.0
+],
+"enabled": false
+}
+]
+}
+}

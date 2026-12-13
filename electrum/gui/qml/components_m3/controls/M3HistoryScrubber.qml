@@ -191,8 +191,9 @@ Item {
     readonly property bool _excluding: shown && visible && isLong
     function _pushExclusion() {
         if (_excluding) {
-            // in the window (the scene), not on the screen: the Java side sets it on the view Qt's window is drawn in
-            // (BR-561: on Android 10-14 Qt reports its window at the screen's origin, where it lies under the status bar)
+            // in the window's coordinates (the scene's), neither the list's nor the screen's: the Java side sets the
+            // area on the content view, where Qt's window is drawn from its top left corner, and Android adds that
+            // view's place on the screen (BR-561, GestureExclusion; that part only the emulator scenario S90 checks)
             var p = touch.mapToItem(null, 0, 0)
             AppController.setGestureExclusion(_exclusionKey, p.x, p.y, touch.width, touch.height)
         } else {

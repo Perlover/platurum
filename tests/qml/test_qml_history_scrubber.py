@@ -36,10 +36,13 @@ Behaviour:
 - TestRowsStillOpen: with the handle shown, a tap on the amount of the row beside the handle and in that row's empty
   end padding outside the handle's area opens that row (its key); a tap on the handle opens nothing.
 - TestEdgeGesture: while shown, the list asks AppController to keep the handle's touch area from the edge gestures
-  (x 328, 32 wide, 64 high on 360 dp), and asks to keep nothing once hidden. BR-561: the area is the window's place
-  (the scene's), not the screen's: the scene's window stands 63 px below the screen's top, as Android 10-14 draws the
-  app under its status bar, and the area asked for does not carry that offset (on the device: emulator scenario S90 of
-  track scrubber-gesture, not part of the harness).
+  (x 328, 32 wide, 64 high on 360 dp), and asks to keep nothing once hidden. BR-561: the area is asked for in the
+  window's coordinates (the scene's). The list stands 56 px below the window's top (the scene's option, the cell's own
+  input) and the scene's window away from the screen's origin, so that the list's, the window's and the screen's
+  coordinates all differ: the area is the touch area's place in the list plus 56, neither its place in the list nor on
+  the screen. On the device the window's shift on the screen is the content view's place, which the Java side handles
+  (GestureExclusion sets the areas on android.R.id.content): only the emulator scenario S90 checks that, and it is not
+  part of the suite (BR-573); here the Java is held by a linter alone (TestGestureExclusionJava).
 - TestMirroredDarkLarge: Arabic (the mirrored app): the handle and its touch area at the left edge, the bubble to the
   handle's right; the dark theme: the bubble light, its text dark; the text ×3: the bubble stays on the screen, its text
   whole (wrapped, not cut).
@@ -250,17 +253,20 @@ class TestRowsStillOpen(unittest.TestCase):
 class TestEdgeGesture(unittest.TestCase):
 
     def test_the_shown_handle_is_kept_from_the_edge_gestures_then_nothing(self):
-        out = run(LONG, [{'scrub': {'to': _fraction(300), 'moves': 5}}, {'wait': 2600}], tr=TR)
+        # BR-561: the list 56 px below the window's top, the scene's window away from the screen's origin: the list's,
+        # the window's and the screen's coordinates all differ, and the area asked for is the window's
+        out = run(LONG, [{'scrub': {'to': _fraction(300), 'moves': 5}}, {'wait': 2600}], tr=TR, list_top=56)
         shown, hidden = out['steps']
         calls = shown['exclusions']
         self.assertTrue(calls)
         owner, x, y, w, h = calls[-1]
-        t = shown['scrubber']['touch']
+        t = shown['scrubber']['touch']  # the touch area's place in the list (the view's)
         self.assertEqual((t['x'], t['w'], t['h']), (328, 32, 64))  # in the list: the right edge of 360 dp
-        # BR-561: the area in the window (the list fills it), not on the screen — the scene's window lies 63 px below
-        # the screen's top (produced: the touch area's screen place is that much lower)
-        self.assertEqual(round(t['globalY'] - t['y'], 3), 63)
-        self.assertEqual((x, y, w, h), (328, t['y'], 32, 64))
+        # produced: on the screen the touch area lies lower than in the list by the list's 56 px and the window's 63
+        # (the scene's `y: 63`)
+        self.assertEqual(round(t['globalY'] - t['y'], 3), 63 + 56)
+        # the window's place: the list's plus 56 — neither the list's (t['y']) nor the screen's (t['globalY'])
+        self.assertEqual((x, round(y, 3), w, h), (328, round(t['y'] + 56, 3), 32, 64))
         self.assertEqual(hidden['exclusions'][-1][1:], [0, 0, 0, 0])
         self.assertEqual(hidden['exclusions'][-1][0], owner)
 

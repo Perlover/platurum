@@ -1913,10 +1913,10 @@ class QEAppController(BaseCrashReporter, QObject):
         """Platurum (BR-556): keep an area of the window from Android's system gestures (Back from the side edges with
         gesture navigation): a drag that starts there goes to the app. `owner` names the caller's area (one per caller;
         a new call replaces it, an empty one — width or height 0 — removes it); x, y, width, height in the logical px of
-        the window (QML's scene, mapToItem(null, …); BR-561: not the screen's — Qt places its window at the screen's
-        origin even where Android 10-14 draws it under the status bar). Every area kept goes to the window's content
-        view at each change, in physical px (View.setSystemGestureExclusionRects, API 29+; the Java side posts it to the
-        UI thread and does nothing below 29). Off Android only remembered."""
+        the window (QML's scene, mapToItem(null, …); BR-561: not the screen's — Qt reports its window at the screen's
+        origin even where Android draws it below the status bar, measured on Android 14). Every area kept goes to the
+        window's content view at each change, in physical px (View.setSystemGestureExclusionRects, API 29+; the Java
+        side posts it to the UI thread and does nothing below 29). Off Android only remembered."""
         if width > 0 and height > 0:
             area = (x, y, width, height)
             if self._gesture_exclusions.get(owner) == area:

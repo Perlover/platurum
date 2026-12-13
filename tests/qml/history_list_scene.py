@@ -10,7 +10,8 @@ drawn whole below it; the scene records what the rows asked the window to open (
 pressed while a press was held. BR-556: a step may drive the scrubber of a long list (`scrub`: a swipe on the list
 that shows it, then the handle held and dragged to a place of its track — what the bubble, the handle and the view said
 at each move, the time each move took and the window's frames meanwhile, the view after the release) and wait (`wait`,
-ms); the scene records the areas the list asked AppController to keep from the edge gestures. Used by
+ms); the scene records the areas the list asked AppController to keep from the edge gestures. BR-561: the scene's
+window stands away from the screen's origin, and an option puts the list below the window's top. Used by
 test_qml_history_month_bar and test_qml_history_scrubber."""
 import json
 import os
@@ -227,8 +228,10 @@ os._exit(0)
 _LIST = r'''
 ApplicationWindow {
     id: app
-    // BR-561: the window off the screen's origin, as Android 10-14 draws the app under its 63 px status bar (the areas
-    // kept from the edge gestures are the window's, and must not carry this offset)
+    // BR-561: the window placed away from the screen's origin, so that the screen's coordinates (mapToGlobal) and the
+    // window's (the scene's, mapToItem(null)) differ. On the device the window's shift on the screen is the content
+    // view's place, which the Java side handles (GestureExclusion sets the areas on android.R.id.content): only the
+    // emulator scenario S90 checks that, and it is not part of the suite (BR-573)
     x: 0
     y: 63
     width: 360
@@ -240,7 +243,9 @@ ApplicationWindow {
     property var pushed: []  // what the rows asked the window to open (a row's tap: its key)
     function pushPage(a, b) { pushed.push(b) }
     MIRROR_LINES
-    M3HistoryList { id: list; anchors.fill: parent; model: History }
+    // BR-561: run's `list_top` puts the list that many px below the window's top, so that the list's coordinates and
+    // the window's differ too (on the device a bar stands above the list); 0: the list fills the window
+    M3HistoryList { id: list; anchors.fill: parent; anchors.topMargin: LIST_TOP; model: History }
     readonly property var view: list.children[0]
     function scrollTo(y) { view.contentY = y; view.returnToBounds() }
     function scrollAboveRow(i, d) {
@@ -390,9 +395,9 @@ ApplicationWindow {
         }
         return out
     }
-    // where a gesture starts, in the window (= the view's coordinates: the list fills it): 'sticky' — the middle of the
-    // header stuck at the top, and the row drawn under that point (the row it covers); 'rowBelow' — the middle of the
-    // first row drawn whole below that header
+    // where a gesture starts, in the view's coordinates, used as the window's (true while the list fills the window:
+    // run's list_top 0): 'sticky' — the middle of the header stuck at the top, and the row drawn under that point (the
+    // row it covers); 'rowBelow' — the middle of the first row drawn whole below that header
     function _point(on, gx) {
         var m = JSON.parse(measure())
         if (on === 'handleRow') {  // BR-556: the row drawn at the middle of the scrubber's handle, at x = gx
@@ -513,7 +518,7 @@ ApplicationWindow {
 '''
 
 
-def run(rows, steps, *, width=360, height=640, setting=100, phone=1.0, dark=False, rtl=False, tr=()):
+def run(rows, steps, *, width=360, height=640, setting=100, phone=1.0, dark=False, rtl=False, tr=(), list_top=0):
     """the scene's measures after each step (a step: {'scroll': contentY} or {'scrollAbove': [row, px]}, and/or
     {'redate': [(row, section, date)]}, and/or {'gesture': {'kind', 'on', 'dy', 'hold'}} — its result in the measure's
     'gesture'; 'band': the colours of the sticky header's band, 'grab': a file for a picture); BR-556: {'scrub':
@@ -521,8 +526,11 @@ def run(rows, steps, *, width=360, height=640, setting=100, phone=1.0, dark=Fals
     {'scrubRelease': True} lets it go; 'labels': the texts of the rows in view right after each move), {'wait': ms},
     {'minScreens': n} (the scrubber's), {'swipeMeasure': {'moves', 'dy', 'every', 'still'}} (a finger drag on the list);
     every measure carries 'scrubber' (its state, the view's `moving`, whether the list's scroll indicator is visible)
-    and 'exclusions' (AppController's calls)"""
-    qml = _LIST.replace('MIRROR_LINES', mirror_from_main_qml() if rtl else '')
+    and 'exclusions' (AppController's calls). BR-561: `list_top` puts the list that many px below the window's top
+    (0: it fills the window); the places the scene reports stay the view's, and a 'gesture' starts at a place of the
+    view taken as the window's — with list_top it lands that much higher, so use it with 'scrub' and 'wait'"""
+    qml = (_LIST.replace('MIRROR_LINES', mirror_from_main_qml() if rtl else '')
+           .replace('LIST_TOP', repr(list_top)))
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     a = None
     try:

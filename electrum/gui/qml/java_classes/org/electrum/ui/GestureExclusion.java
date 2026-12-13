@@ -16,8 +16,9 @@ import java.util.List;
  * Android's UI thread. View.setSystemGestureExclusionRects is of Android 10 (API 29): below it nothing is done.
  * BR-561: the areas are set on the content view (android.R.id.content), in its own px: Qt's window is drawn there from
  * its top left corner, so Qt's scene coordinates (times the ratio) are that view's. Not on the decor view in screen px:
- * on Android 10-14 the content view lies under the status bar while Qt reports its window at the screen's origin, and
- * the areas came out the status bar's height above the handle (measured on the emulator, track scrubber-gesture).
+ * measured on Android 14 (API 34), the content view lies below the status bar while Qt reports its window at the
+ * screen's origin, and the areas came out the status bar's height above the handle (the emulator, track
+ * scrubber-gesture). The content view holds wherever Qt's window sits at the top left corner of its layout.
  */
 public final class GestureExclusion {
     private static final String TAG = "platurum:gestures";

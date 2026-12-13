@@ -492,6 +492,41 @@ class TestTheCloseRequest(_Case):
                 self.assertEqual(node_id, cm.exception.node_id)
 
 
+class TestTheCloseRequestLog(_Case):
+    """track emu-restore (coord82's decision of 13.12): the request from a backup to a node that does not answer is an
+    outcome its callers handle — one INFO line, no ERROR, the exception raised on; any other exception is logged as
+    before (ERROR `Exception in _request_force_close_from_backup: …` with its traceback) and raised on"""
+
+    setup_record = TestTheCloseRequest.setup_record
+    patched = TestTheCloseRequest.patched
+    run_request = TestTheCloseRequest.run_request
+
+    async def logged(self, lw, patches):
+        with self.assertLogs(lw.logger, level='DEBUG') as cm:
+            lw.logger.debug('the capture began')        # assertLogs needs one record at least
+            try:
+                await self.run_request(lw, patches)
+                raised = None
+            except Exception as e:
+                raised = type(e).__name__
+        rows = [(r.levelname, r.getMessage().split(':')[0], bool(r.exc_info)) for r in cm.records
+                if r.levelname in ('INFO', 'ERROR') and ('could not be reached' in r.getMessage()
+                                                         or r.getMessage().startswith('Exception in'))]
+        return raised, rows
+
+    async def test_the_silence_is_info_the_rest_as_before(self):
+        lw = self.alice()
+        self.setup_record(lw, record_with(host='203.0.113.9', port=9735))
+        patches, _tried, _asked = self.patched(lw, reachable=set(), gossip=[])
+        silent = await self.logged(lw, patches)
+        other = self.alice()                          # no backup imported: «channel backup not found»
+        patches, _tried, _asked = self.patched(other, reachable=set(), gossip=[])
+        missing = await self.logged(other, patches)
+        self.assertEqual({'a silent node': ('ChannelBackupPeerUnreachable', [('INFO', 'requesting channel force close', False)]),
+                          'no backup': ('Exception', [('ERROR', 'Exception in _request_force_close_from_backup', True)])},
+                         {'a silent node': silent, 'no backup': missing})
+
+
 class TestBeforeTheHistory(_Case):
     """F1 (the check's predicted break): the new phone imports the old phone's file while its history is still syncing"""
 

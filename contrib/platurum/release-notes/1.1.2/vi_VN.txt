@@ -1,0 +1,5 @@
+• Ngày trong "Lịch sử": hôm nay chỉ hiện giờ, năm nay hiện ngày và tháng, các năm trước hiện ngày, tháng và năm.
+• Tháng luôn ghim ở đầu "Lịch sử"; danh sách dài có thanh cuộn nhanh, khi kéo sẽ hiện tháng và năm.
+• Tab "Ví": hàng có biểu tượng đồng hồ dưới "On-chain" cho biết số tiền chưa được xác nhận.
+• "Kênh" và trang "Lấy lại tiền Lightning" hiện tên nút ngay khi bản đồ mạng tải xong.
+• Ứng dụng tiếng Ả Rập và tiếng Ba Tư: dấu ≈ nay nằm sát con số của nó.

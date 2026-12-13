@@ -1,0 +1,5 @@
+• Datas no “Histórico”: a hora para hoje, dia e mês neste ano e, nas mais antigas, também o ano.
+• O mês fica fixo no topo do “Histórico”; listas longas ganham um controle de rolagem que mostra mês e ano.
+• Aba “Carteira”: uma linha com relógio sob “On-chain” mostra o valor ainda não confirmado.
+• “Canais” e a página “Recuperar fundos Lightning” mostram os nomes dos nós assim que o mapa da rede carrega.
+• Árabe e persa: o ≈ agora fica junto ao seu número.

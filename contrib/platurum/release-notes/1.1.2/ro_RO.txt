@@ -1,0 +1,5 @@
+• Datele din „Istoric”: ora pentru azi, ziua și luna în anul curent, iar la cele mai vechi și anul.
+• Luna rămâne fixată sus în „Istoric”; listele lungi au un cursor de derulare care arată luna și anul.
+• Fila „Portofel”: un rând cu ceas sub „On-chain” arată suma încă neconfirmată.
+• Fila „Canale” și pagina „Recuperează fondurile Lightning” arată numele nodurilor după ce se încarcă harta rețelei.
+• În arabă și persană, ≈ stă acum lângă numărul său.

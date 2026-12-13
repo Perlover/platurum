@@ -1,0 +1,5 @@
+• Datumi Vēsturē: šodienas ierakstiem laiks, šī gada ierakstiem diena un mēnesis, vecākiem arī gads.
+• Mēnesis paliek Vēstures augšā; gariem sarakstiem ir slīdnis, kas rāda mēnesi un gadu.
+• Sadaļa Maciņš: rinda ar pulksteņa ikonu zem „Uz ķēdes“ rāda vēl neapstiprināto summu.
+• Kanāli un lapa „Atgūt Lightning līdzekļus“ rāda mezglu nosaukumus, tiklīdz ielādējas Lightning tīkla karte.
+• Arābu un persiešu valodā ≈ tagad stāv tieši blakus savam skaitlim.

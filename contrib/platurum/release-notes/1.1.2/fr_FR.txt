@@ -1,0 +1,5 @@
+• Dates dans « Historique » : l'heure aujourd'hui, jour et mois cette année, plus l'année si antérieure.
+• Le mois reste en haut de « Historique » ; les longues listes ont une poignée avec mois et année.
+• « Portefeuille » : une ligne avec horloge sous « Sur la chaîne » montre le montant pas encore confirmé.
+• « Canaux » et « Récupérer vos fonds Lightning » montrent le nom des nœuds une fois la carte du réseau chargée.
+• Arabe et persan : ≈ est désormais à côté de son nombre.

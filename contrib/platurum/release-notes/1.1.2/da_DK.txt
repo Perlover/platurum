@@ -1,0 +1,5 @@
+• Datoer i »Historik«: i dag kun klokkeslæt, i år dag og måned, ældre også året.
+• Måneden bliver stående øverst i »Historik«; lange lister får et rullehåndtag, der viser måned og år.
+• Fanen »Tegnebog«: en række med et ur under »On-chain« viser beløbet, der endnu ikke er bekræftet.
+• »Kanaler« og siden »Få dine Lightning-midler tilbage« viser nodenavne, når kortet over netværket er indlæst.
+• Arabisk og persisk: ≈ står nu lige ved sit tal.

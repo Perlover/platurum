@@ -1,0 +1,5 @@
+• Datumsanzeige in „Transaktionen“: heute die Uhrzeit, dieses Jahr Tag und Monat, ältere auch das Jahr.
+• Der Monat bleibt oben in „Transaktionen“; lange Listen haben einen Scroll-Griff mit Monat und Jahr.
+• Reiter „Geldbörse“: Eine Zeile mit Uhrsymbol unter „On-Chain“ zeigt den noch nicht bestätigten Betrag.
+• „Kanäle“ und „Lightning-Guthaben zurückholen“ zeigen Knotennamen, sobald die Karte des Netzwerks geladen ist.
+• Arabisch und Persisch: ≈ steht jetzt neben seiner Zahl.

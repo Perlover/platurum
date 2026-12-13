@@ -1,0 +1,5 @@
+• Datoj en “Historio”: la horo por hodiaŭ, tago kaj monato por ĉi-jaro, ankaŭ la jaro por pli malnovaj.
+• La monato restas supre en “Historio”; longaj listoj havas rulumtenilon, kiu montras monaton kaj jaron.
+• Langeto “Monujo”: vico kun horloĝo sub “Surĉene” montras la ankoraŭ nekonfirmitan sumon.
+• “Kanaloj” kaj la paĝo “Rehavi viajn Lightning-monrimedojn” montras nomojn de nodoj tuj kiam la reta mapo ŝargiĝas.
+• En la araba kaj la persa, ≈ nun staras apud sia nombro.

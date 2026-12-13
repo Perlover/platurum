@@ -1,0 +1,5 @@
+• “Geçmiş” tarihleri: bugün için saat, bu yıl için gün ve ay, daha eskiler için yıl da gösterilir.
+• Ay, “Geçmiş” listesinin üstünde sabit kalır; uzun listelerde ay ve yılı gösteren bir kaydırma tutamacı var.
+• “Cüzdan” sekmesi: “Zincir üstü” altındaki saatli satır, henüz onaylanmamış miktarı gösterir.
+• “Kanallar” ve “Lightning fonlarınızı geri alın” sayfası, ağ haritası yüklenince düğüm adlarını gösterir.
+• Arapça ve Farsçada ≈ artık kendi sayısının hemen yanında durur.

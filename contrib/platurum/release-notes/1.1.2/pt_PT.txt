@@ -1,0 +1,5 @@
+• Datas no «Histórico»: a hora para hoje, dia e mês deste ano e, nas mais antigas, também o ano.
+• O mês fica fixo no topo do «Histórico»; as listas longas têm um cursor de deslocamento com o mês e o ano.
+• Separador «Carteira»: uma linha com relógio sob «On-chain» mostra a quantia ainda não confirmada.
+• «Canais» e a página «Recuperar os fundos Lightning» mostram os nomes dos nós assim que o mapa da rede é carregado.
+• Árabe e persa: o ≈ fica agora junto ao seu número.

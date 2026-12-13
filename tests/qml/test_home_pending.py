@@ -24,14 +24,28 @@ Behaviour, BR-559:
   it: the row shows it, dataChanged names that row and the role node_alias only; a row whose name did not change is
   not named.
 - TestRestoreAliases: the REAL QEChannelBackupRestore (the restore page's object) over a stand-in wallet; a name the
-  page showed changes with the map -> `changed`; no change -> no `changed`.
-Expected values: literals by hand (the sums of the cells, the made-up rate, the design's heights), never the code under
-test.
+  page showed changes with the map -> `changed`; no change -> no `changed`. Fix round 1 (review A, A1): a channel the
+  page showed leaves it (its record removed) — the batches of the map's sync that follow draw the page once, not once
+  per batch.
+- TestAliasThread (fix round 1, review B, P1, N3): the core's event loop on its own thread, as in the app, in a
+  subprocess (the pattern of test_explain_next_threads.py): both events of the map, triggered on the loop thread, give
+  the list's dataChanged and the restore page's `changed` on the main thread only, after the loop's call returned; the
+  new name is read (the restore page too on ln_gossip_sync_progress).
+Behaviour, BR-560, fix round 1:
+- TestRowFiatGuard (review B, P2): no fiat value at the row — no «≈ No data» — while fiat is off and before the rate;
+  with the rate the value by hand.
+- TestX3NothingCut (review B, N2; brief acceptance 5): the row at x3.0, 344 / 360 / 690 dp, nothing cut, before the
+  rate and with it.
+Expected values: literals by hand (the sums of the cells, the made-up rate, the design's heights, the thread names),
+never the code under test.
 """
 import asyncio
 import gc
 import json
 import os
+import re
+import subprocess
+import sys
 import types
 import unittest
 from decimal import Decimal
@@ -52,6 +66,14 @@ from ..lnhelpers import create_test_channels
 from .qt_util import create_qcoreapplication, delete_qobject
 
 SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _known_loop(x):
+    """the only Qt message a frame may log: the binding loop of the parts' HomeFitAmount at x1.5 / x3 the design found
+    before any change (the rule of test_qml_home_fiat_tiles.TestFrames.test_a5_no_qml_message_but_the_known_loop)"""
+    return 'HomeTab.qml' in x and 'Binding loop detected for property' in x and '"width"' in x
+
 NBSP = ' '
 
 
@@ -273,7 +295,8 @@ class TestRow(unittest.TestCase):
                 with self.subTest('cut.a1'):   # (rule 1: each assertion red on its own)
                     self.assertEqual([], m['problems'])
                 with self.subTest('cut.a2'):   # (rule 1: each assertion red on its own)
-                    self.assertEqual([], [x for x in m['messages'] if 'Binding loop' not in x])
+                    # fix round 1 (review B, N1): only the known loop of HomeTab's "width", not any binding loop
+                    self.assertEqual([], [x for x in m['messages'] if not _known_loop(x)])
 
 
 class TestLikeSend(unittest.TestCase):
@@ -359,6 +382,86 @@ class TestMirrored(unittest.TestCase):
                     self.assertAlmostEqual(W - e['icon']['x'] - 16, a['icon']['x'], delta=TOL)
                 with self.subTest('mirror.a8'):   # (rule 1: each assertion red on its own)
                     self.assertEqual([], m['problems'])
+
+
+class TestRowFiatGuard(unittest.TestCase):
+    """fix round 1, review B, P2 (brief acceptance 1: the row's fiat value «when fiat is on»; BR-295 / BR-304: none
+    while fiat is off and without a rate): the row draws no fiat value — no «≈ No data» — while fiat is off (side by
+    side, one under the other, x1.5) and before the rate comes; with the rate, the value by hand"""
+
+    @classmethod
+    def setUpClass(cls):
+        from .test_qml_home_fiat_tiles import _run, SUMS
+        frames = [_f('off', pending=141_989),
+                  _f('offStack', sums=SUMS['2btc'], width=344, pending=141_989),
+                  _f('offX15', sums=SUMS['2btc'], scale='x1.5', pending=141_989),
+                  _f('norate', sums=(0, 0, 0, 0, 0), pending=141_989, fx='norate', seq=['on'])]
+        cls.m = {m['name']: m for m in _run(frames)}
+
+    @staticmethod
+    def _fiat(tiles):
+        row = tiles['on']['rows']['pending']
+        return row['fiatAmount'] and _sp(row['fiatAmount']['text']), row['fiatsShown']
+
+    def test_no_row_fiat_while_fiat_is_off(self):
+        for name in ('off', 'offStack', 'offX15'):
+            with self.subTest(frame=name):
+                with self.subTest('guard.a1'):   # (rule 1: each assertion red on its own)
+                    self.assertEqual((None, 0), self._fiat(self.m[name]['tiles']))
+
+    def test_no_row_fiat_before_the_rate_then_its_value(self):
+        steps = self.m['norate']['steps']
+        with self.subTest('guard.a2'):   # (rule 1: each assertion red on its own)
+            self.assertEqual((None, 0), self._fiat(steps[0]['tiles']))
+        with self.subTest('guard.a3'):   # (rule 1: each assertion red on its own)
+            self.assertEqual(('≈ ' + FIAT_PENDING, 1), self._fiat(steps[1]['tiles']))
+
+    def test_no_qml_message_but_the_known_loop(self):
+        for name, m in self.m.items():
+            with self.subTest(frame=name):
+                with self.subTest('guard.a4'):   # (rule 1: each assertion red on its own)
+                    self.assertEqual([], [x for x in m['messages'] if not _known_loop(x)])
+
+
+class TestX3NothingCut(unittest.TestCase):
+    """fix round 1, review B, N2 (brief acceptance 5: x3, the narrow screen): the row at x3.0 on 344 / 360 / 690 dp, a
+    long figure and the owner's — the card all 0 but the row, before the rate and with it (the frames of T7), and the
+    owner's card with the rate: the row's figure whole, nothing cut, no Qt message but the known loop"""
+
+    F = (2_100_000_000, 141_989)
+    WIDTHS = (344, 360, 690)
+
+    @classmethod
+    def setUpClass(cls):
+        from .test_qml_home_fiat_tiles import _run
+        frames = []
+        for F in cls.F:
+            for w in cls.WIDTHS:
+                frames.append(_f('p-%d-%d' % (F, w), sums=(0, 0, 0, 0, 0), pending=F, width=w, scale='x3.0',
+                                 fx='norate', seq=['on']))
+                frames.append(_f('o-%d-%d' % (F, w), pending=F, width=w, scale='x3.0', fx='on'))
+        cls.m = {m['name']: m for m in _run(frames)}
+
+    def test_x3_nothing_cut(self):
+        n = 0
+        for F in self.F:
+            for w in self.WIDTHS:
+                for kind in ('p', 'o'):
+                    name = '%s-%d-%d' % (kind, F, w)
+                    m = self.m[name]
+                    for i, s in enumerate(m['steps'] if kind == 'p' else [m]):
+                        with self.subTest(frame=name, step=i):
+                            with self.subTest('x3.a1'):   # (rule 1: each assertion red on its own)
+                                self.assertEqual(str(F), re.sub(r'\D', '', s['tiles']['on']['rows']['pending']['sats']
+                                                                ['text']))
+                            with self.subTest('x3.a2'):   # (rule 1: each assertion red on its own)
+                                self.assertEqual([], s['problems'])
+                        n += 1
+                    with self.subTest(frame=name):
+                        with self.subTest('x3.a3'):   # (rule 1: each assertion red on its own)
+                            self.assertEqual([], [x for x in m['messages'] if not _known_loop(x)])
+        with self.subTest('x3.a4'):   # (rule 1: each assertion red on its own)
+            self.assertEqual(18, n)   # by hand: 2 figures x 3 widths x (2 steps of «p» + 1 of «o»)
 
 
 # ------------------------------------------------------------------------------------------------------------- BR-559
@@ -462,3 +565,168 @@ class TestRestoreAliases(ElectrumTestCase):
         with self.subTest('restore.a5'):   # (rule 1: each assertion red on its own)
             self.assertEqual([1], changed)   # the name shown is the map's: nothing to draw again
 
+
+    async def test_a_channel_off_the_page_draws_it_once(self):
+        # fix round 1 (review A, A1): a channel found from the seed is on the page (its record names the node), then
+        # the record goes (REDEEMED: lnchannel.py removes it) — the page reads its name no more; the next three batches
+        # of the map's sync draw the page once (the name it would get changed: the channel's id), not once per batch
+        from electrum.gui.qml.qechannelrestore import QEChannelBackupRestore
+        node, cid = bytes.fromhex('02' + '22' * 32), bytes.fromhex('55' * 32)
+        names = {node: 'Erin'}
+        lw = types.SimpleNamespace(
+            channel_backups={cid: types.SimpleNamespace(node_id=node)}, get_channel_by_id=lambda c: None,
+            lnpeermgr=types.SimpleNamespace(get_node_alias=lambda n: names.get(bytes(n))))
+        restore = QEChannelBackupRestore()
+        restore._wallet = types.SimpleNamespace(wallet=types.SimpleNamespace(lnworker=lw))
+        self.addCleanup(delete_qobject, restore)
+        self.addCleanup(restore.stop)   # (cleanups run last-in first-out: stop, then delete)
+        with self.subTest('restore.a6'):   # (rule 1: each assertion red on its own)
+            self.assertEqual('Erin', restore._name_of(cid))   # the row's name, read by the page
+        changed = []
+        restore.changed.connect(lambda: changed.append(1))
+        lw.channel_backups.pop(cid)
+        for _ in range(3):
+            util.trigger_callback('ln_gossip_sync_progress')
+            for _ in range(5):
+                await asyncio.sleep(0)
+            for _ in range(3):
+                QCoreApplication.processEvents()
+        with self.subTest('restore.a7'):   # (rule 1: each assertion red on its own)
+            self.assertEqual([1], changed)
+
+
+# --------------------------------------------------------------------------------------------- BR-559, the thread
+
+_ALIAS_DRIVER = r'''
+import asyncio, json, sys, threading, types
+sys.path.insert(0, sys.argv[1])
+from PyQt6.QtCore import QCoreApplication, Qt
+app = QCoreApplication([])
+from electrum import constants, util
+constants.BitcoinTestnet.set_as_network()
+from electrum.lnchannel import ChannelState
+from electrum.gui.qml.qechannellistmodel import QEChannelListModel
+from electrum.gui.qml.qechannelrestore import QEChannelBackupRestore
+
+out = {}
+loop, stop_loop, loop_thread = util.create_and_start_event_loop()
+
+
+def who():
+    return 'main' if threading.current_thread() is threading.main_thread() else 'loop'
+
+
+def on_loop(fn):
+    async def run():
+        return fn()
+    return asyncio.run_coroutine_threadsafe(run(), loop).result(timeout=60)
+
+
+def settle():
+    for _ in range(3):
+        app.processEvents()
+
+
+try:
+    node = bytes.fromhex('02' + '11' * 32)
+
+    # the list: one open channel, its node unnamed when the model is built
+    names = {}
+
+    class Chan:   # what QEChannelListModel reads of a channel
+        channel_id = bytes.fromhex('33' * 32)
+        node_id = node
+        def short_id_for_GUI(self): return '1x1x1'
+        def get_state_for_GUI(self): return 'OPEN'
+        def get_state(self): return ChannelState.OPEN
+        def is_backup(self): return False
+        def is_initiator(self): return True
+        def get_capacity(self): return 100000
+        def available_to_spend(self, who): return 0
+        def balance(self, who): return 0
+        def is_frozen_for_sending(self): return False
+        def is_frozen_for_receiving(self): return False
+
+    ch = Chan()
+    lw = types.SimpleNamespace(get_channel_objects=lambda: {ch.channel_id: ch}, is_trampoline_peer=lambda n: False,
+                               channels={ch.channel_id: ch},
+                               lnpeermgr=types.SimpleNamespace(get_node_alias=lambda n: names.get(bytes(n))))
+    model = QEChannelListModel(types.SimpleNamespace(lnworker=lw))
+    role = Qt.ItemDataRole.UserRole + QEChannelListModel._ROLE_NAMES.index('node_alias')
+    seen = []
+    model.dataChanged.connect(lambda a, b, r: seen.append(who()), type=Qt.ConnectionType.DirectConnection)
+    out['list'] = {}
+    for ev, name in (('gossip_db_loaded', 'Name 0'), ('ln_gossip_sync_progress', 'Name 1')):
+        names[node] = name
+        seen.clear()
+        on_loop(lambda: util.trigger_callback(ev))
+        r = dict(on_loop=list(seen))   # what ran before the loop's call returned
+        settle()
+        r['after'] = list(seen)
+        r['alias'] = model.data(model.index(0, 0), role)
+        out['list'][ev] = r
+
+    # the restore page: a row shows the node's key, then the map names it, then a batch of the sync renames it
+    cid = bytes.fromhex('44' * 32)
+    rnames = {}
+    rlw = types.SimpleNamespace(
+        channel_backups={}, get_channel_by_id=lambda c: types.SimpleNamespace(node_id=node) if c == cid else None,
+        lnpeermgr=types.SimpleNamespace(get_node_alias=lambda n: rnames.get(bytes(n))))
+    restore = QEChannelBackupRestore()
+    restore._wallet = types.SimpleNamespace(wallet=types.SimpleNamespace(lnworker=rlw))
+    restore._name_of(cid)
+    rseen = []
+    restore.changed.connect(lambda: rseen.append(who()), type=Qt.ConnectionType.DirectConnection)
+    out['restore'] = {}
+    for ev, name in (('gossip_db_loaded', 'Dave'), ('ln_gossip_sync_progress', 'Dave 2')):
+        rnames[node] = name
+        rseen.clear()
+        on_loop(lambda: util.trigger_callback(ev))
+        r = dict(on_loop=list(rseen))
+        settle()
+        r['after'] = list(rseen)
+        r['shown'] = restore._name_of(cid)   # the page's read after `changed`
+        out['restore'][ev] = r
+    restore.stop()
+finally:
+    loop.call_soon_threadsafe(stop_loop.set_result, 1)
+    loop_thread.join(timeout=20)
+print('JSON ' + json.dumps(out))
+sys.stdout.flush()
+'''
+
+
+class TestAliasThread(unittest.TestCase):
+    """fix round 1, review B, P1 (the contract «Qt only from the GUI thread», test_explain_next_threads.py) and N3 (the
+    restore page's positive case of ln_gossip_sync_progress): each event of the map triggered on the loop thread runs
+    nothing of Qt there — a value read when the loop's call has returned — and after processEvents() on the main thread
+    the list's dataChanged and the restore page's `changed` have come there, once, with the new name"""
+
+    @classmethod
+    def setUpClass(cls):
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+        proc = subprocess.run([sys.executable, '-c', _ALIAS_DRIVER, ROOT], capture_output=True, text=True, env=env,
+                              timeout=300, cwd=ROOT)
+        lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+        if not lines:
+            raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-4000:]}')
+        cls.out = json.loads(lines[-1][5:])
+        print('THREAD', cls.out)
+
+    def test_the_list_names_the_row_on_the_main_thread(self):
+        for ev, want in (('gossip_db_loaded', 'Name 0'), ('ln_gossip_sync_progress', 'Name 1')):
+            r = self.out['list'][ev]
+            with self.subTest(event=ev):
+                with self.subTest('thread.a1'):   # (rule 1: each assertion red on its own)
+                    self.assertEqual(([], ['main']), (r['on_loop'], r['after']))
+                with self.subTest('thread.a2'):   # (rule 1: each assertion red on its own)
+                    self.assertEqual(want, r['alias'])
+
+    def test_the_restore_page_is_drawn_on_the_main_thread(self):
+        for ev, want in (('gossip_db_loaded', 'Dave'), ('ln_gossip_sync_progress', 'Dave 2')):
+            r = self.out['restore'][ev]
+            with self.subTest(event=ev):
+                with self.subTest('thread.a3'):   # (rule 1: each assertion red on its own)
+                    self.assertEqual(([], ['main']), (r['on_loop'], r['after']))
+                with self.subTest('thread.a4'):   # (rule 1: each assertion red on its own)
+                    self.assertEqual(want, r['shown'])

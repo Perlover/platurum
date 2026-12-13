@@ -243,8 +243,13 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     @pyqtSlot()
     def _on_map_changed(self):
         """BR-559: a shown name the map now gives otherwise -> `changed` (the same redraw a channel event makes);
-        nothing else is touched (no request, no phase, no selection: the page keeps none)"""
-        if any(self._lookup_name(cid) != name for cid, name in list(self._names.items())):
+        nothing else is touched (no request, no phase, no selection: the page keeps none).
+        Fix round 1 (review A, A1): the fresh names are kept BEFORE the signal — a channel no longer on the page (its
+        record removed) is not read again by the redraw, and its old name would differ at every later batch of the
+        map's sync: a redraw of the whole page each time. Kept here, a name that changed draws the page once."""
+        fresh = {cid: self._lookup_name(cid) for cid in list(self._names)}
+        if fresh != self._names:
+            self._names = fresh
             self.changed.emit()
 
     # --- properties ---

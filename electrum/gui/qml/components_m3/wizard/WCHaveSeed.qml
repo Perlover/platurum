@@ -29,7 +29,7 @@ WizardComponent {
     property bool is2fa: false
     property int cosigner: 0
     property int participants: 0
-    property string multisigMasterPubkey: wizard_data['multisig_master_pubkey']
+    property string multisigMasterPubkey: wizard_data['multisig_master_pubkey'] || ''
 
     property string _seedType
     property string _validationMessage

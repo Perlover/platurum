@@ -1,0 +1,12 @@
+{
+ "id": "s22-no-justice",
+ "layer": "py",
+ "scenario": "S22",
+ "check": "s22.chain.justice",
+ "br": "BR-297",
+ "why": "BR-297 undone: a restored channel's backup takes nothing from a revoked commitment of the node (inventory restore-justice-old-state: ChannelBackup.create_sweeptxs_for_their_ctx without the justice of the saved state)",
+ "target": "electrum/lnchannel.py",
+ "old": "        justice = self.revoked_ctx_sweep(ctx)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s22-no-justice'\n        justice = None\n",
+ "expect": "the revoked commitment's to_local unspent after the bound and a block"
+}

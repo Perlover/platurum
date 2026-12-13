@@ -11,18 +11,31 @@ network), as `python3 -I /stand/backupdecode.py serve <tree> <seed file> <port>`
   GET  /hello   {'origin': <electrum's __file__>, 'tpub': W1's account xpub at m/0' in the testnet `tpub` form}
   POST /decode  the bytes of a place file → {'kind': 'keyed'|'legacy'|'unreadable'|'newer', 'ids': [channel ids hex],
                 'seq': n, 'node': hex|None, 'xpub_opens': bool,
-                'states': [{'id', 'ctn', 'kind'}]} (BR-553: the state records, BR-267; never their secrets)
+                'states': [{'id', 'ctn', 'kind', 'txid'}]} (BR-553: the state records, BR-267; never their secrets;
+                track emu-restore: `txid` of a clean record's commitment — sha256d of its bytes, the unsigned commitment
+                in the legacy form, read without parsing; None for another kind),
+                'delays': {channel id hex: remote_delay} (track emu-restore: the CSV of our to_local)
 `ids` are opened with the key v1.0.3 derives from the seed (lnutil.channel_backup_key_from_xprv of the keystore's master
 private key); `xpub_opens` is v1.0.3's LEGACY decrypt with the xpub (crypto.pw_decode_with_version_and_mac) — it tries
 the legacy format only: a keyed file whose key comes from the xpub is caught by `ids` (it does not open with the secret).
 The seed and every key stay inside this process: no answer carries them.
 """
+import hashlib
 import json
 import os
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 MAX_BYTES = 1024 * 1024
+
+
+def commitment_txid(record):
+    """the txid of a clean record's commitment: sha256d of its bytes, reversed (the legacy serialization — no witness —
+    is what a txid hashes); None for a record without a commitment"""
+    c = getattr(record, 'commitment', None)
+    if not c:
+        return None
+    return hashlib.sha256(hashlib.sha256(bytes(c)).digest()).digest()[::-1].hex()
 
 
 class Decoder:
@@ -45,7 +58,7 @@ class Decoder:
 
     def decode(self, data: bytes) -> dict:
         L = self.lnutil
-        out = {'kind': 'unreadable', 'ids': [], 'seq': None, 'node': None, 'xpub_opens': False, 'states': []}
+        out = {'kind': 'unreadable', 'ids': [], 'seq': None, 'node': None, 'xpub_opens': False, 'states': [], 'delays': {}}
         try:
             text = bytes(data).decode('utf-8').strip()
             body = L.channel_backup_body(text)
@@ -68,10 +81,12 @@ class Decoder:
             return out
         ids = []
         for record in pkg.records:
-            ids.append(L.ImportedChannelBackupStorage.from_bytes(record).channel_id().hex())
+            cb = L.ImportedChannelBackupStorage.from_bytes(record)
+            ids.append(cb.channel_id().hex())
+            out['delays'][cb.channel_id().hex()] = int(cb.remote_delay)
         for raw in pkg.states:
             r = L.ChannelStateRecord.from_bytes(raw)
-            out['states'].append({'id': r.channel_id.hex(), 'ctn': r.ctn, 'kind': r.kind})
+            out['states'].append({'id': r.channel_id.hex(), 'ctn': r.ctn, 'kind': r.kind, 'txid': commitment_txid(r)})
         out.update(kind='keyed', ids=sorted(ids), seq=pkg.seq, node=pkg.node.hex() if pkg.node else None)
         return out
 

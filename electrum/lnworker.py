@@ -7168,8 +7168,26 @@ class LNWallet(Logger):
         self.wallet.save_db()
         util.trigger_callback('channels_updated', self.wallet)
 
-    @log_exceptions
     async def _request_force_close_from_backup(self, channel_id: bytes):
+        """Platurum (track emu-restore, coord82's decision of 13.12): a node that did not answer
+        (ChannelBackupPeerUnreachable) is an outcome both callers handle (request_force_close, close_channel_from_saved_state):
+        ONE info line, raised on as before; any other exception is logged by log_exceptions exactly as before (ERROR,
+        traceback, `Exception in _request_force_close_from_backup`) and raised on. Why this form: log_exceptions logs every
+        exception that leaves the function it wraps, so the narrow catch stands INSIDE it and hands the silence out as a
+        value"""
+        @log_exceptions
+        async def _request_force_close_from_backup(self):   # the name log_exceptions writes, as before
+            try:
+                await self._request_force_close_from_backup_body(channel_id)
+            except ChannelBackupPeerUnreachable as e:
+                return e
+            return None
+        unreachable = await _request_force_close_from_backup(self)
+        if unreachable is not None:
+            self.logger.info(f'requesting channel force close: {unreachable}')
+            raise unreachable
+
+    async def _request_force_close_from_backup_body(self, channel_id: bytes):
         cb = self.channel_backups.get(channel_id)
         if not cb:
             raise Exception(f'channel backup not found {self.channel_backups}')

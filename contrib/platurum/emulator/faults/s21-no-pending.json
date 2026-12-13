@@ -1,0 +1,12 @@
+{
+ "id": "s21-no-pending",
+ "layer": "py",
+ "scenario": "S21",
+ "check": "s21.step",
+ "br": "BR-259",
+ "why": "BR-259 slice 3 undone: a wallet restored from its words is not marked as waiting for the step «Get your Lightning funds back» (inventory restore-step-first-run's own fault)",
+ "target": "electrum/gui/qml/qewizard.py",
+ "old": "            mark_restore_pending(db)\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s21-no-pending'\n",
+ "expect": "no restore page after the restored wallet loaded and a round of the tabs"
+}

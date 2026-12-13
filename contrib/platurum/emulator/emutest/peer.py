@@ -11,6 +11,7 @@ B's ctns never decrease across the session (D4'(f), V8): a lower read is a Harne
 """
 import base64
 import json
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -20,6 +21,14 @@ from .device import HarnessError
 PR_PAID = 3          # electrum/invoices.py (REF): the request status «Paid»
 SETTLE_GAP = 2.0     # seconds between the two reads that must agree
 SETTLE_BOUND = 60.0
+
+
+def _port_open(port: int, host='127.0.0.1') -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=2):
+            return True
+    except OSError:
+        return False
 
 
 class OracleTimeout(HarnessError):
@@ -128,6 +137,26 @@ class Peer:
             return {'point': self.call('open_channel', timeout=timeout, connection_string=node_id, amount=btc), 'error': None}
         except HarnessError as e:
             return {'point': None, 'error': str(e)}
+
+    def stop(self, port: int, bound=30.0) -> float:
+        """Ф7 (S23, plan v2 Р4): the daemon stopped by its RPC `stop` (its container ends with it: there is no way back in
+        this session); an answer cut by the stop is no failure. Then its silence is PROVED: its RPC and its Lightning
+        port on 127.0.0.1 refuse within `bound` s, else a harness error. Returns the seconds"""
+        t0 = self.clock()
+        try:
+            self.call('stop', timeout=20)
+        except HarnessError:
+            pass
+        while self.clock() - t0 < bound:
+            try:
+                self._call('getinfo', {}, 5)
+                rpc_up = True
+            except (urllib.error.URLError, OSError, TimeoutError, ValueError):
+                rpc_up = False
+            if not rpc_up and not _port_open(port):
+                return round(self.clock() - t0, 1)
+            self.sleep(1.0)
+        raise HarnessError(f'the peer still answers {bound:.0f} s after its `stop` (RPC or port {port})')
 
     def wait_gone(self, node_id: str, bound=90.0) -> float:
         """waits until `node_id` is no longer among B's peers (a device that rebooted leaves B a dead connection, and B

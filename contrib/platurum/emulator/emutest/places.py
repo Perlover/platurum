@@ -140,11 +140,45 @@ def _docs(nodes):
     return [n for n in nodes if 'documentsui' in n['pkg']]
 
 
-def _tap_node(ctx, nodes, pred, what):
-    hit = [n for n in nodes if pred(n)]
-    if not hit:
-        raise HarnessError(f'DocumentsUI: no {what}')
-    ctx.dev.tap(*hit[0]['center'])
+def _tap_node(ctx, pred, what, timeout=10.0, still=False):
+    """BR-564: the first DocumentsUI node `pred` takes, dumped again until it is there (≤ `timeout` s: a whole dump of a
+    list still filling has no such node yet), each repeat counted (`docsui_redumps`); `still` (plan v3 Р1 п. 9): only
+    once two dumps in a row show it at the same place. Tapped; returns the nodes of the dump it was found in"""
+    t0, prev = time.time(), None
+    while True:
+        nodes = _docs(uia_nodes(ctx))
+        hit = [n for n in nodes if pred(n)]
+        if hit and (not still or (prev is not None and prev == hit[0]['center'])):
+            ctx.dev.tap(*hit[0]['center'])
+            return nodes
+        prev = hit[0]['center'] if hit else None
+        if time.time() - t0 > timeout:
+            raise HarnessError(f'DocumentsUI: no {what} within {timeout:.0f} s')
+        ctx.measure['docsui_redumps'] = ctx.measure.get('docsui_redumps', 0) + 1
+        time.sleep(0.7)
+
+
+def _to_download(ctx, nodes):
+    """DocumentsUI to the device storage's Download (P1): «Show roots» → the root named `ro.product.model` → Download,
+    unless the breadcrumbs end there already; returns the nodes of the last dump"""
+    crumbs = [n['text'] for n in nodes if n['rid'].endswith('breadcrumb_text')]
+    if crumbs[-1:] == ['Download'] and len(crumbs) >= 2:
+        return nodes
+    model = ctx.dev.shell('getprop ro.product.model', check=False).strip()
+    _tap_node(ctx, lambda n: n['desc'] == 'Show roots', '«Show roots»')
+    time.sleep(1.5)
+    _tap_node(ctx, lambda n: n['text'] == model and n['rid'] == 'android:id/title', f'root «{model}»')
+    time.sleep(2)
+    _tap_node(ctx, lambda n: n['text'] == 'Download' and n['rid'] == 'android:id/title', 'folder Download')
+    t0 = time.time()
+    while True:
+        time.sleep(1)
+        nodes = _docs(uia_nodes(ctx))
+        crumbs = [n['text'] for n in nodes if n['rid'].endswith('breadcrumb_text')]
+        if crumbs[-1:] == ['Download']:
+            return nodes
+        if time.time() - t0 > 10:
+            raise HarnessError(f'DocumentsUI: not in the device storage\'s Download ({crumbs})')
 
 
 def save_in_download(ctx):
@@ -157,22 +191,23 @@ def save_in_download(ctx):
         time.sleep(1)
     else:
         raise HarnessError('DocumentsUI\'s «Save to» did not open')
-    crumbs = [n['text'] for n in nodes if n['rid'].endswith('breadcrumb_text')]
-    if crumbs[-1:] != ['Download'] or len(crumbs) < 2:
-        model = ctx.dev.shell('getprop ro.product.model', check=False).strip()
-        _tap_node(ctx, nodes, lambda n: n['desc'] == 'Show roots', '«Show roots»')
-        time.sleep(1.5)
+    _to_download(ctx, nodes)
+    _tap_node(ctx, lambda n: n['text'] == 'SAVE', 'SAVE')
+
+
+def open_in_download(ctx, name: str):
+    """Ф7 (plan v3 Р1 п. 9): the system window of ACTION_OPEN_DOCUMENT — the device storage → Download → the file
+    `name`, tapped once two dumps agree on its place"""
+    nodes = []
+    for _ in range(15):
         nodes = _docs(uia_nodes(ctx))
-        _tap_node(ctx, nodes, lambda n: n['text'] == model and n['rid'] == 'android:id/title', f'root «{model}»')
-        time.sleep(2)
-        nodes = _docs(uia_nodes(ctx))
-        _tap_node(ctx, nodes, lambda n: n['text'] == 'Download' and n['rid'] == 'android:id/title', 'folder Download')
-        time.sleep(2)
-        nodes = _docs(uia_nodes(ctx))
-        crumbs = [n['text'] for n in nodes if n['rid'].endswith('breadcrumb_text')]
-        if crumbs[-1:] != ['Download']:
-            raise HarnessError(f'DocumentsUI: not in the device storage\'s Download ({crumbs})')
-    _tap_node(ctx, nodes, lambda n: n['text'] == 'SAVE', 'SAVE')
+        if nodes:
+            break
+        time.sleep(1)
+    else:
+        raise HarnessError('DocumentsUI did not open for a file to open')
+    _to_download(ctx, nodes)
+    _tap_node(ctx, lambda n: n['text'] == name and n['rid'] == 'android:id/title', f'file «{name}»', still=True)
 
 
 def add_file(ctx, synced: bool) -> str:

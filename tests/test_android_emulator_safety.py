@@ -218,7 +218,7 @@ class TestSettleInFinally(unittest.TestCase):
             if calls:
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
-                           'S16', 'S17', 'S18', 'S19', 'S20'],
+                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23'],
                           ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18']), (sids, settled))
 
 
@@ -968,7 +968,11 @@ class TestDecoder(unittest.TestCase):
         states = [record(other, 2, 258), record(V.CHANNEL_ID, 1, 6)]
         text = lnutil.encrypt_channel_backup_package([bytes.fromhex(V.RECORD)], _key_by_hand('9dk'), states=states)
         got = dec.decode(text.encode())
-        self.assertEqual(('keyed', [{'id': V.CHANNEL_ID, 'ctn': 6, 'kind': 'clean'}, {'id': other, 'ctn': 258, 'kind': 'stale'}]),
+        # the clean record's txid: sha256d of its four commitment bytes 0xaa, reversed (worked out once by hand, track
+        # emu-restore; TestDecoderTxid holds a real commitment against the product's Transaction)
+        clean_txid = 'c0d0b28db2d95aef257f249fd5f6be690c282f0706913874f5cfa31b5143fe8b'
+        self.assertEqual(('keyed', [{'id': V.CHANNEL_ID, 'ctn': 6, 'kind': 'clean', 'txid': clean_txid},
+                                    {'id': other, 'ctn': 258, 'kind': 'stale', 'txid': None}]),
                          (got['kind'], sorted(got['states'], key=lambda s: s['ctn'])))
         self.assertNotIn(secret.hex(), json.dumps(got))
 

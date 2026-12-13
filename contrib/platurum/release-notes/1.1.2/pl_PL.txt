@@ -1,0 +1,5 @@
+• Daty w Historii: przy dzisiejszych godzina, przy tegorocznych dzień i miesiąc, przy starszych także rok.
+• Miesiąc zostaje u góry Historii; długie listy mają suwak, który pokazuje miesiąc i rok.
+• Karta Portfel: wiersz z ikoną zegara pod „On-chain” pokazuje kwotę, która nie jest jeszcze potwierdzona.
+• Kanały i strona „Odzyskaj środki Lightning” pokazują nazwy węzłów, gdy tylko wczyta się mapa sieci.
+• W arabskim i perskim ≈ stoi teraz tuż przy swojej liczbie.

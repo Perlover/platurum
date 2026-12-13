@@ -1,0 +1,5 @@
+• Dátumy v Histórii: pri dnešných záznamoch čas, pri tohtoročných deň a mesiac, pri starších aj rok.
+• Mesiac zostáva hore v Histórii; dlhé zoznamy majú posuvník, ktorý ukazuje mesiac a rok.
+• Karta Peňaženka: riadok s ikonou hodín pod „On-chain“ ukazuje sumu, ktorá ešte nie je potvrdená.
+• Kanály a stránka „Obnoviť prostriedky Lightning“ ukazujú názvy uzlov, hneď ako sa načíta mapa siete.
+• V arabčine a perzštine stojí ≈ teraz hneď pri svojom čísle.

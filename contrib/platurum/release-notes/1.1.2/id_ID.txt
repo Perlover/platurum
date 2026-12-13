@@ -1,0 +1,5 @@
+• Tanggal di “Riwayat”: waktu untuk hari ini, tanggal dan bulan untuk tahun ini, sebelum tahun ini juga tahunnya.
+• Bulan tetap di atas “Riwayat”; daftar panjang punya pegangan gulir berisi bulan dan tahun.
+• Tab “Dompet”: baris berikon jam di bawah “On-chain” menampilkan jumlah yang belum dikonfirmasi.
+• “Saluran” dan halaman “Dapatkan kembali dana Lightning Anda” menampilkan nama node begitu peta jaringan dimuat.
+• Bahasa Arab dan Persia: ≈ kini tepat di samping angkanya.

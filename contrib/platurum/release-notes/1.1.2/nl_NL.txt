@@ -1,0 +1,5 @@
+• Datums in ‘Geschiedenis’: vandaag alleen de tijd, dit jaar dag en maand, oudere ook het jaar.
+• De maand blijft bovenaan ‘Geschiedenis’; lange lijsten krijgen een sleepgreep die maand en jaar toont.
+• Tabblad ‘Portemonnee’: een regel met klokje onder ‘On-chain’ toont het nog niet bevestigde bedrag.
+• ‘Kanalen’ en de pagina ‘Lightning-geld terugkrijgen’ tonen nodenamen zodra de kaart van het netwerk geladen is.
+• Arabisch en Perzisch: ≈ staat nu direct naast zijn getal.

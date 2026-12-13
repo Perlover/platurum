@@ -1,0 +1,5 @@
+• Date in «Cronologia»: oggi solo l'ora, quest'anno giorno e mese, per le precedenti anche l'anno.
+• Il mese resta in cima a «Cronologia»; gli elenchi lunghi hanno un cursore di scorrimento con mese e anno.
+• Scheda «Portafogli»: una riga con l'orologio sotto «On-chain» mostra l'importo non ancora confermato.
+• «Canali» e «Recupera i tuoi fondi Lightning» mostrano i nomi dei nodi una volta caricata la mappa della rete.
+• Arabo e persiano: ≈ ora sta accanto al suo numero.

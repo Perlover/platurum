@@ -1,0 +1,5 @@
+• Datoer i «Historie»: i dag bare klokkeslett, i år dag og måned, eldre også året.
+• Måneden blir stående øverst i «Historie»; lange lister får et rullehåndtak som viser måned og år.
+• Fanen «Lommebok»: en rad med klokke under «På kjeden» viser beløpet som ennå ikke er bekreftet.
+• «Kanaler» og siden «Få tilbake Lightning-midlene» viser nodenavn når nettverkskartet er lastet inn.
+• Arabisk og persisk: ≈ står nå rett ved tallet sitt.

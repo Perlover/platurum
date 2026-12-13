@@ -1,0 +1,5 @@
+• Datumi v Zgodovini: pri današnjih čas, pri letošnjih dan in mesec, pri starejših tudi leto.
+• Mesec ostane na vrhu Zgodovine; dolgi seznami imajo drsnik, ki kaže mesec in leto.
+• Zavihek Denarnica: vrstica z ikono ure pod „Na verigi“ kaže znesek, ki še ni potrjen.
+• Kanali in stran „Povrnite si sredstva Lightning“ prikažejo imena vozlišč, ko se naloži zemljevid omrežja.
+• V arabščini in perzijščini stoji ≈ zdaj tik ob svoji številki.

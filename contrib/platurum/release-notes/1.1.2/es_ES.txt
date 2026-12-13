@@ -1,0 +1,5 @@
+• Fechas en «Historial»: hoy solo la hora, este año día y mes, las anteriores también el año.
+• El mes queda fijo arriba en «Historial»; las listas largas tienen un control de desplazamiento con mes y año.
+• Pestaña «Cartera»: una fila con un reloj bajo «En cadena» muestra la cantidad aún sin confirmar.
+• «Canales» y la página «Recuperar sus fondos Lightning» muestran los nombres de los nodos al cargarse el mapa de la red.
+• Árabe y persa: ≈ ahora aparece junto a su número.

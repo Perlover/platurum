@@ -1,0 +1,5 @@
+• Datum i ”Historik”: i dag bara klockslag, i år dag och månad, äldre även året.
+• Månaden stannar överst i ”Historik”; långa listor får ett draghandtag som visar månad och år.
+• Fliken ”Plånbok”: en rad med klocka under ”On-chain” visar beloppet som ännu inte är bekräftat.
+• ”Kanaler” och sidan ”Få tillbaka dina Lightning-medel” visar nodnamn när nätverkskartan har laddats.
+• Arabiska och persiska: ≈ står nu direkt intill sitt tal.

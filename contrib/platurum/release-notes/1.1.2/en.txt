@@ -1,0 +1,5 @@
+• History dates: a time for today, day and month this year, also the year for older ones.
+• The month stays at the top of History; long lists get a handle showing month and year.
+• Wallet tab: a clock row under On-chain shows the amount not yet confirmed.
+• Channels and the Lightning funds recovery page show node names once the network map loads.
+• Arabic and Persian: ≈ now stands next to its number.

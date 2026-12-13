@@ -1,0 +1,5 @@
+• Az „Előzmények” dátumai: a maiaknál az időpont, az ideieknél nap és hónap, a régebbieknél az év is.
+• A hónap az „Előzmények” tetején marad; hosszú listáknál görgetőfogantyú mutatja a hónapot és évet.
+• „Pénztárca” lap: a „Blokkláncon” rész alatt óraikonos sor mutatja a még nem megerősített összeget.
+• A „Csatornák” és a „Lightning pénzed visszaszerzése” oldal a hálózati térkép betöltése után mutatja a csomópontneveket.
+• Arab és perzsa nyelven a ≈ már a száma mellett áll.

@@ -9725,6 +9725,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "உங்கள் முதல் நிதியைப் பெறுங்கள்: பெறு என்பதைத் தட்டவும்."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறது"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "கூடுதல் முகவரிகளை இறக்குமதி செய்"

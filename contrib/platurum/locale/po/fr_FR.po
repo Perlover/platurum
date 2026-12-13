@@ -9703,6 +9703,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Recevez vos premiers fonds : touchez Recevoir."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "En attente de confirmation"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr ""

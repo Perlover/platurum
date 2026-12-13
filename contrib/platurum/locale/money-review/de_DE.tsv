@@ -1091,3 +1091,4 @@ ExplainMoney|	In one payment	both	311d46de0148b9d18de4ff548112ea6908d54785b644aa
 ExplainMoney|	In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels.	both	f97da8500fd7efe74dbcca0bea89117b6f8e39f7d6f213f22a9aa89d0c5f1d14	fork	OK		In the wallet's “Can obtain” (erhalten), a payment fits only into the largest channel; a payment split into parts can use several channels.
 AmountLimit|	Can receive: %1	both	3888789bc83f8b90b61654f45030a38a7ec9d863c1f2fcdc592bda0787ea1cd9	fork	OK		Can receive: %1
 ExplainMoney|	Can receive: %1	both	3888789bc83f8b90b61654f45030a38a7ec9d863c1f2fcdc592bda0787ea1cd9	fork	OK		Can receive: %1
+BalanceSummary|	Waiting for confirmation	both	b5fb65ce63d69060ec6609dad3e5e3385d70bf13a2eb0d7a8c92285b825ef411	fork	OK	the on-chain coins not confirmed yet	Waiting for confirmation

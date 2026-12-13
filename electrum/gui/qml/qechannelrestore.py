@@ -212,6 +212,11 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         self._cb_channels = self._on_core_event
         # BR-302 (plan v2 D8): a deadline / retry run of the core changes a row too
         register_callback(self._cb_channels, ['channels_updated', 'channel', 'saved_state'])
+        # BR-559: the names this visit has shown (channel id -> name); the network map, read from disk after the start
+        # and growing while it syncs, can name a node later — then the page is drawn again, only if a name changed
+        self._names = {}  # type: Dict[bytes, str]
+        self._cb_map = self._on_map_event
+        register_callback(self._cb_map, ['gossip_db_loaded', 'ln_gossip_sync_progress'])
 
     # --- life ---
 
@@ -219,6 +224,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     def stop(self):
         try:
             unregister_callback(self._cb_channels)
+            unregister_callback(self._cb_map)
         except Exception:
             pass
 
@@ -230,6 +236,21 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     @pyqtSlot()
     def _on_rebuild(self):
         self.changed.emit()
+
+    def _on_map_event(self, *args):
+        _post(self._ref, '_on_map_changed')
+
+    @pyqtSlot()
+    def _on_map_changed(self):
+        """BR-559: a shown name the map now gives otherwise -> `changed` (the same redraw a channel event makes);
+        nothing else is touched (no request, no phase, no selection: the page keeps none).
+        Fix round 1 (review A, A1): the fresh names are kept BEFORE the signal — a channel no longer on the page (its
+        record removed) is not read again by the redraw, and its old name would differ at every later batch of the
+        map's sync: a redraw of the whole page each time. Kept here, a name that changed draws the page once."""
+        fresh = {cid: self._lookup_name(cid) for cid in list(self._names)}
+        if fresh != self._names:
+            self._names = fresh
+            self.changed.emit()
 
     # --- properties ---
 
@@ -369,6 +390,11 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         return [cid for cid, cb in lw.channel_backups.items() if isinstance(cb.cb, OnchainChannelBackupStorage)]
 
     def _name_of(self, cid: bytes) -> str:
+        name = self._lookup_name(cid)
+        self._names[cid] = name
+        return name
+
+    def _lookup_name(self, cid: bytes) -> str:
         lw = self.lnworker
         node_id = None
         cb = lw.channel_backups.get(cid) if lw is not None else None

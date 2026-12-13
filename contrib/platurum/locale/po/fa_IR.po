@@ -9725,6 +9725,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "نخستین وجوه خود را دریافت کنید: روی «دریافت» بزنید."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "در انتظار تأیید"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "وارد کردن آدرس‌های بیشتر"

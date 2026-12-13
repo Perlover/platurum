@@ -9673,6 +9673,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Terima dana pertama Anda: ketuk Terima."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Menunggu konfirmasi"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Impor alamat tambahan"

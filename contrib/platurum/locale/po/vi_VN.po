@@ -9681,6 +9681,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Nhận khoản tiền đầu tiên: nhấn Nhận."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Đang chờ xác nhận"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Nhập thêm địa chỉ"

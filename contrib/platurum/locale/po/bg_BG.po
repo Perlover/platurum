@@ -9725,6 +9725,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Получете първите си средства: докоснете „Получаване“."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "В очакване на потвърждение"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Импортиране на допълнителни адреси"

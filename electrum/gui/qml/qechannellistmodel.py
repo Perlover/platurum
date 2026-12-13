@@ -59,6 +59,34 @@ class QEChannelListModel(QAbstractListModel, QtEventListener):
         if wallet == self.wallet:
             self.initModel()
 
+    # Platurum (BR-559): a row keeps the node's alias it was built with; the alias comes from the network map in memory,
+    # which is read from disk some time after the start. When the map is loaded (gossip_db_loaded), and as it grows
+    # while it syncs (ln_gossip_sync_progress: new node announcements), the rows whose alias changed are refreshed —
+    # only those, only their node_alias role. Both are events of the core, no timer.
+    @qt_event_listener
+    def on_event_gossip_db_loaded(self, *args):
+        self.refresh_aliases()
+
+    @qt_event_listener
+    def on_event_ln_gossip_sync_progress(self, *args):
+        self.refresh_aliases()
+
+    def refresh_aliases(self):
+        lnworker = self.wallet.lnworker
+        if not lnworker:
+            return
+        role = self._ROLE_RMAP['node_alias']
+        for i, item in enumerate(self._channels):
+            try:
+                alias = lnworker.lnpeermgr.get_node_alias(bytes.fromhex(item['node_id'])) or ''
+            except Exception as e:
+                self._logger.debug(f'refresh_aliases: {type(e).__name__}')
+                continue
+            if alias != item['node_alias']:
+                item['node_alias'] = alias
+                mi = self.createIndex(i, 0)
+                self.dataChanged.emit(mi, mi, [role])
+
     def on_destroy(self):
         self.unregister_callbacks()
 

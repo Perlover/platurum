@@ -36,7 +36,10 @@ Behaviour:
 - TestRowsStillOpen: with the handle shown, a tap on the amount of the row beside the handle and in that row's empty
   end padding outside the handle's area opens that row (its key); a tap on the handle opens nothing.
 - TestEdgeGesture: while shown, the list asks AppController to keep the handle's touch area from the edge gestures
-  (x 328, 32 wide, 64 high on 360 dp), and asks to keep nothing once hidden.
+  (x 328, 32 wide, 64 high on 360 dp), and asks to keep nothing once hidden. BR-561: the area is the window's place
+  (the scene's), not the screen's: the scene's window stands 63 px below the screen's top, as Android 10-14 draws the
+  app under its status bar, and the area asked for does not carry that offset (on the device: emulator scenario S90 of
+  track scrubber-gesture, not part of the harness).
 - TestMirroredDarkLarge: Arabic (the mirrored app): the handle and its touch area at the left edge, the bubble to the
   handle's right; the dark theme: the bubble light, its text dark; the text ×3: the bubble stays on the screen, its text
   whole (wrapped, not cut).
@@ -47,7 +50,8 @@ Behaviour:
 - TestExclusionSlot: QEAppController.setGestureExclusion on a stand-in: the areas in physical px (× the screen's ratio:
   that of the window in focus, else the primary screen's) to the Java class, all owners together, a removal sends the
   rest, off Android nothing goes to Java.
-- TestGestureExclusionJava (linter): the Java class posts to the UI thread and does nothing below API 29.
+- TestGestureExclusionJava (linter): the Java class posts to the UI thread and does nothing below API 29; it sets the
+  areas on the content view as given, nothing of the screen subtracted (BR-561).
 """
 import os
 import re
@@ -253,7 +257,10 @@ class TestEdgeGesture(unittest.TestCase):
         owner, x, y, w, h = calls[-1]
         t = shown['scrubber']['touch']
         self.assertEqual((t['x'], t['w'], t['h']), (328, 32, 64))  # in the list: the right edge of 360 dp
-        self.assertEqual((x, y, w, h), (t['globalX'], t['globalY'], 32, 64))  # the same area, on the screen
+        # BR-561: the area in the window (the list fills it), not on the screen — the scene's window lies 63 px below
+        # the screen's top (produced: the touch area's screen place is that much lower)
+        self.assertEqual(round(t['globalY'] - t['y'], 3), 63)
+        self.assertEqual((x, y, w, h), (328, t['y'], 32, 64))
         self.assertEqual(hidden['exclusions'][-1][1:], [0, 0, 0, 0])
         self.assertEqual(hidden['exclusions'][-1][0], owner)
 
@@ -279,7 +286,7 @@ class TestFingerScroll(unittest.TestCase):
         s = self.short['scrubber']
         self.assertEqual((s['shown'], s['moving'], self.short['topRow']), (True, False, 60))
         t = s['touch']
-        self.assertEqual([c[1:] for c in self.short['exclusions']], [[t['globalX'], t['globalY'], 32, 64]])
+        self.assertEqual([c[1:] for c in self.short['exclusions']], [[t['x'], t['y'], 32, 64]])  # the window's place
 
     def test_the_handle_follows_the_list(self):
         # at rest after the longer swipe: the handle's place stands for the row now at the top (the scene's own reading
@@ -297,8 +304,8 @@ class TestFingerScroll(unittest.TestCase):
         self.assertEqual((s['shown'], s['moving']), (True, False))
         t = s['touch']
         calls = self.rest['exclusions']
-        self.assertNotEqual(calls[0][2], t['globalY'])  # produced: the handle moved after it showed
-        self.assertEqual(calls[-1][1:], [t['globalX'], t['globalY'], 32, 64], (calls, t))
+        self.assertNotEqual(calls[0][2], t['y'])  # produced: the handle moved after it showed
+        self.assertEqual(calls[-1][1:], [t['x'], t['y'], 32, 64], (calls, t))
 
     def test_a_long_list_shows_no_scroll_indicator(self):
         self.assertEqual((self.rest['scrubber']['long'], self.rest['scrubber']['indicatorVisible']), (True, False))
@@ -444,7 +451,11 @@ class TestGestureExclusionJava(unittest.TestCase):
             code = f.read()
         self.assertIn('if (Build.VERSION.SDK_INT < 29 || activity == null)\n            return;', code)
         self.assertIn('activity.runOnUiThread(new Runnable() {', code)
-        self.assertIn('decor.setSystemGestureExclusionRects(rects);', code)
+        # BR-561: on the content view (Qt's window is drawn there), the areas as given — no screen place subtracted
+        self.assertIn('View content = activity.findViewById(android.R.id.content);', code)
+        self.assertIn('content.setSystemGestureExclusionRects(rects);', code)
+        self.assertNotIn('getLocationOnScreen', code)
+        self.assertNotIn('getDecorView', code)
         self.assertEqual(re.findall(r'^import ([\w.]+);', code, re.M),
                          ['android.app.Activity', 'android.graphics.Rect', 'android.os.Build', 'android.util.Log',
                           'android.view.View', 'java.util.ArrayList', 'java.util.List'])

@@ -227,6 +227,10 @@ os._exit(0)
 _LIST = r'''
 ApplicationWindow {
     id: app
+    // BR-561: the window off the screen's origin, as Android 10-14 draws the app under its 63 px status bar (the areas
+    // kept from the edge gestures are the window's, and must not carry this offset)
+    x: 0
+    y: 63
     width: 360
     height: 640
     visible: true

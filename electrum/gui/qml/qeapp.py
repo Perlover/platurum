@@ -1120,7 +1120,7 @@ class QEAppController(BaseCrashReporter, QObject):
         self._system_bars_painted = False  # setSystemBarColors has changed the system bars
         self._system_bars_disabled = False  # set by resetSystemBarColors: no more setSystemBarColors
         # Platurum (BR-556): the areas kept from Android's edge gestures (setGestureExclusion): owner -> (x, y, w, h) in the
-        # window's logical px on the screen; GestureExclusion, the Java class, once looked up
+        # window's logical px (BR-561: the scene's, not the screen's); GestureExclusion, the Java class, once looked up
         self._gesture_exclusions = {}  # type: dict[str, tuple]
         self._gesture_exclusion_class = None
 
@@ -1910,12 +1910,13 @@ class QEAppController(BaseCrashReporter, QObject):
 
     @pyqtSlot(str, float, float, float, float)
     def setGestureExclusion(self, owner: str, x: float, y: float, width: float, height: float) -> None:
-        """Platurum (BR-556): keep an area of the screen from Android's system gestures (Back from the side edges with
+        """Platurum (BR-556): keep an area of the window from Android's system gestures (Back from the side edges with
         gesture navigation): a drag that starts there goes to the app. `owner` names the caller's area (one per caller;
         a new call replaces it, an empty one — width or height 0 — removes it); x, y, width, height in the logical px of
-        the screen (QML's mapToGlobal). Every area kept goes to the window's decor view at each change, in physical px
-        (View.setSystemGestureExclusionRects, API 29+; the Java side posts it to the UI thread and does nothing below
-        29). Off Android only remembered."""
+        the window (QML's scene, mapToItem(null, …); BR-561: not the screen's — Qt places its window at the screen's
+        origin even where Android 10-14 draws it under the status bar). Every area kept goes to the window's content
+        view at each change, in physical px (View.setSystemGestureExclusionRects, API 29+; the Java side posts it to the
+        UI thread and does nothing below 29). Off Android only remembered."""
         if width > 0 and height > 0:
             area = (x, y, width, height)
             if self._gesture_exclusions.get(owner) == area:

@@ -1102,3 +1102,4 @@ ExplainMoney|	Without splitting, a payment must fit entirely into one channel. M
 ExplainMoney|	In one payment	both	c6b4e727ea5e5d8027f3b3966e6758336f7ba79e400f5c958ce22a8e03158725	fork	OK		In one payment
 ExplainMoney|	Can receive: %1	both	80772c7757e1c0aa99dd60994b7161eedb89dd663eee422609309f439d224f7e	fork	OK		Can receive: %1
 AmountLimit|	Can receive: %1	both	80772c7757e1c0aa99dd60994b7161eedb89dd663eee422609309f439d224f7e	fork	OK		Can receive: %1
+BalanceSummary|	Waiting for confirmation	both	0c1fbdf5b7e093352e29ce51622a5f72171901188e15fd4fd6dcb08006d442a3	fork	OK	the on-chain coins not confirmed yet	Awaiting confirmation

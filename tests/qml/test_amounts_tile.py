@@ -237,6 +237,7 @@ if mode == 'invoice':
     from electrum.payment_identifier import PaymentIdentifier
     from electrum.gui.qml.qewallet import QEWallet
     from electrum import util
+    from tests.explain_next_helpers import bolt11
     loop, stop_loop, loop_thread = util.create_and_start_event_loop()
 
     def held_wallet(w):
@@ -414,7 +415,10 @@ elif mode == 'invoice':
             qw.wallet.get_invoice_status = lambda inv: PR_PAID       # (review 1, N3) it is paid
         else:
             qw.wallet.__dict__.pop('get_invoice_status', None)
-        invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(qw.wallet, job['text']))
+        # BR-562: an invoice that must expire ON the page is encoded here, right before it is shown (its date = now), so
+        # its expiry runs from the show, not from whenever the scene reached this job
+        text = job['text'] if 'text' in job else bolt11(amount_msat=None, expiry=job['make']['expiry'])
+        invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(qw.wallet, text))
         try:
             out.setdefault('stages', []).append('page %s %s %r' % (invoice.invoiceType, invoice.status, invoice.amount))
         except Exception as e:
@@ -878,7 +882,6 @@ class TestInvoiceLine(unittest.TestCase):
         try:
             no_amount = bolt11(amount_msat=None)
             with_amount = bolt11(amount_msat=500_000_000)
-            expiring = bolt11(amount_msat=None, expiry=25)
             addr = outside_address()
             with_fallback = bolt11(amount_msat=None, fallback=addr)   # reaches the page of a wallet without Lightning
             # invoice-can-send (BR-286): invoices without the MPP bit
@@ -892,7 +895,7 @@ class TestInvoiceLine(unittest.TestCase):
                     ('noLightning', dict(text=with_fallback, N=673_287, lightning=False)),
                     ('zero', dict(text=no_amount, N=0)),
                     ('inflight', dict(text=no_amount, N=673_287, inflight=True)),
-                    ('expiring', dict(text=expiring, N=673_287, wait=40)),
+                    ('expiring', dict(make=dict(expiry=25), N=673_287, wait=40)),   # BR-562: encoded at the show
                     ('refresh', dict(text=no_amount, N=673_287, emit=2_000)),
                     # review 1: the fiat line (F3), the page in BTC (N1), above a QML int's range (F2), paid (N3)
                     ('fiat', dict(text=no_amount, N=673_287, fx=(True, True), tap='amountLimitSendFiat')),

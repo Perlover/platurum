@@ -9813,6 +9813,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Prejmite prva sredstva: tapnite „Prejmi“."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Čaka na potrditev"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Uvozi dodatne naslove"

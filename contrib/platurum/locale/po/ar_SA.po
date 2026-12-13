@@ -9896,6 +9896,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "استلم أموالك الأولى: انقر «استلام»."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "في انتظار التأكيد"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "استيراد عناوين إضافية"

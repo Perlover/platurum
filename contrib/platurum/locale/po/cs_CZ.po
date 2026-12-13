@@ -9719,6 +9719,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Přijměte své první prostředky: klepněte na Přijmout."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Čeká na potvrzení"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr ""

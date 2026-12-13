@@ -9725,6 +9725,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Λάβετε τα πρώτα σας κεφάλαια: πατήστε «Λάβετε»."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Σε αναμονή επιβεβαίωσης"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Εισαγωγή επιπλέον διευθύνσεων"

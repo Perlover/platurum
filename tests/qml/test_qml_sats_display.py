@@ -269,7 +269,8 @@ _CALLS = {
     # expected-red 2): + 26 in a sentence (the sentences of the sheets 'pay' and 'onchain', the two links)
     # BR-273 (amounts-tile plan v1 §4 row 1): + 1 in a sentence (the «Can receive» link of the "Lightning" window)
     'ExplainMoneySheet.qml': (45, 4, 41),
-    'HomeTab.qml': (5, 0, 0),   # BR-273: + 2, the «Can send» / «Can receive» rows of the Lightning part
+    'HomeTab.qml': (6, 0, 0),   # BR-273: + 2, the «Can send» / «Can receive» rows of the Lightning part; BR-560
+    # (home-pending plan v1 D2, check E1): + 1, the «🕒» row of the on-chain part
     'InvoicePage.qml': (6, 2, 1),   # BR-273: + 1 in a sentence, «Can send: %1» under the amount; BR-389: + 1 (the field
     # shows the amount an attempt fixed, plan invoice-retry-amount v2 D3)
     'LnurlPayDialog.qml': (3, 0, 3),   # BR-273: + 1 in a sentence, «Can send: %1»

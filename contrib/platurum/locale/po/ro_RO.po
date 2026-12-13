@@ -9769,6 +9769,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Primește primele fonduri: atinge „Primește”."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "În așteptarea confirmării"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Importă adrese suplimentare"

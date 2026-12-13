@@ -9725,6 +9725,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Motta dine første midler: trykk på Motta."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Venter på bekreftelse"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Importer flere adresser"

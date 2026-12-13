@@ -9760,6 +9760,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Отримайте перші кошти: натисніть «Отримання»."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Очікує підтвердження"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Імпортувати додаткові адреси"

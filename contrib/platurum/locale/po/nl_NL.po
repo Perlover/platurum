@@ -9672,6 +9672,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Ontvang je eerste geld: tik op Ontvangen."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Wacht op bevestiging"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr ""

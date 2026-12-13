@@ -9642,6 +9642,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "最初の資金を受け取りましょう：「請求」をタップしてください。"
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "承認待ち"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr ""

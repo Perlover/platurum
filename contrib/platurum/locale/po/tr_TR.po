@@ -9725,6 +9725,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "İlk paranızı alın: Al düğmesine dokunun."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Ağ onayı bekliyor"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Ek adresleri içe aktar"

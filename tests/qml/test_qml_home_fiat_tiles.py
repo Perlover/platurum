@@ -95,10 +95,12 @@ class StubWallet(QObject):
     away = False
     def __init__(self):
         super().__init__()
-        self._a = {k: QEAmount(amount_sat=0, parent=self) for k in ('c', 'l', 't', 's', 'r', 'x')}
-    def set(self, sums, approx=False):
+        self._a = {k: QEAmount(amount_sat=0, parent=self) for k in ('c', 'l', 't', 's', 'r', 'x', 'u')}
+    def set(self, sums, approx=False, pending=0):
         for k, v in zip(('c', 'l', 't', 's', 'r'), sums):
             self._a[k].satsInt = v
+        # BR-560 (track home-pending): the coins not confirmed yet (QEWallet.unconfirmedBalance), 0 unless a frame says
+        self._a['u'].satsInt = pending
         # BR-540 (receive-parts-ui fix round 1, review B F2): «↙» is M (the sums' «can receive»); X is M as well (one
         # channel), or one sat less in a frame with `approx` (two channels: M above X, the tile draws «≈ M»)
         self._a['x'].satsInt = sums[4] - 1 if approx and sums[4] > 0 else sums[4]
@@ -122,6 +124,8 @@ class StubWallet(QObject):
     # BR-540 (receive-parts-ui D1): the tile's «↙» is M; X above (= M but in a frame with `approx`)
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceiveParts(self): return self._a['r']
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def unconfirmedBalance(self): return self._a['u']
     @pyqtProperty(QObject, constant=True)
     def historyModel(self): return None
 
@@ -210,7 +214,8 @@ def rulers(m, decimals):
     line of the card — on-chain, Lightning, «↗», «↙»: its worst-case «≈ <the drawn sats>.<zeros>» and code, and its real
     fiat value «≈ N» drawn now (None: none drawn)"""
     out = {}
-    lines = [('on', m['tiles']['on']), ('ln', m['tiles']['ln'])] + sorted(m['tiles']['ln']['rows'].items())
+    lines = [('on', m['tiles']['on']), ('ln', m['tiles']['ln'])] + sorted(m['tiles']['ln']['rows'].items()) \
+        + sorted(m['tiles']['on']['rows'].items())   # BR-560: the on-chain part's «🕒» row, when shown
     for name, line in lines:
         fiat = line['fiatAmount']['text'] if line['fiatAmount'] else None
         # BR-540 (receive-parts-ui fix round 1, review B F2): «↙ ≈ M» — the worst fiat line is «≈ M.00», one «≈»
@@ -242,7 +247,7 @@ for f in args['frames']:
     qeconfig.m3TextScale = f['setting']
     w.setProperty('width', f['width'])
     w.setSystemScale(f['system'])
-    wallet.set(f['sums'], f.get('approx', False))
+    wallet.set(f['sums'], f.get('approx', False), f.get('pending', 0))
     qefx.quotesUpdated.emit()
     settle(args['settle'])
     m = json.loads(w.measure())
@@ -282,7 +287,8 @@ for f in args['frames']:
         m['ruler'] = rulers(m, f.get('decimals', 2))
         img = win.grabWindow()
         bg = QColor(m['tileColor'])
-        for line in [m['tiles']['on'], m['tiles']['ln']] + list(m['tiles']['ln']['rows'].values()):
+        for line in ([m['tiles']['on'], m['tiles']['ln']] + list(m['tiles']['ln']['rows'].values())
+                     + list(m['tiles']['on']['rows'].values())):
             for k in ('satUnit', 'fiatUnit'):
                 r = line[k]
                 line[k + 'Ink'] = ink_bottom(img, r, bg) if r else None
@@ -293,6 +299,14 @@ for f in args['frames']:
             wpx = wpx if wpx == f['width'] * dpr else wpx - 2   # (a fractional device width: the last columns unpainted)
             crop = img.copy(QRect(0, round(top * dpr), wpx, round((cr['height'] + 32) * dpr)))
             crop.save(os.path.join(args['frames_dir'], f['name'] + '.png'))
+    if f.get('tap'):   # BR-560: a tap on the middle of a named item of the card; what the window was asked to open
+        from PyQt6.QtCore import QPoint, Qt
+        from PyQt6.QtTest import QTest
+        w.clear()
+        p = json.loads(w.pointOf(f['tap']))
+        QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(round(p[0]), round(p[1])))
+        settle(args['settle'])
+        m['tap'] = json.loads(w.calls())
     m['name'] = f['name']
     m['messages'] = sorted(set(x for x in messages[seen:] if 'pipewire' not in x))
     out.append(m)
@@ -324,7 +338,18 @@ ApplicationWindow {
     property var stack: ({ getRoot: function() { return null } })
     function pushPage(page, props) { }
     function pushPageOnRoot(page, props) { }
-    function explainMoney(topic, replace, channelid, invoice) { }
+    // BR-560: what a tap asked the window to open (read by a frame's `tap`)
+    property var log: []
+    function explainMoney(topic, replace, channelid, invoice) { log.push(['explainMoney', topic, replace]) }
+    function clear() { log = [] }
+    function calls() { return JSON.stringify(log) }
+    function pointOf(name) {
+        var it = find(tab, name)
+        if (!it || !shown(it))
+            return 'null'
+        var p = it.mapToItem(null, it.width / 2, it.height / 2)
+        return JSON.stringify([p.x, p.y])
+    }
 
     HomeTab { id: tab; anchors.fill: parent }
     // BR-304 (TestRateFlips): a bare text in the role the parts draw their fiat value in, to measure a string with
@@ -448,9 +473,13 @@ ApplicationWindow {
         var fit = all(part, function(x) { return x.amountRole === 'titleMedium' }, [])[0]
         var t = lineOf(fit, ['homeFiatRight', 'homeFiatBelow'], part)
         t.rect = rect(part)
-        // BR-312: the «↗ / ↙» rows (the Lightning part), each a line of its own: its icon, sats, unit, fiat value
+        // BR-560: the part's button text (its name for a screen reader: M3InfoLabel's button)
+        t.button = all(part, function(x) { return x.labelImplicitWidth !== undefined }, [])[0].button.text
+        // BR-312: the «↗ / ↙» rows (the Lightning part), each a line of its own: its icon, sats, unit, fiat value;
+        // BR-560: the «🕒» row (the on-chain part)
         t.rows = {}
-        var rows = [['send', 'homePartSend', 'homeFiatSend'], ['receive', 'homePartReceive', 'homeFiatReceive']]
+        var rows = [['send', 'homePartSend', 'homeFiatSend'], ['receive', 'homePartReceive', 'homeFiatReceive'],
+                    ['pending', 'homePartPending', 'homeFiatPending']]
         for (var r = 0; r < rows.length; r++) {
             var row = find(part, rows[r][1])
             if (!row || !shown(row))
@@ -459,6 +488,9 @@ ApplicationWindow {
             var icon = all(row, function(x) { return x.iconName !== undefined && x.size === 16 }, [])[0]
             var l = lineOf(rowFit, [rows[r][2] + 'Right', rows[r][2] + 'Below'], row)
             l.icon = rect(icon)
+            l.iconName = icon.iconName
+            l.iconMono = icon.mono
+            l.rect = rect(row)
             t.rows[rows[r][0]] = l
         }
         return t
@@ -602,7 +634,8 @@ def _lines(m):
     """BR-312: the card's lines as Qt drew them — (name, line, is a row): both balances and the Lightning part's «↗ / ↙»"""
     out = [('on', m['tiles']['on'], False), ('ln', m['tiles']['ln'], False)]
     rows = m['tiles']['ln']['rows']
-    return out + [(k, rows[k], True) for k in sorted(rows)]
+    pending = m['tiles']['on']['rows']   # BR-560: the «🕒» row of the on-chain part, when shown
+    return out + [(k, rows[k], True) for k in sorted(rows)] + [(k, pending[k], True) for k in sorted(pending)]
 
 
 def _sats_line(m, line, row):

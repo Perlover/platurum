@@ -9691,6 +9691,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Fogadd az első összegedet: koppints a „Fogadás” gombra."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Megerősítésre vár"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr ""

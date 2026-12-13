@@ -9760,6 +9760,10 @@ msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr "Prijmite svoje prvé prostriedky: ťuknite na Prijať."
 
+msgctxt "BalanceSummary|"
+msgid "Waiting for confirmation"
+msgstr "Čaká na potvrdenie"
+
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import additional addresses"
 msgstr "Importovať ďalšie adresy"

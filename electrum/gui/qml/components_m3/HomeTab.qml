@@ -44,6 +44,11 @@ Item {
     // call, under the same condition as a part's ('' = none: fiat off, no rate, the figure at an exact 0)
     property string formattedLightningCanSendFiat
     property string formattedLightningCanReceiveFiat
+    // Platurum (BR-560, plan home-pending v1 D1, D2): the «🕒» row of the on-chain part — the wallet's coins not confirmed
+    // yet (QEWallet.unconfirmedBalance: u of the core's get_balance, the figure of the line «Not confirmed yet» of the
+    // window «On-chain» the part opens); '' while there are none: no row. Its fiat value as a row's of the Lightning part
+    property string formattedOnchainPending
+    property string formattedOnchainPendingFiat
     // BR-295 (design v2 §3, variant 2): fiat is on and a part holds money — a fiat value is due in the parts (shown once
     // the rate is known). Only then the grid below may stack the parts for it: fiat off or both parts at 0 — as before.
     // BR-312: also when only «↗» or «↙» is not 0 (both balances at 0, an incoming channel's capacity)
@@ -72,8 +77,14 @@ Item {
         var canReceive = Daemon.currentWallet.lightningCanReceiveParts   // BR-540: the fiat value of M
         root.formattedLightningCanSendFiat = fiatShown && !canSend.isEmpty ? Daemon.fx.fiatValue(canSend, false) : ''
         root.formattedLightningCanReceiveFiat = fiatShown && !canReceive.isEmpty ? Daemon.fx.fiatValue(canReceive, false) : ''
+        // BR-560 (plan home-pending v1 D2): the «🕒» row — read as an object first (as BR-540's): a wallet object
+        // without it shows no row and the rest of this function runs. The total above stays the confirmed figures
+        var pending = Daemon.currentWallet.unconfirmedBalance
+        var pendingShown = !!pending && !pending.isEmpty
+        root.formattedOnchainPending = pendingShown ? Config.formatSats(pending) : ''
+        root.formattedOnchainPendingFiat = fiatShown && pendingShown ? Daemon.fx.fiatValue(pending, false) : ''
         root.partsFiatDue = Daemon.fx.enabled
-            && (!onchain.isEmpty || !lightning.isEmpty || !canSend.isEmpty || !canReceive.isEmpty)
+            && (!onchain.isEmpty || !lightning.isEmpty || !canSend.isEmpty || !canReceive.isEmpty || pendingShown)
         if (Daemon.fx.enabled) {
             // BR-295 (design v2 §2.4): «≈» before the total's value, as the parts' — only with a rate and a total not 0
             // (an exact 0 is not «about 0»: «0.00 EUR»; without a rate «No data EUR», both as before)
@@ -376,6 +387,8 @@ Item {
                                 fiatText: root.formattedConfirmedFiat
                                 fiatCurrency: Daemon.fx.fiatCurrency
                                 fiatBeside: partsGrid.fiatBeside
+                                pendingText: root.formattedOnchainPending
+                                pendingFiatText: root.formattedOnchainPendingFiat
                                 topic: 'onchain'
                             }
                             HomeBalancePart {
@@ -599,6 +612,8 @@ Item {
     // amount, «↗ N» and «↙ M» with the icons of the Send / Receive buttons, the figure and its unit only (the words are
     // in the part's button text); no rows while empty. The part stays one tap target (the rows take no press); its
     // content stays at the top when the grid makes it taller than itself (the other part's rows)
+    // BR-560 (plan home-pending v1 D2): `pendingText` (the on-chain part) — one more row of the same kind above them,
+    // «🕒 N» with the icon `schedule`, while the wallet has coins not confirmed yet; its words only in the button text
     component HomeBalancePart: Rectangle {
         id: part
         property string iconName
@@ -612,6 +627,9 @@ Item {
         // measure (receiveSatsProbe) and the button text; not in the worst-case fiat line (receiveWorstProbe: the fiat
         // value's own «≈» is there already)
         property string receiveApprox
+        // BR-560: '' = no «🕒» row; `pendingFiatText` its fiat value, as `sendFiatText`
+        property string pendingText
+        property string pendingFiatText
         readonly property real needWidth: 18 + m3.space4 + titleLabel.labelImplicitWidth + titleLabel.iconSpace
             + 2 * m3.space12
         // BR-295 (design v2 §2.3, §3 variant 2): the part's fiat value ('' = none: fiat off, no rate, the part at 0) shown
@@ -633,17 +651,23 @@ Item {
             + m3.space4 + Math.ceil(unitProbe.implicitWidth)
         readonly property real _receiveLine: receiveText === '' ? 0
             : 16 + m3.space4 + Math.ceil(receiveSatsProbe.implicitWidth) + m3.space4 + Math.ceil(unitProbe.implicitWidth)
+        readonly property real _pendingLine: pendingText === '' ? 0
+            : 16 + m3.space4 + Math.ceil(pendingSatsProbe.implicitWidth) + m3.space4 + Math.ceil(unitProbe.implicitWidth)
         readonly property real _codeWidth: Math.ceil(worstCode.implicitWidth)
         readonly property real lineNeed: Math.max(_balanceNeed,
             sendFiatText === '' ? _sendLine
                 : _sendLine + m3.space12 + Math.ceil(sendFiatProbe.implicitWidth) + m3.space4 + _codeWidth,
             receiveFiatText === '' ? _receiveLine
-                : _receiveLine + m3.space12 + Math.ceil(receiveFiatProbe.implicitWidth) + m3.space4 + _codeWidth)
+                : _receiveLine + m3.space12 + Math.ceil(receiveFiatProbe.implicitWidth) + m3.space4 + _codeWidth,
+            pendingFiatText === '' ? _pendingLine
+                : _pendingLine + m3.space12 + Math.ceil(pendingFiatProbe.implicitWidth) + m3.space4 + _codeWidth)
         // BR-304, see worstAmount; BR-312: over the rows too, each by its own sats
         readonly property real worstNeed: Math.max(_satsLine + m3.space12 + worstAmount.line,
             sendText === '' ? 0 : _sendLine + m3.space12 + Math.ceil(sendWorstProbe.implicitWidth) + m3.space4 + _codeWidth,
             receiveText === '' ? 0
-                : _receiveLine + m3.space12 + Math.ceil(receiveWorstProbe.implicitWidth) + m3.space4 + _codeWidth)
+                : _receiveLine + m3.space12 + Math.ceil(receiveWorstProbe.implicitWidth) + m3.space4 + _codeWidth,
+            pendingText === '' ? 0
+                : _pendingLine + m3.space12 + Math.ceil(pendingWorstProbe.implicitWidth) + m3.space4 + _codeWidth)
         readonly property string _worstZeros: '0'.repeat(Math.max(2, Daemon.fx.fiatPrecision || 0))
         implicitHeight: partLayout.implicitHeight + 2 * m3.space12
         implicitWidth: partLayout.implicitWidth + 2 * m3.space12
@@ -675,10 +699,15 @@ Item {
                     color: m3.surfaceVariantOn
                     elide: Text.ElideNone
                     text: part.title
-                    accessibleName: part.sendText === '' && part.receiveText === '' ? part.title
-                        : part.title + ', ' + qsTranslate('BalanceDetails', 'Can send') + ': ' + part.sendText + ' '
-                          + Config.baseUnit + ', ' + qsTranslate('BalanceDetails', 'Can receive') + ': '
-                          + part.receiveApprox + part.receiveText + ' ' + Config.baseUnit
+                    // BR-560: the «🕒» row's words for a screen reader (none on screen), after the title
+                    accessibleName: part.title
+                        + (part.pendingText === '' ? ''
+                           : ', ' + qsTranslate('BalanceSummary', 'Waiting for confirmation') + ': ' + part.pendingText
+                             + ' ' + Config.baseUnit)
+                        + (part.sendText === '' && part.receiveText === '' ? ''
+                           : ', ' + qsTranslate('BalanceDetails', 'Can send') + ': ' + part.sendText + ' '
+                             + Config.baseUnit + ', ' + qsTranslate('BalanceDetails', 'Can receive') + ': '
+                             + part.receiveApprox + part.receiveText + ' ' + Config.baseUnit)
                     target: part
                     onExplain: app.explainMoney(part.topic, false)
                 }
@@ -766,6 +795,13 @@ Item {
                 M3Text { id: receiveWorstProbe; objectName: 'homeReceiveWorstProbe'; visible: false; role: 'bodySmall'
                          textFormat: Text.PlainText
                          text: '\u2248\u00a0' + part.receiveText + m3.decimalSign + part._worstZeros }
+                // (not shown) BR-560: the same three measures for the «🕒» row
+                M3Text { id: pendingSatsProbe; visible: false; role: 'bodyMedium'; font.weight: Font.Normal
+                         textFormat: Text.StyledText; text: m3.satsMarkup(part.pendingText, Config.baseUnit) }
+                M3Text { id: pendingFiatProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.pendingFiatText }
+                M3Text { id: pendingWorstProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.pendingText + m3.decimalSign + part._worstZeros }
             }
             M3AmountText {
                 id: fiatBelow
@@ -788,11 +824,15 @@ Item {
             // BR-312 (plan v3 D1): each row's fiat value as the part's own — beside, at the right edge on the baseline of
             // the row's «sat» (the figure's item shrinks by it), or below the row at the right edge; the card's decision
             // (`fiatBeside`) for every line. objectNames homeFiatSendRight / …Below, homeFiatReceiveRight / …Below
+            // BR-560 (plan home-pending v1 D2): «🕒 N» first (the on-chain part), the same row; objectNames homePartPending,
+            // homeFiatPendingRight / …Below
             Repeater {
-                model: part.sendText === '' && part.receiveText === '' ? []
+                model: (part.pendingText === '' ? []
+                        : [['homePartPending', 'schedule', part.pendingText, part.pendingFiatText, 'homeFiatPending']])
+                    .concat(part.sendText === '' && part.receiveText === '' ? []
                     : [['homePartSend', 'north_east', part.sendText, part.sendFiatText, 'homeFiatSend'],
                        ['homePartReceive', 'south_west', part.receiveApprox + part.receiveText, part.receiveFiatText,
-                        'homeFiatReceive']]
+                        'homeFiatReceive']])
                 ColumnLayout {
                     objectName: modelData[0]
                     Layout.fillWidth: true

@@ -315,7 +315,10 @@ def restore_wizard(ctx):
 # --- the seed and its window ------------------------------------------------------------------------------------------
 @contextlib.contextmanager
 def seed_window(ctx):
-    """the seed entry window (plan v2 Р2): seed words are allowed inside the WCHaveSeed page while it is open"""
+    """the seed entry window (plan v2 Р2): seed words are allowed inside the WCHaveSeed page while it is open. Each window
+    opens its own slot in `seed_window_flag_secure`, None until check_flag_secure reads Android's flag in it: the flag is
+    kept per window, in the order the windows opened, and judged at the session's end (runner.seed_window_errors)"""
+    ctx.measure.setdefault('seed_window_flag_secure', []).append(None)
     ctx.seed_window = {'page': 'WCHaveSeed'}
     try:
         yield
@@ -418,7 +421,11 @@ def window_flags(dump: str, pkg=PKG):
 
 def check_flag_secure(ctx):
     """plan v2 Р2 (E5): Android's own flag of the app's window while the seed is typed — FLAG_SECURE (`SECURE` among
-    its `fl=`); measured as `seed_window_flag_secure` (False: a verdict error, runner.seed_window_errors)"""
+    its `fl=`) — written into the open window's own slot of `seed_window_flag_secure` (seed_window); a later read in the
+    same window never turns a False back. A False in any window is a verdict error (runner.seed_window_errors)"""
+    slots = ctx.measure.get('seed_window_flag_secure')
+    if not getattr(ctx, 'seed_window', None) or not slots:
+        raise HarnessError('Ф7 seed: the window flag read outside a seed entry window')
     dump = ctx.dev.shell('dumpsys window windows', check=False)
     flags = window_flags(dump)
     if not ctx.measure.get('f7_window_dump_recorded'):
@@ -428,7 +435,8 @@ def check_flag_secure(ctx):
     if flags is None:
         ctx.write_text('f7-dumpsys-window.txt', dump)
         raise HarnessError('Ф7 seed: no window of the app with `fl=` in `dumpsys window windows`')
-    ctx.measure['seed_window_flag_secure'] = 'SECURE' in flags
+    secure = 'SECURE' in flags
+    slots[-1] = secure if slots[-1] is None else (slots[-1] and secure)
 
 
 # --- the restore step and its imports -----------------------------------------------------------------------------

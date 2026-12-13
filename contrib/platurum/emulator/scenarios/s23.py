@@ -19,7 +19,9 @@ Named checks:
                     balance are out) is spent by a confirmed transaction whose every output is W1's (safety.judge_close);
   s23.ack         ← fault s23-ack-free [qml] (CloseChannelDialog: the button does not wait for the acknowledgement): the
                     probe reads «Close from the copy» disabled while the acknowledgement is unticked.
-Diagnostics (the inventory's further lines): the success message; the channel page's state line after the block.
+Diagnostics: s23.channel (Ci, its funding point, how long its stop took, the CSV, the record's ctn and Ci's remote ctn);
+s23.sent (the success message «Closing transaction sent…»); s23.import (the restore step's «found» line and how many
+channel rows it lists after both imports).
 """
 import time
 
@@ -42,7 +44,8 @@ BUTTON = 'Close from the copy'
 
 
 def open_channel_page(ctx, e):
-    """the Channels tab's row of Ci (its node id, or an alias), then the page checked by its funding outpoint"""
+    """the Channels tab's row of Ci (an item whose text is exactly Ci's node id), then the page checked by its funding
+    outpoint"""
     places.nav(ctx, 'Channels')
     row = ctx.wait_for(lambda its: [i for i in find(its, text=e['node'])] or None, 30)
     if not row:

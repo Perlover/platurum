@@ -812,7 +812,10 @@ def no_proof_error(sid, scenarios, proofs):
 
 def seed_window_errors(ctx) -> list:
     """Ф7 (plan v2 Р2): the seed entry page's own counts into the measurements; a word on that page while the window was
-    not secure — by the probe's flag or by Android's window flag (restore.check_flag_secure) — is a verdict error"""
+    not secure — by the probe's flag or by Android's window flag (restore.check_flag_secure) — is a verdict error.
+    Android's flag is judged per seed entry window (review round 1, B1): False in ANY window is an error whatever the
+    other windows read, and so is a window whose flag was never read (its slot still None); a session that opened no
+    seed window has no slot and no error"""
     book = getattr(ctx, 'seed', None) or {}
     out = []
     for kind, key in (('allowed', 'seed_words_on_secure_screens'), ('offscreen', 'seed_words_offscreen'),
@@ -823,9 +826,15 @@ def seed_window_errors(ctx) -> list:
         h = book['lost']
         out.append(f'a word of the run\'s seed on the seed entry page while it was not secure (securePage lost) on '
                    f'{h["trees"]} screen(s), first at item {h["first"]["index"]} ({h["first"]["class"]})')
-    flag = getattr(ctx, 'measure', {}).get('seed_window_flag_secure')
-    if flag is False:
-        out.append('the seed entry page\'s window has no FLAG_SECURE (dumpsys window): securePage lost (window flag)')
+    slots = getattr(ctx, 'measure', {}).get('seed_window_flag_secure') or []
+    lost = [str(n) for n, f in enumerate(slots, 1) if f is False]
+    if lost:
+        out.append(f'the seed entry page\'s window has no FLAG_SECURE (dumpsys window): securePage lost (window flag) in '
+                   f'seed window {", ".join(lost)} of {len(slots)}')
+    unread = [str(n) for n, f in enumerate(slots, 1) if f is None]
+    if unread:
+        out.append(f'Android\'s flag of the seed entry page\'s window never read (dumpsys window) in seed window '
+                   f'{", ".join(unread)} of {len(slots)}')
     return out
 
 

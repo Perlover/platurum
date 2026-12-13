@@ -161,8 +161,10 @@ each letter by its key, each word closed by its suggestion chip, the field read 
 window (`restore.seed_window`); every item of every polled tree is classified: a word of the seed is allowed only inside the
 WCHaveSeed page while the probe says `secure`, or while the page lies wholly off screen (a SwipeView page behind; measured
 `seed_words_offscreen`); on screen and not secure is the error «securePage lost»; anywhere else, or after the window, the
-error D8' kept. Android's own window flag is read once per seed (`dumpsys window windows`: `SECURE` among the app window's
-`fl=`; `seed_window_flag_secure`), its absence an error.
+error D8' kept. Android's own window flag is read in every seed entry window, once the seed's first word is in (`dumpsys
+window windows`: `SECURE` among the app window's `fl=`). `seed_window_flag_secure` keeps one value per window, in the order
+the windows opened (`null`: never read in that window). A window without `SECURE` is an error whatever the session's other
+windows read, and so is a window whose flag was never read; a session with no seed window has no such value.
 
 **BR-563, BR-564** (track emu-restore). `adb exec-out` passes no exit code of the command it runs: a `run-as` answer must end in
 the harness's end mark, else a harness error (what a refused `run-as` answers is measured once per session,

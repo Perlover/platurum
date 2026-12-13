@@ -5,7 +5,11 @@ emulator, no Docker). Expected values are literals written here by hand or recor
 Behaviour (the harness's modules run):
 - TestSeedWindow (C8): runner.run() over screens polled through the REAL Ctx.tree() — every item classified; a mixed tree
   (allowed and forbidden in one) is an error in both orders; the probe's `secure` false on the page is «securePage lost»;
-  Android's window flag false is an error; after the window nothing is allowed.
+  Android's window flag false (the real check_flag_secure over the recorded dump) is an error; the page polled again after
+  the window is the error D8' (F2).
+- TestWindowFlagEveryWindow (review round 1, F1): the real type_seed on a scripted keyboard page calls the real
+  check_flag_secure in each window; one value per window, a False in any window or a window never read is an error; a
+  read outside a window is refused; a session without a seed window gets no new error or measurement.
 - TestWindowFlags: restore.window_flags over a `dumpsys window windows` block.
 - TestNewPhoneOrder (C9): restore.new_phone over a scripted device — stop → logs judged → `pm clear` → grant → config →
   start; the fault overlaid again only after the unpacking start; `provision` refused after the clear; a scenario not
@@ -30,6 +34,7 @@ import json
 import os
 import re
 import sys
+import time
 import types
 import unittest
 from unittest import mock
@@ -77,52 +82,87 @@ def seed_screen(words_text, extra=(), x=0):
     return its + list(extra)
 
 
+def window_dump(secure=True):
+    """the app's window block of `dumpsys window windows` recorded while the seed was typed (fixtures/f7-dumpsys-window.txt,
+    smoke 8d24bf912-20261213-033023): as recorded, or with SECURE taken out of its `fl=`"""
+    with open(os.path.join(EMU, 'fixtures', 'f7-dumpsys-window.txt'), encoding='utf-8') as f:
+        rec = f.read()
+    dropped = rec.replace('fl=LAYOUT_IN_SCREEN SECURE ', 'fl=LAYOUT_IN_SCREEN ')
+    if dropped == rec:
+        raise AssertionError('the recorded block no longer reads «fl=LAYOUT_IN_SCREEN SECURE »')
+    return rec if secure else dropped
+
+
+def run_session(body, tree, dumps=(), tap=None):
+    """runner.run() (target smoke) over a scripted Ctx: its probe answers tree() (a reply), `dumpsys window windows`
+    answers `dumps` in turn, a tap goes to tap(x, y) in scene px (the mapper is the identity); the session's scenarios are
+    body(ctx). Returns the verdict"""
+    seen, dumps = {}, list(dumps)
+
+    def shell(cmd, **kw):
+        return dumps.pop(0) if cmd.startswith('dumpsys window') else '14'
+
+    class Ctx(runner.Ctx):
+        def __init__(self, args):
+            self.args, self.work, self.evidence = args, args.work, args.evidence
+            self.stand = types.SimpleNamespace(seed_words=list(SEED))
+            self.probe = types.SimpleNamespace(tree=tree)
+            self.dev = types.SimpleNamespace(shell=shell, tap=tap, logcat_since=lambda t: [f'I/art: {detectors.CHECKJNI}'])
+            self.mapper = types.SimpleNamespace(physical=lambda x, y: (x, y))
+            self.faults, self.measure, self.options = {}, {}, {}
+            self.unlocked, self.evidence_n = False, 0
+            self.seed_window = None
+
+        def f1_before_install(self, *a, **kw):
+            pass
+        install = measure_without_probe = f1_after_measure = provision = measure_after = f1_before_install
+        f6_before_install = f6_after_measure = f1_before_install
+
+        def write_text(self, name, body, xml=False):
+            return name
+
+        def save_evidence(self, name, reply=None, screenshot=True):
+            return name
+
+        def write_verdict(self, v):
+            seen['verdict'] = v
+            return 'verdict captured'
+
+    def smoke(ctx, sids):
+        body(ctx)
+        return [], []
+
+    args = types.SimpleNamespace(work='/nonexistent', evidence='/nonexistent', target='smoke', scenarios=['S21'],
+                                 run='r', ref='HEAD', apk='/a.apk', apk_sha256='0' * 64, emu_image='e',
+                                 stand_image='s', harness_commit='c')
+    with mock.patch.object(runner, 'Ctx', Ctx), mock.patch.object(runner, 'smoke', smoke), \
+            mock.patch.object(runner, 'wifi_reset', lambda dev: True), \
+            mock.patch.object(restore, 'time', types.SimpleNamespace(sleep=lambda s: None, time=time.time)):
+        runner.run(args)
+    return seen['verdict']
+
+
 class TestSeedWindow(unittest.TestCase):
-    def session(self, screens, window=True, flag=True):
+    def session(self, screens, window=True, flag=True, after=()):
         """runner.run() with a scenario that polls `screens` [(tree, secure)] through ctx.tree(), inside the seed window
-        when `window`; returns (errors, measurements)"""
-        seen = {}
+        when `window` — there Android's flag is read by the REAL restore.check_flag_secure over the recorded dump, with
+        SECURE when `flag` is True, without it when False, not at all when None — then polls `after` the same way once
+        the window closed; returns (errors, measurements)"""
+        replies = [{'result': {'items': its}, 'secure': sec} for its, sec in list(screens) + list(after)]
 
-        class Ctx(runner.Ctx):
-            def __init__(self, args):
-                self.args, self.work, self.evidence = args, args.work, args.evidence
-                self.stand = types.SimpleNamespace(seed_words=list(SEED))
-                replies = [{'result': {'items': its}, 'secure': sec} for its, sec in screens]
-                self.probe = types.SimpleNamespace(tree=lambda: replies.pop(0))
-                self.dev = types.SimpleNamespace(shell=lambda cmd, **kw: '14',
-                                                 logcat_since=lambda t: [f'I/art: {detectors.CHECKJNI}'])
-                self.faults, self.measure, self.options = {}, {}, {}
-                self.unlocked, self.evidence_n = False, 0
-                self.seed_window = None
-
-            def f1_before_install(self, *a, **kw):
-                pass
-            install = measure_without_probe = f1_after_measure = provision = measure_after = f1_before_install
-            f6_before_install = f6_after_measure = f1_before_install
-
-            def write_verdict(self, v):
-                seen['verdict'] = v
-                return 'verdict captured'
-
-        def smoke(ctx, sids):
+        def body(ctx):
             if window:
                 with restore.seed_window(ctx):
                     for _ in screens:
                         ctx.tree()
                     if flag is not None:
-                        ctx.measure['seed_window_flag_secure'] = flag
+                        restore.check_flag_secure(ctx)
             else:
                 for _ in screens:
                     ctx.tree()
-            return [], []
-
-        args = types.SimpleNamespace(work='/nonexistent', evidence='/nonexistent', target='smoke', scenarios=['S21'],
-                                     run='r', ref='HEAD', apk='/a.apk', apk_sha256='0' * 64, emu_image='e',
-                                     stand_image='s', harness_commit='c')
-        with mock.patch.object(runner, 'Ctx', Ctx), mock.patch.object(runner, 'smoke', smoke), \
-                mock.patch.object(runner, 'wifi_reset', lambda dev: True):
-            runner.run(args)
-        v = seen['verdict']
+            for _ in after:
+                ctx.tree()
+        v = run_session(body, lambda: replies.pop(0), [window_dump(flag)] if window and flag is not None else [])
         m = v['measurements']
         def kind(e):
             if 'securePage lost) on' in e:
@@ -163,6 +203,110 @@ class TestSeedWindow(unittest.TestCase):
             'the window flag missing': ([flag], (0, 1, None, None)),
             'another secure page with the words': ([word], (1, None, None, None)),
         }, rows)
+
+    def test_after_the_window_nothing_is_allowed(self):
+        """F2 (review round 1, B2; plan v1 surface rows «the window not closed after the wizard»): the same secure seed page
+        polled inside the window is allowed, polled once more after the window closed is the error D8'"""
+        two = ' '.join(SEED[:2])
+        got = self.session([(seed_screen(two), True)], after=[(seed_screen(two), True)])
+        self.assertEqual((['word'], (1, 1, None, None)), got)
+
+
+class SeedKeyboardPage:
+    """the WCHaveSeed page as restore.type_seed reads it, scripted (the recorded fixture's texts are masked, so the labels
+    are written here): the app's keyboard with a key per letter, a suggestion chip offering the seed's next word, the
+    field holding the words closed so far. A tap on the chip closes that word; a tap on a letter changes nothing (the
+    chip is offered at once)"""
+    CHIP = (16, 470, 80, 32)
+
+    def __init__(self, words):
+        self.words, self.typed = list(words), []
+
+    def reply(self):
+        its = [it('QQuickRootItem', 0, rect=(0, 0, 411, 866)), it('WCHaveSeed_QMLTYPE_267', 1, rect=(0, 64, 411, 730)),
+               it('TextArea_QMLTYPE_142', 2, text=' '.join(self.typed), rect=(16, 136, 379, 80)),
+               it('M3SeedKeyboard_QMLTYPE_258', 2, rect=(0, 514, 411, 280))]
+        its += [it('M3Text_QMLTYPE_5', 3, text=ch, rect=(4 + 15 * n, 530, 14, 40))
+                for n, ch in enumerate('abcdefghijklmnopqrstuvwxyz')]
+        if len(self.typed) < len(self.words):
+            its.append(it('M3SuggestionChip_QMLTYPE_7', 2, text=self.words[len(self.typed)], rect=self.CHIP))
+        return {'result': {'items': its}, 'secure': True}
+
+    def tap(self, x, y):
+        x0, y0, w, h = self.CHIP
+        if (x, y) == (x0 + w / 2, y0 + h / 2) and len(self.typed) < len(self.words):
+            self.typed.append(self.words[len(self.typed)])
+
+
+class TestWindowFlagEveryWindow(unittest.TestCase):
+    """F1 (review round 1: B1 = A3; plan v2 Р2 / E5): Android's FLAG_SECURE is judged in EVERY seed entry window of a
+    session — runner.run() over windows where the REAL restore.type_seed types the seed on a scripted keyboard page
+    (SeedKeyboardPage) and so calls the REAL restore.check_flag_secure, whose `dumpsys window windows` is the recorded
+    block (window_dump) as recorded or with its SECURE taken out; the judge is the REAL runner.seed_window_errors"""
+    maxDiff = None
+    FLAG = ("the seed entry page's window has no FLAG_SECURE (dumpsys window): securePage lost (window flag) in seed "
+            "window ")
+    UNREAD = "Android's flag of the seed entry page's window never read (dumpsys window) in seed window "
+
+    def session(self, windows):
+        """one seed window per entry of `windows`: 'secure' / 'not secure' — the seed typed, the flag read over the dump
+        with / without SECURE; 'two reads' — no seed typed, the flag read twice, without SECURE then with it; None — the
+        window opened, nothing typed or read. Returns (errors, the measurement)"""
+        page = SeedKeyboardPage(SEED)
+        dumps = []
+        for w in windows:
+            dumps += {'secure': [window_dump(True)], 'not secure': [window_dump(False)],
+                      'two reads': [window_dump(False), window_dump(True)], None: []}[w]
+
+        def body(ctx):
+            for w in windows:
+                with restore.seed_window(ctx):
+                    page.typed = []                     # a new phone: the field empty
+                    if w in ('secure', 'not secure'):
+                        restore.type_seed(ctx)
+                        if page.typed != SEED:
+                            raise AssertionError(f'the scripted page holds {len(page.typed)} words after type_seed')
+                    elif w == 'two reads':
+                        restore.check_flag_secure(ctx)
+                        restore.check_flag_secure(ctx)
+        v = run_session(body, page.reply, dumps, tap=page.tap)
+        return v['errors'], v['measurements'].get('seed_window_flag_secure', 'absent')
+
+    def test_every_window_has_its_own_flag(self):
+        f, u = self.FLAG, self.UNREAD
+        rows = {
+            'one window': self.session(['secure']),
+            'one window without SECURE': self.session(['not secure']),
+            'without SECURE, then with it': self.session(['not secure', 'secure']),
+            'with SECURE, then without it': self.session(['secure', 'not secure']),
+            'two reads in one window: without SECURE, then with it': self.session(['two reads']),
+            'a window whose flag was never read': self.session(['secure', None]),
+            'three windows, as in a smoke part': self.session(['secure', 'secure', 'secure']),
+        }
+        self.assertEqual({
+            'one window': ([], [True]),
+            'one window without SECURE': ([f + '1 of 1'], [False]),
+            'without SECURE, then with it': ([f + '1 of 2'], [False, True]),
+            'with SECURE, then without it': ([f + '2 of 2'], [True, False]),
+            'two reads in one window: without SECURE, then with it': ([f + '1 of 1'], [False]),
+            'a window whose flag was never read': ([u + '2 of 2'], [True, None]),
+            'three windows, as in a smoke part': ([], [True, True, True]),
+        }, rows)
+
+    def test_a_read_outside_a_window_is_refused(self):
+        """a read after its window closed never fills that window's slot: a harness error, the slot stays None"""
+        def body(ctx):
+            with restore.seed_window(ctx):
+                pass
+            restore.check_flag_secure(ctx)
+        v = run_session(body, lambda: None, [window_dump(True)])
+        self.assertEqual((['Ф7 seed: the window flag read outside a seed entry window'], [None]),
+                         (v['errors'], v['measurements'].get('seed_window_flag_secure')))
+
+    def test_a_session_without_a_seed_window_is_as_before(self):
+        """S1–S20: no seed window — no error and no measurement beyond the one every session had"""
+        v = run_session(lambda ctx: ctx.tree(), lambda: {'result': {'items': [it('QQuickRootItem', 0)]}, 'secure': False})
+        self.assertEqual(([], ['seed_words_on_screens']), (v['errors'], sorted(v['measurements'])))
 
 
 class TestWindowFlags(unittest.TestCase):

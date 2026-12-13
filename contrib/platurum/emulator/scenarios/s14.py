@@ -6,16 +6,19 @@ left; every file of Download moved out (the inventory says `rm`; a move is the s
 lets the file come back for the scenarios after this one); the opening of 1 000 000 sat to B (S11's steps); W1's unspent
 outpoints read (bitcoind's `w1watch`) right before «Yes»; «Yes». The held opening is produced (B lists its channel, else a
 harness error). The window polled (≤ 45 s, the funding txid looked up in bitcoind at every poll) until «Backup not saved»
-with its buttons, and 3 s more (a gate that would still send gets the time to, before the tap); «Cancel opening» → «Opening cancelled. Your funds have not moved.»; 10 s; read. Then Ok, the files
-moved back, the app restarted (S11's E12: the place is written again only by a new process), mine 3.
+with its buttons, 3 s more, and 20 s in all (BR-454 note (1): longer than the gate's own timer of 15 s — a gate that would
+still send, at once or by its timer, gets the time to, before the tap); «Cancel opening» → «Opening cancelled. Your funds
+have not moved.»; 10 s; read. Then Ok, the files moved back, the app restarted (S11's E12: the place is written again only
+by a new process), mine 3.
 Named check: s14.funds_not_moved ← fault s14-failed-place-written [py] (QEChannelGate._evaluate: a finished round counts
-as «written» whatever its places answered — the inventory's `_evaluate` fault) — the window: «Backup not saved», the line
+as «written» whatever its places answered — the inventory's `_evaluate` fault), s14-timeout-sends [py]
+(QEChannelGate._on_timeout: the gate's timer sends the opening) — the window: «Backup not saved», the line
 «The opening transaction has not been sent yet: your funds have not moved.», the buttons Retry / Save manually / Cancel
 opening; the funding never seen in bitcoind while the window was polled; «Cancel opening» tapped and «Opening cancelled»
 shown; after it every snapshot outpoint unspent (`gettxout`, the mempool included), the funding neither in the mempool
 nor in the chain, B's channel not OPEN (safety.judge_failed_cancel).
-Diagnostics: the seconds from «Yes» to the window (the inventory's «≤ 15 s»: a duration, recorded, never asserted); the
-window's lines; the files back.
+Diagnostics: the seconds from the held channel at B (right after «Yes») to the window (the inventory's «≤ 15 s»: a
+duration, recorded, never asserted); the window's lines; the files back.
 """
 import time
 
@@ -25,7 +28,8 @@ from emutest.runner import Check
 
 ID = 'S14'
 TITLE = 'open-gate-backup-failed-cancel'
-FAULTS = {'s14-failed-place-written': 's14.funds_not_moved'}
+FAULTS = {'s14-failed-place-written': 's14.funds_not_moved', 's14-timeout-sends': 's14.funds_not_moved'}
+HOLD_S = 20          # the gate's timer (qechannelgate.py GATE_WAIT) is 15 s
 STIMULI = ()
 OPEN_SAT = 1_000_000
 MOVED = '/data/local/tmp/s14-places'
@@ -36,7 +40,7 @@ def run(ctx):
     ctx.ensure_home()
     ctx.ln_gate()
     h = places.hold_opening(ctx, OPEN_SAT, MOVED)
-    w = places.wait_failed_window(ctx, h['txid'])
+    w = places.wait_failed_window(ctx, h['txid'], hold=HOLD_S)
     read = {'window': w['window'], 'ever': w['ever'], 'cancel_tapped': False, 'cancelled_seen': False}
     if places.buttons(ctx.tree(), 'Cancel opening'):
         places.tap_gate_button(ctx, 'Cancel opening')

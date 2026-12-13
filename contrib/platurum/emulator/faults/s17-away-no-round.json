@@ -1,0 +1,12 @@
+{
+ "id": "s17-away-no-round",
+ "layer": "py",
+ "scenario": "S17",
+ "check": "s17.state.away",
+ "br": "BR-553",
+ "why": "the track's own mutation (cell rule 6, not from the inventory): the backup's rounds run only while the app is in front, so a payment received away leaves the old state in the place until the person comes back",
+ "target": "electrum/gui/qml/qechannelbackup.py",
+ "old": "                    self._round()\n",
+ "new": "                    _platurum_fault = 'PLATURUM-FAULT s17-away-no-round'\n                    from PyQt6.QtGui import QGuiApplication\n                    if QGuiApplication.applicationState() == Qt.ApplicationState.ApplicationActive:\n                        self._round()\n",
+ "expect": "the file's record stays at the ctn of before the payment received away; the payment in front is written"
+}

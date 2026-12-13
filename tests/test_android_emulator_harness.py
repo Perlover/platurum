@@ -32,6 +32,19 @@ Review round 1 (coord68's decisions R1–R11 on reviews A and B):
 - TestCleanLeavesLiveRuns (R8): `make clean` removes a work dir whose entry.sh is gone, keeps one whose entry.sh lives.
 - TestS1Floor (R10; BR-459 D1): S1 refuses a stand whose W1 bitcoind does not hold at the stand's floor (the funding
   less the channel and the funding transaction's fee) before reading Home.
+BR-553 (track emu-sessions, plan v2 + edits F1–F6):
+- TestSessions: the division of the smoke (sessions.txt) and what ONLY= leaves of it.
+- TestHarnessMark (F1, F3): which commit the copy of the harness is, or `-dirty`.
+- TestEntryParts (D3, D4, F2, F4): the REAL entry.sh and emu.py in a throwaway repository, run.sh and the queue stand-ins.
+- TestSmokeGateParts (D5, D6): everything that must not let a smoke of several sessions pass; TestSmokeGate stays as it was:
+  format 1 is judged as before, and TestVerdict111 judges the recorded verdict of the release 1.1.1.
+- TestEveryProcessOfAScenario (D7), TestExpectLog (D10, F6), the detector cells of BR-545.
+Fix round 1 (reviews A and B of track emu-sessions):
+- TestHarnessMark: a link to a DIRECTORY out of the tree makes the copy `-dirty` (A Ф1).
+- TestEntryParts: a run of the commit started in the same second as another is refused before any queue (A Ф3).
+- TestS3ReadsTheAppLogAsEveryScenario (B 1): the REAL s3.run and Device over a stand-in adb — S3 reads the app's log by
+  the sizes at its start and what was written since, so a reading that sees nothing turns S3 red.
+- TestDeviceReboot (B 2): after `adb reboot` a new `adb logcat` appends to the session's logcat file and runs on.
 Linters (they read files as TEXT — labelled each):
 - TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
   exists in the tree (untracked included).
@@ -54,6 +67,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import types
 import unittest
 import zipfile
@@ -64,6 +78,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
 sys.path.insert(0, EMU)
 
+import emu  # noqa: E402
 from emutest import br31, detectors, faults, redact, verdict  # noqa: E402
 
 MARK = 'PLATURUM-' + 'FAULT'
@@ -219,6 +234,27 @@ class TestDetectors(unittest.TestCase):
         got = [k for k, _l in detectors.scan_logcat(lines, [], stopped_pids={5000})]
         self.assertEqual(['fatal_signal', 'death', 'jni', 'anr'], got)
 
+    def test_br545_a_fatal_exception_of_another_process(self):
+        uia = fixture('uiautomator-fatal.logcat.txt')         # recorded 10.12.2026: `PID: 6754`, no `Process:`
+        head = '12-10 10:54:33.422  6754  6769 E AndroidRuntime: '
+        noise = '12-10 10:54:33.423   571   600 I ActivityManager: something else'
+
+        def crash(*lines):
+            return [head + 'FATAL EXCEPTION: main', noise] + [head + x for x in lines]
+        cases = {
+            'uiautomator, recorded': uia,
+            'the app': crash('Process: app.platurum.test.electrum, PID: 6754', 'java.lang.RuntimeException: x'),
+            'the app\'s :channelwatch': crash('Process: app.platurum.test.electrum:channelwatch, PID: 6754'),
+            'another app': crash('Process: com.google.android.gms, PID: 6754'),
+            'an app whose name begins like ours': crash('Process: app.platurum.test.electrum2, PID: 6754'),
+            'neither line': crash('java.lang.RuntimeException: x'),
+            'the lines of another pid only': [head + 'FATAL EXCEPTION: main',
+                                              '12-10 10:54:33.422  6755  6769 E AndroidRuntime: PID: 6755'],
+        }
+        self.assertEqual({'uiautomator, recorded': 0, 'the app': 1, 'the app\'s :channelwatch': 1, 'another app': 0,
+                          'an app whose name begins like ours': 0, 'neither line': 1, 'the lines of another pid only': 1},
+                         {k: len(detectors.scan_logcat(v, [])) for k, v in cases.items()})
+
     def test_app_log_kinds(self):
         lines = ['20261205T040623.663057Z |     INFO | gui.qml.qeapp | fine',
                  '20261205T040623.663057Z |  WARNING | gui.qml.qeapp | file:///x/HomeTab.qml:1126: ReferenceError: '
@@ -350,7 +386,7 @@ class TestEntryRefusals(unittest.TestCase):
         self.assertEqual({k: (2, True) for k in got}, got)
 
 
-class TestSmokeGate(unittest.TestCase):
+class _GateCase(unittest.TestCase):
     """BR-534: `emu.py smoke-gate`, the release command's gate, run as release-tag.sh runs it (a subprocess), over a
     throwaway git repository whose commit A carries the scenario files s1.py, s2.py, s10.py (B carries none) and a
     runs dir of hand-written verdicts. Every expected line is a literal written here; the verdicts' form is judged by
@@ -385,6 +421,19 @@ class TestSmokeGate(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
+    def gate(self, commit):
+        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'smoke-gate', '--repo', self.repo,
+                            '--commit', commit, '--runs', self.runs], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout.splitlines()
+
+    def refusal(self, commit):
+        return (f'refused: no green emulator smoke of {commit} covering S1-S2, S10 in {self.runs}; run make -C '
+                f'contrib/platurum/emulator smoke REF={commit} (in the background), then this command again')
+
+
+class TestSmokeGate(_GateCase):
+    """the gate over runs of one session (format 1, before BR-553): _GateCase's repository"""
+
     def put(self, name, ref, target='smoke', ids=('S1', 'S2', 'S10'), result='green', exit=0, status=None, drop=None,
             harness_commit=None):
         v = {'format': 1, 'target': target, 'run': name, 'ref': ref, 'apk': {'path': '/x/t.apk', 'sha256': 'a' * 64},
@@ -399,15 +448,6 @@ class TestSmokeGate(unittest.TestCase):
         os.makedirs(os.path.join(self.runs, name))
         with open(os.path.join(self.runs, name, 'verdict.json'), 'w') as f:
             json.dump(v, f)
-
-    def gate(self, commit):
-        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'smoke-gate', '--repo', self.repo,
-                            '--commit', commit, '--runs', self.runs], capture_output=True, text=True, timeout=60)
-        return r.returncode, r.stdout.splitlines()
-
-    def refusal(self, commit):
-        return (f'refused: no green emulator smoke of {commit} covering S1-S2, S10 in {self.runs}; run make -C '
-                f'contrib/platurum/emulator smoke REF={commit} (in the background), then this command again')
 
     def test_each_refused_case_alone(self):
         a, b, a9 = self.a, self.b, self.a[:9]
@@ -472,6 +512,457 @@ class TestSmokeGate(unittest.TestCase):
                                                     'the scenarios its smoke must cover']),
                           'a short sha': (2, [f"refused: --commit must be a full sha, got '{self.a[:9]}'"])},
                          {'no scenarios at B': self.gate(self.b), 'a short sha': self.gate(self.a[:9])})
+
+
+class TestVerdict111(unittest.TestCase):
+    """the recorded smoke verdict of the release 1.1.1 (0f35654fc…, 11.12.2026, format 1: fixtures/; its measurements and
+    messages left out) through the gate's own judge: what the owner still signs must go on passing"""
+
+    def test_the_release_1_1_1_passes_as_before(self):
+        with open(os.path.join(EMU, 'fixtures', 'verdict-1.1.1.format1.json'), encoding='utf-8') as f:
+            v = json.load(f)
+        commit = '0f35654fc43f759079536b450c38c2a283384447'
+        ids = [f'S{n}' for n in range(1, 17)]
+        name = '0f35654fc-20261211-083407-smoke'
+        with tempfile.TemporaryDirectory() as runs:
+            os.makedirs(os.path.join(runs, name))
+            with open(os.path.join(runs, name, 'verdict.json'), 'w') as f:
+                json.dump(v, f)
+            got = emu.smoke_gate(runs, commit, ids), emu.smoke_gate(runs, commit, ids + ['S17'])
+        self.assertEqual((([name], []), ([], [(name, 'S17 not run (a smoke narrowed by ONLY=)')])), got)
+
+
+def _write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def _git(repo, *args):
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+    r = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', *args], cwd=repo,
+                       check=True, capture_output=True, text=True, timeout=60, env=env)
+    return r.stdout.strip()
+
+
+class TestSmokeGateParts(_GateCase):
+    """BR-553 D5, D6: the gate over a smoke of several sessions — hand-written parts of format 2 (commit A's scenarios: S1,
+    S2, S10; the division: S1 S2 | S10)"""
+
+    PARTS = [['S1', 'S2'], ['S10']]
+
+    def part(self, k, **kw):
+        ids = kw.pop('ids', self.PARTS[k - 1] if k <= len(self.PARTS) else ['S1'])
+        status = kw.pop('status', {})
+        v = {'format': 2, 'target': 'smoke', 'run': f'r-p{k}', 'ref': self.a, 'apk': {'path': '/x/t.apk', 'sha256': 'a' * 64},
+             'images': {'emulator': 'sha256:' + 'b' * 64, 'stand': 'sha256:' + 'e' * 64}, 'device': {'sdk': '34'},
+             'harness': {**{h: 'c' * 64 for h in ('emutest', 'testkit', 'allowlist', 'stand')}, 'commit': self.b,
+                         'scenario_files': {}, 'fault_files': {}},
+             'smoke': {'run': 'r', 'part': k, 'parts': self.PARTS, 'only': False}, 'errors': [], 'result': 'green', 'exit': 0,
+             'scenarios': [{'id': i, 'status': status.get(i, 'green'), 'checks': [{'id': 'x', 'status': 'green',
+                                                                                  'diagnostic': False}]} for i in ids]}
+        for key, val in kw.items():
+            at, last = v, key.split('__')
+            for x in last[:-1]:
+                at = at[x]
+            at[last[-1]] = val
+        return v
+
+    def run_dir(self, name, *parts, root=None, names=None):
+        """<runs>/<name>/part-<k>/verdict.json for each verdict of `parts` (None: the dir alone)"""
+        for k, v in enumerate(parts, 1):
+            d = os.path.join(self.runs, name, (names or {}).get(k, f'part-{k}'))
+            os.makedirs(d)
+            if v is not None:
+                with open(os.path.join(d, 'verdict.json'), 'w') as f:
+                    json.dump(v, f)
+        if root is not None:
+            with open(os.path.join(self.runs, name, 'verdict.json'), 'w') as f:
+                json.dump(root, f)
+
+    def test_a_whole_green_run_is_accepted(self):
+        n = f'{self.a[:9]}-1-smoke'
+        self.run_dir(n, self.part(1), self.part(2))
+        self.assertEqual((0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{n}']), self.gate(self.a))
+
+    def test_a_run_is_the_commits_by_its_ref_not_by_its_dirs_name(self):
+        """as a format-1 verdict is; a run of another commit counts for nothing, not even for a line"""
+        self.run_dir('kept-aside', self.part(1), self.part(2))
+        self.run_dir('of-another', self.part(1, ref=self.b), self.part(2, ref=self.b))
+        got = self.gate(self.a)
+        shutil.rmtree(os.path.join(self.runs, 'kept-aside'))
+        self.assertEqual(((0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/kept-aside']),
+                          (1, [self.refusal(self.a)])), (got, self.gate(self.a)))
+
+    def test_each_refused_run_alone(self):
+        p, a, b = self.part, self.a, self.b
+        n = f'{a[:9]}-1-smoke'
+        one = [['S1', 'S2', 'S10']]
+        old = {'format': 1, 'target': 'smoke', 'run': 'o', 'ref': a, 'apk': {'path': '/x', 'sha256': 'a' * 64},
+               'images': {'emu': 'x'}, 'harness': {**{h: 'c' * 64 for h in ('emutest', 'testkit', 'allowlist', 'stand')},
+                                                   'scenario_files': {}, 'fault_files': {}},
+               'scenarios': [{'id': 'S10', 'status': 'green', 'checks': []}], 'result': 'green', 'exit': 0}
+        rej = 'rejected by emu.py verdict: '
+        cases = {    # name: (the parts, what the refusal says of the run)
+            'the second part missing': ([p(1)], 'part-2 of 2 is missing; S10 not run'),
+            'the second part interrupted': ([p(1), None], 'part-2: no verdict.json (an interrupted run); S10 not run'),
+            'a part too many': ([p(1), p(2), p(1, smoke__part=3)],
+                                'part-3: ran S1 S2, not its session of the division; part-3: the run has 2 part(s)'),
+            'a red part': ([p(1, result='red', exit=1, status={'S2': 'red'}), p(2)],
+                           'part-1: result red (exit 1); part-1: not green: S2 red'),
+            'an error part': ([p(1), p(2, result='error', exit=3)], 'part-2: result error (exit 3)'),
+            'exit 1 under a green result': ([p(1), p(2, exit=1)], 'part-2: result green (exit 1)'),
+            'a scenario skipped': ([p(1, status={'S1': 'skipped'}), p(2)], 'part-1: not green: S1 skipped'),
+            'a part of another run': ([p(1), p(2, smoke__run='q')], 'its parts differ in the run'),
+            'the same part twice': ([p(1), p(1)], 'part-2: it is part 1 of its run; S10 not run'),
+            'another division': ([p(1), p(2, smoke__parts=[['S1'], ['S10']])], 'its parts differ in the division'),
+            'another ref': ([p(1), p(2, ref=b)], f"its parts differ in ref; its ref is '{b}', not {a}"),
+            'another APK': ([p(1), p(2, apk__sha256='f' * 64)], 'its parts differ in the APK'),
+            'another image': ([p(1), p(2, images__stand='y')], 'its parts differ in the images'),
+            'another Android': ([p(1), p(2, device__sdk='35')], 'its parts differ in the Android version'),
+            **{f'another {h}': ([p(1), p(2, **{f'harness__{h}': 'f' * 64})], f'its parts differ in harness.{h}')
+               for h in ('emutest', 'testkit', 'allowlist', 'stand')},
+            'another harness commit': ([p(1), p(2, harness__commit=a)], 'its parts differ in harness.commit'),
+            'a harness of no commit': ([p(1, harness__commit=b + '-dirty'), p(2, harness__commit=b + '-dirty')],
+                                       f'harness of no commit ({b}-dirty)'),
+            'ONLY= with every scenario': ([p(1, smoke__only=True), p(2, smoke__only=True)], 'a smoke narrowed by ONLY='),
+            'a division short of the commit\'s': ([p(1, smoke__parts=[['S1', 'S2']])], 'S10 not run'),
+            'the division whole, a scenario not run': ([p(1, ids=['S1']), p(2)],
+                                                       'part-1: ran S1, not its session of the division; S2 not run'),
+            'a prove among the parts': ([p(1), p(2, target='prove')], 'part-2: target prove, not smoke; part-2 of 2'),
+            'format 1 among the parts': ([p(1), old], 'part-2: format 1: not a part of a run'),
+            'an unknown format': ([p(1), p(2, format=3)], f'part-2: {rej}format 3'),
+            'a field of another type': ([p(1), p(2, scenarios=5)], 'part-2: not a verdict of this harness (TypeError)'),
+            'no smoke block': ([p(1), p(2, smoke=None)], f'part-2: {rej}smoke (run, part, parts, only) missing'),
+            'a green scenario without a check': (
+                [p(1), p(2, scenarios=[{'id': 'S10', 'status': 'green', 'checks': [
+                    {'id': 'x', 'status': 'green', 'diagnostic': True}]}])], f'part-2: {rej}scenario S10: green without a check'),
+            **{f'{what} empty in both': ([p(1, **{k: val}), p(2, **{k: val})], f'part-1: {rej}{says}') for what, k, val, says in (
+                ('harness.commit', 'harness__commit', '', 'harness.commit missing'),
+                ('images', 'images__stand', None, 'images missing'), ('sdk', 'device__sdk', None, 'device.sdk missing'),
+                ('the run\'s id', 'smoke__run', '', 'smoke (run, part, parts, only) missing'))},
+        }
+        got = {}
+        for name, (parts, says) in cases.items():
+            shutil.rmtree(self.runs)
+            os.makedirs(self.runs)
+            self.run_dir(n, *parts)
+            code, lines = self.gate(a)
+            line = lines[1] if len(lines) == 2 else str(lines)
+            got[name] = (code, lines[0] == self.refusal(a), says if f'  {n}: ' in line and says.split('; part-2 of 2')[0] in line
+                         else line)
+        self.assertEqual({k: (1, True, says) for k, (_p, says) in cases.items()}, got)
+        self.assertEqual(one, [sum(self.PARTS, [])])
+
+    def test_two_narrowed_runs_a_root_verdict_and_a_strange_dir(self):
+        a, n = self.a, f'{self.a[:9]}'
+        only = [['S1', 'S2']], [['S10']]
+        self.run_dir(f'{n}-1-smoke', self.part(1, smoke__parts=only[0], smoke__only=True))
+        self.run_dir(f'{n}-2-smoke', self.part(1, ids=['S10'], smoke__run='q', smoke__parts=only[1], smoke__only=True))
+        self.run_dir(f'{n}-3-smoke', self.part(1), self.part(2), root=self.part(1))
+        self.run_dir(f'{n}-4-smoke', root=None)
+        os.makedirs(os.path.join(self.runs, f'{n}-4-smoke'))
+        with open(os.path.join(self.runs, f'{n}-4-smoke', 'verdict.json'), 'w') as f:
+            json.dump(self.part(1, ids=['S1', 'S2', 'S10'], smoke__parts=[['S1', 'S2', 'S10']]), f)
+        self.run_dir(f'{n}-5-smoke', self.part(1), self.part(2), names={2: 'part-02'})
+        self.assertEqual((1, [self.refusal(a), f'  {n}-1-smoke: a smoke narrowed by ONLY=; S10 not run',
+                              f'  {n}-2-smoke: a smoke narrowed by ONLY=; S1-S2 not run',
+                              f'  {n}-3-smoke: a verdict.json beside the parts',
+                              f'  {n}-4-smoke: format 2: a part of a smoke outside its run',
+                              f'  {n}-5-smoke: part-02: not a part; part-2 of 2 is missing']), self.gate(a))
+
+
+class TestSessions(unittest.TestCase):
+    """BR-553 D1: sessions.txt and ONLY="""
+
+    def here(self, tmp, files, lines):
+        for n in files:
+            _write(os.path.join(tmp, 'scenarios', f's{n}.py'), '')
+        _write(os.path.join(tmp, 'sessions.txt'), '# a comment\n\n' + '\n'.join(lines) + '\n')
+        return tmp
+
+    def test_the_division(self):
+        got = {}
+        for name, files, lines in (('whole', (1, 2, 10), ['S1 S2', 'S10']), ('left out', (1, 2, 10), ['S1 S2']),
+                                   ('twice', (1, 2), ['S1 S2', 'S2']), ('no file', (1,), ['S1 S3']),
+                                   ('out of order', (1, 2, 10), ['S1 S10 S2']), ('no session', (1,), [])):
+            with tempfile.TemporaryDirectory() as tmp:
+                try:
+                    got[name] = emu.read_sessions(self.here(tmp, files, lines))
+                except emu.Refused as e:
+                    got[name] = str(e)
+        self.assertEqual({'whole': [['S1', 'S2'], ['S10']], 'left out': 'sessions.txt: S10 stands in no session',
+                          'twice': 'sessions.txt: S2 stands 2 times', 'no file': 'sessions.txt: S3 has no scenarios/s3.py',
+                          'out of order': 'sessions.txt: «S1 S10 S2» is not in number order',
+                          'no session': 'sessions.txt: S1 stands in no session'}, got)
+
+    def test_only(self):
+        parts = [['S1', 'S2'], ['S10']]
+        got = {}
+        for only in ('', 'S10,S1', 'S2 S2', ',', ' ', 'S3'):
+            try:
+                got[only] = emu.divide(parts, only)
+            except emu.Refused as e:
+                got[only] = str(e)
+        self.assertEqual({'': parts, 'S10,S1': [['S1'], ['S10']], 'S2 S2': [['S2']], ',': "ONLY=',' names no scenario",
+                          ' ': "ONLY=' ' names no scenario", 'S3': "unknown scenario 'S3' (known: S1 S2 S10)"}, got)
+
+
+class TestHarnessMark(unittest.TestCase):
+    """BR-553 D3 + F1, F3: `emu.py snapshot` on a throwaway repository: the mark is the commit whose harness directory the
+    copy equals byte for byte — HEAD's, else REF's, else `<HEAD>-dirty`"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = os.path.join(self._tmp.name, 'repo')
+        self.dir = os.path.join(self.repo, 'contrib', 'platurum', 'emulator')
+        _write(os.path.join(self.dir, 'a.py'), 'one\n')
+        _write(os.path.join(self.dir, 'emutest', 'b.py'), 'b\n')
+        _write(os.path.join(self.repo, '.gitignore'), '*.swp\n__pycache__/\n')
+        _git(self.repo, 'init', '-q')
+        _git(self.repo, 'add', '-A')
+        _git(self.repo, 'commit', '-qm', 'head')
+        self.head = _git(self.repo, 'rev-parse', 'HEAD')
+        # REF: a commit object of an edited harness, on no branch (as an implementer's `git commit-tree`)
+        _write(os.path.join(self.dir, 'a.py'), 'two\n')
+        _git(self.repo, 'add', '-A')
+        self.ref = _git(self.repo, 'commit-tree', '-p', 'HEAD', '-m', 'ref', _git(self.repo, 'write-tree'))
+        _git(self.repo, 'reset', '-q', '--hard', 'HEAD')
+        self.n = 0
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def snapshot(self, ref=None, repo=None):
+        self.n += 1
+        out = os.path.join(self._tmp.name, f'copy{self.n}')
+        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'snapshot', '--src', self.dir, '--repo',
+                            repo or self.repo, '--ref', ref or self.ref, '--out', out], capture_output=True, text=True,
+                           timeout=60)
+        files = sorted(os.path.relpath(os.path.join(d, n), out) for d, _s, ns in os.walk(out) for n in ns)
+        return r.returncode, r.stdout.strip(), files
+
+    def test_the_mark(self):
+        a, dirty = os.path.join(self.dir, 'a.py'), self.head + '-dirty'
+        both = ['a.py', 'emutest/b.py']
+        got = {'as HEAD': self.snapshot()}
+        _write(a, 'two\n')
+        got['as REF, not HEAD'] = self.snapshot()
+        got['as REF, REF is HEAD'] = self.snapshot(ref=self.head)
+        _write(a, 'three\n')
+        got['as neither'] = self.snapshot()
+        os.remove(a)
+        got['a file gone'] = self.snapshot()
+        _write(a, 'one\n')
+        _write(os.path.join(self.dir, 'emutest', '__pycache__', 'b.cpython-311.pyc'), 'x')
+        _write(os.path.join(self.dir, 'c.pyc'), 'x')
+        got['compiled files'] = self.snapshot()
+        _write(os.path.join(self.dir, 'a.py.swp'), 'x')
+        got['a file git ignores'] = self.snapshot()
+        os.remove(os.path.join(self.dir, 'a.py.swp'))
+        _write(os.path.join(self.dir, 'new.py'), 'x')
+        got['a file git does not know'] = self.snapshot()
+        os.remove(os.path.join(self.dir, 'new.py'))
+        os.symlink('a.py', os.path.join(self.dir, 'l.py'))
+        got['a symlink'] = self.snapshot()
+        os.remove(os.path.join(self.dir, 'l.py'))
+        # review A Ф1: a link to a DIRECTORY out of the tree — the copy keeps the link, and code beyond the commit would run
+        _write(os.path.join(self._tmp.name, 'outside', 'traceback.py'), 'print("CANARY")\n')
+        os.symlink(os.path.join(self._tmp.name, 'outside'), os.path.join(self.dir, 'emutest', 'tb'))
+        got['a link to a directory out of the tree'] = self.snapshot()
+        os.remove(os.path.join(self.dir, 'emutest', 'tb'))
+        _write(os.path.join(self._tmp.name, 'elsewhere.py'), 'one\n')      # the committed bytes, but not the committed file
+        os.remove(a)
+        os.symlink(os.path.join(self._tmp.name, 'elsewhere.py'), a)
+        got['a file replaced by a link to its own bytes'] = self.snapshot()
+        os.remove(a)
+        _write(a, 'one\n')
+        got['git does not answer'] = self.snapshot(repo=self._tmp.name)[:2]
+        self.assertEqual({'as HEAD': (0, self.head, both), 'as REF, not HEAD': (0, self.ref, both),
+                          'as REF, REF is HEAD': (0, dirty, both), 'as neither': (0, dirty, both),
+                          'a file gone': (0, dirty, ['emutest/b.py']), 'compiled files': (0, self.head, both),
+                          'a file git ignores': (0, dirty, ['a.py', 'a.py.swp', 'emutest/b.py']),
+                          'a file git does not know': (0, dirty, ['a.py', 'emutest/b.py', 'new.py']),
+                          'a symlink': (0, dirty, ['a.py', 'emutest/b.py', 'l.py']),
+                          'a link to a directory out of the tree': (0, dirty, both),
+                          'a file replaced by a link to its own bytes': (0, dirty, both), 'git does not answer': (2, '')}, got)
+
+
+# a stand-in run.sh: turn <n> of part <k> does what $CELL/plan/<k>.<n> says — `<exit code> [nostart] [edit] [hang] [mute]`
+_FAKE_RUN = r"""#!/usr/bin/env bash
+set -u
+RUN=$1; W=$2; EVID=$4
+k=${RUN%-*}; k=${k##*-p}
+n=1; while [ -e "$CELL/turn.$k.$n" ]; do n=$((n + 1)); done; : > "$CELL/turn.$k.$n"
+read -r RC HOW < "$CELL/plan/$k.$n"
+echo "part $k turn $n VERSION-ONE $(ls "$W" | tr '\n' ' ')" >> "$CELL/log"
+case "$HOW" in *edit*) sed -i 's/VERSION-ONE/VERSION-TWO/' "$TREE/run.sh" ;; esac
+case "$HOW" in *nostart*) exit "$RC" ;; esac
+date +%s > "$EVID/started"; echo 60 > "$EVID/session-seconds.txt"
+case "$HOW" in *mute*) rm -rf "$W"; exit "$RC" ;; esac      # no verdict, whatever the exit code says
+case "$HOW" in *hang*) trap 'echo "part $k got TERM" >> "$CELL/log"; sleep 1; rm -rf "$W"; echo "part $k ended" >> "$CELL/log"; exit 130' TERM
+    echo "part $k hangs" >> "$CELL/log"; for _ in $(seq 300); do sleep 0.1; done ;; esac
+python3 -I - "$W/run.json" "$EVID" "$RC" <<'EOF'
+import json, sys
+r = json.load(open(sys.argv[1])); rc = int(sys.argv[3])
+st = 'green' if rc == 0 else 'red'
+json.dump({'format': 2, 'target': 'smoke', 'run': 'x', 'ref': r['ref'], 'apk': {'path': 'x', 'sha256': 'a'},
+           'images': {'e': 'x'}, 'device': {'sdk': '34'}, 'errors': [], 'smoke': r['smoke'],
+           'harness': {'emutest': 'x', 'testkit': 'x', 'allowlist': 'x', 'stand': 'x', 'scenario_files': {},
+                       'fault_files': {}, 'commit': r['harness_commit']},
+           'scenarios': [{'id': s, 'status': st, 'checks': [{'id': 'c', 'status': st, 'diagnostic': False}]}
+                         for s in r['scenarios']], 'result': st, 'exit': rc}, open(sys.argv[2] + '/verdict.json', 'w'))
+open(sys.argv[2] + '/verdict.txt', 'w').write('part %d %s\n' % (r['smoke']['part'], st))
+EOF
+rm -rf "$W"
+exit "$RC"
+"""
+
+
+class TestEntryParts(unittest.TestCase):
+    """BR-553 D2–D4 + F2, F4: the REAL entry.sh, emu.py and emutest of this tree in a throwaway repository (the pinned tag's
+    commit in entry.sh replaced by the repository's own: the tag is not there); stand-ins: the queue (scripts/test-lock
+    runs its command), heavy-lock.sh, docker (answers the pinned ids) and run.sh (_FAKE_RUN, scripted per turn)."""
+
+    maxDiff = None
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        t = self.tmp = self._tmp.name
+        self.repo = os.path.join(t, 'repo')
+        self.emu = os.path.join(self.repo, 'contrib', 'platurum', 'emulator')
+        for n in ('emu.py', 'images.env', 'allowlist.txt', 'stand.sh'):
+            os.makedirs(self.emu, exist_ok=True)
+            shutil.copy(os.path.join(EMU, n), self.emu)
+        shutil.copytree(os.path.join(EMU, 'emutest'), os.path.join(self.emu, 'emutest'),
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        for n in (1, 2):
+            _write(os.path.join(self.emu, 'scenarios', f's{n}.py'), 'FAULTS = {}\nSTIMULI = ()\n')
+        _write(os.path.join(self.emu, 'sessions.txt'), 'S1\nS2\n')
+        _write(os.path.join(self.emu, 'run.sh'), _FAKE_RUN)
+        _write(os.path.join(self.repo, 'scripts', 'test-lock'), '#!/bin/bash\nexec "$@"\n')
+        os.chmod(os.path.join(self.repo, 'scripts', 'test-lock'), 0o755)
+        _write(os.path.join(self.repo, 'contrib', 'platurum', 'tests', 'heavy-lock.sh'), 'exit 0\n')
+        _write(os.path.join(self.repo, 'electrum', 'x.py'), 'x\n')
+        _write(os.path.join(self.repo, '.gitignore'), '.apk-build/\n')
+        _git(self.repo, 'init', '-q')
+        _git(self.repo, 'add', '-A')
+        _git(self.repo, 'commit', '-qm', 'good')
+        good = _git(self.repo, 'rev-parse', 'HEAD')
+        with open(os.path.join(EMU, 'entry.sh'), encoding='utf-8') as f:
+            text, n = re.subn(r'(?m)^GOOD=[0-9a-f]{40}$', f'GOOD={good}', f.read())
+        self.assertEqual(1, n)
+        _write(os.path.join(self.emu, 'entry.sh'), text)
+        _git(self.repo, 'add', '-A')
+        _git(self.repo, 'commit', '-qm', 'head')
+        self.head = _git(self.repo, 'rev-parse', 'HEAD')
+        _write(os.path.join(t, 'bin', 'docker'), '#!/bin/bash\necho "${!#}"\n')
+        os.chmod(os.path.join(t, 'bin', 'docker'), 0o755)
+        self.shm = os.path.join(t, 'shm')
+        os.makedirs(self.shm)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def entry(self, plan, only='', signal_at=None, target='smoke', taken=None, stamp=None):
+        """{part.turn: what run.sh does} → (exit code, the log of run.sh, what is left in the work dirs' place, the run's
+        dir, the output). taken: the name of an evidence dir that exists before the run (holding the file `mine`); stamp:
+        what `date '+%Y%m%d-%H%M%S'` answers (the stand-in date of the cell that wants it)"""
+        cell = os.path.join(self.tmp, 'cell')
+        shutil.rmtree(cell, ignore_errors=True)
+        shutil.rmtree(os.path.join(self.repo, '.apk-build'), ignore_errors=True)
+        if taken:
+            _write(os.path.join(self.repo, '.apk-build', 'emulator-runs', taken, 'mine'), 'the other run\n')
+        for k, what in plan.items():
+            _write(os.path.join(cell, 'plan', k), what + '\n')
+        log = os.path.join(cell, 'log')
+        _write(log, '')
+        env = {**os.environ, 'PATH': os.path.join(self.tmp, 'bin') + os.pathsep + os.environ['PATH'], 'CELL': cell,
+               'TREE': self.emu, 'PEMU_SHM': self.shm, 'GIT_CONFIG_GLOBAL': os.devnull, **({'FAKE_STAMP': stamp} if stamp else {})}
+        p = subprocess.Popen(['bash', os.path.join(self.emu, 'entry.sh'), target, 'HEAD', only], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, env=env)
+        if signal_at:
+            t0 = time.time()
+            while signal_at not in open(log).read() and time.time() - t0 < 60:
+                time.sleep(0.1)
+            p.send_signal(signal.SIGTERM)
+        out = p.communicate(timeout=90)[0]
+        runs = os.path.join(self.repo, '.apk-build', 'emulator-runs')
+        dirs = os.listdir(runs) if os.path.isdir(runs) else []
+        return (p.returncode, [l.split(' ref')[0] for l in open(log).read().splitlines()],
+                sorted(os.listdir(self.shm)), os.path.join(runs, dirs[0]) if dirs else None, out)
+
+    def test_the_exit_code_and_which_parts_run(self):
+        one, two = 'part 1 turn {} VERSION-ONE faults good', 'part 2 turn {} VERSION-ONE faults good'
+        rows = {
+            'both green': ({'1.1': '0', '2.1': '0'}, (0, [one.format(1), two.format(1)])),
+            'the first red, the last green': ({'1.1': '1', '2.1': '0'}, (1, [one.format(1), two.format(1)])),
+            'red, then an error': ({'1.1': '1', '2.1': '3'}, (3, [one.format(1), two.format(1)])),
+            'the 45-minute bound, then green': ({'1.1': '124', '2.1': '0'}, (124, [one.format(1), two.format(1)])),
+            'the first cancelled': ({'1.1': '143'}, (143, [one.format(1)])),
+            'the first interrupted': ({'1.1': '130'}, (130, [one.format(1)])),
+            'refused twice before its session, then green': (
+                {'1.1': '75 nostart', '1.2': '75 nostart', '1.3': '0', '2.1': '0'},
+                (0, [one.format(1), one.format(2), one.format(3), two.format(1)])),
+            'refused three times': ({f'1.{n}': '75 nostart' for n in (1, 2, 3)},
+                                    (75, [one.format(1), one.format(2), one.format(3)])),
+            'exit 75 of a session that began': ({'1.1': '75', '2.1': '0'}, (75, [one.format(1), two.format(1)])),
+            'no APK': ({'1.1': '2 nostart'}, (2, [one.format(1)])),
+            'exit 0 without a verdict': ({'1.1': '0', '2.1': '0 mute'}, (1, [one.format(1), two.format(1)])),
+        }
+        got = {}
+        for name, (plan, _w) in rows.items():
+            rc, log, left, _d, _o = self.entry(plan)
+            got[name] = (rc, log) if not left else f'left behind: {left}'
+        self.assertEqual({k: w for k, (_p, w) in rows.items()}, got)
+
+    def test_what_runs_is_the_copy_of_the_start(self):
+        rc, log, _l, d, _o = self.entry({'1.1': '0 edit', '2.1': '0'})
+        with open(os.path.join(self.emu, 'run.sh')) as f:
+            edited = 'part $k turn $n VERSION-TWO' in f.read()
+        vs = [json.load(open(os.path.join(d, f'part-{k}', 'verdict.json'))) for k in (1, 2)]
+        self.assertEqual((0, True, ['VERSION-ONE', 'VERSION-ONE'], [self.head] * 2),
+                         (rc, edited, [l.split()[4] for l in log], [v['harness']['commit'] for v in vs]))
+        self.assertEqual([(1, [['S1'], ['S2']], False), (2, [['S1'], ['S2']], False)],
+                         [(v['smoke']['part'], v['smoke']['parts'], v['smoke']['only']) for v in vs])
+        self.assertEqual(1, len({v['smoke']['run'] for v in vs}))
+        gate = emu.smoke_gate(os.path.dirname(d), self.head, ['S1', 'S2'])
+        self.assertEqual(([os.path.basename(d)], []), gate)
+        rc, _log, _l, d, _o = self.entry({'1.1': '0', '2.1': '0'})        # the edited tree, started anew
+        v = json.load(open(os.path.join(d, 'part-1', 'verdict.json')))
+        self.assertEqual((0, self.head + '-dirty'), (rc, v['harness']['commit']))
+
+    def test_only(self):
+        rc, log, _l, d, _o = self.entry({'1.1': '0'}, only='S2')
+        v = json.load(open(os.path.join(d, 'part-1', 'verdict.json')))
+        self.assertEqual((0, 1, [['S2']], True), (rc, len(log), v['smoke']['parts'], v['smoke']['only']))
+        self.assertEqual([(2, [], [], None)] * 2, [self.entry({}, only=o)[:4] for o in (',', ' ')])
+
+    def test_a_signal_to_the_entry_reaches_the_run_and_is_waited_for(self):
+        rc, log, left, d, _o = self.entry({'1.1': '0 hang', '2.1': '0'}, signal_at='part 1 hangs')
+        self.assertEqual((143, ['part 1 hangs', 'part 1 got TERM', 'part 1 ended'], [], ['part-1', 'part-2']),
+                         (rc, log[1:], left, sorted(n for n in os.listdir(d) if n.startswith('part-'))))
+
+    def test_a_run_of_the_same_second_is_refused_before_any_queue(self):
+        """fix round 1, review A Ф3: the evidence dir's name holds the second, not the pid. A smoke of the commit whose
+        dir of that second exists (another run began then; here a stand-in `date` answers one second) is refused, exit 2,
+        before any queue: no part ran, nothing is left in /dev/shm, the other run's dir holds what it held. With the dir
+        free the run of that second writes its parts there, under the name the gate and `make verdict` read as before"""
+        _write(os.path.join(self.tmp, 'bin', 'date'),
+               '#!/bin/bash\n[ "$*" != \'+%Y%m%d-%H%M%S\' ] || [ -z "${FAKE_STAMP:-}" ] || exec echo "$FAKE_STAMP"\n'
+               'PATH=${PATH#*:} exec date "$@"\n')
+        os.chmod(os.path.join(self.tmp, 'bin', 'date'), 0o755)
+        name = f'{self.head[:9]}-20261212-120000-smoke'
+        rc, log, left, d, out = self.entry({'1.1': '0', '2.1': '0'}, taken=name, stamp='20261212-120000')
+        self.assertEqual((2, [], [], name, ['mine'],
+                          [f'emulator: REFUSED: the evidence dir {d} is taken: another smoke of this commit began in the '
+                           'same second; start again']),
+                         (rc, log, left, os.path.basename(d), sorted(os.listdir(d)),
+                          [l for l in out.splitlines() if 'REFUSED' in l]))
+        rc, log, left, d, _o = self.entry({'1.1': '0', '2.1': '0'}, stamp='20261212-120000')
+        self.assertEqual((0, 2, [], name, ['part-1', 'part-2'], ([name], [])),
+                         (rc, len(log), left, os.path.basename(d), sorted(n for n in os.listdir(d) if n.startswith('part-')),
+                          emu.smoke_gate(os.path.dirname(d), self.head, ['S1', 'S2'])))
 
 
 class TestPackagedPathLinter(unittest.TestCase):
@@ -556,7 +1047,111 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's8-no-hold-on-create': 1, 's9-no-bg-notify': 1,
                           's10-no-persist': 1, 's10-backup-key-xpub': 1, 's11-gate-no-hold': 1, 's12-no-penalty': 1,
                           's12-no-notify': 1, 's13-buttons-unlocked': 1, 's14-failed-place-written': 1, 's15-no-sends': 1,
-                          's16-scan-skips-marked': 1, 's16-restart-cancel-sends': 1}, got)
+                          's16-scan-skips-marked': 1, 's16-restart-cancel-sends': 1, 's14-timeout-sends': 1,
+                          's17-first-states': 1, 's17-away-no-round': 1, 's18-no-persist': 1, 's19-no-allowance': 1,
+                          's20-says-saved': 1}, got)
+
+
+class _LogDev:
+    """a device whose app writes log files: {name: bytes}; pids are no part of it"""
+
+    def __init__(self, files):
+        self.files, self.stopped_pids = dict(files), set()
+
+    def app_log_sizes(self):
+        return {n: len(b) for n, b in self.files.items()}
+
+    def get(self, name):
+        return self.files.get(name)
+
+    def app_log_since(self, sizes):
+        from emutest.device import Device
+        return Device.app_log_since(self, sizes)
+
+    def logcat_offset(self):
+        return 0
+
+    def logcat_since(self, off):
+        return []
+
+
+class TestEveryProcessOfAScenario(unittest.TestCase):
+    """BR-553 D7: run_scenario judges the log of every process the app had during the scenario — here three, the error in
+    the MIDDLE one (S16's `channel gate: the end of a held opening`), one of them with a pid used before"""
+
+    ERR = ('20261211T040623.663057Z |    ERROR | gui.qml.qechannelgate | channel gate: the end of a held opening after a '
+           'restart')
+
+    def run_it(self, files, during, options=None):
+        runner = _runner()
+        c = runner.Ctx.__new__(runner.Ctx)
+        c.dev, c.options, c.allowlist_lines, c.last_teardown = _LogDev(files), dict(options or {}), [], None
+        scen = types.SimpleNamespace(run=lambda ctx: ctx.dev.files.update(during) or [])
+        return c.run_scenario(scen)
+
+    def test_the_middle_process(self):
+        ok = '20261211T040600.000000Z |     INFO | x | fine\n'
+        old = {'logs/a_1_100.log': (ok + self.ERR + '\n').encode()}          # an error of before the scenario: not its own
+        during = {'logs/a_1_100.log': old['logs/a_1_100.log'] + ok.encode(),
+                  'logs/a_2_200.log': (ok + self.ERR + '\n' + ok).encode(), 'logs/a_3_100.log': ok.encode()}
+        quiet = {**during, 'logs/a_2_200.log': ok.encode()}
+        # a line not finished when the scenario began is read whole
+        half = {'logs/a_1_100.log': self.ERR[:30].encode()}
+        got = {'error in the middle process': self.run_it(old, during), 'none': self.run_it(old, quiet),
+               'a line under way at the start': self.run_it(half, {'logs/a_1_100.log': (self.ERR + '\n').encode()})}
+        self.assertEqual({'error in the middle process': [{'kind': 'error', 'line': self.ERR}], 'none': [],
+                          'a line under way at the start': [{'kind': 'error', 'line': self.ERR}]},
+                         {k: v['detectors'] for k, v in got.items()})
+
+    def test_expect_log_passes_over_its_lines_only(self):
+        """D10: s19-no-allowance's own expressions over the lines electrum/util.py log_exceptions writes for the refusal of
+        electrum/lnpeer.py (the form recorded on the device by track incoming-channels, 18.11)"""
+        head = '20261211T040623.663057Z |    ERROR | lnpeer.Peer.[LNWallet, x] | '
+        refusal = [head + "Exception in main_loop: Exception('not accepting channels')",
+                   'Traceback (most recent call last):', '  File "electrum/lnpeer.py", line 1574, in _on_open_channel',
+                   'Exception: not accepting channels']
+        other = [head + "Exception in main_loop: Exception('not accepting channels, really')",
+                 'Traceback (most recent call last):', 'ValueError: x']
+        exp = faults.load(os.path.join(EMU, 'faults', 's19-no-allowance.json'))['expect_log']
+        rows = {'the refusal': refusal, 'the refusal and another error': refusal + other}
+        got = {k: self.run_it({}, {'l': '\n'.join(v).encode()}, {'expect_log': exp}) for k, v in rows.items()}
+        bare = self.run_it({}, {'l': '\n'.join(refusal).encode()})
+        self.assertEqual({'the refusal': ([], 2), 'the refusal and another error': (['error', 'traceback'], 2)},
+                         {k: ([h['kind'] for h in v['detectors']], v['expected_log_lines']) for k, v in got.items()})
+        self.assertEqual((['error', 'traceback'], False),
+                         ([h['kind'] for h in bare['detectors']], 'expected_log_lines' in bare))
+
+
+class TestExpectLog(unittest.TestCase):
+    """BR-553 D10, F6: the field reaches the runner, for the run under its fault alone"""
+
+    BASE = {'id': 'f', 'layer': 'qml', 'scenario': 'S1', 'check': 'c', 'br': 'b', 'why': 'w', 'target': 'x.qml', 'old': 'a',
+            'new': f'b /* {MARK} f */'}
+
+    def test_the_form_and_the_index(self):
+        got = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, v in (('none', None), ('good', ['x$']), ('not a list', 'x$'), ('open at its end', ['x']),
+                            ('only the end', ['$']), ('no expression', ['(x$'])):
+                _write(os.path.join(tmp, 'f.json'), json.dumps({**self.BASE, **({} if v is None else {'expect_log': v})}))
+                try:
+                    f = faults.load(os.path.join(tmp, 'f.json'))
+                    with mock.patch.object(faults, 'git_show', lambda *a: b'a'):
+                        got[name] = faults.prepare('r', 'h', [f], os.path.join(tmp, 'o'))['f'].get('expect_log')
+                except faults.FaultError:
+                    got[name] = 'refused'
+        self.assertEqual({'none': None, 'good': ['x$'], 'not a list': 'refused', 'open at its end': 'refused',
+                          'only the end': 'refused', 'no expression': 'refused'}, got)
+
+    def test_only_the_run_under_the_fault_sees_it(self):
+        runner = _runner()
+        j = TestProofJudge()
+        ctx = _JudgeCtx([j.green(), {**j.red(), 'expected_log_lines': 2}, j.green()])
+        ctx.faults['f']['expect_log'] = ['x$']
+        with mock.patch.object(runner, 'load_scenario', lambda _sid: j.scen()):
+            _s, proofs = runner.prove(ctx, 'S1')
+        self.assertEqual(([{}, {'expect_log': ['x$']}, {}], 'proven', 2),
+                         (ctx.seen, proofs[0]['status'], proofs[0]['expected_log_lines']))
 
 
 # --- review round 1 ---------------------------------------------------------------------------------------------------
@@ -575,12 +1170,14 @@ class _JudgeCtx:
         target = 'electrum/a.qml' if layer == 'qml' else 'electrum/a.py'
         self.faults = {'f': {'layer': layer, 'target': target, 'harness': {'typing': 'rotated'}}}
         self.options = {}
+        self.seen = []                          # the options of each run_scenario call
         self.work = '/nonexistent'              # BR-462 E11: no fault-only.txt — every fault of the scenario runs
         self.overlaid_error = overlaid_error
         self.sha_ok = sha_ok
 
     def run_scenario(self, scen):
         self.calls += 1
+        self.seen.append(dict(self.options))
         return self.runs.pop(0)
 
     def overlay(self, fid):
@@ -711,8 +1308,9 @@ class TestEvidenceRedaction(unittest.TestCase):
                '<node index="1" text="abandon" /><node index="2" text="ability" /><node index="3" text="able" />'
                '<node index="4" text="" content-desc="Search a node by name" /></hierarchy>')
         v = {'format': verdict.FORMAT, 'target': 'smoke', 'run': 'r', 'ref': 'c' * 40,
+             'smoke': {'run': 'r', 'part': 1, 'parts': [['S2']], 'only': True},
              'apk': {'path': '/apks/x.apk', 'sha256': 'a' * 64}, 'images': {'emulator': 'e', 'stand': 's'},
-             'harness': {k: 'h' for k in verdict.HARNESS_FIELDS}, 'device': {},
+             'harness': {**{k: 'h' for k in verdict.HARNESS_FIELDS}, 'commit': 'c' * 40}, 'device': {},
              'measurements': {'V2_search_field': {'displayText': 'velvet'}},
              'errors': ['boot: the dialog showed harbor glimpse'],
              'scenarios': [{'id': 'S2', 'title': 'harness-tap-navigation', 'status': 'red', 'retried': True,
@@ -1057,6 +1655,157 @@ class TestS1Floor(unittest.TestCase):
         self.assertEqual({'bitcoind holds the stand\'s floor, Home shows it': ('green', 1),
                           'the stand funded nothing, Home shows 0': ('harness error', 0),
                           'bitcoind holds other than the floor': ('harness error', 0)}, got)
+
+
+# --- fix round 1 (reviews A and B of track emu-sessions) ---------------------------------------------------------------
+
+# a stand-in adb for the REAL Device: `exec-out "run-as <pkg> sh -c '<cmd>'"` runs the device's command line as it is (a
+# stand-in `run-as` enters $FAKE_ADB/app, laid out as the app's own dir: files/data/…); `shell` answers the reads the cells
+# make; `reboot` gives another boot id; `logcat -v threadtime` writes the new boot's first lines and stays
+_FAKE_ADB = r"""#!/bin/bash
+case "$1" in
+    exec-out) exec sh -c "$2" ;;
+    shell) case "$2" in
+        'cat /proc/sys/kernel/random/boot_id') cat "$FAKE_ADB/boot_id" ;;
+        'getprop sys.boot_completed') if [ -e "$FAKE_ADB/rebooted" ]; then echo 1; else echo 0; fi ;;
+        'pidof app.platurum.test.electrum') cat "$FAKE_ADB/pid" ;;
+        *) echo "stand-in adb: shell $2" >&2; exit 1 ;;
+    esac ;;
+    reboot) echo second-boot > "$FAKE_ADB/boot_id"; : > "$FAKE_ADB/rebooted" ;;
+    logcat) [ "$*" = 'logcat -v threadtime' ] || exit 1
+        echo '--------- beginning of main'; echo '12-12 10:00:00.000   100   100 I init    : the new boot'
+        exec sleep 60 ;;
+    *) echo "stand-in adb: $*" >&2; exit 1 ;;
+esac
+"""
+_FAKE_RUNAS = '#!/bin/sh\n[ "$1" = app.platurum.test.electrum ] || exit 1\nshift\ncd "$FAKE_ADB/app" || exit 1\nexec "$@"\n'
+
+
+class _FakeAdb:
+    """the REAL emutest.device.Device over _FAKE_ADB (its ADB patched; /.dockerenv answered present for the constructor)"""
+
+    def __init__(self, case):
+        from emutest import device
+        self.tmp = tempfile.mkdtemp()
+        case.addCleanup(shutil.rmtree, self.tmp, True)
+        self.state, self.app = os.path.join(self.tmp, 'state'), os.path.join(self.tmp, 'state', 'app')
+        os.makedirs(os.path.join(self.app, 'files', 'data', 'logs'))
+        for name, text in (('adb', _FAKE_ADB), ('run-as', _FAKE_RUNAS)):
+            _write(os.path.join(self.tmp, 'bin', name), text)
+            os.chmod(os.path.join(self.tmp, 'bin', name), 0o755)
+        _write(os.path.join(self.state, 'boot_id'), 'first-boot\n')
+        self.logcat = os.path.join(self.tmp, 'logcat.txt')
+        _write(self.logcat, '')
+        for p in (mock.patch.object(device, 'ADB', os.path.join(self.tmp, 'bin', 'adb')),
+                  mock.patch.dict(os.environ, {'PATH': os.path.join(self.tmp, 'bin') + os.pathsep + os.environ['PATH'],
+                                               'FAKE_ADB': self.state})):
+            p.start()
+            case.addCleanup(p.stop)
+        real = os.path.exists
+        with mock.patch('os.path.exists', side_effect=lambda q: q == '/.dockerenv' or real(q)):
+            self.dev = device.Device(os.path.join(self.tmp, 'raw'), self.logcat)
+
+    def app_file(self, name, text, append=False):
+        with open(os.path.join(self.app, name), 'a' if append else 'w', encoding='utf-8') as f:
+            f.write(text)
+
+
+class _S3Ctx:
+    """a scripted context for the REAL s3.run: the overlay and the loaded checks always succeed; a boot is a new process
+    whose log file the app writes — with the stimuli the planted QML error and Python exception (the shapes of
+    test_app_log_kinds), after the revert a clean start"""
+    QML = ('20261212T100001.000000Z |  WARNING | gui.qml.qeapp | file:///x/HomeTab.qml:1126: ReferenceError: '
+           'platurumPlantedS3 is not defined')
+    PY = ['20261212T100002.000000Z |    ERROR | gui.qml.qeapp.Exception_Hook | exception caught by crash reporter',
+          'Traceback (most recent call last):', '  File "electrum/gui/qml/qetransactionlistmodel.py", line 1, in initModel',
+          'RuntimeError: planted by the emulator harness (S3)']
+    OK = '20261212T100000.000000Z |     INFO | gui.qml.qeapp | fine'
+
+    def __init__(self, fake, planted=True):
+        self.fake, self.dev, self.planted, self.boots, self.overlaid = fake, fake.dev, planted, 0, set()
+        self.faults = {'s3-stim-qml': {'layer': 'qml', 'target': 'electrum/gui/qml/components_m3/HomeTab.qml'},
+                       's3-stim-py': {'layer': 'py', 'target': 'electrum/gui/qml/qetransactionlistmodel.py'}}
+
+    def allowlist(self):
+        return []
+
+    def overlay(self, f):
+        self.overlaid.add(f)
+
+    def revert(self, f):
+        self.overlaid.discard(f)
+
+    def boot(self, py_targets=()):
+        self.boots += 1
+        pid = 4000 + self.boots
+        lines = [self.OK] + ([self.QML] + self.PY if self.overlaid and self.planted else []) + [self.OK]
+        self.fake.app_file(f'files/data/logs/electrum_log_20261212T10000{self.boots}Z_{pid}.log', '\n'.join(lines) + '\n')
+        _write(os.path.join(self.fake.state, 'pid'), f'{pid}\n')
+
+    def check_overlaid(self, fids):
+        return {}
+
+    def check_reverted(self, fids):
+        return True, {}
+
+
+class TestS3ReadsTheAppLogAsEveryScenario(unittest.TestCase):
+    """fix round 1, review B finding 1: S3's positive control reads the app's log by the path run_scenario reads every
+    other scenario's (BR-553 D7) — Device.app_log_sizes at S3's start, then app_log_since. The REAL s3.run (its sleeps
+    skipped) over _S3Ctx and the REAL Device over the stand-in adb: the device's own command lines run in a dir laid out as
+    the app's. Before S3 a process of the previous scenario left its log file. Expected (by hand): the planted errors
+    reported with the reading alive; «detector blind» on both planted checks when the sizes read as none — what run-as
+    answering nothing gives (`check=False`), the state in which the other scenarios' detectors would see nothing — and
+    when the planted lines were all written before S3 began (an earlier run of the session: not this one's)"""
+
+    def run_s3(self, planted=True, before='', blind=False):
+        from emutest import device
+        s3 = _runner().load_scenario('S3')
+        fake = _FakeAdb(self)
+        fake.app_file('files/data/logs/electrum_log_20261212T095900Z_3999.log', _S3Ctx.OK + '\n' + before)
+        ctx = _S3Ctx(fake, planted)
+        with mock.patch.object(s3, 'time', types.SimpleNamespace(sleep=lambda _s: None)):
+            if blind:
+                with mock.patch.object(device.Device, 'app_log_sizes', lambda _self: {}):
+                    checks = s3.run(ctx)
+            else:
+                checks = s3.run(ctx)
+        return {c.id: (c.ok, c.message) for c in checks if c.id in ('s3.qml_error', 's3.py_traceback')}
+
+    def test_the_planted_errors_by_the_scenarios_reading(self):
+        earlier = '\n'.join([_S3Ctx.QML] + _S3Ctx.PY) + '\n'
+        got = {'the reading alive': self.run_s3(), 'the sizes read as none': self.run_s3(blind=True),
+               'planted before S3 began only': self.run_s3(planted=False, before=earlier)}
+        blind = {'s3.qml_error': (False, 'detector blind: the planted QML error (HomeTab.qml, platurumPlantedS3) was not '
+                                         'reported (it is in the app log 0 times)'),
+                 's3.py_traceback': (False, 'detector blind: the planted Python exception was not reported (its line is in '
+                                            'the app log 0 times)')}
+        self.assertEqual({'the reading alive': {'s3.qml_error': (True, ''), 's3.py_traceback': (True, '')},
+                          'the sizes read as none': blind, 'planted before S3 began only': blind}, got)
+
+
+class TestDeviceReboot(unittest.TestCase):
+    """fix round 1, review B finding 2: Device.reboot (BR-553 D9) over the stand-in adb — another boot id and
+    boot_completed, then a NEW `adb logcat` that APPENDS to the session's logcat file: the lines of before stay, the new
+    boot's follow, and that logcat runs on (the detectors of S18's rest, S19 and S20 read it)"""
+
+    def test_the_logcat_goes_on_in_the_same_file(self):
+        fake = _FakeAdb(self)
+        _write(fake.logcat, '12-12 09:59:59.000   200   200 I app     : a line of the boot before\n')
+        fake.dev.reboot(timeout=30)
+        want = ('12-12 09:59:59.000   200   200 I app     : a line of the boot before\n--------- beginning of main\n'
+                '12-12 10:00:00.000   100   100 I init    : the new boot\n')
+        t0 = time.time()
+        while time.time() - t0 < 10 and open(fake.logcat).read() != want:      # a bound on the wait only
+            time.sleep(0.1)
+        logcat = getattr(fake.dev, 'logcat', None)
+        try:
+            self.assertEqual((want, 'second-boot', True),
+                             (open(fake.logcat).read(), fake.dev.boot_id(), logcat is not None and logcat.poll() is None))
+        finally:
+            if logcat is not None:
+                logcat.kill()
+                logcat.wait()
 
 
 if __name__ == '__main__':

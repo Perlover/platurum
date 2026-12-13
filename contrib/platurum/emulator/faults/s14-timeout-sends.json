@@ -1,0 +1,12 @@
+{
+ "id": "s14-timeout-sends",
+ "layer": "py",
+ "scenario": "S14",
+ "check": "s14.funds_not_moved",
+ "br": "BR-553",
+ "why": "BR-259 open gate: the gate's own timer (GATE_WAIT, 15 s) ends the wait by SENDING the opening whose backup was never written — seen only by a scenario that keeps the opening held past the timer (BR-454 note (1))",
+ "target": "electrum/gui/qml/qechannelgate.py",
+ "old": "            g.timed_out = True\n            g.timer = None\n        self._evaluate(g)\n",
+ "new": "            g.timed_out = True\n            g.timer = None\n        _platurum_fault = 'PLATURUM-FAULT s14-timeout-sends'\n        self._resolve(g, 'written')\n",
+ "expect": "the held opening's funding in the mempool some 15 s after «Yes», no «Cancel opening» to tap"
+}

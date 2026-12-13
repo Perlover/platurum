@@ -125,6 +125,49 @@ class Device:
             return []
         return (self.get(name) or b'').decode(errors='replace').split('\n')
 
+    def app_log_sizes(self) -> dict:
+        """{name: bytes} of every log file the app's processes wrote (BR-553: by name, not by pid — a pid is used again
+        after a reboot, and a scenario may start the app several times)"""
+        out = self.runas(f'for f in $(find {DATA_DIR} -name "electrum_log_*.log"); do echo "$(wc -c < $f) $f"; done',
+                         check=False).decode(errors='replace')
+        return {p[1]: int(p[0]) for p in (l.split() for l in out.split('\n')) if len(p) == 2 and p[0].isdigit()}
+
+    def app_log_since(self, sizes: dict) -> list:
+        """the lines of every log file beyond `sizes` (an app_log_sizes() of before), file after file: a file that was
+        not there is read whole; a line that was not finished then is read again from its beginning"""
+        out = []
+        for name, size in sorted(self.app_log_sizes().items()):
+            if size == sizes.get(name):
+                continue
+            body = self.get(name) or b''
+            at = min(sizes.get(name, 0), len(body))
+            out += body[body.rfind(b'\n', 0, at) + 1:].decode(errors='replace').split('\n')
+        return out
+
+    # --- a reboot of the device inside a session (BR-553 D9; measured, README R1–R4: `adb reboot` returns, the device
+    # goes and comes back, the emulator's process lives on, the app's files stay, no lock screen; `adb logcat` dies, a new
+    # one begins with the new boot's first line) ---
+    def boot_id(self) -> str:
+        return self.shell('cat /proc/sys/kernel/random/boot_id', check=False).strip()
+
+    def reboot(self, timeout=180) -> float:
+        """reboots the device and waits for its boot_completed, under another boot id; the logcat goes on in the same
+        file. Returns the seconds it took"""
+        before, t0 = self.boot_id(), time.time()
+        self.adb('reboot', timeout=60)
+        while time.time() - t0 < timeout:
+            time.sleep(2)
+            try:
+                now = self.boot_id()
+                if now and now != before and self.shell('getprop sys.boot_completed', check=False).strip() == '1':
+                    with open(self.logcat_path, 'ab') as f:
+                        self.logcat = subprocess.Popen([ADB, 'logcat', '-v', 'threadtime'], stdout=f,
+                                                       stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+                    return round(time.time() - t0, 1)
+            except subprocess.TimeoutExpired:
+                pass
+        raise HarnessError(f'the device did not come back from `adb reboot` within {timeout} s')
+
     def logcat_offset(self) -> int:
         try:
             return os.path.getsize(self.logcat_path)

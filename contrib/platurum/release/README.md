@@ -443,7 +443,7 @@ repository.
 **The release order** (BR-534; the owner, 05.12: the emulator tests «обязательно перед релизом») — one commit from
 step 1 to step 4:
 1. raise `PLATURUM_VERSION` (`electrum/version.py`) and commit it on `platurum`, if not done;
-2. the emulator smoke of THAT commit, in the background (S1–S12 took 19.7 minutes on `6ad340eec`,
+2. the emulator smoke of THAT commit, in the background (several sessions, one after another; their minutes:
    `contrib/platurum/emulator` README): `make -C contrib/platurum/emulator smoke REF=<commit>` — all its scenarios, no
    `ONLY=`, from a checkout without uncommitted changes in `contrib/platurum/emulator`;
 3. tag that same commit `vX.Y.Z`;
@@ -453,14 +453,15 @@ Any commit made after the smoke, the version's too, is another commit: its own s
 
 Step 4 refuses — after the checks of the options, the tag, its branch and its version; before the release notes, the
 versionCodes, the codes log, the release root, the key files, the token and any build — unless the main checkout's
-evidence (`.apk-build/emulator-runs/*/verdict.json`) holds a smoke of the tag's commit that is green, `exit` 0, `ref` its
-FULL sha, every scenario of the harness AT THAT COMMIT green (`contrib/platurum/emulator/scenarios/s<n>.py`; a smoke
-narrowed by `ONLY=` is not one), run by an unmodified harness (its `harness.commit` does not end in `-dirty`: a harness
-whose files differed from its checkout's HEAD at run time ran tests no commit holds; a clean checkout of another commit
-is fine), and accepted by the harness's own validation (`make -C contrib/platurum/emulator verdict`). It is judged by
+evidence (`.apk-build/emulator-runs/`) holds a smoke of the tag's commit — ONE run, every session of it
+(`<run>/part-<k>/verdict.json`; a run of before BR-553 is one session, `<run>/verdict.json`) — that is green, `exit` 0, `ref`
+its FULL sha, every scenario of the harness AT THAT COMMIT green (`contrib/platurum/emulator/scenarios/s<n>.py`; a smoke
+narrowed by `ONLY=` is not one), run by a committed harness (its `harness.commit` does not end in `-dirty`: the files that ran
+were those of no commit; a clean checkout of another commit is fine), and accepted by the harness's own validation (`make -C contrib/platurum/emulator verdict`). It is judged by
 `emu.py smoke-gate` (this checkout's). The refusal names the commit and the command of step 2, and one line per run of
-that commit it did not accept, with why (a prove, a red or error result, the scenarios not run, a harness modified at
-run time, the validation's problems, an interrupted run without a verdict); a run it accepts is named on the terminal.
+that commit it did not accept, with why (a prove, a red or error result, the scenarios not run, a session missing,
+interrupted or of another run, a harness of no commit, the validation's problems); sessions of different runs never make
+one smoke; a run it accepts is named on the terminal.
 No flag skips it; a rehearsal (`--arch x86_64`, `--module softhsm`, its own `--codes-log`) is judged as a release, and
 so is `release-finish` (it spends the APK's code and places a release); `release-export` is not (it builds, signs and
 logs nothing; the finish that follows is judged).

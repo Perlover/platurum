@@ -10,7 +10,8 @@ Run by stand.sh in the stand image, in the emulator's network namespace (nothing
 network), as `python3 -I /stand/backupdecode.py serve <tree> <seed file> <port>`:
   GET  /hello   {'origin': <electrum's __file__>, 'tpub': W1's account xpub at m/0' in the testnet `tpub` form}
   POST /decode  the bytes of a place file → {'kind': 'keyed'|'legacy'|'unreadable'|'newer', 'ids': [channel ids hex],
-                'seq': n, 'node': hex|None, 'xpub_opens': bool}
+                'seq': n, 'node': hex|None, 'xpub_opens': bool,
+                'states': [{'id', 'ctn', 'kind'}]} (BR-553: the state records, BR-267; never their secrets)
 `ids` are opened with the key v1.0.3 derives from the seed (lnutil.channel_backup_key_from_xprv of the keystore's master
 private key); `xpub_opens` is v1.0.3's LEGACY decrypt with the xpub (crypto.pw_decode_with_version_and_mac) — it tries
 the legacy format only: a keyed file whose key comes from the xpub is caught by `ids` (it does not open with the secret).
@@ -44,7 +45,7 @@ class Decoder:
 
     def decode(self, data: bytes) -> dict:
         L = self.lnutil
-        out = {'kind': 'unreadable', 'ids': [], 'seq': None, 'node': None, 'xpub_opens': False}
+        out = {'kind': 'unreadable', 'ids': [], 'seq': None, 'node': None, 'xpub_opens': False, 'states': []}
         try:
             text = bytes(data).decode('utf-8').strip()
             body = L.channel_backup_body(text)
@@ -68,6 +69,9 @@ class Decoder:
         ids = []
         for record in pkg.records:
             ids.append(L.ImportedChannelBackupStorage.from_bytes(record).channel_id().hex())
+        for raw in pkg.states:
+            r = L.ChannelStateRecord.from_bytes(raw)
+            out['states'].append({'id': r.channel_id.hex(), 'ctn': r.ctn, 'kind': r.kind})
         out.update(kind='keyed', ids=sorted(ids), seq=pkg.seq, node=pkg.node.hex() if pkg.node else None)
         return out
 

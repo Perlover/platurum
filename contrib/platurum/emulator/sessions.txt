@@ -1,0 +1,8 @@
+# Platurum (BR-553): the division of `make smoke` into sessions — one line, one emulator session with its own stand and
+# its own 45-minute bound; every scenarios/s<n>.py stands here exactly once, in number order inside its line (S1 reads
+# W1's coins before anything moves them). `emu.py sessions` refuses anything else before any queue. A new scenario: its
+# file and its number here; a line whose session passes 35 minutes is divided.
+# In the second line the scenarios in which B opens a channel to the app stand last: after them B has money outside the
+# stand's channel, and its payments would move another channel's state (peer.lnpay refuses then).
+S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12
+S13 S14 S15 S16 S17 S18 S19 S20

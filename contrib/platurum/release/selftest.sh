@@ -2782,6 +2782,27 @@ json.dump({'format': 1, 'target': target, 'run': run, 'ref': ref, 'apk': {'path'
            'exit': int(ex), 'errors': []}, open(out, 'w'))
 EOF
 }
+# emu_part NAME K REF RUN DIVISION [FIELD=VALUE]... -- ID...: the hand-written verdict of part K of a smoke of several
+# sessions (BR-553, format 2) in EV/NAME/part-K; DIVISION: its sessions, `,` between them (S1+S2,S3); FIELD: dir (the
+# part's dir, by default part-K), apk, exit, result, only; an ID as in emu_verdict
+emu_part() {
+    local name=$1; shift
+    python3 -I - "$EV/$name" "$@" <<'EOF'
+import json, os, sys
+root, k, ref, run, division, *rest = sys.argv[1:]
+at = rest.index('--')
+f = {'dir': 'part-' + k, 'apk': 'a' * 64, 'exit': '0', 'result': 'green', 'only': '', **dict(x.split('=') for x in rest[:at])}
+sc = [{'id': i.split('=')[0], 'status': (i.split('=') + ['green'])[1],
+       'checks': [{'id': 'x', 'status': 'green', 'diagnostic': False}]} for i in rest[at + 1:]]
+h = {x: 'c' * 64 for x in ('emutest', 'testkit', 'allowlist', 'stand')}
+h.update(commit='d' * 40, scenario_files={}, fault_files={})
+os.makedirs(os.path.join(root, f['dir']))
+json.dump({'format': 2, 'target': 'smoke', 'run': run + '-p' + k, 'ref': ref, 'apk': {'path': '/x/t.apk', 'sha256': f['apk']},
+           'images': {'emulator': 'e', 'stand': 's'}, 'device': {'sdk': '34'}, 'harness': h, 'scenarios': sc,
+           'smoke': {'run': run, 'part': int(k), 'parts': [p.split('+') for p in division.split(',')], 'only': bool(f['only'])},
+           'result': f['result'], 'exit': int(f['exit']), 'errors': []}, open(os.path.join(root, f['dir'], 'verdict.json'), 'w'))
+EOF
+}
 # emu_fill: before every run, each commit of the throwaway repository without one gets a green smoke of S1-S3
 # (EV/<sha9>-fill-smoke): the cells that are not about the gate pass it as a release that was smoked; the RG cells
 # switch it off (EMU_FILL=0) and make their commit's evidence themselves
@@ -3053,6 +3074,38 @@ emu_verdict "$G9-20261201-000007-smoke" "$C5" smoke green 0 S1 S2 S3
 br; rr rg7b v0.2.0 "${RGREH[@]}" --out-root "$RO/rg7b"
 ok_eq RG7b "a green full smoke of the commit beside them: exit code, the gate's line naming it (stdout), the NEXT step's refusal (the rehearsal's absent codes log, as R7a) as before this gate, no build" \
     "$RC $(inout rg7b "release-tag: emulator: green smoke of $C5 (S1-S3): $EV/$G9-20261201-000007-smoke") $(inerr rg7b "release-tag: refused: the codes log does not exist: $RR/logs/none (an empty file is an empty log)") $(dB)" \
+    "1 1 1 0"
+# RG10 (BR-553): a smoke of several sessions, its parts judged together (each refusal alone: tests/test_android_emulator_
+# harness.py TestSmokeGateParts). Every refused kind at once, one line each; then a whole green run beside them
+rg_clear
+P=S1+S2,S3
+emu_part "$G9-20261211-000001-smoke" 1 "$C5" r1 $P -- S1 S2
+emu_part "$G9-20261211-000002-smoke" 1 "$C5" r2 $P -- S1 S2; mkdir "$EV/$G9-20261211-000002-smoke/part-2"
+emu_part "$G9-20261211-000003-smoke" 1 "$C5" r3 $P result=red exit=1 -- S1 S2=red; emu_part "$G9-20261211-000003-smoke" 2 "$C5" r3 $P -- S3
+emu_part "$G9-20261211-000004-smoke" 1 "$C5" r4 $P -- S1 S2; emu_part "$G9-20261211-000004-smoke" 2 "$C5" other $P -- S3
+emu_part "$G9-20261211-000005-smoke" 1 "$C5" r5 $P -- S1 S2; emu_part "$G9-20261211-000005-smoke" 2 "$C5" r5 $P apk=f -- S3
+emu_part "$G9-20261211-000006-smoke" 1 "$C5" r6 $P -- S1 S2; emu_part "$G9-20261211-000006-smoke" 1 "$C5" r6 $P dir=part-2 -- S1 S2
+emu_part "$G9-20261211-000007-smoke" 1 "$C5" r7 S1+S2 only=1 -- S1 S2
+emu_part "$G9-20261211-000008-smoke" 1 "$C5" r8 S3 only=1 -- S3
+emu_part "$G9-20261211-000009-smoke" 1 "$C5" r9 $P only=1 -- S1 S2; emu_part "$G9-20261211-000009-smoke" 2 "$C5" r9 $P only=1 -- S3
+emu_part "$G9-20261211-000010-smoke" 1 "$C5" r10 S1+S2 -- S1 S2; emu_part "$G9-20261211-000010-smoke" 2 "$C5" r10 S1+S2 -- S3
+RG10="$GREF
+release-tag:   $G9-20261211-000001-smoke: part-2 of 2 is missing; S3 not run
+release-tag:   $G9-20261211-000002-smoke: part-2: no verdict.json (an interrupted run); S3 not run
+release-tag:   $G9-20261211-000003-smoke: part-1: result red (exit 1); part-1: not green: S2 red
+release-tag:   $G9-20261211-000004-smoke: its parts differ in the run
+release-tag:   $G9-20261211-000005-smoke: its parts differ in the APK
+release-tag:   $G9-20261211-000006-smoke: part-2: it is part 1 of its run; S3 not run
+release-tag:   $G9-20261211-000007-smoke: a smoke narrowed by ONLY=; S3 not run
+release-tag:   $G9-20261211-000008-smoke: a smoke narrowed by ONLY=; S1-S2 not run
+release-tag:   $G9-20261211-000009-smoke: a smoke narrowed by ONLY=
+release-tag:   $G9-20261211-000010-smoke: part-2: ran S3, not its session of the division; part-2: the run has 1 part(s)"
+rg RG10a rg10a "runs of several sessions, every refused kind together: one line each" "$RG10" v0.2.0 "${RGREH[@]}" --out-root "$RO/rg10a"
+rg RG10b rg10b "the same for --finish (it spends the APK's code)" "$RG10" v0.2.0 --finish "$RR/ctl/in.apk" --codes-log "$(logs lrg10)" --key-dir "$RR/keys/kk" --out-root "$RO/rg10b"
+emu_part "$G9-20261211-000011-smoke" 1 "$C5" r11 $P -- S1 S2; emu_part "$G9-20261211-000011-smoke" 2 "$C5" r11 $P -- S3
+br; rr rg10c v0.2.0 "${RGREH[@]}" --out-root "$RO/rg10c"
+ok_eq RG10c "a whole green run of two sessions beside them: exit code, the gate's line naming it (stdout), the NEXT step's refusal as in RG7b, no build" \
+    "$RC $(inout rg10c "release-tag: emulator: green smoke of $C5 (S1-S3): $EV/$G9-20261211-000011-smoke") $(inerr rg10c "release-tag: refused: the codes log does not exist: $RR/logs/none (an empty file is an empty log)") $(dB)" \
     "1 1 1 0"
 # RG9: --export is not gated (it builds, signs, logs and places nothing): with no evidence it is refused by its OWN rule
 rg_clear

@@ -39,6 +39,7 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+date +%s > "$EVID/started"   # BR-553: from here on this session is never queued again (entry.sh)
 
 # a previous session killed hard may have left containers: swept here, under the lock (plan check E15)
 for c in $(docker ps -aq --filter "label=platurum.emu.run"); do

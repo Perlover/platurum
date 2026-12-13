@@ -460,8 +460,9 @@ class TestProvisionedConfig(unittest.TestCase):
             with open(os.path.join(tmp, 'regtest', 'config'), 'wb') as f:
                 f.write(put['files/data/regtest/config'])
             cfg = SimpleConfig({'electrum_path': tmp, 'regtest': True})
-            got = (cfg.FEE_POLICY, sorted(k for k in put if 'wallets' in k))
-        self.assertEqual(('feerate:5000', ['files/data/regtest/wallets/w1']), got)
+            got = (cfg.FEE_POLICY, sorted(k for k in put if 'wallets' in k), cfg.PLATURUM_UNUSED_APP_CARD_SEEN)
+        # BR-454 note (6): the card about pausing the app counts as seen, so its dot never stands for the backup's
+        self.assertEqual(('feerate:5000', ['files/data/regtest/wallets/w1'], True), got)
 
 
 class TestStandLinter(unittest.TestCase):
@@ -704,19 +705,18 @@ class TestBackHome(unittest.TestCase):
 
 
 class TestEntryOrder(unittest.TestCase):
+    """the sessions of a smoke as entry.sh gets them (`emu.py sessions`, BR-553): this tree's division, and ONLY= in the
+    order of the scenarios' numbers whatever its own order"""
+
     def scenarios(self, only):
-        """the scenario list entry.sh computes (its text up to the list, run with a stand-in REF check)"""
-        with open(os.path.join(EMU, 'entry.sh'), encoding='utf-8') as f:
-            text = f.read()
-        head = text[:text.index('[ -n "$REF" ]')]
-        r = subprocess.run(['bash', '-c', head + '\necho "[$SCEN]"', 'entry.sh', 'smoke', 'HEAD', only],
+        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'sessions', '--only', only],
                            capture_output=True, text=True, timeout=30)
-        return r.stdout.strip().split('\n')[-1] if r.returncode == 0 else f'exit {r.returncode}: {r.stderr.strip()}'
+        return r.stdout.splitlines() if r.returncode == 0 else f'exit {r.returncode}: {r.stderr.strip()}'
 
     def test_c10_known_and_in_number_order(self):
         got = {o: self.scenarios(o) for o in ('', 'S9,S1,S5', 'S6 S6 S2', 'S16,S2,S13')}
-        self.assertEqual({'': '[S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 S16]', 'S9,S1,S5': '[S1 S5 S9]',
-                          'S6 S6 S2': '[S2 S6]', 'S16,S2,S13': '[S2 S13 S16]'}, got)
+        self.assertEqual({'': ['S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12', 'S13 S14 S15 S16 S17 S18 S19 S20'],
+                          'S9,S1,S5': ['S1 S5 S9'], 'S6 S6 S2': ['S2 S6'], 'S16,S2,S13': ['S2', 'S13 S16']}, got)
 
 
 if __name__ == '__main__':

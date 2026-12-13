@@ -7,10 +7,13 @@ and the image IDs — a change of any of them invalidates the proof. A record wi
 import hashlib
 import json
 import os
+import re
 
-FORMAT = 1
+FORMAT = 2                 # BR-553: a smoke's verdict is a part of its run (`smoke`); 1: one session, judged as before
+FORMATS = (1, 2)
 STATUSES = ('green', 'red', 'error', 'skipped')
 REQUIRED = ('format', 'target', 'run', 'ref', 'apk', 'images', 'harness', 'scenarios', 'result', 'exit')
+COMMIT_MARK = re.compile(r'[0-9a-f]{40}(-dirty)?')
 HARNESS_FIELDS = ('emutest', 'testkit', 'allowlist', 'stand', 'scenario_files', 'fault_files')
 
 
@@ -63,13 +66,39 @@ def overall(scenarios, proofs, errors) -> tuple:
     return 'green', 0
 
 
+def validate_2(v: dict) -> list:
+    """what format 2 asks beyond format 1 (BR-553 D6): no field the parts of a run are compared by may be empty — two
+    empty ones would be equal; a green scenario has a check that is not a diagnostic"""
+    out = []
+    if not COMMIT_MARK.fullmatch(str(v['harness'].get('commit') or '')):
+        out.append('harness.commit missing')
+    if not v['images'] or not all(v['images'].values()):
+        out.append('images missing')
+    if v['result'] == 'green' and not (v.get('device') or {}).get('sdk'):   # an error may come before the device is read
+        out.append('device.sdk missing')
+    for s in v['scenarios']:
+        if s.get('status') == 'green' and not any(not c.get('diagnostic') for c in s.get('checks', [])):
+            out.append(f'scenario {s.get("id")}: green without a check')
+    if v['target'] == 'smoke':
+        sm = v.get('smoke')
+        ok = (isinstance(sm, dict) and isinstance(sm.get('run'), str) and bool(sm['run'])
+              and type(sm.get('part')) is int and sm['part'] >= 1 and type(sm.get('only')) is bool
+              and isinstance(sm.get('parts'), list) and bool(sm['parts'])
+              and all(isinstance(p, list) and p and all(isinstance(x, str) for x in p) for p in sm['parts']))
+        if not ok:
+            out.append('smoke (run, part, parts, only) missing')
+    return out
+
+
 def validate(v: dict) -> list:
     """the problems of a verdict (empty: a well-formed one)"""
     problems = [f'missing {k}' for k in REQUIRED if k not in v]
     if problems:
         return problems
-    if v['format'] != FORMAT:
+    if type(v['format']) is not int or v['format'] not in FORMATS:
         problems.append(f'format {v["format"]}')
+    elif v['format'] == 2:
+        problems += validate_2(v)
     for k in HARNESS_FIELDS:
         if k not in v['harness']:
             problems.append(f'harness.{k} missing')

@@ -1,0 +1,568 @@
+{
+ "apk": {
+  "path": "/apks/Platurum-test-2026-12-11-083408-x86_64-0f35654fc-emu.apk",
+  "sha256": "8867b168c6724e5c92d982b384d0a6706bb62a7a4659c571f7a49da94ce66da4"
+ },
+ "device": {
+  "android": "14",
+  "checkjni": true,
+  "keyboard": "hw.keyboard=no (Gboard)",
+  "model": "pixel_6 AVD",
+  "sdk": "34"
+ },
+ "errors": [],
+ "exit": 0,
+ "format": 1,
+ "harness": {
+  "allowlist": "dd25dc2eb4c41927713a9ea59143b3e6c4d9928ecec3cc42336a6744ac533cce",
+  "commit": "0f35654fc43f759079536b450c38c2a283384447",
+  "emutest": "6b87ff78360389f552a0d99c7975bc377e2ee25641a5df5557ba97bc6f32c09a",
+  "fault_files": {
+   "s3-stim-py": "87948582059618370c9fcc869fc7917cb49d4464f771a98f9430a5d070c38c4e",
+   "s3-stim-qml": "0b33d05af73be99fab57deda753dde3f934b4c3d8620476184779058775c78bb"
+  },
+  "scenario_files": {
+   "S1": "24eadec8f859536a41063c24b3f7fdfb720c9a5648edeaf6791f53c69c531ccf",
+   "S10": "01c356f0981881454b1e220685c6ea51660c37721d797b29422c42daddbef036",
+   "S11": "e446dd75e91aec6811046bb869ad068eed8082e4a9df1d5b2d4dd73c09ae946c",
+   "S12": "b1eef88b09c26a494db6a1c571a6ac8f847fc5fb42ae8354a4f894966662020d",
+   "S13": "44872c82ecd73742d647e3cf3bb5bd2a79506fca0fe845362955a2f6534a24ff",
+   "S14": "e9bb203d63467cf90c2992a81b6a52a0d2714861bfae07be027a339dbd44f47f",
+   "S15": "756e4bd278ee52b9e8cfb3972df95345085cf1fc64f092ad23e5c8905d66593f",
+   "S16": "aff7901167ba7fa7256d702471bee26a3e344306a98aed4ec7d8debe0af8ba94",
+   "S2": "412729559e398204cb313d9c0a3fae1df458efd0cfe11d04f48b27f4e22a8721",
+   "S3": "9a0c6352ee1dafcc6d8d6047b5c54bd354b636f18e5fdcbc652e077cbe97db17",
+   "S4": "18c94367ef3bfb5bc6aaf71f5fc91c5d79183c6064faf7c67c49351b40f19575",
+   "S5": "8c52202026e0e7e0af90d28b7abaf3daa7b7a9061a4ce656c6e97606af875f62",
+   "S6": "760269b0a521b68b9927f4f2a773563e5c4fe75704316f74e970aa6d3702c08c",
+   "S7": "653185626a2a8792f2cf343e1b99a1c59ff7ef74a976babb87e6eb8b22b73a86",
+   "S8": "825d78677a7959b02375f1667efbb4929ce878c244bfd9346184d000d70e3ca7",
+   "S9": "fd63bff279a961ecbeb0d623169ca62921f4fc08a9b9039c0e826c0a76d5726a"
+  },
+  "stand": "ac2d80924d52044d81be553f0e08ffe86f3b2ce9605b69131b555466452ccafa",
+  "testkit": "3eb1d3658c487eebf8273d75a40a5c1519bb936a73d31f7edf4dee211f27e2ae"
+ },
+ "images": {
+  "emulator": "sha256:2725a5ee2970a613122220e0d8acd8abf601d608bdb199a6af1c5fd121415aae",
+  "stand": "sha256:c6e3d6559d8c922a664cae0245e67ce1a6f0dacdd3239c4ea73bbed9d2d77d24"
+ },
+ "proofs": [],
+ "ref": "0f35654fc43f759079536b450c38c2a283384447",
+ "result": "green",
+ "run": "0f35654fc-20261211-083407-1538950",
+ "scenarios": [
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s1.home.onchain.amount",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s1.home.onchain.unit",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s1.app.main_loop",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S1",
+   "status": "green",
+   "title": "harness-boot-home"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s2.nav.history.current",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s2.tap.inside",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S2",
+   "status": "green",
+   "title": "harness-tap-navigation"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s3.fixture.deaths",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s3.qml_error",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s3.py_traceback",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s3.clean_after_revert",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S3",
+   "status": "green",
+   "title": "harness-error-detectors"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s4.search.composing",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s4.search.text",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s4.digits",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s4.adb_letters",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S4",
+   "status": "green",
+   "title": "harness-text-entry"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s5.home.recent.unconfirmed",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s5.home.onchain_after_block",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S5",
+   "status": "green",
+   "title": "onchain-receive-arrives"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s6.chain.output_to_payee",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s6.confirmtx.amount",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s6.chain.feerate",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S6",
+   "status": "green",
+   "title": "onchain-send-confirmtx"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s7.b.paid",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s7.page.amount",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s7.no_modal",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s7.press_answered",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s7.w1.side_after",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S7",
+   "status": "green",
+   "title": "ln-pay-fixed-amount"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s8.away.paid",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s8.hold.shown",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s8.process.not_frozen",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s8.precondition",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S8",
+   "status": "green",
+   "title": "hold-on-create-paid-away"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s9.notif.received",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s9.log.announced",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s9.no_repeat",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S9",
+   "status": "green",
+   "title": "ln-received-background-notification"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s10.place.persisted",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s10.file.decoded",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s10.file.rewritten",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s10.cleared",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s10.card",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s10.log.written",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s10.files",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S10",
+   "status": "green",
+   "title": "place-add-file-saf"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s11.mempool.empty",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s11.positive.order",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s11.positive.success",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s11.positive.in_file",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s11.refusal.window",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s11.refusal.files_back",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s11.round_after_restart",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S11",
+   "status": "green",
+   "title": "open-gate-waits-for-file"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s12.chain.penalty",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s12.notif.breach",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s12.channel",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s12.store.row",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": false,
+     "id": "s12.job.scheduled",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s12.log.checked",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s12.killed",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s12.fault_lines",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s12.b_untouched",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S12",
+   "status": "green",
+   "title": "watch-breach-app-killed"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s13.blocked",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s13.setup",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S13",
+   "status": "green",
+   "title": "open-blocked-until-place"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s14.funds_not_moved",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s14.window.seconds",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s14.files_back",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S14",
+   "status": "green",
+   "title": "open-gate-backup-failed-cancel"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s15.no_keeps_held",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s15.chooser",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s15.files_back",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S15",
+   "status": "green",
+   "title": "open-gate-save-manually"
+  },
+  {
+   "checks": [
+    {
+     "diagnostic": false,
+     "id": "s16.row_after_restart",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s16.row",
+     "kind": "assert",
+     "status": "green"
+    },
+    {
+     "diagnostic": true,
+     "id": "s16.files_back",
+     "kind": "assert",
+     "status": "green"
+    }
+   ],
+   "detectors": [],
+   "id": "S16",
+   "status": "green",
+   "title": "open-gate-held-after-restart"
+  }
+ ],
+ "target": "smoke"
+}

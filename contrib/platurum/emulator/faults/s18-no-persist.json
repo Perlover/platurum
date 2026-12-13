@@ -1,0 +1,12 @@
+{
+ "id": "s18-no-persist",
+ "layer": "py",
+ "scenario": "S18",
+ "check": "s18.after_reboot",
+ "br": "BR-553",
+ "why": "BR-259 undone on Android: the place file is used without a persisted URI permission (AndroidDocuments.persist does not call takePersistableUriPermission), so the grant is gone after a reboot (inventory place-persist-after-reboot; S10's fault under its own id)",
+ "target": "electrum/gui/qml/qesaf.py",
+ "old": "        self._resolver().takePersistableUriPermission(self._uri(uri), flags)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s18-no-persist'\n",
+ "expect": "no grant of the file's document after the reboot, the file not rewritten after the payment"
+}

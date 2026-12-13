@@ -1,9 +1,10 @@
 # Platurum (BR-458): the emulator test harness. Run in the background; each target queues itself (scripts/test-lock)
-# and holds the machine's heavy-work lock only for its emulator session (<= 45 min). README.md says the rest.
+# and holds the machine's heavy-work lock only for its emulator session (<= 45 min); a smoke is several sessions, one after
+# another (sessions.txt). README.md says the rest.
 #
-#   make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2] [API=35]   build (or reuse) the emulator APK of REF, run S1–S4
-#   make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S4> [API=35]  each named fault of ONE scenario: red on its check, then green
-#   make -C contrib/platurum/emulator verdict EVIDENCE=<dir>             print and validate a verdict
+#   make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2] [API=35]   build (or reuse) the emulator APK of REF, run every scenario
+#   make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S20> [API=35]  each named fault of ONE scenario: red on its check, then green
+#   make -C contrib/platurum/emulator verdict EVIDENCE=<dir>             print and validate a verdict, or a smoke's run (its parts)
 #   make -C contrib/platurum/emulator clean                              remove leftovers (refused while a session runs)
 #   make -C contrib/platurum/emulator image [NOCACHE=all|sdk]            build the emulator image from Dockerfile.emu (BR-460)
 #

@@ -102,8 +102,42 @@ class Peer:
     def request(self, key: str) -> dict:
         return self.call('get_request', request_id=key)
 
+    def refuse_money_elsewhere(self):
+        """BR-553 D11: a payment of B goes over its fullest channel with W1, so with money of B in a channel other than the
+        stand's it would move another channel's state, and everything read of the stand's one (its ctns, `settled`) would
+        look quiet for nothing. The channels the app opens (S11, S13, S15) are empty on B's side"""
+        if self.point is None:
+            return
+        chans = self.call('list_channels')
+        node = {c.get('remote_pubkey') for c in chans if c.get('channel_point') == self.point}
+        rich = [c['channel_point'] for c in chans if c.get('channel_point') != self.point
+                and c.get('remote_pubkey') in node and int(c.get('local_balance') or 0) > 0]
+        if rich:
+            raise HarnessError(f'B has money in {len(rich)} more channel(s) with W1 ({rich[0]}): its payment would not go '
+                               'over the stand\'s channel')
+
     def lnpay(self, bolt11: str, timeout=90) -> dict:
+        self.refuse_money_elsewhere()
         return self.call('lnpay', timeout=timeout, invoice=bolt11)
+
+    # --- B opens a channel to the app (BR-553, S19, S20) ---
+    def open_channel(self, node_id: str, btc: str, timeout=60) -> dict:
+        """B opens a channel to a node it is connected with: {'point': its funding outpoint} or {'error': why not} — the
+        app's refusal is an outcome of the scenario, not a failure of the harness"""
+        try:
+            return {'point': self.call('open_channel', timeout=timeout, connection_string=node_id, amount=btc), 'error': None}
+        except HarnessError as e:
+            return {'point': None, 'error': str(e)}
+
+    def wait_gone(self, node_id: str, bound=90.0) -> float:
+        """waits until `node_id` is no longer among B's peers (a device that rebooted leaves B a dead connection, and B
+        refuses a second one from the same node until it notices); the seconds it took"""
+        t0 = self.clock()
+        while self.has_peer(node_id):
+            if self.clock() - t0 > bound:
+                raise HarnessError(f'B still holds the connection of before the reboot after {bound:.0f} s')
+            self.sleep(2.0)
+        return round(self.clock() - t0, 1)
 
     def peers(self) -> list:
         return self.call('list_peers')

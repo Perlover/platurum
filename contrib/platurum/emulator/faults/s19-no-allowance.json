@@ -1,0 +1,16 @@
+{
+ "id": "s19-no-allowance",
+ "layer": "py",
+ "scenario": "S19",
+ "check": "s19.incoming",
+ "br": "BR-553",
+ "why": "BR-78 undone: Connect gives the node no allowance, so the core refuses the channel it opens (inventory incoming-allowed-after-connect)",
+ "target": "electrum/gui/qml/qechannelopener.py",
+ "old": "        lnworker.incoming_channel_allowances.set(node_id, True)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s19-no-allowance'\n",
+ "expect": "B's open_channel fails, B lists no new channel, no notification id 1",
+ "expect_log": [
+  "\\| Exception in \\w+: Exception\\('not accepting channels'\\)$",
+  "^traceback: Exception: not accepting channels$"
+ ]
+}

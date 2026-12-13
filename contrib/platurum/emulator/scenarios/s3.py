@@ -9,6 +9,10 @@ detectors, so a detector's report is the value compared (brief acceptance 2's ex
 Named checks (D3), each with its fault — a harness fault appending one line to the run's allowlist:
   s3.fixture.deaths ← s3-blind-death; s3.qml_error ← s3-blind-qml; s3.py_traceback ← s3-blind-py.
 Diagnostic: s3.clean_after_revert — after the stimuli are reverted the detectors see nothing.
+The planted errors are looked for in the app's log as run_scenario reads it for every other scenario (BR-553 D7, review B
+finding 1): the sizes of the app's log files at S3's start, then whatever was written beyond them (Device.app_log_sizes,
+app_log_since) — so a reading that sees nothing (run-as answering nothing: no file, no line) turns S3 red, not the other
+scenarios' detectors quiet.
 """
 import os
 import time
@@ -46,6 +50,7 @@ def fixture_check(allowlist):
 def run(ctx):
     al = ctx.allowlist()
     checks = [fixture_check(al)]
+    sizes = ctx.dev.app_log_sizes()
     py = [ctx.faults[f]['target'] for f in STIMULI if ctx.faults[f]['layer'] == 'py']
     for f in STIMULI:
         ctx.overlay(f)
@@ -53,7 +58,7 @@ def run(ctx):
         ctx.boot(py_targets=py)
         ctx.check_overlaid(list(STIMULI))
         time.sleep(WAIT_S)
-        lines = ctx.dev.app_log(ctx.dev.pid() or 0)
+        lines = ctx.dev.app_log_since(sizes)
         hits = detectors.scan_applog(lines, al)
         qml = [l for k, l in hits if k == 'qml' and PLANTED_QML in l and 'HomeTab.qml' in l]
         ok = bool(qml)

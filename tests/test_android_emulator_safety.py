@@ -18,6 +18,10 @@ Behaviour (the harness's modules run):
 - TestFloor (D6): S1's floor over every payment and funding the stand made, fees from a stand-in bitcoind.
 - TestDecoder (D3): the pinned decoder's code (run here on this tree's electrum as a stand-in for the tag's) on packages
   made by the product's writer: keyed → ids; legacy → `xpub_opens`; a key from the xpub → unreadable.
+Fix round 1 of track emu-sessions (BR-553, review B):
+- TestIncomingAfterTheAppIsLeft (B 5): the REAL run() of S19 and S20 — B opens its channel only after Android resumed
+  another package's activity and 1 s more; an app never left is a harness error.
+- TestS20ReadsDownload (B 3): S20's «the channel in no file» reads every file of Download.
 Linters (they read files as TEXT — labelled each):
 - TestMemoWordsLinter (F1): no B request memo of a scenario holds a BIP39 word.
 - TestPinnedDecoderLinter (D3): stand.sh pins the commit of the tag v1.0.3 and the decoder's container mounts no /ref.
@@ -38,7 +42,7 @@ sys.path.insert(0, os.path.join(EMU, 'stand'))
 
 import handover  # noqa: E402
 from emutest import peer as peermod  # noqa: E402
-from emutest import safety  # noqa: E402
+from emutest import places, safety  # noqa: E402
 from emutest.device import HarnessError  # noqa: E402
 
 W1 = '02' + 'aa' * 32
@@ -110,6 +114,12 @@ class _Dev:
         return []
 
     def app_log(self, pid):
+        return []
+
+    def app_log_sizes(self):
+        return {}
+
+    def app_log_since(self, sizes):
         return []
 
 
@@ -191,7 +201,7 @@ class TestSettleInFinally(unittest.TestCase):
     def test_f5_the_real_scenarios_that_leave_b_settled(self):
         """every file of scenarios/ loaded as the runner loads it, its run() made to fail at once: the scenarios after
         which run_scenario settled B before the error left. Expected from BR-462's F5 (S7–S9) and plan v1's F5 row (S7–S11,
-        kept by v2) — every scenario that pays or is paid over B's channel; the scenarios expected: entry.sh's list"""
+        kept by v2) — every scenario that pays or is paid over B's channel, S17 and S18 of BR-553 too"""
         runner = _runner()
         sdir = os.path.join(EMU, 'scenarios')
         sids = sorted((n[:-3].upper() for n in os.listdir(sdir) if re.fullmatch(r's\d+\.py', n)), key=lambda s: int(s[1:]))
@@ -208,8 +218,8 @@ class TestSettleInFinally(unittest.TestCase):
             if calls:
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
-                           'S16'],
-                          ['S7', 'S8', 'S9', 'S10', 'S11']), (sids, settled))
+                           'S16', 'S17', 'S18', 'S19', 'S20'],
+                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18']), (sids, settled))
 
 
 def chan(point, local, ctn=5):
@@ -591,19 +601,251 @@ class TestOpenGateJudges(unittest.TestCase):
                           'the app': 'app.platurum.test.electrum/org.kivy.android.PythonActivity', 'nothing': None}, got)
 
     def test_s16_held_row(self):
-        ok = {'dot': True, 'title': 'The channel with 02a1b2c3d4e5f6a7 is waiting for its backup',
+        ok = {'title': 'The channel with 02a1b2c3d4e5f6a7 is waiting for its backup',
               'buttons': ['Retry', 'Save manually', 'Cancel opening'], 'cancel_tapped': True, 'row_gone': True,
-              'spent': [], 'funding_seen': None, 'gate_errors': 0}
+              'spent': [], 'funding_seen': None}
         cases = {'green': ok, 'cancel only': dict(ok, buttons=['Cancel opening']),
                  'no row': dict(ok, title=None), 'another row': dict(ok, title='Channel backup is not saved'),
-                 'no Cancel': dict(ok, buttons=['Retry', 'Save manually']), 'no dot': dict(ok, dot=False),
+                 'no Cancel': dict(ok, buttons=['Retry', 'Save manually']),
+                 'no dot (a diagnostic since BR-553)': dict(ok, dot=False),
                  'never tapped': dict(ok, cancel_tapped=False), 'row stays': dict(ok, row_gone=False),
-                 'sent': dict(ok, funding_seen='mempool'), 'spent': dict(ok, spent=['tt:0']),
-                 'the gate failed': dict(ok, gate_errors=1)}
+                 'sent': dict(ok, funding_seen='mempool'), 'spent': dict(ok, spent=['tt:0'])}
         got = {k: safety.judge_held_row(v)[0] for k, v in cases.items()}
         self.assertEqual({'green': True, 'cancel only': True, 'no row': False, 'another row': False,
-                          'no Cancel': False, 'no dot': False, 'never tapped': False, 'row stays': False,
-                          'sent': False, 'spent': False, 'the gate failed': False}, got)
+                          'no Cancel': False, 'no dot (a diagnostic since BR-553)': True, 'never tapped': False,
+                          'row stays': False, 'sent': False, 'spent': False}, got)
+
+
+class TestStateAndIncomingJudges(unittest.TestCase):
+    """BR-553: the judges of S17–S20; the texts are the inventory's, written here again"""
+    UPDATED = 'Another node opened a channel to your wallet “w1”. The channel backup is updated.'
+    UNSAVED = 'Another node opened a channel to your wallet “w1”. Its backup is not saved yet: open the wallet.'
+
+    def note(self, text, when=2000, nid=1):
+        return {'pkg': 'app.platurum.test.electrum', 'id': nid, 'when': when, 'title': 'Platurum', 'text': text}
+
+    def test_s17_the_state_in_the_file(self):
+        rows = {'B\'s ctn, clean': (4, 6, (6, 'clean')), 'the state of before': (4, 6, (4, 'clean')),
+                'one behind': (4, 6, (5, 'clean')), 'ahead of B': (4, 6, (7, 'clean')), 'stale': (4, 6, (6, 'stale')),
+                'no record': (4, 6, None), 'B never moved': (6, 6, (6, 'clean'))}
+        self.assertEqual({'B\'s ctn, clean': True, 'the state of before': False, 'one behind': False, 'ahead of B': False,
+                          'stale': False, 'no record': False, 'B never moved': False},
+                         {k: safety.judge_state(*v)[0] for k, v in rows.items()})
+
+    def test_s17_the_record_is_the_stand_channels(self):
+        a = {'states': [{'id': 'bb', 'ctn': 9, 'kind': 'clean'}, {'id': 'aa', 'ctn': 6, 'kind': 'clean'}]}
+        self.assertEqual([(6, 'clean'), None, None],
+                         [places.state_record(a, 'aa'), places.state_record(a, 'cc'), places.state_record({}, 'aa')])
+
+    def test_s18_after_the_reboot(self):
+        ok = {'uri': 'u', 'grants': {'u': 3, 'w': 3}, 'rewritten': True, 'state': (True, ''), 'title': 'Channel backup written'}
+        rows = {'green': ok, 'no row': dict(ok, title=None), 'no grant': dict(ok, grants={'w': 3}),
+                'a temporary grant': dict(ok, grants={'u': 0}), 'read only': dict(ok, grants={'u': 1}),
+                'not rewritten': dict(ok, rewritten=False), 'an old state': dict(ok, state=(False, 'm')),
+                'the card': dict(ok, title='No access to the backup place')}
+        self.assertEqual({k: k in ('green', 'no row') for k in rows},
+                         {k: safety.judge_after_reboot(v)[0] for k, v in rows.items()})
+
+    def test_s19_incoming(self):
+        ok = {'error': None, 'notes': [self.note('Payment received', nid=100), self.note(self.UPDATED)], 'since': 1000,
+              'in_file': True, 'b_new': [('t:0', 'OPEN')]}
+        rows = {'green': ok, 'refused': dict(ok, error='TimeoutError'), 'no notification': dict(ok, notes=[]),
+                'says unsaved': dict(ok, notes=[self.note(self.UNSAVED)]), 'an old one': dict(ok, since=3000),
+                'another id': dict(ok, notes=[self.note(self.UPDATED, nid=2)]), 'not in the file': dict(ok, in_file=False),
+                'not OPEN': dict(ok, b_new=[('t:0', 'FUNDED')]), 'none at B': dict(ok, b_new=[]),
+                'two at B': dict(ok, b_new=[('t:0', 'OPEN'), ('u:0', 'OPEN')])}
+        self.assertEqual({k: k == 'green' for k in rows}, {k: safety.judge_incoming(v)[0] for k, v in rows.items()})
+
+    def test_s20_unprotected(self):
+        ok = {'error': None, 'notes': [self.note(self.UNSAVED)], 'since': 1000, 'in_file': False,
+              'title': 'The channel from 02a1b2c3d4e5f6a7 is not protected yet', 'buttons': ['View', 'Save manually']}
+        rows = {'green': ok, 'refused': dict(ok, error='x'), 'says updated': dict(ok, notes=[self.note(self.UPDATED)]),
+                'no notification': dict(ok, notes=[]), 'the file holds it': dict(ok, in_file=True),
+                'another row': dict(ok, title='No access to the backup place'), 'no row': dict(ok, title=None),
+                'no button': dict(ok, buttons=['View'])}
+        self.assertEqual({k: k == 'green' for k in rows}, {k: safety.judge_unprotected(v)[0] for k, v in rows.items()})
+
+
+class _AwayRun:
+    """fix round 1: S19's and S20's REAL run() over scripted surroundings — every step that touches the device, the stand or
+    B records itself in `events`; `dumpsys activity activities` answers the next of `dumps` (the last repeats), in the
+    forms safety.resumed_activity reads (fixtures/s15-chooser.dumpsys.txt); a clock moved only by the scenario's sleeps.
+    The judges are the real ones; the notification is the inventory's text, posted after the clock"""
+    APP = 'topResumedActivity=ActivityRecord{1a2b3c u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t17}'
+    HOME = 'topResumedActivity=ActivityRecord{4d5e6f u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t16}'
+    NONE = 'mFocusedApp=null'
+    UPDATED = 'Another node opened a channel to your wallet “w1”. The channel backup is updated.'
+    UNSAVED = 'Another node opened a channel to your wallet “w1”. Its backup is not saved yet: open the wallet.'
+
+    def __init__(self, sid, dumps, download=None):
+        self.scen, self.events, self.dumps, self.t = _runner().load_scenario(sid), [], list(dumps), 1000.0
+        self.download = dict(download or {})            # {name of a Download file: the channel ids the decoder reads}
+        text = self.UPDATED if sid == 'S19' else self.UNSAVED
+        rec = self.rec
+
+        def dumpsys(cmd, check=True):
+            assert cmd == 'dumpsys activity activities', cmd
+            self.events.append('read')
+            return self.dumps.pop(0) if len(self.dumps) > 1 else self.dumps[0]
+
+        self.ctx = types.SimpleNamespace(
+            ensure_home=rec('home'), ln_gate=rec('gate'), boot=rec('boot'), tree=lambda: [], save_evidence=lambda n, **k: n,
+            wait_for=lambda pred, _t: pred([]), dev=types.SimpleNamespace(shell=dumpsys),
+            stand=types.SimpleNamespace(b=types.SimpleNamespace(call=lambda m: [{'channel_point': 'p:0', 'state': 'OPEN'}])))
+        self.places = types.SimpleNamespace(
+            B_COINS_SAT=places.B_COINS_SAT, ensure_place=rec('place'), place_files=lambda ctx: ['place.txt'],
+            move_out=lambda ctx, where: rec('move out')(ctx) or ['place.txt'], move_back=lambda ctx, where: ['place.txt'],
+            connect_and_leave=lambda ctx: rec('Connect, HOME')(ctx) or 1000,
+            incoming=lambda ctx, since: rec('B opens')(ctx) or {'error': None, 'since': since, 'known': [], 'channel_id': 'cid',
+                                                               'notes': [{'id': 1, 'when': 2000, 'text': text}]},
+            read_backup=lambda ctx, name, where=None: {'ids': ['cid'] if sid == 'S19' else self.download[name]},
+            downloads=lambda ctx: {n: 'sha' for n in self.download}, reopen=rec('reopen'), nav=rec('nav'),
+            state_row=lambda its: {'title': 'The channel from 02a1b2c3d4e5f6a7 is not protected yet', 'lines': [],
+                                   'buttons': ['View', 'Save manually']})
+        self.safety = types.SimpleNamespace(
+            resumed_activity=safety.resumed_activity, judge_incoming=safety.judge_incoming,
+            judge_unprotected=safety.judge_unprotected, INCOMING_ID=safety.INCOMING_ID,
+            UNPROTECTED_TITLE=safety.UNPROTECTED_TITLE, fund_b=rec('fund B'), mine=rec('mine'))
+
+    def rec(self, what):
+        return lambda *a, **k: self.events.append(what)
+
+    def sleep(self, s):
+        self.events.append(f'sleep {s}')
+        self.t += s
+
+    def run(self):
+        from unittest import mock
+        clock = types.SimpleNamespace(time=lambda: self.t, sleep=self.sleep)
+        stand_ins = dict(places=self.places, safety=self.safety, time=clock)
+        if hasattr(self.scen, 'away'):                   # S19 reads the shade after the return; S20 does not import away
+            stand_ins['away'] = types.SimpleNamespace(shade=lambda ctx: [])
+        with mock.patch.multiple(self.scen, **stand_ins):
+            try:
+                return {c.id: (c.ok, c.message) for c in self.scen.run(self.ctx)}
+            except HarnessError as e:
+                return str(e)
+
+    def between(self):
+        """the events from Connect and HOME up to B's opening"""
+        e = self.events
+        return e[e.index('Connect, HOME'):e.index('B opens') + 1] if 'B opens' in e else e[e.index('Connect, HOME'):]
+
+
+class TestIncomingAfterTheAppIsLeft(unittest.TestCase):
+    """fix round 1, review B finding 5: in S19 and S20 B opens its channel only once Android resumed another package's
+    activity after HOME, and 1 s more (the app tells «away» by Qt's application state, which follows the pause); an app
+    still in front after AWAY_S is a harness error. Asserted by the recorded order of reads, sleeps and B's opening"""
+
+    def test_b_opens_after_the_app_is_left(self):
+        a = _AwayRun
+        home = 'com.google.android.apps.nexuslauncher/.NexusLauncherActivity'
+        for sid in ('S19', 'S20'):
+            rows = {'left at the third read': [a.APP, a.APP, a.HOME], 'nothing resumed, then the launcher': [a.NONE, a.HOME],
+                    'never left': [a.APP]}
+            got = {}
+            for name, dumps in rows.items():
+                r = _AwayRun(sid, dumps)
+                out = r.run()
+                got[name] = (r.between(), out if isinstance(out, str) else out[f'{sid.lower()}.left'])
+            self.assertEqual({
+                'left at the third read': (['Connect, HOME', 'read', 'sleep 0.5', 'read', 'sleep 0.5', 'read', 'sleep 1',
+                                            'B opens'],
+                                           (True, f'after HOME Android resumed {home} (3 read(s), 1.0 s); B opened its '
+                                                  'channel 1 s later')),
+                'nothing resumed, then the launcher': (['Connect, HOME', 'read', 'sleep 0.5', 'read', 'sleep 1', 'B opens'],
+                                                       (True, f'after HOME Android resumed {home} (2 read(s), 0.5 s); B '
+                                                              'opened its channel 1 s later')),
+                'never left': (['Connect, HOME'] + ['read', 'sleep 0.5'] * 21 + ['read'],
+                               f'{sid}: the app is not left 10 s after HOME (resumed: '
+                               'app.platurum.test.electrum/org.kivy.android.PythonActivity)')}, got, sid)
+
+
+class TestS20ReadsDownload(unittest.TestCase):
+    """fix round 1, review B finding 3: S20's «the channel in no file» reads every file of Download, the place's folder
+    (the moved file lies in the shell's /data/local/tmp, out of the app's reach), each by the decoder; a file there holding
+    the new channel turns s20.honest red with its own words — the judge's `in_file` speaks of the moved file"""
+
+    def test_the_channel_in_no_file_of_download(self):
+        a = _AwayRun
+        rows = {'Download empty': {}, 'a file without the channel': {'x.txt': ['other']},
+                'a file holding the channel': {'x.txt': ['other'], 'y.txt': ['cid', 'other']}}
+        got = {}
+        for name, download in rows.items():
+            out = _AwayRun('S20', [a.HOME], download).run()
+            got[name] = (out['s20.honest'], out['s20.download'])
+        self.assertEqual({
+            'Download empty': ((True, ''), (True, "Download after B's channel: []")),
+            'a file without the channel': ((True, ''), (True, "Download after B's channel: ['x.txt']")),
+            'a file holding the channel': ((False, "the new channel is in ['y.txt'] of Download (nothing was unsaved)"),
+                                           (False, "Download after B's channel: ['x.txt', 'y.txt']"))}, got)
+
+
+class TestWindowDump(unittest.TestCase):
+    """BR-553: a `uiautomator dump` that died (no file, or half of one) is taken again, three times at most"""
+    XML = ('<?xml version="1.0"?><displays><node text="Download" resource-id="android:id/title" content-desc="" '
+           'package="com.google.android.documentsui" bounds="[0,10][100,30]" /></displays>\n')
+
+    def dump(self, files):
+        left = list(files)
+        ctx = types.SimpleNamespace(measure={}, dev=types.SimpleNamespace(
+            shell=lambda cmd, **kw: left.pop(0) if cmd.startswith('cat') else ''))
+        sleep, places.time.sleep = places.time.sleep, lambda s: None
+        try:
+            return [(n['text'], n['center']) for n in places.uia_nodes(ctx)], ctx.measure.get('uia_dump_repeated', 0)
+        finally:
+            places.time.sleep = sleep
+
+    def test_a_dump_that_died(self):
+        hit = [('Download', (50.0, 20.0))]
+        self.assertEqual([(hit, 0), (hit, 1), (hit, 2), ([], 3)],
+                         [self.dump(f) for f in ([self.XML], ['', self.XML], [self.XML[:-30], '', self.XML], [''] * 3)])
+
+
+class TestBMoneyElsewhere(unittest.TestCase):
+    """BR-553 D11, D9: B never pays with money in another channel with W1; the dead connection of a rebooted device"""
+
+    def peer(self, others, log):
+        def call(method, params, timeout):
+            log.append(method)
+            chans = [{'channel_point': 'aa:0', 'remote_pubkey': 'W1', 'local_balance': 500}] + others
+            return {'result': {'list_channels': chans, 'lnpay': {'success': True}}[method]}
+        return peermod.Peer(1, 'u', 'p', call=call, sleep=lambda s: None, point='aa:0')
+
+    def test_lnpay(self):
+        rows = {'the stand\'s alone': [], 'the app\'s openings': [('bb:0', 'W1', 0)], 'a channel of B': [('bb:0', 'W1', 7)],
+                'another node\'s': [('bb:0', 'X', 7)]}
+        got = {}
+        for k, others in rows.items():
+            log = []
+            p = self.peer([{'channel_point': a, 'remote_pubkey': b, 'local_balance': c} for a, b, c in others], log)
+            try:
+                got[k] = (p.lnpay('ln')['success'], 'lnpay' in log)
+            except HarnessError:
+                got[k] = ('refused', 'lnpay' in log)
+        self.assertEqual({'the stand\'s alone': (True, True), 'the app\'s openings': (True, True),
+                          'a channel of B': ('refused', False), 'another node\'s': (True, True)}, got)
+
+    def test_wait_gone(self):
+        got = {}
+        for name, rounds in (('gone after two reads', 2), ('never', 99)):
+            clock, left = [0.0], [rounds]
+
+            def call(method, params, timeout, left=left):
+                left[0] -= 1
+                return {'result': [{'node_id': 'W1'}] if left[0] >= 0 else []}
+            p = peermod.Peer(1, 'u', 'p', call=call, sleep=lambda s, c=clock: c.__setitem__(0, c[0] + s), clock=lambda c=clock: c[0])
+            try:
+                got[name] = p.wait_gone('W1')
+            except HarnessError:
+                got[name] = 'harness error'
+        self.assertEqual({'gone after two reads': 4.0, 'never': 'harness error'}, got)
+
+    def test_open_channel_hands_the_refusal_over(self):
+        p = peermod.Peer(1, 'u', 'p', call=lambda m, a, t: {'error': {'message': 'TimeoutError()'}} if a['amount'] == '1'
+                         else {'result': 'tt:0'})
+        self.assertEqual([{'point': None, 'error': 'B open_channel: TimeoutError()'}, {'point': 'tt:0', 'error': None}],
+                         [p.open_channel('W1', '1'), p.open_channel('W1', '0.02')])
 
 
 class TestChooser(unittest.TestCase):
@@ -638,7 +880,10 @@ class TestDenylistLabelsLinter(unittest.TestCase):
     # memory…», «Backup only on this phone», «Channel backup written», «Connect», «Connected to …», «Open Channel...»,
     # «Open Lightning channel?», «Success!», «Cancel opening», «Opening cancelled. Your funds have not moved.»
     LABEL_WORDS = {'file', 'you', 'choose', 'add', 'another', 'this', 'phone', 'memory', 'only', 'written', 'connect',
-                   'open', 'channel', 'success', 'cancel', 'your', 'funds', 'have', 'not', 'moved', 'yes', 'ok'}
+                   'open', 'channel', 'success', 'cancel', 'your', 'funds', 'have', 'not', 'moved', 'yes', 'ok',
+                   # S17–S20 (BR-553): «No access to the backup place», «The channel from … is not protected yet»,
+                   # «Save manually»
+                   'no', 'access', 'to', 'the', 'backup', 'place', 'from', 'is', 'protected', 'yet', 'save', 'manually'}
 
     def test_d4_the_labels_are_in_the_denylist(self):
         import seedpick
@@ -703,6 +948,29 @@ class TestDecoder(unittest.TestCase):
                           'not keyed (three zero bytes)': ('legacy', [], False),
                           'not base64': ('unreadable', [], False), 'empty': ('unreadable', [], False)}, got)
         self.assertEqual(('tpub', os.path.join(ROOT, 'electrum')), (dec.tpub[:4], os.path.dirname(dec.origin)))
+
+    def test_br553_the_state_records(self):
+        """a package with two state records built here byte by byte (version 1: the layout of BR-267's plan v2 D1), through
+        the product's own package writer of this tree; the answer names the channel, ctn and kind, and no secret"""
+        from electrum import constants, lnutil
+        from tests import channel_backup_vectors as V
+        saved = constants.net
+        self.addCleanup(setattr, constants, 'net', saved)
+        import backupdecode
+        dec = backupdecode.Decoder(ROOT, '9dk')
+        secret = b'\x5a' * 32
+
+        def record(cid: str, kind: int, ctn: int) -> bytes:
+            head = (b'\x01' + bytes.fromhex(cid) + bytes([kind]) + ctn.to_bytes(8, 'big') + (1700000000).to_bytes(8, 'big')
+                    + b'\x02' * 33 + b'\x03' * 33 + (7).to_bytes(8, 'big') + b'\x01' + b'\x00' + secret + (8).to_bytes(8, 'big'))
+            return head + (b'\x04' + b'\xaa' * 4 + b'\xbb' * 64 if kind == 1 else b'')
+        other = 'ab' * 32
+        states = [record(other, 2, 258), record(V.CHANNEL_ID, 1, 6)]
+        text = lnutil.encrypt_channel_backup_package([bytes.fromhex(V.RECORD)], _key_by_hand('9dk'), states=states)
+        got = dec.decode(text.encode())
+        self.assertEqual(('keyed', [{'id': V.CHANNEL_ID, 'ctn': 6, 'kind': 'clean'}, {'id': other, 'ctn': 258, 'kind': 'stale'}]),
+                         (got['kind'], sorted(got['states'], key=lambda s: s['ctn'])))
+        self.assertNotIn(secret.hex(), json.dumps(got))
 
 
 class TestMemoWordsLinter(unittest.TestCase):

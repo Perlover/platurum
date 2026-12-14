@@ -31,7 +31,7 @@ reads a state the code produced. Expected texts: the English source of the row a
 import asyncio
 import threading
 
-from PyQt6.QtCore import QCoreApplication, QUrl
+from PyQt6.QtCore import QCoreApplication, Qt, QUrl
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
 from electrum import util
@@ -172,8 +172,11 @@ class TestTheStateRowNamesTheNode(_NameCase):
         # in the app the core's callbacks run on the asyncio thread, not the GUI thread: the handler only posts
         chan, b, g, names, row, counts, evaluated = await self.scene()
         order = []
+        # Direct: the recorder runs on the thread that emits (a default connection would queue the lambda to the
+        # thread that connected it, the main one, and report True whatever thread emitted — re-review R1)
         b.stateChanged.connect(
-            lambda: order.append(('stateChanged', threading.current_thread() is threading.main_thread())))
+            lambda: order.append(('stateChanged', threading.current_thread() is threading.main_thread())),
+            Qt.ConnectionType.DirectConnection)
         names[bytes(chan.node_id)] = 'Carol node'
 
         def core():
@@ -235,8 +238,11 @@ class TestTheStopLineNamesTheNode(_NameCase):
         # the gate's «Yes» records the share on the asyncio thread (QEChannelGate._act_on_loop → record_shared)
         chan, b, names, row, counts = await self.scene()
         order = []
+        # Direct: the recorder runs on the thread that emits (a default connection would queue the lambda to the
+        # thread that connected it, the main one, and report True whatever thread emitted — re-review R1)
         b.stateChanged.connect(
-            lambda: order.append(('stateChanged', threading.current_thread() is threading.main_thread())))
+            lambda: order.append(('stateChanged', threading.current_thread() is threading.main_thread())),
+            Qt.ConnectionType.DirectConnection)
 
         def core():
             b.record_shared(frozenset([chan.channel_id]))

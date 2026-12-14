@@ -9683,8 +9683,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Ontvang je eerste geld: tik op Ontvangen."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Tik hierboven op de knop met dit pictogram om je eerste geld te ontvangen."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12460,6 +12460,10 @@ msgstr "OTP-geheim opvragen"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Ontvang je eerste geld: tik op Ontvangen."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

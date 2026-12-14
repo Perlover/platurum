@@ -9702,8 +9702,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Fogadd az első összegedet: koppints a „Fogadás” gombra."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Az első összeged fogadásához koppints a fenti, ilyen ikonú gombra."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12479,6 +12479,10 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Fogadd az első összegedet: koppints a „Fogadás” gombra."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

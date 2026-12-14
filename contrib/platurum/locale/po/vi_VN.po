@@ -9692,8 +9692,8 @@ msgid "All"
 msgstr "Tất cả"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Nhận khoản tiền đầu tiên: nhấn Nhận."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Để nhận khoản tiền đầu tiên, hãy nhấn nút có biểu tượng này ở phía trên."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12460,6 +12460,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Nhận khoản tiền đầu tiên: nhấn Nhận."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

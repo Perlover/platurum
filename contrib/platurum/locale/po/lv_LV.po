@@ -9774,8 +9774,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Saņemiet savus pirmos līdzekļus: pieskarieties \"Saņemt\"."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Lai saņemtu savus pirmos līdzekļus, pieskarieties pogai ar šo ikonu augstāk."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12566,6 +12566,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Saņemiet savus pirmos līdzekļus: pieskarieties \"Saņemt\"."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

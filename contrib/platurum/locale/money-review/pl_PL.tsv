@@ -1084,3 +1084,4 @@ BalanceSummary|	Waiting for confirmation	both	7cbc4246572605383af683251eba3aa752
 LnurlWithdrawRequestDialog|	Receive from %1	both	c125092a1e9a11b0dca3ba71f73e26d7f613c5698e0921cd63ecaa09999600a4	fork	OK		Receive from %1
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	9d79f86349d47078ca072fee1fd7cde801c8f4c9386fd2522da804214e13626e	fork	OK		%1 sends money to this wallet. Nothing will be taken from your balance.
 LnurlWithdrawRequestDialog|	Receive	both	099769197aa0221db94a24a924b765ccea76a391fec26e73109f1693dbd72cff	electrum	OK		Receive
+HomeTab|	To receive your first funds, tap the button with this icon above.	both	4c4f1a2e9476461aa2d34bff1ef6052b1ba3e7e317099982c9e9ed74f04a277f	fork	OK	action	To receive your first funds, tap the button with this icon above.

@@ -1075,3 +1075,4 @@ BalanceSummary|	Waiting for confirmation	both	6e3935f35f01c766ba37493912f013fe8d
 LnurlWithdrawRequestDialog|	Receive from %1	both	48a1dff3ad618ba8519833623187b1a24f1684c95bac2a4efd16a846026ce3f7	fork	OK		Receive from %1
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	8c29f6db2800ca4f996788feb152a71c7acbe080be23761a8aa1129430e1fd6b	fork	OK		%1 sends the money to this wallet. Nothing is paid from your balance.
 LnurlWithdrawRequestDialog|	Receive	both	36bc2000c676a7a329c0d87471c9fd9216a2d3057a150cc7a6adedcb55ead7d9	fork	OK		Receive
+HomeTab|	To receive your first funds, tap the button with this icon above.	both	75b85998f91030af0799479728ad0e138f4b39ecd0660be05311221521d8fd95	fork	OK	action	Tap the button with this icon above to receive your first funds.

@@ -103,11 +103,12 @@ Item {
         ? (Daemon.currentWallet ? Daemon.currentWallet.synchronizingProgress : '')
         : Network.serverStatus
 
-    // Send and Scan QR code (BR-565) are offered while the payment flow is not busy with a recipient
-    readonly property bool _sendReady: !!paymentFlow
-        && !paymentFlow.invoiceParser.busy
-        && !paymentFlow.piResolver.busy
-        && !paymentFlow.requestDetails.busy
+    // the payment flow is busy with a recipient (a scanned string resolving: a Lightning address, LNURL — the network,
+    // seconds). Send and Scan QR code (BR-565) are offered only while it is not; BR-583: Scan QR code shows the busy
+    // knot meanwhile
+    readonly property bool _resolving: !!paymentFlow
+        && (paymentFlow.invoiceParser.busy || paymentFlow.piResolver.busy || paymentFlow.requestDetails.busy)
+    readonly property bool _sendReady: !!paymentFlow && !_resolving
 
     // --- network state, as the classic header indicators
     readonly property bool _connected: Network.isConnected
@@ -153,6 +154,7 @@ Item {
             // ---------------------------------------------------------------- balance card
             M3Card {
                 id: balanceCard
+                objectName: 'homeBalanceCard'
                 Layout.fillWidth: true
                 color: m3.primaryContainer
                 contentColor: m3.primaryContainerOn
@@ -460,6 +462,7 @@ Item {
                     iconName: 'qr_code_scanner'
                     text: qsTranslate('ScanDialog', 'Scan QR code')
                     enabled: root._sendReady
+                    busy: root._resolving
                     onClicked: root.paymentFlow.scanRecipient()
                 }
                 HomeActionButton {
@@ -590,6 +593,7 @@ Item {
             // server is never up to date, and the balance card says Disconnected), not while a connected
             // wallet is still synchronizing (a restored wallet would flash it).
             M3Card {
+                objectName: 'homeEmptyCard'
                 Layout.fillWidth: true
                 Layout.topMargin: m3.space8
                 visible: root.modelReady && root.backingModel.count == 0 && (!root._synchronizing || !root._connected)
@@ -612,13 +616,57 @@ Item {
                         role: 'titleMedium'
                         text: qsTranslate('History', 'No transactions in this wallet yet')
                     }
-                    M3Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        role: 'bodyMedium'
-                        color: m3.surfaceVariantOn
-                        text: qsTr('Receive your first funds: tap Receive.')
+                    // BR-583: the hint points at the Receive button by the button's own icon, never by its word (on a
+                    // phone the button shows the icon only): the icon as the button draws it, on the button's
+                    // container, at the start of the sentence («the button with this icon»; mirrored with the row
+                    // in a right-to-left language, so it stays where the sentence starts). No spoken name of its own
+                    // (the app's Qt for Android has no Accessible attached type): TalkBack reads the sentence
+                    RowLayout {
+                        id: emptyHint
+                        Layout.alignment: Qt.AlignHCenter
+                        // the pair as wide as the icon and the sentence's widest line at the card's width (one line
+                        // when it fits), so the pair is centred in the card by what it shows (not filled: a layout
+                        // whose child fills would fill the column)
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: Math.min(parent.width,
+                                                        hintIcon.implicitWidth + spacing + Math.ceil(hintLines.contentWidth))
+                        spacing: m3.space12
+                        Rectangle {
+                            id: hintIcon
+                            objectName: 'homeEmptyHintIcon'
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: 40
+                            implicitHeight: 40
+                            radius: m3.radiusM
+                            color: m3.secondaryContainer
+                            M3Icon {
+                                anchors.centerIn: parent
+                                iconName: 'south_west'
+                                size: 18
+                                mono: true
+                                color: m3.secondaryContainerOn
+                            }
+                        }
+                        M3Text {
+                            id: hintText
+                            objectName: 'homeEmptyHint'
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            role: 'bodyMedium'
+                            color: m3.surfaceVariantOn
+                            text: qsTr('To receive your first funds, tap the button with this icon above.')
+                            // the sentence's widest line in all the room the card leaves beside the icon (a twin: the
+                            // shown text's own widths follow the width the row gives it)
+                            M3Text {
+                                id: hintLines
+                                visible: false
+                                width: emptyHint.parent.width - hintIcon.implicitWidth - emptyHint.spacing
+                                wrapMode: Text.Wrap
+                                role: hintText.role
+                                text: hintText.text
+                            }
+                        }
                     }
                 }
             }
@@ -637,6 +685,9 @@ Item {
         property bool showWord: true
         display: showWord ? AbstractButton.TextBesideIcon : AbstractButton.IconOnly
         readonly property bool wordFits: withWord.implicitWidth + leftPadding + rightPadding <= width
+        // BR-583: the busy knot in place of the button's content (the content only goes transparent: its size, the
+        // word's measure above and the row keep still, nothing on the tab moves)
+        property bool busy: false
 
         M3IconLabel {
             id: withWord
@@ -646,6 +697,20 @@ Item {
             spacing: action.contentItem.spacing
             text: action.text
             font: action.font
+        }
+
+        Binding {
+            target: action.contentItem
+            property: 'opacity'
+            value: action.busy ? 0 : 1
+        }
+        M3BusyIndicator {
+            objectName: action.objectName + 'Busy'
+            anchors.centerIn: parent
+            width: 32
+            height: 32
+            visible: action.busy
+            running: action.busy
         }
     }
 

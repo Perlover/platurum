@@ -9824,8 +9824,8 @@ msgid "All"
 msgstr "Vse"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Prejmite prva sredstva: tapnite „Prejmi“."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Za prejem prvih sredstev tapnite gumb s to ikono zgoraj."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12628,6 +12628,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Prejmite prva sredstva: tapnite „Prejmi“."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

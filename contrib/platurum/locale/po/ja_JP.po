@@ -9653,8 +9653,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "最初の資金を受け取りましょう：「請求」をタップしてください。"
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "最初の資金を受け取るには、上にあるこのアイコンのボタンをタップしてください。"
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12418,6 +12418,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "最初の資金を受け取りましょう：「請求」をタップしてください。"
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

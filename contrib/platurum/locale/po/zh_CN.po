@@ -9640,8 +9640,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "接收您的第一笔资金：点按“接收”。"
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "要接收您的第一笔资金，请点按上方带有此图标的按钮。"
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12405,6 +12405,10 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "接收您的第一笔资金：点按“接收”。"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

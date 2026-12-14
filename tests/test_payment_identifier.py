@@ -565,6 +565,7 @@ _B11_1M = ('lnbc1m1ps9zprzpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqyp
            'wkscdlwfwucrgn8z36rv9hzk5mukltteh0yqephqpk5vegu')
 _RUSTY = 'bitcoin:1RustyRX2oai4EYYDpQGWvEL62BBGqN9T?amount=0.001&message=unit_test&time=1707382023&exp=3600'
 _LOGIN = lnurl_of(LOGIN_URL)
+_TAG_IN_CAPITALS_URL = 'https://auth.other.example/l?TAG=login&k1=' + K1
 
 PAY_PARSE_TABLE = (
     # on-chain address, BIP21 with and without amount: the send page as today
@@ -640,6 +641,8 @@ PAY_PARSE_TABLE = (
                                                          login('auth.other.example'))),
     # E10: a `tag` that is not `login` (LUD-08 fast withdraw) is an LNURL to resolve, as today
     (lnurl_of(FAST_WITHDRAW_URL), (_T.LNURL, _S.NEED_RESOLVE, FAST_WITHDRAW_URL, False, None)),
+    # review A-F2 (lnurl-safety plan v2 D3: the parameter named exactly `tag`): `TAG=login` is not a login
+    (lnurl_of(_TAG_IN_CAPITALS_URL), (_T.LNURL, _S.NEED_RESOLVE, _TAG_IN_CAPITALS_URL, False, None)),
     # a web link without `lightning=`: the honest sentence (E6: also a block explorer's link, a fragment's parameter)
     ('https://shop.example/landing', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
     ('http://shop.example', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
@@ -687,6 +690,7 @@ _FAST_PAY_URL = 'https://pay.coffee.example/p?tag=payRequest&callback=https%3A%2
 _BOTH_KINDS_URL = 'https://svc.example/w?tag=withdrawRequest&tag=payRequest&k1=' + K1
 _OTHER_TAG_URL = 'https://svc.example/c?tag=channelRequest&k1=' + K1
 _OTHER_CASE_URL = 'https://svc.example/w?tag=WithdrawRequest&k1=' + K1
+_OTHER_NAME_URL = 'https://svc.example/w?Tag=withdrawRequest&k1=' + K1
 _P = (_T.LNURLP, _S.LNURLP_FINALIZE, None)
 _W = (_T.LNURLW, _S.LNURLW_FINALIZE, None)
 _REFUSED = (_T.LNURL, _S.ERROR, MISMATCH)
@@ -747,6 +751,7 @@ class TestLud08KindIsHeld(ElectrumTestCase):
     async def test_no_kind_named_the_server_decides(self):
         await self.check([
             ((lnurl_of(_OTHER_CASE_URL), _PAY_ANSWER), (_P, _OTHER_CASE_URL)),                                # B8
+            ((lnurl_of(_OTHER_NAME_URL), _PAY_ANSWER), (_P, _OTHER_NAME_URL)),                       # review A-F2
             ((lnurl_of(_OTHER_TAG_URL), _PAY_ANSWER), (_P, _OTHER_TAG_URL)),
             ((lnurl_of(_OTHER_TAG_URL), _WITHDRAW_ANSWER), (_W, _OTHER_TAG_URL)),
             ((lnurl_of(PAY_URL), _WITHDRAW_ANSWER), (_W, PAY_URL)),

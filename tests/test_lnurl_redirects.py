@@ -8,8 +8,10 @@ request they receive, per path. The LNURL gate (lnurl._is_url_safe_enough_for_ln
 `http://localhost:<port>` is a real «plain http» target, refused by it, and its server proves that nothing was asked.
 A redirect's own body is an answer that WOULD be accepted, so reading it as an answer shows in the result.
 
-- TestTheSharedFunction (R6, R7): allow_redirects=False refuses every 3xx before `on_finish`, on get and both posts;
-  the default still follows as before, and still returns the body of a 3xx it does not follow.
+- TestTheSharedFunction (R6, R7, reviews A-F1 = B-F1, B-F2): allow_redirects=False refuses every 3xx before
+  `on_finish`, on get and both posts, and passes a 400 to `on_finish` as before; the default still follows as before, on
+  get and on both posts, and still returns the body of a 3xx it does not follow.
+- TestTheRefusalText (review A-F3): the refusal's str() and repr() carry the status, never the Location.
 - TestTheFirstStep (R0, R1, R4): the first request follows a redirect hop by hop, each target gated, at most 3 hops;
   a Lightning address's refused redirect is shown with the status of its last answer.
 - TestCallbacksAndLogin (R0, R2, R3, R5): never follow.
@@ -21,6 +23,8 @@ import json
 import logging
 import urllib.parse
 from unittest import mock
+
+import aiohttp
 
 from electrum import lnurl
 from electrum.lnurl import (request_lnurl, try_resolve_lnurlpay, request_lnurl_withdraw_callback, LNURLError,
@@ -169,6 +173,35 @@ class TestTheSharedFunction(_Sites):
         got = await Network.async_send_http_on_proxy('get', self.a.url('/ok'), allow_redirects=False)
         self.assertEqual(('"fine"', 1), (got, self.a.count('/ok')))
 
+    async def test_false_passes_a_400_to_on_finish(self):
+        # review B-F2, the range's upper bound: a 400 is not a redirect, even with a Location; on get and both posts it
+        # reaches `on_finish` as before — an own `on_finish` gets it and its value is returned, the default one raises
+        # aiohttp's ClientResponseError (raise_for_status), which _request_lnurl and callback_lnurl read as today
+        self.b.routes['/t'] = (200, {}, b'"target"')
+        self.a.routes['/400'] = (400, {'Location': self.b.url('/t')}, b'"body of 400"')
+        seen = []
+
+        async def own_on_finish(resp):
+            seen.append(resp.status)
+            return await resp.text()
+
+        async def ask(method, on_finish, **kwargs):
+            try:
+                return 'returned', await Network.async_send_http_on_proxy(
+                    method, self.a.url('/400'), on_finish=on_finish, allow_redirects=False, **kwargs)
+            except (aiohttp.ClientResponseError, HttpRedirectNotFollowed) as e:
+                return type(e), e.status
+        got = {}
+        for form, method, kwargs in (('get', 'get', {}), ('post-body', 'post', dict(body=b'x=1')),
+                                     ('post-json', 'post', dict(json={'x': 1}))):
+            got[(form, 'own')] = await ask(method, own_on_finish, **kwargs)
+            got[(form, 'default')] = await ask(method, None, **kwargs)
+        own, default = ('returned', '"body of 400"'), (aiohttp.ClientResponseError, 400)
+        self.assertEqual(({('get', 'own'): own, ('get', 'default'): default, ('post-body', 'own'): own,
+                           ('post-body', 'default'): default, ('post-json', 'own'): own,
+                           ('post-json', 'default'): default}, [400, 400, 400], 6, 0),
+                         (got, seen, self.a.count('/400'), self.b.count('/t')))
+
     async def test_the_default_as_today(self):
         # R7 + check E2: a 302 is followed (A 1, B 1); a 300 with a Location and a 302 without one are not followed by
         # aiohttp, and their body is returned as before — no exception
@@ -183,6 +216,35 @@ class TestTheSharedFunction(_Sites):
         }
         self.assertEqual(({'302': '"target"', '300': '"body of 300"', '302-bare': '"body of a bare 302"'}, (1, 1, 1, 1)),
                          (got, self.counts((self.a, '/302'), (self.a, '/300'), (self.a, '/302-bare'), (self.b, '/t'))))
+
+    async def test_the_default_as_today_on_post(self):
+        # review A-F1 = B-F1 (brief item 1, plan v2 I3): the default callers that post — swaps and jade with json,
+        # digitalbitbox with a body — are followed on both post branches by aiohttp's own rule (ClientSession._request):
+        # a 301, 302 or 303 is asked again as a GET, a 307 or 308 keeps the POST; the target's body is returned
+        self.b.routes['/t'] = (200, {}, b'"target"')
+        got = {}
+        for status in FOLLOWED:
+            self.a.routes[f'/s{status}'] = (status, {'Location': self.b.url('/t')}, b'"body of a"')
+            for form, kwargs in (('json', dict(json={'x': 1})), ('body', dict(body=b'x=1'))):
+                before = len(self.b.methods)
+                answer = await Network.async_send_http_on_proxy('post', self.a.url(f'/s{status}'), **kwargs)
+                got[(status, form)] = (answer, self.b.methods[before:])
+        as_get, as_post = ('"target"', [('GET', '/t')]), ('"target"', [('POST', '/t')])
+        self.assertEqual({(301, 'json'): as_get, (301, 'body'): as_get, (302, 'json'): as_get, (302, 'body'): as_get,
+                          (303, 'json'): as_get, (303, 'body'): as_get, (307, 'json'): as_post, (307, 'body'): as_post,
+                          (308, 'json'): as_post, (308, 'body'): as_post}, got)
+
+
+class TestTheRefusalText(ElectrumTestCase):
+    """review A-F3: HttpRedirectNotFollowed keeps the Location for its caller, but neither its str() nor its repr()
+    carries it (it may hold a secret path or k1) — only the status"""
+
+    def test_str_and_repr_carry_the_status_only(self):
+        location = 'https://secret.example/w?k1=abc'
+        e = HttpRedirectNotFollowed(302, location)
+        got = {name: ('secret.example' in text, 'k1' in text, '302' in text)
+               for name, text in (('str', str(e)), ('repr', repr(e)))}
+        self.assertEqual(({'str': (False, False, True), 'repr': (False, False, True)}, location), (got, e.location))
 
 
 class TestTheFirstStep(_Sites):

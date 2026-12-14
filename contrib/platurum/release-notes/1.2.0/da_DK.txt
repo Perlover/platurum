@@ -1,0 +1,4 @@
+• Fanen »Tegnebog«: »Modtag«, »Scan QR-kode« og »Send« står på én række; på smalle skærme vises kun ikoner.
+• Scanneren og siden »Send« finder betalings- og udbetalingskoder i weblinks og bitcoin-links.
+• En udbetalingskode, fx en værdikupon, åbner et vindue med navnet på det websted, der sender pengene til denne tegnebog.
+• Login på websteder med din tegnebog: den spørger altid først, bruger en separat nøgle til hvert websted og betaler intet.

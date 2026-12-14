@@ -1,0 +1,4 @@
+• „Pénztárca” lap: a „Fogadás”, a „QR-kód beolvasása” és a „Küldés” gomb egy sorban áll; keskeny képernyőn csak az ikonok látszanak.
+• A QR-olvasó és a „Küldés” oldal a webes és bitcoines linkekben lévő fizetési és kivételi kódokat is felismeri.
+• Egy kivételi kód, például egy utalvány, ablakot nyit, amely megnevezi a pénzt erre a tárcára küldő oldalt.
+• Jelentkezz be weboldalakra a tárcáddal: előbb mindig rákérdez, minden oldalhoz külön kulcsot használ, és semmit sem fizet.

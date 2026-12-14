@@ -1,0 +1,4 @@
+• “Cüzdan” sekmesinde “Al”, “QR kodunu tara” ve “Gönder” düğmeleri tek satırda; dar ekranlarda yalnızca simgeler görünür.
+• QR tarayıcı ve “Gönder” sayfası, web ve bitcoin bağlantılarının içindeki ödeme ve çekim kodlarını bulur.
+• Kupon gibi bir çekim kodu, bu cüzdana para gönderen sitenin adını taşıyan bir pencere açar.
+• Cüzdanınızla web sitelerine giriş yapabilirsiniz: önce sorar, her site için ayrı bir anahtar kullanır, hiçbir şey ödemez.

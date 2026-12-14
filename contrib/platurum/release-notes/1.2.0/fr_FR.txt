@@ -1,0 +1,4 @@
+• Onglet Portefeuille : « Recevoir », « Scanner un code QR » et « Envoyer » sont sur une ligne ; un écran étroit n'affiche que les icônes.
+• Le scanner et la page Envoyer trouvent les codes de paiement et de retrait dans les liens web et bitcoin.
+• Un code de retrait, comme un bon, ouvre une fenêtre nommant le site qui verse l'argent sur ce portefeuille.
+• Connexion aux sites web avec le portefeuille : il demande d'abord, utilise une clé distincte par site et ne paie rien.

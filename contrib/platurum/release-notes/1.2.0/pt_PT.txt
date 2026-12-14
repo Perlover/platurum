@@ -1,0 +1,4 @@
+• Separador Carteira: Receber, Ler código QR e Enviar ficam na mesma linha; em ecrãs estreitos, só os ícones.
+• O leitor de QR e a página Enviar encontram códigos de pagamento e de levantamento dentro de ligações web e ligações bitcoin.
+• Um código de levantamento, como um vale, abre uma janela com o nome do site que envia o dinheiro para esta carteira.
+• Inicie sessão em sites com a sua carteira: ela pergunta primeiro, usa uma chave própria para cada site e não paga nada.

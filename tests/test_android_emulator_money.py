@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(EMU, 'stand'))
 import handover  # noqa: E402
 import seedpick  # noqa: E402
 from emutest import peer as peermod  # noqa: E402
-from emutest.device import HarnessError  # noqa: E402
+from emutest.device import HarnessError, WifiReset  # noqa: E402
 
 WORDLIST = os.path.join(ROOT, 'electrum', 'wordlist', 'english.txt')
 
@@ -424,7 +424,7 @@ class TestSeedGuard(unittest.TestCase):
                                      run='r', ref='HEAD', apk='/a.apk', apk_sha256='0' * 64, emu_image='e',
                                      stand_image='s', harness_commit='c')
         with mock.patch.object(runner, 'Ctx', Ctx), mock.patch.object(runner, 'smoke', smoke), \
-                mock.patch.object(runner, 'wifi_reset', lambda dev: True):
+                mock.patch.object(runner, 'wifi_reset', lambda dev: WifiReset(True, 0, 0.0)):
             code = runner.run(args)
         v = seen['verdict']
         return v['result'], code, v['errors'], v['measurements']['seed_words_on_screens']

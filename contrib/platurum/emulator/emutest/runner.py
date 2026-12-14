@@ -451,8 +451,9 @@ class Ctx:
         is judged with the pids the harness stopped until now; then the package's live pids join them (the shutdown kills
         them); after the reboot the shutdown's tail — up to the new boot's first header (Device.boot_mark) — is judged
         with those pids, which are forgotten then (the numbers are used again), and the mark moves to that header. The
-        Wi-Fi's route comes by itself (measured, README R3), reset only when it does not; B has noticed the dead
-        connection — it would refuse the app's new one, and `ln_gate` would take the old one for live"""
+        Wi-Fi's route comes by itself (measured, README R3), reset only when it does not (BR-580: the route wifi_route_ok
+        reads, awaited as long as before); B has noticed the dead connection — it would refuse the app's new one, and
+        `ln_gate` would take the old one for live"""
         self.stand.b.settled()
         self.judge_logcat()
         self.dev.stopped_pids.update(self.dev.pids())
@@ -462,11 +463,25 @@ class Ctx:
         t0 = time.time()
         while not wifi_route_ok(self.dev) and time.time() - t0 < 30:
             time.sleep(1)
-        if not wifi_route_ok(self.dev) and not wifi_reset(self.dev):
-            raise HarnessError('no route to 10.0.2.0/24 after the reboot (Wi-Fi reset tried)')
+        if not wifi_route_ok(self.dev):
+            self.wifi_route('reboot')
         took['b_noticed_s'] = self.stand.b.wait_gone(self.stand.f1['w1_node'])
         self.measure.setdefault('reboots', []).append(took)
         return took
+
+    def wifi_route(self, at):
+        """BR-580: wlan0's IPv4 default route (device.wifi_route_ok), cured by turning Wi-Fi off and on when it is not in
+        place (device.wifi_reset); `at` — 'start' or 'reboot'. A cure goes into the measurements (`wifi_reset`: at,
+        toggles, seconds, ok) only when Wi-Fi was toggled, so a session whose route came by itself has no such key; a
+        route that never came is a harness error"""
+        r = wifi_reset(self.dev)
+        if r.toggles:
+            self.measure.setdefault('wifi_reset', []).append(
+                {'at': at, 'toggles': r.toggles, 'seconds': r.seconds, 'ok': r.ok})
+        if not r.ok:
+            where = 'at the start' if at == 'start' else 'after the reboot'
+            raise HarnessError(f'no IPv4 default route via 10.0.2.2 on wlan0 outside table main {where}: Wi-Fi turned off '
+                               f'and on {r.toggles} times')
 
     def ln_gate(self):
         """D4'(c): the app holds a live channel with B — W1 among B's peers and peer_state GOOD within 90 s"""
@@ -844,8 +859,7 @@ def run(args):
     scenarios, proofs = [], []
     device = {}
     try:
-        if not wifi_reset(ctx.dev):
-            raise HarnessError('the emulator has no route to 10.0.2.0/24 (Wi-Fi reset tried)')
+        ctx.wifi_route('start')
         ctx.f1_before_install()
         ctx.f6_before_install()
         ctx.install()

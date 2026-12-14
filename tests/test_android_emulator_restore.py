@@ -45,7 +45,7 @@ sys.path.insert(0, EMU)
 sys.path.insert(0, os.path.join(EMU, 'stand'))
 
 from emutest import detectors, places, restore, runner, safety  # noqa: E402
-from emutest.device import HarnessError  # noqa: E402
+from emutest.device import HarnessError, WifiReset  # noqa: E402
 
 SEED = ['zebra', 'hollow', 'tiger', 'glimpse', 'orbit', 'velvet', 'canyon', 'mystery', 'pulse', 'harbor', 'ripple',
         'saddle']                                          # invented for this file
@@ -136,7 +136,7 @@ def run_session(body, tree, dumps=(), tap=None):
                                  run='r', ref='HEAD', apk='/a.apk', apk_sha256='0' * 64, emu_image='e',
                                  stand_image='s', harness_commit='c')
     with mock.patch.object(runner, 'Ctx', Ctx), mock.patch.object(runner, 'smoke', smoke), \
-            mock.patch.object(runner, 'wifi_reset', lambda dev: True), \
+            mock.patch.object(runner, 'wifi_reset', lambda dev: WifiReset(True, 0, 0.0)), \
             mock.patch.object(restore, 'time', types.SimpleNamespace(sleep=lambda s: None, time=time.time)):
         runner.run(args)
     return seen['verdict']

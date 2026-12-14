@@ -148,6 +148,14 @@ class TestEveryInputOneWindow(_Route):
         await self.check(lnurl_of(FAST_WITHDRAW_URL), WITHDRAW, [('withdraw', 'other.example')],
                          [('get', FAST_WITHDRAW_URL, None)])
 
+    async def test_a_lud08_link_opens_only_the_kind_it_names(self):
+        # BR-584 (plan lnurl-safety v2 D3): the fast-withdraw voucher answered with a payRequest never opens Pay; a URL
+        # naming payRequest, answered so, opens it
+        await self.check(lnurl_of(FAST_WITHDRAW_URL), PAY, [('error', 'resolve', NOT_RESOLVED_LNURL + MISMATCH)],
+                         [('get', FAST_WITHDRAW_URL, None)])
+        fast_pay = 'https://pay.coffee.example/p?tag=payRequest'
+        await self.check(lnurl_of(fast_pay), PAY, [('pay', LNURL_PAY, 'pay.cb.example')], [('get', fast_pay, None)])
+
     async def test_login_asks_nobody(self):
         for text in (f'keyauth://auth.other.example/l?tag=login&k1={K1}', lnurl_of(LOGIN_URL),
                      f'https://shop.example/r?lightning={lnurl_of(LOGIN_URL)}'):   # E1: the LNURL's host, not shop's

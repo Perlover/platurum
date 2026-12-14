@@ -108,6 +108,7 @@ class HttpStatus(contextlib.ExitStack):
         super().__init__()
         self.status, self.reason, self.body = status, reason, body
         self.calls = []
+        self.allow_redirects = []   # BR-589 (plan lnurl-safety v2 D2b): what each get asked of the session
 
     def __enter__(self):
         super().__enter__()
@@ -120,8 +121,9 @@ class HttpStatus(contextlib.ExitStack):
             async def __aexit__(self, *exc):
                 return False
 
-            def get(self, url, params=None, headers=None):
+            def get(self, url, params=None, headers=None, allow_redirects=True):
                 outer.calls.append(('get', url, params))
+                outer.allow_redirects.append(allow_redirects)
                 return _Response(url, outer.status, outer.reason, outer.body)
 
         self.enter_context(mock.patch('electrum.network.make_aiohttp_session',

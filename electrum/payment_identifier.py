@@ -74,14 +74,35 @@ def lud_17_link(data: str) -> Optional[Tuple[str, str]]:
     return parsed.scheme, urllib.parse.urlunsplit(parsed._replace(scheme=url_scheme))
 
 
-def is_lnurl_auth_url(url: str) -> bool:
-    """Platurum (BR-566, D3.2 + check E10): the LNURL's URL carries the query parameter `tag` equal to `login`
-    (LUD-04: no GET is made for it). Any other `tag` (e.g. LUD-08's `withdrawRequest`) is not a login."""
+def _url_tags(url: str) -> List[str]:
+    """Platurum (BR-584, plan lnurl-safety v2 D3 + check E3): the values of every query parameter of `url` named exactly
+    `tag`, in order; [] for a URL that cannot be split"""
     try:
         query = urllib.parse.urlsplit(url).query
     except ValueError:
-        return False
-    return any(k == 'tag' and v == 'login' for k, v in urllib.parse.parse_qsl(query, keep_blank_values=True))
+        return []
+    return [v for k, v in urllib.parse.parse_qsl(query, keep_blank_values=True) if k == 'tag']
+
+
+def is_lnurl_auth_url(url: str) -> bool:
+    """Platurum (BR-566, D3.2 + check E10): the LNURL's URL carries the query parameter `tag` equal to `login`
+    (LUD-04: no GET is made for it). Any other `tag` (e.g. LUD-08's `withdrawRequest`) is not a login."""
+    return 'login' in _url_tags(url)
+
+
+# Platurum (BR-584, plan lnurl-safety v2 D3): the kinds a LUD-08 URL may name in its own `tag`, and the expectation of a
+# URL that names both of them — no answer matches it
+_LNURL_KINDS = ('payRequest', 'withdrawRequest')
+_LNURL_KINDS_CONFLICT = 'conflicting tags'
+
+
+def lnurl_kind_named(url: str) -> Optional[str]:
+    """Platurum (BR-584, plan v2 D3): the kind of request a bech32 LNURL's URL names in `tag` (LUD-08: exact name and
+    case) — 'payRequest' or 'withdrawRequest'; _LNURL_KINDS_CONFLICT when it names both; None when it names neither"""
+    kinds = {t for t in _url_tags(url) if t in _LNURL_KINDS}
+    if len(kinds) > 1:
+        return _LNURL_KINDS_CONFLICT
+    return kinds.pop() if kinds else None
 
 
 def lightning_parameters(query: str) -> List[str]:
@@ -211,8 +232,9 @@ class PaymentIdentifier(Logger):
         # Platurum (BR-249 F2): the words for a Lightning address whose server answered the FIRST request with an error
         # (set, as `error` too, only where OpenAlias is not looked up); None otherwise
         self.server_error = None  # type: Optional[str]
-        # Platurum (BR-566, plan pay-parse v1 D4): the tag a LUD-17 link names ('payRequest' / 'withdrawRequest'); the
-        # server's answer must agree. None: the server's tag decides (a bech32 LNURL, in any carrier)
+        # Platurum (BR-566, plan pay-parse v1 D4): the tag a LUD-17 link names ('payRequest' / 'withdrawRequest'), or
+        # (BR-584, plan lnurl-safety v2 D3) the one a bech32 LNURL's URL names in its `tag` (LUD-08); the server's answer
+        # must agree. None: the server's tag decides (a bech32 LNURL whose URL names no kind, in any carrier)
         self._lnurl_expected_tag = None  # type: Optional[str]
 
         self.parse(text)
@@ -399,6 +421,8 @@ class PaymentIdentifier(Logger):
             self._set_lnurl_auth(url)
             return
         self.lnurl = url
+        # Platurum (BR-584, plan lnurl-safety v2 D3): a URL that names its kind (LUD-08) is held to it, as a LUD-17 link
+        self._lnurl_expected_tag = lnurl_kind_named(url)
         self.set_state(PaymentIdentifierState.NEED_RESOLVE)
 
     def _set_lnurl_auth(self, url: str) -> None:

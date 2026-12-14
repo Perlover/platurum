@@ -27,7 +27,7 @@ from electrum.payment_identifier import (PaymentIdentifierType, PaymentIdentifie
                                          PaymentIdentifierState, outputs_to_multiline_csv)
 from electrum.submarine_swaps import SwapServerError
 from electrum.fee_policy import FeePolicy, FixedFeePolicy
-from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError
+from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError, ascii_host, host_of_url
 
 from .amountedit import AmountEdit, BTCAmountEdit, SizedFreezableLineEdit
 from .paytoedit import InvalidPaymentIdentifier
@@ -905,7 +905,8 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
 
         # provider url
         domain_label = QLabel(_("Provider") + ":")
-        domain_text = WWLabel(urllib.parse.urlparse(lnurl_data.callback_url).netloc)
+        # Platurum (BR-585, plan lnurl-safety v2 D4 + check N3): the callback's host in ASCII, without userinfo or port
+        domain_text = WWLabel(ascii_host(host_of_url(lnurl_data.callback_url)))
         grid.addWidget(domain_label, row, 0)
         grid.addWidget(domain_text, row, 1, 1, 3)
         row += 1

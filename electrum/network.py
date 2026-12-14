@@ -308,6 +308,22 @@ class UntrustedServerReturnedError(NetworkException):
         return f"<UntrustedServerReturnedError {str(self)!r}>"
 
 
+class HttpRedirectNotFollowed(Exception):
+    """Platurum (BR-589, plan lnurl-safety v2 D1): async_send_http_on_proxy(allow_redirects=False) got an answer with a
+    status of 300-399; raised before its `on_finish` reads anything. `location` is the raw Location header (None when
+    absent). Neither str() nor repr() carries the location (it may hold a secret path): only the status"""
+    def __init__(self, status: int, location: Optional[str]):
+        super().__init__(status)
+        self.status = status
+        self.location = location
+
+    def __str__(self):
+        return f'HTTP {self.status} (redirect not followed)'
+
+    def __repr__(self):
+        return f'<HttpRedirectNotFollowed {self.status}>'
+
+
 _INSTANCE = None
 
 
@@ -1333,10 +1349,18 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
             headers=None,
             on_finish=None,
             timeout=None,
+            allow_redirects: bool = True,
     ):
+        """`allow_redirects` (Platurum, BR-589, plan lnurl-safety v2 D1): False -> aiohttp follows no redirect, and an
+        answer with a status of 300-399 raises HttpRedirectNotFollowed before `on_finish` reads it. The default (True)
+        is aiohttp's own behaviour, as before"""
         async def default_on_finish(resp: ClientResponse):
             resp.raise_for_status()
             return await resp.text()
+        async def finish(resp: ClientResponse):
+            if not allow_redirects and 300 <= resp.status <= 399:
+                raise HttpRedirectNotFollowed(resp.status, resp.headers.get('Location'))
+            return await on_finish(resp)
         if headers is None:
             headers = {}
         if on_finish is None:
@@ -1345,16 +1369,16 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         proxy = network.proxy if network else None
         async with make_aiohttp_session(proxy, timeout=timeout) as session:
             if method == 'get':
-                async with session.get(url, params=params, headers=headers) as resp:
-                    return await on_finish(resp)
+                async with session.get(url, params=params, headers=headers, allow_redirects=allow_redirects) as resp:
+                    return await finish(resp)
             elif method == 'post':
                 assert body is not None or json is not None, 'body or json must be supplied if method is post'
                 if body is not None:
-                    async with session.post(url, data=body, headers=headers) as resp:
-                        return await on_finish(resp)
+                    async with session.post(url, data=body, headers=headers, allow_redirects=allow_redirects) as resp:
+                        return await finish(resp)
                 elif json is not None:
-                    async with session.post(url, json=json, headers=headers) as resp:
-                        return await on_finish(resp)
+                    async with session.post(url, json=json, headers=headers, allow_redirects=allow_redirects) as resp:
+                        return await finish(resp)
             else:
                 raise Exception(f"unexpected {method=!r}")
 

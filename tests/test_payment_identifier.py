@@ -565,6 +565,7 @@ _B11_1M = ('lnbc1m1ps9zprzpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqyp
            'wkscdlwfwucrgn8z36rv9hzk5mukltteh0yqephqpk5vegu')
 _RUSTY = 'bitcoin:1RustyRX2oai4EYYDpQGWvEL62BBGqN9T?amount=0.001&message=unit_test&time=1707382023&exp=3600'
 _LOGIN = lnurl_of(LOGIN_URL)
+_TAG_IN_CAPITALS_URL = 'https://auth.other.example/l?TAG=login&k1=' + K1
 
 PAY_PARSE_TABLE = (
     # on-chain address, BIP21 with and without amount: the send page as today
@@ -640,6 +641,8 @@ PAY_PARSE_TABLE = (
                                                          login('auth.other.example'))),
     # E10: a `tag` that is not `login` (LUD-08 fast withdraw) is an LNURL to resolve, as today
     (lnurl_of(FAST_WITHDRAW_URL), (_T.LNURL, _S.NEED_RESOLVE, FAST_WITHDRAW_URL, False, None)),
+    # review A-F2 (lnurl-safety plan v2 D3: the parameter named exactly `tag`): `TAG=login` is not a login
+    (lnurl_of(_TAG_IN_CAPITALS_URL), (_T.LNURL, _S.NEED_RESOLVE, _TAG_IN_CAPITALS_URL, False, None)),
     # a web link without `lightning=`: the honest sentence (E6: also a block explorer's link, a fragment's parameter)
     ('https://shop.example/landing', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
     ('http://shop.example', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
@@ -672,3 +675,91 @@ class TestPayParseTable(ElectrumTestCase):
         pi = PaymentIdentifier(None, _LOGIN)
         self.assertEqual((True, False, False, False), (pi.is_lightning(), pi.is_valid(), pi.is_available(),
                                                        pi.need_resolve()))
+
+
+# --- Platurum, track lnurl-safety (BR-584, plan v2 D3 + check E3, N6): a LUD-08 URL is held to the kind it names ---
+# The real parse and _do_resolve; only request_lnurl replaced by the literal answers below (the server's tag). Expected
+# values: literals by hand (the D4 sentence of pay-parse, tests/pay_parse_inputs.py MISMATCH).
+from .pay_parse_inputs import MISMATCH
+
+_PAY_ANSWER = LNURL6Data(callback_url='https://pay.cb.example/cb', max_sendable_sat=1000, min_sendable_sat=1,
+                         metadata_plaintext='coffee', comment_allowed=0)
+_WITHDRAW_ANSWER = LNURL3Data(callback_url='https://svc.example/cb', k1=K1, default_description='x',
+                              min_withdrawable_sat=1, max_withdrawable_sat=2)
+_FAST_PAY_URL = 'https://pay.coffee.example/p?tag=payRequest&callback=https%3A%2F%2Fpay.coffee.example%2Fcb'
+_BOTH_KINDS_URL = 'https://svc.example/w?tag=withdrawRequest&tag=payRequest&k1=' + K1
+_OTHER_TAG_URL = 'https://svc.example/c?tag=channelRequest&k1=' + K1
+_OTHER_CASE_URL = 'https://svc.example/w?tag=WithdrawRequest&k1=' + K1
+_OTHER_NAME_URL = 'https://svc.example/w?Tag=withdrawRequest&k1=' + K1
+_P = (_T.LNURLP, _S.LNURLP_FINALIZE, None)
+_W = (_T.LNURLW, _S.LNURLW_FINALIZE, None)
+_REFUSED = (_T.LNURL, _S.ERROR, MISMATCH)
+
+
+class TestLud08KindIsHeld(ElectrumTestCase):
+    """behaviour: (what is scanned, the server's answer) -> (kind, state, error) after the real resolve"""
+
+    async def resolve(self, text, answer):
+        asked = []
+
+        async def request_lnurl(url):
+            asked.append(url)
+            return answer
+        pi = PaymentIdentifier(None, text)
+        with patch('electrum.payment_identifier.request_lnurl', new=request_lnurl):
+            await pi._do_resolve()
+        return (pi.type, pi.state, pi.error), asked
+
+    async def check(self, rows):
+        for (text, answer), (expected, url) in rows:
+            with self.subTest(text=text, answer=type(answer).__name__):
+                self.assertEqual((expected, [url]), await self.resolve(text, answer))
+
+    async def test_a_fast_withdraw_link(self):
+        await self.check([
+            ((lnurl_of(FAST_WITHDRAW_URL), _PAY_ANSWER), (_REFUSED, FAST_WITHDRAW_URL)),                     # B1
+            ((lnurl_of(FAST_WITHDRAW_URL), _WITHDRAW_ANSWER), (_W, FAST_WITHDRAW_URL)),                     # B2
+            (('lightning:' + lnurl_of(FAST_WITHDRAW_URL).lower(), _PAY_ANSWER), (_REFUSED, FAST_WITHDRAW_URL)),
+        ])
+
+    async def test_a_fast_pay_link(self):
+        await self.check([
+            ((lnurl_of(_FAST_PAY_URL), _WITHDRAW_ANSWER), (_REFUSED, _FAST_PAY_URL)),                         # B3
+            ((lnurl_of(_FAST_PAY_URL), _PAY_ANSWER), (_P, _FAST_PAY_URL)),                                   # B4
+        ])
+
+    async def test_both_kinds_named(self):
+        await self.check([                                                                                  # B5
+            ((lnurl_of(_BOTH_KINDS_URL), _PAY_ANSWER), (_REFUSED, _BOTH_KINDS_URL)),
+            ((lnurl_of(_BOTH_KINDS_URL), _WITHDRAW_ANSWER), (_REFUSED, _BOTH_KINDS_URL)),
+        ])
+
+    async def test_carried_by_bip21_and_a_web_link(self):
+        w = lnurl_of(FAST_WITHDRAW_URL)
+        await self.check([                                                                                  # B6
+            ((f'bitcoin:{_ADDR}?amount=0.001&lightning={w}', _PAY_ANSWER), (_REFUSED, FAST_WITHDRAW_URL)),
+            ((f'https://shop.example/r?lightning={w}', _PAY_ANSWER), (_REFUSED, FAST_WITHDRAW_URL)),
+        ])
+
+    async def test_a_lud17_scheme_wins_over_its_tag(self):
+        url = 'https://svc.example/w?tag=payRequest'
+        await self.check([                                                                                  # B7
+            (('lnurlw://svc.example/w?tag=payRequest', _WITHDRAW_ANSWER), (_W, url)),
+            (('lnurlw://svc.example/w?tag=payRequest', _PAY_ANSWER), (_REFUSED, url)),
+        ])
+
+    async def test_no_kind_named_the_server_decides(self):
+        await self.check([
+            ((lnurl_of(_OTHER_CASE_URL), _PAY_ANSWER), (_P, _OTHER_CASE_URL)),                                # B8
+            ((lnurl_of(_OTHER_NAME_URL), _PAY_ANSWER), (_P, _OTHER_NAME_URL)),                       # review A-F2
+            ((lnurl_of(_OTHER_TAG_URL), _PAY_ANSWER), (_P, _OTHER_TAG_URL)),
+            ((lnurl_of(_OTHER_TAG_URL), _WITHDRAW_ANSWER), (_W, _OTHER_TAG_URL)),
+            ((lnurl_of(PAY_URL), _WITHDRAW_ANSWER), (_W, PAY_URL)),
+        ])
+
+    def test_a_url_that_cannot_be_split_is_parsed_as_before(self):
+        # B9, check E3: no exception escapes the parse; the link waits for its resolve, as at the base
+        url = 'https://[x/w?tag=payRequest'
+        pi = PaymentIdentifier(None, lnurl_of(url))
+        self.assertEqual((_T.LNURL, _S.NEED_RESOLVE, url, False, None),
+                         (pi.type, pi.state, pi.lnurl, pi.bolt11 is not None, pi.error))

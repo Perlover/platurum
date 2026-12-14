@@ -154,9 +154,12 @@ M3Dialog {
                 Layout.fillWidth: true
                 color: m3.surfaceContainer
 
+                // Platurum (BR-585, plan lnurl-safety v2 D4): the host the title names (the callback's, ASCII, no
+                // userinfo or port), not the callback's raw netloc
                 M3DetailRow {
+                    objectName: 'lnurlProvider'
                     label: qsTranslate('LnurlWithdrawRequestDialog', 'Provider')
-                    text: requestDetails.lnurlData['domain']
+                    text: requestDetails.lnurlData['service_host']
                 }
                 M3DetailRow {
                     visible: requestDetails.lnurlData['default_description']

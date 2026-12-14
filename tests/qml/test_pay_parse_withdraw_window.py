@@ -10,6 +10,8 @@ userinfo, no port: N1), the first line says the money comes to this wallet, the 
 shipped contrib/platurum/locale/po/ru_RU.po compiled by the shipped compiler, Electrum's catalog absent): the title,
 the line and the button in Russian (the button is the fork's own «Получить», a verb as on Home's Receive button, in
 place of Electrum's context-free noun «Получение»: BR-566 review A6).
+Track lnurl-safety (BR-585, plan v2 D4): the «Provider» row (read by its objectName) names the same host as the title —
+«other.example», never the callback's raw «trusted.example@other.example:8443».
 Expected values: literals by hand (the plan's strings and their Russian, tests/pay_parse_inputs.py's URL).
 """
 import json
@@ -71,6 +73,18 @@ _TEXTS = r'''    function findDirection(item) {
         return JSON.stringify({ title: dlg ? dlg.title : null, direction: d ? d.text : null,
                                 buttons: bs.map(function(b) { return b.text }) })
     }
+    function findNamed(item, name) {
+        if (!item) return null
+        if (item.objectName === name) return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) { var r = findNamed(kids[i], name); if (r) return r }
+        if (item.contentItem && item.contentItem !== item) return findNamed(item.contentItem, name)
+        return null
+    }
+    function provider() {   // BR-585 (plan lnurl-safety v2 D4): the text of the «Provider» row
+        var p = findNamed(dlg ? dlg.contentItem : null, 'lnurlProvider')
+        return JSON.stringify(p ? p.text : null)
+    }
     function withdraw() {'''
 
 
@@ -82,7 +96,8 @@ _TRANSLATED = ("if P.get('lang'):\n    app.installTranslator(translator)\n    en
 def _script():
     s = _SCRIPT
     for old, new in ((_HAND_MADE, _REAL), ('    function withdraw() {', _TEXTS), (_SETTLE, _TRANSLATED),
-                     ("out = {'opened': call('state'),", "out = {'texts': call('texts'), 'opened': call('state'),")):
+                     ("out = {'opened': call('state'),",
+                      "out = {'texts': call('texts'), 'provider': call('provider'), 'opened': call('state'),")):
         assert s.count(old) == 1, old
         s = s.replace(old, new)
     return s
@@ -118,6 +133,12 @@ class TestTheWithdrawalWindowSaysReceive(unittest.TestCase):
                           'direction': 'other.example переводит деньги в этот кошелёк. С вашего баланса ничего не '
                                        'списывается.',
                           'buttons': ['Получить']}, out['texts'])
+
+    def test_the_provider_row(self):
+        # BR-585 (plan lnurl-safety v2 D4): the row names the host the title names — no userinfo, no port
+        out = _run({'min': 1000, 'max': 2000, 'can': 1_000_000, 'steps': [], 'text': lnurl_of(WITHDRAW_URL),
+                    'reply': REPLY})
+        self.assertEqual('other.example', out['provider'])
 
 
 if __name__ == '__main__':

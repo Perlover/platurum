@@ -114,9 +114,12 @@ M3Dialog {
                 Layout.fillWidth: true
                 color: m3.surfaceContainer
 
+                // Platurum (BR-585, plan lnurl-safety v2 D4): the callback's host in ASCII, without userinfo or port
+                // (QEInvoiceParser's 'service_host'), not its raw netloc
                 M3DetailRow {
+                    objectName: 'lnurlProvider'
                     label: qsTranslate('LnurlPayRequestDialog', 'Provider')
-                    text: invoiceParser.lnurlData['domain']
+                    text: invoiceParser.lnurlData['service_host']
                 }
                 M3DetailRow {
                     label: qsTranslate('LnurlPayRequestDialog', 'Description')

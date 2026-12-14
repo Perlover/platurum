@@ -29,11 +29,14 @@ Item {
 
     readonly property bool _hasIcon: icon.form !== '' && display !== AbstractButton.TextOnly
     readonly property bool _hasText: text !== '' && display !== AbstractButton.IconOnly
+    // the width of the text, read always (BR-565): a Text hidden from the start whose implicit width nobody reads keeps
+    // it 0, so a label shown later (a switch from IconOnly) would get no room
+    readonly property real _labelWidth: label.implicitWidth
     readonly property real _room: width - leftPadding - rightPadding
     readonly property real _iconWidth: _hasIcon ? Math.min(icon.implicitWidth, _room) : 0
     readonly property real _iconHeight: _hasIcon ? Math.min(icon.implicitHeight, height) : 0
     readonly property real _gap: _hasIcon && _hasText ? spacing : 0
-    readonly property real _textWidth: _hasText ? Math.min(label.implicitWidth, _room - _iconWidth - _gap) : 0
+    readonly property real _textWidth: _hasText ? Math.min(_labelWidth, _room - _iconWidth - _gap) : 0
     readonly property real _textHeight: _hasText ? Math.min(label.implicitHeight, height) : 0
     readonly property real _pairWidth: _iconWidth + _gap + _textWidth
     readonly property real _pairHeight: Math.max(_iconHeight, _textHeight)
@@ -41,7 +44,7 @@ Item {
         + (alignLeft ? (mirrored ? _room - _pairWidth : 0) : _room / 2 - _pairWidth / 2)
     readonly property real _pairY: height / 2 - _pairHeight / 2
 
-    implicitWidth: (_hasIcon ? icon.implicitWidth : 0) + (_hasText ? label.implicitWidth : 0) + _gap
+    implicitWidth: (_hasIcon ? icon.implicitWidth : 0) + (_hasText ? _labelWidth : 0) + _gap
         + leftPadding + rightPadding
     implicitHeight: Math.max(_hasIcon ? icon.implicitHeight : 0, _hasText ? label.implicitHeight : 0)
 

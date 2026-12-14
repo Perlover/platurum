@@ -1,0 +1,4 @@
+• Tabblad Portemonnee: Ontvangen, QR-code scannen en Verzenden staan op één rij; smalle schermen tonen alleen pictogrammen.
+• De scanner en de pagina Verzenden herkennen betaal- en opnamecodes in weblinks en bitcoinlinks.
+• Een opnamecode, zoals een voucher, opent een venster met de naam van de site die geld naar deze portemonnee stuurt.
+• Log met je portemonnee in op websites: hij vraagt het eerst, gebruikt per site een aparte sleutel en betaalt niets.

@@ -1,0 +1,4 @@
+• Zavihek „Denarnica“: „Prejmi“, „Skeniraj kodo QR“ in „Pošlji“ so v eni vrstici; na ozkih zaslonih so prikazane le ikone.
+• Skener in stran „Pošlji“ prepoznata kode za plačilo in dvig tudi znotraj spletnih povezav in povezav Bitcoin.
+• Koda za dvig, na primer bon, odpre okno z imenom spletnega mesta, ki pošilja denar v to denarnico.
+• Prijava na spletna mesta z denarnico: vedno najprej vpraša, za vsako mesto uporabi ločen ključ in nič ne plača.

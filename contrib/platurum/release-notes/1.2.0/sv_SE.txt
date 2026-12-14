@@ -1,0 +1,4 @@
+• Fliken Plånbok: ”Ta emot”, ”Skanna QR-kod” och ”Skicka” ligger på en rad; smala skärmar visar bara ikoner.
+• Skannern och sidan Skicka hittar betal- och uttagskoder i webblänkar och bitcoinlänkar.
+• En uttagskod, till exempel ett värdebevis, öppnar ett fönster med namnet på webbplatsen som skickar pengar till den här plånboken.
+• Inloggning på webbplatser med plånboken: den frågar alltid först, använder en egen nyckel för varje webbplats och betalar ingenting.

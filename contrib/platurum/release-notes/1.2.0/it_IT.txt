@@ -1,0 +1,4 @@
+• Scheda «Portafogli»: «Ricevi», «Scansiona codice QR» e «Invia» stanno su una riga; su schermi stretti restano solo le icone.
+• Lo scanner e la pagina «Invia» riconoscono i codici di pagamento e di prelievo nei link web e bitcoin.
+• Un codice di prelievo, come un buono, apre una finestra con il nome del sito che invia il denaro a questo portafoglio.
+• Accedi ai siti web con il tuo portafoglio: chiede sempre prima, usa una chiave diversa per ogni sito e non paga nulla.

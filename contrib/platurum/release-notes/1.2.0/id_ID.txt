@@ -1,0 +1,4 @@
+• Tab “Dompet”: “Terima”, “Pindai kode QR”, dan “Kirim” dalam satu baris; di layar sempit hanya ikonnya yang tampil.
+• Pemindai dan halaman “Kirim” mengenali kode pembayaran dan kode penarikan di dalam tautan web dan tautan bitcoin.
+• Kode penarikan, misalnya voucher, membuka jendela yang menyebut nama situs yang mengirim uang ke dompet ini.
+• Masuk ke situs web dengan dompet Anda: dompet selalu bertanya dulu, memakai kunci terpisah per situs, dan tidak membayar apa pun.

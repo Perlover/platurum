@@ -25,8 +25,9 @@ The format (design whats-new v2 8.2): UTF-8 with LF line ends and a line end aft
 markers and the line ends between items counted, the last line end not: the limit of the "What's new" field of
 Google Play, which takes the same file); no markup, links or emoji; no invisible character inside a line — control
 characters, format characters (bidi marks and overrides such as U+202E, zero widths, the soft hyphen) and the line and
-paragraph separators U+2028, U+2029 — except U+200C ZERO WIDTH NON-JOINER (Persian spelling); a language file has as
-many items as en.txt of its version. The rule of the words (plain words, no calls to action, no praise, no names of
+paragraph separators U+2028, U+2029 — except U+200C ZERO WIDTH NON-JOINER (Persian spelling); no translator's
+placeholder left over (⍽ U+237D, ‹Z›; ‹ and › alone are quotation marks and pass); a language file has as many items
+as en.txt of its version. The rule of the words (plain words, no calls to action, no praise, no names of
 other services; one text for every build of the version) is the writer's, not this check's; how the notes are made:
 the project skill .claude/skills/whats-new/SKILL.md.
 """
@@ -51,6 +52,10 @@ _FORBIDDEN = (
     (re.compile(r'\*\*|__|`|\]\(|^#|\[[^\]]*\]'), 'markup'),
     (re.compile(r'(?i)\b(?:https?://|www\.)|\b[\w.-]+\.(?:com|org|net|app|io)\b'), 'a link'),
     (re.compile('[\U0001F000-\U0001FAFF☀-➿️]'), 'an emoji'),
+    # BR-576: a placeholder the translators write instead of an invisible character and a script replaces afterwards
+    # (the project skill whats-new, step 6): ⍽ U+237D for U+00A0, ‹Z› for U+200C. ‹ and › on their own stay legal:
+    # they are real quotation marks of some languages.
+    (re.compile('\u237d|‹Z›'), 'a translator placeholder'),
 )
 # BR-257: the invisible characters a line may not hold — control characters (Unicode Cc: the tab, CR and LF have their
 # own rules), format characters (Cf: the bidi marks, embeddings, overrides and isolates such as U+202E, the soft hyphen,

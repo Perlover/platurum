@@ -1,0 +1,4 @@
+• Karta Peňaženka: Prijať, Naskenovať QR kód a Odoslať sú v jednom riadku; na úzkych obrazovkách sú len ikony.
+• Skener a stránka Odoslať nájdu platobné kódy aj kódy na výber peňazí vo webových a bitcoinových odkazoch.
+• Kód na výber peňazí, napríklad poukaz, otvorí okno s názvom webu, ktorý posiela peniaze do tejto peňaženky.
+• Prihláste sa na weby svojou peňaženkou: najprv sa opýta, pre každý web použije samostatný kľúč a nič nezaplatí.

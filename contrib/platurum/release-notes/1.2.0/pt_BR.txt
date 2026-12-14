@@ -1,0 +1,4 @@
+• Aba Carteira: Receber, Escanear código QR e Enviar ficam na mesma linha; em telas estreitas, só os ícones.
+• O leitor de QR e a página Enviar encontram códigos de pagamento e de saque dentro de links da web e links bitcoin.
+• Um código de saque, como um voucher, abre uma janela com o nome do site que envia o dinheiro para esta carteira.
+• Faça login em sites com sua carteira: ela pergunta antes, usa uma chave separada para cada site e não paga nada.

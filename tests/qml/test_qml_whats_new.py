@@ -28,15 +28,17 @@ Behaviour (the real code):
   trees: each rule of the format of design 8.2 refused alone, 500 characters accepted and 501 refused; the release
   check of design 8.6 names the version, the language and the reason; a version up to 1.0.0 has nothing to check;
   BR-257: invisible characters inside a line are refused by code point (ZWNJ and the no-break space allowed), and a
-  language file with more or fewer items than en.txt of its version is refused, named.
+  language file with more or fewer items than en.txt of its version is refused, named; BR-576: a translator's
+  placeholder left in a line (U+237D for the no-break space, ‹Z› for ZWNJ) is refused, ‹ and › alone are not.
 - TestReleaseNotesOfTheTree: the tree's own notes pass the format check (the general run, design 8.6: format only),
   and the notes of 1.0.1 are complete (en.txt + one file per po language) and pass the release check (BR-348); so do
-  the notes of 1.0.2 (BR-257), of 1.0.3 (BR-414), of 1.0.4 (BR-494), of 1.1.0 (track notes-110), of 1.1.1 (BR-551)
-  and of 1.1.2 (BR-575).
-- TestTheTreesVersion (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575): the real QENews with the tree's own version
-  and notes (nothing passed in) takes 1.1.2 as current: after 1.1.1 was seen the dots are lit and the sheet shows 1.1.2;
-  after an older version was seen it shows 1.1.2 and every version above the seen one, newest first (seen 1.1.0, 1.0.4,
-  1.0.3, 1.0.2, 1.0.1); a fresh install starts at 1.1.2. BR-263: the tree's notes give the button "Earlier versions" every version
+  the notes of 1.0.2 (BR-257), of 1.0.3 (BR-414), of 1.0.4 (BR-494), of 1.1.0 (track notes-110), of 1.1.1 (BR-551),
+  of 1.1.2 (BR-575) and of 1.2.0 (BR-587).
+- TestTheTreesVersion (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575, BR-587): the real QENews with the tree's own
+  version and notes (nothing passed in) takes 1.2.0 as current: after 1.1.2 was seen the dots are lit and the sheet
+  shows 1.2.0; after an older version was seen it shows 1.2.0 and every version above the seen one, newest first (seen
+  1.1.1, 1.1.0, 1.0.4, 1.0.3, 1.0.2, 1.0.1); a fresh install starts at 1.2.0. BR-263: the tree's notes give the button
+  "Earlier versions" every version
   below the shown one down to 1.0.1, newest first, and nothing below 1.0.1. (The
   cells above pass CURRENT = 1.0.1 and temporary notes themselves: they do not depend on the tree's version.)
 - TestReleaseApkNotesCount: the real contrib/platurum/build-release-apk.sh --verify-only (the stand-in docker of
@@ -44,7 +46,7 @@ Behaviour (the real code):
   tree with release notes needs en.txt + one file per language of version 1.2.3 in the APK; a draft refuses.
 
 Linters (they read product sources as text):
-- TestTheTreesNotesLinter: the sheet of 1.1.2 shows the lines of the tree's en.txt and ru_RU.txt of 1.1.2 as written.
+- TestTheTreesNotesLinter: the sheet of 1.2.0 shows the lines of the tree's en.txt and ru_RU.txt of 1.2.0 as written.
 - TestFloorLinter: the four copies of the floor (qenews.py, check.py, release-tag.sh, build-release-apk.sh) say 1.0.0.
 - TestStartOrderLinter: ElectrumQmlApplication.__init__ creates QENews right after QEConfig and before anything loads
   QML; ElectrumGui.__init__ makes the application before it calls _load_main_qml.
@@ -464,15 +466,15 @@ class TestStartOrder(unittest.TestCase):
     def test_installed_from_is_in_the_config_before_main_qml(self):
         with tempfile.TemporaryDirectory() as tmp:
             fresh = self.start(os.path.join(tmp, 'fresh'), 0)
-            self.assertEqual(fresh, {'installed_from': '1.1.2', 'roots': 0, 'news': 'QENews',
+            self.assertEqual(fresh, {'installed_from': '1.2.0', 'roots': 0, 'news': 'QENews',
                                      'news_is_app_news': True, 'lit': []})
             update = self.start(os.path.join(tmp, 'update'), 1)
             self.assertEqual(update['installed_from'], '1.0.0')
             self.assertEqual(update['roots'], 0)
             self.assertEqual(update['lit'], NODES)  # the tree's own notes (contrib/platurum/release-notes)
-            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.1.2
+            # the fresh install accepted the terms (main.qml writes the key) and starts again: still 1.2.0
             again = self.start(os.path.join(tmp, 'fresh'), 1)
-            self.assertEqual(again['installed_from'], '1.1.2')
+            self.assertEqual(again['installed_from'], '1.2.0')
             self.assertEqual(again['lit'], [])
 
 
@@ -577,6 +579,33 @@ class TestReleaseNotesFormat(unittest.TestCase):
         # allowed: ZWNJ inside a Persian word, the no-break space
         self.assertEqual(self.errors(GOOD.replace(line, '• می\u200cشود.')), [])
         self.assertEqual(self.errors(GOOD.replace(line, '• Another\u00a0thing.')), [])
+
+    def test_a_translator_placeholder_left_over(self):
+        # BR-576: the placeholders the skill whats-new (step 6) tells translators to write — U+237D for a no-break space,
+        # ‹Z› for ZWNJ — are refused when left in a line; ‹ and › on their own are quotation marks and pass
+        line = '• Another thing.'
+        cases = (
+            ('• Another\u237dthing.', "a translator placeholder: '• Another\u237dthing.'"),
+            ('• می‹Z›شود.', "a translator placeholder: '• می‹Z›شود.'"),
+            ('• «\u237dHistorique\u237d»\u237d: une date.',
+             "a translator placeholder: '• «\u237dHistorique\u237d»\u237d: une date.'"),
+        )
+        for text, want in cases:
+            with self.subTest(text=text):
+                self.assertEqual(self.errors(GOOD.replace(line, text)), [want])
+        for text in ('• Il dit ‹ oui ›.', '• ‹Zürich› et ‹Z ›.', '• Another\u00a0thing.', '• می\u200cشود.'):
+            with self.subTest(text=text):
+                self.assertEqual(self.errors(GOOD.replace(line, text)), [])
+        # the release check names the version, the language and the reason, and exits 1
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = _tree(tmp)
+            for lang in ('en', 'de_DE', 'fr_FR', 'ru_RU'):
+                _write(os.path.join(notes, '1.0.2', lang + '.txt'), GOOD)
+            _write(os.path.join(notes, '1.0.2', 'fr_FR.txt'), GOOD.replace(line, '• Une\u237dchose.'))
+            r = subprocess.run([sys.executable, '-I', CHECK_PY, '--root', tmp, '--release', '1.0.2'], capture_output=True,
+                               text=True, timeout=60)
+            self.assertEqual((r.returncode, r.stdout),
+                             (1, "refused: release notes of 1.0.2: fr_FR: a translator placeholder: '• Une\u237dchose.'\n"))
 
     def test_as_many_items_as_en(self):
         # BR-257 b: every language file of a version has as many items as en.txt (one line per change)
@@ -752,99 +781,123 @@ class TestReleaseNotesOfTheTree(unittest.TestCase):
         r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.1.2'], capture_output=True, text=True, timeout=60)
         self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.1.2: ok\n'))
 
+    def test_the_notes_of_1_2_0(self):
+        # BR-587: the notes of 1.2.0 are complete (en.txt + one file per po language) and pass the release check of
+        # 1.2.0, which also checks 1.0.1 to 1.1.2 again and holds every language to the number of items of en.txt
+        po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
+        langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.2.0')
+        self.assertEqual(sorted(os.listdir(d)), sorted(['en.txt'] + [lang + '.txt' for lang in langs]))
+        r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.2.0'], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.2.0: ok\n'))
+
 
 class TestTheTreesVersion(_NewsBase):
-    """behaviour (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575): the real QENews with nothing passed in — the
-    app's version from electrum/version.py and the notes of the source tree (contrib/platurum/release-notes; the APK's
-    copy is absent here) — takes 1.1.2 as current and shows its notes"""
+    """behaviour (BR-378, BR-414, BR-494, notes-110, BR-551, BR-575, BR-587): the real QENews with nothing passed in —
+    the app's version from electrum/version.py and the notes of the source tree (contrib/platurum/release-notes; the
+    APK's copy is absent here) — takes 1.2.0 as current and shows its notes"""
 
     def tree_news(self, cfg, lang):
         from electrum.gui.qml.qenews import QENews
         return QENews(cfg, debug_build=False, language=lang)
 
+    def test_an_update_from_1_1_2_seen(self):
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.1.2'}, platurum_whatsnew_from='1.1.1')
+        news = self.tree_news(cfg, 'en_UK')
+        self.assertEqual(news.lit, NODES)
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0'])   # read from en.txt (else left out)
+        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.2.0'])
+        news.markSeen('whatsnew')
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.1.2'))
+        self.assertEqual(news.lit, [])
+
     def test_an_update_from_1_1_1_seen(self):
+        # 1.1.2 skipped: the sheet shows 1.2.0 and 1.1.2, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.1.1'}, platurum_whatsnew_from='1.1.0')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2'])   # read from en.txt (else left out)
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.1.2'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0', '1.1.2'])
+        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.2.0', '1.1.2'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.1.2'}, '1.1.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.1.1'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_1_0_seen(self):
-        # 1.1.1 skipped: the sheet shows 1.1.2 and 1.1.1, newest first (design 4.6)
+        # 1.1.2 and 1.1.1 skipped: the sheet shows 1.2.0, 1.1.2 and 1.1.1, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.1.0'}, platurum_whatsnew_from='1.0.4')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2', '1.1.1'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.1.2', '1.1.1'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0', '1.1.2', '1.1.1'])
+        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.2.0', '1.1.2', '1.1.1'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.1.2'}, '1.1.0'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.1.0'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_4_seen(self):
-        # 1.1.0 and 1.1.1 skipped: the sheet shows 1.1.2, 1.1.1 and 1.1.0, newest first (design 4.6)
+        # 1.1.0 to 1.1.2 skipped: the sheet shows 1.2.0, 1.1.2, 1.1.1 and 1.1.0, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.4'}, platurum_whatsnew_from='1.0.3')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2', '1.1.1', '1.1.0'])
-        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.1.2', '1.1.1', '1.1.0'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0', '1.1.2', '1.1.1', '1.1.0'])
+        self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()], ['1.2.0', '1.1.2', '1.1.1', '1.1.0'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.1.2'}, '1.0.4'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.0.4'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_3_seen(self):
-        # 1.0.4 to 1.1.1 skipped: the sheet shows 1.1.2, 1.1.1, 1.1.0 and 1.0.4, newest first (design 4.6)
+        # 1.0.4 to 1.1.2 skipped: the sheet shows 1.2.0, 1.1.2, 1.1.1, 1.1.0 and 1.0.4, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.3'}, platurum_whatsnew_from='1.0.2')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2', '1.1.1', '1.1.0', '1.0.4'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.1.2', '1.1.1', '1.1.0', '1.0.4'])
+                         ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.1.2'}, '1.0.3'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.0.3'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_2_seen(self):
-        # 1.0.3 to 1.1.1 skipped: the sheet shows 1.1.2, 1.1.1, 1.1.0, 1.0.4 and 1.0.3, newest first (design 4.6)
+        # 1.0.3 to 1.1.2 skipped: the sheet shows 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4 and 1.0.3, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.2'}, platurum_whatsnew_from='1.0.1')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
+                         ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.1.2'}, '1.0.2'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.0.2'))
         self.assertEqual(news.lit, [])
 
     def test_an_update_from_1_0_1_seen(self):
-        # 1.0.2 to 1.1.1 skipped: the sheet shows 1.1.2, 1.1.1, 1.1.0, 1.0.4, 1.0.3 and 1.0.2, newest first (design 4.6)
+        # 1.0.2 to 1.1.2 skipped: the sheet shows 1.2.0, 1.1.2, 1.1.1, 1.1.0, 1.0.4, 1.0.3 and 1.0.2, newest first (design 4.6)
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
         news = self.tree_news(cfg, 'en_UK')
         self.assertEqual(news.lit, NODES)
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
         self.assertEqual([n['version'] for n in self.tree_news(cfg, 'ru_RU').notes()],
-                         ['1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
+                         ['1.2.0', '1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
         news.markSeen('whatsnew')
-        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.1.2'}, '1.0.1'))
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.2.0'}, '1.0.1'))
         self.assertEqual(news.lit, [])
 
     def test_earlier_versions_of_the_tree(self):
         # BR-263, acceptance 1 on the notes the APK bundles: below each version all the older ones down to
         # 1.0.1, newest first, then nothing
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
-                          platurum_news_seen={'whatsnew': '1.1.1'}, platurum_whatsnew_from='1.1.0')
+                          platurum_news_seen={'whatsnew': '1.1.2'}, platurum_whatsnew_from='1.1.1')
         for lang in ('en_UK', 'ru_RU'):
             with self.subTest(lang=lang):
                 news = self.tree_news(cfg, lang)
-                self.assertTrue(news.hasEarlier('1.1.2'))
+                self.assertTrue(news.hasEarlier('1.2.0'))
+                self.assertEqual([n['version'] for n in news.earlier('1.2.0', 5)],
+                                 ['1.1.2', '1.1.1', '1.1.0', '1.0.4', '1.0.3'])
                 self.assertEqual([n['version'] for n in news.earlier('1.1.2', 5)],
                                  ['1.1.1', '1.1.0', '1.0.4', '1.0.3', '1.0.2'])
                 self.assertEqual([n['version'] for n in news.earlier('1.1.1', 5)],
@@ -857,25 +910,25 @@ class TestTheTreesVersion(_NewsBase):
 
     def test_a_fresh_install(self):
         news = self.tree_news(self.config(platurum_terms_of_use_accepted=0), 'en_UK')
-        self.assertEqual(self.stored(), ('1.1.2', None, None))
+        self.assertEqual(self.stored(), ('1.2.0', None, None))
         self.assertEqual(news.lit, [])
-        self.assertEqual([n['version'] for n in news.notes()], ['1.1.2'])
+        self.assertEqual([n['version'] for n in news.notes()], ['1.2.0'])
 
 
 class TestTheTreesNotesLinter(_NewsBase):
-    """linter (reads the tree's notes files as text): the sheet of 1.1.2 shows the lines of en.txt and ru_RU.txt of
-    1.1.2 as they are written, without the "• " marker, in the file's order"""
+    """linter (reads the tree's notes files as text): the sheet of 1.2.0 shows the lines of en.txt and ru_RU.txt of
+    1.2.0 as they are written, without the "• " marker, in the file's order"""
 
     def test_the_sheet_shows_the_files(self):
         from electrum.gui.qml.qenews import QENews
-        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.1.1'})
-        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.1.2')
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_seen={'whatsnew': '1.1.2'})
+        d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.2.0')
         for lang, name in (('en_UK', 'en.txt'), ('ru_RU', 'ru_RU.txt')):
             with self.subTest(lang=lang):
                 with open(os.path.join(d, name), encoding='utf-8') as f:
                     want = [line[len('• '):] for line in f.read().split('\n') if line]
                 news = QENews(cfg, debug_build=False, language=lang)
-                self.assertEqual(news.notes(), [{'version': '1.1.2', 'items': want}])
+                self.assertEqual(news.notes(), [{'version': '1.2.0', 'items': want}])
 
 
 class TestReleaseApkNotesCount(unittest.TestCase):

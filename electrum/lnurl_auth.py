@@ -32,7 +32,7 @@ LUD05_PURPOSE = 138 + 0x80000000          # m/138'
 LOGIN_SEED_TYPES = ('standard', 'segwit')  # Electrum seed words (2.0 or later) whose BIP32 root the wallet can rebuild
 LOGIN_ACTIONS = ('register', 'login', 'link', 'auth')  # LUD-04's `action`; absent or unknown -> 'login'
 LOGIN_TIMEOUT = 45                         # seconds: the callback precedent (util._make_aiohttp_session's default)
-MAX_ANSWER_BYTES = 65536                   # what is read of the server's answer
+MAX_ANSWER_BYTES = 65536                   # the longest answer taken (P2: a longer one is E3)
 
 
 class LoginLinkError(Exception):
@@ -147,11 +147,26 @@ class LoginAnswer:
     NO_ANSWER = 'no answer'    # E2
 
 
+async def _read_answer(content) -> bytes:
+    """the whole body, or the first MAX_ANSWER_BYTES + 1 bytes of a longer one (enough to tell it is too long).
+    aiohttp's `read(n)` returns what has arrived so far, at most n bytes — not n bytes — so an answer that comes in
+    pieces (two writes of the server, chunks, a proxy) is read piece by piece until the end (b'')"""
+    parts, size = [], 0
+    while size <= MAX_ANSWER_BYTES:
+        part = await content.read(MAX_ANSWER_BYTES + 1 - size)
+        if not part:
+            break
+        parts.append(part)
+        size += len(part)
+    return b''.join(parts)
+
+
 async def request_login(url: str) -> Tuple[str, Optional[str]]:
-    """ONE GET of the signed URL; (LoginAnswer.*, reason). The body is read whatever the HTTP status (LUD-01); no
-    exception leaves this coroutine and none of its texts is logged (they carry the URL)"""
+    """ONE GET of the signed URL; (LoginAnswer.*, reason). The body is read whatever the HTTP status (LUD-01), to its
+    end, up to MAX_ANSWER_BYTES (a longer one: E3); no exception leaves this coroutine and none of its texts is logged
+    (they carry the URL)"""
     async def on_finish(resp):
-        return await resp.content.read(MAX_ANSWER_BYTES)
+        return await _read_answer(resp.content)
     try:
         body = await Network.async_send_http_on_proxy('get', url, timeout=LOGIN_TIMEOUT, on_finish=on_finish)
     except (asyncio.TimeoutError, aiohttp.client_exceptions.ClientError) as e:
@@ -161,6 +176,9 @@ async def request_login(url: str) -> Tuple[str, Optional[str]]:
         _logger.info(f'login: answer unreadable ({type(e).__name__})')
         return LoginAnswer.UNREADABLE, None
     try:
+        if len(body) > MAX_ANSWER_BYTES:
+            _logger.info('login: answer unreadable (too long)')
+            return LoginAnswer.UNREADABLE, None
         text = body.decode('utf-8', errors='replace') if isinstance(body, (bytes, bytearray)) else str(body)
         answer = json.loads(text)
         _raise_on_error_status(answer)

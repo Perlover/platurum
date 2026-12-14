@@ -13,7 +13,10 @@ import "controls"
 // the authentication of every signing in this app, the key of this domain, ONE request). The answer is shown here:
 // OK, the site's reason, or an honest error. The button works only once the window has been on top for a second
 // (E6: a window that appears under the person's finger — a link from outside, an NFC tag — cannot take a tap meant
-// for something else); it is off again whenever another window is over it.
+// for something else); it is off again whenever another window is over it, while the app is away from the screen,
+// and from the moment the window starts closing (fix round 1: P1, F4).
+// The domain is never in the window's header: the header does not scroll, and a long host wrapped there ran under the
+// buttons at a large text size (P3). The question, the answer and the domain are in the scrolling content.
 M3Dialog {
     id: dialog
 
@@ -54,9 +57,8 @@ M3Dialog {
         return qsTranslate('LnurlAuthDialog', "%1 accepted this wallet's key").arg(d)
     }
 
-    title: _failed ? qsTranslate('WalletMainView', 'Error')
-         : _state === 'done' ? _done(auth.action, auth.domain)
-         : _question(auth.action, auth.domain)
+    // P3: a short title or none — the domain is in the content (loginQuestion, loginDomain)
+    title: _failed ? qsTranslate('WalletMainView', 'Error') : ''
     iconName: _failed ? 'warning' : 'link'
 
     onClosed: destroy()
@@ -80,10 +82,13 @@ M3Dialog {
     }
 
     // E6: «Log in» is armed once this window has been the top window for armDelay; another window over it disarms
-    // it, and its coming back on top starts the delay again. On top: the last of app.activeDialogs (kept by
+    // it, and its coming back on top starts the delay again. On top: the app in front (F4: away from the screen — another
+    // app, the lock screen, the notification shade — nothing is on top), the last of app.activeDialogs (kept by
     // M3DialogBase once a window has opened) AND nothing visible above this window's own item in the popup layer —
     // a window that is still opening (not yet in activeDialogs) already covers this one there
     function _onTop() {
+        if (Qt.application.state !== Qt.ApplicationActive)
+            return false
         var open = app.activeDialogs || []
         if (open.length === 0 || open[open.length - 1] !== dialog)
             return false
@@ -102,8 +107,9 @@ M3Dialog {
         return seen
     }
     property real _topSince: -1
+    property bool _closing: false   // from aboutToHide: the close animation still shows the button (P1)
     function _checkTop() {
-        if (!_onTop()) {
+        if (_closing || !_onTop()) {
             _topSince = -1
             auth.setArmed(false)
             return
@@ -123,10 +129,26 @@ M3Dialog {
     }
     // a window that starts opening over this one disarms it at once, not at the next tick
     property var _layer: null
-    onAboutToShow: _layer = background && background.parent ? background.parent.parent : null
+    onAboutToShow: {
+        _closing = false
+        _layer = background && background.parent ? background.parent.parent : null
+    }
     Connections {
         target: dialog._layer
         function onChildrenChanged() {
+            dialog._checkTop()
+        }
+    }
+    // P1: every close (Cancel, Back, the wallet changed, a tap outside) disarms at its start, and nothing arms it again
+    onAboutToHide: {
+        _closing = true
+        _checkTop()
+    }
+    // F4: leaving the screen disarms at once — not at a tick of the timer, which may not run while the app is away — so
+    // the delay counts again from the return, never from the (wall) time the window was on top before
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
             dialog._checkTop()
         }
     }
@@ -144,11 +166,27 @@ M3Dialog {
             width: flick.width
             spacing: m3.space12
 
-            // the domain, large and as plain text (M3Text): the one domain the key is made for and the request goes to
+            // the question («Log in to <domain>?», the verb by LUD-04 action), or once the site said OK its answer:
+            // drawn as the dialog's headline would be (P3: here, where it scrolls, not in the fixed header)
+            M3Text {
+                objectName: 'loginQuestion'
+                Layout.fillWidth: true
+                visible: auth.domain !== '' && !dialog._failed
+                role: 'headlineSmall'
+                wrapMode: Text.Wrap
+                lineHeightMode: Text.ProportionalHeight
+                lineHeight: 1.0
+                horizontalAlignment: Text.AlignHCenter
+                text: dialog._state === 'done' ? dialog._done(auth.action, auth.domain)
+                                               : dialog._question(auth.action, auth.domain)
+            }
+
+            // the domain, large and as plain text (M3Text): the one domain the key is made for and the request goes to;
+            // kept when the site's answer is an error (the reason does not say which site)
             M3Text {
                 objectName: 'loginDomain'
                 Layout.fillWidth: true
-                visible: auth.domain !== '' && !dialog._failed
+                visible: auth.domain !== ''
                 role: 'titleLarge'
                 wrapMode: Text.WrapAnywhere
                 text: auth.domain
@@ -195,7 +233,9 @@ M3Dialog {
         M3Button {
             objectName: 'loginCancel'
             variant: 'text'
-            text: dialog._asking ? qsTranslate('main', 'Cancel') : qsTranslate('HelpDialog', 'Close')
+            // P4: once the one request is under way, closing the window does not stop the login: «Close», not «Cancel»
+            text: dialog._state === 'ready' || dialog._state === 'authorizing' ? qsTranslate('main', 'Cancel')
+                                                                                : qsTranslate('HelpDialog', 'Close')
             onClicked: dialog.close()
         }
     ]

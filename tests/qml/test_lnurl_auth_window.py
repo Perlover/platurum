@@ -13,14 +13,22 @@ Network.async_send_http_on_proxy replaced by a made-up LUD-04 server that verifi
 ECDSA of tests/test_lnurl_auth.py), on the app's own asyncio loop in its own thread. A login link is parsed by the real
 PaymentIdentifier and handed to the window as PaymentFlow.openLnurlAuth does (`createObject(app, {pi: pi})`).
 A «tap» calls the button's onClicked whether the button is enabled or not: the guard of the object is measured, not
-only the button's look. The QELnurlAuth type is the real class with a recorder of its authRequired signal.
+only the button's look. The QELnurlAuth type is the real class with a recorder of its authRequired signal (and of
+itself, so the scene reads its `armed` and `state`). The made-up server gives its answer in pieces, as aiohttp's stream
+does (`content.read(n)` returns what has arrived, at most n bytes: fix round 1, P2). No row sleeps a fixed time for
+the arming: it polls the window's object until armed, within a bound, and records when (fix round 1, I1, I2).
 
-Rows: the window's texts (title, the domain large, the note, the verb); a tap at once after opening -> nothing; armed
-after the delay; a second window over it disarms it and is itself unarmed (E6); the first window, back on top, is
-armed again; with «Payment authentication» on: the password asked, a wrong one -> «Invalid Password», nothing derived,
-nothing sent; the right one -> one request to the first window's host (E3), «Logged in to site.com»; open, wait, Back
--> nothing asked, derived or sent (N5); the setting off -> no password, one request; an ERROR -> the reason; a wallet
-that cannot log in -> its sentence, no button; the wallet changed -> the window closes, nothing sent.
+Rows: the window's texts (no title, the question and the domain large in the content, the note, the verb); a tap at
+once after opening -> nothing; armed only after the window has been on top about a second (not yet at 0.6 s); a second
+window over it disarms it and is itself unarmed (E6); the first window, back on top, is armed again after the full
+delay; with «Payment authentication» on: the password asked, a wrong one -> «Invalid Password», nothing derived,
+nothing sent; the right one -> one request to the first window's host (E3), «Logged in to site.com»; open, armed, Back
+-> nothing asked, derived or sent (N5); the setting off -> no password, one request; an ERROR -> the reason; while the
+request is under way the second button says «Close» (P4); a wallet that cannot log in -> its sentence, the domain, no
+button; the wallet changed -> the window closes, nothing sent. Fix round 1: a tap while the window closes (Cancel,
+Back, the wallet changed) -> nothing asked or sent (P1); the app away from the screen -> disarmed, and back -> a tap at
+once does nothing, armed only after the full delay (F4); the app's largest text size and a long legal host -> the
+domain whole and reachable in the content, nothing under the buttons, and a short host as before (P3).
 Expected values: literals by hand (the sentences of plan v2 D7, the hosts).
 """
 import json
@@ -76,6 +84,7 @@ loop, stopping, loop_thread = util.create_and_start_event_loop()
 AUTH = []      # (window's domain, method, message) of every authRequired
 DERIVED = []   # the domains a key was derived for
 GETS = []      # (raw host, verified) of every request
+CREATED = []   # every LnurlAuth object, in the order the windows made them
 _sign = qelnurlauth.sign_login
 def _counted_sign(ks, pw, req):
     DERIVED.append(req.domain)
@@ -85,23 +94,47 @@ qelnurlauth.sign_login = _counted_sign
 class LnurlAuth(QELnurlAuth):
     def __init__(self, parent=None):
         super().__init__(parent)
+        CREATED.append(self)
         self.authRequired.connect(lambda m, a: AUTH.append([self.domain, m, a]))
 qmlRegisterType(LnurlAuth, 'org.electrum', 1, 0, 'LnurlAuth')
 
 import urllib.parse
 class _Resp:
+    # `content.read(n)` as aiohttp's StreamReader: what has arrived, at most n bytes — here never more than 5, so the
+    # answer always comes in pieces (P2); read() with no size: the rest
     def __init__(self, status, body):
         self.status, self._body, self.content = status, body, self
     async def read(self, n=-1):
-        return self._body
+        k = len(self._body) if n is None or n < 0 else min(n, 5)
+        part, self._body = self._body[:k], self._body[k:]
+        return part
+ANSWER = [P['answer']]      # the server's next answer: 'ok', 'error', or 'hold' (no answer: the request stays under way)
+HOLD = asyncio.Event()      # never set
 async def _server(method, url, *, on_finish=None, timeout=None, **kw):
     u = urllib.parse.urlsplit(url)
     d = dict(urllib.parse.parse_qsl(u.query))
     ok = verify_der(d['key'], bytes.fromhex(d['k1']), d['sig'])
     GETS.append([u.hostname, ok])
-    body = {'ok': b'{"status":"OK"}', 'error': b'{"status":"ERROR","reason":"no such account"}'}[P['answer']]
-    return await on_finish(_Resp(200 if P['answer'] == 'ok' else 400, body))
+    if ANSWER[0] == 'hold':
+        await HOLD.wait()
+    body = {'ok': b'{"status":"OK"}', 'error': b'{"status":"ERROR","reason":"no such account"}'}[ANSWER[0]]
+    return await on_finish(_Resp(200 if ANSWER[0] == 'ok' else 400, body))
 Network.async_send_http_on_proxy = _server
+
+def set_application_state(name):
+    # the app leaves or comes back to the screen as Android's platform plugin tells Qt: QWindowSystemInterface's
+    # handleApplicationStateChanged (exported by QtGui; synchronous delivery), so Qt.application.state changes and
+    # its stateChanged reaches QML as on the phone
+    import ctypes, PyQt6
+    lib = ctypes.CDLL(os.path.join(os.path.dirname(PyQt6.__file__), 'Qt6', 'lib', 'libQt6Gui.so.6'))
+    f = getattr(lib, '_ZN22QWindowSystemInterface29handleApplicationStateChangedINS_19SynchronousDeliveryEEEvN2Qt'
+                     '16ApplicationStateEb')
+    f.argtypes, f.restype = [ctypes.c_int, ctypes.c_bool], None
+    state = {'active': Qt.ApplicationState.ApplicationActive, 'inactive': Qt.ApplicationState.ApplicationInactive,
+             'suspended': Qt.ApplicationState.ApplicationSuspended}[name]
+    f(state.value, False)
+    if QGuiApplication.applicationState() != state:
+        raise RuntimeError(f'the application state did not change to {name}')
 
 class AppController(QObject):
     @pyqtSlot(result=float)
@@ -119,6 +152,7 @@ class Biometrics(QObject):
 
 config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-lnurl-auth-window-')})
 config.GUI_QML_PAYMENT_AUTHENTICATION = P['setting']
+config.GUI_QML_M3_TEXT_SCALE = P.get('textScale', 100)   # the app's «Text size» setting, in percent
 QEConfig.instance = None
 q = QEConfig(config)
 w = restore_wallet_from_text(P['words'], path=None, config=config, password=P['password'], gap_limit=2,
@@ -169,14 +203,48 @@ ApplicationWindow {
     property Component passwordDialog: Component { PasswordDialog { onClosed: destroy() } }
     property Component messageDialog: Component { MessageDialog { onClosed: destroy() } }
     property var wins: ({})
+    property var openedAt: ({})   // Date.now() when each window became fully open (Popup.opened)
 """ + AUTH_FUNCTIONS + r"""
     function openLogin(name, pi) {
         var c = Qt.createComponent(Qt.resolvedUrl('LnurlAuthDialog.qml'))
         if (c.status !== Component.Ready) { console.log('LOGIN ' + c.errorString()); return false }
         var d = c.createObject(app, { pi: pi })
         wins[name] = d
+        d.openedChanged.connect(function() { if (d.opened && openedAt[name] === undefined) openedAt[name] = Date.now() })
         d.open()
         return true
+    }
+    function now() { return Date.now() }
+    function openedAtOf(name) { return openedAt[name] === undefined ? -1 : openedAt[name] }
+    function cancel(name) {
+        var d = wins[name], bs = d && d.buttons ? d.buttons : []
+        for (var i = 0; i < bs.length; i++) if (bs[i].objectName === 'loginCancel') bs[i].clicked()
+        return true
+    }
+    function back() {   // the Back key as main.qml's onClosing takes it: the top window, if it allows, doClose()
+        var d = activeDialogs[activeDialogs.length - 1]
+        if (d && d.allowClose) d.doClose()
+        return true
+    }
+    function layout(name) {   // in the window's coordinates; a part's top and bottom in the content's own coordinates
+        var d = wins[name]
+        if (!d || !d.contentItem) return { open: false }
+        var flick = d.contentItem
+        function y(item, at) { return item.mapToItem(null, 0, at).y }
+        function part(objectName) {
+            var it = find(flick, objectName)
+            if (!it || !it.visible) return null
+            var top = it.mapToItem(flick.contentItem, 0, 0).y
+            return { text: it.text, truncated: it.truncated, top: top, bottom: top + it.height, height: it.height,
+                     implicitHeight: it.implicitHeight,
+                     line: it.lineHeightMode === Text.FixedHeight ? it.lineHeight : it.font.pixelSize }
+        }
+        return { open: true, title: d.title, windowHeight: app.height,
+                 dialogTop: y(d.background, 0), dialogBottom: y(d.background, d.background.height),
+                 headerBottom: y(d.header, d.header.height), contentTop: y(flick, 0), contentBottom: y(flick, flick.height),
+                 viewHeight: flick.height, contentHeight: flick.contentHeight, scrolls: flick.interactive,
+                 footerTop: y(d.footer, 0),
+                 question: part('loginQuestion'), domain: part('loginDomain'), message: part('loginMessage') }
     }
     function find(item, name) {
         if (!item) return null
@@ -207,13 +275,15 @@ ApplicationWindow {
     function look(name) {
         var d = wins[name]
         if (!d || !d.buttons) return { open: false }
-        var b = button(d)
+        var b = button(d), c = null
+        for (var i = 0; i < d.buttons.length; i++) if (d.buttons[i].objectName === 'loginCancel') c = d.buttons[i]
         var dom = find(d.contentItem, 'loginDomain'), note = find(d.contentItem, 'loginNote')
-        var msg = find(d.contentItem, 'loginMessage')
-        return { open: true, opened: d.opened, title: d.title, domain: dom && dom.visible ? dom.text : null,
+        var msg = find(d.contentItem, 'loginMessage'), q = find(d.contentItem, 'loginQuestion')
+        return { open: true, opened: d.opened, title: d.title, question: q && q.visible ? q.text : null,
+                 domain: dom && dom.visible ? dom.text : null,
                  domainSize: dom ? dom.font.pixelSize : 0, domainFormat: dom ? dom.textFormat : -1,
                  note: note && note.visible ? note.text : null, message: msg && msg.visible ? msg.text : null,
-                 button: b && b.visible ? b.text : null, enabled: b ? b.enabled : null,
+                 button: b && b.visible ? b.text : null, enabled: b ? b.enabled : null, cancel: c ? c.text : null,
                  top: activeDialogs.length > 0 && activeDialogs[activeDialogs.length - 1] === d }
     }
     function topDialog() {
@@ -240,28 +310,95 @@ def call(name, *args):
                                  *[Q_ARG('QVariant', a) for a in args])
     return r.toVariant() if hasattr(r, 'toVariant') else r
 
+OBJS = {}     # window name -> its LnurlAuth object
+MARKS = {}    # a name -> Date.now() at a step
+ARMING = {}   # window name -> the last `armed` poll: {'armed', 'first', 'lastUnarmed'} (ms from its reference)
+
+def obj_look(name):
+    o = OBJS.get(name)
+    try:
+        return {'armed': o.armed, 'state': o.state} if o is not None else None
+    except RuntimeError:   # destroyed with its window
+        return None
+
+def obj_state(name):
+    o = OBJS.get(name)
+    try:
+        return o.state if o is not None else None
+    except RuntimeError:
+        return None
+
+def poll(until, seconds):
+    t0 = time.monotonic()
+    while not until() and time.monotonic() - t0 < seconds:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.003)
+
 out = []
 for step in P['steps']:
     kind = step[0]
     if kind == 'open':
+        n = len(CREATED)
         ok = call('openLogin', step[1], PaymentIdentifier(None, step[2]))
-        if not ok:
+        if not ok or len(CREATED) != n + 1:
             print('JSON ' + json.dumps({'error': 'the login window did not load'}))
             sys.stdout.flush()
             os._exit(0)
+        OBJS[step[1]] = CREATED[-1]
     elif kind == 'wait':
         pump(step[1])
+    elif kind == 'armed':
+        # I1: poll (bounded: a hang guard, not an assertion) until the window's object is armed; each poll's time in
+        # ms from the reference — the window's opening ('opened') or a mark. `armed` and the clock are read with no
+        # event processed between them, so `lastUnarmed` is a moment it was unarmed and `first` one it was armed
+        name, ref = step[1], step[2]
+        rec = {'armed': False, 'first': None, 'lastUnarmed': None}
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 3.0:
+            app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+            armed = bool(OBJS[name].armed)
+            base = call('openedAtOf', name) if ref == 'opened' else MARKS[ref]
+            ms = call('now') - base if base >= 0 else None
+            if armed:
+                rec.update(armed=True, first=ms)
+                break
+            if ms is not None:
+                rec['lastUnarmed'] = ms
+            time.sleep(0.003)
+        ARMING[name] = rec
+    elif kind == 'answered':   # the request answered (or the window gone): polled, bounded
+        poll(lambda: obj_state(step[1]) not in ('authorizing', 'sending'), 5.0)
+    elif kind == 'sent':       # the server got that many requests: polled, bounded
+        poll(lambda: len(GETS) >= step[1], 5.0)
+    elif kind == 'mark':
+        MARKS[step[1]] = call('now')
     elif kind == 'tap':
         call('tap', step[1])
+    elif kind == 'cancel':
+        call('cancel', step[1])
+    elif kind == 'back':
+        call('back')
     elif kind == 'password':
         call('password', step[1])
     elif kind == 'close':
         call('close', step[1])
     elif kind == 'walletLoaded':
         daemon.walletLoaded.emit('', '')
+    elif kind == 'appState':
+        set_application_state(step[1])
+    elif kind == 'answerWith':
+        ANSWER[0] = step[1]
+    elif kind == 'layout':
+        pump(50)
+        out.append({'layout': call('layout', step[1])})
     elif kind == 'look':
         pump(50)
-        out.append({'wins': {n: call('look', n) for n in step[1]}, 'top': json.loads(call('topDialog')),
+        wins = {}
+        for n in step[1]:
+            wins[n] = call('look', n)
+            if wins[n]['open']:   # (a closed window's object lingers here: no event loop runs its deferred delete)
+                wins[n]['obj'] = obj_look(n)
+        out.append({'wins': wins, 'top': json.loads(call('topDialog')), 'arming': json.loads(json.dumps(ARMING)),
                     'auth': list(AUTH), 'derived': list(DERIVED), 'gets': list(GETS)})
 print('JSON ' + json.dumps(out))
 sys.stdout.flush()
@@ -288,9 +425,14 @@ def _run(params):
 
 A = f'keyauth://site.com/l?tag=login&k1={K1}'
 B = f'keyauth://login.example/l?tag=login&k1={K1}&action=register'
+C = f'keyauth://third.example/l?tag=login&k1={K1}'
+# a legal host whose end is far from its start: labels of 63 characters, the longest a DNS label may be (review B's P3)
+LONG = 'accounts.site.com.' + 'b' * 63 + '.' + 'c' * 63 + '.' + 'd' * 52 + '.evil.example'
+LONG_LINK = f'keyauth://{LONG}/l?tag=login&k1={K1}'
 NOTE = "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 CANNOT = ('This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words '
           '(Electrum 2.0 or later).')
+REASON = "The LNURL server answered with an error:\n'no such account'"
 
 
 class _Looks(unittest.TestCase):
@@ -300,6 +442,13 @@ class _Looks(unittest.TestCase):
         super().assertEqual(first, second, msg or (json.dumps(getattr(self, 'r', None), ensure_ascii=False)
                                                    + '\nscene stderr: ' + getattr(self, 'err', '')))
 
+    def assertNotBeforeTheDelay(self, arming):
+        # I2 (E6: «Log in» works once the window has been on top for about a second): armed at last, never at a poll
+        # before 0.9 s from the reference (0.1 s of slack for the poll's step), and seen unarmed at 0.6 s or later
+        self.assertEqual(True, arming['armed'])
+        self.assertGreaterEqual(arming['first'], 900, json.dumps(arming))
+        self.assertGreaterEqual(arming['lastUnarmed'], 600, json.dumps(arming))
+
 
 class TestTheTapThePasswordTheTwoWindows(_Looks):
     """«Payment authentication» on, a wallet with a password"""
@@ -308,26 +457,26 @@ class TestTheTapThePasswordTheTwoWindows(_Looks):
     def setUpClass(cls):
         cls.r = _run({'setting': True, 'password': 'secret', 'words': SEGWIT, 'answer': 'ok', 'steps': [
             ['open', 'a', A], ['tap', 'a'], ['look', ['a']],                                   # 0: at once
-            ['wait', 1300], ['look', ['a']],                                                   # 1: armed
+            ['armed', 'a', 'opened'], ['look', ['a']],                                         # 1: armed
             ['open', 'b', B], ['look', ['a', 'b']],                                            # 2: B over A
             ['tap', 'b'], ['tap', 'a'], ['wait', 300], ['look', ['a', 'b']],                   # 3: both unarmed
-            ['close', 'b'], ['wait', 300], ['look', ['a']],                                    # 4: A back, not yet armed
-            ['wait', 1100], ['look', ['a']],                                                   # 5: A armed again
+            ['mark', 'b closed'], ['close', 'b'], ['wait', 300], ['look', ['a']],              # 4: A back, not yet armed
+            ['armed', 'a', 'b closed'], ['look', ['a']],                                       # 5: A armed again
             ['tap', 'a'], ['wait', 300], ['look', ['a']],                                      # 6: the password asked
             ['password', 'wrong'], ['wait', 300], ['look', ['a']],                             # 7: wrong
-            ['password', 'secret'], ['wait', 1500], ['look', ['a']],                           # 8: right -> done
+            ['password', 'secret'], ['answered', 'a'], ['look', ['a']],                        # 8: right -> done
         ]})
         cls.err = _STDERR[0]
 
     def test_the_texts(self):
         a = self.r[0]['wins']['a']
-        self.assertEqual(('Log in to site.com?', 'site.com', NOTE, 'Log in'),
-                         (a['title'], a['domain'], a['note'], a['button']))
+        self.assertEqual(('', 'Log in to site.com?', 'site.com', NOTE, 'Log in'),
+                         (a['title'], a['question'], a['domain'], a['note'], a['button']))
         self.assertEqual(0, a['domainFormat'])   # Text.PlainText
         self.assertGreater(a['domainSize'], 15)  # larger than the body text (15 px)
         b = self.r[2]['wins']['b']
-        self.assertEqual(('Create an account at login.example?', 'login.example', 'Create account'),
-                         (b['title'], b['domain'], b['button']))
+        self.assertEqual(('', 'Create an account at login.example?', 'login.example', 'Create account'),
+                         (b['title'], b['question'], b['domain'], b['button']))
 
     def test_a_tap_at_once_does_nothing(self):
         self.assertEqual((False, [], [], []), (self.r[0]['wins']['a']['enabled'], self.r[0]['auth'],
@@ -335,6 +484,7 @@ class TestTheTapThePasswordTheTwoWindows(_Looks):
 
     def test_armed_after_the_delay(self):
         self.assertEqual((True, True), (self.r[1]['wins']['a']['enabled'], self.r[1]['wins']['a']['top']))
+        self.assertNotBeforeTheDelay(self.r[1]['arming']['a'])   # from the window's opening
 
     def test_a_window_over_it_disarms_and_is_unarmed(self):
         # check-2 E6
@@ -345,6 +495,7 @@ class TestTheTapThePasswordTheTwoWindows(_Looks):
     def test_back_on_top_it_is_armed_again_after_the_delay(self):
         self.assertEqual((True, False), (self.r[4]['wins']['a']['top'], self.r[4]['wins']['a']['enabled']))
         self.assertEqual(True, self.r[5]['wins']['a']['enabled'])
+        self.assertNotBeforeTheDelay(self.r[5]['arming']['a'])   # from B's close: the full delay again
 
     def test_the_password_wrong_then_right(self):
         self.assertEqual([['site.com', 'payment_auth', '']], self.r[6]['auth'])
@@ -354,41 +505,192 @@ class TestTheTapThePasswordTheTwoWindows(_Looks):
                          (self.r[7]['top'], self.r[7]['derived'], self.r[7]['gets']))
         a = self.r[8]['wins']['a']
         self.assertEqual((['site.com'], [['site.com', True]]), (self.r[8]['derived'], self.r[8]['gets']))
-        self.assertEqual(('Logged in to site.com', None), (a['title'], a['button']))
+        self.assertEqual(('', 'Logged in to site.com', None), (a['title'], a['question'], a['button']))
 
 
 class TestBackWithoutATap(unittest.TestCase):
-    # N5: open, wait, Back -> nothing asked, derived or sent
+    # N5: open, armed, Back (as main.qml takes it) -> nothing asked, derived or sent
 
     def test_back(self):
         r = _run({'setting': True, 'password': 'secret', 'words': SEGWIT, 'answer': 'ok', 'steps': [
-            ['open', 'a', A], ['wait', 2000], ['close', 'a'], ['wait', 300], ['look', ['a']]]})
-        self.assertEqual(({'open': False}, [], [], []), (r[0]['wins']['a'], r[0]['auth'], r[0]['derived'],
-                                                        r[0]['gets']))
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['back'], ['wait', 300], ['look', ['a']]]})
+        self.assertEqual((True, {'open': False}, [], [], []), (r[0]['arming']['a']['armed'], r[0]['wins']['a'],
+                                                              r[0]['auth'], r[0]['derived'], r[0]['gets']))
 
 
 class TestTheSettingOffAndTheAnswers(unittest.TestCase):
 
     def test_no_password_one_request_the_reason(self):
         r = _run({'setting': False, 'password': 'secret', 'words': SEGWIT, 'answer': 'error', 'steps': [
-            ['open', 'a', A], ['wait', 1300], ['tap', 'a'], ['wait', 1500], ['look', ['a']]]})
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['tap', 'a'], ['answered', 'a'], ['look', ['a']]]})
         a = r[0]['wins']['a']
         self.assertEqual(([['site.com', 'payment_auth', '']], [['site.com', True]]), (r[0]['auth'], r[0]['gets']))
-        self.assertEqual(('Error', "The LNURL server answered with an error:\n'no such account'", None),
-                         (a['title'], a['message'], a['button']))
+        self.assertEqual(('Error', REASON, None), (a['title'], a['message'], a['button']))
+
+    def test_while_sending_the_window_only_closes(self):
+        # P4: the one request under way — the second button no longer says «Cancel»: closing does not stop the login
+        r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'hold', 'steps': [
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['look', ['a']], ['tap', 'a'], ['sent', 1],
+            ['look', ['a']]]})
+        self.assertEqual(('ready', 'Cancel'), (r[0]['wins']['a']['obj']['state'], r[0]['wins']['a']['cancel']))
+        self.assertEqual(('sending', 'Close', [['site.com', True]]),
+                         (r[1]['wins']['a']['obj']['state'], r[1]['wins']['a']['cancel'], r[1]['gets']))
 
     def test_a_wallet_that_cannot(self):
         r = _run({'setting': True, 'password': None, 'words': XPUB, 'answer': 'ok', 'steps': [
-            ['open', 'a', A], ['wait', 1300], ['tap', 'a'], ['wait', 300], ['look', ['a']]]})
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['tap', 'a'], ['wait', 300], ['look', ['a']]]})
         a = r[0]['wins']['a']
-        self.assertEqual(('Error', CANNOT, None, None), (a['title'], a['message'], a['button'], a['domain']))
-        self.assertEqual(([], []), (r[0]['auth'], r[0]['gets']))
+        self.assertEqual(('Error', CANNOT, None, 'site.com'), (a['title'], a['message'], a['button'], a['domain']))
+        self.assertEqual((True, [], []), (r[0]['arming']['a']['armed'], r[0]['auth'], r[0]['gets']))
 
     def test_the_wallet_changes(self):
         r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'steps': [
-            ['open', 'a', A], ['wait', 1300], ['walletLoaded'], ['wait', 300], ['tap', 'a'], ['wait', 300],
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['walletLoaded'], ['wait', 300], ['tap', 'a'], ['wait', 300],
             ['look', ['a']]]})
         self.assertEqual(({'open': False}, []), (r[0]['wins']['a'], r[0]['gets']))
+
+
+class TestAClosingWindowTakesNoTap(_Looks):
+    """P1 (review B; A F3): «Log in» tapped while its window is closing — the close animation still shows the button —
+    by Cancel, by Back, by the wallet changing: nothing asked, nothing sent. «Payment authentication» off and no
+    password, so a tap that got through would send at once. The tap follows the close with no event in between."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'steps': [
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['cancel', 'a'], ['tap', 'a'], ['wait', 300],
+            ['look', ['a']],                                                                        # 0: Cancel
+            ['open', 'b', B], ['armed', 'b', 'opened'], ['back'], ['tap', 'b'], ['wait', 300],
+            ['look', ['b']],                                                                        # 1: Back
+            ['open', 'c', C], ['armed', 'c', 'opened'], ['walletLoaded'], ['tap', 'c'], ['wait', 300],
+            ['look', ['c']],                                                                        # 2: the wallet
+        ]})
+        cls.err = _STDERR[0]
+
+    def test_cancel(self):
+        self.assertEqual((True, {'open': False}, [], []), (self.r[0]['arming']['a']['armed'], self.r[0]['wins']['a'],
+                                                           self.r[0]['auth'], self.r[0]['gets']))
+
+    def test_back(self):
+        self.assertEqual((True, {'open': False}, [], []), (self.r[1]['arming']['b']['armed'], self.r[1]['wins']['b'],
+                                                           self.r[1]['auth'], self.r[1]['gets']))
+
+    def test_the_wallet_changed(self):
+        self.assertEqual((True, {'open': False}, [], []), (self.r[2]['arming']['c']['armed'], self.r[2]['wins']['c'],
+                                                           self.r[2]['auth'], self.r[2]['gets']))
+
+
+class TestTheAppAwayAndBack(_Looks):
+    """F4 (review A): the app leaves the screen (another app, the lock screen, the notification shade) with an armed
+    login window on top, and comes back. First away and back with no event processed in between (as when the phone
+    runs no timer while the app is away): a tap at once does nothing, armed only after the full delay. Then away for a
+    while: disarmed, a tap does nothing; back: a tap at once does nothing, armed only after the full delay again,
+    counted from the return; then a tap logs in. The app's state changes as on the phone (set_application_state)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'steps': [
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['look', ['a']],                             # 0: armed
+            ['appState', 'inactive'], ['appState', 'suspended'], ['appState', 'active'], ['mark', 'back 1'],
+            ['tap', 'a'], ['look', ['a']],                                                           # 1: no tick away
+            ['armed', 'a', 'back 1'], ['look', ['a']],                                               # 2: armed again
+            ['appState', 'inactive'], ['appState', 'suspended'], ['wait', 300], ['look', ['a']],      # 3: away
+            ['tap', 'a'], ['wait', 300], ['look', ['a']],                                            # 4: a tap away
+            ['appState', 'active'], ['mark', 'back 2'], ['tap', 'a'], ['look', ['a']],               # 5: back, a tap
+            ['armed', 'a', 'back 2'], ['look', ['a']],                                               # 6: armed again
+            ['tap', 'a'], ['answered', 'a'], ['look', ['a']],                                        # 7: logged in
+        ]})
+        cls.err = _STDERR[0]
+
+    def test_away_and_back_at_once(self):
+        self.assertEqual(({'armed': True, 'state': 'ready'}, True), (self.r[0]['wins']['a']['obj'],
+                                                                    self.r[0]['wins']['a']['enabled']))
+        self.assertEqual(({'armed': False, 'state': 'ready'}, [], []), (self.r[1]['wins']['a']['obj'],
+                                                                       self.r[1]['auth'], self.r[1]['gets']))
+        self.assertEqual(True, self.r[2]['wins']['a']['enabled'])
+        self.assertNotBeforeTheDelay(self.r[2]['arming']['a'])   # from the return
+
+    def test_away_it_is_disarmed(self):
+        self.assertEqual(({'armed': False, 'state': 'ready'}, False), (self.r[3]['wins']['a']['obj'],
+                                                                      self.r[3]['wins']['a']['enabled']))
+        self.assertEqual(([], []), (self.r[4]['auth'], self.r[4]['gets']))
+
+    def test_back_a_tap_at_once_does_nothing(self):
+        self.assertEqual(({'armed': False, 'state': 'ready'}, [], []), (self.r[5]['wins']['a']['obj'],
+                                                                       self.r[5]['auth'], self.r[5]['gets']))
+
+    def test_back_armed_only_after_the_full_delay(self):
+        self.assertEqual(True, self.r[6]['wins']['a']['enabled'])
+        self.assertNotBeforeTheDelay(self.r[6]['arming']['a'])   # from the return
+
+    def test_then_the_tap_logs_in(self):
+        self.assertEqual(([['site.com', 'payment_auth', '']], [['site.com', True]], 'Logged in to site.com'),
+                         (self.r[7]['auth'], self.r[7]['gets'], self.r[7]['wins']['a']['question']))
+
+
+class TestALongDomainAtTheLargestText(_Looks):
+    """P3 (review B): the app's largest «Text size» (150 %) and a long legal host whose end is far from its start.
+    Nothing of the domain in the window's fixed header (it does not scroll): the question and the domain lie in the
+    content, which sits between the header and the buttons, on the screen, at least a line of the domain high, and
+    scrolls when taller than its view — so every character of the domain can be brought into view; nothing elided.
+    The same once the site answered (OK: the answer names the domain; ERROR: the domain stays shown, B n1). And a
+    short host at 100 %: all of it in view without scrolling, as before."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'textScale': 150,
+                      'steps': [
+            ['open', 'a', LONG_LINK], ['armed', 'a', 'opened'], ['layout', 'a'],                     # 0: asking
+            ['tap', 'a'], ['answered', 'a'], ['layout', 'a'],                                        # 1: done
+            ['answerWith', 'error'], ['open', 'b', LONG_LINK], ['armed', 'b', 'opened'], ['tap', 'b'],
+            ['answered', 'b'], ['layout', 'b'],                                                      # 2: failed
+            ['look', ['a', 'b']],                                                                    # 3
+        ]})
+        cls.short = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'steps': [
+            ['open', 'a', A], ['armed', 'a', 'opened'], ['layout', 'a']]})
+        cls.err = _STDERR[0]
+
+    def assertInTheContent(self, lay, part, text):
+        msg = json.dumps(lay)
+        self.assertEqual((True, text, False), (lay['open'], (lay[part] or {}).get('text'),
+                                               (lay[part] or {}).get('truncated')), msg)
+        # the content's view: below the header, above the buttons, a line of the domain high at least
+        self.assertLessEqual(lay['headerBottom'], lay['footerTop'], msg)
+        self.assertLessEqual(lay['headerBottom'], lay['contentTop'], msg)
+        self.assertLessEqual(lay['contentBottom'], lay['footerTop'], msg)
+        self.assertGreaterEqual(lay['viewHeight'], lay['domain']['line'], msg)
+        # the window on the screen
+        self.assertGreaterEqual(lay['dialogTop'], 0, msg)
+        self.assertLessEqual(lay['dialogBottom'], lay['windowHeight'], msg)
+        # the part whole inside the content, which scrolls when it is taller than its view
+        self.assertGreaterEqual(lay[part]['top'], 0, msg)
+        self.assertLessEqual(lay[part]['bottom'], lay['contentHeight'], msg)
+        self.assertGreaterEqual(lay[part]['height'], lay[part]['implicitHeight'], msg)
+        self.assertEqual(lay['contentHeight'] > lay['viewHeight'], lay['scrolls'], msg)
+
+    def test_asking(self):
+        lay = self.r[0]['layout']
+        self.assertInTheContent(lay, 'domain', LONG)
+        self.assertInTheContent(lay, 'question', f'Log in to {LONG}?')
+        self.assertEqual('', lay['title'])
+
+    def test_done(self):
+        lay = self.r[1]['layout']
+        self.assertInTheContent(lay, 'domain', LONG)
+        self.assertInTheContent(lay, 'question', f'Logged in to {LONG}')
+        self.assertEqual('', lay['title'])
+
+    def test_failed(self):
+        lay = self.r[2]['layout']
+        self.assertEqual('Error', lay['title'])
+        self.assertInTheContent(lay, 'domain', LONG)
+        self.assertInTheContent(lay, 'message', REASON)
+
+    def test_a_short_host_at_100_percent(self):
+        lay = self.short[0]['layout']
+        self.assertInTheContent(lay, 'domain', 'site.com')
+        self.assertInTheContent(lay, 'question', 'Log in to site.com?')
+        self.assertEqual(False, lay['scrolls'], json.dumps(lay))
 
 
 class TestInRussian(unittest.TestCase):
@@ -396,14 +698,15 @@ class TestInRussian(unittest.TestCase):
 
     def test_the_texts(self):
         r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'lang': 'ru_RU', 'steps': [
-            ['open', 'a', A], ['open', 'b', B], ['look', ['a', 'b']], ['wait', 1300], ['tap', 'b'], ['wait', 1500],
-            ['look', ['b']]]})
+            ['open', 'a', A], ['open', 'b', B], ['look', ['a', 'b']], ['armed', 'b', 'opened'], ['tap', 'b'],
+            ['answered', 'b'], ['look', ['b']]]})
         a, b = r[0]['wins']['a'], r[0]['wins']['b']
-        self.assertEqual(('Войти на site.com?', 'site.com', 'Сайт будет узнавать вас по ключу, который создаётся из '
-                          'сид-фразы этого кошелька только для этого сайта. Ничего не оплачивается.', 'Войти'),
-                         (a['title'], a['domain'], a['note'], a['button']))
-        self.assertEqual(('Создать аккаунт на login.example?', 'Создать аккаунт'), (b['title'], b['button']))
-        self.assertEqual('Сайт login.example принял ключ этого кошелька', r[1]['wins']['b']['title'])
+        self.assertEqual(('', 'Войти на site.com?', 'site.com', 'Сайт будет узнавать вас по ключу, который создаётся '
+                          'из сид-фразы этого кошелька только для этого сайта. Ничего не оплачивается.', 'Войти'),
+                         (a['title'], a['question'], a['domain'], a['note'], a['button']))
+        self.assertEqual(('', 'Создать аккаунт на login.example?', 'Создать аккаунт'),
+                         (b['title'], b['question'], b['button']))
+        self.assertEqual('Сайт login.example принял ключ этого кошелька', r[1]['wins']['b']['question'])
 
 
 if __name__ == '__main__':

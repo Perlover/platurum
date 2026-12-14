@@ -1111,3 +1111,6 @@ LnurlWithdrawRequestDialog|	Receive	both	110fcdc77c1db3271c60ced60873d8d43ecc4db
 LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	322dfa0ef4baf3d1dc64ae71140596a147d0a6c2febcc81dd72f811cd510b139	fork	OK		The site will recognize you by a key which is created from the seed phrase of this wallet only for this site. Nothing is paid.
 HomeTab|	To receive your first funds, tap the button with this icon above.	both	07986aaa4f66f5f39b83324b169bb2fa7221b1953b3b57a21ad9aa6b0b37aee6	fork	OK	action	To receive first funds, press the button with this icon above.
 LnurlWithdrawRequestDialog|	Receive	both	402674e694b6567e2d2320c021a3066650da20552e2ce381c269330be2a86946	fork	OK		Receive / Get (literally "to receive")
+	To see the list, press and hold the Receive button.	both	f1812855ab09651ef9aa98b75e923dde5bab57da87b036cd094062374708ca6a	fork	OK		To see the list, press and hold the "Receive" button.
+WalletMainView|	Receive	both	402674e694b6567e2d2320c021a3066650da20552e2ce381c269330be2a86946	fork	OK		Receive / To receive
+ReceiveRequests|	To access this list from the main screen, press and hold the Receive button	both	ba794f8c1cbb7fa3fcb300d660e8dc2d1b0a03029f5a30da49b1ebe4a937a680	fork	OK		To open this list from the home screen, press and hold the "Receive" button

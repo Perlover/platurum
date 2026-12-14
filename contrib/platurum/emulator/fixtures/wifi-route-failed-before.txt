@@ -1,0 +1,26 @@
+default dev dummy0 table 1002 proto static scope link 
+10.0.2.0/24 dev wlan0 proto kernel scope link src 10.0.2.16 
+local 10.0.2.16 dev wlan0 table local proto kernel scope host src 10.0.2.16 
+broadcast 10.0.2.255 dev wlan0 table local proto kernel scope link src 10.0.2.16 
+local 127.0.0.0/8 dev lo table local proto kernel scope host src 127.0.0.1 
+local 127.0.0.1 dev lo table local proto kernel scope host src 127.0.0.1 
+broadcast 127.255.255.255 dev lo table local proto kernel scope link src 127.0.0.1 
+---RULE
+0:	from all lookup local 
+10000:	from all fwmark 0xc0000/0xd0000 lookup 99 
+11000:	from all iif lo oif dummy0 uidrange 0-0 lookup 1002 
+11000:	from all iif lo oif wlan0 uidrange 0-0 lookup 1016 
+16000:	from all fwmark 0x10063/0x1ffff iif lo lookup 97 
+16000:	from all fwmark 0x10064/0x1ffff iif lo lookup 1016 
+17000:	from all iif lo oif dummy0 lookup 1002 
+17000:	from all iif lo oif wlan0 lookup 1016 
+18000:	from all fwmark 0x0/0x10000 lookup 99 
+19000:	from all fwmark 0x0/0x10000 lookup 98 
+20000:	from all fwmark 0x0/0x10000 lookup 97 
+23000:	from all fwmark 0x64/0x1ffff iif lo lookup 1016 
+31000:	from all fwmark 0x0/0xffff iif lo lookup 1016 
+32000:	from all unreachable
+---ADDR
+16: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 1000
+    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0
+       valid_lft forever preferred_lft forever

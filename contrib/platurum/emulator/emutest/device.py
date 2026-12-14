@@ -377,25 +377,62 @@ class Mapper:
         return (sx + self.x) * self.dpr + self.dx, (sy + self.y) * self.dpr + self.dy
 
 
+WIFI_ROUTES = 'ip -4 route show table all'
+WIFI_DEFAULT = ['default', 'via', '10.0.2.2', 'dev', 'wlan0']      # the emulator's router is wlan0's IPv4 gateway
+
+
 def wifi_route_ok(dev: Device) -> bool:
-    out = dev.shell('ip route show table all', check=False)
-    return any('10.0.2.0/24' in l and 'wlan0' in l and l.split()[0] != 'local' and 'broadcast' not in l
-               for l in out.split('\n'))
+    """BR-580: wlan0's IPv4 default route is in place — a line of `ip -4 route show table all` that starts
+    `default via 10.0.2.2 dev wlan0` in a table other than main (Android routes the app through wlan0's own netd table;
+    its number or name is not relied on; `ip` leaves main unnamed). The kernel's `10.0.2.0/24 … proto kernel` line in
+    main, which this read accepted before, comes back with the address alone: when the image's DHCP client and
+    Android's race, netd's remove-and-add of the address flushes wlan0's table and the default route's add fails, so a
+    session keeps that line with no route at all (fixtures/wifi-route-failed-before.txt)"""
+    for line in dev.shell(WIFI_ROUTES, check=False).split('\n'):
+        w = line.split()
+        if w[:len(WIFI_DEFAULT)] != WIFI_DEFAULT:
+            continue
+        table = w[w.index('table') + 1] if 'table' in w[:-1] else 'main'
+        if table != 'main':
+            return True
+    return False
 
 
-def wifi_reset(dev: Device, tries=3) -> bool:
-    """a start where DHCP left wlan0 without the IPv4 route (crash-v56-426's wifi-reset.sh, ported)"""
+class WifiReset:
+    """wifi_reset's answer, true when wlan0's route is in place at its end; `toggles`: how many times Wi-Fi was turned
+    off and on (none when the route was there at the first read), `seconds`: from the first read to the answer"""
+    __slots__ = ('ok', 'toggles', 'seconds')
+
+    def __init__(self, ok: bool, toggles: int, seconds: float):
+        self.ok, self.toggles, self.seconds = ok, toggles, seconds
+
+    def __bool__(self):
+        return self.ok
+
+    def __repr__(self):
+        return f'WifiReset(ok={self.ok}, toggles={self.toggles}, seconds={self.seconds})'
+
+
+def wifi_reset(dev: Device, tries=3) -> WifiReset:
+    """a start where DHCP left wlan0 without its IPv4 default route (crash-v56-426's wifi-reset.sh, ported; BR-580: the
+    route wifi_route_ok reads): Wi-Fi off, a pause, on, then the route awaited; `tries` times at most"""
+    t0 = time.time()
+    toggles = 0
+
+    def answer(ok):
+        return WifiReset(ok, toggles, round(time.time() - t0, 1))
     for _ in range(tries):
         if wifi_route_ok(dev):
-            return True
+            return answer(True)
         dev.shell('svc wifi disable', check=False)
         time.sleep(3)
         dev.shell('svc wifi enable', check=False)
+        toggles += 1
         for _ in range(15):
             if wifi_route_ok(dev):
-                return True
+                return answer(True)
             time.sleep(2)
-    return wifi_route_ok(dev)
+    return answer(wifi_route_ok(dev))
 
 
 def b64(data: bytes) -> str:

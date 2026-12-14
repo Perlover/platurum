@@ -5474,6 +5474,27 @@ msgstr "[LITA INTE PÅ DETTA MEDDELANDE]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL-servern svarade med ett fel:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} svarade inte. Plånboken kan inte veta om inloggningen gick igenom."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} skickade ett svar som plånboken inte förstår."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Den här plånboken kan inte logga in på webbplatser: inloggning kräver en plånbok med enkel signatur, skapad från en Electrum-ordfras (Electrum 2.0 eller senare)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Den här inloggningslänken är skadad eller ofullständig, så plånboken kan inte använda den."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Plånboken kunde inte logga in. Inget skickades till {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Den här plånbokens ordfras stämmer inte med dess nycklar, så den kan inte logga in på webbplatser."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Den här plånboken kan inte öppna den här kanalsäkerhetskopian: den skapades av en plånbok med en annan ordfras, andra egna ord eller en annan härledningssökväg, eller så har den ändrats efter att den skapades."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "Fel vid tolkning av LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Det här är en inloggningslänk (LNURL-auth) för {}. Inloggning med plånboken stöds inte än."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Det här är en inloggningslänk (LNURL-auth) för {}. Inloggning på webbplatser stöds inte än i datorversionen."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Det här är en webblänk, inte en betallänk. Appen öppnar inte webblänkar."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Preimage"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Skapa ett konto på %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Koppla den här plånboken till ditt konto på %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Bekräfta en åtgärd på %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Logga in på %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Skapa konto"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Koppla"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Bekräfta"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Logga in"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Inloggad på %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 godkände den här plånbokens nyckel"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Webbplatsen känner igen dig via en nyckel som skapas från den här plånbokens ordfras enbart för den här webbplatsen. Inget betalas."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL-betalningsbegäran"
@@ -10537,10 +10612,6 @@ msgstr ""
 "Den aktuella plånboken är en bevakningsplånbok. Du kanske inte kan spendera från dessa adresser.\n"
 "\n"
 "Är du säker?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

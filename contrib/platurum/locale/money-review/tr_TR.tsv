@@ -1120,3 +1120,5 @@ LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid f
 LnurlWithdrawRequestDialog|	Receive	both	1af8ffa2785e9493acb0c9157f3f8b9fc194f7c5a756621882c1f04e11fb6eb1	fork	DOUBT		Take
 LnurlWithdrawRequestDialog|	Receive from %1	both	0c8a363318e7db668612169663419040623600cce87099a5017f573bd93d364b	fork	OK		Taking money from the site %1
 LnurlWithdrawRequestDialog|	Receive	both	b0fccc3e5a5d3096a26d1c6d88f578c079ed735e58ddb4804c797c6a1f5b4ce5	fork	OK		Take the money
+	The wallet could not log in. Nothing was sent to {}.	both	8696a8a35a2f35ed8d0e64c8aa808742d4dfb296c42cd2c5429cb7e738b5a53b	fork	OK		The wallet could not log in. Nothing was sent to the site {}.
+LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	f55d6d2ebaa08094f1c27a25c272962544486597f78370e392ee1467c2184191	fork	OK		The site will recognize you with a key created from this wallet's seed words only for this site. No payment is made.

@@ -5474,6 +5474,27 @@ msgstr "[ՄԻ ՎՍՏԱՀԵՔ ԱՅՍ ՀԱՂՈՐԴԱԳՐՈՒԹՅԱՆԸ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL սերվերը պատասխանեց սխալով:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} կայքը չպատասխանեց։ Դրամապանակը չգիտի, արդյոք մուտքը կատարվել է։"
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} կայքն ուղարկեց պատասխան, որը դրամապանակը չի հասկանում։"
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Այս դրամապանակը չի կարող մուտք գործել կայքեր: մուտքի համար պետք է Electrum-ի սերմի բառերից ստեղծված մեկ ստորագրությամբ դրամապանակ (Electrum 2.0 կամ ավելի նոր)։"
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Մուտքի այս հղումը վնասված է կամ թերի, ուստի դրամապանակը չի կարող այն օգտագործել։"
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Մուտքը չհաջողվեց։ {} կայքին ոչինչ չի ուղարկվել։"
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Այս դրամապանակի սերմի բառերը չեն համապատասխանում նրա բանալիներին, ուստի այն չի կարող մուտք գործել կայքեր։"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Այս դրամապանակը չի կարող բացել ալիքների այս պահուստային պատճենը: այն ստեղծվել է այլ սերմով, այլ հատուկ բառերով կամ այլ ածանցման ուղով դրամապանակի կողմից, կամ փոփոխվել է ստեղծվելուց հետո։"
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "LNURL-ը մշակելիս սխալ"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Սա {} կայքի մուտքի հղում է (LNURL-auth)։ Դրամապանակով մուտքը դեռ չի աջակցվում։"
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Սա {} կայքի մուտքի հղում է (LNURL-auth)։ Համակարգչային տարբերակում կայքեր մուտք գործելը դեռ չի աջակցվում։"
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Սա վեբ հղում է, ոչ թե վճարման հղում։ Հավելվածը վեբ հղումներ չի բացում։"
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Նախապատկեր"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Ստեղծել հաշիվ %1 կայքում?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Կապել այս դրամապանակը ձեր հաշվին %1 կայքում?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Հաստատել գործողություն %1 կայքում?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Մուտք գործել %1 կայք?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Ստեղծել հաշիվ"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Կապել"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Հաստատել"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Մուտք գործել"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Մուտքը %1 կայք կատարված է"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 կայքն ընդունեց այս դրամապանակի բանալին"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Կայքը ձեզ կճանաչի այս դրամապանակի սերմի բառերից միայն այս կայքի համար ստեղծված բանալիով։ Ոչինչ չի վճարվում։"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL վճարման հարցում"
@@ -10537,10 +10612,6 @@ msgstr ""
 "Ընթացիկ դրամապանակը միայն դիտման է։ Հնարավոր է՝ չկարողանաք ծախսել այս հասցեներից։\n"
 "\n"
 "Համոզված եք?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

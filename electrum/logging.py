@@ -665,6 +665,8 @@ _FULL_LOG_SHAPES = (
     (re.compile(rf'\b[5KLc9][{_BASE58}]{{50,51}}\b'), FULL_LOG_MARK_PRIVATE_KEY),  # WIF
     (re.compile(rf'\b(?:lightning:)?lnurl1[{_LogRedactor._BECH32}]{{20,}}', re.I), FULL_LOG_MARK_LNURL),
     (re.compile(r"""\blnurlw://[^\s'"<>]+""", re.I), FULL_LOG_MARK_LNURL),
+    # BR-567 (plan v2 D8): a login link carries the site's challenge k1
+    (re.compile(r"""\bkeyauth://[^\s'"<>]+""", re.I), FULL_LOG_MARK_LNURL),
 )
 # k1 as the key of a dict, a keyword or a parameter of a query: the secret of a withdrawal
 _FULL_LOG_K1 = re.compile(r"""(\bk1['"]?[ \t]*[:=][ \t]*)(?:""" + _PYTHON_STR + r"""|[^\s&'",)}\]]+)""")

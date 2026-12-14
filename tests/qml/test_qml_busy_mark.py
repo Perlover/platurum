@@ -190,6 +190,10 @@ class TestPlaces(unittest.TestCase):
         (C + 'InvoicePage.qml', ['Layout.preferredWidth: 24', 'Layout.preferredHeight: 24',
                                  'Layout.alignment: Qt.AlignTop', "visible: root._statusStyle === 'progress'",
                                  'running: visible', 'mono: true', 'color: statusCard.onColor']),
+        # BR-567: the login window while its one request is under way
+        (C + 'LnurlAuthDialog.qml', ['Layout.alignment: Qt.AlignHCenter', 'Layout.preferredWidth: 48',
+                                     'Layout.preferredHeight: 48', "visible: dialog._state === 'sending'",
+                                     'running: visible']),
         (C + 'LoadingWalletDialog.qml', ['Layout.alignment: Qt.AlignHCenter', 'Layout.topMargin: m3.space8',
                                          'Layout.bottomMargin: m3.space8', 'running: Daemon.loading']),
         (C + 'OpenChannelDialog.qml', ['id: connectBusy', 'visible: channelopener.connecting', 'running: visible',

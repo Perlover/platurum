@@ -5474,6 +5474,27 @@ msgstr "[NE FIDU ĈI TIUN MESAĜON]:"
 msgid "The LNURL server answered with an error:"
 msgstr "La LNURL-servilo respondis per eraro:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} ne respondis. La monujo ne povas scii, ĉu la ensaluto sukcesis."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} sendis respondon, kiun la monujo ne komprenas."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Ĉi tiu monujo ne povas ensaluti en retejojn: necesas unusubskriba monujo farita el Electrum-semvortoj (Electrum 2.0 aŭ pli nova)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Ĉi tiu ensaluta ligilo estas difektita aŭ nekompleta, do la monujo ne povas uzi ĝin."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "La monujo ne povis ensaluti. Nenio estis sendita al {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "La semvortoj de ĉi tiu monujo ne kongruas kun ĝiaj ŝlosiloj, do ĝi ne povas ensaluti en retejojn."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Ĉi tiu monujo ne povas malfermi ĉi tiun kanalan savkopion: ĝin kreis monujo kun aliaj semvortoj, aliaj propraj vortoj aŭ alia derivada vojo, aŭ ĝi estis ŝanĝita post sia kreado."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "Eraro dum analizo de LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Tio estas ensaluta ligilo (LNURL-auth) por {}. Ensaluto per monujo ankoraŭ ne estas subtenata."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Tio estas ensaluta ligilo (LNURL-auth) por {}. Ensaluto en retejojn ankoraŭ ne funkcias en la komputila versio."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Tio estas retligilo, ne pagoligilo. La aplikaĵo ne malfermas retligilojn."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Antaŭbildo"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Ĉu krei konton ĉe %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Ĉu ligi ĉi tiun monujon al via konto ĉe %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Ĉu konfirmi agon ĉe %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Ĉu ensaluti ĉe %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Krei konton"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Ligi"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Konfirmi"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Ensaluti"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Vi ensalutis ĉe %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 akceptis la ŝlosilon de la monujo"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "La retejo rekonos vin per ŝlosilo farita el la semvortoj de ĉi tiu monujo nur por ĉi tiu retejo. Nenio estas pagata."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL-pagopeto"
@@ -10537,10 +10612,6 @@ msgstr ""
 "La nuna monujo estas nur-observa. Eble vi ne povos elspezi el ĉi tiuj adresoj.\n"
 "\n"
 "Ĉu vi certas?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

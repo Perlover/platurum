@@ -5474,6 +5474,27 @@ msgstr "[НЕ СЕ ДОВЕРЯВАЙТЕ НА ТОВА СЪОБЩЕНИЕ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL сървърът отговори с грешка:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Сайтът {} не отговаря. Портфейлът не знае дали входът е изпълнен."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Сайтът {} изпрати отговор, който портфейлът не разбира."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Този портфейл не може да влиза в сайтове: за вход е нужен портфейл с един подпис, създаден от сийд на Electrum (Electrum 2.0 или по-нов)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Тази връзка за вход е повредена или непълна, затова портфейлът не може да я използва."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Портфейлът не успя да влезе. До сайта {} не е изпратено нищо."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Сийдът на този портфейл не съответства на ключовете му, затова той не може да влиза в сайтове."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Този портфейл не може да отвори това резервно копие на каналите: то е създадено от портфейл с друг сийд, други собствени думи или друг път на деривация, или е променено след създаването си."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr ""
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Това е връзка за вход (LNURL-auth) в {}. Входът с портфейла все още не се поддържа."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Това е връзка за вход (LNURL-auth) в {}. Входът в сайтове още не се поддържа във версията за компютър."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Това е уеб връзка, а не платежна. Приложението не отваря уеб връзки."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Праобраз"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Създаване на акаунт в %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Свързване на портфейла с акаунта ви в %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Потвърждаване на действие в %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Вход в %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Създай акаунт"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Свържи"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Потвърди"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Влез"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Влязохте в %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "Сайтът %1 прие ключа на този портфейл"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Сайтът ще ви разпознава по ключ, създаден от сийда на този портфейл само за този сайт. Нищо не се плаща."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL заявка за плащане"
@@ -10537,10 +10612,6 @@ msgstr ""
 "Текущият портфейл е само за наблюдение. Може да не успеете да харчите от тези адреси.\n"
 "\n"
 "Сигурни ли сте?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

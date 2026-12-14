@@ -1101,3 +1101,5 @@ LnurlWithdrawRequestDialog|	Receive from %1	both	69f31758b5d26ee5a5abfb8f8bfdd5d
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	4786870bfe1a425c03c9220c885b9a797193fd7e24e4385451f953a39b124805	fork	OK		%1 will transfer funds into this wallet. Nothing will be deducted from your stored balance.
 LnurlWithdrawRequestDialog|	Receive	both	6e684586884ebee60d5fa1534e7efb745c2abfd5b9f0a91d0ecdbb3e6e5030c1	electrum	OK		Receive
 LnurlWithdrawRequestDialog|	Receive from %1	both	352ec1cb4b9c7183c27cd17f31468d4e8f1bf918ca0485e93eb4d18a29371754	fork	OK		Receive from %1
+	The wallet could not log in. Nothing was sent to {}.	both	a8aa24211da468cd4228c11120fe02a4c751ba119e285f40d4600a549f9bc620	fork	OK		The wallet could not log in. Nothing was sent to the website {}.
+LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	269b4b927e168c48829602e4e39c3e5d9113f6f0c20a8504e76ad2309fd8b46d	fork	OK		The website will identify you with a key generated from this wallet's mnemonic words specifically for this website. No money of any kind will be paid.

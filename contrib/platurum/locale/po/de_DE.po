@@ -5463,6 +5463,27 @@ msgstr "[DIESER NACHRICHT NICHT VERTRAUEN]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Der LNURL-Server hat mit einem Fehler geantwortet:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} antwortet nicht. Die Geldbörse weiß nicht, ob Sie angemeldet sind."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Die Antwort von {} versteht die Geldbörse nicht."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Diese Geldbörse kann sich nicht bei Websites anmelden: Dafür ist eine Geldbörse mit einer Signatur aus Electrum-Seed-Wörtern nötig (ab Electrum 2.0)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Dieser Login-Link ist beschädigt oder unvollständig, die Geldbörse kann ihn nicht verwenden."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Anmeldung fehlgeschlagen. An {} wurde nichts gesendet."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Seed-Wörter und Schlüssel dieser Geldbörse passen nicht zusammen: keine Anmeldung bei Websites."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Diese Geldbörse kann dieses Kanal-Backup nicht öffnen: Es wurde von einer Geldbörse mit anderem Seed, anderen eigenen Wörtern oder anderem Ableitungspfad erstellt oder nach der Erstellung verändert."
 
@@ -5603,8 +5624,8 @@ msgid "Error parsing LNURL"
 msgstr ""
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Dies ist ein Login-Link (LNURL-auth) für {}. Login mit der Geldbörse wird noch nicht unterstützt."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Dies ist ein Login-Link (LNURL-auth) für {}. Am Computer ist die Anmeldung bei Websites noch nicht möglich."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Dies ist ein Weblink, kein Zahlungslink. Die App öffnet keine Weblinks."
@@ -9891,6 +9912,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Konto bei %1 anlegen?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Diese Geldbörse mit Ihrem Konto bei %1 verknüpfen?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Aktion bei %1 bestätigen?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Bei %1 anmelden?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Konto anlegen"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Verknüpfen"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Bestätigen"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Anmelden"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Bei %1 angemeldet"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 hat den Geldbörsen-Schlüssel angenommen"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Die Website erkennt Sie an einem eigenen Schlüssel aus den Seed-Wörtern dieser Geldbörse, nur für diese Website. Es wird nichts bezahlt."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -10480,10 +10555,6 @@ msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
 "\n"
 "Are you sure?"
-msgstr ""
-
-msgctxt "WalletMainView|"
-msgid "Error"
 msgstr ""
 
 msgctxt "WalletMainView|"

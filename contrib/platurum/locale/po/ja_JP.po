@@ -5442,6 +5442,27 @@ msgstr "[このメッセージを信頼しないでください]："
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL サーバーがエラーを返しました："
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{}から応答がありません。ログインできたかどうか、ウォレットでは確認できません。"
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{}から、ウォレットが理解できない応答が返されました。"
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "このウォレットはサイトにログインできません：ログインには Electrum のシードの単語から作成したシングル署名ウォレット（Electrum 2.0 以降）が必要です。"
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "このログインリンクは破損しているか不完全なため、ウォレットで使用できません。"
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "ウォレットはログインできませんでした。{}には何も送信されていません。"
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "このウォレットのシードの単語が鍵と一致しないため、サイトにログインできません。"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "このチャネルのバックアップは、このウォレットでは開けません：別のシード、別の独自の単語、または別の派生パスのウォレットで作成されたか、作成後に変更されています。"
 
@@ -5581,8 +5602,8 @@ msgid "Error parsing LNURL"
 msgstr ""
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "これは{}のログインリンク(LNURL-auth)です。ウォレットでのログインにはまだ対応していません。"
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "これは{}のログインリンク(LNURL-auth)です。デスクトップ版ではサイトへのログインにまだ対応していません。"
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "これはウェブリンクで、支払いリンクではありません。アプリはウェブリンクを開きません。"
@@ -9861,6 +9882,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "%1でアカウントを作成しますか？"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "このウォレットを%1のアカウントに連携しますか？"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "%1での操作を確認しますか？"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "%1にログインしますか？"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "アカウント作成"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "連携"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "確認"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "ログイン"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "%1にログインしました"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1がこのウォレットの鍵を受け入れました"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "サイトは、このウォレットのシードの単語からこのサイト専用に作られた鍵であなたを識別します。支払いは発生しません。"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -10443,10 +10518,6 @@ msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
 "\n"
 "Are you sure?"
-msgstr ""
-
-msgctxt "WalletMainView|"
-msgid "Error"
 msgstr ""
 
 msgctxt "WalletMainView|"

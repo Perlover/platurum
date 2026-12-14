@@ -69,7 +69,7 @@ WEB_LINK_RU = 'Это веб-ссылка, а не платёжная. Прил�
 
 
 def login(host: str) -> str:
-    return f'This is a login link (LNURL-auth) for {host}. Logging in with the wallet is not supported yet.'
+    return f'This is a login link (LNURL-auth) for {host}. Logging in to sites is not supported on the desktop yet.'
 
 
 MISMATCH = 'The service answered with a different kind of request than this link names, so it was not opened.'

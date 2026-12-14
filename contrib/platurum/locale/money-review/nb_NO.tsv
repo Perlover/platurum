@@ -1075,3 +1075,5 @@ BalanceSummary|	Waiting for confirmation	both	6e3935f35f01c766ba37493912f013fe8d
 LnurlWithdrawRequestDialog|	Receive from %1	both	48a1dff3ad618ba8519833623187b1a24f1684c95bac2a4efd16a846026ce3f7	fork	OK		Receive from %1
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	8c29f6db2800ca4f996788feb152a71c7acbe080be23761a8aa1129430e1fd6b	fork	OK		%1 sends the money to this wallet. Nothing is paid from your balance.
 LnurlWithdrawRequestDialog|	Receive	both	36bc2000c676a7a329c0d87471c9fd9216a2d3057a150cc7a6adedcb55ead7d9	fork	OK		Receive
+	The wallet could not log in. Nothing was sent to {}.	both	3b9976b9112ffef5b7968b84693f1b2912db19a277b0622669dad49c67b33da5	fork	OK		The wallet could not log in. Nothing was sent to {}.
+LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	7cc95c4fea47fbc90334dc89e58eced4da7b5bfa15bad8e28fe6ecb8f48d0721	fork	OK		The site recognizes you by a key made from the seed words of this wallet, only for this site. Nothing is paid.

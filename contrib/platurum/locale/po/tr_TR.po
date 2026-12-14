@@ -5474,6 +5474,27 @@ msgstr "[BU MESAJA GÜVENMEYİN]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL sunucusu bir hatayla yanıt verdi:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} sitesi yanıt vermedi. Cüzdan girişin yapılıp yapılmadığını bilemiyor."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} sitesi cüzdanın anlamadığı bir yanıt gönderdi."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Bu cüzdan sitelere giriş yapamaz: giriş için Electrum tohum kelimelerinden oluşturulmuş tek imzalı bir cüzdan gerekir (Electrum 2.0 veya üstü)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Bu giriş bağlantısı bozuk veya eksik, bu yüzden cüzdan onu kullanamıyor."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Cüzdan giriş yapamadı. {} sitesine hiçbir şey gönderilmedi."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Bu cüzdanın tohum kelimeleri anahtarlarıyla eşleşmiyor, bu yüzden sitelere giriş yapamaz."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Bu cüzdan bu kanal yedeğini açamıyor: yedek farklı tohum kelimelerine, farklı özel kelimelere veya farklı bir türetme yoluna sahip bir cüzdanla oluşturulmuş ya da oluşturulduktan sonra değiştirilmiş."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "LNURL ayrıştırılırken hata"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Bu, {} için bir giriş bağlantısıdır (LNURL-auth). Cüzdanla giriş henüz desteklenmiyor."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Bu, {} için bir giriş bağlantısıdır (LNURL-auth). Bilgisayar sürümünde sitelere giriş henüz desteklenmiyor."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Bu bir web bağlantısı, ödeme için değil. Uygulama web bağlantılarını açmaz."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Ön görüntü"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "%1 sitesinde hesap oluşturulsun mu?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Bu cüzdan %1 sitesindeki hesabınıza bağlansın mı?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "%1 sitesinde bir eylem onaylansın mı?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "%1 sitesine giriş yapılsın mı?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Hesap oluştur"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Bağla"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Onayla"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Giriş yap"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "%1 sitesine giriş yapıldı"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 sitesi bu cüzdanın anahtarını kabul etti"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Site sizi, bu cüzdanın tohum kelimelerinden yalnızca bu site için oluşturulan bir anahtarla tanıyacak. Hiçbir ödeme yapılmaz."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL ödeme talebi"
@@ -10537,10 +10612,6 @@ msgstr ""
 "Mevcut cüzdan yalnızca izleme cüzdanı. Bu adreslerden harcama yapamayabilirsiniz.\n"
 "\n"
 "Emin misiniz?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

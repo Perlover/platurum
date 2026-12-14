@@ -5495,6 +5495,27 @@ msgstr "[NEDÔVERUJTE TEJTO SPRÁVE]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Server LNURL odpovedal chybou:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Stránka {} neodpovedala. Peňaženka nevie, či prihlásenie prebehlo."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Stránka {} poslala odpoveď, ktorej peňaženka nerozumie."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Táto peňaženka sa nemôže prihlasovať na stránky: na prihlásenie je potrebná peňaženka s jedným podpisom vytvorená zo seedovej frázy Electrum (Electrum 2.0 alebo novší)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Tento prihlasovací odkaz je poškodený alebo neúplný, preto ho peňaženka nemôže použiť."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Peňaženka sa nemohla prihlásiť. Na {} sa nič neodoslalo."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Seedová fráza tejto peňaženky nezodpovedá jej kľúčom, preto sa nemôže prihlasovať na stránky."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Táto peňaženka nemôže otvoriť túto zálohu kanálov: vytvorila ju peňaženka s inými slovami seedu, inými vlastnými slovami alebo inou derivačnou cestou, alebo bola po vytvorení zmenená."
 
@@ -5636,8 +5657,8 @@ msgid "Error parsing LNURL"
 msgstr "Chyba pri spracovaní LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Je to prihlasovací odkaz (LNURL-auth) pre {}. Prihlásenie peňaženkou zatiaľ nie je podporované."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Je to prihlasovací odkaz (LNURL-auth) pre {}. Verzia pre počítač zatiaľ prihlasovanie na stránky nepodporuje."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Toto je webový odkaz, nie platobný. Aplikácia webové odkazy neotvára."
@@ -9979,6 +10000,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Vytvoriť účet na %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Prepojiť túto peňaženku s vaším účtom na %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Potvrdiť akciu na %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Prihlásiť sa na %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Vytvoriť účet"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Prepojiť"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Potvrdiť"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Prihlásiť sa"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Prihlásenie na %1 prebehlo"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "Stránka %1 prijala kľúč tejto peňaženky"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Stránka vás bude rozpoznávať podľa kľúča, ktorý sa zo seedovej frázy tejto peňaženky vytvára len pre túto stránku. Nič sa neplatí."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Žiadosť o platbu LNURL"
@@ -10579,10 +10654,6 @@ msgstr ""
 "Aktuálna peňaženka je iba na sledovanie. Z týchto adries možno nebudete môcť míňať.\n"
 "\n"
 "Naozaj chcete pokračovať?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

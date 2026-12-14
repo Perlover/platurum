@@ -115,7 +115,7 @@ REAL = [(qeapp.QEAmount, 'Amount'), (qeapp.QEBytes, 'Bytes'), (qeapp.QENewWallet
         (qeapp.QESwapHelper, 'SwapHelper'), (qeapp.QETxRbfFeeBumper, 'TxRbfFeeBumper'),
         (qeapp.QETxCpfpFeeBumper, 'TxCpfpFeeBumper'), (qeapp.QETxCanceller, 'TxCanceller'),
         (qeapp.QETxSweepFinalizer, 'SweepFinalizer'), (qeapp.QEBip39RecoveryListModel, 'Bip39RecoveryListModel'),
-        (qeapp.FeeSlider, 'FeeSlider')]
+        (qeapp.FeeSlider, 'FeeSlider'), (qeapp.QELnurlAuth, 'LnurlAuth')]
 for cls, name in REAL:
     qmlRegisterType(cls, 'org.electrum', 1, 0, name)
 
@@ -697,7 +697,8 @@ _STUB_PAGE = 'import QtQuick\nItem { objectName: "stubInvoicePage"; property var
              'property bool payImmediately; readonly property bool m3InvoicePage: true; ' \
              'function paymentUnderway() { return false } }\n'
 _STUB_DIALOG = 'import QtQuick\nimport QtQuick.Controls\nPopup { objectName: "stubLnurlDialog"; ' \
-               'property var invoiceParser; property var requestDetails; Component.onCompleted: app.lastDialog = this }\n'
+               'property var invoiceParser; property var requestDetails; property var pi; ' \
+               'Component.onCompleted: app.lastDialog = this }\n'
 
 _WALLET = _WINDOW_HEAD + r'''
     property string pendingIntent: ''
@@ -826,7 +827,7 @@ class _Scenes(unittest.TestCase):
                 f.write(_STUB_TAB)
         with open(os.path.join(w, 'InvoicePage.qml'), 'w', encoding='utf-8') as f:
             f.write(_STUB_PAGE)
-        for d in ('LnurlPayDialog', 'LnurlWithdrawDialog'):
+        for d in ('LnurlPayDialog', 'LnurlWithdrawDialog', 'LnurlAuthDialog'):  # BR-567: the login window too
             with open(os.path.join(w, d + '.qml'), 'w', encoding='utf-8') as f:
                 f.write(_STUB_DIALOG)
         cls.notes = os.path.join(cls.tmp, 'notes')

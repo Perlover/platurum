@@ -272,17 +272,20 @@ Item {
     }
 
     // Platurum (BR-566, plan pay-parse v1 D5): THE entry point of a login link (LNURL-auth, LUD-04), whatever brought it
-    // (the Send field, Paste, the camera, a link from outside). `pi` is the parsed link (its URL: for BR-567's «Log in to
-    // <domain>?» window); until then the sentence `message` is shown, and its close goes back to the Send field with the
-    // text kept, as an error of the resolver does. No key, no signature, no request here.
+    // (the Send field, Paste, the camera, a link from outside). BR-567 (plan lnurl-auth v2 D6): a NEW login window per
+    // link, given the parsed link `pi` once; the window owns its request, so a second link opens a second window over
+    // this one and never changes it. As the withdrawal window: the Send page closes, the window is the link's page.
+    // `message` (the desktop's sentence) is not shown. No key, no signature, no request here.
     function openLnurlAuth(pi, message) {
-        _endExternalLink()  // BR-256: the link ends with this message
-        var dialog = app.messageDialog.createObject(app, {
-            text: message
-        })
-        dialog.closed.connect(function() {
-            restartSendDialog()
-        })
+        var dialog = lnurlAuthDialog ? lnurlAuthDialog.createObject(app, { pi: pi }) : null
+        if (!dialog) {
+            _endExternalLink()  // BR-256
+            console.log('M3: LnurlAuthDialog unavailable')
+            app.showScreenError()
+            return
+        }
+        dialog.closed.connect(_endExternalLink)  // BR-256: closed (logged in or not), the link is done
+        closeSendDialog()
         dialog.open()
     }
 
@@ -743,6 +746,9 @@ Item {
     readonly property Component lnurlPayDialog: _loadPage(Qt.resolvedUrl('LnurlPayDialog.qml'))
 
     readonly property Component lnurlWithdrawDialog: _loadPage(Qt.resolvedUrl('LnurlWithdrawDialog.qml'))
+
+    // Platurum (BR-567): the login window of a LNURL-auth link (openLnurlAuth)
+    readonly property Component lnurlAuthDialog: _loadPage(Qt.resolvedUrl('LnurlAuthDialog.qml'))
 
     Component {
         id: otpDialog

@@ -5495,6 +5495,27 @@ msgstr "[НЕ ДОВІРЯЙТЕ ЦЬОМУ ПОВІДОМЛЕННЮ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Сервер LNURL відповів помилкою:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Сайт {} не відповів. Гаманець не може дізнатися, чи виконано вхід."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Сайт {} надіслав відповідь, яку гаманець не розуміє."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Цей гаманець не може входити на сайти: для входу потрібен гаманець з одним підписом, створений із сід-фрази Electrum (Electrum 2.0 або новіший)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Це посилання для входу пошкоджене або неповне, тому гаманець не може ним скористатися."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Гаманець не зміг увійти. На сайт {} нічого не надіслано."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Сід-фраза цього гаманця не збігається з його ключами, тому він не може входити на сайти."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Цей гаманець не може відкрити цю резервну копію каналів: її створив гаманець з іншою сід-фразою, іншими власними словами чи іншим шляхом деривації, або її змінили після створення."
 
@@ -5636,8 +5657,8 @@ msgid "Error parsing LNURL"
 msgstr "Помилка розбору LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Це посилання для входу (LNURL-auth) на {}. Вхід за допомогою гаманця поки не підтримується."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Це посилання для входу (LNURL-auth) на {}. Вхід на сайти у версії для компʼютера поки не підтримується."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Це вебпосилання, а не платіжне. Застосунок не відкриває вебпосилання."
@@ -9979,6 +10000,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Прообраз"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Створити акаунт на %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Привʼязати цей гаманець до вашого акаунта на %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Підтвердити дію на %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Увійти на %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Створити акаунт"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Привʼязати"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Підтвердити"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Увійти"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Вхід на %1 виконано"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "Сайт %1 прийняв ключ цього гаманця"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Сайт упізнаватиме вас за ключем, який створюється із сід-фрази цього гаманця лише для цього сайту. Нічого не сплачується."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Запит на оплату LNURL"
@@ -10579,10 +10654,6 @@ msgstr ""
 "Поточний гаманець — тільки для перегляду. Можливо, ви не зможете витратити кошти з цих адрес.\n"
 "\n"
 "Ви впевнені?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

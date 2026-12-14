@@ -5445,6 +5445,27 @@ msgstr "[JANGAN PERCAYA PESAN INI]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Server LNURL menjawab dengan kesalahan:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} tidak menjawab. Dompet tidak tahu apakah berhasil masuk."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} mengirim jawaban yang tidak dipahami dompet."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Dompet ini tidak dapat masuk ke situs: untuk masuk diperlukan dompet satu tanda tangan dari kata benih Electrum (Electrum 2.0 atau lebih baru)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Tautan masuk ini rusak atau tidak lengkap, jadi dompet tidak dapat menggunakannya."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Dompet gagal masuk. Tidak ada yang dikirim ke {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Kata benih dompet ini tidak cocok dengan kuncinya, jadi dompet tidak dapat masuk ke situs."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Dompet ini tidak dapat membuka cadangan saluran ini: cadangan ini dibuat oleh dompet dengan kata benih, kata khusus, atau jalur derivasi yang berbeda, atau telah diubah setelah dibuat."
 
@@ -5584,8 +5605,8 @@ msgid "Error parsing LNURL"
 msgstr "Kesalahan saat membaca LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Ini tautan masuk (LNURL-auth) untuk {}. Masuk dengan dompet belum didukung."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Ini tautan masuk (LNURL-auth) untuk {}. Masuk ke situs belum didukung di versi komputer."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Ini tautan web, bukan tautan pembayaran. Aplikasi tidak membuka tautan web."
@@ -9892,6 +9913,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Preimage"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Buat akun di %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Tautkan dompet ini ke akun Anda di %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Konfirmasi tindakan di %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Masuk ke %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Buat akun"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Tautkan"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Konfirmasi"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Masuk"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Berhasil masuk ke %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 menerima kunci dompet ini"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Situs akan mengenali Anda dari kunci yang dibuat dari kata benih dompet ini khusus untuk situs ini. Tidak ada yang dibayar."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Permintaan pembayaran LNURL"
@@ -10478,10 +10553,6 @@ msgstr ""
 "Dompet saat ini hanya-lihat. Anda mungkin tidak dapat membelanjakan dari alamat-alamat ini.\n"
 "\n"
 "Apakah Anda yakin?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

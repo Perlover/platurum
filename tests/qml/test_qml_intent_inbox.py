@@ -116,6 +116,18 @@ class TestTakeLinks(unittest.TestCase):
         self.assertEqual(5, inbox.takes)
         self.assertEqual([], inbox.links)
 
+    def test_a_login_link_is_taken(self):
+        # BR-567 (plan lnurl-auth v2 D6): LUD-17's login scheme is a link of the app, in any case
+        inbox = _Inbox(['keyauth://site.example?tag=login&k1=5a', 'KEYAUTH://site.example/l?k1=5a', 'keyauthx://x'])
+        out, logged = [], []
+        self.assertEqual(3, take_links(inbox, out.append, logged.append))
+        self.assertEqual(['keyauth://site.example?tag=login&k1=5a', 'KEYAUTH://site.example/l?k1=5a'], out)
+
+    def test_the_manifest_admits_the_link_schemes(self):
+        # linter (reads contrib/android/bitcoin_intent.xml as text): BR-567, the VIEW filter's schemes are the app's
+        xml = _read('contrib', 'android', 'bitcoin_intent.xml')
+        self.assertEqual(sorted(qeapp.LINK_SCHEMES), sorted(re.findall(r'android:scheme="(\w+)"', xml)))
+
     def test_an_empty_inbox(self):
         inbox = _Inbox()
         out, logged = [], []
@@ -462,8 +474,8 @@ class TestIntentInboxLinters(unittest.TestCase):
         self.assertIn('static final int MAX_SAVED_CHARS = 4096;', code)
         self.assertIn('static final int MAX_SAVED_TOTAL = 32768;', code)
         schemes = re.search(r'static final String\[\] SCHEMES = \{([^}]*)\};', code).group(1)
-        self.assertEqual(['bitcoin', 'lightning', 'lnurlp', 'lnurlw'], re.findall(r'"(\w+)"', schemes))
-        self.assertEqual(('bitcoin', 'lightning', 'lnurlp', 'lnurlw'), qeapp.LINK_SCHEMES)
+        self.assertEqual(['bitcoin', 'lightning', 'lnurlp', 'lnurlw', 'keyauth'], re.findall(r'"(\w+)"', schemes))
+        self.assertEqual(('bitcoin', 'lightning', 'lnurlp', 'lnurlw', 'keyauth'), qeapp.LINK_SCHEMES)  # BR-567
         is_link = _flat(_brace_block(code, code.index('static boolean isLink(String data) {')))
         self.assertIn('String scheme = data.substring(0, colon).toLowerCase(Locale.ROOT);', is_link)
         kept = _flat(_brace_block(code, code.index('static ArrayList<String> kept() {')))

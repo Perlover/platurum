@@ -1083,3 +1083,5 @@ BalanceSummary|	Waiting for confirmation	both	3faeddb76521ca7ebfc2f8d8007ea41eae
 LnurlWithdrawRequestDialog|	Receive from %1	both	8c2405b1520b5ff78ee8f20f6cd20902c961106a14924f02be06b9fd7c726b9c	fork	OK		Receive from %1
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	08b03658609b09609670894c6d843552ccb0cf290fda868387b4889fcd2a94cb	fork	OK		%1 sends the money into this wallet. Nothing is paid from your balance.
 LnurlWithdrawRequestDialog|	Receive	both	1baabff7f45901970eeba6c872d2f0284f780f5cb6c16c6153ab69ae6b266e8c	electrum	OK		Receive
+	The wallet could not log in. Nothing was sent to {}.	both	51d4dec2df085696d85268ec6d9e2dabce5b761eb5ef50600ec3879d77a3543a	fork	OK		The wallet could not log in. Nothing was sent to {}.
+LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	ae59a4f01cd0bd3adfea65c479a188f7332601d478f407a51b56212950aa68c0	fork	OK		The site will recognize you by a key created from the secret words of this wallet only for this site. Nothing is paid.

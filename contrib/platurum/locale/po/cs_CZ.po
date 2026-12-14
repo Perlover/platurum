@@ -5484,6 +5484,27 @@ msgstr "[NEDŮVĚŘUJTE TÉTO ZPRÁVĚ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Server LNURL odpověděl chybou:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Web {} neodpověděl. Peněženka neví, zda přihlášení proběhlo."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Web {} poslal odpověď, které peněženka nerozumí."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Tato peněženka se nemůže přihlašovat na weby: je potřeba peněženka s jedním podpisem ze seedu Electrum (Electrum 2.0 nebo novější)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Tento přihlašovací odkaz je poškozený nebo neúplný, peněženka ho nemůže použít."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Přihlášení se nezdařilo. Na web {} nebylo nic odesláno."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Seed této peněženky neodpovídá jejím klíčům, proto se nemůže přihlašovat na weby."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Tato peněženka nemůže tuto zálohu kanálů otevřít: vytvořila ji peněženka s jiným seedem, jinými vlastními slovy nebo jinou cestou derivace, nebo byla po vytvoření změněna."
 
@@ -5625,8 +5646,8 @@ msgid "Error parsing LNURL"
 msgstr ""
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Toto je přihlašovací odkaz (LNURL-auth) pro {}. Přihlášení peněženkou zatím není podporováno."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Toto je přihlašovací odkaz (LNURL-auth) pro {}. Přihlašování na weby zatím ve verzi pro počítač nefunguje."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Toto je webový odkaz, ne platební. Aplikace webové odkazy neotevírá."
@@ -9938,6 +9959,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Vytvořit účet na %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Propojit tuto peněženku s vaším účtem na %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Potvrdit akci na %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Přihlásit se na %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Vytvořit účet"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Propojit"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Potvrdit"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Přihlásit se"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Přihlášeno na %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "Web %1 přijal klíč této peněženky"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Web vás pozná podle klíče, který se ze seedu této peněženky vytvoří jen pro tento web. Nic se neplatí."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -10534,10 +10609,6 @@ msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
 "\n"
 "Are you sure?"
-msgstr ""
-
-msgctxt "WalletMainView|"
-msgid "Error"
 msgstr ""
 
 msgctxt "WalletMainView|"

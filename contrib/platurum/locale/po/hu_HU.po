@@ -5463,6 +5463,27 @@ msgstr "[NE BÍZZ MEG EBBEN AZ ÜZENETBEN]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Az LNURL-szerver hibával válaszolt:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Nincs válasz innen: {}. A tárca nem tudja, sikerült-e belépni."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "A tárca nem érti a választ, amely innen jött: {}."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Ez a tárca nem tud bejelentkezni oldalakra: ehhez Electrum magszavakból készült, egyaláírásos tárca kell (Electrum 2.0 vagy újabb)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Ez a bejelentkezési link sérült vagy hiányos, ezért a tárca nem tudja használni."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Nem sikerült bejelentkezni. Semmi nem lett elküldve ide: {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "A tárca magszavai nem egyeznek a kulcsaival, ezért nem tud bejelentkezni oldalakra."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Ez a tárca nem tudja megnyitni ezt a csatorna biztonsági mentést: más magszavakkal, más saját szavakkal vagy más származtatási útvonallal rendelkező tárca készítette, vagy a készítése után megváltoztatták."
 
@@ -5603,8 +5624,8 @@ msgid "Error parsing LNURL"
 msgstr ""
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Ez bejelentkezési link (LNURL-auth) ehhez: {}. A tárcás bejelentkezés még nem támogatott."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Ez bejelentkezési link (LNURL-auth) ehhez: {}. Az asztali változatban még nem lehet oldalakra bejelentkezni."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Ez webes link, nem fizetési. Az alkalmazás nem nyit meg webes linkeket."
@@ -9910,6 +9931,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Preimage"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Fiók létrehozása itt: %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Tárca társítása a fiókoddal itt: %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Művelet megerősítése itt: %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Belépés ide: %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Fiók létrehozása"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Társítás"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Megerősítés"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Belépés"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Belépve ide: %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 elfogadta a tárca kulcsát"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Az oldal egy kulcsról ismer fel, amely ennek a tárcának a magszavaiból csak ehhez az oldalhoz készül. Nem fizetsz semmit."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -10499,10 +10574,6 @@ msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
 "\n"
 "Are you sure?"
-msgstr ""
-
-msgctxt "WalletMainView|"
-msgid "Error"
 msgstr ""
 
 msgctxt "WalletMainView|"

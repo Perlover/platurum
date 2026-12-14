@@ -9730,7 +9730,7 @@ msgstr "Сканиране на QR код"
 
 msgctxt "WalletMainView|"
 msgid "Send"
-msgstr ""
+msgstr "Изпрати"
 
 msgctxt "HomeTab|"
 msgid "Server is lagging"
@@ -9911,7 +9911,7 @@ msgstr ""
 
 msgctxt "Invoices|"
 msgid "To access this list from the main screen, press and hold the Send button"
-msgstr "За да отворите този списък от главния екран, натиснете и задръжте бутона „Изпращане“"
+msgstr "За да отворите този списък от главния екран, натиснете и задръжте бутона „Изпрати“"
 
 msgctxt "LightningPaymentDetails|"
 msgid "Lightning payment details"

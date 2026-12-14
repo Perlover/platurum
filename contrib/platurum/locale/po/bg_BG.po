@@ -1779,7 +1779,7 @@ msgid "All your addresses are used in pending requests."
 msgstr "Всичките ви адреси се използват в чакащи заявки."
 
 msgid "To see the list, press and hold the Receive button."
-msgstr ""
+msgstr "За да видите списъка, натиснете и задръжте бутона „Получи“."
 
 msgid "Error creating payment request"
 msgstr ""
@@ -9722,7 +9722,7 @@ msgstr "Lightning"
 
 msgctxt "WalletMainView|"
 msgid "Receive"
-msgstr ""
+msgstr "Получи"
 
 msgctxt "ScanDialog|"
 msgid "Scan QR code"
@@ -10800,7 +10800,7 @@ msgstr ""
 
 msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
-msgstr ""
+msgstr "За достъп до този списък от главния екран натиснете и задръжте бутона „Получи“"
 
 msgctxt "ChannelBackup|"
 msgid "Wait one day"

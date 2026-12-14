@@ -103,12 +103,13 @@ Item {
         ? (Daemon.currentWallet ? Daemon.currentWallet.synchronizingProgress : '')
         : Network.serverStatus
 
-    // --- network state, as the classic header indicators
     // Send and Scan QR code (BR-565) are offered while the payment flow is not busy with a recipient
     readonly property bool _sendReady: !!paymentFlow
         && !paymentFlow.invoiceParser.busy
         && !paymentFlow.piResolver.busy
         && !paymentFlow.requestDetails.busy
+
+    // --- network state, as the classic header indicators
     readonly property bool _connected: Network.isConnected
     readonly property bool _lagging: _connected && Network.isLagging
     readonly property bool _fork: _connected && Network.chaintips > 1
@@ -425,7 +426,8 @@ Item {
             // BR-565: one row of three buttons (mirrored in a right-to-left language, as every row). All three show
             // their word beside the icon only while the word of EVERY one fits in its button (the app's language, the
             // text size); otherwise all three show the icon only: never a mix, never a cut word. Each button keeps
-            // its text, so a screen reader says it in both forms.
+            // its text in both forms (the emulator harness taps «Receive» by it); whether TalkBack reads that text
+            // when only the icon shows is not verified on a device.
             RowLayout {
                 id: actionRow
                 objectName: 'homeActions'

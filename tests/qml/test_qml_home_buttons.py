@@ -8,8 +8,9 @@ language, the text size); otherwise all three show the icon only — never a mix
 Behaviour (the REAL HomeTab.qml, offscreen Qt, the app's Material style, Roboto, the device scale of a phone; the REAL
 QEConfig for the theme, the text size and the app's direction; a stand-in translator holding the words of a language as
 literals written here; a stand-in payment flow that records what it was asked):
-- TestRow: the order, left to right (mirrored in Arabic), the icons, the texts kept in both forms (the text of a button
-  is the name a screen reader says, the button has no other), all three in one form, a shown word never cut.
+- TestRow: the order, left to right (mirrored in Arabic), the icons, the texts kept in both forms (a button keeps its
+  text in both forms; whether TalkBack reads it when only the icon shows is not verified on a device), all three in one form, a shown word never cut; where
+  only icons show, each icon in the middle of its button.
 - TestRule: the form against a SECOND measure — a bare text in the buttons' type role (labelLarge) and the layout
   constants of M3Button and the home column written here as literals (the padding beside the content, the icon, the gap,
   the column's margins and the row's spacing) — and against frames decided by hand with a wide margin.
@@ -265,7 +266,11 @@ ApplicationWindow {
         property QtObject piResolver: QtObject { property bool busy: false }
         property QtObject requestDetails: QtObject { property bool busy: false }
         function openReceiveDetailsDialog() { app.log.push(['flow.openReceiveDetailsDialog', arguments.length]) }
-        function scanRecipient() { app.log.push(['flow.scanRecipient', arguments.length]) }
+        // PaymentFlow.scanRecipient(onFound): what it was given for onFound (absent and null are the same there)
+        function scanRecipient(onFound) {
+            var given = onFound === undefined || onFound === null ? 'no onFound' : 'onFound ' + typeof onFound
+            app.log.push(['flow.scanRecipient', given])
+        }
         function openSendDialog() { app.log.push(['flow.openSendDialog', arguments.length]) }
     }
     function setBusy(which) {
@@ -323,7 +328,10 @@ ApplicationWindow {
                  labelShown: label.visible && label.width > 0, labelText: label.text, truncated: label.truncated,
                  labelWidth: label.width, ruler: ruler.implicitWidth, wordFits: b.wordFits,
                  labelHeight: label.height, rulerHeight: ruler.implicitHeight, labelY: label.mapToItem(b, 0, 0).y,
-                 iconY: icon.mapToItem(b, 0, 0).y, iconSize: icon.height }
+                 iconY: icon.mapToItem(b, 0, 0).y, iconSize: icon.height,
+                 // the icon's middle in the button (M3Icon draws an arrow mirrored in Arabic around its middle, so
+                 // its left edge maps to the right one there)
+                 iconCentre: icon.mapToItem(b, icon.width / 2, 0).x }
     }
     function measure() {
         var row = find(tab, 'homeActions')
@@ -367,6 +375,14 @@ def _button_width(width):
 def _fits_by_ruler(m):
     """the second measure: every word, as a bare text of the label's role, beside the icon fits in its button"""
     return all(b['ruler'] + ICON + GAP + 2 * PAD <= b['width'] for b in m['buttons'])
+
+
+def _assert_icons_centred(case, name, m):
+    """a frame where only icons show: the middle of each icon is the middle of its button (the button's own width,
+    as the layout gave it), within a dp"""
+    for x in m['buttons']:
+        with case.subTest(frame=name, button=x['text']):
+            case.assertAlmostEqual(x['iconCentre'], x['width'] / 2, delta=1)
 
 
 def _run(lang, frames, *, settle=0.25, timeout=600, frames_dir=None, words=None, language=None):
@@ -465,6 +481,18 @@ class TestRow(unittest.TestCase):
                     both.add(words[0])
         self.assertEqual(both, {True, False})  # (the frames hold both forms)
 
+    def test_the_icon_sits_in_the_middle_when_only_icons_show(self):
+        icon_frames = set()
+        for lang in ('en', 'ru', 'de', 'ar'):
+            for name, m in _frames_of(lang).items():
+                if any(x['labelShown'] for x in m['buttons']):
+                    continue  # (a frame with words: the icon is at the start of the pair icon + word)
+                icon_frames.add(name)
+                _assert_icons_centred(self, name, m)
+        # (the filter above lets through the icon frames decided by hand: TestRule.test_frames_decided_by_hand)
+        self.assertEqual({'en-360-100-light', 'ru-360-100-light', 'de-360-100-light', 'ar-360-150-light'} - icon_frames,
+                         set())
+
 
 class TestRule(unittest.TestCase):
 
@@ -499,6 +527,7 @@ class TestNarrowFirst(unittest.TestCase):
         f = {m['name']: m for m in _run('en', frames)}
         for name in ('narrow', 'narrow-again'):
             self.assertEqual([b['labelShown'] for b in f[name]['buttons']], [False] * 3)
+            _assert_icons_centred(self, name, f[name])  # (also back from words: no room kept for a word)
         for name in ('wide', 'wide-again'):
             with self.subTest(frame=name):
                 b = f[name]['buttons']
@@ -524,10 +553,10 @@ class TestTaps(unittest.TestCase):
     def test_what_each_button_asks(self):
         expected = [
             ['homeReceive', False, [['flow.openReceiveDetailsDialog', 0]]],
-            ['homeScan', False, [['flow.scanRecipient', 0]]],   # the camera of the Send page, no field of a page
+            ['homeScan', False, [['flow.scanRecipient', 'no onFound']]],  # the camera of the Send page, no field
             ['homeSend', False, [['flow.openSendDialog', 0]]],
             ['homeReceive', True, [['app.pushPage', 'receiveRequests'], ['wallet.deleteExpiredRequests'], ['haptic']]],
-            ['homeScan', True, [['flow.scanRecipient', 0]]],    # no long press of its own: a long press is a tap
+            ['homeScan', True, [['flow.scanRecipient', 'no onFound']]],  # no long press of its own: a tap
             ['homeSend', True, [['app.pushPage', 'invoices'], ['haptic']]],
         ]
         for name in ('icons', 'words'):

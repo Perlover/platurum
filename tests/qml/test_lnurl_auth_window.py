@@ -18,7 +18,7 @@ itself, so the scene reads its `armed` and `state`). The made-up server gives it
 does (`content.read(n)` returns what has arrived, at most n bytes: fix round 1, P2). No row sleeps a fixed time for
 the arming: it polls the window's object until armed, within a bound, and records when (fix round 1, I1, I2).
 
-Rows: the window's texts (no title, the question and the domain in the content, the domain the window's largest text
+Rows: the window's texts (no title, the question and the domain in the content, no text larger than the domain
 and centred (BR-590), the note, the verb); a tap at
 once after opening -> nothing; armed only after the window has been on top about a second (not yet at 0.6 s); a second
 window over it disarms it and is itself unarmed (E6); the first window, back on top, is armed again after the full
@@ -553,6 +553,7 @@ class TestTheSettingOffAndTheAnswers(unittest.TestCase):
         self.assertEqual(([['site.com', 'payment_auth', '']], [['site.com', True]]), (r[0]['auth'], r[0]['gets']))
         self.assertEqual(('Error', REASON, None), (a['title'], a['message'], a['button']))
         self.assertEqual('warning', a['icon'])   # BR-590: the site said no — still an error
+        self.assertEqual((24, 4), (a['domainSize'], a['domainAlign']))   # BR-590: the domain keeps its size, centred
 
     def test_while_sending_the_window_only_closes(self):
         # P4: the one request under way — the second button no longer says «Cancel»: closing does not stop the login
@@ -570,6 +571,7 @@ class TestTheSettingOffAndTheAnswers(unittest.TestCase):
         # BR-590: a wallet that cannot log in is not an error — no title «Error», an «info» icon
         self.assertEqual(('', CANNOT, None, 'site.com', 'info'),
                          (a['title'], a['message'], a['button'], a['domain'], a['icon']))
+        self.assertEqual((24, 4), (a['domainSize'], a['domainAlign']))   # BR-590: the domain keeps its size, centred
         self.assertEqual((True, [], []), (r[0]['arming']['a']['armed'], r[0]['auth'], r[0]['gets']))
 
     def test_the_wallet_changes(self):

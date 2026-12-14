@@ -17,7 +17,8 @@ import "controls"
 // and from the moment the window starts closing (fix round 1: P1, F4).
 // The domain is never in the window's header: the header does not scroll, and a long host wrapped there ran under the
 // buttons at a large text size (P3). The question, the answer and the domain are in the scrolling content.
-// BR-590: the domain is the window's largest text, centred under the question (the question names it too, but the
+// BR-590: no text of the window is larger than the domain (in `failed` the dialog's «Error» title is as large),
+// centred under the question (the question names it too, but the
 // domain is what the person checks); the title «Error» is only for an answer that went wrong (`failed`: the site or
 // the network said no) — a wallet or a link that cannot log in (`refused`) is not an error: no title, an «info» icon.
 M3Dialog {

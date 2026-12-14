@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0} түйүнгө туташкан."
 msgstr[1] "{0} түйүнгө туташкан."
 
-msgid "Error parsing LNURL"
-msgstr "LNURL-ду талдоодо ката"
-
 msgid "Error parsing URI"
 msgstr "URI-ди талдоодо ката"
 
+msgid "Error parsing LNURL"
+msgstr "LNURL-ду талдоодо ката"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Бул {} сайтына кирүү шилтемеси (LNURL-auth). Капчык менен кирүү азырынча колдоого алынбайт."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Бул веб-шилтеме, төлөм шилтемеси эмес. Колдонмо веб-шилтемелерди ачпайт."
+
 msgid "Openalias address invalid"
 msgstr "Openalias дареги туура эмес"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Кызмат шилтемеде көрсөтүлгөндөн башка түрдөгү сурам менен жооп берди, ошондуктан ал ачылган жок."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Алуучунун сервери ката менен жооп берди:"
@@ -9966,9 +9976,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Төлөө..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL акча чыгаруу сурамы"
+msgid "Receive from %1"
+msgstr "%1 сайтынан алуу"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 бул капчыкка акча жөнөтөт. Балансыңыздан эч нерсе төлөнбөйт."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10027,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Чыгаруу..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12500,6 +12516,14 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL акча чыгаруу сурамы"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Чыгаруу..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

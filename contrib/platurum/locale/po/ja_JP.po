@@ -5574,14 +5574,24 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0}個のノードに接続しました。"
 
-msgid "Error parsing LNURL"
-msgstr ""
-
 msgid "Error parsing URI"
 msgstr ""
 
+msgid "Error parsing LNURL"
+msgstr ""
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "これは{}のログインリンク(LNURL-auth)です。ウォレットでのログインにはまだ対応していません。"
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "これはウェブリンクで、支払いリンクではありません。アプリはウェブリンクを開きません。"
+
 msgid "Openalias address invalid"
 msgstr "Openaliasアドレスが無効です"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "サービスの応答がリンクの示すリクエストの種類と異なるため、開きませんでした。"
 
 msgid "The recipient's server answered with an error:"
 msgstr "受取人のサーバーがエラーを返しました："
@@ -9882,9 +9892,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr ""
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL引き出しリクエスト"
+msgid "Receive from %1"
+msgstr "%1から受け取り"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1がこのウォレットに送金します。残高から支払われるものはありません。"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -9927,8 +9943,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "引き出し..."
+msgid "Receive"
+msgstr "受け取り"
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12402,6 +12418,14 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL引き出しリクエスト"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "引き出し..."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

@@ -25,6 +25,10 @@ _logger = get_logger(__name__)
 
 
 SUPPORTED_LNURL_SCHEMES = ('lnurlp', 'lnurlw')
+# Platurum (BR-566, plan pay-parse v1 D3.3 + check E8): the LUD-17 scheme of LNURL-auth, recognised by the parse under
+# its own name: SUPPORTED_LNURL_SCHEMES also makes the Android link set (qeapp.LINK_SCHEMES), which keyauth joins with
+# the login itself (BR-567)
+LNURL_AUTH_SCHEME = 'keyauth'
 
 
 class LNURLError(Exception): pass

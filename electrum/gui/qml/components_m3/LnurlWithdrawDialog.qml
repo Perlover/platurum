@@ -21,7 +21,11 @@ import "controls"
 M3Dialog {
     id: dialog
 
-    title: qsTranslate('LnurlWithdrawRequestDialog', 'LNURL Withdraw request')
+    // Platurum (BR-566, plan pay-parse v1 D6 + N1, N7): the window says RECEIVE — the title names the service that pays
+    // (the callback's host, QERequestDetails' 'service_host'), the first line says where the money goes, the button
+    // receives
+    title: qsTranslate('LnurlWithdrawRequestDialog', 'Receive from %1')
+        .arg(m3.isolated(requestDetails.lnurlData['service_host']))
     iconName: 'link'
 
     property var wallet: Daemon.currentWallet  // type: Wallet
@@ -97,6 +101,15 @@ M3Dialog {
             width: flick.width
             spacing: m3.space12
 
+            M3Text {
+                objectName: 'withdrawDirection'
+                Layout.fillWidth: true
+                role: 'bodyMedium'
+                wrapMode: Text.Wrap
+                text: qsTranslate('LnurlWithdrawRequestDialog', '%1 sends the money to this wallet. Nothing is paid from your balance.')
+                        .arg(m3.isolated(requestDetails.lnurlData['service_host']))
+            }
+
             M3InfoText {
                 Layout.fillWidth: true
                 compact: true
@@ -162,7 +175,7 @@ M3Dialog {
     buttons: [
         M3Button {
             variant: 'filled'
-            text: qsTranslate('LnurlWithdrawRequestDialog', 'Withdraw...')
+            text: qsTranslate('LnurlWithdrawRequestDialog', 'Receive')
             iconName: 'check'
             enabled: valid && !requestDetails.busy
             onClicked: {

@@ -5629,14 +5629,24 @@ msgstr[0] "Подключено к {0} серверу."
 msgstr[1] "Подключено к {0} серверам."
 msgstr[2] "Подключено к {0} серверам."
 
-msgid "Error parsing LNURL"
-msgstr "Ошибка обработки LNURL"
-
 msgid "Error parsing URI"
 msgstr ""
 
+msgid "Error parsing LNURL"
+msgstr "Ошибка обработки LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Это ссылка для входа (LNURL-auth) на {}. Вход с помощью кошелька пока не поддерживается."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Это веб-ссылка, а не платёжная. Приложение не открывает веб-ссылки."
+
 msgid "Openalias address invalid"
 msgstr "Неверный адрес OpenAlias"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Сервис ответил запросом не того вида, что указан в ссылке, поэтому она не открыта."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Сервер получателя ответил ошибкой:"
@@ -10011,9 +10021,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Оплатить..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Запрос на вывод LNURL"
+msgid "Receive from %1"
+msgstr "Получить с %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 переводит деньги в этот кошелёк. С вашего баланса ничего не списывается."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10056,8 +10072,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Вывести..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12556,6 +12572,14 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Запрос на вывод LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Вывести..."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

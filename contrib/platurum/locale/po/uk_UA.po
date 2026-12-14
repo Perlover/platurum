@@ -5629,14 +5629,24 @@ msgstr[0] "Підключено до {0} вузла."
 msgstr[1] "Підключено до {0} вузлів."
 msgstr[2] "Підключено до {0} вузлів."
 
-msgid "Error parsing LNURL"
-msgstr "Помилка розбору LNURL"
-
 msgid "Error parsing URI"
 msgstr ""
 
+msgid "Error parsing LNURL"
+msgstr "Помилка розбору LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Це посилання для входу (LNURL-auth) на {}. Вхід за допомогою гаманця поки не підтримується."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Це вебпосилання, а не платіжне. Застосунок не відкриває вебпосилання."
+
 msgid "Openalias address invalid"
 msgstr "Недійсна адреса OpenAlias"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Сервіс відповів запитом іншого типу, ніж зазначено в посиланні, тому його не відкрито."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Сервер одержувача відповів помилкою:"
@@ -10002,9 +10012,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Сплатити..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Запит на виведення LNURL"
+msgid "Receive from %1"
+msgstr "Отримання з %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 переказує гроші на цей гаманець. З вашого балансу нічого не списується."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10047,8 +10063,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Вивести..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12547,6 +12563,14 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Запит на виведення LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Вивести..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

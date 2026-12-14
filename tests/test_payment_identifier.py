@@ -541,3 +541,122 @@ class TestNoOpenAlias(ElectrumTestCase):
             await run_what_was_started()
         self.assertEqual(([('dnssec.query', 'coffee.example', TXT)], [], PaymentIdentifierState.NOT_FOUND),
                          (dns_.calls, http.calls, pi.state))
+
+
+# --- Platurum, track pay-parse (BR-566): the input table of the brief over the REAL parse (cell C1 of plan v1) ---
+# Each row: what the person scans, pastes or opens -> (kind, state, the LNURL's URL, a BOLT11 invoice held, the
+# sentence). Expected values: literals by hand — the URLs the LNURLs encode (tests/pay_parse_inputs.py: built by a
+# second bech32 implementation, proven on LUD-01's example below), the sentences of the plan (check E1, E6, E9, E12).
+from .pay_parse_inputs import (lnurl_of, LUD01, LUD01_URL, K1, PAY_URL, FAST_WITHDRAW_URL, LOGIN_URL, LOGIN_NO_PATH,
+                               WEB_LINK, login, DUPLICATE)
+
+_T = PaymentIdentifierType
+_S = PaymentIdentifierState
+_ADDR = 'bc1qj3zx2zc4rpv3npzmznxhdxzn0wm7pzqp8p2293'
+# no amount, no fallback address (the literal of test_bolt11)
+_B11 = ('lnbc1ps9zprzpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqsp5zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3'
+        'zyg3zygsr9yq20q82gphp2nflc7jtzrcazrra7wwgzxqc8u7754cdlpfrmccae92qgzqvzq2ps8pqqqqqqpqqqqq9qqqvpeuqafqxu92d8lr6fvg0r'
+        '5gv0heeeqgcrqlnm6jhphu9y00rrhy4grqszsvpcgpy9qqqqqqgqqqqq7qqzqhp58yjmdan79s6qqdhdzgynm4zwqd5d7xmw5fk98klysy043l2ah'
+        'rqs9qy9qsq9s2256hf3kmf539hhds9uh30expkc6ulzd29zatpz60g292lu85reau6e4zpdlchsg4eprgk96a82ejdlyhfqx684xdzzepklfx6r2c'
+        'pga5nw2')
+# 0.001 BTC, the BIP21 of test_bip21 with the matching invoice
+_B11_1M = ('lnbc1m1ps9zprzpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqsp5zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg'
+           '3zyg3zyg3zygsdq5xysxxatsyp3k7enxv4jsxqzpu9qy9qsqw8l2pulslacwjt86vle3sgfdmcct5v34gtcpfnujsf6ufqa7v7jzdpddnwgte82'
+           'wkscdlwfwucrgn8z36rv9hzk5mukltteh0yqephqpk5vegu')
+_RUSTY = 'bitcoin:1RustyRX2oai4EYYDpQGWvEL62BBGqN9T?amount=0.001&message=unit_test&time=1707382023&exp=3600'
+_LOGIN = lnurl_of(LOGIN_URL)
+
+PAY_PARSE_TABLE = (
+    # on-chain address, BIP21 with and without amount: the send page as today
+    (_ADDR, (_T.SPK, _S.AVAILABLE, None, False, None)),
+    (f'bitcoin:{_ADDR}', (_T.BIP21, _S.AVAILABLE, None, False, None)),
+    (f'bitcoin:{_ADDR}?amount=0.001', (_T.BIP21, _S.AVAILABLE, None, False, None)),
+    # BIP21 with a BOLT11 invoice: as today
+    (f'{_RUSTY}&lightning={_B11_1M}', (_T.BIP21, _S.AVAILABLE, None, True, None)),
+    # BIP21 with an LNURL: that LNURL (address and amount ignored), the parameter's name in any case
+    (f'bitcoin:{_ADDR}?amount=0.001&lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'bitcoin:{_ADDR}?LIGHTNING={LUD01.lower()}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'BITCOIN:{_ADDR.upper()}?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    # E9: two `lightning` parameters — same name: BIP21's Duplicate Key; different case: today's (the lower-case one)
+    (f'{_RUSTY}&lightning={_B11_1M}&LIGHTNING={LUD01}', (_T.BIP21, _S.AVAILABLE, None, True, None)),
+    (f'bitcoin:{_ADDR}?lightning={LUD01}&lightning={LUD01}',
+     (_T.UNKNOWN, _S.INVALID, None, False, "Error parsing URI:\nDuplicate Key: 'lightning'")),
+    # BOLT11, with and without `lightning:`, any case, spaces
+    (_B11, (_T.BOLT11, _S.AVAILABLE, None, True, None)),
+    (f'  lightning:{_B11.upper()}  ', (_T.BOLT11, _S.AVAILABLE, None, True, None)),
+    # a Lightning address: LNURL-pay as today
+    ('pay@coffee.example', (_T.EMAILLIKE, _S.NEED_RESOLVE, None, False, None)),
+    # bech32 LNURL in both cases, with `lightning:`, with spaces
+    (LUD01, (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (LUD01.lower(), (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f' lightning:{LUD01} ', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'LIGHTNING:{LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    # LUD-17
+    ('lnurlp://pay.coffee.example/lnurlp/7', (_T.LNURL, _S.NEED_RESOLVE, PAY_URL, False, None)),
+    ('lnurlw://svc.example/lnurlw/9', (_T.LNURL, _S.NEED_RESOLVE, 'https://svc.example/lnurlw/9', False, None)),
+    ('lnurlw://abcdefghijklmnop.onion/w', (_T.LNURL, _S.NEED_RESOLVE, 'http://abcdefghijklmnop.onion/w', False, None)),
+    # LUD-01's fallback inside a web link: any other parameters, any position, any case of the name; any host (E5)
+    (f'https://shop.example/landing?id=123&lightning={LUD01}&utm=x', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'https://shop.example/?lightning={LUD01.lower()}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'HTTPS://SHOP.EXAMPLE/R?LIGHTNING={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'https://bitcoin.exchange/w?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'https://10.0.2.2:5001/w?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'http://shop.example/r?lightning=lightning:{LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    # scheme-less, with and without a path (E5); a host starting with `ln` is not taken for bech32
+    (f'domain.example?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'lnbits.example/w?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    # two `lightning` parameters in a web link: invalid, none picked; a value that is not Lightning: invalid as today
+    (f'https://shop.example/r?lightning={LUD01}&LIGHTNING={lnurl_of(PAY_URL)}', (_T.UNKNOWN, _S.INVALID, None, False,
+                                                                               DUPLICATE)),
+    ('https://shop.example/r?lightning=pay@coffee.example', (_T.UNKNOWN, _S.INVALID, None, False,
+                                                            'Unknown payment identifier:\n'
+                                                            'https://shop.example/r?lightning=pay@coffee.example')),
+    # E12 (beyond the brief's table, taken by the coordinator): a BOLT11 invoice inside a web link
+    (f'https://shop.example/r?lightning={_B11}', (_T.BOLT11, _S.AVAILABLE, None, True, None)),
+    # login: keyauth:// with and without a path (E4), tag=login in a bech32 LNURL, in a web link, on lnurlw://
+    (f'keyauth://site.example?tag=login&k1={K1}', (_T.LNURLAUTH, _S.INVALID, LOGIN_NO_PATH, False,
+                                                  login('site.example'))),
+    (f'keyauth://auth.other.example/l?tag=login&k1={K1}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False,
+                                                          login('auth.other.example'))),
+    (_LOGIN, (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False, login('auth.other.example'))),
+    (f'lightning:{_LOGIN.lower()}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False, login('auth.other.example'))),
+    # E1: the login sentence names the LNURL's own host, never the web link's
+    (f'https://shop.example/r?lightning={_LOGIN}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False,
+                                                   login('auth.other.example'))),
+    (f'bitcoin:{_ADDR}?lightning={_LOGIN}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False, login('auth.other.example'))),
+    (f'lnurlw://auth.other.example/l?tag=login&k1={K1}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False,
+                                                         login('auth.other.example'))),
+    # E10: a `tag` that is not `login` (LUD-08 fast withdraw) is an LNURL to resolve, as today
+    (lnurl_of(FAST_WITHDRAW_URL), (_T.LNURL, _S.NEED_RESOLVE, FAST_WITHDRAW_URL, False, None)),
+    # a web link without `lightning=`: the honest sentence (E6: also a block explorer's link, a fragment's parameter)
+    ('https://shop.example/landing', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
+    ('http://shop.example', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
+    (f'https://mempool.space/address/{_ADDR}', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
+    (f'https://x.example/#/w?lightning={LUD01}', (_T.WEBLINK, _S.INVALID, None, False, WEB_LINK)),
+    # anything else: as today — garbage is invalid; a scheme-less link with a port stays domain-like (N8); lnurlc://
+    # stays invalid
+    ('garbage text', (_T.UNKNOWN, _S.INVALID, None, False, 'Unknown payment identifier:\ngarbage text')),
+    (f'shop.example:8443/r?lightning={LUD01}', (_T.DOMAINLIKE, _S.NEED_RESOLVE, None, False, None)),
+    ('lnurlc://service.io/?q=3fc3645b439ce8e7', (_T.UNKNOWN, _S.INVALID, None, False,
+                                                'Unknown payment identifier:\nlnurlc://service.io/?q=3fc3645b439ce8e7')),
+)
+
+
+class TestPayParseTable(ElectrumTestCase):
+    """behaviour: the brief's input table (BR-566) over the real PaymentIdentifier.parse; no network is reachable from
+    the parse (the network of the resolve: tests/qml/test_pay_parse_routing.py)"""
+
+    def test_the_second_bech32_encoder_makes_luds_example(self):
+        self.assertEqual(LUD01, lnurl_of(LUD01_URL))
+
+    def test_every_row(self):
+        for text, expected in PAY_PARSE_TABLE:
+            with self.subTest(text=text):
+                pi = PaymentIdentifier(None, text)
+                self.assertEqual(expected, (pi.type, pi.state, pi.lnurl, pi.bolt11 is not None, pi.error))
+
+    def test_a_login_pi_is_never_available(self):
+        # N10: a login PI holds its URL (is_lightning() True), but it is invalid: nothing can be paid with it
+        pi = PaymentIdentifier(None, _LOGIN)
+        self.assertEqual((True, False, False, False), (pi.is_lightning(), pi.is_valid(), pi.is_available(),
+                                                       pi.need_resolve()))

@@ -170,7 +170,7 @@ ApplicationWindow {
     function withdrawButton() {
         var bs = dlg ? dlg.buttons : []
         for (var i = 0; i < bs.length; i++)
-            if (bs[i].text === 'Withdraw...') return bs[i]
+            if (bs[i].text === 'Receive') return bs[i]
         return null
     }
     function withdraw() {

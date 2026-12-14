@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0} düğüme bağlanıldı."
 msgstr[1] "{0} düğüme bağlanıldı."
 
-msgid "Error parsing LNURL"
-msgstr "LNURL ayrıştırılırken hata"
-
 msgid "Error parsing URI"
 msgstr "URI ayrıştırılırken hata"
 
+msgid "Error parsing LNURL"
+msgstr "LNURL ayrıştırılırken hata"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Bu, {} için bir giriş bağlantısıdır (LNURL-auth). Cüzdanla giriş henüz desteklenmiyor."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Bu bir web bağlantısı, ödeme için değil. Uygulama web bağlantılarını açmaz."
+
 msgid "Openalias address invalid"
 msgstr "Openalias adresi geçersiz"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Hizmet, bağlantının belirttiğinden farklı türde bir taleple yanıt verdi, bu yüzden açılmadı."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Alıcının sunucusu bir hatayla yanıt verdi:"
@@ -9966,9 +9976,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Öde..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL çekim talebi"
+msgid "Receive from %1"
+msgstr "%1 sitesinden para alma"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 parayı bu cüzdana gönderiyor. Bakiyenizden hiçbir şey ödenmez."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10027,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Çek..."
+msgid "Receive"
+msgstr "Parayı al"
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12500,6 +12516,14 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL çekim talebi"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Çek..."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

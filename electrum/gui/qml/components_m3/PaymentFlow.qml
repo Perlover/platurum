@@ -271,6 +271,21 @@ Item {
         }
     }
 
+    // Platurum (BR-566, plan pay-parse v1 D5): THE entry point of a login link (LNURL-auth, LUD-04), whatever brought it
+    // (the Send field, Paste, the camera, a link from outside). `pi` is the parsed link (its URL: for BR-567's «Log in to
+    // <domain>?» window); until then the sentence `message` is shown, and its close goes back to the Send field with the
+    // text kept, as an error of the resolver does. No key, no signature, no request here.
+    function openLnurlAuth(pi, message) {
+        _endExternalLink()  // BR-256: the link ends with this message
+        var dialog = app.messageDialog.createObject(app, {
+            text: message
+        })
+        dialog.closed.connect(function() {
+            restartSendDialog()
+        })
+        dialog.open()
+    }
+
     // M3: the hint of the classic scanner (SendDialog.qml:103-105)
     function scanHint() {
         return Daemon.currentWallet.isLightning
@@ -438,6 +453,11 @@ Item {
 
         onRequestResolved: (pi) => {
             requestDetails.fromResolvedPaymentIdentifier(pi)
+        }
+
+        // Platurum (BR-566, plan pay-parse v1 D5): a login link (LNURL-auth)
+        onAuthRequested: (pi, message) => {
+            openLnurlAuth(pi, message)
         }
     }
 

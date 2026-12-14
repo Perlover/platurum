@@ -9,7 +9,7 @@ from electrum.invoices import (
     PR_UNPAID, PR_EXPIRED, PR_UNKNOWN, PR_PAID, PR_INFLIGHT, PR_FAILED, PR_ROUTING, PR_UNCONFIRMED, LN_EXPIRY_NEVER
 )
 from electrum.lnutil import MIN_JIT_CHANNEL_REQUEST_SAT, RECEIVED  # Platurum (BR-488, plan v2 D4)
-from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError
+from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError, ascii_host, host_of_url
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType
 from electrum.i18n import _
 from electrum.network import Network
@@ -303,6 +303,9 @@ class QERequestDetails(QObject, QtEventListener):
             assert isinstance(lnurldata, LNURL3Data), "Expected LNURL3Data type"
             self._lnurlData = {
                 'domain': urlparse(lnurldata.callback_url).netloc,
+                # Platurum (BR-566, plan pay-parse v1 D6 + N1): the host the withdrawal window's title names — of the
+                # callback (the service that pays), without userinfo or port, in ASCII
+                'service_host': ascii_host(host_of_url(lnurldata.callback_url)),
                 'callback_url': lnurldata.callback_url,
                 'min_withdrawable_sat': lnurldata.min_withdrawable_sat,
                 'max_withdrawable_sat': lnurldata.max_withdrawable_sat,

@@ -5693,14 +5693,24 @@ msgstr[3] "متصل بـ {0} عُقد."
 msgstr[4] "متصل بـ {0} عقدةً."
 msgstr[5] "متصل بـ {0} عقدة."
 
-msgid "Error parsing LNURL"
-msgstr "خطأ في تحليل LNURL"
-
 msgid "Error parsing URI"
 msgstr "خطأ في تحليل URI"
 
+msgid "Error parsing LNURL"
+msgstr "خطأ في تحليل LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "هذا رابط تسجيل دخول (LNURL-auth) إلى {}. تسجيل الدخول بالمحفظة غير مدعوم بعد."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "هذا رابط ويب وليس رابط دفع. لا يفتح التطبيق روابط الويب."
+
 msgid "Openalias address invalid"
 msgstr "عنوان OpenAlias غير صالح"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "ردّت الخدمة بطلب من نوع غير الذي يذكره هذا الرابط، لذلك لم يُفتح."
 
 msgid "The recipient's server answered with an error:"
 msgstr "ردّ خادم المستلم بخطأ:"
@@ -10141,9 +10151,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "دفع..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "طلب سحب LNURL"
+msgid "Receive from %1"
+msgstr "استقبل من %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "يرسل %1 الأموال إلى هذه المحفظة. لا يُخصم أي شيء من رصيدك."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10186,8 +10202,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "سحب..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12719,6 +12735,14 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "طلب سحب LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "سحب..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

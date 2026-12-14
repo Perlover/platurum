@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0} நோட்டுடன் இணைக்கப்பட்டுள்ளது."
 msgstr[1] "{0} நோட்களுடன் இணைக்கப்பட்டுள்ளது."
 
-msgid "Error parsing LNURL"
-msgstr "LNURL-ஐப் பாகுபடுத்துவதில் பிழை"
-
 msgid "Error parsing URI"
 msgstr "URI-ஐப் பாகுபடுத்துவதில் பிழை"
 
+msgid "Error parsing LNURL"
+msgstr "LNURL-ஐப் பாகுபடுத்துவதில் பிழை"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "இது {} தளத்தின் உள்நுழைவு இணைப்பு (LNURL-auth). வாலட் மூலம் உள்நுழைவது இன்னும் ஆதரிக்கப்படவில்லை."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "இது வலை இணைப்பு, கட்டண இணைப்பு அல்ல. வலை இணைப்புகளைச் செயலி திறக்காது."
+
 msgid "Openalias address invalid"
 msgstr "OpenAlias முகவரி தவறானது"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "இணைப்பு குறிப்பிடும் வகையல்லாத கோரிக்கையுடன் சேவை பதிலளித்தது, எனவே அது திறக்கப்படவில்லை."
 
 msgid "The recipient's server answered with an error:"
 msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது:"
@@ -9966,9 +9976,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "செலுத்து..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL திரும்பப்பெறும் கோரிக்கை"
+msgid "Receive from %1"
+msgstr "%1 தளத்திலிருந்து பெறு"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 இந்த வாலட்டுக்குப் பணத்தை அனுப்புகிறது. உங்கள் இருப்பிலிருந்து எதுவும் செலுத்தப்படாது."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10027,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "திரும்பப்பெறு..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12500,6 +12516,14 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL திரும்பப்பெறும் கோரிக்கை"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "திரும்பப்பெறு..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

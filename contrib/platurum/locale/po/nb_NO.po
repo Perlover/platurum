@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Koblet til {0} node."
 msgstr[1] "Koblet til {0} noder."
 
-msgid "Error parsing LNURL"
-msgstr "Feil ved tolking av LNURL"
-
 msgid "Error parsing URI"
 msgstr "Feil ved tolking av URI"
 
+msgid "Error parsing LNURL"
+msgstr "Feil ved tolking av LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Dette er en innloggingslenke (LNURL-auth) for {}. Innlogging med lommeboken støttes ikke ennå."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Dette er en nettlenke, ikke en betalingslenke. Appen åpner ikke nettlenker."
+
 msgid "Openalias address invalid"
 msgstr "Ugyldig OpenAlias-adresse"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Tjenesten svarte med en annen type forespørsel enn lenken angir, så den ble ikke åpnet."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Mottakerens server svarte med en feil:"
@@ -9966,9 +9976,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Betal..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL-uttaksforespørsel"
+msgid "Receive from %1"
+msgstr "Motta fra %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 sender pengene til denne lommeboken. Ingenting betales fra saldoen din."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10027,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Ta ut..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -12500,6 +12516,14 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL-uttaksforespørsel"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Ta ut..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

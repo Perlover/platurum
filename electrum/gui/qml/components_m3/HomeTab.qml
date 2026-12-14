@@ -620,7 +620,7 @@ Item {
                     // phone the button shows the icon only): the icon as the button draws it, on the button's
                     // container, at the start of the sentence («the button with this icon»; mirrored with the row
                     // in a right-to-left language, so it stays where the sentence starts). No spoken name of its own
-                    // (the app's Qt for Android has no Accessible attached type): TalkBack reads the sentence
+                    // (the app's Qt for Android is built without accessibility): unverified what a screen reader says
                     RowLayout {
                         id: emptyHint
                         Layout.alignment: Qt.AlignHCenter

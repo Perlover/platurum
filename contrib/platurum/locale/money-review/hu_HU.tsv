@@ -1084,4 +1084,6 @@ BalanceSummary|	Waiting for confirmation	both	9476e4ed371c0906add2d30fb66e45b090
 LnurlWithdrawRequestDialog|	Receive from %1	both	ac3bd40071c07b5682c0860b433b9b4d9522aa38a6874b3d4389aab537482437	fork	OK		Receiving from: %1
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	c77b155806aec08d13bd19e5c5ef34f31044067e4c08da6751dbc58f5d49372b	fork	OK		%1 sends the money to this wallet. You pay nothing from your balance.
 LnurlWithdrawRequestDialog|	Receive	both	9d703a16af72ed7f9544fc96fd2f4c4a0aaabf31a0a9472aca3c223befa71ebc	electrum	OK		Receiving
+	The wallet could not log in. Nothing was sent to {}.	both	0e7a4b01b1228e40a7014894291667b2c52e0df83e6add05a49de2ab14398910	fork	OK		Signing in did not succeed. Nothing was sent here: {}.
+LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	317a7a72f8720484a616641ee15aa6c9bcdd4575c1084512b6b878d90e9e4cd0	fork	OK		The site recognizes you by a key that is made from the seed words of this wallet only for this site. You pay nothing.
 HomeTab|	To receive your first funds, tap the button with this icon above.	both	2260b124b09323342198b94f5068fc8d1f560dac90211d8ee009f7dc4e8fcd78	fork	OK	action	To receive your first amount, tap the button above with this kind of icon.

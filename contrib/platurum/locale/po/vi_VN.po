@@ -5453,6 +5453,27 @@ msgstr "[ĐỪNG TIN THÔNG ĐIỆP NÀY]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Máy chủ LNURL đã trả lời bằng một lỗi:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Trang {} không phản hồi. Ví không biết đã đăng nhập được chưa."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Trang {} gửi một phản hồi mà ví không hiểu."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Ví này không thể đăng nhập trang web: để đăng nhập cần một ví một chữ kí được tạo từ các từ hạt giống Electrum (Electrum 2.0 trở lên)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Liên kết đăng nhập này bị hỏng hoặc không đầy đủ nên ví không thể dùng được."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Ví không thể đăng nhập. Không có gì được gửi đến trang {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Các từ hạt giống của ví này không khớp với khoá của ví nên không thể đăng nhập trang web."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Ví này không thể mở bản sao lưu kênh này: bản sao lưu được tạo bởi một ví có các từ hạt giống, từ tuỳ chỉnh hoặc đường dẫn dẫn xuất khác, hoặc đã bị thay đổi sau khi được tạo."
 
@@ -5592,8 +5613,8 @@ msgid "Error parsing LNURL"
 msgstr "Lỗi khi phân tích LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Đây là liên kết đăng nhập (LNURL-auth) cho {}. Hiện chưa hỗ trợ đăng nhập bằng ví."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Đây là liên kết đăng nhập (LNURL-auth) cho {}. Bản dành cho máy tính chưa hỗ trợ đăng nhập trang web."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Đây là liên kết web, không phải thanh toán. Ứng dụng không mở liên kết web."
@@ -9900,6 +9921,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Preimage"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Tạo tài khoản trên %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Liên kết ví này với tài khoản của bạn trên %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Xác nhận một thao tác trên %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Đăng nhập vào %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Tạo tài khoản"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Liên kết"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Xác nhận"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Đăng nhập"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Đã đăng nhập vào %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 đã chấp nhận khoá của ví này"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Trang web sẽ nhận ra bạn bằng một khoá được tạo từ các từ hạt giống của ví này, chỉ dành cho trang này. Không có gì được thanh toán."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Yêu cầu thanh toán LNURL"
@@ -10486,10 +10561,6 @@ msgstr ""
 "Ví hiện tại là ví chỉ xem. Bạn có thể không chi tiêu được từ các địa chỉ này.\n"
 "\n"
 "Bạn có chắc không?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

@@ -5453,6 +5453,27 @@ msgstr "[อย่าเชื่อถือข้อความนี้]:"
 msgid "The LNURL server answered with an error:"
 msgstr "เซิร์ฟเวอร์ LNURL ตอบกลับด้วยข้อผิดพลาด:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "เว็บไซต์ {} ไม่ตอบกลับ กระเป๋าเงินจึงไม่ทราบว่าเข้าสู่ระบบสำเร็จหรือไม่"
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "เว็บไซต์ {} ส่งคำตอบที่กระเป๋าเงินไม่เข้าใจ"
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "กระเป๋าเงินนี้เข้าสู่ระบบเว็บไซต์ไม่ได้: การเข้าสู่ระบบต้องใช้กระเป๋าเงินแบบลายเซ็นเดียวที่สร้างจากวลี Seed ของ Electrum (Electrum 2.0 ขึ้นไป)"
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "ลิงก์เข้าสู่ระบบนี้เสียหายหรือไม่สมบูรณ์ กระเป๋าเงินจึงใช้ลิงก์นี้ไม่ได้"
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "กระเป๋าเงินเข้าสู่ระบบไม่สำเร็จ ไม่ได้ส่งสิ่งใดไปยังเว็บไซต์ {}"
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "วลี Seed ของกระเป๋าเงินนี้ไม่ตรงกับคีย์ของกระเป๋าเงิน จึงเข้าสู่ระบบเว็บไซต์ไม่ได้"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "กระเป๋าเงินนี้ไม่สามารถเปิดข้อมูลสำรองของช่องทางนี้ได้: ข้อมูลสำรองนี้สร้างโดยกระเป๋าเงินที่มีคำ Seed คำที่กำหนดเอง หรือเส้นทางที่มาที่ต่างกัน หรือถูกแก้ไขหลังจากสร้างขึ้น"
 
@@ -5592,8 +5613,8 @@ msgid "Error parsing LNURL"
 msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "นี่คือลิงก์เข้าสู่ระบบ (LNURL-auth) สำหรับ {} ยังไม่รองรับการเข้าสู่ระบบด้วยกระเป๋าเงิน"
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "นี่คือลิงก์เข้าสู่ระบบ (LNURL-auth) สำหรับ {} เวอร์ชันคอมพิวเตอร์ยังไม่รองรับการเข้าสู่ระบบเว็บไซต์"
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "นี่คือลิงก์เว็บ ไม่ใช่ลิงก์ชำระเงิน แอปไม่เปิดลิงก์เว็บ"
@@ -9900,6 +9921,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "พรีอิมเมจ"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "สร้างบัญชีที่ %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "เชื่อมโยงกระเป๋าเงินนี้กับบัญชีของคุณที่ %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "ยืนยันการดำเนินการที่ %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "เข้าสู่ระบบ %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "สร้างบัญชี"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "เชื่อมโยง"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "ยืนยัน"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "เข้าสู่ระบบ"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "เข้าสู่ระบบ %1 แล้ว"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 ยอมรับคีย์ของกระเป๋าเงินนี้แล้ว"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "เว็บไซต์จะรู้จักคุณจากคีย์ที่สร้างจากวลี Seed ของกระเป๋าเงินนี้สำหรับเว็บไซต์นี้เท่านั้น ไม่มีการชำระเงินใดๆ"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "คำขอชำระเงิน LNURL"
@@ -10486,10 +10561,6 @@ msgstr ""
 "กระเป๋าเงินปัจจุบันเป็นแบบดูอย่างเดียว คุณอาจไม่สามารถใช้จ่ายจากที่อยู่เหล่านี้ได้\n"
 "\n"
 "คุณแน่ใจหรือไม่?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

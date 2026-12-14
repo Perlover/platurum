@@ -5474,6 +5474,27 @@ msgstr "[இந்தச் செய்தியை நம்ப வேண்�
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL சர்வர் பிழையுடன் பதிலளித்தது:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} தளம் பதிலளிக்கவில்லை. உள்நுழைவு நடந்ததா என்பதை வாலட்டால் அறிய முடியாது."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} தளம் அனுப்பிய பதில் வாலட்டுக்குப் புரியவில்லை."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "இந்த வாலட்டால் தளங்களில் உள்நுழைய முடியாது: உள்நுழைய, Electrum சீட் சொற்களிலிருந்து உருவாக்கப்பட்ட ஒற்றைக் கையொப்ப வாலட் தேவை (Electrum 2.0 அல்லது புதியது)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "இந்த உள்நுழைவு இணைப்பு சேதமடைந்துள்ளது அல்லது முழுமையற்றது, எனவே வாலட்டால் அதைப் பயன்படுத்த முடியாது."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "வாலட்டால் உள்நுழைய முடியவில்லை. {} தளத்துக்கு எதுவும் அனுப்பப்படவில்லை."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "இந்த வாலட்டின் சீட் சொற்கள் அதன் சாவிகளுடன் பொருந்தவில்லை, எனவே தளங்களில் உள்நுழைய முடியாது."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "இந்த வாலட்டால் இந்தச் சேனல் காப்புப்பிரதியைத் திறக்க முடியாது: இது வேறு சீட் சொற்கள், வேறு தனிப்பயன் சொற்கள் அல்லது வேறு டெரிவேஷன் பாதை கொண்ட வாலட்டால் உருவாக்கப்பட்டது, அல்லது உருவாக்கப்பட்ட பிறகு மாற்றப்பட்டது."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "LNURL-ஐப் பாகுபடுத்துவதில் பிழை"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "இது {} தளத்தின் உள்நுழைவு இணைப்பு (LNURL-auth). வாலட் மூலம் உள்நுழைவது இன்னும் ஆதரிக்கப்படவில்லை."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "இது {} தளத்தின் உள்நுழைவு இணைப்பு (LNURL-auth). கணினிப் பதிப்பில் தளங்களில் உள்நுழைவது இன்னும் ஆதரிக்கப்படவில்லை."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "இது வலை இணைப்பு, கட்டண இணைப்பு அல்ல. வலை இணைப்புகளைச் செயலி திறக்காது."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "ப்ரீஇமேஜ்"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "%1 தளத்தில் கணக்கை உருவாக்கவா?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "%1 தளத்தில் உள்ள உங்கள் கணக்குடன் இந்த வாலட்டை இணைக்கவா?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "%1 தளத்தில் ஒரு செயலை உறுதிப்படுத்தவா?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "%1 தளத்தில் உள்நுழையவா?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "கணக்கை உருவாக்கு"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "இணை"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "உறுதிப்படுத்து"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "உள்நுழை"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "%1 தளத்தில் உள்நுழைவு முடிந்தது"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 தளம் இந்த வாலட்டின் சாவியை ஏற்றுக்கொண்டது"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr "பிழை"
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "இந்த வாலட்டின் சீட் சொற்களிலிருந்து இந்தத் தளத்துக்கு மட்டும் உருவாக்கப்படும் சாவி மூலம் தளம் உங்களை அடையாளம் காணும். பணம் எதுவும் செலுத்தப்படாது."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL கட்டணக் கோரிக்கை"
@@ -10537,10 +10612,6 @@ msgstr ""
 "தற்போதைய வாலட் பார்வைக்கு மட்டுமானது. இந்த முகவரிகளிலிருந்து நீங்கள் செலவழிக்க முடியாமல் போகலாம்.\n"
 "\n"
 "உறுதியாக இருக்கிறீர்களா?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr "பிழை"
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

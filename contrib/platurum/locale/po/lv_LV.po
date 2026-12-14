@@ -5492,6 +5492,27 @@ msgstr "[NEUZTICIETIES ŠIM ZIŅOJUMAM]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL serveris atbildēja ar kļūdu:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Vietne {} neatbildēja. Maciņš nevar zināt, vai pieteikšanās notika."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Vietne {} atsūtīja atbildi, ko maciņš nesaprot."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Šis maciņš nevar pieteikties vietnēs: tam vajag viena paraksta maciņu, kas izveidots no Electrum sēklas vārdiem (Electrum 2.0 vai jaunāka)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Šī pieteikšanās saite ir bojāta vai nepilnīga, tāpēc maciņš to nevar izmantot."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Maciņš nevarēja pieteikties. Uz vietni {} nekas nav nosūtīts."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Šī maciņa sēklas vārdi neatbilst tā atslēgām, tāpēc tas nevar pieteikties vietnēs."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Šis maciņš nevar atvērt šo kanālu rezerves kopiju: to izveidoja maciņš ar citu sēklu, citiem papildu vārdiem vai citu atvasinājuma ceļu, vai arī tā tika mainīta pēc izveides."
 
@@ -5633,8 +5654,8 @@ msgid "Error parsing LNURL"
 msgstr "Kļūda, parsējot LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Šī ir pieteikšanās saite (LNURL-auth) vietnei {}. Pieteikšanās ar maciņu vēl netiek atbalstīta."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Šī ir pieteikšanās saite (LNURL-auth) vietnei {}. Datora versijā pieteikšanās vietnēs vēl netiek atbalstīta."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Šī ir tīmekļa saite, nevis maksājuma saite. Lietotne neatver tīmekļa saites."
@@ -9982,6 +10003,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Izveidot kontu vietnē %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Piesaistīt šo maciņu jūsu kontam vietnē %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Apstiprināt darbību vietnē %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Pieteikties vietnē %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Izveidot kontu"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Piesaistīt"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Apstiprināt"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Pieteikties"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Pieteicāties vietnē %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "Vietne %1 pieņēma šī maciņa atslēgu"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Vietne jūs atpazīs pēc atslēgas, kas no šī maciņa sēklas vārdiem izveidota tikai šai vietnei. Nekas netiek maksāts."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL maksājuma pieprasījums"
@@ -10582,10 +10657,6 @@ msgstr ""
 "Pašreizējais maciņš ir tikai skatīšanai. Iespējams, jūs nevarēsiet tērēt no šīm adresēm.\n"
 "\n"
 "Vai esat pārliecināti?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

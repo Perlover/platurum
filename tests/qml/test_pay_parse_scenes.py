@@ -8,11 +8,13 @@ PaymentIdentifier — and not the scene's stand-in; only its wallet is none (the
 web link end at the parse). So a signal of the real resolver that PaymentFlow does not know (a name, a number of
 arguments) fails here, where the stand-in's scenes would stay green (check E3). The scene's message dialog records its
 title, icon and text; the Send page is a stand-in with `restart()` counted (PaymentFlow.restartSendDialog calls it).
-- A login link pasted (keyauth://, a web link carrying a login LNURL) and one from outside (app.pendingIntent): the
-  message names the LNURL's own host, has no title; closing it restarts the Send page once; the external link is over.
+- A login link pasted (keyauth://, a web link carrying a login LNURL) and one from outside (app.pendingIntent): no
+  message; the login window opens (BR-567, plan lnurl-auth v2 D6: a stand-in written here, which records the host of
+  the link it was given, read by the real lnurl.ascii_host of the link's own URL) for the LNURL's own host; closing it
+  does not restart the Send page; a link from outside is in progress while its window is open, over when it closes.
 - A web link pasted: the «Error» dialog with the honest sentence; closing it restarts the Send page once.
 Expected values: literals by hand (the sentences of the plan, tests/pay_parse_inputs.py; the title «Error» and the icon
-`warning` of PaymentFlow's error dialog).
+`warning` of PaymentFlow's error dialog; the hosts of the links).
 """
 import json
 import os
@@ -21,7 +23,7 @@ import subprocess
 import sys
 import tempfile
 
-from ..pay_parse_inputs import lnurl_of, K1, LOGIN_URL, WEB_LINK, login
+from ..pay_parse_inputs import lnurl_of, K1, LOGIN_URL, WEB_LINK
 from .test_qml_whats_new_scenes import _Scenes, _DRIVER, _WALLET, UPDATE, ROOT
 
 
@@ -54,6 +56,18 @@ class PIResolver(_RealResolver):
 
     wallet = pyqtProperty(QVariant, _get_wallet, _set_wallet)
 
+
+class LoginProbe(QObject):
+    """BR-567: the host of the login link a login window was given (its PaymentIdentifier's own URL)"""
+
+    @pyqtSlot(QVariant, result=str)
+    def hostOf(self, pi):
+        from electrum.lnurl import ascii_host, host_of_url
+        return ascii_host(host_of_url(pi.lnurl))
+
+
+qmlRegisterType(LoginProbe, 'org.electrum', 1, 0, 'LoginProbe')
+
 '''
     return d[:start] + real + d[end:]
 
@@ -69,21 +83,37 @@ _SCENE = _WALLET.replace(_MESSAGE, r'''
                                                          Component.onCompleted: { app.shown.push([title, iconName, text])
                                                                                   app.lastMessage = this } } }
     QtObject { id: sendStub; property int restarts: 0; function restart() { restarts++ } }
+    property var logins: []
+    property var lastLogin: null
 ''')[:-2] + r'''
     function pp() {
-        return JSON.stringify({ shown: app.shown, restarts: sendStub.restarts, flag: view.paymentFlow.externalLinkInProgress,
-                                pending: app.pendingIntent })
+        return JSON.stringify({ shown: app.shown, logins: app.logins, restarts: sendStub.restarts,
+                                flag: view.paymentFlow.externalLinkInProgress, pending: app.pendingIntent })
     }
     function withSend() { view.paymentFlow._sendDialog = sendStub; return pp() }
-    function give(text) { app.shown = []; view.paymentFlow.dispatch(text); return pp() }
-    function fromOutside(text) { app.shown = []; app.pendingIntent = text; return pp() }
+    function give(text) { app.shown = []; app.logins = []; view.paymentFlow.dispatch(text); return pp() }
+    function fromOutside(text) { app.shown = []; app.logins = []; app.pendingIntent = text; return pp() }
     function closeMessage() { app.lastMessage.close(); app.lastMessage = null; return pp() }
+    function closeLogin() { app.lastLogin.close(); app.lastLogin = null; return pp() }
 }
 '''
 
 
+# BR-567: the login window's stand-in in this scene's copy: it records the host of the link it was given
+_LOGIN_WINDOW = ('import QtQuick\nimport QtQuick.Controls\nimport org.electrum 1.0\n'
+                 'Popup { objectName: "stubLoginWindow"; property var pi; LoginProbe { id: probe }\n'
+                 '        Component.onCompleted: { app.logins.push(probe.hostOf(pi)); app.lastLogin = this } }\n')
+
+
 class TestTheRealResolverInTheFlow(_Scenes):
     """behaviour: the real PaymentFlow over the real QEPIResolver"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        m3 = os.path.join(cls.tmp, 'wallet', 'electrum', 'gui', 'qml', 'components_m3')
+        with open(os.path.join(m3, 'LnurlAuthDialog.qml'), 'w', encoding='utf-8') as f:
+            f.write(_LOGIN_WINDOW)
 
     def play(self, scene, steps, copy='wallet', **args):
         m3 = os.path.join(self.tmp, copy, 'electrum', 'gui', 'qml', 'components_m3')
@@ -107,30 +137,33 @@ class TestTheRealResolverInTheFlow(_Scenes):
         if not hasattr(type(self), 'r'):
             type(self).r = self.play(_SCENE, [
                 ['q', ['open']], ['q', ['withSend']],                                           # 0, 1
-                ['q', ['give', f'keyauth://site.example?tag=login&k1={K1}']], ['q', ['closeMessage']],
+                ['q', ['give', f'keyauth://site.example?tag=login&k1={K1}']], ['q', ['closeLogin']],
                 ['settle', 0.5], ['q', ['pp']],                                                 # 2-5
-                ['q', ['give', f'https://shop.example/r?lightning={lnurl_of(LOGIN_URL)}']], ['q', ['closeMessage']],
+                ['q', ['give', f'https://shop.example/r?lightning={lnurl_of(LOGIN_URL)}']], ['q', ['closeLogin']],
                 ['settle', 0.5], ['q', ['pp']],                                                 # 6-9
+                ['q', ['withSend']],                                                            # 10 (check E5)
                 ['q', ['give', 'https://shop.example/landing']], ['q', ['closeMessage']],
-                ['settle', 0.5], ['q', ['pp']],                                                 # 10-13
-                ['q', ['fromOutside', 'lightning:' + lnurl_of(LOGIN_URL)]], ['q', ['closeMessage']],
-                ['settle', 0.5], ['q', ['pp']],                                                 # 14-17
+                ['settle', 0.5], ['q', ['pp']],                                                 # 11-14
+                ['q', ['fromOutside', 'lightning:' + lnurl_of(LOGIN_URL)]], ['q', ['closeLogin']],
+                ['settle', 0.5], ['q', ['pp']],                                                 # 15-18
             ], keys=UPDATE)
 
     def test_a_pasted_login_link(self):
-        self.assertEqual({'shown': [['', '', login('site.example')]], 'restarts': 0, 'flag': False, 'pending': ''},
+        # BR-567 (plan lnurl-auth v2 D6): the login window, no message; its close does not restart the Send page
+        self.assertEqual({'shown': [], 'logins': ['site.example'], 'restarts': 0, 'flag': False, 'pending': ''},
                          self.r[2])
-        self.assertEqual(1, self.r[5]['restarts'])   # N11: closing the message goes back to the Send page
+        self.assertEqual(0, self.r[5]['restarts'])
 
     def test_a_login_lnurl_inside_a_web_link_names_its_own_host(self):
-        self.assertEqual([['', '', login('auth.other.example')]], self.r[6]['shown'])
-        self.assertEqual(2, self.r[9]['restarts'])
+        self.assertEqual(([], ['auth.other.example']), (self.r[6]['shown'], self.r[6]['logins']))
+        self.assertEqual(0, self.r[9]['restarts'])
 
     def test_a_web_link(self):
-        self.assertEqual([['Error', 'warning', WEB_LINK]], self.r[10]['shown'])
-        self.assertEqual(3, self.r[13]['restarts'])
+        self.assertEqual([['Error', 'warning', WEB_LINK]], self.r[11]['shown'])
+        self.assertEqual(1, self.r[14]['restarts'])   # check E5: its own close, once
 
     def test_a_login_link_from_outside_ends_the_link(self):
-        self.assertEqual({'shown': [['', '', login('auth.other.example')]], 'restarts': 3, 'flag': False,
-                          'pending': ''}, self.r[14])
-        self.assertEqual(4, self.r[17]['restarts'])
+        # the window is the external link's page: in progress while it is open, over when it closes (BR-256)
+        self.assertEqual({'shown': [], 'logins': ['auth.other.example'], 'restarts': 1, 'flag': True, 'pending': ''},
+                         self.r[15])
+        self.assertEqual((1, False), (self.r[18]['restarts'], self.r[18]['flag']))

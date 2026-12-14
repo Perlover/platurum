@@ -5474,6 +5474,27 @@ msgstr "[به این پیام اعتماد نکنید]:"
 msgid "The LNURL server answered with an error:"
 msgstr "سرور LNURL با خطا پاسخ داد:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "سایت {} پاسخ نداد. کیف پول نمی‌تواند بفهمد ورود انجام شده یا نه."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "سایت {} پاسخی فرستاد که کیف پول آن را نمی‌فهمد."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "این کیف پول نمی‌تواند وارد سایت‌ها شود: برای ورود، کیف پول تک‌امضایی لازم است که از کلمات سید Electrum ساخته شده باشد (Electrum 2.0 یا جدیدتر)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "این لینک ورود آسیب دیده یا ناقص است، برای همین کیف پول نمی‌تواند از آن استفاده کند."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "کیف پول نتوانست وارد شود. چیزی به سایت {} ارسال نشد."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "کلمات سید این کیف پول با کلیدهایش مطابقت ندارد، برای همین نمی‌تواند وارد سایت‌ها شود."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "این کیف پول نمی‌تواند این پشتیبان کانال‌ها را باز کند: این پشتیبان با کیف پولی ساخته شده که کلمات سید، کلمات سفارشی یا مسیر اشتقاق دیگری داشته، یا پس از ساخته‌شدن تغییر کرده است."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "خطا در تجزیهٔ LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "این یک لینک ورود (LNURL-auth) به {} است. ورود با کیف پول هنوز پشتیبانی نمی‌شود."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "این یک لینک ورود (LNURL-auth) به {} است. ورود به سایت‌ها در نسخهٔ رایانه هنوز پشتیبانی نمی‌شود."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "این یک لینک وب است، نه لینک پرداخت. برنامه لینک‌های وب را باز نمی‌کند."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "پیش‌تصویر (preimage)"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "ایجاد حساب در %1؟"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "اتصال این کیف پول به حساب شما در %1؟"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "تأیید یک عملیات در %1؟"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "ورود به %1؟"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "ایجاد حساب"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "اتصال"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "تأیید"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "ورود"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "ورود به %1 انجام شد"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "سایت %1 کلید این کیف پول را پذیرفت"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "سایت شما را با کلیدی می‌شناسد که فقط برای همین سایت از کلمات سید این کیف پول ساخته می‌شود. چیزی پرداخت نمی‌شود."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "درخواست پرداخت LNURL"
@@ -10537,10 +10612,6 @@ msgstr ""
 "کیف پول فعلی فقط‌مشاهده‌ای است. ممکن است نتوانید از این آدرس‌ها خرج کنید.\n"
 "\n"
 "مطمئن هستید؟"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

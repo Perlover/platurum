@@ -31,7 +31,7 @@ from electrum.network import Network
 from electrum.plugin import run_hook
 from electrum.gui.common_qt.util import get_font_id, break_qt_network
 from electrum.util import profiler, register_callback, get_asyncio_loop
-from electrum.lnurl import SUPPORTED_LNURL_SCHEMES
+from electrum.lnurl import SUPPORTED_LNURL_SCHEMES, LNURL_AUTH_SCHEME
 
 from .qeconfig import QEConfig
 from .qenews import QENews
@@ -46,6 +46,7 @@ from .qetxfinalizer import QETxFinalizer, QETxRbfFeeBumper, QETxCpfpFeeBumper, Q
 from .qeinvoice import QEInvoice, QEInvoiceParser
 from .qepiresolver import QEPIResolver
 from .qerequestdetails import QERequestDetails
+from .qelnurlauth import QELnurlAuth
 from .qetypes import QEAmount, QEBytes
 from .qeaddressdetails import QEAddressDetails
 from .qetxdetails import QETxDetails
@@ -1062,8 +1063,9 @@ class SavedStateWake(Logger):
                 self.logger.exception('saved state: the timer tick')
 
 
-# the link schemes QML is given (uriReceived); org.electrum.launch.IntentInbox keeps the same ones (IntentInbox.SCHEMES)
-LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES)
+# the link schemes QML is given (uriReceived); org.electrum.launch.IntentInbox keeps the same ones (IntentInbox.SCHEMES);
+# BR-567: with LUD-17's login scheme `keyauth`, which opens the login window
+LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES) + (LNURL_AUTH_SCHEME,)
 
 
 def take_links(inbox, emit: Callable[[str], None], log: Callable[[str], None]) -> int:
@@ -2128,6 +2130,7 @@ class ElectrumQmlApplication(QGuiApplication):
         qmlRegisterType(QEChannelDetails, 'org.electrum', 1, 0, 'ChannelDetails')
         qmlRegisterType(QESwapHelper, 'org.electrum', 1, 0, 'SwapHelper')
         qmlRegisterType(QERequestDetails, 'org.electrum', 1, 0, 'RequestDetails')
+        qmlRegisterType(QELnurlAuth, 'org.electrum', 1, 0, 'LnurlAuth')  # BR-567: one per login window
         qmlRegisterType(QETxRbfFeeBumper, 'org.electrum', 1, 0, 'TxRbfFeeBumper')
         qmlRegisterType(QETxCpfpFeeBumper, 'org.electrum', 1, 0, 'TxCpfpFeeBumper')
         qmlRegisterType(QETxCanceller, 'org.electrum', 1, 0, 'TxCanceller')

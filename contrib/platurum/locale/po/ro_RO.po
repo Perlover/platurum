@@ -5495,6 +5495,27 @@ msgstr "[NU AVEA ÎNCREDERE ÎN ACEST MESAJ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Serverul LNURL a răspuns cu o eroare:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Site-ul {} nu a răspuns. Portofelul nu poate ști dacă te-ai conectat."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Site-ul {} a trimis un răspuns pe care portofelul nu îl înțelege."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Acest portofel nu se poate conecta la site-uri: e nevoie de un portofel cu o singură semnătură, creat din cuvinte secrete Electrum (Electrum 2.0 sau mai nou)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Acest link de conectare e deteriorat sau incomplet, așa că portofelul nu îl poate folosi."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Portofelul nu s-a putut conecta. Nu s-a trimis nimic la {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Cuvintele secrete ale portofelului nu corespund cheilor sale, deci nu se poate conecta la site-uri."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Acest portofel nu poate deschide această copie de rezervă a canalelor: a fost creată de un portofel cu alte cuvinte secrete, alte cuvinte personalizate sau altă cale de derivare ori a fost modificată după creare."
 
@@ -5636,8 +5657,8 @@ msgid "Error parsing LNURL"
 msgstr "Eroare la analizarea LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Este un link de conectare (LNURL-auth) pentru {}. Conectarea cu portofelul nu e încă acceptată."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Este un link de conectare (LNURL-auth) pentru {}. Conectarea la site-uri nu e încă disponibilă pe computer."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Este un link web, nu unul de plată. Aplicația nu deschide linkuri web."
@@ -9988,6 +10009,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Preimagine"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Creezi un cont pe %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Asociezi acest portofel cu contul tău de pe %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Confirmi o acțiune pe %1?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Te conectezi la %1?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Creează cont"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Asociază"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Confirmă"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Conectează-te"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Te-ai conectat la %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 a acceptat cheia acestui portofel"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Site-ul te va recunoaște după o cheie creată din cuvintele secrete ale acestui portofel doar pentru acest site. Nu se plătește nimic."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Cerere de plată LNURL"
@@ -10588,10 +10663,6 @@ msgstr ""
 "Portofelul curent este doar pentru vizualizare. Este posibil să nu poți cheltui de pe aceste adrese.\n"
 "\n"
 "Ești sigur?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

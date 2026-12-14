@@ -5474,6 +5474,27 @@ msgstr "[ΜΗΝ ΕΜΠΙΣΤΕΥΕΣΤΕ ΑΥΤΟ ΤΟ ΜΗΝΥΜΑ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Ο διακομιστής LNURL απάντησε με σφάλμα:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "Το {} δεν απάντησε. Το πορτοφόλι δεν ξέρει αν έγινε η είσοδος."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "Το πορτοφόλι δεν καταλαβαίνει την απάντηση του {}."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Αυτό το πορτοφόλι δεν μπορεί να συνδεθεί σε ιστότοπους: χρειάζεται πορτοφόλι μίας υπογραφής από λέξεις ανάκτησης Electrum (Electrum 2.0 ή νεότερο)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Ο σύνδεσμος εισόδου είναι κατεστραμμένος ή ελλιπής· το πορτοφόλι δεν μπορεί να τον χρησιμοποιήσει."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Η είσοδος απέτυχε. Δεν στάλθηκε τίποτα στο {}."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Οι λέξεις ανάκτησης δεν ταιριάζουν με τα κλειδιά του πορτοφολιού· δεν είναι δυνατή η είσοδος σε ιστότοπους."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Αυτό το πορτοφόλι δεν μπορεί να ανοίξει αυτό το αντίγραφο ασφαλείας καναλιών: δημιουργήθηκε από πορτοφόλι με άλλες λέξεις ανάκτησης, άλλες προσαρμοσμένες λέξεις ή άλλη διαδρομή παραγωγής ή τροποποιήθηκε μετά τη δημιουργία του."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "Σφάλμα ανάλυσης LNURL"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Είναι σύνδεσμος εισόδου (LNURL-auth) για {}. Η είσοδος με το πορτοφόλι δεν υποστηρίζεται ακόμη."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Είναι σύνδεσμος εισόδου (LNURL-auth) για {}. Η είσοδος σε ιστότοπους δεν υποστηρίζεται ακόμη στον υπολογιστή."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Είναι σύνδεσμος ιστού, όχι πληρωμής. Η εφαρμογή δεν ανοίγει συνδέσμους ιστού."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Προεικόνα"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "Δημιουργία λογαριασμού στο %1;"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Σύνδεση του πορτοφολιού με τον λογαριασμό σας στο %1;"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "Επιβεβαίωση ενέργειας στο %1;"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "Είσοδος στο %1;"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Εγγραφή"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Σύνδεση"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Επιβεβαίωση"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Είσοδος"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "Συνδεθήκατε στο %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "Το %1 δέχτηκε το κλειδί του πορτοφολιού"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Ο ιστότοπος θα σας αναγνωρίζει από ένα κλειδί που φτιάχνεται από τις λέξεις ανάκτησης του πορτοφολιού μόνο γι' αυτόν. Δεν πληρώνετε τίποτα."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Αίτηση πληρωμής LNURL"
@@ -10537,10 +10612,6 @@ msgstr ""
 "Το τρέχον πορτοφόλι είναι μόνο παρακολούθησης. Ίσως να μην μπορείτε να ξοδέψετε από αυτές τις διευθύνσεις.\n"
 "\n"
 "Είστε σίγουροι;"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

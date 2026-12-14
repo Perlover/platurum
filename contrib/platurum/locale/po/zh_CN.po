@@ -5442,6 +5442,27 @@ msgstr "【请勿信任此消息】："
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL 服务器返回了错误："
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "网站 {} 未响应。钱包无法得知是否已登录。"
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "网站 {} 发来了钱包无法理解的响应。"
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "此钱包无法登录网站：登录需要由 Electrum 助记词创建的单签名钱包（Electrum 2.0 或更高版本）。"
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "此登录链接已损坏或不完整，钱包无法使用。"
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "钱包未能登录。未向网站 {} 发送任何内容。"
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "此钱包的助记词与其密钥不匹配，因此无法登录网站。"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "此钱包无法打开该通道备份：它由使用不同助记词、自定义词或派生路径的钱包创建，或在创建后已被修改。"
 
@@ -5581,8 +5602,8 @@ msgid "Error parsing LNURL"
 msgstr ""
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "这是 {} 的登录链接（LNURL-auth）。暂不支持使用钱包登录。"
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "这是 {} 的登录链接（LNURL-auth）。电脑版暂不支持登录网站。"
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "这是网页链接，不是付款链接。应用不会打开网页链接。"
@@ -9848,6 +9869,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "要在 %1 创建账号吗？"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "要将此钱包关联到您在 %1 的账号吗？"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "要在 %1 确认操作吗？"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "要登录 %1 吗？"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "创建账号"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "关联"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "确认"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "登录"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "已登录 %1"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 已接受此钱包的密钥"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "网站将通过由此钱包助记词专为此网站生成的密钥识别您。不会支付任何款项。"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -10430,10 +10505,6 @@ msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
 "\n"
 "Are you sure?"
-msgstr ""
-
-msgctxt "WalletMainView|"
-msgid "Error"
 msgstr ""
 
 msgctxt "WalletMainView|"

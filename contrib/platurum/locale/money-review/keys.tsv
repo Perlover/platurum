@@ -578,6 +578,12 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	The node's reply: “{}”	0	implementer		BR-488: the frame of the node's own words (the format argument is the node's untranslated text)
 	[DO NOT TRUST THIS MESSAGE]:	0	agent		untrusted message prefix
 	The LNURL server answered with an error:	0	implementer		BR-271: the LNURL server's error status, its reason follows; no amount, no direction of money
+	No answer from {}. The wallet cannot tell whether the login went through.	0	implementer		BR-567: the login got no answer; no amount, no direction of money
+	{} gave an answer the wallet does not understand.	0	implementer		BR-567: the site answered something unreadable; no amount, no direction of money
+	This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later).	0	implementer		BR-567: this wallet cannot log in; no amount, no direction of money
+	This login link is damaged or incomplete, so the wallet cannot use it.	0	implementer		BR-567: the login link cannot be used; no amount, no direction of money
+	The wallet could not log in. Nothing was sent to {}.	1	regex		MONEY_RE: sent
+	This wallet's seed words do not match its keys, so it cannot log in to sites.	0	implementer		BR-567: the seed words do not rebuild the keys; no amount, no direction of money
 	This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	lnutil: this wallet cannot open the backup (the term Н7)
 	Destination node	0	agent		routing node label
 	No path found	1	agent	status	payment failed, no path
@@ -623,7 +629,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Connected to {0} node.	0	agent		connected node count
 	Error parsing URI	0	agent		parse error
 	Error parsing LNURL	0	agent		parse error
-	This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet.	0	implementer		BR-566: a login link is recognised and not supported yet; no amount, no direction of money
+	This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet.	0	implementer		BR-567: the desktop has no login window; no amount, no direction of money
 	This is a web link, not a payment link. The app does not open web links.	1	regex		MONEY_RE: payment
 	Openalias address invalid	0	agent		address validation
 	The service answered with a different kind of request than this link names, so it was not opened.	0	implementer		BR-566: an LUD-17 link whose service answered with another kind of request was not opened; no amount
@@ -1508,6 +1514,18 @@ LightningPaymentPage|	Cancel	0	agent		generic button
 LightningPaymentDetails|	Technical properties	0	agent		section header
 LightningPaymentDetails|	Payment hash	1	regex		MONEY_RE: Payment
 LightningPaymentDetails|	Preimage	0	agent		technical property
+LnurlAuthDialog|	Create an account at %1?	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Link this wallet to your account at %1?	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Confirm an action at %1?	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Log in to %1?	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Create account	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Link	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Confirm	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Log in	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	Logged in to %1	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+LnurlAuthDialog|	%1 accepted this wallet's key	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
+WalletMainView|	Error	0	agent		generic error
+LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	1	regex		MONEY_RE: paid
 LnurlPayRequestDialog|	LNURL Payment request	1	regex		MONEY_RE: Payment
 LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	1	regex		MONEY_RE: Amount
 LnurlPayRequestDialog|	Provider	0	agent		service name
@@ -1646,7 +1664,6 @@ WalletMainView|	Sweep...	1	agent	action	sweep funds
 WalletMainView|	Sweep	1	agent	action	sweep funds
 WalletMainView|	Confirm Sweep	1	agent	action	sweep funds
 WalletMainView|	Current wallet is watch-only. You might not be able to spend from these addresses.\n\nAre you sure?	1	regex		MONEY_RE: spend
-WalletMainView|	Error	0	agent		generic error
 WalletMainView|	Cannot save invoice	1	regex		MONEY_RE: invoice
 WalletMainView|	Payment failed	1	regex		MONEY_RE: Payment
 WalletMainView|	You do not have enough on-chain funds to protect your Lightning channels.	1	regex		MONEY_RE: funds

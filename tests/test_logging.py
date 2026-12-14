@@ -507,6 +507,14 @@ class TestMarkSecretsInFullLog(ElectrumTestCase):
              _line('gui.qml.qeapp', 'uri received (main): <lnurl removed>', 'WARNING')),
             (_line('gui.qml.qeapp', "received intent: 'lnurlw://service.example/w/9f3a?t=77'", 'DEBUG'),
              _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
+            # BR-567 (plan lnurl-auth v2 D8): a login link (LUD-17), whose k1 is the site's challenge; in capitals too,
+            # and as main.qml logs a link (the line test_qml_full_log.py's list says is cut)
+            (_line('gui.qml.qeapp', "received intent: 'keyauth://site.example/l?tag=login&k1=5a5a'", 'DEBUG'),
+             _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
+            (_line('gui.qml.qeapp', "received intent: 'KEYAUTH://site.example?tag=login&k1=5a5a'", 'DEBUG'),
+             _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
+            (_line('gui.qml.qeapp', 'uri received (main): keyauth://site.example/l?tag=login&k1=5a5a', 'WARNING'),
+             _line('gui.qml.qeapp', 'uri received (main): <lnurl removed>', 'WARNING')),
             # (fix round 1, A-F5) the scheme in capitals: qeapp.py lowers it only to compare it, and logs the link
             # as it came
             (_line('gui.qml.qeapp', "received intent: 'LNURLW://service.example/w/9f3a?t=77'", 'DEBUG'),

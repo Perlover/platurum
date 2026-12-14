@@ -5474,6 +5474,27 @@ msgstr "[БУЛ БИЛДИРҮҮГӨ ИШЕНБЕҢИЗ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL сервери ката менен жооп берди:"
 
+#, python-brace-format
+msgid "No answer from {}. The wallet cannot tell whether the login went through."
+msgstr "{} сайты жооп берген жок. Капчык кирүү ишке ашканын биле албайт."
+
+#, python-brace-format
+msgid "{} gave an answer the wallet does not understand."
+msgstr "{} сайты капчык түшүнбөгөн жооп жөнөттү."
+
+msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+msgstr "Бул капчык сайттарга кире албайт: кирүү үчүн Electrum Seed сөздөрүнөн түзүлгөн бир кол тамгалуу капчык керек (Electrum 2.0 же жаңыраак)."
+
+msgid "This login link is damaged or incomplete, so the wallet cannot use it."
+msgstr "Бул кирүү шилтемеси бузулган же толук эмес, ошондуктан капчык аны колдоно албайт."
+
+#, python-brace-format
+msgid "The wallet could not log in. Nothing was sent to {}."
+msgstr "Капчык кире алган жок. {} сайтына эч нерсе жөнөтүлгөн жок."
+
+msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
+msgstr "Бул капчыктын Seed сөздөрү анын ачкычтарына дал келбейт, ошондуктан ал сайттарга кире албайт."
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
 msgstr "Бул капчык каналдардын бул камдык көчүрмөсүн ача албайт: ал башка Seed сөздөрү, башка өз сөздөр же башка деривация жолу бар капчык менен түзүлгөн, же түзүлгөндөн кийин өзгөртүлгөн."
 
@@ -5614,8 +5635,8 @@ msgid "Error parsing LNURL"
 msgstr "LNURL-ду талдоодо ката"
 
 #, python-brace-format
-msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
-msgstr "Бул {} сайтына кирүү шилтемеси (LNURL-auth). Капчык менен кирүү азырынча колдоого алынбайт."
+msgid "This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet."
+msgstr "Бул {} сайтына кирүү шилтемеси (LNURL-auth). Компьютер версиясында сайттарга кирүү азырынча колдоого алынбайт."
 
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr "Бул веб-шилтеме, төлөм шилтемеси эмес. Колдонмо веб-шилтемелерди ачпайт."
@@ -9944,6 +9965,60 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr "Прообраз"
 
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Create an account at %1?"
+msgstr "%1 сайтында аккаунт түзүлсүнбү?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Link this wallet to your account at %1?"
+msgstr "Бул капчык %1 сайтындагы аккаунтуңузга байланыштырылсынбы?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm an action at %1?"
+msgstr "%1 сайтында аракет тастыкталсынбы?"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Log in to %1?"
+msgstr "%1 сайтына кирилсинби?"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Create account"
+msgstr "Аккаунт түзүү"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Link"
+msgstr "Байланыштыруу"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Confirm"
+msgstr "Тастыктоо"
+
+msgctxt "LnurlAuthDialog|"
+msgid "Log in"
+msgstr "Кирүү"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "Logged in to %1"
+msgstr "%1 сайтына кирдиңиз"
+
+#, qt-format
+msgctxt "LnurlAuthDialog|"
+msgid "%1 accepted this wallet's key"
+msgstr "%1 сайты бул капчыктын ачкычын кабыл алды"
+
+msgctxt "WalletMainView|"
+msgid "Error"
+msgstr ""
+
+msgctxt "LnurlAuthDialog|"
+msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr "Сайт сизди бул капчыктын Seed сөздөрүнөн ушул сайт үчүн гана түзүлгөн ачкыч аркылуу тааныйт. Эч нерсе төлөнбөйт."
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL төлөм сурамы"
@@ -10537,10 +10612,6 @@ msgstr ""
 "Учурдагы капчык байкоо үчүн гана. Бул даректерден сарптай албашыңыз мүмкүн.\n"
 "\n"
 "Ишенесизби?"
-
-msgctxt "WalletMainView|"
-msgid "Error"
-msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"

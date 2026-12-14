@@ -29,9 +29,9 @@ import org.kivy.android.PythonActivity;
  * been consumed by the payment flow (done: nothing is in flight any more). What is in flight or waiting goes into the
  * activity's saved state and into the "carried" extra of the app's own fresh starts (CloseExit.startFresh), and comes
  * back as waiting in the next process: a link taken but never shown is not lost when the process dies. Only links of
- * the schemes the manifest admits are kept (bitcoin, lightning, lnurlp, lnurlw; the scheme in any case, as Python
- * compares it); a link longer than MAX_SAVED_CHARS is kept in memory only, never saved or carried (a parcel too large
- * for the binder would crash the stop).
+ * the schemes the manifest admits are kept (bitcoin, lightning, lnurlp, lnurlw, keyauth; the scheme in any case, as
+ * Python compares it); a link longer than MAX_SAVED_CHARS is kept in memory only, never saved or carried (a parcel too
+ * large for the binder would crash the stop).
  *
  * While the app is closing (CloseExit: after the daemon's stop), a link that arrives is handed to
  * CloseExit.restartWithLink without being filed: on Android 13+ the app starts afresh with it and this process
@@ -47,7 +47,7 @@ public final class IntentInbox implements Application.ActivityLifecycleCallbacks
     // an extra of the app's own fresh start (CloseExit.startFresh): the links it carries into the new task
     static final String CARRIED = "org.electrum.launch.IntentInbox.carried";
     // the schemes of the manifest's VIEW filter, as Python's uriReceived admits them (qeapp.py)
-    static final String[] SCHEMES = {"bitcoin", "lightning", "lnurlp", "lnurlw"};
+    static final String[] SCHEMES = {"bitcoin", "lightning", "lnurlp", "lnurlw", "keyauth"};
     // at most so many links kept (in flight and waiting); a new one drops the oldest waiting, or, when none waits, is
     // itself not kept (a warning line)
     static final int MAX_LINKS = 16;

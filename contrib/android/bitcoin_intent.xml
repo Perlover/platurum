@@ -7,4 +7,5 @@
   <data android:scheme="lightning" />
   <data android:scheme="lnurlw" />
   <data android:scheme="lnurlp" />
+  <data android:scheme="keyauth" />
 </intent-filter>

@@ -402,12 +402,14 @@ class PaymentIdentifier(Logger):
         self.set_state(PaymentIdentifierState.NEED_RESOLVE)
 
     def _set_lnurl_auth(self, url: str) -> None:
-        """Platurum (BR-566, D2 + check E1): a login link (LUD-04) is recognised, not acted on: no request, no key.
-        The sentence names the LNURL's own host — never the host of a link it was taken out of."""
+        """Platurum (BR-566, D2 + check E1): a login link (LUD-04) is recognised, not acted on here: no request, no key.
+        The phone opens its login window from `self.lnurl` (BR-567: qepiresolver.authRequested -> PaymentFlow
+        .openLnurlAuth); the sentence is what the desktop shows (its Send tab, run_electrum), which has no login window
+        (BR-567 plan v2 D6). It names the LNURL's own host — never the host of a link it was taken out of."""
         self._type = PaymentIdentifierType.LNURLAUTH
         self.lnurl = url
-        self.error = _('This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet.'
-                       ).format(ascii_host(host_of_url(url)))
+        self.error = _('This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop '
+                       'yet.').format(ascii_host(host_of_url(url)))
         self.set_state(PaymentIdentifierState.INVALID)
 
     @staticmethod

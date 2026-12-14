@@ -7,7 +7,7 @@ import org.electrum 1.0
 import "controls"
 
 // Platurum (BR-567, plan lnurl-auth v2 D3-D7 + check-2 E6): the login window of a LNURL-auth link (LUD-04) —
-// «Log in to <domain>?», the domain large, two buttons. Opened by PaymentFlow.openLnurlAuth, one window per link:
+// «Log in to <domain>?», the domain largest, two buttons. Opened by PaymentFlow.openLnurlAuth, one window per link:
 // its own LnurlAuth object takes the link and the wallet once, on completion (D6), so a second link opens a second
 // window and never changes this one. Nothing is signed or sent until the person taps «Log in» (LnurlAuth.login: then
 // the authentication of every signing in this app, the key of this domain, ONE request). The answer is shown here:
@@ -17,6 +17,9 @@ import "controls"
 // and from the moment the window starts closing (fix round 1: P1, F4).
 // The domain is never in the window's header: the header does not scroll, and a long host wrapped there ran under the
 // buttons at a large text size (P3). The question, the answer and the domain are in the scrolling content.
+// BR-590: the domain is the window's largest text, centred under the question (the question names it too, but the
+// domain is what the person checks); the title «Error» is only for an answer that went wrong (`failed`: the site or
+// the network said no) — a wallet or a link that cannot log in (`refused`) is not an error: no title, an «info» icon.
 M3Dialog {
     id: dialog
 
@@ -28,6 +31,7 @@ M3Dialog {
     readonly property string _state: auth.state
     readonly property bool _asking: _state === 'ready' || _state === 'authorizing' || _state === 'sending'
     readonly property bool _failed: _state === 'failed' || _state === 'refused'
+    readonly property bool _refused: _state === 'refused'
 
     function _question(action, domain) {
         var d = m3.isolated(domain)
@@ -57,9 +61,10 @@ M3Dialog {
         return qsTranslate('LnurlAuthDialog', "%1 accepted this wallet's key").arg(d)
     }
 
-    // P3: a short title or none — the domain is in the content (loginQuestion, loginDomain)
-    title: _failed ? qsTranslate('WalletMainView', 'Error') : ''
-    iconName: _failed ? 'warning' : 'link'
+    // P3: a short title or none — the domain is in the content (loginQuestion, loginDomain); BR-590: «Error» only when
+    // the answer went wrong, never for a wallet or a link that cannot log in
+    title: _failed && !_refused ? qsTranslate('WalletMainView', 'Error') : ''
+    iconName: _refused ? 'info' : _failed ? 'warning' : 'link'
 
     onClosed: destroy()
 
@@ -166,13 +171,13 @@ M3Dialog {
             width: flick.width
             spacing: m3.space12
 
-            // the question («Log in to <domain>?», the verb by LUD-04 action), or once the site said OK its answer:
-            // drawn as the dialog's headline would be (P3: here, where it scrolls, not in the fixed header)
+            // the question («Log in to <domain>?», the verb by LUD-04 action), or once the site said OK its answer
+            // (P3: here, where it scrolls, not in the fixed header); BR-590: a line smaller than the domain below it
             M3Text {
                 objectName: 'loginQuestion'
                 Layout.fillWidth: true
                 visible: auth.domain !== '' && !dialog._failed
-                role: 'headlineSmall'
+                role: 'titleMedium'
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.ProportionalHeight
                 lineHeight: 1.0
@@ -181,14 +186,15 @@ M3Dialog {
                                                : dialog._question(auth.action, auth.domain)
             }
 
-            // the domain, large and as plain text (M3Text): the one domain the key is made for and the request goes to;
-            // kept when the site's answer is an error (the reason does not say which site)
+            // the domain, the window's largest text, centred, as plain text (M3Text): the one domain the key is made
+            // for and the request goes to; kept when the site's answer is an error (the reason does not say which site)
             M3Text {
                 objectName: 'loginDomain'
                 Layout.fillWidth: true
                 visible: auth.domain !== ''
-                role: 'titleLarge'
+                role: 'headlineSmall'
                 wrapMode: Text.WrapAnywhere
+                horizontalAlignment: Text.AlignHCenter
                 text: auth.domain
             }
 

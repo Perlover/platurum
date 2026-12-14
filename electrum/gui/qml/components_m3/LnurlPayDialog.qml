@@ -26,8 +26,13 @@ M3Dialog {
     property var invoiceParser  // type: InvoiceParser
 
     property bool commentValid: comment.text.length <= invoiceParser.lnurlData['comment_allowed']
-    property bool amountValid: amountBtc.textAsSats.satsInt >= parseInt(invoiceParser.lnurlData['min_sendable_sat'])
-        && amountBtc.textAsSats.satsInt <= parseInt(invoiceParser.lnurlData['max_sendable_sat'])
+    // Platurum (BR-592): the range is checked on the last amount the field handed out (_amountSat), never on
+    // textAsSats itself: another field's parse deletes the object the field holds (null until the field parses again,
+    // the text still showing the amount) — as onTextAsSatsChanged skips that null, so does the check
+    property var _amountSat: null
+    property bool amountValid: _amountSat !== null
+        && _amountSat >= parseInt(invoiceParser.lnurlData['min_sendable_sat'])
+        && _amountSat <= parseInt(invoiceParser.lnurlData['max_sendable_sat'])
     property bool valid: commentValid && amountValid
 
     // Platurum (BR-273, plan amounts-tile D7, check N4): «⚡ Can send: N sat» under the amount (and «≈ N CZK» under the
@@ -136,8 +141,10 @@ M3Dialog {
                 // Platurum (BR-392, plan lnurl-amount v2 D2): an amount another field's parse deleted comes as null —
                 // skipped (it would write 0); every other value is a parse of this field's own text
                 onTextAsSatsChanged: {
-                    if (textAsSats)
+                    if (textAsSats) {
+                        dialog._amountSat = textAsSats.satsInt
                         invoiceParser.amountOverride = textAsSats
+                    }
                 }
                 belowShown: dialog._limitShown
                 below: [

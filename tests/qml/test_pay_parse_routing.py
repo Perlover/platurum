@@ -24,7 +24,7 @@ from electrum.gui.qml.qewallet import QEWallet
 from electrum.lnworker import LNWallet
 
 from ..i18n_fixtures import LoaderStateMixin
-from ..pay_parse_inputs import (lnurl_of, K1, PAY_URL, WITHDRAW_URL, FAST_WITHDRAW_URL, LOGIN_URL, WEB_LINK,
+from ..pay_parse_inputs import (lnurl_of, K1, PAY_URL, WITHDRAW_URL, FAST_WITHDRAW_URL, LOGIN_URL, IDN_ASCII, WEB_LINK,
                                 WEB_LINK_RU, login, MISMATCH)
 from ..privacy_send_helpers import Dns, NetHttp, run_what_was_started
 from ..test_lnurl_success import ln_invoice
@@ -138,6 +138,11 @@ class TestEveryInputOneWindow(_Route):
         await self.check('lnurlp://pay.coffee.example/lnurlp/7', WITHDRAW,
                          [('error', 'resolve', NOT_RESOLVED_LNURL + MISMATCH)], [('get', PAY_URL, None)])
 
+    async def test_an_idn_callback_host_in_ascii(self):
+        # N1: the withdrawal window names a callback at «кафе.example» by its ASCII form
+        await self.check(lnurl_of(WITHDRAW_URL), dict(WITHDRAW, callback='https://кафе.example/cb'),
+                         [('withdraw', IDN_ASCII)], [('get', WITHDRAW_URL, None)])
+
     async def test_a_fast_withdraw_tag_is_not_a_login(self):
         # E10: LUD-08's tag=withdrawRequest in the URL: asked and withdrawn as today
         await self.check(lnurl_of(FAST_WITHDRAW_URL), WITHDRAW, [('withdraw', 'other.example')],
@@ -148,6 +153,9 @@ class TestEveryInputOneWindow(_Route):
                      f'https://shop.example/r?lightning={lnurl_of(LOGIN_URL)}'):   # E1: the LNURL's host, not shop's
             await self.check(text, PAY, [('login', login('auth.other.example'))], [])
         await self.check(f'keyauth://site.example?tag=login&k1={K1}', PAY, [('login', login('site.example'))], [])
+        # keyauth:// is a login by its scheme alone (no `tag`): nobody is asked, though the server would answer a
+        # withdrawal
+        await self.check(f'keyauth://site.example/l?k1={K1}', WITHDRAW, [('login', login('site.example'))], [])
 
     async def test_a_web_link_asks_nobody(self):
         for text in ('https://shop.example/landing', f'https://mempool.space/address/{ADDR}'):

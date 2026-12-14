@@ -7,9 +7,9 @@ gains a function that reads the window's texts). The resolution: a real PaymentI
 answer below, its callback with userinfo and a port), handed to the REAL QERequestDetails.fromResolvedPaymentIdentifier
 (the key 'service_host' the title reads). In English: the title «Receive from other.example» (the callback's host, no
 userinfo, no port: N1), the first line says the money comes to this wallet, the button «Receive». In Russian (the
-shipped contrib/platurum/locale/po/ru_RU.po compiled by the shipped compiler, Electrum's catalog absent): the title
-and the line in Russian (the button's word is Electrum's context-free «Receive», not in the fork's catalog: not checked
-in Russian here).
+shipped contrib/platurum/locale/po/ru_RU.po compiled by the shipped compiler, Electrum's catalog absent): the title,
+the line and the button in Russian (the button is the fork's own «Получить», a verb as on Home's Receive button, in
+place of Electrum's context-free noun «Получение»: BR-566 review A6).
 Expected values: literals by hand (the plan's strings and their Russian, tests/pay_parse_inputs.py's URL).
 """
 import json
@@ -114,9 +114,10 @@ class TestTheWithdrawalWindowSaysReceive(unittest.TestCase):
     def test_in_russian(self):
         out = _run({'min': 1000, 'max': 2000, 'can': 1_000_000, 'steps': [], 'text': lnurl_of(WITHDRAW_URL),
                     'reply': REPLY, 'lang': 'ru_RU'})
-        self.assertEqual(('Получить с other.example',
-                          'other.example переводит деньги в этот кошелёк. С вашего баланса ничего не списывается.'),
-                         (out['texts']['title'], out['texts']['direction']))
+        self.assertEqual({'title': 'Получить с other.example',
+                          'direction': 'other.example переводит деньги в этот кошелёк. С вашего баланса ничего не '
+                                       'списывается.',
+                          'buttons': ['Получить']}, out['texts'])
 
 
 if __name__ == '__main__':

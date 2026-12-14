@@ -542,6 +542,7 @@ ru_RU	History|	Today	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	InvoicePage|	Expired	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	Invoices|	View	ru-review	.track/evidence/ru-r2-decisions.tsv (R2 accepted)
 ru_RU	KeepDisable|	Restore 2FA wallet	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
+ru_RU	LnurlWithdrawRequestDialog|	Receive	ru-review	BR-566 review A6: Electrum's context-free noun «Получение» on the withdrawal button; the verb «Получить», as Home's Receive button
 ru_RU	M3Banner|	Details	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	MessageDialog|	Ok	ru-review	.track/evidence/ru-r2-decisions.tsv (R2 accepted)
 ru_RU	NetworkOverview|	Proxy Settings	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)

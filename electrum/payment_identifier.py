@@ -170,6 +170,11 @@ class PaymentIdentifier(Logger):
         * bolt11 invoice
         * lnurl
         * lightning address
+    Platurum (BR-566):
+        * bip21 URI whose one `lightning` parameter is an lnurl: that lnurl
+        * login links (lud17 keyauth URI, or an lnurl whose URL has tag=login): LNURLAUTH, recognised, not acted on
+        * web links (http(s):// or a scheme-less host.tld[/path]?query): the lnurl or bolt11 of their one `lightning`
+          parameter (LUD-01's fallback); an http(s) link without one: WEBLINK, not a payment
     """
 
     def __init__(self, wallet: Optional['Abstract_Wallet'], text: str, *, openalias: bool = True):

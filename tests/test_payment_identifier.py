@@ -548,7 +548,7 @@ class TestNoOpenAlias(ElectrumTestCase):
 # sentence). Expected values: literals by hand — the URLs the LNURLs encode (tests/pay_parse_inputs.py: built by a
 # second bech32 implementation, proven on LUD-01's example below), the sentences of the plan (check E1, E6, E9, E12).
 from .pay_parse_inputs import (lnurl_of, LUD01, LUD01_URL, K1, PAY_URL, FAST_WITHDRAW_URL, LOGIN_URL, LOGIN_NO_PATH,
-                               WEB_LINK, login, DUPLICATE)
+                               LOGIN_IDN_URL, IDN_ASCII, WEB_LINK, login, DUPLICATE)
 
 _T = PaymentIdentifierType
 _S = PaymentIdentifierState
@@ -605,6 +605,13 @@ PAY_PARSE_TABLE = (
     # scheme-less, with and without a path (E5); a host starting with `ln` is not taken for bech32
     (f'domain.example?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
     (f'lnbits.example/w?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    # D3.5: a scheme-less link without `lightning=` is not taken as a web link; it goes on as before (domain-like)
+    ('shop.example/landing?id=1', (_T.DOMAINLIKE, _S.NEED_RESOLVE, None, False, None)),
+    # a fragment in a scheme-less link, as the parse treats it now: the fragment after the query is cut off; a `?`
+    # inside the fragment starts the query that is read (an http(s) link never reads its fragment: the WEBLINK row
+    # `https://x.example/#/w?...` below — the difference is accepted for now, review A4)
+    (f'domain.example?lightning={LUD01}#x', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
+    (f'x.example/#/w?lightning={LUD01}', (_T.LNURL, _S.NEED_RESOLVE, LUD01_URL, False, None)),
     # two `lightning` parameters in a web link: invalid, none picked; a value that is not Lightning: invalid as today
     (f'https://shop.example/r?lightning={LUD01}&LIGHTNING={lnurl_of(PAY_URL)}', (_T.UNKNOWN, _S.INVALID, None, False,
                                                                                DUPLICATE)),
@@ -618,6 +625,11 @@ PAY_PARSE_TABLE = (
                                                   login('site.example'))),
     (f'keyauth://auth.other.example/l?tag=login&k1={K1}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False,
                                                           login('auth.other.example'))),
+    # keyauth:// is a login by its scheme alone, without `tag=login` (LUD-17)
+    (f'keyauth://site.example/l?k1={K1}', (_T.LNURLAUTH, _S.INVALID, f'https://site.example/l?k1={K1}', False,
+                                           login('site.example'))),
+    # E1, N1: an IDN host is named in its ASCII form
+    (lnurl_of(LOGIN_IDN_URL), (_T.LNURLAUTH, _S.INVALID, LOGIN_IDN_URL, False, login(IDN_ASCII))),
     (_LOGIN, (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False, login('auth.other.example'))),
     (f'lightning:{_LOGIN.lower()}', (_T.LNURLAUTH, _S.INVALID, LOGIN_URL, False, login('auth.other.example'))),
     # E1: the login sentence names the LNURL's own host, never the web link's

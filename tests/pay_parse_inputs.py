@@ -59,6 +59,10 @@ FAST_WITHDRAW_URL = ('https://svc.example/w?tag=withdrawRequest&k1=' + K1 + '&mi
                      '&defaultDescription=x&callback=https%3A%2F%2Fsvc.example%2Fcb')
 LOGIN_URL = 'https://auth.other.example/l?tag=login&k1=' + K1           # LUD-04
 LOGIN_NO_PATH = 'https://site.example?tag=login&k1=' + K1               # LUD-04's own form: no path (check E4)
+# an IDN host (decision E1, go-ahead N1): «кафе.example» and its ASCII form, the literal of tests/test_lnurl_success.py
+# (the raw punycode codec, not the idna codec under test: 'кафе'.encode('punycode') == b'80akn5b')
+LOGIN_IDN_URL = 'https://кафе.example/l?tag=login&k1=' + K1
+IDN_ASCII = 'xn--80akn5b.example'
 
 WEB_LINK = 'This is a web link, not a payment link. The app does not open web links.'
 WEB_LINK_RU = 'Это веб-ссылка, а не платёжная. Приложение не открывает веб-ссылки.'

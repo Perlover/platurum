@@ -6,22 +6,28 @@ import org.electrum 1.0
 
 import "controls"
 
-// "LNURL Withdraw request" of the Material 3 GUI, opened by PaymentFlow (requestDetails.onNeedsLNURLUserInput);
-// replaces the classic LnurlWithdrawRequestDialog.
+// The LNURL-withdraw window of the Material 3 GUI — money comes TO this wallet («Receive from <service>»), opened by
+// PaymentFlow (requestDetails.onNeedsLNURLUserInput); replaces the classic LnurlWithdrawRequestDialog.
 // repeats: components/LnurlWithdrawRequestDialog.qml:10-182 (contract: wallet, requestDetails; the
 // limits: walletCanReceive, provider min / max, effective min / max, insufficientLiquidity, liquidityWarning,
 // amountValid / valid; walletCanReceive taken on completion and on balanceChanged unless busy; the
 // three notices with their conditions and texts; provider, description; the amount field prefilled with the
-// effective maximum and editable only when the provider's min and max differ; Withdraw... enabled when valid and
-// not busy, it requests the withdrawal of the entered amount and closes).
-// Look: an M3Dialog; notices as M3InfoText, provider and description as detail rows, the amount as
+// effective maximum and editable only when the provider's min and max differ; the button (the classic's
+// Withdraw..., Receive here) enabled when valid and not busy, it requests the withdrawal of the entered amount and
+// closes).
+// Look: an M3Dialog titled «Receive from <service>» with a first line saying the money comes to this wallet
+// (BR-566); notices as M3InfoText, provider and description as detail rows, the amount as
 // M3AmountField. A fixed amount is shown read-only in both fields (the classic disables the bitcoin field and
 // keeps it in the normal color).
 // Strings carried over keep the translation context of LnurlWithdrawRequestDialog.qml.
 M3Dialog {
     id: dialog
 
-    title: qsTranslate('LnurlWithdrawRequestDialog', 'LNURL Withdraw request')
+    // Platurum (BR-566, plan pay-parse v1 D6 + N1, N7): the window says RECEIVE — the title names the service that pays
+    // (the callback's host, QERequestDetails' 'service_host'), the first line says where the money goes, the button
+    // receives
+    title: qsTranslate('LnurlWithdrawRequestDialog', 'Receive from %1')
+        .arg(m3.isolated(requestDetails.lnurlData['service_host']))
     iconName: 'link'
 
     property var wallet: Daemon.currentWallet  // type: Wallet
@@ -31,7 +37,7 @@ M3Dialog {
     // Platurum (BR-541, plan receive-parts-ui v1 D4 + check E3, E6): the wallet's limit is M («in parts up to ≈ M»,
     // lightningCanReceiveParts: the owner's decision — the service is asked for up to what the channels take in parts);
     // X (lightningCanReceive, one payment) is read in the same two places only for the «≈» before M in the texts. The
-    // limit that decides (the «between» note, the field, Withdraw...) is the exact M; with one channel M = X
+    // limit that decides (the «between» note, the field, the Receive button) is the exact M; with one channel M = X
     property real walletCanReceive: 0
     property real walletCanReceiveOne: 0
     readonly property string _approx: walletCanReceive > walletCanReceiveOne ? m3.approxPrefix : ''
@@ -96,6 +102,15 @@ M3Dialog {
             id: form
             width: flick.width
             spacing: m3.space12
+
+            M3Text {
+                objectName: 'withdrawDirection'
+                Layout.fillWidth: true
+                role: 'bodyMedium'
+                wrapMode: Text.Wrap
+                text: qsTranslate('LnurlWithdrawRequestDialog', '%1 sends the money to this wallet. Nothing is paid from your balance.')
+                        .arg(m3.isolated(requestDetails.lnurlData['service_host']))
+            }
 
             M3InfoText {
                 Layout.fillWidth: true
@@ -162,7 +177,7 @@ M3Dialog {
     buttons: [
         M3Button {
             variant: 'filled'
-            text: qsTranslate('LnurlWithdrawRequestDialog', 'Withdraw...')
+            text: qsTranslate('LnurlWithdrawRequestDialog', 'Receive')
             iconName: 'check'
             enabled: valid && !requestDetails.busy
             onClicked: {

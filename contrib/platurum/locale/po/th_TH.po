@@ -5585,14 +5585,24 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "เชื่อมต่อกับ {0} โหนดแล้ว"
 
-msgid "Error parsing LNURL"
-msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ LNURL"
-
 msgid "Error parsing URI"
 msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ URI"
 
+msgid "Error parsing LNURL"
+msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "นี่คือลิงก์เข้าสู่ระบบ (LNURL-auth) สำหรับ {} ยังไม่รองรับการเข้าสู่ระบบด้วยกระเป๋าเงิน"
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "นี่คือลิงก์เว็บ ไม่ใช่ลิงก์ชำระเงิน แอปไม่เปิดลิงก์เว็บ"
+
 msgid "Openalias address invalid"
 msgstr "ที่อยู่ OpenAlias ไม่ถูกต้อง"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "บริการตอบกลับด้วยคำขอคนละประเภทกับที่ลิงก์ระบุไว้ จึงไม่ได้เปิดลิงก์นี้"
 
 msgid "The recipient's server answered with an error:"
 msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด:"
@@ -9649,6 +9659,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "รับ"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "สแกนคิวอาร์โค้ด"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "ส่ง"
@@ -9921,9 +9935,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "ชำระเงิน..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "คำขอถอนเงิน LNURL"
+msgid "Receive from %1"
+msgstr "รับจาก %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 ส่งเงินเข้ากระเป๋าเงินนี้ ไม่มีการหักเงินใดๆ จากยอดคงเหลือของคุณ"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -9966,8 +9986,8 @@ msgid "Description"
 msgstr "คำอธิบาย"
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "ถอนเงิน..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10670,10 +10690,6 @@ msgstr "รอ 7 วัน"
 
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
-msgstr "สแกนคิวอาร์โค้ด"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
 msgstr "สแกนคิวอาร์โค้ด"
 
 msgctxt "SendDialog|"
@@ -12444,6 +12460,14 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "คำขอถอนเงิน LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "ถอนเงิน..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

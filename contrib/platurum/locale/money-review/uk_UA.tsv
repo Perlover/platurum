@@ -1103,3 +1103,7 @@ ExplainMoney|	In one payment	both	c6b4e727ea5e5d8027f3b3966e6758336f7ba79e400f5c
 ExplainMoney|	Can receive: %1	both	80772c7757e1c0aa99dd60994b7161eedb89dd663eee422609309f439d224f7e	fork	OK		Can receive: %1
 AmountLimit|	Can receive: %1	both	80772c7757e1c0aa99dd60994b7161eedb89dd663eee422609309f439d224f7e	fork	OK		Can receive: %1
 BalanceSummary|	Waiting for confirmation	both	0c1fbdf5b7e093352e29ce51622a5f72171901188e15fd4fd6dcb08006d442a3	fork	OK	the on-chain coins not confirmed yet	Awaiting confirmation
+	This is a web link, not a payment link. The app does not open web links.	both	8931fde43896bdc3d3cf7060fb1b70777773035fe701dde57280fd7372588833	fork	OK		This is a web link, not a payment link. The app does not open web links.
+LnurlWithdrawRequestDialog|	Receive from %1	both	c3453ab143150cff9b8e8d108429487bbb7799493b64cda216c8fde5e1a7a741	fork	OK		Receiving from %1
+LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	02c13a341fcba525503344e4fea43a2ccca515a524de5e0be5bfa2d17304fae9	fork	OK		%1 transfers money to this wallet. Nothing is debited from your balance.
+LnurlWithdrawRequestDialog|	Receive	both	110fcdc77c1db3271c60ced60873d8d43ecc4db15cc81c8c18194bd02c8e6cb8	electrum	OK		Receiving

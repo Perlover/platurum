@@ -1080,3 +1080,7 @@ ExplainMoney|	Without splitting, a payment must fit entirely into one channel. M
 ExplainMoney|	In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels.	both	dd2de08f4874277d05745a1bd32dcbcd890e56b5479bb78ec5d7cdb695f46865	fork	OK		In the wallet's “Can be received”, one payment fits only in the largest channel; a payment split into parts can use several channels.
 ExplainMoney|	In one payment	both	4af9944f781c815270a9443d8e90e03f38a56ba7f4c166f69cde0d4838c602d6	fork	OK		With one payment
 BalanceSummary|	Waiting for confirmation	both	7cbc4246572605383af683251eba3aa7528d0d5d8b0ca82a5f49f2db8b78497c	fork	OK	the on-chain coins not confirmed yet	Awaiting confirmation
+	This is a web link, not a payment link. The app does not open web links.	both	d4dc35051a42a838d5e1bfccee3fbe7488f3787208c4d594bf417446cb1c3d57	fork	OK		This is a web link, not a payment one. The app does not open web links.
+LnurlWithdrawRequestDialog|	Receive from %1	both	c125092a1e9a11b0dca3ba71f73e26d7f613c5698e0921cd63ecaa09999600a4	fork	OK		Receive from %1
+LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	9d79f86349d47078ca072fee1fd7cde801c8f4c9386fd2522da804214e13626e	fork	OK		%1 sends money to this wallet. Nothing will be taken from your balance.
+LnurlWithdrawRequestDialog|	Receive	both	099769197aa0221db94a24a924b765ccea76a391fec26e73109f1693dbd72cff	electrum	OK		Receive

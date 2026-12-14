@@ -18,7 +18,7 @@ from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     lightning_address_to_url, try_resolve_lnurlpay, LNURL6Data,
                     LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
                     parse_success_action, LNURLSuccessActionError, lnurl_pay_domain,
-                    LNURLServerError, safe_server_reason)
+                    LNURLServerError, safe_server_reason, LNURL_AUTH_SCHEME, ascii_host, host_of_url)
 from .bitcoin import opcodes, construct_script
 from .bolt11 import BOLT11InvoiceException
 from .lnutil import IncompatibleOrInsaneFeatures
@@ -50,18 +50,62 @@ def remove_uri_prefix(data: str, *, prefix: str) -> str:
 
 def maybe_extract_url_from_lud_17_uri(data: str) -> Optional[str]:
     """https://github.com/lnurl/luds/blob/luds/17.md"""
+    link = lud_17_link(data)
+    return link[1] if link and link[0] in SUPPORTED_LNURL_SCHEMES else None
+
+
+def lud_17_link(data: str) -> Optional[Tuple[str, str]]:
+    """Platurum (BR-566, plan pay-parse v1 D3.3 + check E4): (scheme, URL) of a LUD-17 link — `lnurlp://` and
+    `lnurlw://` with a path (as Electrum), `keyauth://` with or without one (LUD-04's own login URL has none); the URL
+    with `https` in place of the scheme (`http` for an onion host). None for anything else."""
     data = data.strip()
     try:
         parsed = urllib.parse.urlsplit(data)
     except ValueError:
         return None
-    if parsed.scheme not in SUPPORTED_LNURL_SCHEMES:
+    if parsed.scheme not in SUPPORTED_LNURL_SCHEMES + (LNURL_AUTH_SCHEME,):
         return None
-    if not (host := parsed.hostname) or not parsed.path:
+    if not (host := parsed.hostname):
+        return None
+    if not parsed.path and parsed.scheme != LNURL_AUTH_SCHEME:
         return None
     is_onion = host.endswith('.onion')
     url_scheme = 'http' if is_onion else 'https'
-    return urllib.parse.urlunsplit(parsed._replace(scheme=url_scheme))
+    return parsed.scheme, urllib.parse.urlunsplit(parsed._replace(scheme=url_scheme))
+
+
+def is_lnurl_auth_url(url: str) -> bool:
+    """Platurum (BR-566, D3.2 + check E10): the LNURL's URL carries the query parameter `tag` equal to `login`
+    (LUD-04: no GET is made for it). Any other `tag` (e.g. LUD-08's `withdrawRequest`) is not a login."""
+    try:
+        query = urllib.parse.urlsplit(url).query
+    except ValueError:
+        return False
+    return any(k == 'tag' and v == 'login' for k, v in urllib.parse.parse_qsl(query, keep_blank_values=True))
+
+
+def lightning_parameters(query: str) -> List[str]:
+    """Platurum (BR-566, D3.4/D3.5): the values of every query parameter named `lightning` in any letter case, in
+    order (LUD-01's fallback: `?lightning=LNURL1...` inside another URI)"""
+    return [v for k, v in urllib.parse.parse_qsl(query, keep_blank_values=True) if k.lower() == LIGHTNING_URI_SCHEME]
+
+
+def web_link_query(text: str) -> Optional[Tuple[bool, str]]:
+    """Platurum (BR-566, D3.5 + check E5): (has_scheme, query) of a web link — `http(s)://` with any host, or a
+    scheme-less `host.tld[/path]?query` whose host (the text up to the first `/` or `?`) is wholly a domain name.
+    None for anything else (a scheme-less text without `?` included: it goes on as before)."""
+    try:
+        parsed = urllib.parse.urlsplit(text)
+    except ValueError:
+        return None
+    if parsed.scheme.lower() in ('http', 'https') and parsed.netloc:
+        return True, parsed.query
+    if '://' in text or '?' not in text:
+        return None
+    host = re.split(r'[/?]', text, maxsplit=1)[0]
+    if not re.fullmatch(RE_DOMAIN, host):
+        return None
+    return False, text.split('?', 1)[1].split('#', 1)[0]
 
 
 RE_ALIAS = r'(.*?)\s*\<([0-9A-Za-z]{1,})\>'
@@ -98,6 +142,11 @@ class PaymentIdentifierType(IntEnum):
     OPENALIAS = 10
     LNADDR = 11
     DOMAINLIKE = 12
+    # Platurum (BR-566, plan pay-parse v1 D2): two kinds that end at the parse, state INVALID, no network; `error` is
+    # the sentence to show. LNURLAUTH: a login link (LUD-04; `self.lnurl` holds its URL, for BR-567); WEBLINK: an
+    # http(s) link that carries no `lightning=` (the app does not open web links)
+    LNURLAUTH = 13
+    WEBLINK = 14
 
 
 class FieldsForGUI(NamedTuple):
@@ -121,6 +170,11 @@ class PaymentIdentifier(Logger):
         * bolt11 invoice
         * lnurl
         * lightning address
+    Platurum (BR-566):
+        * bip21 URI whose one `lightning` parameter is an lnurl: that lnurl
+        * login links (lud17 keyauth URI, or an lnurl whose URL has tag=login): LNURLAUTH, recognised, not acted on
+        * web links (http(s):// or a scheme-less host.tld[/path]?query): the lnurl or bolt11 of their one `lightning`
+          parameter (LUD-01's fallback); an http(s) link without one: WEBLINK, not a payment
     """
 
     def __init__(self, wallet: Optional['Abstract_Wallet'], text: str, *, openalias: bool = True):
@@ -157,6 +211,9 @@ class PaymentIdentifier(Logger):
         # Platurum (BR-249 F2): the words for a Lightning address whose server answered the FIRST request with an error
         # (set, as `error` too, only where OpenAlias is not looked up); None otherwise
         self.server_error = None  # type: Optional[str]
+        # Platurum (BR-566, plan pay-parse v1 D4): the tag a LUD-17 link names ('payRequest' / 'withdrawRequest'); the
+        # server's answer must agree. None: the server's tag decides (a bech32 LNURL, in any carrier)
+        self._lnurl_expected_tag = None  # type: Optional[str]
 
         self.parse(text)
 
@@ -241,14 +298,7 @@ class PaymentIdentifier(Logger):
                 self.set_state(PaymentIdentifierState.AVAILABLE)
         elif invoice_or_lnurl := maybe_extract_bech32_lightning_payment_identifier(text):
             if invoice_or_lnurl.startswith('lnurl'):
-                self._type = PaymentIdentifierType.LNURL
-                try:
-                    self.lnurl = decode_lnurl(invoice_or_lnurl)
-                    self.set_state(PaymentIdentifierState.NEED_RESOLVE)
-                except Exception as e:
-                    self.error = _("Error parsing LNURL") + f":\n{e}"
-                    self.set_state(PaymentIdentifierState.INVALID)
-                    return
+                self._parse_bech32_lnurl(invoice_or_lnurl)
             else:
                 self._type = PaymentIdentifierType.BOLT11
                 try:
@@ -259,10 +309,21 @@ class PaymentIdentifier(Logger):
                     self.logger.debug(f'Exception cause {e.args!r}')
                     return
                 self.set_state(PaymentIdentifierState.AVAILABLE)
-        elif lnurl_url := maybe_extract_url_from_lud_17_uri(text):
+        elif lud17 := lud_17_link(text):
+            scheme, lnurl_url = lud17
+            # Platurum (BR-566, D3.3): keyauth://, or a `tag=login` on any LUD-17 link (login wins: no request, no money)
+            if scheme == LNURL_AUTH_SCHEME or is_lnurl_auth_url(lnurl_url):
+                self._set_lnurl_auth(lnurl_url)
+                return
             self._type = PaymentIdentifierType.LNURL
             self.lnurl = lnurl_url
+            # Platurum (BR-566, D4): the kind the scheme names, checked against the server's tag by _do_resolve
+            self._lnurl_expected_tag = 'payRequest' if scheme == 'lnurlp' else 'withdrawRequest'
             self.set_state(PaymentIdentifierState.NEED_RESOLVE)
+        elif text.lower().startswith(BITCOIN_BIP21_URI_SCHEME + ':') and (lnurl := self._bip21_lnurl(text)):
+            # Platurum (BR-566, D3.4): a BIP21 whose one `lightning` parameter is an LNURL is that LNURL; its address
+            # and amount are ignored (an on-chain fallback would turn a withdrawal into a payment to that address)
+            self._parse_bech32_lnurl(lnurl)
         elif text.lower().startswith(BITCOIN_BIP21_URI_SCHEME + ':'):
             try:
                 out = parse_bip21_URI(text)
@@ -289,6 +350,8 @@ class PaymentIdentifier(Logger):
                 self.set_state(PaymentIdentifierState.INVALID)
                 return
             self.set_state(PaymentIdentifierState.AVAILABLE)
+        elif (carrier := web_link_query(text)) is not None and self._parse_web_link(text, *carrier):
+            pass
         elif self.parse_output(text)[0]:
             scriptpubkey, is_address = self.parse_output(text)
             self._type = PaymentIdentifierType.SPK
@@ -316,9 +379,69 @@ class PaymentIdentifier(Logger):
             self.domainlike = text
             self.set_state(PaymentIdentifierState.NEED_RESOLVE)
         elif self.error is None:
-            truncated_text = f"{text[:100]}..." if len(text) > 100 else text
-            self.error = f"Unknown payment identifier:\n{truncated_text}"
+            self._set_unknown(text)
+
+    def _set_unknown(self, text: str) -> None:
+        truncated_text = f"{text[:100]}..." if len(text) > 100 else text
+        self.error = f"Unknown payment identifier:\n{truncated_text}"
+        self.set_state(PaymentIdentifierState.INVALID)
+
+    def _parse_bech32_lnurl(self, lnurl: str) -> None:
+        """a bech32 LNURL (lower case, without `lightning:`): to be resolved, or — its URL has `tag=login` — a login"""
+        self._type = PaymentIdentifierType.LNURL
+        try:
+            url = decode_lnurl(lnurl)
+        except Exception as e:
+            self.error = _("Error parsing LNURL") + f":\n{e}"
             self.set_state(PaymentIdentifierState.INVALID)
+            return
+        if is_lnurl_auth_url(url):
+            self._set_lnurl_auth(url)
+            return
+        self.lnurl = url
+        self.set_state(PaymentIdentifierState.NEED_RESOLVE)
+
+    def _set_lnurl_auth(self, url: str) -> None:
+        """Platurum (BR-566, D2 + check E1): a login link (LUD-04) is recognised, not acted on: no request, no key.
+        The sentence names the LNURL's own host — never the host of a link it was taken out of."""
+        self._type = PaymentIdentifierType.LNURLAUTH
+        self.lnurl = url
+        self.error = _('This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet.'
+                       ).format(ascii_host(host_of_url(url)))
+        self.set_state(PaymentIdentifierState.INVALID)
+
+    @staticmethod
+    def _bip21_lnurl(text: str) -> Optional[str]:
+        """Platurum (BR-566, D3.4 + check E9): the LNURL of a BIP21 URI whose query has exactly one parameter named
+        `lightning` in any letter case and its value is a bech32 LNURL; None otherwise (two of them, whatever their
+        case, go to parse_bip21_URI as before: same name -> its Duplicate Key, different case -> the lower-case one)"""
+        values = lightning_parameters(text.split('?', 1)[1] if '?' in text else '')
+        if len(values) != 1:
+            return None
+        inner = maybe_extract_bech32_lightning_payment_identifier(values[0])
+        return inner if inner and inner.startswith('lnurl') else None
+
+    def _parse_web_link(self, text: str, has_scheme: bool, query: str) -> bool:
+        """Platurum (BR-566, D3.5 + check E5, E6, E12): a web link (web_link_query). One `lightning` parameter (any
+        letter case, any position) whose value is a bech32 LNURL or BOLT11 invoice: the link is that value (LUD-01's
+        fallback; the invoice is beyond the brief's table, taken by the coordinator). Two or more: invalid, none is
+        picked. One that is not: invalid, as before. None: an http(s) link is a web link; a scheme-less one is not taken
+        here (False: the parse goes on as before)."""
+        values = lightning_parameters(query)
+        if len(values) == 1 and (inner := maybe_extract_bech32_lightning_payment_identifier(values[0])):
+            self.parse(inner)
+        elif len(values) >= 2:
+            self.error = _("Error parsing URI") + ":\nDuplicate Key: 'lightning'"
+            self.set_state(PaymentIdentifierState.INVALID)
+        elif values:
+            self._set_unknown(text)
+        elif has_scheme:
+            self._type = PaymentIdentifierType.WEBLINK
+            self.error = _('This is a web link, not a payment link. The app does not open web links.')
+            self.set_state(PaymentIdentifierState.INVALID)
+        else:
+            return False
+        return True
 
     def resolve(self, *, on_finished: Callable[['PaymentIdentifier'], None]) -> None:
         assert self._state == PaymentIdentifierState.NEED_RESOLVE
@@ -361,6 +484,11 @@ class PaymentIdentifier(Logger):
                     self.set_state(PaymentIdentifierState.NOT_FOUND)
             elif self.lnurl:
                 data = await request_lnurl(self.lnurl)
+                if self._lnurl_expected_tag and self._lnurl_expected_tag != (
+                        'payRequest' if isinstance(data, LNURL6Data) else 'withdrawRequest'):
+                    # Platurum (BR-566, D4): `lnurlw://` answered by a payRequest never opens Pay (and back)
+                    raise LNURLError(_("The service answered with a different kind of request than this link names, "
+                                       "so it was not opened."))
                 self.lnurl_data = data
                 if isinstance(data, LNURL6Data):
                     self._type = PaymentIdentifierType.LNURLP

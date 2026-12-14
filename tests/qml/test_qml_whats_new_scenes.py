@@ -129,6 +129,7 @@ class PIResolver(QObject):
     resolveError = pyqtSignal([str, str], arguments=['code', 'message'])
     invoiceResolved = pyqtSignal([object], arguments=['pi'])
     requestResolved = pyqtSignal([object], arguments=['pi'])
+    authRequested = pyqtSignal([object, str], arguments=['pi', 'message'])
 
     last = None
 

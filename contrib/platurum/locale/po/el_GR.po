@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Σε σύνδεση με {0} κόμβο."
 msgstr[1] "Σε σύνδεση με {0} κόμβους."
 
-msgid "Error parsing LNURL"
-msgstr "Σφάλμα ανάλυσης LNURL"
-
 msgid "Error parsing URI"
 msgstr "Σφάλμα ανάλυσης URI"
 
+msgid "Error parsing LNURL"
+msgstr "Σφάλμα ανάλυσης LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Είναι σύνδεσμος εισόδου (LNURL-auth) για {}. Η είσοδος με το πορτοφόλι δεν υποστηρίζεται ακόμη."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Είναι σύνδεσμος ιστού, όχι πληρωμής. Η εφαρμογή δεν ανοίγει συνδέσμους ιστού."
+
 msgid "Openalias address invalid"
 msgstr "Μη έγκυρη διεύθυνση OpenAlias"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Η υπηρεσία απάντησε με αίτηση άλλου τύπου από αυτόν του συνδέσμου, γι' αυτό δεν ανοίχτηκε."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα:"
@@ -9693,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Σάρωση κωδικού QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -9966,9 +9980,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr ""
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Αίτηση ανάληψης LNURL"
+msgid "Receive from %1"
+msgstr "Λάβετε από %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "Το %1 στέλνει τα χρήματα σε αυτό το πορτοφόλι. Το υπόλοιπό σας δεν χρεώνεται."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10031,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Ανάληψη..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10722,10 +10742,6 @@ msgstr "Αναμονή 7 ημερών"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Σαρώστε έναν κωδικό QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Σάρωση κωδικού QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12500,6 +12516,14 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Αίτηση ανάληψης LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Ανάληψη..."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

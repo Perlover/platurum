@@ -5577,14 +5577,24 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "Terhubung ke {0} node."
 
-msgid "Error parsing LNURL"
-msgstr "Kesalahan saat membaca LNURL"
-
 msgid "Error parsing URI"
 msgstr "Kesalahan saat membaca URI"
 
+msgid "Error parsing LNURL"
+msgstr "Kesalahan saat membaca LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Ini tautan masuk (LNURL-auth) untuk {}. Masuk dengan dompet belum didukung."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Ini tautan web, bukan tautan pembayaran. Aplikasi tidak membuka tautan web."
+
 msgid "Openalias address invalid"
 msgstr "Alamat OpenAlias tidak valid"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Jenis permintaan dari layanan tidak sesuai dengan tautan, jadi tautan tidak dibuka."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Server penerima menjawab dengan kesalahan:"
@@ -9641,6 +9651,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Pindai kode QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -9913,9 +9927,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Bayar..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Permintaan penarikan LNURL"
+msgid "Receive from %1"
+msgstr "Terima dari %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 mengirim uang ke dompet ini. Tidak ada yang dibayar dari saldo Anda."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -9958,8 +9978,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Tarik..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10663,10 +10683,6 @@ msgstr "Tunggu 7 hari"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Pindai kode QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Pindai kode QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12436,6 +12452,14 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Permintaan penarikan LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Tarik..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

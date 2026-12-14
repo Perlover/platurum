@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Konektita al {0} nodo."
 msgstr[1] "Konektita al {0} nodoj."
 
-msgid "Error parsing LNURL"
-msgstr "Eraro dum analizo de LNURL"
-
 msgid "Error parsing URI"
 msgstr "Eraro dum analizo de URI"
 
+msgid "Error parsing LNURL"
+msgstr "Eraro dum analizo de LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Tio estas ensaluta ligilo (LNURL-auth) por {}. Ensaluto per monujo ankoraŭ ne estas subtenata."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Tio estas retligilo, ne pagoligilo. La aplikaĵo ne malfermas retligilojn."
+
 msgid "Openalias address invalid"
 msgstr "Nevalida Openalias-adreso"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "La servo respondis per alia speco de peto ol la ligilo nomas, do ĝi ne estis malfermita."
 
 msgid "The recipient's server answered with an error:"
 msgstr "La servilo de la ricevonto respondis per eraro:"
@@ -9693,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "Ricevi"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Skani QR-kodon"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "Sendi"
@@ -9966,9 +9980,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Pagi..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL-peto de elpreno"
+msgid "Receive from %1"
+msgstr "Ricevi de %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 sendas la monon al ĉi tiu monujo. Nenio estas pagata el via bilanco."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10031,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Elpreni..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10722,10 +10742,6 @@ msgstr "Atendi 7 tagojn"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skanu QR-kodon."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Skani QR-kodon"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12500,6 +12516,14 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL-peto de elpreno"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Elpreni..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

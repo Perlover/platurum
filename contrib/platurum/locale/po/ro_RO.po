@@ -5629,14 +5629,24 @@ msgstr[0] "Conectat la {0} nod."
 msgstr[1] "Conectat la {0} noduri."
 msgstr[2] "Conectat la {0} de noduri."
 
-msgid "Error parsing LNURL"
-msgstr "Eroare la analizarea LNURL"
-
 msgid "Error parsing URI"
 msgstr "Eroare la analizarea URI"
 
+msgid "Error parsing LNURL"
+msgstr "Eroare la analizarea LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Este un link de conectare (LNURL-auth) pentru {}. Conectarea cu portofelul nu e încă acceptată."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Este un link web, nu unul de plată. Aplicația nu deschide linkuri web."
+
 msgid "Openalias address invalid"
 msgstr "Adresă OpenAlias nevalidă"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Serviciul a răspuns cu alt tip de cerere decât indică linkul, așa că nu a fost deschis."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Serverul destinatarului a răspuns cu o eroare:"
@@ -9737,6 +9747,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Scanează codul QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10011,9 +10025,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Plătește..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Cerere de retragere LNURL"
+msgid "Receive from %1"
+msgstr "Primește de la %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 trimite banii în acest portofel. Nu se plătește nimic din soldul tău."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10056,8 +10076,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Retrage..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10773,10 +10793,6 @@ msgstr "Așteaptă 7 zile"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Scanează un cod QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Scanează codul QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12556,6 +12572,14 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Cerere de retragere LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Retrage..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

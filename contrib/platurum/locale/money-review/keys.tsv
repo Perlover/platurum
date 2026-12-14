@@ -621,9 +621,12 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Disconnected	0	agent		connection status
 	Connecting	0	agent		connection status
 	Connected to {0} node.	0	agent		connected node count
-	Error parsing LNURL	0	agent		parse error
 	Error parsing URI	0	agent		parse error
+	Error parsing LNURL	0	agent		parse error
+	This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet.	0	implementer		BR-566: a login link is recognised and not supported yet; no amount, no direction of money
+	This is a web link, not a payment link. The app does not open web links.	1	regex		MONEY_RE: payment
 	Openalias address invalid	0	agent		address validation
+	The service answered with a different kind of request than this link names, so it was not opened.	0	implementer		BR-566: an LUD-17 link whose service answered with another kind of request was not opened; no amount
 	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
 	The recipient's server answered with an error.	0	agent	the first request of a Lightning address (BR-249 F2)	the recipient's server answered the first request with an error and gave no reason; no amount, no direction of money
 SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
@@ -1512,7 +1515,8 @@ LnurlPayRequestDialog|	Message	0	agent		message label
 LnurlPayRequestDialog|	Enter an (optional) message for the receiver	1	agent	direction	message to payment receiver
 LnurlPayRequestDialog|	%1 character remaining	0	agent		character counter
 LnurlPayRequestDialog|	Pay...	1	regex		MONEY_RE: Pay
-LnurlWithdrawRequestDialog|	LNURL Withdraw request	1	regex		MONEY_RE: Withdraw
+LnurlWithdrawRequestDialog|	Receive from %1	1	regex		MONEY_RE: Receive
+LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	1	regex		MONEY_RE: paid
 LnurlWithdrawRequestDialog|	Too little incoming liquidity to satisfy this withdrawal request.	1	regex		MONEY_RE: incoming
 LnurlWithdrawRequestDialog|	Can receive: %1	1	regex		MONEY_RE: receive
 LnurlWithdrawRequestDialog|	Minimum withdrawal amount: %1	1	regex		MONEY_RE: Minimum
@@ -1522,7 +1526,7 @@ LnurlWithdrawRequestDialog|	The maximum withdrawable amount (%1) is larger than 
 LnurlWithdrawRequestDialog|	You may need to do a submarine swap to increase your incoming liquidity.	1	regex		MONEY_RE: swap
 LnurlWithdrawRequestDialog|	Provider	0	agent		service name
 LnurlWithdrawRequestDialog|	Description	0	agent		description label
-LnurlWithdrawRequestDialog|	Withdraw...	1	regex		MONEY_RE: Withdraw
+LnurlWithdrawRequestDialog|	Receive	1	regex		MONEY_RE: Receive
 LoadingWalletDialog|	Loading Wallet	0	agent		loading dialog
 M3Theme|	Amber strand	0	implementer		the name of an icon theme (Settings > Appearance > Icon theme): no amount, unit, fee or direction of money
 M3Theme|	Woven line	0	implementer		the name of an icon theme (Settings > Appearance > Icon theme): no amount, unit, fee or direction of money

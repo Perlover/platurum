@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Միացված է {0} հանգույցի։"
 msgstr[1] "Միացված է {0} հանգույցի։"
 
-msgid "Error parsing LNURL"
-msgstr "LNURL-ը մշակելիս սխալ"
-
 msgid "Error parsing URI"
 msgstr "URI-ն մշակելիս սխալ"
 
+msgid "Error parsing LNURL"
+msgstr "LNURL-ը մշակելիս սխալ"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Սա {} կայքի մուտքի հղում է (LNURL-auth)։ Դրամապանակով մուտքը դեռ չի աջակցվում։"
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "Սա վեբ հղում է, ոչ թե վճարման հղում։ Հավելվածը վեբ հղումներ չի բացում։"
+
 msgid "Openalias address invalid"
 msgstr "OpenAlias հասցեն անվավեր է"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Ծառայությունը պատասխանեց այլ տեսակի հարցումով, քան նշված է հղման մեջ, ուստի այն չի բացվել։"
 
 msgid "The recipient's server answered with an error:"
 msgstr "Ստացողի սերվերը պատասխանեց սխալով:"
@@ -9693,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "Ստանալ"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "QR կոդի սկանավորում"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -9966,9 +9980,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Վճարել..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL դուրսբերման հարցում"
+msgid "Receive from %1"
+msgstr "Ստանալ %1 կայքից"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 ծառայությունը գումարն ուղարկում է այս դրամապանակին։ Ձեր հաշվեկշռից ոչինչ չի գանձվում։"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10031,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Դուրս բերել..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10722,10 +10742,6 @@ msgstr "Սպասել 7 օր"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Սկանավորեք QR կոդը։"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "QR կոդի սկանավորում"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12500,6 +12516,14 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL դուրսբերման հարցում"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Դուրս բերել..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

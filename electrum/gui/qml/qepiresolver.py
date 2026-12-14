@@ -20,6 +20,9 @@ class QEPIResolver(QObject):
     resolveError = pyqtSignal([str, str], arguments=['code', 'message'])
     invoiceResolved = pyqtSignal([object], arguments=['pi'])
     requestResolved = pyqtSignal([object], arguments=['pi'])
+    # Platurum (BR-566, plan pay-parse v1 D5): a login link (LNURL-auth, LUD-04) — the entry point of BR-567's login;
+    # `message` is the sentence to show until then (PaymentFlow.openLnurlAuth)
+    authRequested = pyqtSignal([object, str], arguments=['pi', 'message'])
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -46,7 +49,12 @@ class QEPIResolver(QObject):
         # Platurum (BR-249): on Android no OpenAlias lookup (its DNS query goes to 8.8.8.8 past the proxy, and finds
         # nothing there anyway): `name@domain` goes to its LNURL-pay server only
         self._pi = PaymentIdentifier(self._wallet.wallet, recipient, openalias=not platform.is_android())
-        if self._pi.need_resolve():
+        # Platurum (BR-566, D5): the two kinds that end at the parse, each to its own place
+        if self._pi.type == PaymentIdentifierType.LNURLAUTH:
+            self.authRequested.emit(self._pi, self._pi.get_error())
+        elif self._pi.type == PaymentIdentifierType.WEBLINK:
+            self.resolveError.emit('not_payment', self._pi.get_error())
+        elif self._pi.need_resolve():
             self.resolve_pi()
         else:
             # assuming if the PI is an invoice if it doesn't need resolving

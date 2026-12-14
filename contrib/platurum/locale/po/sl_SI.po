@@ -5651,14 +5651,24 @@ msgstr[1] "Povezano z {0} vozliščema."
 msgstr[2] "Povezano z {0} vozlišči."
 msgstr[3] "Povezano z {0} vozlišči."
 
-msgid "Error parsing LNURL"
-msgstr "Napaka pri razčlenjevanju LNURL"
-
 msgid "Error parsing URI"
 msgstr "Napaka pri razčlenjevanju URI"
 
+msgid "Error parsing LNURL"
+msgstr "Napaka pri razčlenjevanju LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "To je povezava za prijavo (LNURL-auth) na {}. Prijava z denarnico še ni podprta."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "To je spletna povezava, ne plačilna. Aplikacija spletnih povezav ne odpira."
+
 msgid "Openalias address invalid"
 msgstr "Naslov Openalias ni veljaven"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Storitev je odgovorila z drugo vrsto zahtevka, kot jo navaja povezava, zato ni bila odprta."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Strežnik prejemnika je odgovoril z napako:"
@@ -9781,6 +9791,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Skeniraj kodo QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10056,9 +10070,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Plačaj..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Zahtevek za dvig LNURL"
+msgid "Receive from %1"
+msgstr "Prejmi od %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 pošlje denar v to denarnico. Z vašega stanja se nič ne plača."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10101,8 +10121,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Dvigni..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10824,10 +10844,6 @@ msgstr "Počakaj 7 dni"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skenirajte kodo QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Skeniraj kodo QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12612,6 +12628,14 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Zahtevek za dvig LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Dvigni..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

@@ -5585,14 +5585,24 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "已連線到 {0} 個節點。"
 
-msgid "Error parsing LNURL"
-msgstr "解析 LNURL 時發生錯誤"
-
 msgid "Error parsing URI"
 msgstr "解析 URI 時發生錯誤"
 
+msgid "Error parsing LNURL"
+msgstr "解析 LNURL 時發生錯誤"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "這是 {} 的登入連結（LNURL-auth）。目前尚不支援以錢包登入。"
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "這是網頁連結，不是付款連結。應用程式不會開啟網頁連結。"
+
 msgid "Openalias address invalid"
 msgstr "Openalias 位址無效"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "服務回應的請求類型與此連結標示的不同，因此未開啟。"
 
 msgid "The recipient's server answered with an error:"
 msgstr "收款方的伺服器傳回錯誤："
@@ -9649,6 +9659,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "掃描 QR 碼"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -9921,9 +9935,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "支付..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "LNURL 提領請求"
+msgid "Receive from %1"
+msgstr "從 %1 接收"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 會將款項轉入此錢包。不會從您的存額扣款。"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -9966,8 +9986,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "提領..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10671,10 +10691,6 @@ msgstr "等待 7 天"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "掃描 QR 碼。"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "掃描 QR 碼"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12444,6 +12460,14 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "LNURL 提領請求"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "提領..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

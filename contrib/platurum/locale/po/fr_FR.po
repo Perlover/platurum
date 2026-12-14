@@ -5601,14 +5601,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Connecté à {0} nœud."
 msgstr[1] "Connecté à {0} nœuds."
 
-msgid "Error parsing LNURL"
-msgstr "Erreur lors de l'analyse du LNURL"
-
 msgid "Error parsing URI"
 msgstr "Erreur lors de l'analyse de l'URI"
 
+msgid "Error parsing LNURL"
+msgstr "Erreur lors de l'analyse du LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "Lien de connexion (LNURL-auth) pour {}. La connexion par portefeuille n'est pas encore gérée."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "C'est un lien web, non de paiement. L'application n'ouvre pas les liens web."
+
 msgid "Openalias address invalid"
 msgstr "Adresse OpenAlias invalide"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "Le service a répondu par un autre type de demande que celui du lien, il n'a donc pas été ouvert."
 
 msgid "The recipient's server answered with an error:"
 msgstr "Le serveur du destinataire a répondu par une erreur :"
@@ -9671,6 +9681,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Scanner un code QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -9944,9 +9958,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "Payer..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "Demande de retrait LNURL"
+msgid "Receive from %1"
+msgstr "Recevoir de %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 envoie l'argent sur ce portefeuille. Rien n'est prélevé sur votre solde."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -9989,8 +10009,8 @@ msgid "Description"
 msgstr "Description"
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "Retirer..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10700,10 +10720,6 @@ msgstr "Attendre 7 jours"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Scannez un code QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Scanner un code QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12478,6 +12494,14 @@ msgstr "Demander le secret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Conditions générales"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "Demande de retrait LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "Retirer..."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

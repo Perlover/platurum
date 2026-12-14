@@ -1068,3 +1068,7 @@ ExplainMoney|	Without splitting, a payment must fit entirely into one channel. M
 ExplainMoney|	In one payment	both	af5d4d8be3c13859c91def18bb0d1f2536061d880763df79996b091173f03df9	fork	OK		In one payment
 ExplainMoney|	In the wallet’s “Can receive” one payment fits only into the largest channel; a payment split into parts can use several channels.	both	4a4f90758e53157fe668f7cb7ba99c089773074d699147a0e0cc0742ab7e46c1	fork	OK		In the wallet's “Can receive”, one payment fits only into the largest channel; a payment divided into parts can use several channels.
 BalanceSummary|	Waiting for confirmation	both	1efefe3f7bb594cc9a0bbeace9a18723de6942fc92df2d6637281c804c6744ad	fork	OK	the on-chain coins not confirmed yet	Awaiting confirmation
+	This is a web link, not a payment link. The app does not open web links.	both	c7dc3a74cc99be7055d8a3fc3ae0e23f3aecc99ab6eff26d4ecdc0c097552095	fork	OK		That is a web link, not a payment link. The app does not open web links.
+LnurlWithdrawRequestDialog|	Receive from %1	both	340bff1c2e61366fe21c2c96a5a7f6ded9dd90028383de6ec0674d2e7e4677c7	fork	OK		Receive from %1
+LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	both	d099140303f43502fcce6860ad2042b402c106a506c7696db913213321e36233	fork	OK		%1 sends the money to this wallet. Nothing is paid from your balance.
+LnurlWithdrawRequestDialog|	Receive	both	ad26748a8961659ef4b5907b1c84b79ec801045aa649c61b4f6d1a8eaa395a16	fork	OK		Receive

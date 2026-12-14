@@ -5607,14 +5607,24 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "متصل به {0} گره."
 msgstr[1] "متصل به {0} گره."
 
-msgid "Error parsing LNURL"
-msgstr "خطا در تجزیهٔ LNURL"
-
 msgid "Error parsing URI"
 msgstr "خطا در تجزیهٔ URI"
 
+msgid "Error parsing LNURL"
+msgstr "خطا در تجزیهٔ LNURL"
+
+#, python-brace-format
+msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
+msgstr "این یک لینک ورود (LNURL-auth) به {} است. ورود با کیف پول هنوز پشتیبانی نمی‌شود."
+
+msgid "This is a web link, not a payment link. The app does not open web links."
+msgstr "این یک لینک وب است، نه لینک پرداخت. برنامه لینک‌های وب را باز نمی‌کند."
+
 msgid "Openalias address invalid"
 msgstr "آدرس OpenAlias نامعتبر است"
+
+msgid "The service answered with a different kind of request than this link names, so it was not opened."
+msgstr "سرویس با درخواستی از نوعی غیر از آنچه در لینک آمده پاسخ داد، بنابراین باز نشد."
 
 msgid "The recipient's server answered with an error:"
 msgstr "سرور گیرنده با خطا پاسخ داد:"
@@ -9693,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "دریافت"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "اسکن کد QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "ارسال"
@@ -9966,9 +9980,15 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr "پرداخت..."
 
+#, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "LNURL Withdraw request"
-msgstr "درخواست برداشت LNURL"
+msgid "Receive from %1"
+msgstr "دریافت از %1"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
+msgstr "%1 پول را به این کیف پول می‌فرستد. هیچ مبلغی از موجودی شما کسر نمی‌شود."
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
@@ -10011,8 +10031,8 @@ msgid "Description"
 msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
-msgid "Withdraw..."
-msgstr "برداشت..."
+msgid "Receive"
+msgstr ""
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
@@ -10722,10 +10742,6 @@ msgstr "7 روز صبر کنید"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "یک کد QR را اسکن کنید."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "اسکن کد QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"
@@ -12500,6 +12516,14 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "LNURL Withdraw request"
+#~ msgstr "درخواست برداشت LNURL"
+
+#~ msgctxt "LnurlWithdrawRequestDialog|"
+#~ msgid "Withdraw..."
+#~ msgstr "برداشت..."
 
 #~ msgctxt "History|"
 #~ msgid "Yesterday"

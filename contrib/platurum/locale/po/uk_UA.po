@@ -10143,7 +10143,7 @@ msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"
-msgstr ""
+msgstr "Отримати"
 
 msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"

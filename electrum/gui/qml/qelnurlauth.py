@@ -137,7 +137,11 @@ class QELnurlAuth(AuthMixin, QObject):
         except BaseException as e:
             self._logger.info(f'login: no answer ({type(e).__name__})')
             kind, text = LoginAnswer.NO_ANSWER, None
-        self._answered.emit(kind, text or '')
+        try:
+            self._answered.emit(kind, text or '')
+        except RuntimeError:
+            # the window (and this object) was closed while the request was under way: the answer has nowhere to go
+            return
 
     @pyqtSlot(str, str)
     def _on_answered(self, kind: str, text: str) -> None:

@@ -89,9 +89,11 @@ class Lud04Server:
         self.mode = mode
         self.calls = []
         self.responses = []
+        self.allow_redirects = []   # BR-589 (plan lnurl-safety v2 D2a): what each request asked of the transport
 
     async def __call__(self, method, url, *, params=None, body=None, json=None, headers=None, on_finish=None,
-                       timeout=None):
+                       timeout=None, allow_redirects=True):
+        self.allow_redirects.append(allow_redirects)
         u = urllib.parse.urlsplit(url)
         q = urllib.parse.parse_qsl(u.query, keep_blank_values=True)
         d = dict(q)
@@ -332,6 +334,16 @@ class TestTheAnswer(_Flow):
         for mode, expected in cases.items():
             with self.subTest(mode=mode):
                 self.assertEqual(expected, await self.answer(mode))
+
+    async def test_no_redirect_is_followed(self):
+        # BR-589 (plan lnurl-safety v2 D2a): the signed GET asks the transport not to follow a redirect (a 3xx itself:
+        # tests/test_lnurl_redirects.py R5, over the real transport)
+        qw = self.restore(SEGWIT)
+        server = Lud04Server('ok')
+        with mock.patch.object(Network, 'async_send_http_on_proxy', new=server):
+            auth = self.window(lnurl_of(login_url()), qw)
+            await self.tap_and_proceed(auth, server)
+        self.assertEqual(('done', [False]), (auth.state, server.allow_redirects))
 
     async def test_a_long_answer_is_read_up_to_the_cap(self):
         # P2, A F6: the answer is read to its end in pieces, up to 64 KiB; of a longer one no more than one byte

@@ -15,7 +15,7 @@ from electrum.invoices import (
 )
 from electrum.transaction import PartialTxOutput, TxOutput
 from electrum.lnutil import format_short_channel_id, LnFeatures
-from electrum.lnurl import LNURL6Data, make_lnurl_pay_record, success_action_view
+from electrum.lnurl import LNURL6Data, make_lnurl_pay_record, success_action_view, ascii_host, host_of_url
 from electrum.lnchannel import PeerState, ChannelState
 from electrum.bitcoin import COIN, address_to_script
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
@@ -998,6 +998,9 @@ class QEInvoiceParser(QEInvoice):
 
         self._lnurlData = {
             'domain': urlparse(lnurldata.callback_url).netloc,
+            # Platurum (BR-585, plan lnurl-safety v2 D4): the host the «Provider» row shows — the callback's, without
+            # userinfo or port, in ASCII (as QERequestDetails' for the withdrawal window)
+            'service_host': ascii_host(host_of_url(lnurldata.callback_url)),
             'callback_url': lnurldata.callback_url,
             'min_sendable_sat': lnurldata.min_sendable_sat,
             'max_sendable_sat': lnurldata.max_sendable_sat,

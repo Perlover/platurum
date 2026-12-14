@@ -23,7 +23,7 @@ from .keystore import BIP32_KeyStore
 from .lnurl import ascii_host, is_openable_url, _raise_on_error_status, LNURLServerError
 from .logging import get_logger
 from .mnemonic import Mnemonic, calc_seed_type
-from .network import Network
+from .network import Network, HttpRedirectNotFollowed
 
 
 _logger = get_logger(__name__)
@@ -163,12 +163,17 @@ async def _read_answer(content) -> bytes:
 
 async def request_login(url: str) -> Tuple[str, Optional[str]]:
     """ONE GET of the signed URL; (LoginAnswer.*, reason). The body is read whatever the HTTP status (LUD-01), to its
-    end, up to MAX_ANSWER_BYTES (a longer one: E3); no exception leaves this coroutine and none of its texts is logged
-    (they carry the URL)"""
+    end, up to MAX_ANSWER_BYTES (a longer one: E3) — except a status of 300-399: no redirect is followed and its body is
+    not read, it is an answer the wallet does not understand (E3; BR-589, plan lnurl-safety v2 D2a). No exception
+    leaves this coroutine and none of its texts is logged (they carry the URL)"""
     async def on_finish(resp):
         return await _read_answer(resp.content)
     try:
-        body = await Network.async_send_http_on_proxy('get', url, timeout=LOGIN_TIMEOUT, on_finish=on_finish)
+        body = await Network.async_send_http_on_proxy('get', url, timeout=LOGIN_TIMEOUT, on_finish=on_finish,
+                                                      allow_redirects=False)
+    except HttpRedirectNotFollowed:
+        _logger.info('login: answer unreadable (redirect)')
+        return LoginAnswer.UNREADABLE, None
     except (asyncio.TimeoutError, aiohttp.client_exceptions.ClientError) as e:
         _logger.info(f'login: no answer ({type(e).__name__})')
         return LoginAnswer.NO_ANSWER, None

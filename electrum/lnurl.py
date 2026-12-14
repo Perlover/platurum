@@ -16,7 +16,7 @@ import aiohttp.client_exceptions
 from electrum import segwit_addr, util
 from electrum.segwit_addr import bech32_decode, Encoding, convertbits, bech32_encode
 from electrum.bolt11 import BOLT11DecodeException, BOLT11EncodeException
-from electrum.network import Network
+from electrum.network import Network, HttpRedirectNotFollowed
 from electrum.logging import get_logger
 from electrum.i18n import _
 
@@ -157,16 +157,57 @@ class LNURL3Data(NamedTuple):
 LNURLData = LNURL6Data | LNURL3Data
 
 
+# Platurum (BR-589, plan lnurl-safety v2 D2b): the redirects the first request of an LNURL follows — the statuses aiohttp
+# itself follows, at most MAX_LNURL_REDIRECTS hops (4 requests): a custom domain -> its provider is one hop, a short URL
+# -> the service -> its canonical path two, one spare; each hop is a host the person never saw
+_FOLLOWED_REDIRECTS = (301, 302, 303, 307, 308)
+MAX_LNURL_REDIRECTS = 3
+
+
+def _redirect_target(url: str, status: int, location: Optional[str]) -> Optional[str]:
+    """Platurum (BR-589, plan v2 D2b + check-2 N9): the URL a redirect of the first request leads to, or None when it is
+    not followed: a status aiohttp would not follow; no Location; a Location with whitespace, control or non-ASCII
+    characters (a URI reference has none); a target without a host or with a port that does not parse; a target the
+    LNURL gate refuses (https, or a .onion host). A relative or scheme-less Location is resolved against `url`, the
+    URL of the request that got the redirect"""
+    if status not in _FOLLOWED_REDIRECTS or not isinstance(location, str) or not location:
+        return None
+    if any(not ('!' <= c <= '~') for c in location):
+        return None
+    try:
+        target = urllib.parse.urljoin(url, location)
+        u = urllib.parse.urlsplit(target)
+        u.port  # raises ValueError on a bad port
+        if not u.hostname or not _is_url_safe_enough_for_lnurl(target):
+            return None
+    except ValueError:
+        return None
+    return target
+
+
 async def _request_lnurl(url: str) -> dict:
-    """Requests payment data from a lnurl."""
+    """Requests payment data from a lnurl. Platurum (BR-589, plan v2 D2b): aiohttp follows no redirect here; a redirect
+    is followed hop by hop, each target checked by _redirect_target before it is asked, at most MAX_LNURL_REDIRECTS hops;
+    a redirect not followed is an invalid response (the LNURLError is raised from the HttpRedirectNotFollowed of the last
+    answer). The log names the status and the hop only, never a URL"""
     if not _is_url_safe_enough_for_lnurl(url):
         raise LNURLError(f"This lnurl looks unsafe. It must use 'https://' or '.onion' (found: {url[:10]}...)")
-    try:
-        response_raw = await Network.async_send_http_on_proxy("get", url, timeout=10)
-    except asyncio.TimeoutError as e:
-        raise LNURLError("LNURL server did not reply in time.") from e
-    except aiohttp.client_exceptions.ClientError as e:
-        raise LNURLError(f"Client error: {e}") from e
+    hop = 0
+    while True:
+        try:
+            response_raw = await Network.async_send_http_on_proxy("get", url, timeout=10, allow_redirects=False)
+            break
+        except HttpRedirectNotFollowed as e:
+            target = _redirect_target(url, e.status, e.location) if hop < MAX_LNURL_REDIRECTS else None
+            _logger.info(f"redirect {e.status} at hop {hop}: {'followed' if target else 'refused'}")
+            if target is None:
+                raise LNURLError("Invalid response from LNURL server") from e
+            url = target
+            hop += 1
+        except asyncio.TimeoutError as e:
+            raise LNURLError("LNURL server did not reply in time.") from e
+        except aiohttp.client_exceptions.ClientError as e:
+            raise LNURLError(f"Client error: {e}") from e
     try:
         response = json.loads(response_raw)
     except json.JSONDecodeError:
@@ -260,6 +301,9 @@ async def try_resolve_lnurlpay(lnurl: Optional[str], *, server_errors: bool = Fa
             http_error = request_error.__cause__  # _request_lnurl: the LNURLError of a client error is raised from it
             if server_errors and isinstance(http_error, aiohttp.client_exceptions.ClientResponseError):
                 raise LNURLServerError(f'HTTP {http_error.status}') from request_error
+            # Platurum (BR-589, plan v2 D2b): a redirect not followed is shown as the status of its (last) answer
+            if server_errors and isinstance(http_error, HttpRedirectNotFollowed):
+                raise LNURLServerError(f'HTTP {http_error.status}') from request_error
             _logger.debug(f"Error resolving lnurl: {request_error!r}")
     return None
 
@@ -279,7 +323,11 @@ async def callback_lnurl(url: str, params: dict) -> dict:
     if not _is_url_safe_enough_for_lnurl(url):
         raise LNURLError(f"This lnurl looks unsafe. It must use 'https://' or '.onion' (found: {url[:10]}...)")
     try:
-        response_raw = await Network.async_send_http_on_proxy("get", url, params=params)
+        # Platurum (BR-589, plan v2 D2a): the callback carries the amount or the invoice and k1 — it goes to its URL only,
+        # a redirect is not followed and is not an answer
+        response_raw = await Network.async_send_http_on_proxy("get", url, params=params, allow_redirects=False)
+    except HttpRedirectNotFollowed as e:
+        raise LNURLError("Invalid response from LNURL server") from e
     except asyncio.TimeoutError as e:
         raise LNURLError("LNURL server did not reply in time.") from e
     except aiohttp.client_exceptions.ClientError as e:

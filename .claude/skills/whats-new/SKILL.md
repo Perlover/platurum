@@ -116,7 +116,10 @@ for every build of the version (the store build and the site build).
    ("the channel-opening window …"). Changes planned for the release but not merged yet may be written only if the
    report says so, one line each, so a change that misses the release leaves as one line.
 4. **Write en.txt.** One line per change, the most important for the person first, 3–5 items (7 at most). Plain words of
-   a user ("a tap on a backup place no longer turns it off"), no technical words, no bug numbers, no calls to action
+   a user ("a tap on a backup place no longer turns it off"), no technical words — except the name of a protocol a
+   person meets on sites and in other wallets, which is named, not paraphrased: "LNURL-auth", "LNURL-withdraw",
+   "LNURL", "Lightning address" (the owner, 15.12.2026: "log in to sites" alone does not tell a user it is
+   LNURL-auth; in every language the name stays as written, the line around it is translated) — no bug numbers, no calls to action
    ("try"), no praise ("faster", "best"), no quoted button labels, and the Constraints above (say "the cloud backup",
    never the service). Keep en short:
    translations run up to about 1.3 times longer (Tamil, Greek, French, German are the longest; measured on the notes

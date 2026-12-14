@@ -7,7 +7,7 @@ import org.electrum 1.0
 
 import "controls"
 
-// Wallet tab: balance card, Receive / Send, network state chips, the last operations ("Recent").
+// Wallet tab: balance card, Receive / Scan QR code / Send (BR-565), network state chips, the last operations ("Recent").
 // repeats: components/controls/BalanceSummary.qml:17-24, :34, :131-145, :147-152, :154-187 (balances,
 // what is shown while offline or synchronizing, tap -> BalanceDetails, refresh events) @ 4f36c4489;
 // components/WalletMainView.qml:260-291 (Receive / Send and their long presses, as the shell placeholder) @ 4f36c4489;
@@ -102,6 +102,12 @@ Item {
     readonly property string _balanceStateText: Network.isConnected
         ? (Daemon.currentWallet ? Daemon.currentWallet.synchronizingProgress : '')
         : Network.serverStatus
+
+    // Send and Scan QR code (BR-565) are offered while the payment flow is not busy with a recipient
+    readonly property bool _sendReady: !!paymentFlow
+        && !paymentFlow.invoiceParser.busy
+        && !paymentFlow.piResolver.busy
+        && !paymentFlow.requestDetails.busy
 
     // --- network state, as the classic header indicators
     readonly property bool _connected: Network.isConnected
@@ -416,17 +422,25 @@ Item {
                 }
             }
 
-            // ---------------------------------------------------------------- Receive / Send
+            // ---------------------------------------------------------------- Receive / Scan QR code / Send
+            // BR-565: one row of three buttons (mirrored in a right-to-left language, as every row). All three show
+            // their word beside the icon only while the word of EVERY one fits in its button (the app's language, the
+            // text size); otherwise all three show the icon only: never a mix, never a cut word. Each button keeps
+            // its text in both forms (the emulator harness taps «Receive» by it); whether TalkBack reads that text
+            // when only the icon shows is not verified on a device.
             RowLayout {
+                id: actionRow
+                objectName: 'homeActions'
                 Layout.fillWidth: true
                 spacing: m3.space12
 
-                M3Button {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
+                readonly property bool wordsFit: receiveButton.wordFits && scanButton.wordFits && sendButton.wordFits
+
+                HomeActionButton {
+                    id: receiveButton
+                    showWord: actionRow.wordsFit
+                    objectName: 'homeReceive'
                     variant: 'tonal'
-                    shape: 'large'
-                    size: 56
                     iconName: 'south_west'
                     text: qsTranslate('WalletMainView', 'Receive')
                     onClicked: root.paymentFlow.openReceiveDetailsDialog()
@@ -437,18 +451,25 @@ Item {
                         AppController.haptic()
                     }
                 }
-                M3Button {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
+                // the camera of «Scan» on the Send page, its text to the same handling (PaymentFlow.scanRecipient)
+                HomeActionButton {
+                    id: scanButton
+                    showWord: actionRow.wordsFit
+                    objectName: 'homeScan'
+                    variant: 'tonal'
+                    iconName: 'qr_code_scanner'
+                    text: qsTranslate('ScanDialog', 'Scan QR code')
+                    enabled: root._sendReady
+                    onClicked: root.paymentFlow.scanRecipient()
+                }
+                HomeActionButton {
+                    id: sendButton
+                    showWord: actionRow.wordsFit
+                    objectName: 'homeSend'
                     variant: 'filled'
-                    shape: 'large'
-                    size: 56
                     iconName: 'north_east'
                     text: qsTranslate('WalletMainView', 'Send')
-                    enabled: root.paymentFlow
-                        && !root.paymentFlow.invoiceParser.busy
-                        && !root.paymentFlow.piResolver.busy
-                        && !root.paymentFlow.requestDetails.busy
+                    enabled: root._sendReady
                     onClicked: root.paymentFlow.openSendDialog()
                     onPressAndHold: {
                         Config.userKnowsPressAndHold = true
@@ -601,6 +622,30 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // BR-565: a button of the row Receive / Scan QR code / Send. `wordFits`: its icon and its whole word fit in it, as
+    // M3Button lays them out (a hidden twin of its content with the word); the row shows words only while all fit
+    component HomeActionButton: M3Button {
+        id: action
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        shape: 'large'
+        size: 56
+        // set by the row: true while the word of every button of the row fits
+        property bool showWord: true
+        display: showWord ? AbstractButton.TextBesideIcon : AbstractButton.IconOnly
+        readonly property bool wordFits: withWord.implicitWidth + leftPadding + rightPadding <= width
+
+        M3IconLabel {
+            id: withWord
+            visible: false
+            iconName: action.iconName
+            iconSize: action.contentItem.iconSize
+            spacing: action.contentItem.spacing
+            text: action.text
+            font: action.font
         }
     }
 

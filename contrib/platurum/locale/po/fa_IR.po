@@ -9757,8 +9757,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "نخستین وجوه خود را دریافت کنید: روی «دریافت» بزنید."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "برای دریافت نخستین وجوه خود، روی دکمه‌ای با این آیکون در بالا بزنید."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12587,6 +12587,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "نخستین وجوه خود را دریافت کنید: روی «دریافت» بزنید."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

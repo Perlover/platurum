@@ -9928,8 +9928,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "استلم أموالك الأولى: انقر «استلام»."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "لاستلام أموالك الأولى، انقر على الزر الذي يحمل هذه الأيقونة في الأعلى."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12806,6 +12806,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "استلم أموالك الأولى: انقر «استلام»."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

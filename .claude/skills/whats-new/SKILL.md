@@ -141,7 +141,8 @@ for every build of the version (the store build and the site build).
    闪电通道; on 1.0.4 a brief saying "Lightning stays Latin" was caught only by a translator);
    the no-break-space conventions of the previous version's file (Slavic one-letter prepositions; French before
    `: ; ? !` and inside « »), written as the placeholder `⍽` (U+237D) and replaced by U+00A0 afterwards with a small
-   script (an invisible character typed by a model is easy to lose). Ask for at most 480 characters per file: the
+   script (an invisible character typed by a model is easy to lose); the Persian ZWNJ (U+200C) likewise as `‹Z›`. A
+   placeholder left over is refused by `check.py` (BR-576). Ask for at most 480 characters per file: the
    fixes after the back-translation usually make lines longer.
 7. **Blind back-translation.** Other subagents receive ONLY the translated files — never en.txt, never this brief —
    and translate them back into English line by line, as literally as English allows, noting anything unnatural.

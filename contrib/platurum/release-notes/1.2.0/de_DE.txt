@@ -1,0 +1,4 @@
+• Tab „Geldbörse“: „Empfangen“, „QR-Code scannen“ und „Senden“ stehen in einer Reihe; auf schmalen Bildschirmen nur Symbole.
+• Der Scanner und die Seite „Senden“ erkennen Zahlungs- und Auszahlungscodes in Weblinks und Bitcoin-Links.
+• Ein Auszahlungscode, etwa ein Gutschein, öffnet ein Fenster, das die Website nennt, die Geld an diese Geldbörse sendet.
+• Anmeldung bei Websites mit der Geldbörse: erst nach Ihrer Bestätigung, mit eigenem Schlüssel je Website, ohne Zahlung.

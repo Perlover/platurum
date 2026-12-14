@@ -1,0 +1,4 @@
+• Karta Portfel: Odbierz, Zeskanuj kod QR i Wyślij są w jednym wierszu; na wąskich ekranach widać tylko ikony.
+• Skaner i strona Wyślij znajdują kody płatności i wypłaty w linkach WWW i linkach bitcoin.
+• Kod wypłaty, np. voucher, otwiera okno z nazwą serwisu, który wysyła pieniądze do tego portfela.
+• Logowanie portfelem do serwisów WWW: portfel najpierw pyta, dla każdego serwisu używa osobnego klucza i nic nie płaci.

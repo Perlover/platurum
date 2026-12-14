@@ -9757,8 +9757,8 @@ msgid "All"
 msgstr "Բոլորը"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Ստացեք ձեր առաջին միջոցները: սեղմեք «Ստանալ»։"
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Ձեր առաջին միջոցները ստանալու համար սեղմեք վերևում այս պատկերակով կոճակը։"
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12587,6 +12587,10 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Ստացեք ձեր առաջին միջոցները: սեղմեք «Ստանալ»։"
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

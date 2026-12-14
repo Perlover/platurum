@@ -9713,8 +9713,8 @@ msgid "All"
 msgstr "ทั้งหมด"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "รับเงินครั้งแรกของคุณ: แตะ \"รับ\""
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "หากต้องการรับเงินครั้งแรกของคุณ ให้แตะปุ่มที่มีไอคอนนี้ด้านบน"
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12531,6 +12531,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "รับเงินครั้งแรกของคุณ: แตะ \"รับ\""
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

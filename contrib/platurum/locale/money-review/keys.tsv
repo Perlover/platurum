@@ -1462,7 +1462,7 @@ NetworkOverview|	Proxy	0	agent		network setting
 NetworkOverview|	Gossip	0	agent		network status
 HomeTab|	Recent	0	agent		history filter
 HomeTab|	All	0	agent		history filter
-HomeTab|	Receive your first funds: tap Receive.	1	regex		MONEY_RE: Receive
+HomeTab|	To receive your first funds, tap the button with this icon above.	1	regex		MONEY_RE: receive
 BalanceSummary|	Waiting for confirmation	1	implementer	the on-chain coins not confirmed yet (QEWallet.unconfirmedBalance), spoken before their amount in the On-chain part of Home	a label of an amount of the wallet (BR-560)
 ImportAddressesKeysDialog|	Import additional addresses	0	agent		address import
 ImportAddressesKeysDialog|	Import additional keys	0	agent		key import

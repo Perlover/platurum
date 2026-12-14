@@ -9705,8 +9705,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Terima dana pertama Anda: ketuk Terima."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Untuk menerima dana pertama Anda, ketuk tombol dengan ikon ini di atas."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12523,6 +12523,10 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Terima dana pertama Anda: ketuk Terima."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

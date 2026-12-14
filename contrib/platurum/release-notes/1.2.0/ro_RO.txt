@@ -1,0 +1,4 @@
+• Fila Portofel: Primește, Scanează codul QR și Trimite stau pe un singur rând; pe ecrane înguste apar doar pictograme.
+• Scanerul și pagina Trimite găsesc coduri de plată și de retragere în linkurile web și bitcoin.
+• Un cod de retragere, precum un voucher, deschide o fereastră cu numele site-ului care trimite banii în acest portofel.
+• Conectează-te pe site-uri cu portofelul: întâi te întreabă, folosește o cheie separată pentru fiecare site și nu plătește nimic.

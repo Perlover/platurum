@@ -9757,8 +9757,8 @@ msgid "All"
 msgstr "Баары"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Биринчи каражатыңызды алыңыз: Алуу баскычын басыңыз."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Биринчи каражатыңызды алуу үчүн жогорудагы ушул белгиси бар баскычты басыңыз."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12587,6 +12587,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Биринчи каражатыңызды алыңыз: Алуу баскычын басыңыз."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

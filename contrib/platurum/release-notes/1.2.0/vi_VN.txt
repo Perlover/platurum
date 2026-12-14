@@ -1,0 +1,4 @@
+• Thẻ Ví: các nút “Nhận”, “Quét mã QR” và “Gửi” nằm trên một hàng; màn hình hẹp chỉ hiện biểu tượng.
+• Trình quét và trang “Gửi” nhận ra mã thanh toán và mã rút tiền nằm trong liên kết web và liên kết Bitcoin.
+• Mã rút tiền, chẳng hạn phiếu quà tặng, mở một cửa sổ ghi tên trang web đang gửi tiền vào ví này.
+• Đăng nhập trang web bằng ví: ví luôn hỏi trước, dùng một khoá tách biệt cho từng trang và không mất tiền.

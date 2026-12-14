@@ -1,0 +1,4 @@
+• Langeto „Monujo“: „Ricevi“, „Skani QR-kodon“ kaj „Sendi“ staras en unu vico; sur mallarĝaj ekranoj nur piktogramoj.
+• La skanilo kaj la paĝo „Sendi“ trovas pago- kaj elpreno-kodojn ene de retligiloj kaj Bitcoin-ligiloj.
+• Elpreno-kodo, ekzemple kupono, malfermas fenestron kun la nomo de la retejo, kiu sendas la monon al ĉi tiu monujo.
+• Ensaluto en retejojn per la monujo: ĝi ĉiam unue demandas, uzas apartan ŝlosilon por ĉiu retejo kaj pagas nenion.

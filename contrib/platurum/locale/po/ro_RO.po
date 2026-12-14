@@ -9801,8 +9801,8 @@ msgid "All"
 msgstr "Toate"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Primește primele fonduri: atinge „Primește”."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Ca să primești primele fonduri, atinge butonul cu această pictogramă de mai sus."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12643,6 +12643,10 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Primește primele fonduri: atinge „Primește”."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

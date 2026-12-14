@@ -1,0 +1,4 @@
+• Fanen Lommebok: Motta, Skann QR-kode og Send står på én rad; smale skjermer viser bare ikoner.
+• Skanneren og Send-siden finner betalings- og uttakskoder inne i nettlenker og bitcoin-lenker.
+• En uttakskode, for eksempel en kupong, åpner et vindu med navnet på nettstedet som sender penger til denne lommeboken.
+• Logg inn på nettsteder med lommeboken: den spør først, bruker en egen nøkkel for hvert nettsted og betaler ingenting.

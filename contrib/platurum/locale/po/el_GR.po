@@ -9757,8 +9757,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Λάβετε τα πρώτα σας κεφάλαια: πατήστε «Λάβετε»."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Για να λάβετε τα πρώτα σας κεφάλαια, πατήστε το κουμπί με αυτό το εικονίδιο παραπάνω."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12587,6 +12587,10 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Λάβετε τα πρώτα σας κεφάλαια: πατήστε «Λάβετε»."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

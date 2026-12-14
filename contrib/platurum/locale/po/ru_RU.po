@@ -9801,8 +9801,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Получите первые средства: нажмите «Получить»."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Чтобы получить первые средства, нажмите кнопку с этим значком выше."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12643,6 +12643,10 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Получите первые средства: нажмите «Получить»."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

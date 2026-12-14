@@ -9757,8 +9757,8 @@ msgid "All"
 msgstr "Ĉiuj"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Ricevu viajn unuajn monrimedojn: tuŝetu Ricevi."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Por ricevi viajn unuajn monrimedojn, tuŝetu la butonon kun ĉi tiu piktogramo supre."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12587,6 +12587,10 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Ricevu viajn unuajn monrimedojn: tuŝetu Ricevi."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

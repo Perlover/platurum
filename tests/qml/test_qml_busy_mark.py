@@ -194,6 +194,9 @@ class TestPlaces(unittest.TestCase):
         (C + 'LnurlAuthDialog.qml', ['Layout.alignment: Qt.AlignHCenter', 'Layout.preferredWidth: 48',
                                      'Layout.preferredHeight: 48', "visible: dialog._state === 'sending'",
                                      'running: visible']),
+        # BR-583: Home's Scan QR code shows the knot in place of its content while the payment flow resolves
+        (C + 'HomeTab.qml', ["objectName: action.objectName + 'Busy'", 'anchors.centerIn: parent', 'width: 32',
+                             'height: 32', 'visible: action.busy', 'running: action.busy']),
         (C + 'LoadingWalletDialog.qml', ['Layout.alignment: Qt.AlignHCenter', 'Layout.topMargin: m3.space8',
                                          'Layout.bottomMargin: m3.space8', 'running: Daemon.loading']),
         (C + 'OpenChannelDialog.qml', ['id: connectBusy', 'visible: channelopener.connecting', 'running: visible',

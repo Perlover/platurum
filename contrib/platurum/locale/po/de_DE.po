@@ -9704,8 +9704,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Empfangen Sie Ihr erstes Guthaben: Tippen Sie auf „Empfangen“."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Um Ihr erstes Guthaben zu empfangen, tippen Sie oben auf die Schaltfläche mit diesem Symbol."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12531,6 +12531,10 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Empfangen Sie Ihr erstes Guthaben: Tippen Sie auf „Empfangen“."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Keep Platurum checking your channels"

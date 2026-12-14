@@ -1,0 +1,4 @@
+• Pestaña «Cartera»: «Recibir», «Escanear código QR» y «Enviar» van en una fila; en pantallas estrechas, solo los iconos.
+• El escáner y la página «Enviar» encuentran códigos de pago y de retiro dentro de enlaces web y enlaces de bitcoin.
+• Un código de retiro, como un vale, abre una ventana con el nombre del sitio que envía el dinero a esta cartera.
+• Inicio de sesión en sitios web con la cartera: pregunta siempre antes, usa una llave distinta por sitio y no paga nada.

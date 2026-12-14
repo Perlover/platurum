@@ -9792,8 +9792,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Отримайте перші кошти: натисніть «Отримання»."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Щоб отримати перші кошти, натисніть кнопку з цим значком вище."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12634,6 +12634,10 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Отримайте перші кошти: натисніть «Отримання»."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

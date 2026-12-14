@@ -9751,8 +9751,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Přijměte své první prostředky: klepněte na Přijmout."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Chcete-li přijmout své první prostředky, klepněte na tlačítko s touto ikonou výše."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12590,6 +12590,10 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Přijměte své první prostředky: klepněte na Přijmout."
 
 #~ msgctxt "History|"
 #~ msgid "Earlier this week"

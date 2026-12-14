@@ -9757,8 +9757,8 @@ msgid "All"
 msgstr "அனைத்தும்"
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "உங்கள் முதல் நிதியைப் பெறுங்கள்: பெறு என்பதைத் தட்டவும்."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "உங்கள் முதல் நிதியைப் பெற, மேலே உள்ள இந்த ஐகான் கொண்ட பொத்தானைத் தட்டவும்."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12587,6 +12587,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "உங்கள் முதல் நிதியைப் பெறுங்கள்: பெறு என்பதைத் தட்டவும்."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

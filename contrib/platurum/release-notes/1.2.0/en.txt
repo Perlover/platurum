@@ -1,0 +1,4 @@
+• Wallet tab: Receive, Scan QR code and Send sit in one row; narrow screens show icons only.
+• The scanner and the Send page find payment and withdrawal codes inside web and bitcoin links.
+• A withdrawal code, such as a voucher, opens a window naming the site paying into this wallet.
+• Log in to websites with your wallet: it asks first, uses a separate key per site, pays nothing.

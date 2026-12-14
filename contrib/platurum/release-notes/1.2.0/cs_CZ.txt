@@ -1,0 +1,4 @@
+• Karta „Peněženka“: „Přijmout“, „Naskenovat QR kód“ a „Odeslat“ jsou v jedné řadě; na úzkých displejích jen jako ikony.
+• Skener a stránka „Odeslat“ najdou platební kódy i kódy pro výběr uvnitř webových a bitcoinových odkazů.
+• Kód pro výběr, třeba poukaz, otevře okno s názvem webu, který posílá peníze do této peněženky.
+• Přihlášení na weby peněženkou: vždy se nejdřív zeptá, pro každý web použije samostatný klíč a nic nezaplatí.

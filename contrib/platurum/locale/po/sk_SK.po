@@ -9792,8 +9792,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Prijmite svoje prvé prostriedky: ťuknite na Prijať."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "Ak chcete prijať svoje prvé prostriedky, ťuknite na tlačidlo s touto ikonou vyššie."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12634,6 +12634,10 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Prijmite svoje prvé prostriedky: ťuknite na Prijať."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

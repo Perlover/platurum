@@ -1,0 +1,4 @@
+• Cilne Maciņš: Saņemt, Skenēt QR kodu un Sūtīt ir vienā rindā; šauros ekrānos redzamas tikai ikonas.
+• Skeneris un lapa Sūtīt atrod maksājuma un izmaksas kodus tīmekļa saitēs un bitcoin saitēs.
+• Izmaksas kods, piemēram, kupons, atver logu ar tās vietnes nosaukumu, kas sūta naudu uz šo maciņu.
+• Piesakieties vietnēs ar savu maciņu: tas vispirms jautā, katrai vietnei izmanto atsevišķu atslēgu un neko nemaksā.

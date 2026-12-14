@@ -9703,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "பெறு"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "QR குறியீட்டை ஸ்கேன் செய்"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "அனுப்பு"
@@ -10738,10 +10742,6 @@ msgstr "7 நாட்கள் காத்திரு"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "QR குறியீட்டை ஸ்கேன் செய்யவும்."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "QR குறியீட்டை ஸ்கேன் செய்"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

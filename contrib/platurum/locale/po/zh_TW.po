@@ -9659,6 +9659,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "掃描 QR 碼"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10687,10 +10691,6 @@ msgstr "等待 7 天"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "掃描 QR 碼。"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "掃描 QR 碼"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

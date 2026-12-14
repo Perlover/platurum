@@ -9791,6 +9791,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Skeniraj kodo QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10840,10 +10844,6 @@ msgstr "Počakaj 7 dni"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skenirajte kodo QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Skeniraj kodo QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

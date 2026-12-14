@@ -9747,6 +9747,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Scanează codul QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10789,10 +10793,6 @@ msgstr "Așteaptă 7 zile"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Scanează un cod QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Scanează codul QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

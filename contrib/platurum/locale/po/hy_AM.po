@@ -9703,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "Ստանալ"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "QR կոդի սկանավորում"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10738,10 +10742,6 @@ msgstr "Սպասել 7 օր"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Սկանավորեք QR կոդը։"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "QR կոդի սկանավորում"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

@@ -9703,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "Motta"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Skann QR-kode"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "Send"
@@ -10738,10 +10742,6 @@ msgstr "Vent 7 dager"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skann en QR-kode."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Skann QR-kode"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

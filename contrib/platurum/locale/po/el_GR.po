@@ -9703,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Σάρωση κωδικού QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10738,10 +10742,6 @@ msgstr "Αναμονή 7 ημερών"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Σαρώστε έναν κωδικό QR."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Σάρωση κωδικού QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

@@ -9738,6 +9738,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Сканувати QR-код"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10780,10 +10784,6 @@ msgstr "Зачекати 7 днів"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Відскануйте QR-код."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Сканувати QR-код"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

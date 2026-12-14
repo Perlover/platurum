@@ -9659,6 +9659,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "รับ"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "สแกนคิวอาร์โค้ด"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "ส่ง"
@@ -10686,10 +10690,6 @@ msgstr "รอ 7 วัน"
 
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
-msgstr "สแกนคิวอาร์โค้ด"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
 msgstr "สแกนคิวอาร์โค้ด"
 
 msgctxt "SendDialog|"

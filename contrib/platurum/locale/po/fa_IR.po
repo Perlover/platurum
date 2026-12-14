@@ -9703,6 +9703,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr "دریافت"
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "اسکن کد QR"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr "ارسال"
@@ -10738,10 +10742,6 @@ msgstr "7 روز صبر کنید"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "یک کد QR را اسکن کنید."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "اسکن کد QR"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

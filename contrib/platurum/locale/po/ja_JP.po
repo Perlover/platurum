@@ -9620,6 +9620,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "QRコードをスキャン"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10645,10 +10649,6 @@ msgstr "7日待つ"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "QRコードをスキャンしてください。"
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "QRコードをスキャン"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

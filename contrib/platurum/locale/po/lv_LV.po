@@ -9741,6 +9741,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "Skenēt QR kodu"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10783,10 +10787,6 @@ msgstr "Gaidīt 7 dienas"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skenējiet QR kodu."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "Skenēt QR kodu"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

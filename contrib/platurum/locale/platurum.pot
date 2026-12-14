@@ -5448,7 +5448,7 @@ msgstr ""
 msgid "Max comment length: {} characters"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:467 electrum/payment_identifier.py:588
+#: electrum/gui/qt/send_tab.py:467 electrum/payment_identifier.py:593
 #, python-brace-format
 msgid "Amount must be between {} and {} sat."
 msgstr ""
@@ -7474,64 +7474,64 @@ msgstr ""
 msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 
-#: electrum/payment_identifier.py:326 electrum/payment_identifier.py:429
+#: electrum/payment_identifier.py:331 electrum/payment_identifier.py:434
 msgid "Error parsing URI"
 msgstr ""
 
-#: electrum/payment_identifier.py:390
+#: electrum/payment_identifier.py:395
 msgid "Error parsing LNURL"
 msgstr ""
 
-#: electrum/payment_identifier.py:404
+#: electrum/payment_identifier.py:409
 #, python-brace-format
 msgid "This is a login link (LNURL-auth) for {}. Logging in with the wallet is not supported yet."
 msgstr ""
 
-#: electrum/payment_identifier.py:435
+#: electrum/payment_identifier.py:440
 msgid "This is a web link, not a payment link. The app does not open web links."
 msgstr ""
 
-#: electrum/payment_identifier.py:470
+#: electrum/payment_identifier.py:475
 msgid "Openalias address invalid"
 msgstr ""
 
-#: electrum/payment_identifier.py:485
+#: electrum/payment_identifier.py:490
 msgid "The service answered with a different kind of request than this link names, so it was not opened."
 msgstr ""
 
-#: electrum/payment_identifier.py:533 electrum/payment_identifier.py:570
+#: electrum/payment_identifier.py:538 electrum/payment_identifier.py:575
 msgid "The recipient's server answered with an error:"
 msgstr ""
 
-#: electrum/payment_identifier.py:534
+#: electrum/payment_identifier.py:539
 msgid "The recipient's server answered with an error."
 msgstr ""
 
-#: electrum/payment_identifier.py:555
+#: electrum/payment_identifier.py:560
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
 msgstr ""
 
-#: electrum/payment_identifier.py:559
+#: electrum/payment_identifier.py:564
 msgctxt "SuccessAction"
 msgid "The app does not know this kind of reply."
 msgstr ""
 
-#: electrum/payment_identifier.py:561
+#: electrum/payment_identifier.py:566
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr ""
 
-#: electrum/payment_identifier.py:571
+#: electrum/payment_identifier.py:576
 msgid "The recipient's server sent no invoice."
 msgstr ""
 
-#: electrum/payment_identifier.py:740 electrum/payment_identifier.py:744
+#: electrum/payment_identifier.py:745 electrum/payment_identifier.py:749
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
-#: electrum/payment_identifier.py:746
+#: electrum/payment_identifier.py:751
 msgid "Invoice requires unknown or incompatible Lightning feature"
 msgstr ""
 
@@ -10839,14 +10839,14 @@ msgid "Lightning Liquidity"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:247
-#: electrum/gui/qml/components_m3/HomeTab.qml:708
+#: electrum/gui/qml/components_m3/HomeTab.qml:753
 #: electrum/gui/qml/components_m3/InvoicePage.qml:764
 msgctxt "BalanceDetails|"
 msgid "Can send"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:279
-#: electrum/gui/qml/components_m3/HomeTab.qml:709
+#: electrum/gui/qml/components_m3/HomeTab.qml:754
 msgctxt "BalanceDetails|"
 msgid "Can receive"
 msgstr ""
@@ -11815,7 +11815,7 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/CurrencySheet.qml:17
-#: electrum/gui/qml/components_m3/HomeTab.qml:275
+#: electrum/gui/qml/components_m3/HomeTab.qml:281
 #: electrum/gui/qml/components_m3/SettingsTab.qml:240
 msgctxt "SettingsTab|"
 msgid "Currency"
@@ -12820,80 +12820,86 @@ msgid "Close"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HistoryTab.qml:60
-#: electrum/gui/qml/components_m3/HomeTab.qml:592
+#: electrum/gui/qml/components_m3/HomeTab.qml:613
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:188
-#: electrum/gui/qml/components_m3/HomeTab.qml:215
+#: electrum/gui/qml/components_m3/HomeTab.qml:194
+#: electrum/gui/qml/components_m3/HomeTab.qml:221
 msgctxt "BalanceSummary|"
 msgid "Balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:385
+#: electrum/gui/qml/components_m3/HomeTab.qml:391
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "On-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:402
+#: electrum/gui/qml/components_m3/HomeTab.qml:408
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:431
+#: electrum/gui/qml/components_m3/HomeTab.qml:445
 msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:447
+#: electrum/gui/qml/components_m3/HomeTab.qml:461
+#: electrum/gui/qml/components_m3/ScanDialog.qml:26
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/HomeTab.qml:471
 #: electrum/gui/qml/components_m3/SendPage.qml:26
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:481
+#: electrum/gui/qml/components_m3/HomeTab.qml:502
 msgctxt "HomeTab|"
 msgid "Server is lagging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:488
+#: electrum/gui/qml/components_m3/HomeTab.qml:509
 #: electrum/gui/qml/components_m3/NetworkPage.qml:113
 msgctxt "NetworkOverview|"
 msgid "Chain tips:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:494
+#: electrum/gui/qml/components_m3/HomeTab.qml:515
 #: electrum/gui/qml/components_m3/NetworkPage.qml:275
 #: electrum/gui/qml/components_m3/NetworkPage.qml:282
 msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:511
+#: electrum/gui/qml/components_m3/HomeTab.qml:532
 #: electrum/gui/qml/components_m3/NetworkPage.qml:250
 msgctxt "NetworkOverview|"
 msgid "Gossip"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:524
+#: electrum/gui/qml/components_m3/HomeTab.qml:545
 msgctxt "HomeTab|"
 msgid "Recent"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:528
+#: electrum/gui/qml/components_m3/HomeTab.qml:549
 msgctxt "HomeTab|"
 msgid "All"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:600
+#: electrum/gui/qml/components_m3/HomeTab.qml:621
 msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:705
+#: electrum/gui/qml/components_m3/HomeTab.qml:750
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
 msgstr ""
@@ -13202,68 +13208,68 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:27
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:29
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive from %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:109
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:111
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "%1 sends the money to this wallet. Nothing is paid from your balance."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:117
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:119
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:119
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:121
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Can receive: %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:122
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:124
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Minimum withdrawal amount: %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:125
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:127
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Do a submarine swap in the 'Channels' tab to get more incoming liquidity."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:133
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:135
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Amount must be between %1 and %2 %3"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:143
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:145
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "The maximum withdrawable amount (%1) is larger than what your channels can receive (%2)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:147
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:149
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "You may need to do a submarine swap to increase your incoming liquidity."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:156
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:158
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Provider"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:161
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:163
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:178
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:180
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"
 msgstr ""
@@ -14152,11 +14158,6 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ScanDialog.qml:22
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ScanDialog.qml:26
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SendPage.qml:84

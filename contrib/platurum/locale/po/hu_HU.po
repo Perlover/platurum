@@ -9669,6 +9669,10 @@ msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
+msgctxt "ScanDialog|"
+msgid "Scan QR code"
+msgstr "QR-kód beolvasása"
+
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
@@ -10701,10 +10705,6 @@ msgstr "Várakozás 7 napig"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Olvass be egy QR-kódot."
-
-msgctxt "ScanDialog|"
-msgid "Scan QR code"
-msgstr "QR-kód beolvasása"
 
 msgctxt "SendDialog|"
 msgid "Recipient"

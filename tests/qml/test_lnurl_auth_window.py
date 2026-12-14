@@ -18,18 +18,22 @@ itself, so the scene reads its `armed` and `state`). The made-up server gives it
 does (`content.read(n)` returns what has arrived, at most n bytes: fix round 1, P2). No row sleeps a fixed time for
 the arming: it polls the window's object until armed, within a bound, and records when (fix round 1, I1, I2).
 
-Rows: the window's texts (no title, the question and the domain large in the content, the note, the verb); a tap at
+Rows: the window's texts (no title, the question and the domain in the content, no text larger than the domain
+and centred (BR-590), the note, the verb); a tap at
 once after opening -> nothing; armed only after the window has been on top about a second (not yet at 0.6 s); a second
 window over it disarms it and is itself unarmed (E6); the first window, back on top, is armed again after the full
 delay; with «Payment authentication» on: the password asked, a wrong one -> «Invalid Password», nothing derived,
 nothing sent; the right one -> one request to the first window's host (E3), «Logged in to site.com»; open, armed, Back
--> nothing asked, derived or sent (N5); the setting off -> no password, one request; an ERROR -> the reason; while the
+-> nothing asked, derived or sent (N5); the setting off -> no password, one request; an ERROR -> the reason under the
+title «Error»; while the
 request is under way the second button says «Close» (P4); a wallet that cannot log in -> its sentence, the domain, no
-button; the wallet changed -> the window closes, nothing sent. Fix round 1: a tap while the window closes (Cancel,
+button, no title «Error» (BR-590: not an error, an «info» icon); the wallet changed -> the window closes, nothing
+sent. Fix round 1: a tap while the window closes (Cancel,
 Back, the wallet changed) -> nothing asked or sent (P1); the app away from the screen -> disarmed, and back -> a tap at
 once does nothing, armed only after the full delay (F4); the app's largest text size and a long legal host -> the
 domain whole and reachable in the content, nothing under the buttons, and a short host as before (P3).
-Expected values: literals by hand (the sentences of plan v2 D7, the hosts).
+Expected values: literals by hand (the sentences of plan v2 D7, the hosts, the font sizes of Material 3's type scale:
+headlineSmall 24, titleMedium 16).
 """
 import json
 import os
@@ -279,12 +283,31 @@ ApplicationWindow {
         for (var i = 0; i < d.buttons.length; i++) if (d.buttons[i].objectName === 'loginCancel') c = d.buttons[i]
         var dom = find(d.contentItem, 'loginDomain'), note = find(d.contentItem, 'loginNote')
         var msg = find(d.contentItem, 'loginMessage'), q = find(d.contentItem, 'loginQuestion')
-        return { open: true, opened: d.opened, title: d.title, question: q && q.visible ? q.text : null,
-                 domain: dom && dom.visible ? dom.text : null,
+        return { open: true, opened: d.opened, title: d.title, icon: d.iconName,
+                 question: q && q.visible ? q.text : null, questionSize: q && q.visible ? q.font.pixelSize : 0,
+                 domain: dom && dom.visible ? dom.text : null, domainAlign: dom ? dom.horizontalAlignment : -1,
                  domainSize: dom ? dom.font.pixelSize : 0, domainFormat: dom ? dom.textFormat : -1,
+                 largestOther: largestOther(d, dom),
                  note: note && note.visible ? note.text : null, message: msg && msg.visible ? msg.text : null,
                  button: b && b.visible ? b.text : null, enabled: b ? b.enabled : null, cancel: c ? c.text : null,
                  top: activeDialogs.length > 0 && activeDialogs[activeDialogs.length - 1] === d }
+    }
+    // the largest font of every other visible text of the window (its header, content, buttons), with that text:
+    // what the domain must be larger than (BR-590)
+    function largestOther(d, dom) {
+        var best = { size: 0, text: null }
+        function walk(item) {
+            if (!item || !item.visible) return
+            if (item !== dom && typeof item.text === 'string' && item.text !== '' && item.font !== undefined
+                    && item.font.pixelSize > best.size)
+                best = { size: item.font.pixelSize, text: item.text }
+            var kids = item.children || []
+            for (var i = 0; i < kids.length; i++) walk(kids[i])
+            if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+                walk(item.contentItem)
+        }
+        walk(d.background.parent)   // the popup's own item: the header, the content and the buttons are inside it
+        return best
     }
     function topDialog() {
         var d = activeDialogs[activeDialogs.length - 1]
@@ -473,7 +496,10 @@ class TestTheTapThePasswordTheTwoWindows(_Looks):
         self.assertEqual(('', 'Log in to site.com?', 'site.com', NOTE, 'Log in'),
                          (a['title'], a['question'], a['domain'], a['note'], a['button']))
         self.assertEqual(0, a['domainFormat'])   # Text.PlainText
-        self.assertGreater(a['domainSize'], 15)  # larger than the body text (15 px)
+        # BR-590: the domain is the window's largest text and centred: 24 px (headlineSmall), the question 16 px
+        # (titleMedium), every other text smaller than the domain; Text.AlignHCenter is 4; the header's icon «link»
+        self.assertEqual((24, 16, 4, 'link'), (a['domainSize'], a['questionSize'], a['domainAlign'], a['icon']))
+        self.assertLess(a['largestOther']['size'], a['domainSize'], json.dumps(a['largestOther']))
         b = self.r[2]['wins']['b']
         self.assertEqual(('', 'Create an account at login.example?', 'login.example', 'Create account'),
                          (b['title'], b['question'], b['domain'], b['button']))
@@ -526,6 +552,8 @@ class TestTheSettingOffAndTheAnswers(unittest.TestCase):
         a = r[0]['wins']['a']
         self.assertEqual(([['site.com', 'payment_auth', '']], [['site.com', True]]), (r[0]['auth'], r[0]['gets']))
         self.assertEqual(('Error', REASON, None), (a['title'], a['message'], a['button']))
+        self.assertEqual('warning', a['icon'])   # BR-590: the site said no — still an error
+        self.assertEqual((24, 4), (a['domainSize'], a['domainAlign']))   # BR-590: the domain keeps its size, centred
 
     def test_while_sending_the_window_only_closes(self):
         # P4: the one request under way — the second button no longer says «Cancel»: closing does not stop the login
@@ -540,7 +568,10 @@ class TestTheSettingOffAndTheAnswers(unittest.TestCase):
         r = _run({'setting': True, 'password': None, 'words': XPUB, 'answer': 'ok', 'steps': [
             ['open', 'a', A], ['armed', 'a', 'opened'], ['tap', 'a'], ['wait', 300], ['look', ['a']]]})
         a = r[0]['wins']['a']
-        self.assertEqual(('Error', CANNOT, None, 'site.com'), (a['title'], a['message'], a['button'], a['domain']))
+        # BR-590: a wallet that cannot log in is not an error — no title «Error», an «info» icon
+        self.assertEqual(('', CANNOT, None, 'site.com', 'info'),
+                         (a['title'], a['message'], a['button'], a['domain'], a['icon']))
+        self.assertEqual((24, 4), (a['domainSize'], a['domainAlign']))   # BR-590: the domain keeps its size, centred
         self.assertEqual((True, [], []), (r[0]['arming']['a']['armed'], r[0]['auth'], r[0]['gets']))
 
     def test_the_wallet_changes(self):
@@ -634,7 +665,8 @@ class TestALongDomainAtTheLargestText(_Looks):
     content, which sits between the header and the buttons, on the screen, at least a line of the domain high, and
     scrolls when taller than its view — so every character of the domain can be brought into view; nothing elided.
     The same once the site answered (OK: the answer names the domain; ERROR: the domain stays shown, B n1). And a
-    short host at 100 %: all of it in view without scrolling, as before."""
+    short host at 100 %: all of it in view without scrolling, as before. BR-590: the domain still the window's largest
+    text at 150 %."""
 
     @classmethod
     def setUpClass(cls):
@@ -685,6 +717,13 @@ class TestALongDomainAtTheLargestText(_Looks):
         self.assertEqual('Error', lay['title'])
         self.assertInTheContent(lay, 'domain', LONG)
         self.assertInTheContent(lay, 'message', REASON)
+
+    def test_the_domain_is_the_largest_text(self):
+        # BR-590 at 150 %: the domain 36 px (headlineSmall 24 x 1.5), centred (Text.AlignHCenter is 4), every other
+        # text of the window smaller — the answer «Logged in to …» included
+        a = self.r[3]['wins']['a']
+        self.assertEqual((36, 4), (a['domainSize'], a['domainAlign']), json.dumps(a))
+        self.assertLess(a['largestOther']['size'], a['domainSize'], json.dumps(a['largestOther']))
 
     def test_a_short_host_at_100_percent(self):
         lay = self.short[0]['layout']

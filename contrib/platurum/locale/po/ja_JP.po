@@ -9639,7 +9639,7 @@ msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Receive"
-msgstr ""
+msgstr "受け取り"
 
 msgctxt "ScanDialog|"
 msgid "Scan QR code"

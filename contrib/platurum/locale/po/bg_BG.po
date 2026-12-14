@@ -9736,8 +9736,8 @@ msgid "All"
 msgstr ""
 
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
-msgstr "Получете първите си средства: докоснете „Получаване“."
+msgid "To receive your first funds, tap the button with this icon above."
+msgstr "За да получите първите си средства, докоснете бутона с тази икона по-горе."
 
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
@@ -12516,6 +12516,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "HomeTab|"
+#~ msgid "Receive your first funds: tap Receive."
+#~ msgstr "Получете първите си средства: докоснете „Получаване“."
 
 #~ msgctxt "LnurlWithdrawRequestDialog|"
 #~ msgid "LNURL Withdraw request"

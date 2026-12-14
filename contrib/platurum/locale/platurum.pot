@@ -10839,14 +10839,14 @@ msgid "Lightning Liquidity"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:247
-#: electrum/gui/qml/components_m3/HomeTab.qml:753
+#: electrum/gui/qml/components_m3/HomeTab.qml:818
 #: electrum/gui/qml/components_m3/InvoicePage.qml:764
 msgctxt "BalanceDetails|"
 msgid "Can send"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:279
-#: electrum/gui/qml/components_m3/HomeTab.qml:754
+#: electrum/gui/qml/components_m3/HomeTab.qml:819
 msgctxt "BalanceDetails|"
 msgid "Can receive"
 msgstr ""
@@ -11815,7 +11815,7 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/CurrencySheet.qml:17
-#: electrum/gui/qml/components_m3/HomeTab.qml:281
+#: electrum/gui/qml/components_m3/HomeTab.qml:283
 #: electrum/gui/qml/components_m3/SettingsTab.qml:240
 msgctxt "SettingsTab|"
 msgid "Currency"
@@ -12820,86 +12820,86 @@ msgid "Close"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HistoryTab.qml:60
-#: electrum/gui/qml/components_m3/HomeTab.qml:613
+#: electrum/gui/qml/components_m3/HomeTab.qml:617
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:194
-#: electrum/gui/qml/components_m3/HomeTab.qml:221
+#: electrum/gui/qml/components_m3/HomeTab.qml:196
+#: electrum/gui/qml/components_m3/HomeTab.qml:223
 msgctxt "BalanceSummary|"
 msgid "Balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:391
+#: electrum/gui/qml/components_m3/HomeTab.qml:393
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "On-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:408
+#: electrum/gui/qml/components_m3/HomeTab.qml:410
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:445
+#: electrum/gui/qml/components_m3/HomeTab.qml:447
 msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:461
+#: electrum/gui/qml/components_m3/HomeTab.qml:463
 #: electrum/gui/qml/components_m3/ScanDialog.qml:26
 msgctxt "ScanDialog|"
 msgid "Scan QR code"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:471
+#: electrum/gui/qml/components_m3/HomeTab.qml:474
 #: electrum/gui/qml/components_m3/SendPage.qml:26
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:502
+#: electrum/gui/qml/components_m3/HomeTab.qml:505
 msgctxt "HomeTab|"
 msgid "Server is lagging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:509
+#: electrum/gui/qml/components_m3/HomeTab.qml:512
 #: electrum/gui/qml/components_m3/NetworkPage.qml:113
 msgctxt "NetworkOverview|"
 msgid "Chain tips:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:515
+#: electrum/gui/qml/components_m3/HomeTab.qml:518
 #: electrum/gui/qml/components_m3/NetworkPage.qml:275
 #: electrum/gui/qml/components_m3/NetworkPage.qml:282
 msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:532
+#: electrum/gui/qml/components_m3/HomeTab.qml:535
 #: electrum/gui/qml/components_m3/NetworkPage.qml:250
 msgctxt "NetworkOverview|"
 msgid "Gossip"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:545
+#: electrum/gui/qml/components_m3/HomeTab.qml:548
 msgctxt "HomeTab|"
 msgid "Recent"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:549
+#: electrum/gui/qml/components_m3/HomeTab.qml:552
 msgctxt "HomeTab|"
 msgid "All"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:621
+#: electrum/gui/qml/components_m3/HomeTab.qml:658
 msgctxt "HomeTab|"
-msgid "Receive your first funds: tap Receive."
+msgid "To receive your first funds, tap the button with this icon above."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:750
+#: electrum/gui/qml/components_m3/HomeTab.qml:815
 msgctxt "BalanceSummary|"
 msgid "Waiting for confirmation"
 msgstr ""

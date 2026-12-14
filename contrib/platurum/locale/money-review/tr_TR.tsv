@@ -1120,3 +1120,4 @@ LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid f
 LnurlWithdrawRequestDialog|	Receive	both	1af8ffa2785e9493acb0c9157f3f8b9fc194f7c5a756621882c1f04e11fb6eb1	fork	DOUBT		Take
 LnurlWithdrawRequestDialog|	Receive from %1	both	0c8a363318e7db668612169663419040623600cce87099a5017f573bd93d364b	fork	OK		Taking money from the site %1
 LnurlWithdrawRequestDialog|	Receive	both	b0fccc3e5a5d3096a26d1c6d88f578c079ed735e58ddb4804c797c6a1f5b4ce5	fork	OK		Take the money
+HomeTab|	To receive your first funds, tap the button with this icon above.	both	76bc813d76f9e731468892e7bfb07cadcfb7917ba888aae5d31bdebb7f4c1369	fork	OK	action	To receive your first money, tap the button with this icon above.

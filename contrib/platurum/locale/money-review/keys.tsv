@@ -1448,6 +1448,7 @@ BalanceSummary|	Balance	1	regex		MONEY_RE: Balance
 BalanceSummary|	On-chain	1	agent	label	balance/history row label
 BalanceSummary|	Lightning	1	agent	label	balance/history row label
 WalletMainView|	Receive	1	regex		MONEY_RE: Receive
+ScanDialog|	Scan QR code	0	agent		QR scan title
 WalletMainView|	Send	1	regex		MONEY_RE: Send
 HomeTab|	Server is lagging	0	agent		server status
 NetworkOverview|	Chain tips:	0	agent		network status
@@ -1455,7 +1456,7 @@ NetworkOverview|	Proxy	0	agent		network setting
 NetworkOverview|	Gossip	0	agent		network status
 HomeTab|	Recent	0	agent		history filter
 HomeTab|	All	0	agent		history filter
-HomeTab|	Receive your first funds: tap Receive.	1	regex		MONEY_RE: Receive
+HomeTab|	To receive your first funds, tap the button with this icon above.	1	regex		MONEY_RE: receive
 BalanceSummary|	Waiting for confirmation	1	implementer	the on-chain coins not confirmed yet (QEWallet.unconfirmedBalance), spoken before their amount in the On-chain part of Home	a label of an amount of the wallet (BR-560)
 ImportAddressesKeysDialog|	Import additional addresses	0	agent		address import
 ImportAddressesKeysDialog|	Import additional keys	0	agent		key import
@@ -1695,7 +1696,6 @@ ReceiveRequests|	To access this list from the main screen, press and hold the Re
 ChannelBackup|	Wait one day	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup|	Wait 7 days	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ScanDialog|	Scan a QR code.	0	agent		QR scan prompt
-ScanDialog|	Scan QR code	0	agent		QR scan title
 SendDialog|	Recipient	1	agent	direction	payee field on send screen
 SendDialog|	Paste	0	agent		generic paste button
 SendDialog|	Clipboard is empty	0	agent		clipboard error

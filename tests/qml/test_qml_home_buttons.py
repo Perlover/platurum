@@ -34,6 +34,7 @@ from decimal import Decimal
 sys.path.insert(0, sys.argv[1])
 args = json.loads(open(sys.argv[2], encoding='utf-8').read())
 from PyQt6.QtCore import QObject, QUrl, QEventLoop, QCoreApplication, QEvent, QPoint, Qt, QTranslator
+from PyQt6.QtCore import QAbstractListModel, QModelIndex
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QGuiApplication, QFont
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
@@ -85,6 +86,16 @@ class StandFxThread(FxThread):
 qefx = QEFX(StandFxThread(config), config)
 calls = []
 
+class EmptyHistory(QAbstractListModel):
+    """a wallet's history without a transaction (what the tab reads of QETransactionListModel: count, initModel)"""
+    countChanged = pyqtSignal()
+    def rowCount(self, parent=QModelIndex()): return 0
+    def data(self, index, role): return None
+    @pyqtProperty(int, notify=countChanged)
+    def count(self): return 0
+    @pyqtSlot()
+    def initModel(self): pass
+
 class StubWallet(QObject):
     """what the tab reads of a wallet: its figures (QEAmount, as QEWallet's)"""
     balanceChanged = pyqtSignal()
@@ -114,7 +125,7 @@ class StubWallet(QObject):
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def unconfirmedBalance(self): return self._a['u']
     @pyqtProperty(QObject, constant=True)
-    def historyModel(self): return None
+    def historyModel(self): return history
     @pyqtSlot()
     def deleteExpiredRequests(self): calls.append(['wallet.deleteExpiredRequests'])
 
@@ -162,6 +173,8 @@ class AppController(QObject):
     @pyqtSlot()
     def haptic(self): calls.append(['haptic'])
 
+# BR-583: a wallet without a transaction shows the empty-wallet card (args 'empty_history'); else no history model
+history = EmptyHistory() if args.get('empty_history') else None
 wallet = StubWallet()
 engine = QQmlEngine()
 ctx = engine.rootContext()
@@ -333,12 +346,48 @@ ApplicationWindow {
                  // its left edge maps to the right one there)
                  iconCentre: icon.mapToItem(b, icon.width / 2, 0).x }
     }
+    // where an item is in the window, its size and whether it shows (itself and everything it is in)
+    function place(name) {
+        var it = find(tab, name)
+        if (!it)
+            return null
+        var p = it.mapToItem(null, 0, 0)
+        return { x: p.x, y: p.y, width: it.width, height: it.height, visible: it.visible }
+    }
+    // BR-583: the busy knot of Scan QR code, the button's content, the blocks of the tab above and below the row,
+    // the empty-wallet hint (its text, the icon beside it: the icon's name and its spoken name)
+    function home() {
+        var knot = find(tab, 'homeScanBusy')
+        var scan = find(tab, 'homeScan')
+        var k = place('homeScanBusy'), s = place('homeScan')
+        var hint = find(tab, 'homeEmptyHint'), icon = find(tab, 'homeEmptyHintIcon')
+        var glyph = null
+        for (var i = 0; icon && i < icon.children.length; i++)
+            if (icon.children[i].iconName !== undefined)
+                glyph = icon.children[i]
+        var h = place('homeEmptyHint'), ic = place('homeEmptyHintIcon')
+        if (h) {
+            h.text = hint.text
+            h.truncated = hint.truncated
+            h.lineCount = hint.lineCount
+            h.contentWidth = hint.contentWidth
+        }
+        if (ic)
+            ic.iconName = glyph ? glyph.iconName : null
+        return { knot: { visible: knot.visible, running: knot.running, centreX: k.x + k.width / 2,
+                         centreY: k.y + k.height / 2 },
+                 scan: { centreX: s.x + s.width / 2, centreY: s.y + s.height / 2,
+                         contentOpacity: scan.contentItem.opacity },
+                 card: place('homeBalanceCard'), row: place('homeActions'), empty: place('homeEmptyCard'),
+                 hint: h, hintIcon: ic }
+    }
     function measure() {
         var row = find(tab, 'homeActions')
         var p = row.mapToItem(null, 0, 0)
         return JSON.stringify({ row: { x: p.x, width: row.width },
                                 buttons: ['homeReceive', 'homeScan', 'homeSend'].map(button),
-                                mirrored: row.LayoutMirroring.enabled, labelPx: m3.textStyle('labelLarge').size })
+                                mirrored: row.LayoutMirroring.enabled, labelPx: m3.textStyle('labelLarge').size,
+                                home: home() })
     }
 }
 '''
@@ -385,7 +434,7 @@ def _assert_icons_centred(case, name, m):
             case.assertAlmostEqual(x['iconCentre'], x['width'] / 2, delta=1)
 
 
-def _run(lang, frames, *, settle=0.25, timeout=600, frames_dir=None, words=None, language=None):
+def _run(lang, frames, *, settle=0.25, timeout=600, frames_dir=None, words=None, language=None, empty_history=False):
     scene = _SCENE
     if (language or LANGUAGE[lang]).startswith(('ar', 'fa')):
         # the window's mirroring: its two LayoutMirroring lines cut out of main.qml (linter, explain_money_scene)
@@ -396,6 +445,7 @@ def _run(lang, frames, *, settle=0.25, timeout=600, frames_dir=None, words=None,
     try:
         words = WORDS[lang] if words is None else words
         a = dict(frames=frames, m3=M3, scene=scene, tmp=tmp, settle=settle, language=language or LANGUAGE[lang],
+                 empty_history=empty_history,
                  words=[[c, s, t] for (c, s), t in words.items()],
                  frames_dir=frames_dir if frames_dir is not None else os.environ.get('HOME_BUTTONS_FRAMES', ''))
         path = os.path.join(tmp, 'args.json')
@@ -574,6 +624,140 @@ class TestTaps(unittest.TestCase):
                                   [['app.pushPage', 'receiveRequests'], ['wallet.deleteExpiredRequests'], ['haptic']],
                                   [], []])
         self.assertEqual([b['enabled'] for b in self.f['icons']['buttons']], [True, True, True])
+
+
+class TestVerticalMiddle(unittest.TestCase):
+    """BR-583 (item 3): the fields `button()` measures are read — the icon and the word in the vertical middle of the
+    button, the icon at its size, the word the button's own, and each button's own fit against the second measure"""
+
+    def test_icon_and_word_in_the_vertical_middle(self):
+        for lang in ('en', 'ru', 'de', 'ar'):
+            for name, m in _frames_of(lang).items():
+                for x in m['buttons']:
+                    with self.subTest(frame=name, button=x['text']):
+                        self.assertEqual(x['iconSize'], ICON)
+                        self.assertAlmostEqual(x['iconY'] + x['iconSize'] / 2, x['height'] / 2, delta=1)
+                        if x['labelShown']:
+                            self.assertAlmostEqual(x['labelY'] + x['labelHeight'] / 2, x['height'] / 2, delta=1)
+
+    def test_the_label_holds_the_word_and_each_button_knows_its_fit(self):
+        fits = set()
+        for lang in ('en', 'ru', 'de', 'ar'):
+            for name, m in _frames_of(lang).items():
+                for x, word in zip(m['buttons'], TEXTS[lang]):
+                    with self.subTest(frame=name, button=word):
+                        self.assertEqual(x['labelText'], word)
+                        # the second measure, per button: the bare word beside the icon in the button's own width
+                        self.assertEqual(x['wordFits'], x['ruler'] + ICON + GAP + 2 * PAD <= x['width'])
+                        fits.add(x['wordFits'])
+        self.assertEqual(fits, {True, False})  # (the frames hold both)
+
+
+# BR-583 (item 1): the hint of an empty wallet, as the stand-in translator returns it (hand-written; the catalog's
+# entries were written from the same words)
+HINT = 'To receive your first funds, tap the button with this icon above.'
+HINT_WORDS = {'en': HINT, 'ru': 'Чтобы получить первые средства, нажмите кнопку с этим значком выше.',
+              'ar': 'لاستلام أموالك الأولى، انقر على الزر الذي يحمل هذه الأيقونة في الأعلى.'}
+HINT_PNG = {('ru', 'light'): 'home-empty-ru-360dp-light', ('ru', 'dark'): 'home-empty-ru-360dp-dark',
+            ('en', 'light'): 'home-empty-en-360dp-light', ('en', 'dark'): 'home-empty-en-360dp-dark',
+            ('ar', 'light'): 'home-empty-ar-360dp-light'}
+
+
+class TestEmptyHint(unittest.TestCase):
+    """BR-583 (item 1): a wallet without a transaction — the hint points at the Receive button by the button's own
+    icon (↙, south_west), beside the sentence at its start (mirrored in Arabic), never by the button's word; on a
+    phone the button shows only that icon"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.f = {}
+        for lang in ('en', 'ru', 'ar'):
+            words = dict(WORDS[lang])
+            words[('HomeTab', HINT)] = HINT_WORDS[lang]
+            frames = [dict(name=f'{lang}-{w}-{theme}', width=w, setting=100, theme=theme,
+                           png=HINT_PNG.get((lang, theme)) if w == 360 else None)
+                      for w in (360, 690) for theme in ('light', 'dark')]
+            for m in _run(lang, frames, words=words, empty_history=True):
+                cls.f[m['name']] = m
+
+    def test_the_hint_names_no_word_of_the_button_and_shows_its_icon(self):
+        for name, m in self.f.items():
+            lang = name.split('-')[0]
+            with self.subTest(frame=name):
+                h, ic, receive = m['home']['hint'], m['home']['hintIcon'], m['buttons'][0]
+                self.assertTrue(m['home']['empty']['visible'])
+                self.assertEqual(h['text'], HINT_WORDS[lang])
+                self.assertNotIn(TEXTS[lang][0], h['text'])   # «Receive», «Получить», «استقبل»: not named
+                self.assertEqual([ic['visible'], ic['iconName'], receive['iconName']], [True, 'south_west', 'south_west'])
+                self.assertFalse(h['truncated'])
+                self.assertEqual(m['messages'], [])
+
+    def test_the_icon_stands_beside_the_sentence_at_its_start(self):
+        phone_icons = set()
+        for name, m in self.f.items():
+            lang = name.split('-')[0]
+            with self.subTest(frame=name):
+                h, ic, card = m['home']['hint'], m['home']['hintIcon'], m['home']['empty']
+                # at the start of the sentence: left of it, right of it in Arabic (the row mirrored), 12 dp apart
+                if lang == 'ar':
+                    self.assertAlmostEqual(ic['x'], h['x'] + h['width'] + 12, delta=1)
+                else:
+                    self.assertAlmostEqual(ic['x'] + ic['width'] + 12, h['x'], delta=1)
+                # beside it: the icon's middle at the middle of the sentence's lines
+                self.assertAlmostEqual(ic['y'] + ic['height'] / 2, h['y'] + h['height'] / 2, delta=1)
+                # the sentence's item as wide as its widest line (what shows), so the middle below is the middle seen
+                self.assertAlmostEqual(h['contentWidth'], h['width'], delta=1)
+                # both inside the card, the pair in its middle
+                left, right = min(ic['x'], h['x']), max(ic['x'] + ic['width'], h['x'] + h['width'])
+                self.assertGreaterEqual(left, card['x'])
+                self.assertLessEqual(right, card['x'] + card['width'])
+                self.assertAlmostEqual(left - card['x'], card['x'] + card['width'] - right, delta=1)
+                if name.endswith(('-360-light', '-360-dark')):
+                    phone_icons.add(m['buttons'][0]['labelShown'])
+        # on the phone frames the Receive button shows only its icon (the case the hint is for)
+        self.assertEqual(phone_icons, {False})
+
+
+class TestBusy(unittest.TestCase):
+    """BR-583 (item 2): while the payment flow resolves a recipient (a parser of the flow busy), the busy knot shows
+    in Scan QR code, in place of the button's content, from the moment the flow is busy until it is not; nothing on
+    the tab moves when it comes or goes (the balance card, the row, the card below)"""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = []
+        for width in (360, 690):
+            frames.append(dict(name=f'idle-{width}', width=width, setting=100, theme='light'))
+            for busy in ('invoiceParser', 'piResolver', 'requestDetails'):
+                frames.append(dict(name=f'{busy}-{width}', width=width, setting=100, theme='light', busy=busy))
+                frames.append(dict(name=f'{busy}-done-{width}', width=width, setting=100, theme='light'))
+        cls.f = {m['name']: m for m in _run('en', frames, empty_history=True)}
+
+    def test_the_knot_shows_while_the_flow_is_busy_and_only_then(self):
+        for name, m in self.f.items():
+            busy = not name.startswith('idle') and '-done-' not in name
+            with self.subTest(frame=name):
+                hm = m['home']
+                self.assertEqual([hm['knot']['visible'], hm['knot']['running']], [busy, busy])
+                self.assertEqual(hm['scan']['contentOpacity'], 0 if busy else 1)
+                # in the middle of Scan QR code
+                self.assertAlmostEqual(hm['knot']['centreX'], hm['scan']['centreX'], delta=1)
+                self.assertAlmostEqual(hm['knot']['centreY'], hm['scan']['centreY'], delta=1)
+                self.assertEqual([b['enabled'] for b in m['buttons']], [True, not busy, not busy])
+
+    def test_nothing_moves_when_the_knot_comes_or_goes(self):
+        for width in (360, 690):
+            idle = self.f[f'idle-{width}']['home']
+            self.assertTrue(idle['empty']['visible'])
+            for name, m in self.f.items():
+                if not name.endswith(f'-{width}'):
+                    continue
+                with self.subTest(frame=name):
+                    for block in ('card', 'row', 'empty'):
+                        self.assertEqual(m['home'][block], idle[block])
+                    # the buttons keep their form and width
+                    self.assertEqual([(b['labelShown'], b['width']) for b in m['buttons']],
+                                     [(b['labelShown'], b['width']) for b in self.f[f'idle-{width}']['buttons']])
 
 
 if __name__ == '__main__':

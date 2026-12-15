@@ -94,6 +94,7 @@ config = QEConfig(sc)
 engine = QQmlEngine()
 ctx = engine.rootContext()
 keep = [config, Log()]
+extra = {}
 ctx.setContextProperty('Config', config)
 ctx.setContextProperty('Log', keep[1])
 if args['mode'] == 'recording':
@@ -101,6 +102,52 @@ if args['mode'] == 'recording':
     ctx.setContextProperty('AppController', keep[-1])
 elif args['mode'] == 'nohaptic':
     keep.append(AppControllerWithoutHaptic())
+    ctx.setContextProperty('AppController', keep[-1])
+elif args['mode'] == 'real':
+    # BR-601: the REAL QEAppController and its slot haptic() as on Android, whose view raises in
+    # performHapticFeedback (the stand-in notes 'pulse' in the gesture log first); the records of the controller's
+    # logger and every exception that reached sys.excepthook are collected
+    import logging, types
+    from PyQt6.QtCore import pyqtSignal
+    from electrum import platform as electrum_platform
+    from electrum.gui.qml import qeapp
+
+    class Daemon(QObject):
+        walletLoaded = pyqtSignal()
+        currentWallet = None
+        daemon = None
+
+    class JavaException(Exception):
+        # pyjnius raises jnius.JavaException, a direct subclass of Exception (not of RuntimeError): a catch narrowed
+        # to a built-in class lets it out of the slot
+        pass
+
+    class RaisingView:
+        def performHapticFeedback(self, kind):
+            log.append('pulse')
+            raise JavaException('the vibrator is gone')
+
+    hooked = []
+    sys.excepthook = lambda kind, value, tb: hooked.append('%s: %s' % (kind.__name__, value))
+    qeapp.QEDaemon.instance = Daemon()
+    keep.append(qeapp.QEAppController(types.SimpleNamespace(), types.SimpleNamespace(plugins={})))
+    records = []
+
+    class Collect(logging.Handler):
+        def emit(self, record):
+            records.append([record.levelname, record.getMessage(),
+                            str(record.exc_info[1]) if record.exc_info else None])
+
+    keep[-1].logger.addHandler(Collect())
+    # Android from here on (the controller was made as on the computer): the view and the constants the slot uses, and
+    # what M3Theme asks (Android 15, edge-to-edge; the font scale through a stand-in activity)
+    qeapp.jview = RaisingView()
+    qeapp.jHfc = types.SimpleNamespace(VIRTUAL_KEY=1)
+    qeapp.systemSdkVersion = 35
+    qeapp.jpythonActivity = types.SimpleNamespace(getResources=lambda: types.SimpleNamespace(
+        getConfiguration=lambda: types.SimpleNamespace(fontScale=1.0)))
+    electrum_platform.is_android = lambda: True
+    extra['logged'], extra['hooked'] = records, hooked
     ctx.setContextProperty('AppController', keep[-1])
 # 'none': no AppController at all
 qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\n'
@@ -119,7 +166,7 @@ while time.monotonic() - t0 < 0.8:
     app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
     time.sleep(0.005)
 results = [json.loads(w.gesture(json.dumps(g))) for g in args['gestures']]
-print('JSON ' + json.dumps({'results': results, 'said': said}), flush=True)
+print('JSON ' + json.dumps(dict({'results': results, 'said': said}, **extra)), flush=True)
 os._exit(0)
 """
 
@@ -230,7 +277,8 @@ _cache = {}
 
 
 def _run(mode, gestures):
-    """the scene under `mode` (recording | nohaptic | none); {'results': [log per gesture], 'said': [messages]}"""
+    """the scene under `mode` (recording | nohaptic | none | real); {'results': [log per gesture], 'said': [messages]};
+    under 'real' also 'logged' (the controller's log records: level, message, exception) and 'hooked' (sys.excepthook)"""
     key = (mode, json.dumps(gestures))
     if key in _cache:
         return _cache[key]
@@ -335,6 +383,46 @@ class TestWithoutAppController(unittest.TestCase):
             with self.subTest(mode=mode):
                 _names, _got, said = _logs(mode, self.GESTURES)
                 self.assertEqual(said, [])
+
+
+class TestTheRealSlot(unittest.TestCase):
+    """BR-601: the REAL AppController.haptic() as on Android, its view raising in performHapticFeedback (the stand-in
+    notes 'pulse' in the gesture log, then raises): every tap still runs the place's action, nothing leaves the slot
+    (sys.excepthook gets nothing), and the failure is logged once for the whole run, not once per tap"""
+
+    GESTURES = [dict(on=on, shape='tap', kind=k) for on in ('b1', 'i1') for k in KINDS] + [
+        dict(on=on, shape='key') for on in ('b1', 'i1')]
+
+    def test_a_raising_view_does_not_stop_the_tap(self):
+        names, got, _said = _logs('real', self.GESTURES)
+        expected = [['pulse', 'b1'], ['pulse', 'b1'], ['pulse', 'i1'], ['pulse', 'i1'], ['pulse', 'b1'], ['pulse', 'i1']]
+        self.assertEqual(list(zip(names, got)), list(zip(names, expected)))
+
+    def test_nothing_leaves_the_slot_and_one_log_record(self):
+        out = _run('real', self.GESTURES)
+        self.assertEqual(out['hooked'], [])
+        # six failing pulses above, one record: the stand-in's own exception, logged by the slot
+        self.assertEqual(out['logged'], [['ERROR', 'haptic: the touch pulse failed (logged once per run)',
+                                          'the vibrator is gone']])
+
+    def test_no_message(self):
+        _names, _got, said = _logs('real', self.GESTURES)
+        self.assertEqual(said, [])
+
+
+class TestTheSlotExists(unittest.TestCase):
+    """BR-601: the buttons' guard (typeof AppController.haptic === 'function') stays silent when the slot is gone, so
+    this cell names it: QEAppController's meta-object has the slot haptic(), no arguments, no result"""
+
+    def test_the_controller_exposes_haptic(self):
+        from PyQt6.QtCore import QMetaMethod
+        from electrum.gui.qml.qeapp import QEAppController
+        mo = QEAppController.staticMetaObject
+        i = mo.indexOfMethod(b'haptic()')
+        self.assertGreaterEqual(i, 0, 'QEAppController has no slot haptic()')
+        m = mo.method(i)
+        self.assertEqual((bytes(m.methodSignature()), m.methodType(), m.typeName()),
+                         (b'haptic()', QMetaMethod.MethodType.Slot, 'void'))
 
 
 if __name__ == '__main__':

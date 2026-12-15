@@ -29,6 +29,7 @@ import time
 from dataclasses import dataclass, field, asdict, fields
 from functools import cached_property
 import re
+import unicodedata
 from typing import Optional, Tuple, Iterable, Type, TypeVar, Any, ClassVar, Sequence
 from abc import ABC, abstractmethod
 
@@ -36,7 +37,7 @@ import electrum_ecc as ecc
 
 from . import constants
 from .util import chunks
-from .lnmsg import OnionWireSerializer
+from .lnmsg import OnionWireSerializer, read_bigsize_int
 from .lnutil import LnFeatures, validate_features, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE, LnFeatureContexts
 from .onion_message import BlindedPath, BlindedPayInfo
 from .segwit_addr import (
@@ -60,13 +61,15 @@ class BOLT12Base(ABC):
 
     @classmethod
     def decode(cls: Type[TBOLT12Base], data: str | bytes) -> TBOLT12Base:
-        d = bolt12_bech32_to_bytes(data) if isinstance(data, str) else data
+        d = bolt12_bech32_to_bytes(data, hrp=cls.hrp) if isinstance(data, str) else data
         with io.BytesIO(d) as fd:
             protocol_dict = OnionWireSerializer.read_tlv_stream(
                 fd=fd,
                 tlv_stream_name=cls.tlv_stream_name,
                 signing_key_path=cls.signing_key_path,
             )
+        if cls is BOLT12Offer:
+            check_offer_tlv_types(d)
         return cls.deserialize(protocol_dict)
 
     def encode(self, *, signing_key: bytes = None, as_bech32: bool = False) -> str | bytes:
@@ -151,6 +154,10 @@ class BOLT12Offer(BOLT12Base):
                 raise NoMatchingChainError()
         if self.offer_chains is not None and not self.offer_chains:
             raise ValueError('empty offer_chains')
+        # if offer_description or offer_issuer are not valid UTF-8 strings as defined in Bolt #1: MUST NOT respond
+        for name in ('offer_description', 'offer_issuer'):
+            if (char := forbidden_bolt1_char(getattr(self, name))) is not None:
+                raise ValueError(f'{name} contains a forbidden character U+{ord(char):04X}')
         # if offer_features contains unknown even bits that are non-zero: MUST NOT respond to the offer
         if self.offer_features:
             validate_features(self.offer_features, context=LnFeatureContexts.BOLT12_OFFER)
@@ -175,8 +182,14 @@ class BOLT12Offer(BOLT12Base):
     def deserialize(cls, o: dict) -> 'BOLT12Offer':
         o = copy.deepcopy(o)
         if (offer_features := o.pop('offer_features', {}).get('features')) is not None:
+            # if offer_features is not minimally-encoded: MUST NOT respond to the offer
+            if offer_features[:1] == b'\x00':
+                raise ValueError(f'offer_features not minimally encoded: {offer_features.hex()}')
             offer_features = LnFeatures(int.from_bytes(offer_features, byteorder="big", signed=False))
         if (offer_chains := o.pop('offer_chains', {}).get('chains')) is not None:
+            # chains is an array of 32-byte chain hashes
+            if len(offer_chains) % 32 != 0:
+                raise ValueError(f'offer_chains length {len(offer_chains)} is not a multiple of 32')
             offer_chains = [chain for chain in chunks(offer_chains, 32)]
         if (offer_paths := o.pop('offer_paths', {}).get('paths')) is not None:
             offer_paths = tuple(BlindedPath.from_dict(p) for p in offer_paths)
@@ -480,11 +493,13 @@ def matches_our_chain(chains: Optional[Iterable[bytes]]) -> bool:
     return our_chain_hash in chains
 
 
-def bolt12_bech32_to_bytes(data: str) -> bytes:
+def bolt12_bech32_to_bytes(data: str, *, hrp: Optional[str] = None) -> bytes:
     data = remove_bolt12_whitespace(data)
     d = bech32_decode(data, ignore_long_length=True, with_checksum=False)
     if d == INVALID_BECH32:
         raise ValueError(f"Failed to bech32 decode: {data[:64]=}...")
+    if hrp is not None and d.hrp != hrp:
+        raise ValueError(f"expected a bolt12 string with prefix {hrp!r}, got {d.hrp!r}")
     d = convertbits(d.data, 5, 8, pad=False)
     if d is None:
         raise ValueError(f"Invalid bech32 data: {data[:64]=}...")
@@ -516,6 +531,36 @@ def remove_bolt12_whitespace(bolt12_bech32: str) -> str:
     if '+' in res:
         raise ValueError('Invalid bolt 12 whitespace')
     return res
+
+
+OFFER_TLV_TYPE_RANGES = ((1, 79), (1_000_000_000, 1_999_999_999))
+
+
+def check_offer_tlv_types(offer_tlv: bytes) -> None:
+    """
+    A reader of an offer:
+    if the offer contains any TLV fields outside the inclusive ranges: 1 to 79 and 1000000000 to 1999999999:
+        MUST NOT respond to the offer.
+    The TLV reader skips unknown odd types, so they are checked here, on a stream it has already read whole.
+    """
+    with io.BytesIO(offer_tlv) as fd:
+        while (tlv_type := read_bigsize_int(fd)) is not None:
+            if not any(low <= tlv_type <= high for low, high in OFFER_TLV_TYPE_RANGES):
+                raise ValueError(f"offer contains TLV type {tlv_type} outside the allowed ranges")
+            fd.seek(read_bigsize_int(fd), io.SEEK_CUR)
+
+
+def forbidden_bolt1_char(text: Optional[str]) -> Optional[str]:
+    """
+    Bolt #1, Unicode characters validation. A reader MUST reject a UTF-8 string if it contains characters in
+    the "Cc", "Cf", "Cs" or "Co" General Category, or the "Zl" or "Zp" character. Unassigned ("Cn") characters
+    are allowed (MAY reject): what is unassigned depends on the Unicode version of the Python build.
+    Returns the first forbidden character, or None.
+    """
+    for char in text or '':
+        if unicodedata.category(char) in ('Cc', 'Cf', 'Cs', 'Co', 'Zl', 'Zp'):
+            return char
+    return None
 
 
 def validate_bip_353_name(name: str, domain: str) -> bool:

@@ -5508,8 +5508,17 @@ msgstr "Vietne {} neatbildēja. Maciņš nevar zināt, vai pieteikšanās notika
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Vietne {} atsūtīja atbildi, ko maciņš nesaprot."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Šis maciņš nevar pieteikties vietnēs: tam vajag viena paraksta maciņu, kas izveidots no Electrum sēklas vārdiem (Electrum 2.0 vai jaunāka)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Šis maciņš nevar pieteikties vietnēs. Aparatūras maciņi, maciņi tikai skatīšanai, daudzparakstu maciņi un importēto atslēgu maciņi nevar pieteikties, tāpat kā daži maciņi, kas izveidoti ar vecām Electrum versijām."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Šis maciņš neglabā sēklas vārdus, tāpēc tas vēl nevar pieteikties vietnēs. Ja tas tika atjaunots no BIP39 sēklas vārdiem, ievadiet tos vienreiz, lai aktivizētu pieteikšanos."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Šie vārdi un paroles frāze nedod šī maciņa atslēgas. Nekas netika saglabāts."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Maciņš nevarēja saglabāt pieteikšanās atslēgu. Nekas netika mainīts."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Šī pieteikšanās saite ir bojāta vai nepilnīga, tāpēc maciņš to nevar izmantot."
@@ -10065,6 +10074,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Vietne jūs atpazīs pēc atslēgas, kas no šī maciņa sēklas vārdiem izveidota tikai šai vietnei. Nekas netiek maksāts."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Aktivizēt pieteikšanos vietnēs…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Aktivizēt pieteikšanos vietnēs"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Ievadiet BIP39 sēklas vārdus, no kuriem šis maciņš tika atjaunots."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Ja maciņš tika atjaunots ar BIP39 paroles frāzi, ievadiet to. Citādi atstājiet lauku tukšu."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Ievadiet savu sēklu"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39 paroles frāze"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Vārdi un paroles frāze tiek salīdzināti ar šī maciņa atslēgām un netiek glabāti. Maciņš glabā tikai atslēgu pieteikšanās vietnēs."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Aktivizēt pieteikšanos"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL maksājuma pieprasījums"
@@ -12329,10 +12378,6 @@ msgid "Enter cosigner seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Ievadiet savu sēklu"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Šī nav Electrum sēkla. Ja tā ir no cita maciņa, izvēlieties BIP39."
 
@@ -12539,14 +12584,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Ja nezināt, kas tas ir, atstājiet tos neatzīmētus, un Platurum automātiski izvēlēsies serverus."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Pabeigt"
 
@@ -12650,6 +12687,9 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Šis maciņš nevar pieteikties vietnēs: tam vajag viena paraksta maciņu, kas izveidots no Electrum sēklas vārdiem (Electrum 2.0 vai jaunāka)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

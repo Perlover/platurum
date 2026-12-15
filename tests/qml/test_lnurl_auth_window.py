@@ -453,8 +453,9 @@ C = f'keyauth://third.example/l?tag=login&k1={K1}'
 LONG = 'accounts.site.com.' + 'b' * 63 + '.' + 'c' * 63 + '.' + 'd' * 52 + '.evil.example'
 LONG_LINK = f'keyauth://{LONG}/l?tag=login&k1={K1}'
 NOTE = "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
-CANNOT = ('This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words '
-          '(Electrum 2.0 or later).')
+# BR-599 (plan bip39-auth v2 D6, check-2 N-R6): the sentence names the kinds that cannot
+CANNOT = ('This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, '
+          'nor can some wallets made by old versions of Electrum.')
 REASON = "The LNURL server answered with an error:\n'no such account'"
 
 

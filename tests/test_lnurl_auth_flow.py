@@ -49,8 +49,9 @@ ADDR = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'   # BIP-173's P2WPKH vector
 SEND = 'The LNURL server answered with an error:'
 NO_ANSWER = 'No answer from {}. The wallet cannot tell whether the login went through.'
 UNREADABLE = '{} gave an answer the wallet does not understand.'
-CANNOT = ('This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words '
-          '(Electrum 2.0 or later).')
+# BR-599 (plan bip39-auth v2 D6, check-2 N-R6): the sentence names the kinds that cannot
+CANNOT = ('This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, '
+          'nor can some wallets made by old versions of Electrum.')
 BAD_LINK = 'This login link is damaged or incomplete, so the wallet cannot use it.'
 NOTHING_SENT = 'The wallet could not log in. Nothing was sent to {}.'
 MISMATCH = "This wallet's seed words do not match its keys, so it cannot log in to sites."

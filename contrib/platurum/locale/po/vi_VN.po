@@ -5469,8 +5469,17 @@ msgstr "Trang {} không phản hồi. Ví không biết đã đăng nhập đư�
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Trang {} gửi một phản hồi mà ví không hiểu."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Ví này không thể đăng nhập trang web: để đăng nhập cần một ví một chữ kí được tạo từ các từ hạt giống Electrum (Electrum 2.0 trở lên)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Ví này không thể đăng nhập trang web. Ví cứng, ví chỉ xem, ví đa chữ kí và ví khoá đã nhập không thể đăng nhập, một số ví do các phiên bản cũ của Electrum tạo ra cũng không thể."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Ví này không lưu các từ hạt giống nên chưa thể đăng nhập trang web. Nếu ví được khôi phục từ các từ hạt giống BIP39, hãy nhập chúng một lần để bật đăng nhập."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Các từ và cụm mật khẩu này không tạo ra khoá của ví này. Không có gì được lưu."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Ví không thể lưu khoá đăng nhập. Không có gì thay đổi."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Liên kết đăng nhập này bị hỏng hoặc không đầy đủ nên ví không thể dùng được."
@@ -9983,6 +9992,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Trang web sẽ nhận ra bạn bằng một khoá được tạo từ các từ hạt giống của ví này, chỉ dành cho trang này. Không có gì được thanh toán."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Bật đăng nhập trang web…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Bật đăng nhập trang web"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Nhập các từ hạt giống BIP39 đã dùng để khôi phục ví này."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Nếu ví được khôi phục với cụm mật khẩu BIP39, hãy nhập cụm đó. Nếu không, hãy để trống ô này."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Nhập hạt giống của bạn"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "Cụm mật khẩu BIP39"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Các từ và cụm mật khẩu được đối chiếu với khoá của ví này và không được lưu lại. Ví chỉ lưu một khoá để đăng nhập trang web."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr "Tiếp"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Bật đăng nhập"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Yêu cầu thanh toán LNURL"
@@ -12223,10 +12272,6 @@ msgid "Enter cosigner seed"
 msgstr "Nhập hạt giống người đồng kí"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Nhập hạt giống của bạn"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Không phải hạt giống Electrum. Nếu nó đến từ ví khác, hãy chọn BIP39."
 
@@ -12433,14 +12478,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Nếu không chắc đây là gì, hãy để trống các ô này và Platurum sẽ tự động chọn máy chủ."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr "Tiếp"
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Hoàn tất"
 
@@ -12544,6 +12581,9 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Ví này không thể đăng nhập trang web: để đăng nhập cần một ví một chữ kí được tạo từ các từ hạt giống Electrum (Electrum 2.0 trở lên)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

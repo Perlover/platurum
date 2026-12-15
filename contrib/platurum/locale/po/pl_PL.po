@@ -5511,8 +5511,17 @@ msgstr "Brak odpowiedzi od {}. Portfel nie wie, czy logowanie się powiodło."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Portfel nie rozumie odpowiedzi od {}."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Ten portfel nie może logować się na stronach: potrzebny jest portfel z jednym podpisem utworzony ze słów ziarna Electrum (Electrum 2.0 lub nowszy)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Ten portfel nie może logować się na stronach. Portfele sprzętowe, tylko do obserwacji, z wieloma podpisami i z zaimportowanymi kluczami nie mogą się logować, podobnie jak niektóre portfele utworzone przez stare wersje Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Ten portfel nie przechowuje słów ziarna, więc nie może jeszcze logować się na stronach. Jeśli został przywrócony ze słów ziarna BIP39, wpisz je raz, aby włączyć logowanie."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Te słowa i tekst szyfrujący nie dają kluczy tego portfela. Nic nie zostało zapisane."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Portfel nie mógł zapisać klucza logowania. Nic nie zostało zmienione."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Ten link logowania jest uszkodzony lub niepełny, więc portfel nie może go użyć."
@@ -10068,6 +10077,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Strona rozpozna cię po kluczu utworzonym ze słów ziarna tego portfela tylko dla tej strony. Nic nie płacisz."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Włącz logowanie na stronach…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Włącz logowanie na stronach"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Wpisz słowa ziarna BIP39, z których przywrócono ten portfel."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Jeśli portfel przywrócono z tekstem szyfrującym BIP39, wpisz go. W przeciwnym razie zostaw pole puste."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Wpisz ziarno"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "Tekst szyfrujący BIP39"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Słowa i tekst szyfrujący są sprawdzane z kluczami tego portfela i nie są przechowywane. Portfel przechowuje tylko klucz do logowania na stronach."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Włącz logowanie"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Żądanie płatności LNURL"
@@ -12332,10 +12381,6 @@ msgid "Enter cosigner seed"
 msgstr "Wpisz ziarno współsygnatariusza"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Wpisz ziarno"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "To nie jest ziarno Electrum. Jeśli pochodzi z innego portfela, wybierz BIP39."
 
@@ -12542,14 +12587,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Jeśli nie wiesz, co to jest, pozostaw je niezaznaczone, a Platurum automatycznie wybierze serwery."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Zakończ"
 
@@ -12653,6 +12690,9 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Ten portfel nie może logować się na stronach: potrzebny jest portfel z jednym podpisem utworzony ze słów ziarna Electrum (Electrum 2.0 lub nowszy)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

@@ -4,6 +4,9 @@ Its request and its wallet are fixed by load(), once (D6/E3): a second login lin
 object, and nothing can make this one sign for another site. The order (D4): the person's tap -> authentication (the
 rule of every signing here, `payment_auth`) -> derive -> sign -> ONE request. «Log in» works only while the window has
 been on top for a while (`armed`, set by the window: E6), and only in the state `ready`.
+BR-599 (plan bip39-auth v2 D6): a wallet restored from BIP39 words before 1.3.0 (no login node) is `refused` with
+`canEnable`; enable(words, passphrase) — the words dialog's tap — checks the words against the account key, stores the
+node and makes the window `ready`; the login then goes as above (the password at the tap of «Log in», not here).
 """
 import asyncio
 
@@ -11,7 +14,9 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject
 
 from electrum.lnurl_auth import (parse_login, can_log_in, sign_login, signed_url, request_login, LoginLinkError,
                                  LoginRefused, LoginAnswer, no_answer_text, unreadable_text, cannot_log_in_text,
-                                 bad_link_text, nothing_sent_text, seed_mismatch_text)
+                                 bad_link_text, nothing_sent_text, seed_mismatch_text, can_enable_login, enable_login,
+                                 LoginWordsMismatch, words_message, no_login_key_text, words_mismatch_text,
+                                 not_saved_text)
 from electrum.logging import get_logger
 from electrum.util import get_asyncio_loop
 
@@ -43,6 +48,7 @@ class QELnurlAuth(AuthMixin, QObject):
         self._domain = ''
         self._action = 'login'
         self._message = ''
+        self._can_enable = False
         self._answered.connect(self._on_answered)
 
     def _set_state(self, state: str, message: str = '') -> None:
@@ -65,6 +71,11 @@ class QELnurlAuth(AuthMixin, QObject):
     @pyqtProperty(str, notify=stateChanged)
     def message(self) -> str:
         return self._message
+
+    @pyqtProperty(bool, notify=stateChanged)
+    def canEnable(self) -> bool:
+        """BR-599 D6: refused only because the wallet keeps no login node yet: the BIP39 words can turn logging in on"""
+        return self._can_enable
 
     @pyqtProperty(bool, notify=armedChanged)
     def armed(self) -> bool:
@@ -92,10 +103,41 @@ class QELnurlAuth(AuthMixin, QObject):
             return
         self._domain = self._request.domain
         self._action = self._request.action
+        if wallet is not None and not can_log_in(wallet.wallet) and can_enable_login(wallet.wallet):
+            self._can_enable = True
+            self._set_state(self.REFUSED, no_login_key_text())
+            return
         if wallet is None or not can_log_in(wallet.wallet):
             self._set_state(self.REFUSED, cannot_log_in_text())
             return
         self._set_state(self.READY)
+
+    @pyqtSlot(str, result=str)
+    def wordsMessage(self, words: str) -> str:
+        """BR-599 D6: the restore's message for these BIP39 words ('' when none); the words are accepted whatever it is"""
+        try:
+            return words_message(words)
+        except Exception:
+            return ''
+
+    @pyqtSlot(str, str, result=str)
+    def enable(self, words: str, passphrase: str) -> str:
+        """BR-599 (plan v2 D2b, D6; check-2 R2, N-R3): '' only after this call stored the node — the window is then
+        `ready`; else the sentence to show: the words do not match (nothing saved), or nothing was changed (a failure,
+        or a call this window cannot make: not `refused` with canEnable, or another window enabled the wallet first).
+        No exception leaves it; the words and the passphrase are not kept"""
+        if self._state != self.REFUSED or not self._can_enable:
+            return not_saved_text()
+        try:
+            enable_login(self._wallet.wallet, words, passphrase, self._wallet.password)
+        except LoginWordsMismatch:
+            return words_mismatch_text()
+        except Exception as e:  # N12: the type only; enable_login raises nothing after its write succeeded (N-R3)
+            self._logger.info(f'login: not enabled ({type(e).__name__})')
+            return not_saved_text()
+        self._can_enable = False
+        self._set_state(self.READY)
+        return ''
 
     @pyqtSlot()
     def login(self) -> None:

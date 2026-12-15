@@ -5511,8 +5511,17 @@ msgstr "Site-ul {} nu a răspuns. Portofelul nu poate ști dacă te-ai conectat.
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Site-ul {} a trimis un răspuns pe care portofelul nu îl înțelege."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Acest portofel nu se poate conecta la site-uri: e nevoie de un portofel cu o singură semnătură, creat din cuvinte secrete Electrum (Electrum 2.0 sau mai nou)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Acest portofel nu se poate conecta la site-uri. Portofelele hardware, doar pentru vizualizare, multisemnătură și cu chei importate nu se pot conecta, nici unele portofele create de versiuni vechi de Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Acest portofel nu păstrează cuvintele secrete, deci încă nu se poate conecta la site-uri. Dacă a fost restaurat din cuvinte secrete BIP39, introdu-le o dată pentru a activa conectarea."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Aceste cuvinte și această frază de acces nu dau cheile acestui portofel. Nu s-a salvat nimic."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Portofelul nu a putut salva cheia de conectare. Nu s-a schimbat nimic."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Acest link de conectare e deteriorat sau incomplet, așa că portofelul nu îl poate folosi."
@@ -10071,6 +10080,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Site-ul te va recunoaște după o cheie creată din cuvintele secrete ale acestui portofel doar pentru acest site. Nu se plătește nimic."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Activează conectarea la site-uri…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Activează conectarea la site-uri"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Introdu cuvintele secrete BIP39 din care a fost restaurat acest portofel."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Dacă portofelul a fost restaurat cu o frază de acces BIP39, introdu-o. Altfel lasă câmpul gol."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Introdu fraza secretă"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "Frază de acces BIP39"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Cuvintele și fraza de acces sunt verificate cu cheile acestui portofel și nu sunt păstrate. Portofelul păstrează doar o cheie pentru conectarea la site-uri."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Activează conectarea"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Cerere de plată LNURL"
@@ -12335,10 +12384,6 @@ msgid "Enter cosigner seed"
 msgstr "Introdu fraza secretă a cosemnatarului"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Introdu fraza secretă"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Nu este o frază secretă Electrum. Dacă provine din alt portofel, alege BIP39."
 
@@ -12545,14 +12590,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Dacă nu ești sigur ce sunt acestea, lasă-le nebifate și Platurum va alege automat serverele."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Finalizează"
 
@@ -12656,6 +12693,9 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Acest portofel nu se poate conecta la site-uri: e nevoie de un portofel cu o singură semnătură, creat din cuvinte secrete Electrum (Electrum 2.0 sau mai nou)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

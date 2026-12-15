@@ -5458,8 +5458,17 @@ msgstr "网站 {} 未响应。钱包无法得知是否已登录。"
 msgid "{} gave an answer the wallet does not understand."
 msgstr "网站 {} 发来了钱包无法理解的响应。"
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "此钱包无法登录网站：登录需要由 Electrum 助记词创建的单签名钱包（Electrum 2.0 或更高版本）。"
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "此钱包无法登录网站。硬件钱包、仅供监视的钱包、多重签名钱包和导入密钥的钱包无法登录，部分由旧版 Electrum 创建的钱包也无法登录。"
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "此钱包未保存助记词，因此暂时无法登录网站。如果它是从 BIP39 助记词恢复的，请输入一次助记词以启用登录。"
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "这些单词和附加密码生成的不是此钱包的密钥。未保存任何内容。"
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "钱包无法保存登录密钥。未做任何更改。"
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "此登录链接已损坏或不完整，钱包无法使用。"
@@ -9931,6 +9940,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "网站将通过由此钱包助记词专为此网站生成的密钥识别您。不会支付任何款项。"
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "启用网站登录…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "启用网站登录"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "请输入恢复此钱包时使用的 BIP39 助记词。"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "如果此钱包恢复时使用了 BIP39 附加密码，请输入该密码。否则请将此栏留空。"
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39 附加密码"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "单词和附加密码会与此钱包的密钥核对，且不会保存。钱包只保存一个用于登录网站的密钥。"
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "启用登录"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -12168,10 +12217,6 @@ msgid "Enter cosigner seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr ""
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "不是 Electrum 助记词。如果它来自其他钱包，请选择 BIP39。"
 
@@ -12378,14 +12423,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "如果您不确定这是什么，请保持未勾选状态，Platurum 将自动选择服务器。"
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12489,6 +12526,9 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "此钱包无法登录网站：登录需要由 Electrum 助记词创建的单签名钱包（Electrum 2.0 或更高版本）。"
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

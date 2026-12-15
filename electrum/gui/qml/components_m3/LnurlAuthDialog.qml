@@ -21,6 +21,11 @@ import "controls"
 // centred under the question (the question names it too, but the
 // domain is what the person checks); the title «Error» is only for an answer that went wrong (`failed`: the site or
 // the network said no) — a wallet or a link that cannot log in (`refused`) is not an error: no title, an «info» icon.
+// BR-599 (plan bip39-auth v2 D6 + check-2 R1): a wallet restored from BIP39 words before 1.3.0 (`refused` with
+// LnurlAuth.canEnable) gets «Enable login on sites…»: the words dialog (LnurlAuthWordsDialog.qml) over this window,
+// which this window closes when it starts closing itself; the button works only while this window is armed (on top
+// for armDelay, not closing — the rule of «Log in»), so a window under the finger or one that fades opens nothing.
+// Once the words matched, this window is `ready` and the login goes on as for any wallet.
 M3Dialog {
     id: dialog
 
@@ -149,6 +154,26 @@ M3Dialog {
     onAboutToHide: {
         _closing = true
         _checkTop()
+        if (_words)
+            _words.close()
+    }
+
+    // BR-599 D6, R1: the words dialog, opened at most once at a time, only from an armed refusal that can enable
+    property var _words: null
+    function _openWords() {
+        if (_closing || _words || !(_refused && auth.canEnable && auth.armed))
+            return
+        var component = Qt.createComponent(Qt.resolvedUrl('LnurlAuthWordsDialog.qml'))
+        var words = component.status === Component.Ready ? component.createObject(app, { auth: auth }) : null
+        if (!words) {
+            console.log('M3: LnurlAuthWordsDialog unavailable')
+            return
+        }
+        _words = words
+        words.closed.connect(function() {
+            dialog._words = null
+        })
+        words.open()
     }
     // F4: leaving the screen disarms at once — not at a tick of the timer, which may not run while the app is away — so
     // the delay counts again from the return, never from the (wall) time the window was on top before
@@ -236,6 +261,14 @@ M3Dialog {
             enabled: dialog._state === 'ready' && auth.armed
             text: dialog._verb(auth.action)
             onClicked: auth.login()
+        },
+        M3Button {
+            objectName: 'loginEnable'
+            variant: 'filled'
+            visible: dialog._refused && auth.canEnable
+            enabled: dialog._refused && auth.canEnable && auth.armed
+            text: qsTranslate('LnurlAuthDialog', 'Enable login on sites…')
+            onClicked: dialog._openWords()
         },
         M3Button {
             objectName: 'loginCancel'

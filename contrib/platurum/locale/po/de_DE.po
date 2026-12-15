@@ -5479,8 +5479,17 @@ msgstr "{} antwortet nicht. Die Geldbörse weiß nicht, ob Sie angemeldet sind."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Die Antwort von {} versteht die Geldbörse nicht."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Diese Geldbörse kann sich nicht bei Websites anmelden: Dafür ist eine Geldbörse mit einer Signatur aus Electrum-Seed-Wörtern nötig (ab Electrum 2.0)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Diese Geldbörse kann sich nicht bei Websites anmelden. Hardware-Geldbörsen, Watch-Only-Geldbörsen, Multisig-Geldbörsen und Geldbörsen mit importierten Schlüsseln können sich nicht anmelden, ebenso wenig manche Geldbörsen, die mit alten Versionen von Electrum erstellt wurden."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Diese Geldbörse speichert keine Seed-Wörter und kann sich daher noch nicht bei Websites anmelden. Wurde sie aus BIP39-Seed-Wörtern wiederhergestellt, geben Sie diese einmal ein, um die Anmeldung zu aktivieren."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Diese Wörter und diese Passphrase ergeben nicht die Schlüssel dieser Geldbörse. Es wurde nichts gespeichert."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Die Geldbörse konnte den Anmeldeschlüssel nicht speichern. Es wurde nichts geändert."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Dieser Login-Link ist beschädigt oder unvollständig, die Geldbörse kann ihn nicht verwenden."
@@ -9974,6 +9983,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Die Website erkennt Sie an einem eigenen Schlüssel aus den Seed-Wörtern dieser Geldbörse, nur für diese Website. Es wird nichts bezahlt."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Anmeldung bei Websites aktivieren…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Anmeldung bei Websites aktivieren"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Geben Sie die BIP39-Seed-Wörter ein, aus denen diese Geldbörse wiederhergestellt wurde."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Wurde die Geldbörse mit einer BIP39-Passphrase wiederhergestellt, geben Sie sie ein. Andernfalls lassen Sie das Feld leer."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39-Passphrase"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Die Wörter und die Passphrase werden mit den Schlüsseln dieser Geldbörse abgeglichen und nicht gespeichert. Die Geldbörse speichert nur einen Schlüssel für die Anmeldung bei Websites."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Anmeldung aktivieren"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -12223,10 +12272,6 @@ msgid "Enter cosigner seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr ""
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Kein Electrum-Seed. Wenn er aus einer anderen Geldbörse stammt, wählen Sie BIP39."
 
@@ -12433,14 +12478,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Wenn Sie sich nicht sicher sind, was das ist, lassen Sie sie deaktiviert, und Platurum wählt automatisch Server aus."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12544,6 +12581,9 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Diese Geldbörse kann sich nicht bei Websites anmelden: Dafür ist eine Geldbörse mit einer Signatur aus Electrum-Seed-Wörtern nötig (ab Electrum 2.0)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

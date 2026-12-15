@@ -5490,8 +5490,17 @@ msgstr "{} svarade inte. Plånboken kan inte veta om inloggningen gick igenom."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "{} skickade ett svar som plånboken inte förstår."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Den här plånboken kan inte logga in på webbplatser: inloggning kräver en plånbok med enkel signatur, skapad från en Electrum-ordfras (Electrum 2.0 eller senare)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Den här plånboken kan inte logga in på webbplatser. Maskinvaruplånböcker, bevakningsplånböcker, multisig-plånböcker och plånböcker med importerade nycklar kan inte logga in, och inte heller vissa plånböcker som skapats av gamla versioner av Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Den här plånboken sparar ingen ordfras, så den kan inte logga in på webbplatser än. Om den återställdes från en BIP39-ordfras, ange den en gång för att aktivera inloggning."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "De här orden och lösenfrasen ger inte den här plånbokens nycklar. Inget sparades."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Plånboken kunde inte spara inloggningsnyckeln. Inget ändrades."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Den här inloggningslänken är skadad eller ofullständig, så plånboken kan inte använda den."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Webbplatsen känner igen dig via en nyckel som skapas från den här plånbokens ordfras enbart för den här webbplatsen. Inget betalas."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Aktivera inloggning på webbplatser…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Aktivera inloggning på webbplatser"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Ange BIP39-ordfrasen som den här plånboken återställdes från."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Om plånboken återställdes med en BIP39-lösenfras, ange den. Lämna annars fältet tomt."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Ange din ordfras"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39-lösenfras"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Orden och lösenfrasen kontrolleras mot den här plånbokens nycklar och sparas inte. Plånboken sparar bara en nyckel för att logga in på webbplatser."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Aktivera inloggning"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL-betalningsbegäran"
@@ -12279,10 +12328,6 @@ msgid "Enter cosigner seed"
 msgstr "Ange medsignerarens ordfras"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Ange din ordfras"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Inte en Electrum-ordfras. Om den kommer från en annan plånbok, välj BIP39."
 
@@ -12489,14 +12534,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Om du inte vet vad detta är, låt dem vara omarkerade så väljer Platurum servrar automatiskt."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Slutför"
 
@@ -12600,6 +12637,9 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Den här plånboken kan inte logga in på webbplatser: inloggning kräver en plånbok med enkel signatur, skapad från en Electrum-ordfras (Electrum 2.0 eller senare)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

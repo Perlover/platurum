@@ -5490,8 +5490,17 @@ msgstr "{} ne respondis. La monujo ne povas scii, ĉu la ensaluto sukcesis."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "{} sendis respondon, kiun la monujo ne komprenas."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Ĉi tiu monujo ne povas ensaluti en retejojn: necesas unusubskriba monujo farita el Electrum-semvortoj (Electrum 2.0 aŭ pli nova)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Ĉi tiu monujo ne povas ensaluti en retejojn. Aparataraj, nur-observaj, plursubskribaj monujoj kaj monujoj kun importitaj ŝlosiloj ne povas ensaluti, nek kelkaj monujoj faritaj de malnovaj versioj de Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Ĉi tiu monujo konservas neniujn semvortojn, do ĝi ankoraŭ ne povas ensaluti en retejojn. Se ĝi estis restaŭrita el BIP39-semvortoj, enigu ilin unufoje por ŝalti ensaluton."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Ĉi tiuj vortoj kaj pasfrazo ne donas la ŝlosilojn de ĉi tiu monujo. Nenio estis konservita."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "La monujo ne povis konservi la ensalutan ŝlosilon. Nenio estis ŝanĝita."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Ĉi tiu ensaluta ligilo estas difektita aŭ nekompleta, do la monujo ne povas uzi ĝin."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "La retejo rekonos vin per ŝlosilo farita el la semvortoj de ĉi tiu monujo nur por ĉi tiu retejo. Nenio estas pagata."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Ŝalti ensaluton en retejojn…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Ŝalti ensaluton en retejojn"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Enigu la BIP39-semvortojn, el kiuj ĉi tiu monujo estis restaŭrita."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Se la monujo estis restaŭrita kun BIP39-pasfrazo, enigu ĝin. Alie lasu la kampon malplena."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Enigu vian semon"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39-pasfrazo"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "La vortoj kaj la pasfrazo estas kontrolataj kontraŭ la ŝlosiloj de ĉi tiu monujo kaj ne estas konservataj. La monujo konservas nur ŝlosilon por ensaluti en retejojn."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr "Reen"
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr "Sekva"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Ŝalti ensaluton"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL-pagopeto"
@@ -12279,10 +12328,6 @@ msgid "Enter cosigner seed"
 msgstr "Enigu la semon de la kunsubskribanto"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Enigu vian semon"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Ne Electrum-semo. Se ĝi venas el alia monujo, elektu BIP39."
 
@@ -12489,14 +12534,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Se vi ne certas, kio tio estas, lasu ilin nemarkitaj, kaj Platurum aŭtomate elektos servilojn."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr "Reen"
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr "Sekva"
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Fini"
 
@@ -12600,6 +12637,9 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Ĉi tiu monujo ne povas ensaluti en retejojn: necesas unusubskriba monujo farita el Electrum-semvortoj (Electrum 2.0 aŭ pli nova)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

@@ -5490,8 +5490,17 @@ msgstr "{} தளம் பதிலளிக்கவில்லை. உள்
 msgid "{} gave an answer the wallet does not understand."
 msgstr "{} தளம் அனுப்பிய பதில் வாலட்டுக்குப் புரியவில்லை."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "இந்த வாலட்டால் தளங்களில் உள்நுழைய முடியாது: உள்நுழைய, Electrum சீட் சொற்களிலிருந்து உருவாக்கப்பட்ட ஒற்றைக் கையொப்ப வாலட் தேவை (Electrum 2.0 அல்லது புதியது)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "இந்த வாலட்டால் தளங்களில் உள்நுழைய முடியாது. வன்பொருள், பார்வைக்கு மட்டும், பல-கையொப்ப, இறக்குமதி செய்த சாவிகள் கொண்ட வாலட்கள் உள்நுழைய முடியாது; Electrum-இன் பழைய பதிப்புகள் உருவாக்கிய சில வாலட்களும் உள்நுழைய முடியாது."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "இந்த வாலட் சீட் சொற்களை வைத்திருக்கவில்லை, எனவே இன்னும் தளங்களில் உள்நுழைய முடியாது. இது BIP39 சீட் சொற்களிலிருந்து மீட்டமைக்கப்பட்டிருந்தால், உள்நுழைவை இயக்க அவற்றை ஒருமுறை உள்ளிடவும்."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "இந்தச் சொற்களும் கடவுச்சொற்றொடரும் இந்த வாலட்டின் சாவிகளைத் தருவதில்லை. எதுவும் சேமிக்கப்படவில்லை."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "உள்நுழைவுச் சாவியை வாலட்டால் சேமிக்க முடியவில்லை. எதுவும் மாற்றப்படவில்லை."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "இந்த உள்நுழைவு இணைப்பு சேதமடைந்துள்ளது அல்லது முழுமையற்றது, எனவே வாலட்டால் அதைப் பயன்படுத்த முடியாது."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "இந்த வாலட்டின் சீட் சொற்களிலிருந்து இந்தத் தளத்துக்கு மட்டும் உருவாக்கப்படும் சாவி மூலம் தளம் உங்களை அடையாளம் காணும். பணம் எதுவும் செலுத்தப்படாது."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "தளங்களில் உள்நுழைவை இயக்கு…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "தளங்களில் உள்நுழைவை இயக்குதல்"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "இந்த வாலட் மீட்டமைக்கப்பட்ட BIP39 சீட் சொற்களை உள்ளிடவும்."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "வாலட் BIP39 கடவுச்சொற்றொடருடன் மீட்டமைக்கப்பட்டிருந்தால், அதை உள்ளிடவும். இல்லையெனில் புலத்தைக் காலியாக விடவும்."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "உங்கள் சீட்டை உள்ளிடவும்"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39 கடவுச்சொற்றொடர்"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "சொற்களும் கடவுச்சொற்றொடரும் இந்த வாலட்டின் சாவிகளுடன் சரிபார்க்கப்படுகின்றன, அவை சேமிக்கப்படுவதில்லை. தளங்களில் உள்நுழைவதற்கான ஒரு சாவியை மட்டுமே வாலட் வைத்திருக்கும்."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr "பின்செல்"
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr "அடுத்து"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "உள்நுழைவை இயக்கு"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL கட்டணக் கோரிக்கை"
@@ -12279,10 +12328,6 @@ msgid "Enter cosigner seed"
 msgstr "இணை கையொப்பமிடுபவரின் சீட்டை உள்ளிடவும்"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "உங்கள் சீட்டை உள்ளிடவும்"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "இது Electrum சீட் அல்ல. இது வேறொரு வாலட்டிலிருந்து வந்திருந்தால், BIP39-ஐத் தேர்ந்தெடுக்கவும்."
 
@@ -12489,14 +12534,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "இது என்னவென்று உறுதியாகத் தெரியாவிட்டால், இவற்றைத் தேர்வுசெய்யாமல் விடவும்; Platurum தானாகவே சர்வர்களைத் தேர்ந்தெடுக்கும்."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr "பின்செல்"
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr "அடுத்து"
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "முடி"
 
@@ -12600,6 +12637,9 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "இந்த வாலட்டால் தளங்களில் உள்நுழைய முடியாது: உள்நுழைய, Electrum சீட் சொற்களிலிருந்து உருவாக்கப்பட்ட ஒற்றைக் கையொப்ப வாலட் தேவை (Electrum 2.0 அல்லது புதியது)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

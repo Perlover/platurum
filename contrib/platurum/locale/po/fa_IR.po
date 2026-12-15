@@ -5490,8 +5490,17 @@ msgstr "سایت {} پاسخ نداد. کیف پول نمی‌تواند بفه�
 msgid "{} gave an answer the wallet does not understand."
 msgstr "سایت {} پاسخی فرستاد که کیف پول آن را نمی‌فهمد."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "این کیف پول نمی‌تواند وارد سایت‌ها شود: برای ورود، کیف پول تک‌امضایی لازم است که از کلمات سید Electrum ساخته شده باشد (Electrum 2.0 یا جدیدتر)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "این کیف پول نمی‌تواند وارد سایت‌ها شود. کیف پول‌های سخت‌افزاری، فقط‌مشاهده‌ای، چندامضایی و با کلیدهای واردشده نمی‌توانند وارد شوند؛ برخی کیف پول‌های ساخته‌شده با نسخه‌های قدیمی Electrum هم نمی‌توانند."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "این کیف پول هیچ کلمهٔ سیدی نگه نمی‌دارد، برای همین هنوز نمی‌تواند وارد سایت‌ها شود. اگر از کلمات سید BIP39 بازیابی شده است، یک بار آن‌ها را وارد کنید تا ورود فعال شود."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "این کلمات و عبارت عبور کلیدهای این کیف پول را نمی‌سازند. چیزی ذخیره نشد."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "کیف پول نتوانست کلید ورود را ذخیره کند. چیزی تغییر نکرد."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "این لینک ورود آسیب دیده یا ناقص است، برای همین کیف پول نمی‌تواند از آن استفاده کند."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "سایت شما را با کلیدی می‌شناسد که فقط برای همین سایت از کلمات سید این کیف پول ساخته می‌شود. چیزی پرداخت نمی‌شود."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "فعال کردن ورود به سایت‌ها…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "فعال کردن ورود به سایت‌ها"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "کلمات سید BIP39 را که این کیف پول از آن‌ها بازیابی شده است وارد کنید."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "اگر کیف پول با عبارت عبور BIP39 بازیابی شده است، آن را وارد کنید. در غیر این صورت فیلد را خالی بگذارید."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "سید خود را وارد کنید"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "عبارت عبور BIP39"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "کلمات و عبارت عبور با کلیدهای این کیف پول سنجیده می‌شوند و نگه داشته نمی‌شوند. کیف پول فقط کلیدی برای ورود به سایت‌ها نگه می‌دارد."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr "بعدی"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "فعال کردن ورود"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "درخواست پرداخت LNURL"
@@ -12279,10 +12328,6 @@ msgid "Enter cosigner seed"
 msgstr "سید هم‌امضاکننده را وارد کنید"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "سید خود را وارد کنید"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "این سید Electrum نیست. اگر از کیف پول دیگری است، BIP39 را انتخاب کنید."
 
@@ -12489,14 +12534,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "اگر مطمئن نیستید این چیست، آن‌ها را بدون تیک بگذارید تا Platurum سرورها را به‌طور خودکار انتخاب کند."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr "بعدی"
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "پایان"
 
@@ -12600,6 +12637,9 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "این کیف پول نمی‌تواند وارد سایت‌ها شود: برای ورود، کیف پول تک‌امضایی لازم است که از کلمات سید Electrum ساخته شده باشد (Electrum 2.0 یا جدیدتر)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

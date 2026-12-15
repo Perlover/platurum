@@ -60,6 +60,12 @@ if TYPE_CHECKING:
 
 
 class CannotDerivePubkey(Exception): pass
+class LoginNodeMismatch(Exception):
+    """Platurum (BR-599): a node that is not this keystore's m/138', or a root that is not this keystore's root"""
+
+
+# Platurum (BR-599, plan bip39-auth v2 D1): the branch LUD-05 derives the keys of sites from, m/138'
+LUD05_PURPOSE = 138 + BIP32_PRIME
 class ScriptTypeNotSupported(Exception): pass
 
 
@@ -662,6 +668,10 @@ class BIP32_KeyStore(Xpub, Deterministic_KeyStore):
         Deterministic_KeyStore.__init__(self, d)
         self.xpub = d.get('xpub')
         self.xprv = d.get('xprv')
+        # Platurum (BR-599, plan bip39-auth v2 D1): the xprv of this wallet's m/138' node (the LNURL-auth branch of a
+        # wallet restored from BIP39 words), stored as `xprv` is: encrypted iff the keystore is, by the same password.
+        # It derives only the keys of sites (LUD-05): m/138' is hardened, nothing above it can be derived from it
+        self.lud05_xprv = d.get('lud05_xprv')
 
     def watching_only_keystore(self):
         return BIP32_KeyStore({
@@ -679,6 +689,8 @@ class BIP32_KeyStore(Xpub, Deterministic_KeyStore):
         d['xprv'] = self.xprv
         d['derivation'] = self.get_derivation_prefix()
         d['root_fingerprint'] = self.get_root_fingerprint()
+        if self.lud05_xprv:
+            d['lud05_xprv'] = self.lud05_xprv
         return d
 
     def get_master_private_key(self, password) -> str:
@@ -698,16 +710,75 @@ class BIP32_KeyStore(Xpub, Deterministic_KeyStore):
         self.check_password(old_password)
         if new_password == '':
             new_password = None
-        if self.has_seed():
-            decoded = self.get_seed(old_password)
-            self.seed = pw_encode(decoded, new_password, version=PW_HASH_VERSION_LATEST)
-        if self.passphrase:
-            decoded = self.get_passphrase(old_password)
-            self.passphrase = pw_encode(decoded, new_password, version=PW_HASH_VERSION_LATEST)
-        if self.xprv is not None:
-            b = pw_decode(self.xprv, old_password, version=self.pw_hash_version)
-            self.xprv = pw_encode(b, new_password, version=PW_HASH_VERSION_LATEST)
+        # Platurum (BR-599, plan bip39-auth v2 D1): every secret is decoded with the old password BEFORE any is assigned;
+        # a login node that does not decode into a private xkey is dropped, never raised: the wallet's storage password
+        # has already changed when this runs (Abstract_Wallet.update_password), so a raise here would leave the file
+        # under one password and its keys under another
+        seed = self.get_seed(old_password) if self.has_seed() else None
+        passphrase = self.get_passphrase(old_password) if self.passphrase else None
+        xprv = pw_decode(self.xprv, old_password, version=self.pw_hash_version) if self.xprv is not None else None
+        login_node = self._decode_login_node(old_password) if self.lud05_xprv else None
+        if self.lud05_xprv and login_node is None:
+            self.logger.info('login node dropped')
+        if seed is not None:
+            self.seed = pw_encode(seed, new_password, version=PW_HASH_VERSION_LATEST)
+        if passphrase is not None:
+            self.passphrase = pw_encode(passphrase, new_password, version=PW_HASH_VERSION_LATEST)
+        if xprv is not None:
+            self.xprv = pw_encode(xprv, new_password, version=PW_HASH_VERSION_LATEST)
+        self.lud05_xprv = (pw_encode(login_node, new_password, version=PW_HASH_VERSION_LATEST)
+                           if login_node is not None else None)
         self.pw_hash_version = PW_HASH_VERSION_LATEST
+
+    def _decode_login_node(self, password) -> Optional[str]:
+        """the login node's xprv in plain text, or None if it does not decode into a private xkey (N-R1)"""
+        try:
+            xprv = pw_decode(self.lud05_xprv, password, version=self.pw_hash_version)
+            return xprv if BIP32Node.from_xkey(xprv).is_private() else None
+        except Exception:
+            return None
+
+    def can_store_login_node(self) -> bool:
+        """plan v2 D2a: a keystore of its own private keys and no words, whose root is known (fingerprint and
+        derivation prefix) and whose account is not below m/138' (the node would then be an ancestor of money keys),
+        with no login node yet (a node is never overwritten)"""
+        prefix = self.get_derivation_prefix()
+        return (not self.has_seed() and self.xprv is not None and not self.lud05_xprv
+                and self.get_root_fingerprint() is not None and prefix is not None
+                and convert_bip32_strpath_to_intpath(prefix)[:1] != [LUD05_PURPOSE])
+
+    def login_node_from_root(self, root: BIP32Node) -> BIP32Node:
+        """plan v2 D3, the check at enable: `root` is this keystore's root — its fingerprint, and the account key at
+        the derivation prefix (public key AND chain code) — then its m/138'. Raises LoginNodeMismatch"""
+        if root.depth != 0 or root.calc_fingerprint_of_this_node().hex() != (self.get_root_fingerprint() or '').lower():
+            raise LoginNodeMismatch()
+        own = self.get_bip32_node_for_xpub()
+        account = root.subkey_at_private_derivation(self.get_derivation_prefix())
+        if (account.eckey.get_public_key_bytes(compressed=True) != own.eckey.get_public_key_bytes(compressed=True)
+                or account.chaincode != own.chaincode):
+            raise LoginNodeMismatch()
+        return root.subkey_at_private_derivation([LUD05_PURPOSE])
+
+    def encode_login_node(self, root: BIP32Node, password: Optional[str]) -> str:
+        """plan v2 D2b: the value of `lud05_xprv` for `root` (checked: login_node_from_root), encoded by `password`
+        as this keystore's secrets are; nothing of this keystore changes"""
+        return pw_encode(self.login_node_from_root(root).to_xprv(), password, version=self.pw_hash_version)
+
+    def set_login_node(self, root: BIP32Node) -> None:
+        """plan v2 D2a, the new restore (create_storage) only: the node in plain text, before the keystore is
+        encrypted (update_password encrypts it with the xprv)"""
+        assert self.can_store_login_node()
+        self.lud05_xprv = self.login_node_from_root(root).to_xprv()
+
+    def get_login_node(self, password) -> BIP32Node:
+        """plan v2 D3, at every login: the stored node, used only if it is a private node whose child number is 138'
+        and whose parent is this keystore's root (by fingerprint); else LoginNodeMismatch. A node that does not
+        decode raises what decoding raises"""
+        node = BIP32Node.from_xkey(pw_decode(self.lud05_xprv, password, version=self.pw_hash_version))
+        if (not node.is_private() or node.child_number != LUD05_PURPOSE.to_bytes(4, 'big')
+                or node.fingerprint.hex() != (self.get_root_fingerprint() or '').lower()):
+            raise LoginNodeMismatch()
+        return node
 
     def is_watching_only(self):
         return self.xprv is None

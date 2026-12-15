@@ -5458,8 +5458,17 @@ msgstr "{}から応答がありません。ログインできたかどうか、�
 msgid "{} gave an answer the wallet does not understand."
 msgstr "{}から、ウォレットが理解できない応答が返されました。"
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "このウォレットはサイトにログインできません：ログインには Electrum のシードの単語から作成したシングル署名ウォレット（Electrum 2.0 以降）が必要です。"
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "このウォレットはサイトにログインできません。ハードウェア、閲覧専用、マルチシグ、インポートした鍵のウォレットはログインできません。Electrumの古いバージョンで作られた一部のウォレットもログインできません。"
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "このウォレットはシードの単語を保持していないため、まだサイトにログインできません。BIP39のシードの単語から復元した場合は、ログインを有効にするために一度入力してください。"
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "これらの単語とパスフレーズからは、このウォレットの鍵が作られません。何も保存されていません。"
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "ウォレットはログイン用の鍵を保存できませんでした。何も変更されていません。"
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "このログインリンクは破損しているか不完全なため、ウォレットで使用できません。"
@@ -9944,6 +9953,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "サイトは、このウォレットのシードの単語からこのサイト専用に作られた鍵であなたを識別します。支払いは発生しません。"
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "サイトへのログインを有効にする…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "サイトへのログインを有効にする"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "このウォレットの復元に使ったBIP39のシードの単語を入力してください。"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "ウォレットをBIP39パスフレーズ付きで復元した場合は、入力してください。それ以外の場合は空欄のままにしてください。"
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39パスフレーズ"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "単語とパスフレーズはこのウォレットの鍵と照合され、保持されません。ウォレットが保持するのはサイトへのログイン用の鍵だけです。"
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "ログインを有効にする"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -12181,10 +12230,6 @@ msgid "Enter cosigner seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr ""
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Electrumのシードではありません。他のウォレットのシードの場合は、BIP39を選択してください。"
 
@@ -12391,14 +12436,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "これが何かわからない場合は、チェックを入れずにそのままにしてください。Platurumが自動的にサーバーを選択します。"
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12502,6 +12539,9 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "このウォレットはサイトにログインできません：ログインには Electrum のシードの単語から作成したシングル署名ウォレット（Electrum 2.0 以降）が必要です。"
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

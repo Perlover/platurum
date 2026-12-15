@@ -5479,8 +5479,17 @@ msgstr "{} antwoordt niet. De portemonnee weet niet of het inloggen gelukt is."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "{} gaf een antwoord dat de portemonnee niet begrijpt."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Deze portemonnee kan niet op sites inloggen: daarvoor is een portemonnee met één handtekening uit Electrum-seedwoorden nodig (Electrum 2.0 of nieuwer)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Deze portemonnee kan niet inloggen op sites. Hardwareportemonnees, alleen-kijken-portemonnees, multisig-portemonnees en portemonnees met geïmporteerde sleutels kunnen niet inloggen, en sommige portemonnees die met oude versies van Electrum zijn gemaakt ook niet."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Deze portemonnee bewaart geen seedwoorden en kan daarom nog niet inloggen op sites. Is hij hersteld uit BIP39-seedwoorden, voer ze dan één keer in om inloggen in te schakelen."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Deze woorden en wachtzin leveren niet de sleutels van deze portemonnee op. Er is niets opgeslagen."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "De portemonnee kon de inlogsleutel niet opslaan. Er is niets gewijzigd."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Deze inloglink is beschadigd of onvolledig, dus de portemonnee kan hem niet gebruiken."
@@ -9974,6 +9983,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "De site herkent je aan een sleutel die alleen voor deze site uit de seedwoorden van deze portemonnee wordt gemaakt. Er wordt niets betaald."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Inloggen op sites inschakelen…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Inloggen op sites inschakelen"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Voer de BIP39-seedwoorden in waaruit deze portemonnee is hersteld."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Is de portemonnee hersteld met een BIP39-wachtzin, voer die dan in. Laat het veld anders leeg."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "BIP39-wachtzin"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "De woorden en de wachtzin worden gecontroleerd met de sleutels van deze portemonnee en niet bewaard. De portemonnee bewaart alleen een sleutel om in te loggen op sites."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Inloggen inschakelen"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -12223,10 +12272,6 @@ msgid "Enter cosigner seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr ""
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Geen Electrum-seed. Als deze uit een andere portemonnee komt, kies dan BIP39."
 
@@ -12433,14 +12478,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Als je niet zeker weet wat dit is, laat ze dan uitgevinkt en Platurum kiest automatisch servers."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12544,6 +12581,9 @@ msgstr "OTP-geheim opvragen"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Deze portemonnee kan niet op sites inloggen: daarvoor is een portemonnee met één handtekening uit Electrum-seedwoorden nodig (Electrum 2.0 of nieuwer)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

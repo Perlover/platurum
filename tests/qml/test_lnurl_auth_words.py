@@ -1,0 +1,495 @@
+"""Platurum, track bip39-auth (BR-599), plan v2 D6 + edits E5, E6 and R1 of its checks, acceptance 2, 3 and 7: the REAL
+login window (components_m3/LnurlAuthDialog.qml) and the REAL words dialog it opens (LnurlAuthWordsDialog.qml) over the
+REAL QELnurlAuth and a REAL wallet restored from BIP39 words as 1.2.x restored it (no login node), in a subprocess
+(offscreen Qt, the app's Material style).
+
+The scene: a window with the app's `activeDialogs` (kept by the real M3DialogBase), the REAL M3KeyboardZone and
+M3KeyboardFollower bound as main.qml binds them with a fake keyboard (the harness of tests/qml/test_qml_keyboard_tap.py,
+its `_ZONE` taken as it is), the real PasswordDialog.qml and MessageDialog.qml, and main.qml's own authentication
+functions cut from the shipped main.qml by their markers and run as they are (linter, in that part: main.qml is read as
+TEXT to cut them out; nothing is asserted on that text — as tests/qml/test_lnurl_auth_window.py does). AppController:
+a stand-in with a writable `secureWindow` that records every value it is given (N-R5); `isAndroid()` false, so the seed
+field takes typed text; the seed field's `Bitcoin` object is the real QEBitcoin. «Payment authentication» is on and
+the wallet has a password. The network: Network.async_send_http_on_proxy replaced by a made-up LUD-04 server that
+verifies the signature (the plain-Python ECDSA of tests/test_lnurl_auth.py). A «tap» calls the button's onClicked
+whether the button is enabled or not: the guards are measured, not only the buttons' looks.
+Rows:
+- the refusal: the sentence of a wallet without a login key, «Enable login on sites…» shown, off until the window is
+  armed (R1), on once armed;
+- the words dialog: secure while open in both steps, not after it closed (E5); wrong words -> «Nothing was saved», the
+  dialog still open, no node; the right words -> the dialog closed, the login window `ready`, no password asked so far
+  (acceptance 3); «Log in» -> the password asked, then ONE request whose key is the second implementation's;
+- closing (E6): the words dialog cancelled (its X), closed by Back, closed by the wallet changing — each followed by a
+  tap on its «Enable login» with the right words: no enable, no node; R1: the login window cancelled, closed by Back,
+  closed by the wallet changing — each followed by a tap on its «Enable login on sites…»: no words dialog;
+- the keyboard (acceptance 7, BR-427's rule): with the fake keyboard open over the passphrase field (typed key by key),
+  ONE tap on «Enable login» (press, the keyboard closes, a wait, a move of 1 px, the release) = one enable with the
+  typed passphrase, the button moved 0 px, the zone held at the press; the same for «Next» with the words field
+  focused.
+Expected values: literals by hand (the sentences of plan v2, the moves in px, the counts) and the second implementation
+of tests/test_lnurl_auth.py for the key.
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+from .test_qml_keyboard_tap import _ZONE, WIDTH, HEIGHT, FREE, STATUS, NAV
+from ..test_lnurl_auth import second_key_bip39, BIP39
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+WRONG = 'legal winner thank year wave sausage worth useful legal winner thank yellow'
+PASSPHRASE = 'pass'
+NO_KEY = ('This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, '
+          'enter them once to turn logging in on.')
+NOT_MATCHING = "These words and passphrase do not make this wallet's keys. Nothing was saved."
+ENABLE = 'Enable login on sites…'
+
+_SCRIPT = r'''
+import asyncio, json, os, sys, tempfile, time
+sys.path.insert(0, os.getcwd())
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QMetaObject, Qt, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import Q_ARG, Q_RETURN_ARG
+from PyQt6.QtGui import QGuiApplication, QFont
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+P = json.loads(sys.argv[1])
+M3 = os.path.join(os.getcwd(), 'electrum', 'gui', 'qml', 'components_m3')
+
+from electrum import util
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qewallet import QEWallet
+from electrum.gui.qml.qebitcoin import QEBitcoin
+from electrum.gui.qml.qelnurlauth import QELnurlAuth
+from electrum.network import Network
+from electrum.payment_identifier import PaymentIdentifier
+from tests.test_lnurl_auth import verify_der
+from tests.test_lnurl_auth_bip39 import old_restore
+
+loop, stopping, loop_thread = util.create_and_start_event_loop()
+
+AUTH = []      # (method, message) of every authRequired
+ENABLES = []   # (passphrase, answer) of every enable that reached the object
+GETS = []      # (raw host, verified, key) of every request
+CREATED = []
+
+class LnurlAuth(QELnurlAuth):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        CREATED.append(self)
+        self.authRequired.connect(lambda m, a: AUTH.append([m, a]))
+    @pyqtSlot(str, str, result=str)
+    def enable(self, words, passphrase):
+        answer = super().enable(words, passphrase)
+        ENABLES.append([passphrase, answer])
+        return answer
+qmlRegisterType(LnurlAuth, 'org.electrum', 1, 0, 'LnurlAuth')
+qmlRegisterType(QEBitcoin, 'org.electrum', 1, 0, 'Bitcoin')
+
+import urllib.parse
+class _Resp:
+    def __init__(self, status, body):
+        self.status, self._body, self.content = status, body, self
+    async def read(self, n=-1):
+        k = len(self._body) if n is None or n < 0 else min(n, 5)
+        part, self._body = self._body[:k], self._body[k:]
+        return part
+async def _server(method, url, *, on_finish=None, timeout=None, **kw):
+    u = urllib.parse.urlsplit(url)
+    d = dict(urllib.parse.parse_qsl(u.query))
+    GETS.append([u.hostname, verify_der(d['key'], bytes.fromhex(d['k1']), d['sig']), d['key']])
+    return await on_finish(_Resp(200, b'{"status":"OK"}'))
+Network.async_send_http_on_proxy = _server
+
+class AppController(QObject):
+    secureWindowChanged = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self._secure = False
+        self.history = []
+    @pyqtProperty(bool, notify=secureWindowChanged)
+    def secureWindow(self): return self._secure
+    @secureWindow.setter
+    def secureWindow(self, value):
+        self._secure = bool(value)
+        self.history.append(self._secure)
+        self.secureWindowChanged.emit()
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+    @pyqtSlot(result=str)
+    def clipboardToText(self): return ''
+
+class Biometrics(QObject):
+    @pyqtProperty(bool, constant=True)
+    def isAvailable(self): return False
+    @pyqtProperty(bool, constant=True)
+    def isEnabled(self): return False
+
+config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-lnurl-auth-words-')})
+config.GUI_QML_PAYMENT_AUTHENTICATION = True
+QEConfig.instance = None
+q = QEConfig(config)
+w = old_restore(config, P['words'], passphrase=P['passphrase'], password='secret')
+qw = QEWallet(w)
+
+class Daemon(QObject):
+    walletLoaded = pyqtSignal([str, str], arguments=['name', 'path'])
+    @pyqtProperty(QObject, notify=walletLoaded)
+    def currentWallet(self): return qw
+daemon = Daemon()
+
+def pump(ms):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < ms / 1000:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.003)
+
+main = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
+AUTH_FUNCTIONS = main[main.index('    function handleAuthRequired('):main.index('    function startSwap()')]
+
+engine = QQmlEngine()
+ctx = engine.rootContext()
+ctx.setContextProperty('Config', q)
+controller, biometrics = AppController(), Biometrics()
+ctx.setContextProperty('AppController', controller)
+ctx.setContextProperty('Daemon', daemon)
+ctx.setContextProperty('Biometrics', biometrics)
+ctx.setContextProperty('FixedFont', 'PT Mono')
+qml = ('import "%s"\nimport "%s"\n' % (QUrl.fromLocalFile(M3).toString(),
+                                        QUrl.fromLocalFile(os.path.join(M3, 'controls')).toString())
+       + P['qml'].replace('%AUTH_FUNCTIONS%', AUTH_FUNCTIONS))
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(M3, 'scene.qml')))
+win = c.create()
+if win is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.stdout.flush()
+    os._exit(0)
+pump(200)
+
+def call(name, *args):
+    r = QMetaObject.invokeMethod(win, name, Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'),
+                                 *[Q_ARG('QVariant', a) for a in args])
+    return r.toVariant() if hasattr(r, 'toVariant') else r
+
+def poll(until, seconds):
+    t0 = time.monotonic()
+    while not until() and time.monotonic() - t0 < seconds:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.003)
+
+def state():
+    try:
+        return CREATED[-1].state if CREATED else None
+    except RuntimeError:
+        return None
+
+out = []
+for step in P['steps']:
+    kind = step[0]
+    if kind == 'open':
+        if not call('openLogin', PaymentIdentifier(None, step[1])):
+            print('JSON ' + json.dumps({'error': 'the login window did not load'}))
+            sys.stdout.flush()
+            os._exit(0)
+    elif kind == 'armed':      # polled, bounded (a hang guard): the login window's object armed
+        poll(lambda: CREATED and CREATED[-1].armed, 3.0)
+    elif kind == 'answered':
+        poll(lambda: state() not in ('authorizing', 'sending'), 5.0)
+    elif kind == 'wait':
+        pump(step[1])
+    elif kind == 'walletLoaded':
+        daemon.walletLoaded.emit('', '')
+    elif kind == 'js':          # a function of the scene with its arguments; its answer recorded when asked
+        r = call(step[1], *step[2:])
+        if step[1] in ('gesture',):
+            out.append({'gesture': json.loads(r)})
+    elif kind == 'look':
+        pump(50)
+        look = json.loads(call('look'))
+        look.update(enables=list(ENABLES), auth=list(AUTH), gets=list(GETS), node=bool(w.keystore.lud05_xprv),
+                    stored='lud05_xprv' in w.db.get('keystore'), secureHistory=list(controller.history),
+                    state=state())
+        out.append(look)
+print('JSON ' + json.dumps(out))
+sys.stdout.flush()
+os._exit(0)
+'''
+
+_QML = r'''
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtTest
+ApplicationWindow {
+    id: app
+    width: %WIDTH%
+    height: %HEIGHT%
+    visible: true
+    property int statusBarHeight: 0
+    property int navigationBarHeight: %NAV%
+    property var activeDialogs: []
+    property var _pendingBiometricAuth: null
+    property Item keyboardFreeZone: _keyboardFreeZone
+    property QtObject m3: M3Theme {}
+    font.pixelSize: m3.scaled(15)
+    property Component passwordDialog: Component { PasswordDialog { onClosed: destroy() } }
+    property Component messageDialog: Component { MessageDialog { onClosed: destroy() } }
+    property var login: null
+    property var captured: null
+''' + _ZONE + r'''
+%AUTH_FUNCTIONS%
+    TestCase { id: tc; when: false; name: 'gestures' }
+    function openLogin(pi) {
+        var c = Qt.createComponent(Qt.resolvedUrl('LnurlAuthDialog.qml'))
+        if (c.status !== Component.Ready) { console.log('LOGIN ' + c.errorString()); return false }
+        login = c.createObject(app, { pi: pi })
+        login.open()
+        return true
+    }
+    function find(item, name) {
+        if (!item) return null
+        if (item.objectName === name) return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) { var r = find(kids[i], name); if (r) return r }
+        if (item.contentItem && item.contentItem !== item) return find(item.contentItem, name)
+        return null
+    }
+    function loginButton(name) {
+        if (!login || !login.buttons) return null
+        for (var i = 0; i < login.buttons.length; i++) if (login.buttons[i].objectName === name) return login.buttons[i]
+        return null
+    }
+    function wordsDialogs() {
+        var l = []
+        for (var i = 0; i < activeDialogs.length; i++) if (activeDialogs[i].step !== undefined) l.push(activeDialogs[i])
+        return l
+    }
+    function words() { var l = wordsDialogs(); return l.length ? l[l.length - 1] : null }
+    function part(name) { var d = words(); return d ? find(d.contentItem, name) : null }
+    function tapLoginEnable() { var b = loginButton('loginEnable'); if (b) b.clicked(); return true }
+    function setWords(text) { part('wordsField').text = text; return true }
+    function setPassphrase(text) { part('passphraseField').text = text; return true }
+    function tapWords(name) { part(name).clicked(); return true }
+    function captureWordsEnable() { captured = part('wordsEnable'); return true }
+    function captureLoginEnable() { captured = loginButton('loginEnable'); return true }
+    function tapCaptured() { try { captured.clicked() } catch (e) { console.log('tap: ' + e) } return true }
+    function cancelWords() { words().doReject(); return true }
+    function cancelLogin() { loginButton('loginCancel').clicked(); return true }
+    function back() { var d = activeDialogs[activeDialogs.length - 1]; if (d && d.allowClose) d.doClose(); return true }
+    function tapLogin() { var b = loginButton('loginButton'); if (b) b.clicked(); return true }
+    function password(text) { activeDialogs[activeDialogs.length - 1].passwordEntered(text); return true }
+    function look() {
+        var top = activeDialogs[activeDialogs.length - 1]
+        var d = words()
+        var e = loginButton('loginEnable')
+        var msg = login ? find(login.contentItem, 'loginMessage') : null
+        var outcome = d ? find(d.contentItem, 'wordsOutcome') : null
+        return JSON.stringify({
+            login: login && login.opened !== undefined ? { message: msg && msg.visible ? msg.text : null,
+                     enable: e && e.visible ? e.text : null, enableEnabled: e ? e.enabled : null,
+                     title: login.title, icon: login.iconName } : null,
+            words: d ? { step: d.step, outcome: outcome && outcome.visible ? outcome.text : null,
+                         title: d.title } : null,
+            wordsCount: wordsDialogs().length,
+            top: !top ? 'none' : top.step !== undefined ? 'words' : top.passwordEntered !== undefined ? 'password'
+                 : top === login ? 'login' : 'other',
+            secure: AppController.secureWindow })
+    }
+    // acceptance 7 (BR-427's rule, the gesture of tests/qml/test_qml_keyboard_tap.py): `field` focused, the fake
+    // keyboard opened, `typed` typed key by key into it (or set: `set`), then ONE tap on the button `button`: the press,
+    // the keyboard closes (the focus leaves the field), a wait, a move of 1 px, the release
+    function _touch(phase, x, y) {
+        var s = tc.touchEvent(app.contentItem)
+        if (phase === 'press') s.press(0, app.contentItem, x, y)
+        else if (phase === 'move') s.move(0, app.contentItem, x, y)
+        else s.release(0, app.contentItem, x, y)
+        s.commit()
+    }
+    function _mid(item) { return item.mapToItem(app.contentItem, item.width / 2, item.height / 2) }
+    function gesture(json) {
+        var g = JSON.parse(json)
+        var f = part(g.field)
+        var input = f.field !== undefined ? f.field : f.textArea
+        if (g.set !== undefined) f.text = g.set
+        input.forceActiveFocus()
+        tc.wait(50)
+        app.kbOpen = true
+        tc.wait(400)
+        for (var i = 0; i < (g.typed || '').length; i++)
+            tc.keyClick(g.typed[i])
+        tc.wait(100)
+        var b = part(g.button)
+        var clicks = 0
+        var count = function() { clicks++ }
+        b.clicked.connect(count)
+        var p = _mid(b)
+        var r = { typed: input.text, kbOpenAtPress: app.kbOpen }
+        _touch('press', p.x, p.y)
+        r.held = _keyboardFreeZone.held === true
+        tc.wait(300)
+        r.movedBy = Math.round(_mid(b).y - p.y)
+        r.kbOpenAtWait = app.kbOpen
+        _touch('move', p.x, p.y + 1)
+        _touch('release', p.x, p.y + 1)
+        tc.wait(400)
+        try { b.clicked.disconnect(count) } catch (e) { }
+        r.clicks = clicks
+        r.step = words() ? words().step : null
+        return JSON.stringify(r)
+    }
+}
+'''
+
+
+def _qml():
+    return (_QML.replace('%WIDTH%', str(WIDTH)).replace('%HEIGHT%', str(HEIGHT)).replace('%FREE%', str(FREE))
+            .replace('%NAV%', str(NAV)).replace('%STATUS%', str(STATUS)))
+
+
+_STDERR = ['']
+
+
+def _run(steps, *, passphrase=PASSPHRASE):
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+    params = {'words': BIP39, 'passphrase': passphrase, 'steps': steps, 'qml': _qml()}
+    proc = subprocess.run([sys.executable, '-c', _SCRIPT, json.dumps(params)], capture_output=True, text=True,
+                          env=env, cwd=ROOT, timeout=300)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if proc.returncode != 0 or not lines:
+        raise AssertionError(f'subprocess failed (exit {proc.returncode}): {proc.stdout[-3000:]} {proc.stderr[-3000:]}')
+    out = json.loads(lines[-1][5:])
+    _STDERR[0] = proc.stderr[-4000:]
+    if isinstance(out, dict) and 'error' in out:
+        raise AssertionError(out['error'])
+    return out
+
+
+A = 'keyauth://site.com/l?tag=login&k1=e2af6254a8df433264fa23f67eb8188635d15ce883e8fc020989d5f82ae6f11e'
+
+
+class _Rows(unittest.TestCase):
+    maxDiff = None
+
+    def assertEqual(self, first, second, msg=None):
+        super().assertEqual(first, second, msg or ('scene stderr: ' + _STDERR[0]))
+
+
+class TestEnableThenLogIn(_Rows):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run([
+            ['open', A], ['look'],                                                      # 0: not armed yet
+            ['armed'], ['look'],                                                        # 1: armed
+            ['js', 'tapLoginEnable'], ['wait', 400], ['look'],                          # 2: the words dialog
+            ['js', 'setWords', WRONG], ['js', 'tapWords', 'wordsNext'], ['look'],       # 3: the passphrase step
+            ['js', 'setPassphrase', PASSPHRASE], ['js', 'tapWords', 'wordsEnable'], ['look'],    # 4: no match
+            ['js', 'tapWords', 'wordsBack'], ['js', 'setWords', BIP39], ['js', 'tapWords', 'wordsNext'],
+            ['js', 'setPassphrase', PASSPHRASE], ['js', 'tapWords', 'wordsEnable'], ['wait', 400], ['look'],  # 5
+            ['armed'], ['js', 'tapLogin'], ['wait', 300], ['look'],                     # 6: the password asked
+            ['js', 'password', 'secret'], ['answered'], ['wait', 200], ['look'],        # 7: logged in
+        ])
+
+    def test_the_refusal_and_its_button(self):
+        r0, r1 = self.r[0], self.r[1]
+        self.assertEqual(({'message': NO_KEY, 'enable': ENABLE, 'enableEnabled': False, 'title': '', 'icon': 'info'},
+                          'refused'), (r0['login'], r0['state']))
+        self.assertEqual((ENABLE, True), (r1['login']['enable'], r1['login']['enableEnabled']))
+
+    def test_the_words_dialog_is_secure_in_both_steps(self):
+        self.assertEqual([('words', True, 'words'), ('passphrase', True, 'words'), ('passphrase', True, 'words')],
+                         [(x['words']['step'], x['secure'], x['top']) for x in self.r[2:5]])
+        self.assertEqual((None, False, 0), (self.r[5]['words'], self.r[5]['secure'], self.r[5]['wordsCount']))
+        self.assertEqual([True, False], self.r[5]['secureHistory'])
+
+    def test_no_match_saves_nothing(self):
+        r = self.r[4]
+        self.assertEqual((NOT_MATCHING, [[PASSPHRASE, NOT_MATCHING]], False, False, 'refused'),
+                         (r['words']['outcome'], r['enables'], r['node'], r['stored'], r['state']))
+
+    def test_the_match_then_the_login(self):
+        r5, r6, r7 = self.r[5], self.r[6], self.r[7]
+        self.assertEqual(('ready', True, True, [], 'login', 2), (r5['state'], r5['node'], r5['stored'], r5['auth'],
+                                                                r5['top'], len(r5['enables'])))
+        self.assertEqual([PASSPHRASE, ''], r5['enables'][1])
+        self.assertEqual(([['payment_auth', '']], 'password', []), (r6['auth'], r6['top'], r6['gets']))
+        self.assertEqual(('done', [['site.com', True, second_key_bip39(BIP39, PASSPHRASE, 'site.com')]]),
+                         (r7['state'], r7['gets']))
+
+
+def _words_open_at_the_passphrase():
+    return [['open', A], ['armed'], ['js', 'tapLoginEnable'], ['wait', 400], ['js', 'setWords', BIP39],
+            ['js', 'tapWords', 'wordsNext'], ['js', 'setPassphrase', PASSPHRASE], ['js', 'captureWordsEnable']]
+
+
+class TestAClosingWordsDialogTakesNoTap(_Rows):
+    """E6: the words dialog closing (its X, Back, the wallet changed), then a tap on its «Enable login» with the right
+    words: no enable, no node"""
+
+    def row(self, close):
+        r = _run(_words_open_at_the_passphrase() + close + [['js', 'tapCaptured'], ['wait', 500], ['look']])
+        self.assertEqual(([], False, False, 0), (r[0]['enables'], r[0]['node'], r[0]['stored'], r[0]['wordsCount']))
+        return r[0]
+
+    def test_cancel(self):
+        self.assertEqual('refused', self.row([['js', 'cancelWords']])['state'])
+
+    def test_back(self):
+        self.assertEqual('refused', self.row([['js', 'back']])['state'])
+
+    def test_the_wallet_changed(self):
+        r = self.row([['walletLoaded']])
+        self.assertEqual(('none', None), (r['top'], r['login']))
+
+
+class TestAClosingLoginWindowOpensNoWords(_Rows):
+    """R1: the login window closing (Cancel, Back, the wallet changed), then a tap on its «Enable login on sites…»: no
+    words dialog"""
+
+    def row(self, close):
+        r = _run([['open', A], ['armed'], ['js', 'captureLoginEnable']] + close
+                 + [['js', 'tapCaptured'], ['wait', 600], ['look']])
+        self.assertEqual((0, 'none', [], False), (r[0]['wordsCount'], r[0]['top'], r[0]['enables'], r[0]['node']))
+
+    def test_cancel(self):
+        self.row([['js', 'cancelLogin']])
+
+    def test_back(self):
+        self.row([['js', 'back']])
+
+    def test_the_wallet_changed(self):
+        self.row([['walletLoaded']])
+
+
+class TestOneTapWithTheKeyboard(_Rows):
+    """acceptance 7: one tap with the keyboard open = the action, the button not moved"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run([
+            ['open', A], ['armed'], ['js', 'tapLoginEnable'], ['wait', 400],
+            ['js', 'gesture', json.dumps({'field': 'wordsField', 'set': BIP39, 'button': 'wordsNext'})],
+            ['js', 'gesture', json.dumps({'field': 'passphraseField', 'typed': PASSPHRASE, 'button': 'wordsEnable'})],
+            ['wait', 300], ['look']])
+
+    def test_next(self):
+        g = self.r[0]['gesture']
+        self.assertEqual((True, True, False, 0, 1, 'passphrase'),
+                         (g['kbOpenAtPress'], g['held'], g['kbOpenAtWait'], g['movedBy'], g['clicks'], g['step']), g)
+
+    def test_enable_login(self):
+        g = self.r[1]['gesture']
+        self.assertEqual((PASSPHRASE, True, True, False, 0, 1, None),
+                         (g['typed'], g['kbOpenAtPress'], g['held'], g['kbOpenAtWait'], g['movedBy'], g['clicks'],
+                          g['step']), g)
+        r = self.r[2]
+        self.assertEqual(([[PASSPHRASE, '']], True, 'ready'), (r['enables'], r['node'], r['state']))

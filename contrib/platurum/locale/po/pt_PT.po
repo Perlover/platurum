@@ -5490,8 +5490,17 @@ msgstr "{} não respondeu. A carteira não sabe se o acesso foi feito."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "A carteira não entende a resposta de {}."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Esta carteira não entra em sites: é necessária uma carteira de assinatura única criada com palavras da semente do Electrum (Electrum 2.0 ou posterior)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Esta carteira não pode entrar em sites. As carteiras de hardware, apenas para visualização, multi-assinaturas e de chaves importadas não podem entrar, nem algumas carteiras criadas por versões antigas do Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Esta carteira não guarda palavras da semente, por isso ainda não pode entrar em sites. Se foi restaurada a partir de palavras da semente BIP39, introduza-as uma vez para ativar o início de sessão."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Estas palavras e a frase-passe não geram as chaves desta carteira. Nada foi guardado."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "A carteira não conseguiu guardar a chave de início de sessão. Nada foi alterado."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Esta ligação de acesso está danificada ou incompleta, por isso a carteira não a pode usar."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "O site vai reconhecê-lo por uma chave criada das palavras da semente desta carteira só para este site. Nada é pago."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Ativar o início de sessão em sites…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Ativar o início de sessão em sites"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Introduza as palavras da semente BIP39 a partir das quais esta carteira foi restaurada."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Se a carteira foi restaurada com uma frase-passe BIP39, introduza-a. Caso contrário, deixe o campo vazio."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Introduza a sua semente"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "BIP39 passphrase"
+msgstr "Frase-passe BIP39"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "As palavras e a frase-passe são verificadas com as chaves desta carteira e não são guardadas. A carteira guarda apenas uma chave para entrar em sites."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Ativar o início de sessão"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Pedido de pagamento LNURL"
@@ -12279,10 +12328,6 @@ msgid "Enter cosigner seed"
 msgstr "Introduza a semente do cossignatário"
 
 msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Introduza a sua semente"
-
-msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
 msgstr "Não é uma semente Electrum. Se vier de outra carteira, escolha BIP39."
 
@@ -12489,14 +12534,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Se não tiver a certeza do que isto é, deixe-as desmarcadas e o Platurum selecionará os servidores automaticamente."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Concluir"
 
@@ -12600,6 +12637,9 @@ msgstr "Pedir segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termos e condições"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Esta carteira não entra em sites: é necessária uma carteira de assinatura única criada com palavras da semente do Electrum (Electrum 2.0 ou posterior)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

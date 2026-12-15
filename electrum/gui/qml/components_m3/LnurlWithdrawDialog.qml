@@ -26,8 +26,9 @@ import "controls"
 // «Close» works all the time and does not cancel the request. The window reads only the state of its own attempt
 // (requestDetails is shared by every window of PaymentFlow): paid → it closes itself; the service's error → in the
 // line, the button free again; expired → «Expired» in the line, nothing reset. A new link or window taking the
-// attempts from it closes it; its attempt goes on in the app's record (qeapp.LnurlWithdrawals). Closing for either
-// reason (review round 1, B-F1), the window keeps through its exit transition what it showed — «Receive» disabled.
+// attempts from it closes it; its attempt goes on in the app's record (qeapp.LnurlWithdrawals). Closing for any reason
+// (review round 1, B-F1; round 2, A-R1 = B-F6: the person's «Close», back or a tap outside too), the window keeps through
+// its exit transition what it showed — «Receive» disabled.
 M3Dialog {
     id: dialog
 
@@ -58,11 +59,14 @@ M3Dialog {
 
     // BR-595 (D8): the state on requestDetails is this window's only while it is the attached one
     readonly property bool _mine: requestDetails.withdrawWindow === dialog
-    // review round 1 (B-F1): what the window showed when its attempt ended by the payment or by a new link or window
-    // (withdrawPaid / withdrawDetached, sent while the attempt is still attached): set by the window itself before its
-    // close(). The exit transition is drawn and takes input until it ends: from then on «Receive» stays disabled
-    // (withdrawClosing; the slot refuses a closing window too), and the line, the indicator and the amount stay as they
-    // were. (The service's texts need no keeping: a new link replaces lnurlData without its notify, detailsChanged.)
+    // review round 1 (B-F1): what the window showed when it began to close. The exit transition is drawn and takes
+    // input until it ends: from then on «Receive» stays disabled (withdrawClosing; the slot refuses a closing window
+    // too), and the line, the indicator and the amount stay as they were. (The service's texts need no keeping: a new
+    // link replaces lnurlData without its notify, detailsChanged.)
+    // Kept by the window itself: before its close() when its attempt ended by the payment or by a new link or window
+    // (withdrawPaid / withdrawDetached, sent while the attempt is still attached), and — review round 2 (A-R1 = B-F6) —
+    // on every other close (aboutToHide: the person's «Close», back, a tap outside): the attempt may end in the same
+    // frame, and a window no longer `opened` hears neither signal — the state on requestDetails is reset at once
     property var _shownAtClose: null   // { state, waiting, text }
     readonly property bool withdrawClosing: _shownAtClose !== null
     readonly property string _state: _shownAtClose ? _shownAtClose.state : (_mine ? requestDetails.withdrawState : '')
@@ -70,10 +74,15 @@ M3Dialog {
     readonly property string _text: _shownAtClose ? _shownAtClose.text : (_mine ? requestDetails.withdrawText : '')
     // D7′: the amount stays as asked while the attempt waits and after its invoice expired (no reset)
     readonly property bool _held: _waiting || _state === 'expired'
+    function _keepWhatItShows() {
+        if (_shownAtClose === null)
+            _shownAtClose = { state: _state, waiting: _waiting, text: _text }
+    }
     function _closeForItsAttempt() {
-        _shownAtClose = { state: _state, waiting: _waiting, text: _text }
+        _keepWhatItShows()
         close()
     }
+    onAboutToHide: _keepWhatItShows()   // (the window is never opened again: onClosed destroys it)
 
     property bool amountValid: !dialog.insufficientLiquidity &&
         amountBtc.textAsSats.satsInt >= dialog.effectiveMinWithdrawable &&

@@ -1094,6 +1094,11 @@ class LnurlWithdrawals(QObject):
       status still unpaid → checked again (RECHECK_S, or at the expiry); else
       the window that shows it shows «Expired», or an app message (string 2) — while the app is not seen (Suspended,
       Hidden) the message waits for its return, where the payment is read again first.
+    The re-check of a payment still arriving has no cap of its own (review round 2, reviewer A): it ends when the core
+    settles the HTLC (paid); when the core fails it, or its channel closes (the expired outcome above); when the wallet
+    stops (the entry ends with no message, check-2 N1); or with the process. A peer that stays offline leaves its HTLC
+    unprocessed in the channel (lnpeer's htlc switch runs while the peer is connected): the window that shows the
+    attempt says «Waiting…» meanwhile (its «Close» works), and the expired outcome waits too.
     The record lives in the process: a restart forgets it (the plan's accepted violation)."""
 
     RECHECK_S = 5

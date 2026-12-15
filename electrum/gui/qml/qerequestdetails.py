@@ -371,9 +371,10 @@ class QERequestDetails(QObject, QtEventListener):
             return  # a second tap while the attached window's attempt waits does nothing
         if window is not None and sip.isdeleted(window):
             window = None
-        # review round 1 (B-F1): a window closing because its attempt ended (paid, or a new link or window took the
-        # attempts) starts nothing in its exit transition — its «Receive» is disabled then; this holds a call that does
-        # not go through the button too (`opened` cannot tell: it is false in the enter transition as well)
+        # review round 1 (B-F1), round 2 (A-R1 = B-F6): a closing window — its attempt ended (paid, or a new link or
+        # window took the attempts), or the person closed it («Close», back, a tap outside) — starts nothing in its exit
+        # transition (its «Receive» is disabled then); this holds a call that does not go through the button too
+        # (`opened` cannot tell: it is false in the enter transition as well; withdrawClosing is set from the close only)
         if window is not None and window.property('withdrawClosing') is True:
             return
         self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')

@@ -26,6 +26,10 @@ Kinds of cells (all behaviour; none reads a product file as text):
 Review round 1 also adds: W20, W20b (B-F1: a real click on a window fading out after its attempt ended), W15d (B-F3:
 «Receive» again after an error), W22-W22d (A-F2: a payment still arriving at the expiry check), W24 (B-F2: another
 request paid).
+Review round 2 adds: W25-W25d (A-R1 = B-F6: a real click on a window the PERSON closed, while it fades — its attempt
+paid or taken by a new link in the same frame, idle, or showing the service's error), W26 (B-F5: a real click while the
+window is still in its ENTER transition starts the attempt), W22e (A-R2: an id whose add the HTLC log dropped does not
+end the read of the channel).
 Expected values: literals written here by hand (the host `withdraw.example`, the reason `no funds here`, 150 000 sat,
 the plan's English strings, the stand-in's amount format «150 000 sat»), never read from the code under test.
 """
@@ -127,9 +131,12 @@ class StandInChannel:
     processed yet (`unfulfilled_htlcs`: id → onion, as Channel.receive_htlc puts them), the adds of its HTLC log by
     owner (`hm.get_htlc_by_id`: only the REMOTE ones are known here), its db lock, and whether it is closed"""
 
-    def __init__(self, htlcs, closed=False):  # htlcs: {htlc id: payment hash}
+    def __init__(self, htlcs, closed=False, stale=()):  # htlcs: {htlc id: payment hash}
         adds = {i: SimpleNamespace(payment_hash=h) for i, h in htlcs.items()}
-        self.unfulfilled_htlcs = {i: '00' for i in htlcs}
+        # review round 2 (A-R2): `stale` — ids left in unfulfilled_htlcs whose add the HTLC log no longer has
+        # (lnhtlc.HTLCManager.discard_unsigned_remote_updates drops an add the peer never signed, not its id there); they
+        # come first in the channel's order, and hm.get_htlc_by_id raises KeyError for them, as the real log does
+        self.unfulfilled_htlcs = {i: '00' for i in (*stale, *htlcs)}
         self.db_lock = threading.RLock()
         self.closed = closed
 
@@ -544,6 +551,18 @@ class TestTheRecord(unittest.TestCase):
         self.w.mpp[key] = RecvMPPResolution.FAILED
         self.expire(key, seconds=126)
         self.assertEqual(([(self.w, EXPIRED_MSG)], 'ended'), (self.msgs, self.armed(key)))
+
+    def test_w22e_an_id_whose_add_was_dropped_does_not_end_the_read(self):
+        # (reviewer A, round 2, R2) an id in unfulfilled_htlcs whose add the HTLC log no longer has is skipped: the read
+        # goes on to this payment's HTLC after it in the same channel, which may still be settled
+        key, fut = self.tap()
+        fut.set_result(None)
+        pump()
+        chan = StandInChannel({8: bytes.fromhex(key)}, stale=(5,))
+        self.w.channels[b'chan'] = chan
+        self.assertEqual([5, 8], list(chan.unfulfilled_htlcs))   # the dropped one is read first
+        self.expire(key)
+        self.assertEqual(([], (True, 5_000)), (self.msgs, self.armed(key)))
 
     def test_w24_another_request_paid_leaves_the_window_waiting(self):
         # (reviewer B's check, F2) plan D4′: only the attempt's own payment closes its window
@@ -974,6 +993,37 @@ def _steps():
             pump(700)
             out.append({'sameFrame': same_frame, 'fading': fading, 'center': c, 'createdAfterClick': after_click,
                         'createdAfterCall': after_call, 'final': call('read', 0)})
+        elif op == 'ownfade':   # review round 2 (A-R1 = B-F6): the PERSON closes window 0 («Close»); in the same frame its
+            # attempt ends ('paid', or 'link': a new link over it, as PaymentFlow resolves it) or nothing happens ('none');
+            # it is read 40 ms into its exit transition, then a real click on its «Receive» and the slot as its button calls
+            # it (clicked()), both while it is still drawn
+            n0 = len(WALLET.created)
+            closing = call('clickClose', 0)
+            if arg == 'paid':
+                k = key_of(0)
+                WALLET.status[k] = PR_PAID
+                record._hear_paid(WALLET, k, PR_PAID)
+                details.on_event_request_status(WALLET, k, PR_PAID)
+            elif arg == 'link':
+                details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl_data=LNURL3Data(
+                    'https://other.example/cb', '6b' * 32, 'voucher', P['min'], P['max'])))
+            pump(40)
+            fading = call('read', 0)
+            c = real_click(0)
+            pump(30)
+            after_click = len(WALLET.created)
+            call('tap', 0)
+            after_call = len(WALLET.created)
+            pump(700)
+            out.append({'closing': closing, 'fading': fading, 'center': c, 'createdBefore': n0,
+                        'createdAfterClick': after_click, 'createdAfterCall': after_call, 'final': call('read', 0)})
+        elif op == 'openclick':   # review round 2 (B-F5): a new window, a real click on its «Receive» `arg` ms after its
+            # open() — while its enter transition runs
+            i = call('openWindow')
+            pump(arg)
+            c = real_click(i)
+            pump(30)
+            out.append({'center': c, 'created': len(WALLET.created), 'read': call('read', i)})
         elif op == 'balance':
             daemon.currentWallet.setFigures(arg)
             pump(200)
@@ -1139,6 +1189,84 @@ class TestTheWindow(unittest.TestCase):
                               createdBefore=again['createdBefore'], createdAfter=again['createdAfter']))
         self.assertEqual((2, 2, 1, [], []), (out['steps'][6], out['created'], out['entries'], out['errors'], out['msgs']))
         self.assertClean(out)
+
+    # --- review round 2: a window the PERSON closed, fading (A-R1 = B-F6); a click in the enter transition (B-F5)
+
+    def assertFadesAfterThePersonsClose(self, f):
+        # the state is produced: «Close» closed it, and it is in its exit transition (closed, still drawn) when read and
+        # clicked; it is gone once the transition ended
+        self.assertEqual((False, False, True, True, False, True, {'exists': False}),
+                         (f['closing']['opened'], f['fading']['opened'], f['fading']['visible'], f['center']['exists'],
+                          f['center']['dialogOpened'], f['center']['dialogVisible'], f['final']))
+
+    def fadingAfterTheClick(self, f, keys):
+        return dict({k: f['fading'][k] for k in keys}, createdBefore=f['createdBefore'],
+                    createdAfterClick=f['createdAfterClick'], createdAfterCall=f['createdAfterCall'])
+
+    def test_w25_paid_in_the_frame_of_the_persons_close_no_second_invoice(self):
+        # (reviewer A's probe, round 2) the person taps «Close» while the attempt waits, and its payment arrives in the
+        # same frame: neither a real click nor the slot as the button calls it makes a second invoice on the used k1;
+        # the window keeps what it showed while it waited
+        out = window([['open'], ['tap', 0], ['requests', 1], ['ownfade', 'paid']])
+        f = out['steps'][3]
+        self.assertFadesAfterThePersonsClose(f)
+        self.assertEqual({'createdBefore': 1, 'createdAfterClick': 1, 'createdAfterCall': 1, 'receive': False,
+                          'busy': True, 'line': True, 'lineText': WAITING, 'readOnly': True, 'sats': 500_000},
+                         self.fadingAfterTheClick(f, self.FADING))
+        self.assertEqual((1, 0, [], []), (out['created'], out['entries'], out['errors'], out['msgs']))
+        self.assertClean(out)
+
+    def test_w25b_a_new_link_in_the_frame_of_the_persons_close_asks_nothing_for_the_old_window(self):
+        # (reviewer A's probe, round 2) the same with a new link resolved in that frame: no request to the new service
+        # for the old window's amount; the window's own attempt goes on
+        out = window([['open'], ['tap', 0], ['requests', 1], ['ownfade', 'link']])
+        f = out['steps'][3]
+        self.assertFadesAfterThePersonsClose(f)
+        self.assertEqual({'createdBefore': 1, 'createdAfterClick': 1, 'createdAfterCall': 1, 'receive': False,
+                          'busy': True, 'line': True, 'lineText': WAITING, 'readOnly': True, 'sats': 500_000},
+                         self.fadingAfterTheClick(f, self.FADING))
+        self.assertEqual((1, 1, [], []), (out['created'], out['entries'], out['errors'], out['msgs']))
+        self.assertClean(out)
+
+    def test_w25c_an_idle_window_closed_by_the_person_starts_nothing(self):
+        # (reviewer B's probe, round 2, F6) never tapped, «Close», then a click while it fades: no invoice
+        out = window([['open'], ['ownfade', 'none']])
+        f = out['steps'][1]
+        self.assertFadesAfterThePersonsClose(f)
+        self.assertEqual({'createdBefore': 0, 'createdAfterClick': 0, 'createdAfterCall': 0, 'receive': False,
+                          'busy': False, 'line': False, 'readOnly': False, 'sats': 500_000},
+                         self.fadingAfterTheClick(f, ('receive', 'busy', 'line', 'readOnly', 'sats')))
+        self.assertEqual((0, 0, [], []), (out['created'], out['entries'], out['errors'], out['msgs']))
+        self.assertClean(out)
+
+    def test_w25d_a_window_showing_the_error_closed_by_the_person_starts_no_second_attempt(self):
+        # (reviewer B's probe, round 2, F6) the service's error shown, «Close», then a click while it fades: no second
+        # invoice; the line keeps the error
+        out = window([['open'], ['click', 0], ['requests', 1], ['answer', 'error'], ['ownfade', 'none']])
+        f = out['steps'][4]
+        self.assertFadesAfterThePersonsClose(f)
+        self.assertEqual({'createdBefore': 1, 'createdAfterClick': 1, 'createdAfterCall': 1, 'receive': False,
+                          'busy': False, 'line': True, 'lineText': SERVER_ERROR},
+                         self.fadingAfterTheClick(f, ('receive', 'busy', 'line', 'lineText')))
+        self.assertEqual((1, 0, [], []), (out['created'], out['entries'], out['errors'], out['msgs']))
+        self.assertClean(out)
+
+    def check_click_while_opening(self, ms):
+        # (reviewer B's check, round 2, F5) the slot refuses a CLOSING window only: a window still opening takes the click
+        out = window([['openclick', ms]])
+        s = out['steps'][0]
+        # the state is produced: the window is drawn but not yet fully open when the click lands
+        self.assertEqual((True, False, True), (s['center']['exists'], s['center']['dialogOpened'],
+                                               s['center']['dialogVisible']), s)
+        # the click is the action: one invoice, the window waits
+        self.assertEqual((1, True, WAITING), (s['created'], s['read']['busy'], s['read']['lineText']), s)
+        self.assertClean(out)
+
+    def test_w26_a_real_click_early_in_the_enter_transition_starts_the_attempt(self):
+        self.check_click_while_opening(40)
+
+    def test_w26b_a_real_click_late_in_the_enter_transition_starts_the_attempt(self):
+        self.check_click_while_opening(100)
 
 
 # --- W16 / E2′: the keyboard rule ---------------------------------------------------------------------------------------

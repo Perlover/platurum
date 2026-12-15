@@ -7,7 +7,8 @@ the catalog check cannot see: a hint put back to Electrum's old noun («кноп
 registry from its earlier check, so `update.sh --check` stays at 0.
 
 Which text shows: the keys are asked as the app asks them (Home: qsTranslate('WalletMainView', 'Receive' / 'Send'),
-HomeTab.qml; the hints: _() with no context, qewallet.py, qsTranslate('ReceiveRequests', ...), RequestsPage.qml, and
+HomeTab.qml — the same 'Send' key also titles the Send page, SendPage.qml, so bg shows «Изпрати» there too, a recorded
+exception of the bg glossary; the hints: _() with no context, qewallet.py, qsTranslate('ReceiveRequests', ...), RequestsPage.qml, and
 qsTranslate('Invoices', ...), InvoicesPage.qml),
 their key forms in the real loader's order (electrum.i18n._key_forms), the fork's entry before Electrum's under each
 form. Electrum's catalog is not in the test image (a submodule); its entries for these three keys sit under the "|"

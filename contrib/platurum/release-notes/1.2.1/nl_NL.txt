@@ -1,0 +1,4 @@
+• LNURL-withdraw: het venster toont meteen dat het wacht op een betaling van de site, en elke opname eindigt met een resultaat.
+• LNURL-auth: inloglinks met spaties of niet-Latijnse letters werken nu.
+• Komt er on-chain een betaling binnen, dan staat op de pagina die opengaat eerst de knop om te sluiten en daaronder die om de vergoeding te verhogen.
+• Een tik op een knop geeft een korte trilling als trillen bij aanraking in het systeem aanstaat.

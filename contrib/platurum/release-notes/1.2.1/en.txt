@@ -1,0 +1,4 @@
+• LNURL-withdraw: the window shows it is waiting for the site, and every withdrawal ends with a result.
+• LNURL-auth: login links that contain spaces or non-Latin letters now work.
+• When an on-chain payment arrives, the page that opens offers to close it first, with fee bumping below.
+• A tap on a button gives a short vibration if touch vibration is on in the system.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: Das Fenster zeigt, dass es auf Zahlung von der Website wartet, und jede Auszahlung endet mit einem Ergebnis.
+• LNURL-auth: Login-Links mit Leerzeichen oder nichtlateinischen Buchstaben funktionieren jetzt.
+• Geht eine On-Chain-Zahlung ein, zeigt die geöffnete Seite zuerst die Schaltfläche zum Schließen und darunter die zum Erhöhen der Gebühr.
+• Beim Tippen auf eine Schaltfläche vibriert das Telefon kurz, wenn im System die Vibration bei Berührung aktiviert ist.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: vinduet viser med en gang at det venter på betaling fra nettstedet, og hvert uttak ender med et resultat.
+• LNURL-auth: innloggingslenker med mellomrom eller ikke-latinske bokstaver fungerer nå.
+• Når en betaling på kjeden kommer inn, viser siden som åpnes, først knappen for å lukke og knappen for å øke gebyret under den.
+• Et trykk på en knapp gir en kort vibrasjon hvis vibrering ved berøring er slått på i systemet.

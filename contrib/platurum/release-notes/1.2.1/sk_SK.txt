@@ -1,0 +1,4 @@
+• LNURL-withdraw: okno hneď ukazuje, že čaká na platbu od webovej stránky, a každý výber sa skončí výsledkom.
+• LNURL-auth: prihlasovacie odkazy s medzerami alebo nelatinskými písmenami teraz fungujú.
+• Keď príde platba on-chain, na stránke, ktorá sa otvorí, je prvé tlačidlo na zatvorenie a tlačidlo na navýšenie poplatku je pod ním.
+• Ťuknutie na tlačidlo vyvolá krátku vibráciu, ak je v systéme zapnuté vibrovanie pri dotyku.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: la ventana muestra que espera el pago del sitio, y cada retiro termina con un resultado.
+• LNURL-auth: ya funcionan los enlaces de acceso con espacios o letras no latinas.
+• Cuando llega un pago on-chain, la página que se abre muestra primero el botón para cerrar y, debajo, el de incrementar la comisión.
+• Al pulsar un botón, el teléfono vibra brevemente si la vibración al tocar está activada en el sistema.

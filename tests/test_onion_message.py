@@ -612,13 +612,18 @@ class TestOnionMessageUtils(TestPeer):
         session_key = os.urandom(32)
         introduction_point = edward.node_keypair.pubkey
         first_path_key = ecc.ECPrivkey.generate_random_key().get_public_key_bytes()
-        BlindedPath.__post_init__ = lambda _: None   # disable sanity checks
-        blinded_path = BlindedPath(
-            first_path_key=first_path_key,
-            first_node_id=None,
-            num_hops=None,
-            path=None,
-        )
+        # disable sanity checks for this one object only: a class-wide override would outlive the
+        # test and make every later BlindedPath in the same process skip its checks
+        with patch.object(BlindedPath, '__post_init__', lambda _: None):
+            blinded_path = BlindedPath(
+                first_path_key=first_path_key,
+                first_node_id=None,
+                num_hops=None,
+                path=None,
+            )
+        # the checks are back once the override's scope ends: a path with 0 hops is refused
+        with self.assertRaises(ValueError):
+            BlindedPath(first_node_id=introduction_point, first_path_key=first_path_key, num_hops=b'\x00', path=[])
         with self.assertRaises(NoRouteFound):
             create_route_to_introduction_point(alice, blinded_path, introduction_point, session_key)
 

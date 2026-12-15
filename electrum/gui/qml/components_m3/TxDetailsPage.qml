@@ -24,6 +24,10 @@ M3Page {
 
     property string txid
     property string rawtx
+    // BR-597: the page opened BY ITSELF when a payment arrived on the open receive page (PaymentFlow.openRequest,
+    // requestPaid) — «Close» comes first, filled, and «Bump fee...» is outlined after it. Set by that opening only:
+    // the page opened from History or anywhere else keeps its actions as before.
+    property bool openedByPayment: false
 
     signal closed
 
@@ -403,8 +407,8 @@ M3Page {
         Rectangle {
             Layout.fillWidth: true
             // the conditions of the buttons below, not their `visible` (that of a child of a hidden item is false)
-            visible: txdetails.canSign || txdetails.canBroadcast || txdetails.canBump || txdetails.canCpfp
-                || txdetails.canCancel
+            visible: root.openedByPayment || txdetails.canSign || txdetails.canBroadcast || txdetails.canBump
+                || txdetails.canCpfp || txdetails.canCancel
             implicitHeight: actions.implicitHeight + 2 * m3.space16
             color: m3.surface
 
@@ -417,6 +421,21 @@ M3Page {
                 columns: root._wide ? 4 : 2
                 rowSpacing: m3.space8
                 columnSpacing: m3.space8
+
+                // BR-597: the way back from the page that opened by itself after a payment — first, so the eye and
+                // the thumb meet it before «Bump fee...»; it stays when the transaction confirms (CPFP gone)
+                M3Button {
+                    id: closeButton
+                    objectName: 'txDetailsClose'
+                    Layout.fillWidth: true
+                    Layout.columnSpan: actions.columns
+                    variant: 'filled'
+                    size: 56
+                    iconName: 'close'
+                    text: qsTranslate('HelpDialog', 'Close')
+                    visible: root.openedByPayment
+                    onClicked: root.close()
+                }
 
                 M3Button {
                     id: signButton
@@ -447,10 +466,14 @@ M3Page {
 
                 M3Button {
                     id: feebumpButton
+                    objectName: 'txDetailsBumpFee'
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.columnSpan: txdetails.canCancel ? 1 : actions.columns
-                    variant: txdetails.canSign || txdetails.canBroadcast ? 'tonal' : 'filled'
+                    // BR-597: after «Close» on the page that opened by itself — outlined, enabled at once (the CPFP
+                    // dialog asks for Ok anyway)
+                    variant: root.openedByPayment ? 'outlined'
+                        : txdetails.canSign || txdetails.canBroadcast ? 'tonal' : 'filled'
                     size: 56
                     iconName: 'speed'
                     text: qsTranslate('TxDetails', 'Bump fee...')

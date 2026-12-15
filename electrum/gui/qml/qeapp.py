@@ -2179,11 +2179,20 @@ class QEAppController(BaseCrashReporter, QObject):
         wallet_types = Exception_Hook._INSTANCE.wallet_types_seen
         return ",".join(wallet_types)
 
+    _haptic_failure_logged = False  # BR-601: set on the class at the first failure of haptic(), for the rest of the run
+
     @pyqtSlot()
     def haptic(self):
         if not self.isAndroid():
             return
-        jview.performHapticFeedback(jHfc.VIRTUAL_KEY)
+        # BR-601: called on every tap of a Material 3 button (BR-596): nothing may leave this slot, and a failing
+        # vibrator is logged once per app run, not on every tap
+        try:
+            jview.performHapticFeedback(jHfc.VIRTUAL_KEY)
+        except Exception:
+            if not QEAppController._haptic_failure_logged:
+                QEAppController._haptic_failure_logged = True
+                self.logger.exception('haptic: the touch pulse failed (logged once per run)')
 
     @pyqtProperty(bool, notify=secureWindowChanged)
     def secureWindow(self):

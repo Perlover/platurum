@@ -6,7 +6,7 @@ from pathlib import Path
 
 from electrum_ecc import ECPrivkey
 
-from electrum import segwit_addr, lnutil
+from electrum import segwit_addr, lnutil, lnmsg, constants
 from electrum.bolt12 import (
     is_offer, bolt12_bech32_to_bytes, BOLT12Offer, BOLT12InvoiceRequest, BOLT12Invoice, NoMatchingChainError
 )
@@ -507,3 +507,305 @@ class TestBolt12(ElectrumTestCase):
                     signing_key=payer_key,
                     **invreq,
                 )
+
+
+# --- Platurum: cells measuring the offer reader against outside values ---------------------------------------------
+#
+# Every expected value below comes from outside electrum: the official BOLT12 vectors (their "fields" list), the
+# 12-offer-encoding.md / 01-messaging.md rules, or bytes built by the test-side helpers that follow. The helpers
+# import nothing from electrum: they are a second, minimal implementation of bech32 (no checksum), BigSize and TLV.
+
+_TS_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
+# chain hashes as they appear on the wire (reversed byte order of the genesis block hash)
+_TS_MAINNET_CHAIN = bytes.fromhex('6fe28c0ab6f1b372c1a6a246ae63f74f931e8365e15a089c68d6190000000000')
+_TS_TESTNET_CHAIN = bytes.fromhex('43497fd7f826957108f4a30fd9cec3aeba79972084e90ead01ea330900000000')
+_TS_ISSUER_ID = bytes.fromhex('02eec7245d6b7d2ccb30380bfbe2a3648cd7a942653f5aa340edcea1f283686619')  # from the vectors
+
+
+def _ts_bech32_to_bytes(s: str) -> bytes:
+    """the data part of a plain bolt12 string (no '+' joins) as bytes"""
+    data = s[s.rfind('1') + 1:].lower()
+    acc, bits, out = 0, 0, bytearray()
+    for c in data:
+        acc = (acc << 5) | _TS_CHARSET.index(c)
+        bits += 5
+        if bits >= 8:
+            bits -= 8
+            out.append((acc >> bits) & 0xff)
+    return bytes(out)
+
+
+def _ts_bytes_to_bech32(hrp: str, data: bytes) -> str:
+    acc, bits, out = 0, 0, []
+    for byte in data:
+        acc = (acc << 8) | byte
+        bits += 8
+        while bits >= 5:
+            bits -= 5
+            out.append(_TS_CHARSET[(acc >> bits) & 31])
+    if bits:
+        out.append(_TS_CHARSET[(acc << (5 - bits)) & 31])
+    return hrp + '1' + ''.join(out)
+
+
+def _ts_bigsize(n: int) -> bytes:
+    if n < 0xfd:
+        return bytes([n])
+    if n < 0x1_0000:
+        return b'\xfd' + n.to_bytes(2, 'big')
+    if n < 0x1_0000_0000:
+        return b'\xfe' + n.to_bytes(4, 'big')
+    return b'\xff' + n.to_bytes(8, 'big')
+
+
+def _ts_tlv(*records: tuple) -> bytes:
+    return b''.join(_ts_bigsize(t) + _ts_bigsize(len(v)) + v for t, v in records)
+
+
+def _ts_offer(*records: tuple, hrp: str = 'lno') -> str:
+    return _ts_bytes_to_bech32(hrp, _ts_tlv(*records))
+
+
+def _ts_read_blinded_paths(raw: bytes) -> list:
+    """BOLT4 blinded_path list: first_node_id (sciddir_or_pubkey), first_path_key, num_hops, onionmsg_hop * num_hops"""
+    paths, i = [], 0
+    while i < len(raw):
+        id_len = 9 if raw[i] in (0, 1) else 33
+        first_node_id = raw[i:i + id_len]
+        i += id_len
+        first_path_key = raw[i:i + 33]
+        num_hops = raw[i + 33]
+        i += 34
+        hops = []
+        for _ in range(num_hops):
+            blinded_node_id = raw[i:i + 33]
+            enclen = int.from_bytes(raw[i + 33:i + 35], 'big')
+            hops.append((blinded_node_id, enclen, raw[i + 35:i + 35 + enclen]))
+            i += 35 + enclen
+        paths.append((first_node_id, first_path_key, num_hops, hops))
+    return paths
+
+
+def _ts_paths_of(offer_paths) -> list:
+    return [(p.first_node_id, p.first_path_key, p.hop_count,
+             [(h.blinded_node_id, h.enclen, h.encrypted_recipient_data) for h in p.path]) for p in offer_paths]
+
+
+# vector field type -> (attribute of BOLT12Offer, the value read from the field's bytes by the test)
+_TS_OFFER_FIELDS = {
+    2: ('offer_chains', lambda b: [b[i:i + 32] for i in range(0, len(b), 32)]),
+    4: ('offer_metadata', lambda b: b),
+    6: ('offer_currency', lambda b: b.decode('utf-8')),
+    8: ('offer_amount', lambda b: int.from_bytes(b, 'big')),
+    10: ('offer_description', lambda b: b.decode('utf-8')),
+    12: ('offer_features', lambda b: int.from_bytes(b, 'big')),
+    14: ('offer_absolute_expiry', lambda b: int.from_bytes(b, 'big')),
+    16: ('offer_paths', _ts_read_blinded_paths),
+    18: ('offer_issuer', lambda b: b.decode('utf-8')),
+    20: ('offer_quantity_max', lambda b: int.from_bytes(b, 'big')),
+    22: ('offer_issuer_id', lambda b: b),
+}
+# unknown odd types the TLV reader skips: not represented by the decoder, so not compared (deferred to BOLT12 part 2:
+# the invoice_request must copy them verbatim)
+_TS_NOT_COMPARED_TYPES = {33, 1000000033}
+# what a refused offer may raise; NoMatchingChainError (a valid offer for another chain) is deliberately not in it
+_REFUSED = (ValueError, lnmsg.FailedToParseMsg, lnutil.IncompatibleOrInsaneFeatures)
+
+
+def _load_vectors(name: str) -> list:
+    with open(Path(__file__).parent / name, 'r') as f:
+        return json.load(f)
+
+
+class TestBolt12OfferReader(ElectrumTestCase):
+    """Platurum: the offer reader against the official vectors and the BOLT12 reader rules."""
+
+    def _on_network(self, net, func):
+        old_net = constants.net
+        net.set_as_network()
+        try:
+            return func()
+        finally:
+            old_net.set_as_network()
+
+    def _decode_on_vector_network(self, vector: dict) -> BOLT12Offer:
+        chains = [bytes.fromhex(f['hex']) for f in vector['fields'] if f['type'] == 2]
+        net = constants.BitcoinMainnet
+        if chains and _TS_MAINNET_CHAIN not in chains[0] and _TS_TESTNET_CHAIN in chains[0]:
+            net = constants.BitcoinTestnet
+        return self._on_network(net, lambda: BOLT12Offer.decode(vector['bolt12']))
+
+    def test_offers_vector_valid_fields(self):
+        """every valid vector decodes, and its fields and the decoded attributes are the same set with the same values"""
+        valid = [v for v in _load_vectors('bolt12_offers_test.json') if v['valid']]
+        self.assertEqual(len(valid), 20)
+        offer_attrs = [f.name for f in fields(BOLT12Offer) if not f.name.startswith('_')]
+        for vector in valid:
+            with self.subTest(vector['description']):
+                offer = self._decode_on_vector_network(vector)
+                compared = set()
+                for f in vector['fields']:
+                    if f['type'] in _TS_NOT_COMPARED_TYPES:
+                        continue
+                    attr, read = _TS_OFFER_FIELDS[f['type']]
+                    value = getattr(offer, attr)
+                    if attr == 'offer_paths':
+                        value = _ts_paths_of(value)
+                    elif attr == 'offer_features':
+                        value = int(value)
+                    self.assertEqual(read(bytes.fromhex(f['hex'])), value, msg=attr)
+                    compared.add(attr)
+                decoded = {a for a in offer_attrs if getattr(offer, a) is not None}
+                self.assertEqual(compared, decoded)
+                self.assertEqual({}, offer._unknown_fields)
+        # an offer for testnet only is refused as an offer for another chain on mainnet ...
+        testnet_vector, = [v for v in valid if v['description'] == 'for testnet']
+        with self.subTest('for testnet, on mainnet'):
+            with self.assertRaises(NoMatchingChainError):
+                BOLT12Offer.decode(testnet_vector['bolt12'])
+        # ... and an offer without chains (bitcoin only) or for bitcoin is refused off mainnet
+        bitcoin_vectors = [v for v in valid if not any(f['type'] == 2 for f in v['fields'])
+                           or v['description'] in ('for bitcoin (redundant)', 'for bitcoin or liquidv1')]
+        self.assertEqual(len(bitcoin_vectors), 19)
+        for net in (constants.BitcoinTestnet, constants.BitcoinRegtest):
+            for vector in bitcoin_vectors:
+                with self.subTest(f"{vector['description']}, on {net.NET_NAME}"):
+                    with self.assertRaises(NoMatchingChainError):
+                        self._on_network(net, lambda: BOLT12Offer.decode(vector['bolt12']))
+
+    def test_offers_vector_invalid(self):
+        """every invalid vector is refused (on mainnet), with a parse or validation error"""
+        invalid = [v for v in _load_vectors('bolt12_offers_test.json') if not v['valid']]
+        self.assertEqual(len(invalid), 30)
+        for vector in invalid:
+            with self.subTest(vector['description']):
+                with self.assertRaises(_REFUSED):
+                    BOLT12Offer.decode(vector['bolt12'])
+
+    def test_offers_vector_blinded_path_reframed(self):
+        """
+        The vectors "zero num_hops", "bad first_node_id", "bad path_key" and "bad blinded_node_id" carry their
+        offer_paths without a TLV length, so any reader refuses them for the framing alone. Here the same values are
+        framed correctly (TLV length, a hop with enclen 1 and data 00): each is refused for its own reason.
+        """
+        good, bad = b'\x02' * 33, b'\x03' * 33  # 02..02 is a valid point, 03..03 is not
+
+        def offer(first_node_id, path_key, hops):
+            path = first_node_id + path_key + bytes([len(hops)]) + b''.join(h + b'\x00\x01\x00' for h in hops)
+            return _ts_offer((10, b'ALICE'), (16, path), (22, good))
+        # control: the framing itself is accepted when every value is valid
+        self.assertEqual(1, len(BOLT12Offer.decode(offer(good, good, [good])).offer_paths))
+        cases = {
+            'zero num_hops in blinded_path': offer(good, good, []),
+            'bad first_node_id in blinded_path': offer(bad, good, [good]),
+            'bad path_key in blinded_path': offer(good, bad, [good]),
+            'bad blinded_node_id in onionmsg_hop': offer(good, good, [bad]),
+        }
+        for name, string in cases.items():
+            with self.subTest(name):
+                with self.assertRaises(_REFUSED):
+                    BOLT12Offer.decode(string)
+
+    def test_sciddir_or_pubkey_errors(self):
+        """a first_node_id with a prefix outside 0-3 is a parse error, not a bare Exception"""
+        with self.subTest('prefix 04, through an offer'):
+            path = b'\x04' + b'\x02' * 32 + b'\x02' * 33 + b'\x01' + b'\x02' * 33 + b'\x00\x01\x00'
+            with self.assertRaises(lnmsg.FailedToParseMsg):
+                BOLT12Offer.decode(_ts_offer((10, b'ALICE'), (16, path), (22, _TS_ISSUER_ID)))
+        with self.subTest('empty, read directly'):
+            # defensive unit: no caller reaches this branch (a TLV record is never read past its end)
+            with self.assertRaises(lnmsg.UnexpectedEndOfStream):
+                lnmsg._read_primitive_field(fd=io.BytesIO(b''), field_type='sciddir_or_pubkey', count=1)
+
+    def test_offers_later_vectors(self):
+        """
+        Three invalid cases the official offers-test.json gained after the copy this PR carries
+        (lightning/bolts 191462825ae341f0a27098765c075f01ca9bc6c2, bolt12/offers-test.json)
+        """
+        cases = {
+            'Invalid: zero offer_amount':
+                'lno1pqqq5qqkyyp4he0fg7pqje62jmnq78cr0ashv4q06qql58tyd9rhp3t2wuyugtq',
+            'Invalid: zero offer_amount with currency':
+                'lno1qcp4256ypqqq5qqkyyp4he0fg7pqje62jmnq78cr0ashv4q06qql58tyd9rhp3t2wuyugtq',
+            'Bech32 padding exceeds 4-bit limit':
+                'lno1zcss9mk8y3wkklfvevcrszlmu23kfrxh49px20665dqwmn4p72pkseseq',
+        }
+        for name, string in cases.items():
+            with self.subTest(name):
+                with self.assertRaises(_REFUSED):
+                    BOLT12Offer.decode(string)
+
+    def test_format_string_vector(self):
+        """valid strings read as the bytes of the complete string; invalid ones are refused"""
+        tests = _load_vectors('bolt12_format_string_test.json')
+        self.assertEqual(12, len(tests))
+        complete, = [t['string'] for t in tests if t['comment'] == 'A complete string is valid']
+        expected = _ts_bech32_to_bytes(complete)
+        for t in tests:
+            with self.subTest(f"{t['comment']}: {t['string']!r}"):
+                if t['valid']:
+                    self.assertEqual(expected, bolt12_bech32_to_bytes(t['string']))
+                    self.assertTrue(is_offer(t['string']))
+                    self.assertEqual('An example description', BOLT12Offer.decode(t['string']).offer_description)
+                else:
+                    self.assertFalse(is_offer(t['string']))
+                    with self.assertRaises(ValueError):
+                        BOLT12Offer.decode(t['string'])
+
+    def test_offer_tlv_type_ranges(self):
+        """an offer may only hold TLV types 1-79 and 1000000000-1999999999 (12-offer-encoding.md, reader)"""
+        cases = {33: True, 79: True, 1000000001: True, 1999999999: True,
+                 81: False, 999999999: False, 2000000001: False}
+        for tlv_type, accepted in cases.items():
+            with self.subTest(tlv_type=tlv_type, accepted=accepted):
+                string = _ts_offer(*sorted([(10, b'test'), (22, _TS_ISSUER_ID), (tlv_type, b'\x00')]))
+                if accepted:
+                    self.assertEqual('test', BOLT12Offer.decode(string).offer_description)
+                else:
+                    with self.assertRaises(_REFUSED):
+                        BOLT12Offer.decode(string)
+
+    def test_offer_features_minimal(self):
+        """offer_features must be minimally encoded (no leading zero byte)"""
+        feature_bytes = bytes.fromhex('08000000000000000000000000')  # vector "with feature"
+        cases = {'00': (b'\x00', False), '00 + with feature': (b'\x00' + feature_bytes, False),
+                 'with feature': (feature_bytes, True)}
+        for name, (features, accepted) in cases.items():
+            with self.subTest(name):
+                string = _ts_offer((10, b'test'), (12, features), (22, _TS_ISSUER_ID))
+                if accepted:
+                    self.assertEqual(int.from_bytes(feature_bytes, 'big'), int(BOLT12Offer.decode(string).offer_features))
+                else:
+                    with self.assertRaises(_REFUSED):
+                        BOLT12Offer.decode(string)
+
+    def test_offer_hrp(self):
+        """the offer reader refuses a string with another prefix"""
+        records = ((10, b'test'), (22, _TS_ISSUER_ID))
+        self.assertEqual('test', BOLT12Offer.decode(_ts_offer(*records)).offer_description)  # control
+        for hrp in ('lnr', 'lni', 'lnx'):
+            with self.subTest(hrp):
+                with self.assertRaises(_REFUSED):
+                    BOLT12Offer.decode(_ts_offer(*records, hrp=hrp))
+
+    def test_offer_text_characters(self):
+        """offer_description and offer_issuer follow the Bolt #1 rule: no Cc, Cf, Cs, Co, Zl, Zp characters"""
+        refused = {'LF': '\n', 'RIGHT-TO-LEFT OVERRIDE': '‮', 'ZERO WIDTH JOINER': '‍',
+                   'private use E000': '', 'LINE SEPARATOR': ' ', 'PARAGRAPH SEPARATOR': ' '}
+        accepted = {'HOT BEVERAGE': '☕', 'e + COMBINING ACUTE': 'é', 'VARIATION SELECTOR-16': '️',
+                    'Hebrew': 'שלום', 'SPACE': ' '}
+
+        def offer(description: str, issuer: str) -> str:
+            return _ts_offer((10, description.encode('utf-8')), (18, issuer.encode('utf-8')), (22, _TS_ISSUER_ID))
+        for name, char in refused.items():
+            for field_name in ('description', 'issuer'):
+                with self.subTest(f'{name} in {field_name}'):
+                    text = f'coffee{char}shop'
+                    string = offer(text, 'shop') if field_name == 'description' else offer('coffee', text)
+                    with self.assertRaises(_REFUSED):
+                        BOLT12Offer.decode(string)
+        for name, char in accepted.items():
+            with self.subTest(f'{name} accepted'):
+                text = f'coffee{char}shop'
+                decoded = BOLT12Offer.decode(offer(text, text))
+                self.assertEqual((text, text), (decoded.offer_description, decoded.offer_issuer))

@@ -1062,3 +1062,72 @@ class TestCommandsTestnet(ElectrumTestCase):
 
         # set back to Testnet
         constants.net = prev_net
+
+
+class TestCommandsBolt12(ElectrumTestCase):
+    """Platurum: decode_bolt12 string forms, and the blinded-path commands after BlindedPath became a dataclass."""
+
+    # format-string-test.json, "A complete string is valid": its fields, read by hand from the string's bytes
+    COMPLETE = ('lno1pqps7sjqpgtyzm3qv4uxzmtsd3jjqer9wd3hy6tsw35k7msjzfpy7nz5yqcnygrfdej82um5wf5k2uckyypwa3eyt44h6txtxqu'
+                'qh7lz5djge4afgfjn7k4rgrkuag0jsd5xvxg')
+
+    def setUp(self):
+        super().setUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+
+    async def test_decode_bolt12_string_forms(self):
+        cmds = Commands(config=self.config)
+        joined_forms = {
+            'complete': self.COMPLETE,
+            '+ joins': self.COMPLETE[:15] + '+' + self.COMPLETE[15:40] + '+' + self.COMPLETE[40:],
+            '+ and whitespace, uppercase': (self.COMPLETE[:15] + '+ \n' + self.COMPLETE[15:]).upper(),
+        }
+        for name, string in joined_forms.items():
+            with self.subTest(name):
+                decoded = json.loads(await cmds.decode_bolt12(bech32=string))
+                self.assertEqual('An example description', decoded['offer_description']['description'])
+                self.assertEqual('BOLT 12 industries', decoded['offer_issuer']['issuer'])
+                self.assertEqual(1_000_000, decoded['offer_amount']['amount'])
+                self.assertEqual('02eec7245d6b7d2ccb30380bfbe2a3648cd7a942653f5aa340edcea1f283686619',
+                                 decoded['offer_issuer_id']['id'])
+        refused = {
+            'unknown prefix': 'lnx1' + self.COMPLETE[4:],
+            'mixed case': self.COMPLETE[:20] + self.COMPLETE[20:].upper(),
+            '+ not between two bech32 characters': self.COMPLETE + '+',
+        }
+        for name, string in refused.items():
+            with self.subTest(name):
+                with self.assertRaises(UserFacingException):
+                    await cmds.decode_bolt12(bech32=string)
+
+    async def test_blinded_path_commands(self):
+        """get_blinded_path_via's hex is read by the test; send_onion_message hands that same path on as a BlindedPath"""
+        from electrum.lnonion import BlindedPath
+        peer_pubkey = bytes.fromhex('02eec7245d6b7d2ccb30380bfbe2a3648cd7a942653f5aa340edcea1f283686619')
+        our_pubkey = bytes.fromhex('0324653eac434488002cc06bbfb7f10fe18991e35f9fe4302dbea6d2353dc0ab1c')
+        w = mock.Mock()
+        w.lnworker.lnpeermgr.peers = {peer_pubkey: mock.Mock()}
+        w.lnworker.node_keypair.pubkey = our_pubkey
+        cmds = Commands(config=self.config)
+
+        raw = bytes.fromhex(await cmds.get_blinded_path_via(peer_pubkey.hex(), dummy_hops=1, wallet=w))
+        # blinded_path: first_node_id, first_path_key, num_hops, then per hop blinded_node_id, u16 enclen, data
+        self.assertEqual(peer_pubkey, raw[:33])
+        first_path_key, num_hops = raw[33:66], raw[66]
+        self.assertEqual(3, num_hops)  # the peer, us, one dummy hop
+        hops, i = [], 67
+        for _ in range(num_hops):
+            enclen = int.from_bytes(raw[i + 33:i + 35], 'big')
+            hops.append((raw[i:i + 33], enclen, raw[i + 35:i + 35 + enclen]))
+            i += 35 + enclen
+        self.assertEqual(len(raw), i)
+
+        with mock.patch('electrum.commands.send_onion_message_to') as send:
+            result = await cmds.send_onion_message(raw.hex(), 'hello', wallet=w)
+        self.assertEqual({'success': True}, result)
+        (lnworker, destination, payload), _ = send.call_args
+        self.assertIsInstance(destination, BlindedPath)
+        self.assertEqual((peer_pubkey, first_path_key, num_hops),
+                         (destination.first_node_id, destination.first_path_key, destination.hop_count))
+        self.assertEqual(hops, [(h.blinded_node_id, h.enclen, h.encrypted_recipient_data) for h in destination.path])
+        self.assertEqual({'message': {'text': b'hello'}}, payload)

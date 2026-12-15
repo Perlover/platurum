@@ -1,0 +1,4 @@
+• LNURL-withdraw: cửa sổ cho thấy ngay là đang chờ thanh toán từ trang web, và mỗi lần rút tiền đều kết thúc bằng một kết quả.
+• LNURL-auth: liên kết đăng nhập có dấu cách hoặc chữ cái không phải Latin nay đã dùng được.
+• Khi nhận được khoản thanh toán on-chain, trang mở ra đặt nút đóng lên đầu và nút tăng phí ở bên dưới.
+• Khi chạm vào nút, điện thoại sẽ rung ngắn nếu rung khi chạm đang bật trong cài đặt hệ thống.

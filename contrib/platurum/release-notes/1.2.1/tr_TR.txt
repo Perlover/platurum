@@ -1,0 +1,4 @@
+• LNURL-withdraw: pencere siteden ödeme beklediğini hemen gösterir ve başlatılan her çekim bir sonuçla biter.
+• LNURL-auth: boşluk veya Latin dışı harf içeren giriş bağlantıları artık çalışıyor.
+• Zincir üstü bir ödeme geldiğinde açılan sayfada önce kapatma düğmesi, altında ücret artırma düğmesi yer alır.
+• Sistemde dokunma titreşimi açıksa bir düğmeye dokunmak kısa bir titreşim verir.

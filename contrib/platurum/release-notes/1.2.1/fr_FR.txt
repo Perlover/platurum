@@ -1,0 +1,4 @@
+• LNURL-withdraw : la fenêtre montre qu'elle attend le paiement du site, et chaque retrait se termine par un résultat.
+• LNURL-auth : les liens de connexion contenant des espaces ou des lettres non latines fonctionnent désormais.
+• À l'arrivée d'un paiement sur la chaîne, la page qui s'ouvre affiche d'abord le bouton pour la fermer, puis, en dessous, celui pour augmenter les frais.
+• Un appui sur un bouton donne une brève vibration si la vibration au toucher est activée dans le système.

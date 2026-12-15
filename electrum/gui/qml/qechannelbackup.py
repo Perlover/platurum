@@ -1439,7 +1439,12 @@ class QEChannelBackup(QObject):
     _instances = weakref.WeakSet()
 
     changed = pyqtSignal()
+    # BR-569: the notify of the state row (`state`, `stateNumber`): emitted with every `changed`, and alone when the
+    # network map names a node the row showed by its key. Only the row listens: the opening gate listens to `changed`
+    # (QEChannelGate._on_backup_changed evaluates every pending gate again), which a map event never emits
+    stateChanged = pyqtSignal()
     _threadChanged = pyqtSignal()
+    _mapChanged = pyqtSignal()
     shareRequested = pyqtSignal()
 
     # the app sets it (qeapp.ElectrumQmlApplication): an object made by QEWallet starts its threads only then — a QEWallet
@@ -1503,6 +1508,14 @@ class QEChannelBackup(QObject):
         self._grace_timer = None     # a QTimer of the GUI thread (D6)
         self.grace_timer_threads = []  # the QThreads the grace timer was made on (a cell reads it)
         self._threadChanged.connect(self._on_thread_changed, Qt.ConnectionType.QueuedConnection)
+        # BR-569 (review F1): the state row as its readers were last told it — set by the first read after a notification
+        # and by a map event that notifies; None: no read since the last `changed`. Never by every read: a page read while
+        # the map loads (the name already there) would hide the change from a row told the key
+        self._shown_state = None
+        # one slot of the GUI thread drops the row and then notifies — `changed` comes on the GUI thread (direct) and from
+        # another thread (record_shared on the asyncio thread: queued), the drop always BEFORE the readers read again
+        self.changed.connect(self._on_changed_state)
+        self._mapChanged.connect(self._on_map_changed, Qt.ConnectionType.QueuedConnection)
         # plain callbacks of the core's events (asyncio thread); the registry keeps weak references: held here
         self._cb_channel = self._on_channel_event
         self._cb_channels_updated = self._on_channels_updated_event
@@ -1510,6 +1523,10 @@ class QEChannelBackup(QObject):
         # track carry-harden (plan v1 D3, BR-338 F13): the core's own event after a stored carry fact changed (a proof, a
         # merge) — the same handler; a dedicated name, so that no other listener of channels_updated runs for it
         register_callback(self._cb_channels_updated, ['channels_updated', 'saved_state_carry'])
+        # BR-569 (as BR-559 for the channel list): the network map is read from disk after the start and grows while it
+        # syncs; a node the state row named by its key may get its name then
+        self._cb_map = self._on_map_event
+        register_callback(self._cb_map, ['gossip_db_loaded', 'ln_gossip_sync_progress'])
         self._coordinator = None
         QEChannelBackup._instances.add(self)
         self._package = self._compute_package_here()
@@ -1542,6 +1559,7 @@ class QEChannelBackup(QObject):
         try:
             unregister_callback(self._cb_channel)
             unregister_callback(self._cb_channels_updated)
+            unregister_callback(self._cb_map)
         except Exception:
             pass
         with self._lock:
@@ -2431,14 +2449,42 @@ class QEChannelBackup(QObject):
         self._package = self._compute_package_here()
         self.changed.emit()
 
-    @pyqtProperty(int, notify=changed)
+    @pyqtSlot()
+    def _on_changed_state(self):
+        """BR-569: every `changed` notifies the state row; the row its readers read now is the next comparison's base"""
+        self._shown_state = None
+        self.stateChanged.emit()
+
+    def _on_map_event(self, *args) -> None:
+        """BR-569: gossip_db_loaded / ln_gossip_sync_progress (the asyncio thread): the GUI thread looks again"""
+        if not self._stopping.is_set():
+            self._mapChanged.emit()
+
+    @pyqtSlot()
+    def _on_map_changed(self):
+        """BR-569: the state row drawn again only if its text changed with the map (a node's name for its key);
+        never `changed`: the opening gate is not evaluated again for a name"""
+        if self._stopping.is_set() or self._shown_state is None:
+            return
+        fresh = self._state_map()
+        if fresh != self._shown_state:
+            self._shown_state = fresh  # what the readers are told now, kept BEFORE the signal (their reads keep it)
+            self.stateChanged.emit()
+
+    def _state_map(self) -> dict:
+        v = self.state_view()
+        return {'number': v.number, 'tone': v.tone, 'title': v.title, 'lines': v.lines, 'buttons': v.buttons}
+
+    @pyqtProperty(int, notify=stateChanged)
     def stateNumber(self):
         return self.state_view().number
 
-    @pyqtProperty('QVariantMap', notify=changed)
+    @pyqtProperty('QVariantMap', notify=stateChanged)
     def state(self):
-        v = self.state_view()
-        return {'number': v.number, 'tone': v.tone, 'title': v.title, 'lines': v.lines, 'buttons': v.buttons}
+        fresh = self._state_map()
+        if self._shown_state is None:  # the first read since the last notification (review F1: only then)
+            self._shown_state = fresh
+        return fresh
 
     @pyqtProperty(bool, notify=changed)
     def placeChosen(self):

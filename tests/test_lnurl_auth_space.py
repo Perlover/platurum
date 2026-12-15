@@ -5,7 +5,8 @@ anywhere in it does not (electrum/lnurl_auth.py parse_login, plan D1 and D2).
 - C1 TestTheEncodedLink: parse_login over literal links -> the literal URL that is checked, signed for and sent (the
   path and the query in RFC 3986 percent-encoding: UTF-8 bytes as upper-case %XX, a percent-encoded byte of the link
   kept as written, a stray '%' as %25), or the literal refusal. The ends of the link stripped of C0 controls and space
-  (WHATWG's first step); a control, format or surrogate character anywhere else refused.
+  (WHATWG's first step); a control, format or surrogate character anywhere else refused. Only those are stripped: at
+  either end a format character, DEL, NEL or a byte order mark is refused, a NO-BREAK SPACE kept and sent encoded.
 - C2 TestBothFormsLogIn: the two forms of the owner's link (a bech32 `lightning:LNURL1...` and LUD-17's
   `keyauth://...:443/...`) through the REAL PaymentIdentifier and the REAL QELnurlAuth over a REAL wallet, the network
   being the made-up LUD-04 server of tests/test_lnurl_auth_flow.py (it verifies the signature) with a recorder of the
@@ -26,7 +27,6 @@ import unittest
 import urllib.parse
 from unittest import mock
 
-from electrum.gui.qml import qelnurlauth
 from electrum.lnurl_auth import parse_login, sign_login, signed_url, request_login, LoginLinkError
 from electrum.network import Network
 
@@ -80,6 +80,8 @@ class TestTheEncodedLink(unittest.TestCase):
             f'\x00{H}/l?{TAIL}': f'{H}/l?{TAIL}',
             f'{H}/l?{TAIL} ': f'{H}/l?{TAIL}',
             f'{H}/l?{TAIL}\x00': f'{H}/l?{TAIL}',
+            # a space that is not ASCII is not one of them: at the end too it is kept, sent encoded
+            f'{H}/l?{TAIL}&n=x\N{NO-BREAK SPACE}': f'{H}/l?{TAIL}&n=x%C2%A0',
             # a raw '#' starts the fragment, dropped as before; what precedes it is sent
             f'{H}/l?{TAIL}&n=P #1': f'{H}/l?{TAIL}&n=P%20',
         }
@@ -111,6 +113,15 @@ class TestTheEncodedLink(unittest.TestCase):
             f'https://lo\N{SOFT HYPHEN}gin.example/l?{TAIL}': 'hidden character',
             f'https://lo\N{ZERO WIDTH SPACE}gin.example/l?{TAIL}': 'hidden character',
             f'{H}/l?{TAIL}#a\N{ZERO WIDTH SPACE}b': 'hidden character',
+            f'{H}/l?{TAIL}#a\x07b': 'hidden character',
+            # at either end of the link: not a C0 control or space, so not stripped (D1) — refused, never dropped
+            f'{H}/l?{TAIL}&n=a\N{RIGHT-TO-LEFT OVERRIDE}': 'hidden character',
+            f'{H}/l?{TAIL}&n=a\N{RIGHT-TO-LEFT OVERRIDE}\r\n': 'hidden character',
+            f'{H}/l?{TAIL}\N{ZERO WIDTH SPACE}': 'hidden character',
+            f'{H}/l?{TAIL}&n=a\x7f': 'hidden character',
+            f'{H}/l?{TAIL}&n=a\x85': 'hidden character',
+            f'\N{ZERO WIDTH NO-BREAK SPACE}{H}/l?{TAIL}': 'hidden character',
+            f'\N{RIGHT-TO-LEFT OVERRIDE}{H}/l?{TAIL}': 'hidden character',
             # the host rules as before
             f'https://login\N{NO-BREAK SPACE}.example/l?{TAIL}': 'IDNA forms differ',
             f'https://login.example evil.example/l?{TAIL}': 'not an openable https/onion URL',
@@ -147,8 +158,7 @@ class TestBothFormsLogIn(_Flow):
 
     async def login(self, text, qw):
         server = _Recorder()
-        with mock.patch.object(Network, 'async_send_http_on_proxy', new=server), \
-                mock.patch.object(qelnurlauth, 'sign_login', wraps=sign_login):
+        with mock.patch.object(Network, 'async_send_http_on_proxy', new=server):
             auth = self.window(text, qw)
             self.assertEqual(('ready', 'login.example', []), (auth.state, auth.domain, server.calls))
             await self.tap_and_proceed(auth, server)
@@ -205,7 +215,10 @@ class TestTheWire(_Flow):
             await writer.drain()
             writer.close()
         qw = self.restore(SEGWIT)
-        req = parse_login(link)
+        try:
+            req = parse_login(link)
+        except LoginLinkError as e:
+            self.fail(f'refused: {e}')
         sig, key = sign_login(qw.wallet.keystore, None, req)
         u = urllib.parse.urlsplit(signed_url(req, sig, key))
         server = await asyncio.start_server(handle, '127.0.0.1', 0)

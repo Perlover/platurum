@@ -43,6 +43,16 @@ Button {
     font.letterSpacing: m3.textStyle('labelLarge').tracking
     font.capitalization: Font.MixedCase
 
+    // BR-596: one short touch pulse per activation (`clicked`): a tap released on the button, the keyboard. A press
+    // dragged off and released outside, a disabled button and a press-and-hold that a place handles (Qt emits no
+    // clicked after it) give none. AppController.haptic() is Android's VIRTUAL_KEY, which keeps the system setting
+    // for touch feedback; elsewhere it does nothing. A place's own onClicked runs as well (handlers add up).
+    // The guard: scenes built without AppController, or with a stand-in that has no haptic(), stay silent.
+    onClicked: {
+        if (typeof AppController !== 'undefined' && AppController && typeof AppController.haptic === 'function')
+            AppController.haptic()
+    }
+
     readonly property color _fg: enabled
         ? contentColor
         : Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.disabledContentOpacity)

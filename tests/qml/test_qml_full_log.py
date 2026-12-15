@@ -13,7 +13,7 @@ read from the code under test.
   its own, on a COPY of the Material 3 QML whose `main.qml` is the scene (the real SettingsTab, the window of a
   message as the product's root file declares it). Stand-ins, all of them: QEDaemon.instance (only `walletLoaded`);
   the plugins (none); a subclass of the controller that overrides `isAndroid` (the answer the cell gives),
-  `bindIntent` (nothing) and `doShare` (a recorder); the two Android calls `_save_chunks_to_downloads` and
+  `bindIntent` (nothing), `haptic` (nothing) and `doShare` (a recorder); the two Android calls `_save_chunks_to_downloads` and
   `_share_file` (recorders); `systemSdkVersion` (the number the cell gives); for the two cells of a collection that
   fails or finds no log, the answer of `read_recent_logs` (an error, or no text).
   «Nothing read» is counted where Python opens files: an audit hook counts the opens (`open`) and the listings
@@ -605,6 +605,11 @@ class Controller(qeapp.QEAppController):
     @pyqtSlot(str, str)
     def doShare(self, data, title):
         plain.append({'text': data, 'title': title})
+
+    # BR-596: every M3 button calls haptic() on a tap; the product's calls Android's view, which this scene has not
+    @pyqtSlot()
+    def haptic(self):
+        pass
 
 
 application.engine = QQmlApplicationEngine()

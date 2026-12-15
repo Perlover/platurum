@@ -5479,8 +5479,17 @@ msgstr "{} non ha risposto. Il portafoglio non sa se l'accesso è riuscito."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Il portafoglio non capisce la risposta di {}."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Questo portafoglio non può accedere ai siti: serve un portafoglio a firma singola creato dalle parole del seed di Electrum (Electrum 2.0 o successivo)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Questo portafoglio non può accedere ai siti. Non possono accedere i portafogli hardware, di sola osservazione, multifirma e a chiavi importate, né alcuni portafogli creati da vecchie versioni di Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Questo portafoglio non conserva le parole del seed, quindi non può ancora accedere ai siti. Se è stato ripristinato da parole del seed BIP39, inseriscile una volta per attivare l'accesso."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Queste parole e la frase segreta non generano le chiavi di questo portafoglio. Non è stato salvato nulla."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Il portafoglio non è riuscito a salvare la chiave di accesso. Non è stato modificato nulla."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Questo link di accesso è danneggiato o incompleto, quindi il portafoglio non può usarlo."
@@ -9977,6 +9986,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Il sito ti riconoscerà da una chiave creata dalle parole del seed di questo portafoglio solo per questo sito. Nessun pagamento."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Attiva l'accesso ai siti…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Attiva l'accesso ai siti"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Inserisci le parole del seed BIP39 da cui è stato ripristinato questo portafoglio."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Se il portafoglio è stato ripristinato con una frase segreta BIP39, inseriscila. Altrimenti lascia il campo vuoto."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Le parole e la frase segreta vengono verificate con le chiavi di questo portafoglio e non vengono conservate. Il portafoglio conserva solo una chiave per accedere ai siti."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Attiva l'accesso"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -12149,10 +12198,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr ""
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr ""
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr ""
@@ -12223,10 +12268,6 @@ msgstr ""
 
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
-msgstr ""
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
@@ -12436,14 +12477,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Se non sai di cosa si tratta, lasciale deselezionate e Platurum selezionerà automaticamente i server."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12547,6 +12580,13 @@ msgstr "Richiedi segreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "Frase segreta BIP39"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Questo portafoglio non può accedere ai siti: serve un portafoglio a firma singola creato dalle parole del seed di Electrum (Electrum 2.0 o successivo)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

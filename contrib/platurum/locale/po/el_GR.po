@@ -5490,8 +5490,17 @@ msgstr "Το {} δεν απάντησε. Το πορτοφόλι δεν ξέρε
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Το πορτοφόλι δεν καταλαβαίνει την απάντηση του {}."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Αυτό το πορτοφόλι δεν μπορεί να συνδεθεί σε ιστότοπους: χρειάζεται πορτοφόλι μίας υπογραφής από λέξεις ανάκτησης Electrum (Electrum 2.0 ή νεότερο)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Αυτό το πορτοφόλι δεν μπορεί να κάνει είσοδο σε ιστότοπους. Δεν μπορούν να κάνουν είσοδο τα πορτοφόλια υλικού, μόνο παρακολούθησης, πολλαπλών υπογραφών και εισαγόμενων κλειδιών, ούτε ορισμένα πορτοφόλια που δημιουργήθηκαν από παλιές εκδόσεις του Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Αυτό το πορτοφόλι δεν κρατά λέξεις ανάκτησης, οπότε δεν μπορεί ακόμη να κάνει είσοδο σε ιστότοπους. Αν επαναφέρθηκε από λέξεις ανάκτησης BIP39, εισαγάγετέ τις μία φορά για να ενεργοποιηθεί η είσοδος."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Αυτές οι λέξεις και η συνθηματική φράση δεν δίνουν τα κλειδιά αυτού του πορτοφολιού. Δεν αποθηκεύτηκε τίποτα."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Το πορτοφόλι δεν μπόρεσε να αποθηκεύσει το κλειδί εισόδου. Δεν άλλαξε τίποτα."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Ο σύνδεσμος εισόδου είναι κατεστραμμένος ή ελλιπής· το πορτοφόλι δεν μπορεί να τον χρησιμοποιήσει."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Ο ιστότοπος θα σας αναγνωρίζει από ένα κλειδί που φτιάχνεται από τις λέξεις ανάκτησης του πορτοφολιού μόνο γι' αυτόν. Δεν πληρώνετε τίποτα."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Ενεργοποίηση εισόδου σε ιστότοπους…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Ενεργοποίηση εισόδου σε ιστότοπους"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Εισαγάγετε τις λέξεις ανάκτησης BIP39 από τις οποίες επαναφέρθηκε αυτό το πορτοφόλι."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Αν το πορτοφόλι επαναφέρθηκε με συνθηματική φράση BIP39, εισαγάγετέ τη. Διαφορετικά αφήστε το πεδίο κενό."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Εισαγάγετε τις λέξεις ανάκτησής σας"
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr "Εισαγάγετε τις προσαρμοσμένες λέξεις σας"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Οι λέξεις και η συνθηματική φράση ελέγχονται με τα κλειδιά αυτού του πορτοφολιού και δεν κρατιούνται. Το πορτοφόλι κρατά μόνο ένα κλειδί για είσοδο σε ιστότοπους."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Ενεργοποίηση εισόδου"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Αίτηση πληρωμής LNURL"
@@ -12202,10 +12251,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr "Επέκταση των λέξεων ανάκτησης με προσαρμοσμένες λέξεις"
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr "Εισαγάγετε τις προσαρμοσμένες λέξεις σας"
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr "Σφάλμα: μη έγκυρο κύριο κλειδί"
@@ -12277,10 +12322,6 @@ msgstr "Τύπος λέξεων ανάκτησης"
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
 msgstr "Εισαγάγετε τις λέξεις ανάκτησης του συνυπογράφοντα"
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Εισαγάγετε τις λέξεις ανάκτησής σας"
 
 msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
@@ -12489,14 +12530,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Αν δεν είστε σίγουροι τι είναι αυτό, αφήστε τις μη επιλεγμένες και το Platurum θα επιλέξει αυτόματα διακομιστές."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12600,6 +12633,13 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "Συνθηματική φράση BIP39"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Αυτό το πορτοφόλι δεν μπορεί να συνδεθεί σε ιστότοπους: χρειάζεται πορτοφόλι μίας υπογραφής από λέξεις ανάκτησης Electrum (Electrum 2.0 ή νεότερο)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

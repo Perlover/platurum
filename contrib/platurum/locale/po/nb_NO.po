@@ -5490,8 +5490,17 @@ msgstr "{} svarte ikke. Lommeboken vet ikke om innloggingen gikk gjennom."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Lommeboken forstår ikke svaret fra {}."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Denne lommeboken kan ikke logge inn på nettsteder: det krever en lommebok med én signatur, laget fra Electrum-seedord (Electrum 2.0 eller nyere)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Denne lommeboken kan ikke logge inn på nettsteder. Maskinvarelommebøker, overvåkingslommebøker, multisig-lommebøker og lommebøker med importerte nøkler kan ikke logge inn, og det kan heller ikke enkelte lommebøker laget av gamle versjoner av Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Denne lommeboken lagrer ingen seedord, så den kan ikke logge inn på nettsteder ennå. Hvis den ble gjenopprettet fra BIP39-seedord, skriv dem inn én gang for å aktivere innlogging."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Disse ordene og passordfrasen gir ikke nøklene til denne lommeboken. Ingenting ble lagret."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Lommeboken kunne ikke lagre innloggingsnøkkelen. Ingenting ble endret."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Denne innloggingslenken er skadet eller ufullstendig, så lommeboken kan ikke bruke den."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Nettstedet kjenner deg igjen på en nøkkel laget fra seedordene til denne lommeboken, bare for dette nettstedet. Ingenting betales."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Aktiver innlogging på nettsteder…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Aktiver innlogging på nettsteder"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Skriv inn BIP39-seedordene denne lommeboken ble gjenopprettet fra."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Hvis lommeboken ble gjenopprettet med en BIP39-passordfrase, skriv den inn. Ellers lar du feltet stå tomt."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Skriv inn seeden din"
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr "Skriv inn egendefinerte ord"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Ordene og passordfrasen sjekkes mot nøklene til denne lommeboken og lagres ikke. Lommeboken lagrer bare en nøkkel for å logge inn på nettsteder."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Aktiver innlogging"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL-betalingsforespørsel"
@@ -12202,10 +12251,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr "Utvid seeden med egendefinerte ord"
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr "Skriv inn egendefinerte ord"
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr "Feil: ugyldig hovednøkkel"
@@ -12277,10 +12322,6 @@ msgstr "Seedtype"
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
 msgstr "Skriv inn medsignatarens seed"
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Skriv inn seeden din"
 
 msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
@@ -12489,14 +12530,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Hvis du er usikker på hva dette er, la dem stå uavkrysset, så velger Platurum servere automatisk."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Fullfør"
 
@@ -12600,6 +12633,13 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "BIP39-passordfrase"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Denne lommeboken kan ikke logge inn på nettsteder: det krever en lommebok med én signatur, laget fra Electrum-seedord (Electrum 2.0 eller nyere)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

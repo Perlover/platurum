@@ -14,17 +14,22 @@ and who can log in (plan D2) — electrum/lnurl_auth.py, pure (no network, no Qt
   port, fullwidth letters); the action.
 - can_log_in over the stored shapes of plan D2: the two that can, each of the others that cannot.
 - C5 (plan D6): `run_electrum <login link>` exits 1 with the desktop sentence, not «unknown command».
+- BR-599 (plan bip39-auth v2, E8): the second implementation's BIP39 half (PBKDF2 of the NFKD words, salt 'mnemonic' +
+  the NFKD passphrase) anchored on outside literals before it judges the product: the CJK vector of Electron-Cash issue
+  2740 (as tests/test_mnemonic.py has it), and BIP84's published account key of `abandon x11 about` (decoded here by a
+  plain base58check). can_log_in / can_enable_login over the shapes of plan bip39-auth v2 D4 (E9).
 Expected values: literals by hand from LUD-04/05 and BIP32, or the second implementation here.
 """
 import hashlib
 import hmac
 import os
 import tempfile
+import unicodedata
 import unittest
 
 from electrum import keystore
 from electrum.lnurl_auth import (parse_login, linking_path, sign_login, can_log_in, LoginLinkError, LoginRequest,
-                                 LoginRefused)
+                                 LoginRefused, can_enable_login)
 from electrum.simple_config import SimpleConfig
 from electrum.wallet import restore_wallet_from_text, Imported_Wallet
 
@@ -80,20 +85,54 @@ def _ckd(k: int, c: bytes, index: int):
     return (int.from_bytes(i[:32], 'big') + k) % _N, i[32:]
 
 
-def _derive(seed: bytes, path):
+def derive_kc(seed: bytes, path):
+    """(private key, chain code) at `path` from the BIP32 seed"""
     k, c = _master(seed)
     for index in path:
         k, c = _ckd(k, c, index)
-    return k
+    return k, c
 
 
-def second_key(words: str, extension: str, domain: str) -> str:
-    """LUD-05's linkingKey (compressed, hex) of Electrum seed words (ASCII words, ASCII extension) for `domain`"""
-    seed = hashlib.pbkdf2_hmac('sha512', words.encode(), b'electrum' + extension.encode(), 2048)
+def _derive(seed: bytes, path):
+    return derive_kc(seed, path)[0]
+
+
+def _lud05_key(seed: bytes, domain: str) -> str:
     hashing = _derive(seed, [138 + 2 ** 31, 0])
     h = hmac.new(hashing.to_bytes(32, 'big'), domain.encode(), hashlib.sha256).digest()
     path = [int.from_bytes(h[i:i + 4], 'big') for i in range(0, 16, 4)]
     return _pub(_derive(seed, [138 + 2 ** 31] + path)).hex()
+
+
+def second_key(words: str, extension: str, domain: str) -> str:
+    """LUD-05's linkingKey (compressed, hex) of Electrum seed words (ASCII words, ASCII extension) for `domain`"""
+    return _lud05_key(hashlib.pbkdf2_hmac('sha512', words.encode(), b'electrum' + extension.encode(), 2048), domain)
+
+
+def bip39_seed(words: str, passphrase: str) -> bytes:
+    """BIP39: PBKDF2-HMAC-SHA512 of the NFKD words (single spaces) with the salt 'mnemonic' + the NFKD passphrase"""
+    nfkd = unicodedata.normalize
+    return hashlib.pbkdf2_hmac('sha512', nfkd('NFKD', ' '.join(words.split())).encode('utf-8'),
+                               b'mnemonic' + nfkd('NFKD', passphrase).encode('utf-8'), 2048)
+
+
+def second_key_bip39(words: str, passphrase: str, domain: str) -> str:
+    """BR-599: LUD-05's linkingKey (compressed, hex) of BIP39 words and passphrase for `domain`, from the BIP39 root"""
+    return _lud05_key(bip39_seed(words, passphrase), domain)
+
+
+_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+
+
+def b58check_decode(s: str) -> bytes:
+    n = 0
+    for ch in s:
+        n = n * 58 + _B58.index(ch)
+    raw = n.to_bytes((n.bit_length() + 7) // 8, 'big')
+    raw = b'\0' * (len(s) - len(s.lstrip('1'))) + raw
+    body, check = raw[:-4], raw[-4:]
+    assert hashlib.sha256(hashlib.sha256(body).digest()).digest()[:4] == check, 'bad base58 checksum'
+    return body
 
 
 def verify_der(pubkey_hex: str, msg32: bytes, sig_hex: str) -> bool:
@@ -151,6 +190,27 @@ class TestSecondImplementation(unittest.TestCase):
             k, c = _ckd(k, c, index)
         self.assertEqual('cbce0d719ecf7431d88e6a89fa1483e02e35092af60c042b1df2ff59fa424dca', k.to_bytes(32, 'big').hex())
         self.assertEqual('04466b9cc8e161e966409ca52986c584f07e9dc81f735db683c3ff6ec7b1503f', c.hex())
+
+    def test_the_bip39_seed_on_the_cjk_vector(self):
+        # BR-599, E8 (a): Electron-Cash issue 2740's words, without and with themselves as a (non-ASCII) passphrase:
+        # the seeds as tests/test_mnemonic.py:155-170 (at bda94288c) has them
+        words = bytes.fromhex(
+            'e381a8e3818ae3818fe38080e3818be38293e381a1e38080e3819de38186e38193e38299e38080e381bee38293e3818be38299e38080'
+            'e3818de3818be3818fe38080e381bbe38184e3818fe38080e3818fe38186e381b5e3818fe38080e381a6e381b5e3819fe38299e38080'
+            'e38191e3828fe38197e38184e38080e3819fe381a1e381afe38299e381aae38080e381b2e381a4e38288e38186e38080e381bbe38182'
+            'e38293').decode('utf-8')
+        self.assertEqual('2c53f34b1bcd338681783e671386ccaa12f5f1b08a2eee679a43f8acf956130d9246ddc98aaf50e9bdceb9b2cb4096a9'
+                         '4fe0beec816b2a233eda29a376d17912', bip39_seed(words, '').hex())
+        self.assertEqual('885df1b4e9906fb0ef187f4414cced1092c85cbf0b30676865f80f294d745a3a7ddfd37d8a512e644684bdfa8ced2da9'
+                         '70f0d742423c72d3300f622c3a42f609', bip39_seed(words, words).hex())
+
+    def test_bip84s_account_key(self):
+        # BR-599, E8 (b): BIP84's account 0 of `abandon x11 about` (its published zpub, as tests/test_wizard.py:432 at
+        # bda94288c): the public key and the chain code of m/84'/0'/0' from the BIP39 root
+        raw = b58check_decode('zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31m'
+                              'GDtKsAYz2oz2AGutZYs')
+        k, c = derive_kc(bip39_seed(BIP39, ''), [84 + 2 ** 31, 2 ** 31, 2 ** 31])
+        self.assertEqual((raw[13:45], raw[45:78]), (c, _pub(k)))
 
     def test_the_verifier_on_lud04s_example(self):
         # LUD-04, «Signature check examples»: the published k1, key and sig; one byte of the sig changed -> refused
@@ -215,9 +275,21 @@ class TestTheKeyOfASite(ElectrumTestCase):
             self.sign(w, 'site.com')
 
     async def test_who_can_log_in(self):
-        # plan v2 D2: the stored shapes (wallet class x keystore class x words kept x seed type)
-        can = [self.restore(STANDARD), self.restore(SEGWIT)]
+        # plan v2 D2: the stored shapes (wallet class x keystore class x words kept x seed type); BR-599 (plan bip39-auth
+        # v2 D4, E9): a BIP39 restore of 1.3.0 keeps a login node and can; the shape without a node can enable
+        from .test_lnurl_auth_bip39 import new_restore, old_restore
+        _, restored = new_restore(self.config, self.electrum_path, BIP39, name='bip39-new')
+        can = [self.restore(STANDARD), self.restore(SEGWIT), restored]
         bip39 = keystore.from_bip43_rootseed(keystore.bip39_to_seed(BIP39, passphrase=''), derivation="m/84'/0'/0'")
+        root = keystore.BIP32Node.from_rootseed(keystore.bip39_to_seed(BIP39, passphrase=''), xtype='standard')
+        enable = {
+            'BIP39 restored before 1.3.0 (no node)': old_restore(self.config, BIP39),
+            'xprv import of a root': self.restore(root.to_xprv()),
+            "xprv import of a depth-1 node (m/0')": self.restore(root.subkey_at_private_derivation("m/0'").to_xprv()),
+        }
+        node_without_xprv = old_restore(self.config, BIP39)
+        node_without_xprv.keystore.lud05_xprv = restored.keystore.lud05_xprv
+        node_without_xprv.keystore.xprv = None
         hardware = self.restore(XPUB)
 
         class _Device(keystore.Hardware_KeyStore):   # a hardware keystore of some device (the plugin's methods unused)
@@ -225,7 +297,8 @@ class TestTheKeyOfASite(ElectrumTestCase):
             sign_message = sign_transaction = decrypt_message = None
         hardware.keystore = _Device({'xpub': XPUB, 'derivation': 'm', 'root_fingerprint': '3442193e'})
         cannot = {
-            'BIP32 xprv without words (BIP39 / SLIP39 / xprv import)': self.restore(bip39.xprv),
+            'xprv import of depth 3 (no root fingerprint)': self.restore(bip39.xprv),
+            'a login node but no xprv': node_without_xprv,
             'xpub watch-only': self.restore(XPUB),
             'old seed': self.restore(OLD),
             'old mpk': self.restore(keystore.from_seed(OLD, passphrase=None).mpk),
@@ -236,10 +309,11 @@ class TestTheKeyOfASite(ElectrumTestCase):
                 [keystore.from_seed(SEGWIT, passphrase=None, for_multisig=True),
                  keystore.from_seed(SEGWIT, passphrase='cosigner', for_multisig=True)], '2of2', config=self.config),
         }
-        self.assertEqual([True, True], [can_log_in(w) for w in can])
-        self.assertEqual({k: False for k in cannot}, {k: can_log_in(w) for k, w in cannot.items()})
-        # the shape of a BIP39 restore is the shape of an xprv import: a BIP32 keystore with an xprv and no words
-        self.assertEqual((True, False), (isinstance(bip39, keystore.BIP32_KeyStore), bip39.has_seed()))
+        self.assertEqual([(True, False)] * 3, [(can_log_in(w), can_enable_login(w)) for w in can])
+        self.assertEqual({k: (False, True) for k in enable},
+                         {k: (can_log_in(w), can_enable_login(w)) for k, w in enable.items()})
+        self.assertEqual({k: (False, False) for k in cannot},
+                         {k: (can_log_in(w), can_enable_login(w)) for k, w in cannot.items()})
         self.assertIsInstance(cannot['imported keys'], Imported_Wallet)
 
 

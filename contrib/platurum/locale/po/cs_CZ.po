@@ -5500,8 +5500,17 @@ msgstr "Web {} neodpověděl. Peněženka neví, zda přihlášení proběhlo."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Web {} poslal odpověď, které peněženka nerozumí."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Tato peněženka se nemůže přihlašovat na weby: je potřeba peněženka s jedním podpisem ze seedu Electrum (Electrum 2.0 nebo novější)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Tato peněženka se nemůže přihlašovat na weby. Nemohou se přihlašovat hardwarové peněženky, peněženky pouze pro prohlížení, peněženky s více podpisy a peněženky s importovanými klíči, ani některé peněženky vytvořené starými verzemi Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Tato peněženka neuchovává seed, proto se zatím nemůže přihlašovat na weby. Pokud byla obnovena ze seedu BIP39, zadejte ho jednou, abyste povolili přihlašování."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Tato slova a bezpečnostní fráze nedávají klíče této peněženky. Nic nebylo uloženo."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Peněženka nemohla uložit přihlašovací klíč. Nic nebylo změněno."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Tento přihlašovací odkaz je poškozený nebo neúplný, peněženka ho nemůže použít."
@@ -10021,6 +10030,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Web vás pozná podle klíče, který se ze seedu této peněženky vytvoří jen pro tento web. Nic se neplatí."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Povolit přihlašování na weby…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Povolit přihlašování na weby"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Zadejte seed BIP39, ze kterého byla tato peněženka obnovena."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Pokud byla peněženka obnovena s bezpečnostní frází BIP39, zadejte ji. Jinak nechte pole prázdné."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Slova a bezpečnostní fráze se porovnají s klíči této peněženky a neuchovávají se. Peněženka uchovává jen klíč pro přihlašování na weby."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Povolit přihlašování"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr ""
@@ -12205,10 +12254,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr ""
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr ""
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr ""
@@ -12279,10 +12324,6 @@ msgstr ""
 
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
-msgstr ""
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
 msgstr ""
 
 msgctxt "WCHaveSeed|"
@@ -12492,14 +12533,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Pokud si nejste jisti, o co jde, nechte je nezaškrtnuté a Platurum vybere servery automaticky."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12603,6 +12636,13 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "Bezpečnostní fráze BIP39"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Tato peněženka se nemůže přihlašovat na weby: je potřeba peněženka s jedním podpisem ze seedu Electrum (Electrum 2.0 nebo novější)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

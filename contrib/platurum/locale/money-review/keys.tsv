@@ -582,7 +582,10 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	The LNURL server answered with an error:	0	implementer		BR-271: the LNURL server's error status, its reason follows; no amount, no direction of money
 	No answer from {}. The wallet cannot tell whether the login went through.	0	implementer		BR-567: the login got no answer; no amount, no direction of money
 	{} gave an answer the wallet does not understand.	0	implementer		BR-567: the site answered something unreadable; no amount, no direction of money
-	This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later).	0	implementer		BR-567: this wallet cannot log in; no amount, no direction of money
+	This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+	This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+	These words and passphrase do not make this wallet's keys. Nothing was saved.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+	The wallet could not save the login key. Nothing was changed.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 	This login link is damaged or incomplete, so the wallet cannot use it.	0	implementer		BR-567: the login link cannot be used; no amount, no direction of money
 	The wallet could not log in. Nothing was sent to {}.	1	regex		MONEY_RE: sent
 	This wallet's seed words do not match its keys, so it cannot log in to sites.	0	implementer		BR-567: the seed words do not rebuild the keys; no amount, no direction of money
@@ -1528,6 +1531,15 @@ LnurlAuthDialog|	Logged in to %1	0	implementer		BR-567: the login window (LNURL-
 LnurlAuthDialog|	%1 accepted this wallet's key	0	implementer		BR-567: the login window (LNURL-auth); no amount, no direction of money
 WalletMainView|	Error	0	agent		generic error
 LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	1	regex		MONEY_RE: paid
+LnurlAuthDialog|	Enable login on sites…	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+LnurlAuthWordsDialog|	Enable login on sites	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+LnurlAuthWordsDialog|	Enter the BIP39 seed words this wallet was restored from.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+LnurlAuthWordsDialog|	If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+WCHaveSeed|	Enter your seed	0	agent		seed entry
+LnurlAuthWordsDialog|	The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
+Wizard|	Back	0	agent		navigation
+Wizard|	Next	0	agent		navigation
+LnurlAuthWordsDialog|	Enable login	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 LnurlPayRequestDialog|	LNURL Payment request	1	regex		MONEY_RE: Payment
 LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	1	regex		MONEY_RE: Amount
 LnurlPayRequestDialog|	Provider	0	agent		service name
@@ -2073,7 +2085,6 @@ WCHaveSeed|	Error: duplicate master public key	0	agent		xpub error
 WCHaveSeed|	Error: master public key types do not match	0	agent		xpub error
 WCHaveSeed|	Seed Type	0	agent		seed type
 WCHaveSeed|	Enter cosigner seed	0	agent		seed entry
-WCHaveSeed|	Enter your seed	0	agent		seed entry
 WCHaveSeed|	Not an Electrum seed. If it comes from another wallet, choose BIP39.	0	agent		seed type error
 WCImport|	Enter a list of Bitcoin addresses (this will create a watching-only wallet), or a list of private keys.	1	regex		MONEY_RE: Bitcoin
 WCImport|	Scan another address	0	agent		scan address
@@ -2125,8 +2136,6 @@ WCWelcome|	Optional settings to customize your network connection	0	agent		netwo
 WCWelcome|	Configure Proxy	0	agent		proxy option
 WCWelcome|	Select Server	0	agent		server option
 WCWelcome|	If you are unsure what this is, leave them unchecked and Platurum will automatically select servers.	0	agent		server hint
-Wizard|	Back	0	agent		navigation
-Wizard|	Next	0	agent		navigation
 Wizard|	Finish	0	agent		navigation
 PsbtReceiveDialog|	PSBT received	1	regex		MONEY_RE: received
 PsbtReceiveDialog|	A transaction was received from your cosigner.	1	regex		MONEY_RE: received

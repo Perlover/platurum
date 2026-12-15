@@ -5532,8 +5532,17 @@ msgstr "Stran {} ni odgovorila. Denarnica ne ve, ali je prijava uspela."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Stran {} je poslala odgovor, ki ga denarnica ne razume."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Ta denarnica se ne more prijavljati na strani: potrebna je denarnica z enim podpisom, ustvarjena iz besed semena Electrum (Electrum 2.0 ali novejši)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Ta denarnica se ne more prijavljati na strani. Strojne denarnice, denarnice samo za opazovanje, denarnice z več podpisi in denarnice z uvoženimi ključi se ne morejo prijavljati, prav tako ne nekatere denarnice, ustvarjene s starimi različicami Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Ta denarnica ne hrani besed semena, zato se še ne more prijavljati na strani. Če je bila obnovljena iz besed semena BIP39, jih enkrat vnesite, da omogočite prijavo."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Te besede in dodatna fraza ne dajo ključev te denarnice. Nič ni bilo shranjeno."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Denarnica ni mogla shraniti ključa za prijavo. Nič ni bilo spremenjeno."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Ta povezava za prijavo je poškodovana ali nepopolna, zato je denarnica ne more uporabiti."
@@ -10115,6 +10124,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Stran vas bo prepoznala po ključu, ki je iz besed semena te denarnice ustvarjen samo za to stran. Nič se ne plača."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Omogoči prijavo na strani…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Omogoči prijavo na strani"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Vnesite besede semena BIP39, iz katerih je bila obnovljena ta denarnica."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Če je bila denarnica obnovljena z dodatno frazo BIP39, jo vnesite. Sicer pustite polje prazno."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Vnesite seme"
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr "Vnesite svoje besede po meri"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Besede in dodatna fraza se preverijo s ključi te denarnice in se ne hranijo. Denarnica hrani samo ključ za prijavo na strani."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr "Nazaj"
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr "Naprej"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Omogoči prijavo"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "Zahtevek za plačilo LNURL"
@@ -12314,10 +12363,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr "Razširi seme z besedami po meri"
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr "Vnesite svoje besede po meri"
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr "Napaka: neveljaven glavni ključ"
@@ -12389,10 +12434,6 @@ msgstr "Vrsta semena"
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
 msgstr "Vnesite seme sopodpisnika"
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Vnesite seme"
 
 msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
@@ -12601,14 +12642,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Če niste prepričani, kaj je to, ju pustite neoznačeni in Platurum bo samodejno izbral strežnike."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr "Nazaj"
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr "Naprej"
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Dokončaj"
 
@@ -12712,6 +12745,13 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "Dodatna fraza BIP39"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Ta denarnica se ne more prijavljati na strani: potrebna je denarnica z enim podpisom, ustvarjena iz besed semena Electrum (Electrum 2.0 ali novejši)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

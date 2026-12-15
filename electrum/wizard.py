@@ -15,7 +15,7 @@ from electrum.slip39 import EncryptedSeed
 from electrum.storage import WalletStorage, StorageEncryptionVersion, StorageReadWriteError
 from electrum.util import UserFacingException
 from electrum.wallet_db import WalletDB
-from electrum.bip32 import normalize_bip32_derivation, xpub_type
+from electrum.bip32 import normalize_bip32_derivation, xpub_type, BIP32Node
 from electrum import keystore, mnemonic, bitcoin
 from electrum.mnemonic import is_any_2fa_seed_type, can_seed_have_passphrase
 from electrum.util import multisig_type
@@ -769,6 +769,13 @@ class NewWalletWizard(KeystoreWizard):
                 else:
                     script = data['script_type'] if data['script_type'] != 'p2pkh' else 'standard'
                 k = keystore.from_bip43_rootseed(root_seed, derivation=derivation, xtype=script)
+                # Platurum (BR-599, plan bip39-auth v2 D2a): a single-signature wallet restored from BIP39 words keeps
+                # its m/138' node for logging in to sites (LUD-05), in plain text until update_password below
+                # encrypts it with the xprv; no node (and no error) where the predicate refuses, e.g. a prefix below
+                # m/138'
+                if (data['seed_type'] == 'bip39' and data['wallet_type'] == 'standard'
+                        and k.can_store_login_node()):
+                    k.set_login_node(BIP32Node.from_rootseed(root_seed, xtype='standard'))
             elif is_any_2fa_seed_type(data['seed_type']):
                 self._logger.debug('creating keystore from 2fa seed')
                 k = keystore.from_xprv(data['x1']['xprv'])

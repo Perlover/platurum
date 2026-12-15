@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3492\n"
+"X-Platurum-SourceStringCount: 3501\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -5296,11 +5296,13 @@ msgstr ""
 msgid "However, we do not generate SLIP39 seeds."
 msgstr ""
 
-#: electrum/gui/qt/seed_dialog.py:300 electrum/wizard.py:331
+#: electrum/gui/qt/seed_dialog.py:300 electrum/lnurl_auth.py:245
+#: electrum/wizard.py:331
 msgid "BIP39 checksum failed"
 msgstr ""
 
-#: electrum/gui/qt/seed_dialog.py:300 electrum/wizard.py:331
+#: electrum/gui/qt/seed_dialog.py:300 electrum/lnurl_auth.py:245
+#: electrum/wizard.py:331
 msgid "Unknown BIP39 wordlist"
 msgstr ""
 
@@ -7285,7 +7287,7 @@ msgstr ""
 msgid "Malformed wallet file"
 msgstr ""
 
-#: electrum/keystore.py:818
+#: electrum/keystore.py:889
 msgid "This seed cannot be shown as words. Keep the seed phrase the wallet was restored from."
 msgstr ""
 
@@ -7310,30 +7312,42 @@ msgstr ""
 msgid "The LNURL server answered with an error:"
 msgstr ""
 
-#: electrum/lnurl_auth.py:238
+#: electrum/lnurl_auth.py:317
 #, python-brace-format
 msgid "No answer from {}. The wallet cannot tell whether the login went through."
 msgstr ""
 
-#: electrum/lnurl_auth.py:242
+#: electrum/lnurl_auth.py:321
 #, python-brace-format
 msgid "{} gave an answer the wallet does not understand."
 msgstr ""
 
-#: electrum/lnurl_auth.py:246
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#: electrum/lnurl_auth.py:326
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
 msgstr ""
 
-#: electrum/lnurl_auth.py:251
+#: electrum/lnurl_auth.py:331
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr ""
+
+#: electrum/lnurl_auth.py:336
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr ""
+
+#: electrum/lnurl_auth.py:340
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr ""
+
+#: electrum/lnurl_auth.py:344
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr ""
 
-#: electrum/lnurl_auth.py:255
+#: electrum/lnurl_auth.py:348
 #, python-brace-format
 msgid "The wallet could not log in. Nothing was sent to {}."
 msgstr ""
 
-#: electrum/lnurl_auth.py:259
+#: electrum/lnurl_auth.py:352
 msgid "This wallet's seed words do not match its keys, so it cannot log in to sites."
 msgstr ""
 
@@ -10429,13 +10443,13 @@ msgstr ""
 msgid "Importing individual private keys of type '{}' is not supported."
 msgstr ""
 
-#: electrum/wizard.py:783 electrum/wizard.py:786 electrum/wizard.py:797
-#: electrum/wizard.py:800
+#: electrum/wizard.py:790 electrum/wizard.py:793 electrum/wizard.py:804
+#: electrum/wizard.py:807
 #, python-brace-format
 msgid "Wrong key type {}"
 msgstr ""
 
-#: electrum/wizard.py:848
+#: electrum/wizard.py:855
 msgid "Multisig wallet needs to have homogeneous xpub types."
 msgstr ""
 
@@ -11258,7 +11272,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:364
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:396
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:51
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:244
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:280
 #: electrum/gui/qml/components_m3/SettingsTab.qml:703
 msgctxt "main|"
 msgid "Cancel"
@@ -12853,7 +12867,7 @@ msgid "The file will contain the log without the replacements that \"Share log f
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HelpDialog.qml:130
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:245
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:281
 #: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:314
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:435
 msgctxt "HelpDialog|"
@@ -13207,63 +13221,63 @@ msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:40
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:45
 #, qt-format
 msgctxt "LnurlAuthDialog|"
 msgid "Create an account at %1?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:42
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:47
 #, qt-format
 msgctxt "LnurlAuthDialog|"
 msgid "Link this wallet to your account at %1?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:44
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:49
 #, qt-format
 msgctxt "LnurlAuthDialog|"
 msgid "Confirm an action at %1?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:45
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:50
 #, qt-format
 msgctxt "LnurlAuthDialog|"
 msgid "Log in to %1?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:50
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:55
 msgctxt "LnurlAuthDialog|"
 msgid "Create account"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:52
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:57
 msgctxt "LnurlAuthDialog|"
 msgid "Link"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:54
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:59
 msgctxt "LnurlAuthDialog|"
 msgid "Confirm"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:55
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:60
 msgctxt "LnurlAuthDialog|"
 msgid "Log in"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:61
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:66
 #, qt-format
 msgctxt "LnurlAuthDialog|"
 msgid "Logged in to %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:62
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:67
 #, qt-format
 msgctxt "LnurlAuthDialog|"
 msgid "%1 accepted this wallet's key"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:67
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:72
 #: electrum/gui/qml/components_m3/PaymentFlow.qml:448
 #: electrum/gui/qml/components_m3/PaymentFlow.qml:504
 #: electrum/gui/qml/components_m3/PaymentFlow.qml:534
@@ -13276,9 +13290,63 @@ msgctxt "WalletMainView|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:209
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:234
 msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:273
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:33
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:116
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:117
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:125
+#: electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml:264
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:140
+#: electrum/gui/qml/components_m3/wizard/WCEnterExt.qml:124
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:161
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:184
+#: electrum/gui/qml/components_m3/wizard/Wizard.qml:198
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:200
+#: electrum/gui/qml/components_m3/wizard/Wizard.qml:369
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:210
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlPayDialog.qml:23
@@ -16014,11 +16082,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/wizard/WCEnterExt.qml:124
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr ""
-
 #: electrum/gui/qml/components_m3/wizard/WCHaveMasterKey.qml:54
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
@@ -16109,11 +16172,6 @@ msgstr ""
 #: electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml:264
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml:264
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml:303
@@ -16374,16 +16432,6 @@ msgstr ""
 #: electrum/gui/qml/components_m3/wizard/WCWelcome.qml:67
 msgctxt "WCWelcome|"
 msgid "If you are unsure what this is, leave them unchecked and Platurum will automatically select servers."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/wizard/Wizard.qml:198
-msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/wizard/Wizard.qml:369
-msgctxt "Wizard|"
-msgid "Next"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/wizard/Wizard.qml:386

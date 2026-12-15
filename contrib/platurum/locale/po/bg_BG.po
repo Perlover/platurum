@@ -5490,8 +5490,17 @@ msgstr "Сайтът {} не отговаря. Портфейлът не зна�
 msgid "{} gave an answer the wallet does not understand."
 msgstr "Сайтът {} изпрати отговор, който портфейлът не разбира."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Този портфейл не може да влиза в сайтове: за вход е нужен портфейл с един подпис, създаден от сийд на Electrum (Electrum 2.0 или по-нов)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Този портфейл не може да влиза в сайтове. Хардуерните портфейли, портфейлите само за наблюдение, портфейлите с множество подписи и портфейлите с импортирани ключове не могат да влизат, нито някои портфейли, създадени от стари версии на Electrum."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Този портфейл не пази сийд, затова още не може да влиза в сайтове. Ако е възстановен от BIP39 сийд, въведете го веднъж, за да включите влизането."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Тези думи и тайна фраза не дават ключовете на този портфейл. Нищо не е запазено."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Портфейлът не успя да запази ключа за вход. Нищо не е променено."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Тази връзка за вход е повредена или непълна, затова портфейлът не може да я използва."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Сайтът ще ви разпознава по ключ, създаден от сийда на този портфейл само за този сайт. Нищо не се плаща."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Включи вход в сайтове…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Включване на вход в сайтове"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Въведете BIP39 сийда, от който е възстановен този портфейл."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Ако портфейлът е възстановен с BIP39 тайна фраза, въведете я. Иначе оставете полето празно."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Въведете сийда си"
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr "Въведете собствените си думи"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Думите и тайната фраза се сверяват с ключовете на този портфейл и не се пазят. Портфейлът пази само ключ за вход в сайтове."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr ""
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Включи вход"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL заявка за плащане"
@@ -12202,10 +12251,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr "Разширяване на сийда със собствени думи"
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr "Въведете собствените си думи"
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr ""
@@ -12277,10 +12322,6 @@ msgstr "Тип на сийда"
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
 msgstr "Въведете сийда на съподписващия"
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Въведете сийда си"
 
 msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
@@ -12489,14 +12530,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Ако не сте сигурни какво е това, оставете ги неотметнати и Platurum автоматично ще избере сървъри."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr ""
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr ""
 
@@ -12600,6 +12633,13 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "BIP39 тайна фраза"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Този портфейл не може да влиза в сайтове: за вход е нужен портфейл с един подпис, създаден от сийд на Electrum (Electrum 2.0 или по-нов)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

@@ -27,7 +27,8 @@ nothing sent; the right one -> one request to the first window's host (E3), «Lo
 -> nothing asked, derived or sent (N5); the setting off -> no password, one request; an ERROR -> the reason under the
 title «Error»; while the
 request is under way the second button says «Close» (P4); a wallet that cannot log in -> its sentence, the domain, no
-button, no title «Error» (BR-590: not an error, an «info» icon); the wallet changed -> the window closes, nothing
+button — neither «Log in» nor BR-599's «Enable login on sites…» (fix round 1 of bip39-auth, review B-F3) —, no title
+«Error» (BR-590: not an error, an «info» icon); the wallet changed -> the window closes, nothing
 sent. Fix round 1: a tap while the window closes (Cancel,
 Back, the wallet changed) -> nothing asked or sent (P1); the app away from the screen -> disarmed, and back -> a tap at
 once does nothing, armed only after the full delay (F4); the app's largest text size and a long legal host -> the
@@ -279,8 +280,11 @@ ApplicationWindow {
     function look(name) {
         var d = wins[name]
         if (!d || !d.buttons) return { open: false }
-        var b = button(d), c = null
-        for (var i = 0; i < d.buttons.length; i++) if (d.buttons[i].objectName === 'loginCancel') c = d.buttons[i]
+        var b = button(d), c = null, e = null
+        for (var i = 0; i < d.buttons.length; i++) {
+            if (d.buttons[i].objectName === 'loginCancel') c = d.buttons[i]
+            if (d.buttons[i].objectName === 'loginEnable') e = d.buttons[i]
+        }
         var dom = find(d.contentItem, 'loginDomain'), note = find(d.contentItem, 'loginNote')
         var msg = find(d.contentItem, 'loginMessage'), q = find(d.contentItem, 'loginQuestion')
         return { open: true, opened: d.opened, title: d.title, icon: d.iconName,
@@ -290,6 +294,7 @@ ApplicationWindow {
                  largestOther: largestOther(d, dom),
                  note: note && note.visible ? note.text : null, message: msg && msg.visible ? msg.text : null,
                  button: b && b.visible ? b.text : null, enabled: b ? b.enabled : null, cancel: c ? c.text : null,
+                 enable: e ? (e.visible ? e.text : null) : 'no such button',
                  top: activeDialogs.length > 0 && activeDialogs[activeDialogs.length - 1] === d }
     }
     // the largest font of every other visible text of the window (its header, content, buttons), with that text:
@@ -453,8 +458,9 @@ C = f'keyauth://third.example/l?tag=login&k1={K1}'
 LONG = 'accounts.site.com.' + 'b' * 63 + '.' + 'c' * 63 + '.' + 'd' * 52 + '.evil.example'
 LONG_LINK = f'keyauth://{LONG}/l?tag=login&k1={K1}'
 NOTE = "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
-CANNOT = ('This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words '
-          '(Electrum 2.0 or later).')
+# BR-599 (plan bip39-auth v2 D6, check-2 N-R6): the sentence names the kinds that cannot
+CANNOT = ('This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, '
+          'nor can some wallets made by old versions of Electrum.')
 REASON = "The LNURL server answered with an error:\n'no such account'"
 
 
@@ -568,9 +574,10 @@ class TestTheSettingOffAndTheAnswers(unittest.TestCase):
         r = _run({'setting': True, 'password': None, 'words': XPUB, 'answer': 'ok', 'steps': [
             ['open', 'a', A], ['armed', 'a', 'opened'], ['tap', 'a'], ['wait', 300], ['look', ['a']]]})
         a = r[0]['wins']['a']
-        # BR-590: a wallet that cannot log in is not an error — no title «Error», an «info» icon
-        self.assertEqual(('', CANNOT, None, 'site.com', 'info'),
-                         (a['title'], a['message'], a['button'], a['domain'], a['icon']))
+        # BR-590: a wallet that cannot log in is not an error — no title «Error», an «info» icon; BR-599 (fix round 1,
+        # review B-F3): nor does it offer «Enable login on sites…» (acceptance 4: as before)
+        self.assertEqual(('', CANNOT, None, None, 'site.com', 'info'),
+                         (a['title'], a['message'], a['button'], a['enable'], a['domain'], a['icon']))
         self.assertEqual((24, 4), (a['domainSize'], a['domainAlign']))   # BR-590: the domain keeps its size, centred
         self.assertEqual((True, [], []), (r[0]['arming']['a']['armed'], r[0]['auth'], r[0]['gets']))
 

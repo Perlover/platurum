@@ -3,9 +3,11 @@
 LUD-04 (the login link, the signature of `k1`, the callback and its answer), LUD-05 (the key of a site, derived from the
 BIP32 root of the wallet's seed words: `hashingKey = m/138'/0`, HMAC-SHA256(hashingKey, domain) -> four uint32 ->
 `linkingKey = m/138'/u1/u2/u3/u4`), LUD-17 (`keyauth://`, made an https URL by the parse).
+BR-599 (plan bip39-auth v2): a wallet restored from BIP39 words keeps no words, only its m/138' node (the keystore's
+`lud05_xprv`), stored at the restore or by enable_login once the words are checked against the account key.
 
-No Qt here. The keys live only inside sign_login(); nothing of this module writes to disk, and its log lines carry no
-URL, k1, signature or key.
+No Qt here. The keys live only inside sign_login() and enable_login(); only enable_login() writes to disk (the node, once),
+and the log lines carry no URL, k1, signature, key, word or passphrase.
 """
 import asyncio
 import hashlib
@@ -21,7 +23,7 @@ import electrum_ecc as ecc
 
 from .bip32 import BIP32Node
 from .i18n import _
-from .keystore import BIP32_KeyStore
+from .keystore import BIP32_KeyStore, LUD05_PURPOSE, LoginNodeMismatch, bip39_to_seed, bip39_is_checksum_valid
 from .lnurl import ascii_host, is_openable_url, _raise_on_error_status, LNURLServerError
 from .logging import get_logger
 from .mnemonic import Mnemonic, calc_seed_type
@@ -30,7 +32,6 @@ from .network import Network, HttpRedirectNotFollowed
 
 _logger = get_logger(__name__)
 
-LUD05_PURPOSE = 138 + 0x80000000          # m/138'
 LOGIN_SEED_TYPES = ('standard', 'segwit')  # Electrum seed words (2.0 or later) whose BIP32 root the wallet can rebuild
 LOGIN_ACTIONS = ('register', 'login', 'link', 'auth')  # LUD-04's `action`; absent or unknown -> 'login'
 LOGIN_TIMEOUT = 45                         # seconds: the callback precedent (util._make_aiohttp_session's default)
@@ -54,7 +55,15 @@ class LoginLinkError(Exception):
 
 
 class LoginRefused(Exception):
-    """the wallet's seed words do not rebuild the keys it holds (G1)"""
+    """the wallet's seed words do not rebuild the keys it holds (G1), or its login node is not its own (BR-599 D3)"""
+
+
+class LoginWordsMismatch(Exception):
+    """BR-599 (plan v2 D3): the BIP39 words and passphrase do not make this wallet's root; nothing was stored"""
+
+
+class LoginNotSaved(Exception):
+    """BR-599 (plan v2 D2b): the checked node could not be written; the wallet is as it was"""
 
 
 class LoginRequest(NamedTuple):
@@ -132,13 +141,31 @@ def parse_login(url: str) -> LoginRequest:
     return LoginRequest(url=rebuilt, domain=domain, k1=bytes.fromhex(k1), action=action)
 
 
-def can_log_in(wallet) -> bool:
-    """plan v2 D2: a single-signature wallet that keeps Electrum seed words (2.0 or later); read without the password"""
+def _single_bip32_keystore(wallet) -> Optional[BIP32_KeyStore]:
     from .wallet import Standard_Wallet
     if not isinstance(wallet, Standard_Wallet):
-        return False
+        return None
     ks = wallet.keystore
-    return isinstance(ks, BIP32_KeyStore) and ks.has_seed() and ks.get_seed_type() in LOGIN_SEED_TYPES
+    return ks if isinstance(ks, BIP32_KeyStore) else None
+
+
+def can_log_in(wallet) -> bool:
+    """plan v2 D2 (lnurl-auth): a single-signature wallet that keeps Electrum seed words (2.0 or later); BR-599 (plan
+    bip39-auth v2 D4): or one without words that keeps its private keys and a login node. Read without the password"""
+    ks = _single_bip32_keystore(wallet)
+    if ks is None:
+        return False
+    if ks.has_seed():
+        return ks.get_seed_type() in LOGIN_SEED_TYPES
+    return ks.xprv is not None and bool(ks.lud05_xprv)
+
+
+def can_enable_login(wallet) -> bool:
+    """BR-599 (plan v2 D4): a single-signature wallet without words, with its private keys and no login node, whose root
+    is known (fingerprint, derivation prefix) and whose account is not below m/138' — the BIP39 words can be checked
+    against its account key (an xprv import of a root or a depth-1 node has that shape too)"""
+    ks = _single_bip32_keystore(wallet)
+    return ks is not None and ks.can_store_login_node()
 
 
 def linking_path(hashing_privkey: bytes, domain: str) -> Tuple[int, int, int, int]:
@@ -149,21 +176,73 @@ def linking_path(hashing_privkey: bytes, domain: str) -> Tuple[int, int, int, in
 
 def sign_login(keystore, password: Optional[str], req: LoginRequest) -> Tuple[str, str]:
     """(sig, key) in hex for `req`: the DER signature of k1 by the domain's linkingKey, and its compressed public key.
-    Every secret here is a local of this call (plan v2 D1)"""
-    seed = keystore.get_seed(password)
-    if calc_seed_type(seed) not in LOGIN_SEED_TYPES:
+    Every secret here is a local of this call (plan v2 D1). The branch m/138' comes from the Electrum seed words when
+    the wallet keeps them, else from its stored login node (BR-599 D3, D4)"""
+    if keystore.has_seed():
+        seed = keystore.get_seed(password)
+        if calc_seed_type(seed) not in LOGIN_SEED_TYPES:
+            raise LoginRefused()
+        root = BIP32Node.from_rootseed(
+            Mnemonic.mnemonic_to_seed(seed, passphrase=keystore.get_passphrase(password)), xtype='standard')
+        own = root.subkey_at_private_derivation(keystore.get_derivation_prefix())
+        if own.eckey.get_public_key_bytes(compressed=True) != \
+                keystore.get_bip32_node_for_xpub().eckey.get_public_key_bytes(compressed=True):
+            raise LoginRefused()
+        branch = root.subkey_at_private_derivation([LUD05_PURPOSE])
+    elif getattr(keystore, 'lud05_xprv', None):
+        try:
+            branch = keystore.get_login_node(password)
+        except LoginNodeMismatch:
+            raise LoginRefused()
+    else:
         raise LoginRefused()
-    root = BIP32Node.from_rootseed(
-        Mnemonic.mnemonic_to_seed(seed, passphrase=keystore.get_passphrase(password)), xtype='standard')
-    own = root.subkey_at_private_derivation(keystore.get_derivation_prefix())
-    if own.eckey.get_public_key_bytes(compressed=True) != \
-            keystore.get_bip32_node_for_xpub().eckey.get_public_key_bytes(compressed=True):
-        raise LoginRefused()
-    hashing = root.subkey_at_private_derivation([LUD05_PURPOSE, 0])
+    hashing = branch.subkey_at_private_derivation([0])
     path = linking_path(hashing.eckey.get_secret_bytes(), req.domain)
-    linking = root.subkey_at_private_derivation([LUD05_PURPOSE, *path])  # ints: an index >= 2**31 is hardened
+    linking = branch.subkey_at_private_derivation(list(path))  # ints: an index >= 2**31 is hardened
     sig = linking.eckey.ecdsa_sign(req.k1, sigencode=ecc.ecdsa_der_sig_from_r_and_s)
     return sig.hex(), linking.eckey.get_public_key_bytes(compressed=True).hex()
+
+
+def enable_login(wallet, words: str, passphrase: str, password: Optional[str]) -> None:
+    """BR-599 (plan v2 D2b): the one-time «Enable login on sites» of a wallet restored from BIP39 words before 1.3.0. The
+    order: the shape (else LoginRefused) -> the wallet password (InvalidPassword) -> the BIP39 root from the words and
+    the passphrase -> the check against the account key (else LoginWordsMismatch, nothing written) -> the node encoded
+    as the xprv is -> written (else LoginNotSaved, the wallet as it was) -> only then kept in memory. Neither the words
+    nor the passphrase are kept anywhere"""
+    if not can_enable_login(wallet):
+        raise LoginRefused()
+    wallet.check_password(password)
+    ks = wallet.keystore
+    root = BIP32Node.from_rootseed(bip39_to_seed(words, passphrase=passphrase), xtype='standard')
+    try:
+        enc = ks.encode_login_node(root, password if wallet.has_keystore_encryption() else None)
+    except LoginNodeMismatch:
+        _logger.info('login: words do not match')
+        raise LoginWordsMismatch()
+    del root
+    d = ks.dump()
+    d['lud05_xprv'] = enc
+    try:
+        wallet.db.put('keystore', d)
+        wallet.save_db()
+    except Exception as e:
+        _logger.info(f'login: node not saved ({type(e).__name__})')
+        try:
+            wallet.db.put('keystore', ks.dump())
+        except Exception:
+            pass
+        raise LoginNotSaved() from e
+    ks.lud05_xprv = enc
+    _logger.info('login: enabled')
+
+
+def words_message(words: str) -> str:
+    """BR-599 (plan v2 D6): what the words entry says under the field — the restore's own messages (wizard.validate_seed,
+    variant bip39); the words are accepted whatever it says, the account key decides"""
+    if not words.strip():
+        return ''
+    is_checksum, is_wordlist = bip39_is_checksum_valid(words)
+    return ('' if is_checksum else _('BIP39 checksum failed')) if is_wordlist else _('Unknown BIP39 wordlist')
 
 
 def signed_url(req: LoginRequest, sig: str, key: str) -> str:
@@ -243,8 +322,22 @@ def unreadable_text(domain: str) -> str:
 
 
 def cannot_log_in_text() -> str:
-    return _('This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed '
-             'words (Electrum 2.0 or later).')
+    # BR-599 (check-2 N-R6): names the kinds that cannot; promises nothing about every BIP39 wallet
+    return _('This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, '
+             'nor can some wallets made by old versions of Electrum.')
+
+
+def no_login_key_text() -> str:
+    return _('This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed '
+             'words, enter them once to turn logging in on.')
+
+
+def words_mismatch_text() -> str:
+    return _("These words and passphrase do not make this wallet's keys. Nothing was saved.")
+
+
+def not_saved_text() -> str:
+    return _('The wallet could not save the login key. Nothing was changed.')
 
 
 def bad_link_text() -> str:

@@ -5490,8 +5490,17 @@ msgstr "{} svarer ikke. Tegnebogen kan ikke se, om du blev logget ind."
 msgid "{} gave an answer the wallet does not understand."
 msgstr "{} sendte et svar, som tegnebogen ikke forstår."
 
-msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
-msgstr "Denne tegnebog kan ikke logge ind på websteder: det kræver en tegnebog med én signatur, lavet ud fra Electrum-seedord (Electrum 2.0 eller nyere)."
+msgid "This wallet cannot log in to sites. Hardware, watch-only, multisig and imported-key wallets cannot log in, nor can some wallets made by old versions of Electrum."
+msgstr "Denne tegnebog kan ikke logge ind på websteder. Hardwaretegnebøger, kigge-tegnebøger, multisig-tegnebøger og tegnebøger med importerede nøgler kan ikke logge ind, og det kan nogle tegnebøger lavet af gamle versioner af Electrum heller ikke."
+
+msgid "This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, enter them once to turn logging in on."
+msgstr "Denne tegnebog gemmer ingen seedord, så den kan ikke logge ind på websteder endnu. Hvis den blev gendannet fra BIP39-seedord, så indtast dem én gang for at aktivere login."
+
+msgid "These words and passphrase do not make this wallet's keys. Nothing was saved."
+msgstr "Disse ord og denne adgangssætning giver ikke denne tegnebogs nøgler. Intet blev gemt."
+
+msgid "The wallet could not save the login key. Nothing was changed."
+msgstr "Tegnebogen kunne ikke gemme login-nøglen. Intet blev ændret."
 
 msgid "This login link is damaged or incomplete, so the wallet cannot use it."
 msgstr "Dette login-link er beskadiget eller ufuldstændigt, så tegnebogen kan ikke bruge det."
@@ -10027,6 +10036,46 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr "Webstedet genkender dig på en nøgle, der laves ud fra denne tegnebogs seedord kun til dette websted. Der betales intet."
 
+msgctxt "LnurlAuthDialog|"
+msgid "Enable login on sites…"
+msgstr "Aktivér login på websteder…"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login on sites"
+msgstr "Aktivér login på websteder"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enter the BIP39 seed words this wallet was restored from."
+msgstr "Indtast de BIP39-seedord, som denne tegnebog blev gendannet fra."
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
+msgstr "Hvis tegnebogen blev gendannet med en BIP39-adgangssætning, så indtast den. Ellers lad feltet være tomt."
+
+msgctxt "WCHaveSeed|"
+msgid "Enter your seed"
+msgstr "Indtast dit seed"
+
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
+msgstr "Indtast dine egne ord"
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
+msgstr "Ordene og adgangssætningen kontrolleres mod denne tegnebogs nøgler og gemmes ikke. Tegnebogen gemmer kun en nøgle til at logge ind på websteder."
+
+msgctxt "Wizard|"
+msgid "Back"
+msgstr "Tilbage"
+
+msgctxt "Wizard|"
+msgid "Next"
+msgstr ""
+
+msgctxt "LnurlAuthWordsDialog|"
+msgid "Enable login"
+msgstr "Aktivér login"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
 msgstr "LNURL-betalingsanmodning"
@@ -12202,10 +12251,6 @@ msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
 msgstr "Udvid seed med egne ord"
 
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
-msgstr "Indtast dine egne ord"
-
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
 msgstr "Fejl: ugyldig hovednøgle"
@@ -12277,10 +12322,6 @@ msgstr "Seedtype"
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
 msgstr "Indtast medunderskriverens seed"
-
-msgctxt "WCHaveSeed|"
-msgid "Enter your seed"
-msgstr "Indtast dit seed"
 
 msgctxt "WCHaveSeed|"
 msgid "Not an Electrum seed. If it comes from another wallet, choose BIP39."
@@ -12489,14 +12530,6 @@ msgid "If you are unsure what this is, leave them unchecked and Platurum will au
 msgstr "Hvis du er usikker på, hvad dette er, så lad dem være fravalgt, så vælger Platurum automatisk servere."
 
 msgctxt "Wizard|"
-msgid "Back"
-msgstr "Tilbage"
-
-msgctxt "Wizard|"
-msgid "Next"
-msgstr ""
-
-msgctxt "Wizard|"
 msgid "Finish"
 msgstr "Afslut"
 
@@ -12600,6 +12633,13 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "LnurlAuthWordsDialog|"
+#~ msgid "BIP39 passphrase"
+#~ msgstr "BIP39-adgangssætning"
+
+#~ msgid "This wallet cannot log in to sites: logging in needs a single-signature wallet made from Electrum seed words (Electrum 2.0 or later)."
+#~ msgstr "Denne tegnebog kan ikke logge ind på websteder: det kræver en tegnebog med én signatur, lavet ud fra Electrum-seedord (Electrum 2.0 eller nyere)."
 
 #~ msgctxt "HomeTab|"
 #~ msgid "Receive your first funds: tap Receive."

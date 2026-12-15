@@ -12,7 +12,8 @@ import "controls"
 // object (`auth`); it never outlives that window: the login window closes it when it starts closing itself.
 // Two steps: «words» — the seed field typed with the app's seed keyboard (as the restore's WCHaveSeed; the restore's
 // own messages under it — the words are accepted whatever they say, the account key decides), «Next»; «passphrase» —
-// one optional field on the system keyboard (the hints of the restore's WCEnterExt), «Back», «Enable login».
+// one optional field on the system keyboard (the hints and the label of the restore's WCEnterExt, where the person
+// typed it as custom words), «Back», «Enable login».
 // «Enable login» calls auth.enable(words, passphrase): the words and the passphrase are checked against the wallet's
 // account key; only a match stores the wallet's login key, and the window of the login becomes ready. The outcome is
 // read from the object's state (`ready`), never from an empty answer alone (R2): no match -> «Nothing was saved», the
@@ -135,7 +136,8 @@ M3FullScreenDialog {
                     objectName: 'passphraseField'
                     Layout.fillWidth: true
                     visible: root.step === 'passphrase'
-                    label: qsTranslate('LnurlAuthWordsDialog', 'BIP39 passphrase')
+                    // named as the restore named this field (WCEnterExt: the seed's custom words), fix round 1, B-N4
+                    label: qsTranslate('WCEnterExt', 'Enter your custom word(s)')
                     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                     onTextChanged: root.message = ''
                 }
@@ -185,8 +187,13 @@ M3FullScreenDialog {
                 Item {
                     Layout.fillWidth: true
                 }
+                // «Next» and «Enable login» never wider than what the row leaves them (fix round 1, review B-F1): at a
+                // large text size, or in a language where the label is long, it ends with «…» inside the button
+                // instead of leaving the screen; otherwise as wide as the label asks, at the row's end
                 M3Button {
                     objectName: 'wordsNext'
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: implicitWidth
                     visible: root.step === 'words'
                     variant: 'filled'
                     enabled: !root._closing && seedtext.text.trim() !== ''
@@ -195,6 +202,8 @@ M3FullScreenDialog {
                 }
                 M3Button {
                     objectName: 'wordsEnable'
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: implicitWidth
                     visible: root.step === 'passphrase'
                     variant: 'filled'
                     enabled: !root._closing

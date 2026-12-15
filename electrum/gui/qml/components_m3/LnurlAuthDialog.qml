@@ -265,6 +265,9 @@ M3Dialog {
         M3Button {
             objectName: 'loginEnable'
             variant: 'filled'
+            // never wider than the row of buttons (fix round 1, review B-F1): at a large text size, or in a language
+            // where the label is long, the label ends with «…» inside the button instead of leaving the window
+            width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
             visible: dialog._refused && auth.canEnable
             enabled: dialog._refused && auth.canEnable && auth.armed
             text: qsTranslate('LnurlAuthDialog', 'Enable login on sites…')

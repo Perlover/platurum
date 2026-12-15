@@ -12,16 +12,20 @@ freshly generated of 15 and 21 words (checksums valid).
   second implementation's, the signature verifies.
 - TestTheStoredNode (I1, I4, D2a): the node is the second implementation's m/138' (key and chain code) after a restore
   and after enable; a prefix below m/138' restores without a node; a watch-only copy has none; the field is encrypted
-  iff the xprv is, by the same password, in the FILE (the first write and enable's write).
+  iff the xprv is, by the same password, in the FILE (the first write and enable's write); a multisig restore whose
+  first keystore comes from BIP39 words (a keystore that could keep a node) keeps none (fix round 1, review A-F2).
 - TestEnable (I2, D3): a match stores the node and the wallet logs in with the second implementation's key; five
   mismatches (wrong words, wrong passphrase, root fingerprint altered, another account of the same root, the same
-  public key with another chain code) and every shape that cannot store nothing; a failed save changes nothing.
+  public key with another chain code) and every shape that cannot store nothing; a failed save changes nothing; a
+  password that is not the wallet's (none, empty, wrong), for a wallet whose file is encrypted and for one whose keys
+  only are, is refused and changes nothing (I4 «by the same password», fix round 1, review A-F1).
 - TestTheLogin (I3, D1): a foreign node and the same root's m/0' are refused; Electrum words win over a node; a
   password change (None->pw, pw->pw2, pw->None) keeps the key; a node that does not decode is dropped by a password
   change, which completes and leaves a wallet that opens by its new password.
 - TestTheWindow (D6, R2, acceptance 3): through the REAL QELnurlAuth: refused with canEnable and its sentence; enable
-  asks no password, then «Log in» asks `payment_auth` once and sends the second implementation's key; two windows on one
-  wallet: the second window's enable after the first's is not «done»; a garbage node: nothing sent.
+  asks no password, then «Log in» asks `payment_auth` once and sends the second implementation's key; the same for a
+  wallet WITHOUT a password, whose node is then kept in plain text as its xprv is (fix round 1, review B-N2); two
+  windows on one wallet: the second window's enable after the first's is not «done»; a garbage node: nothing sent.
 - TestNothingKept (brief 3, E10 + R3): no word, passphrase, node or key in any log line; in the db and the decrypted
   file the phrase, every pair of consecutive words and the passphrases are absent and no single word occurs more often
   than in the same wallet restored as 1.2.x did (words never stored); a login leaves the db unchanged.
@@ -50,6 +54,7 @@ from electrum.logging import get_logger
 from electrum.network import Network
 from electrum.simple_config import SimpleConfig
 from electrum.storage import WalletStorage, StorageEncryptionVersion
+from electrum.util import InvalidPassword
 from electrum.wallet import Wallet, restore_wallet_from_text
 from electrum.wallet_db import WalletDB
 from electrum.wizard import AbstractWizard, NewWalletWizard
@@ -59,7 +64,7 @@ from .pay_parse_inputs import lnurl_of
 from .qml.qt_util import delete_qobject
 from .test_lnurl_auth_flow import _Flow, Lud04Server, login_url
 from .test_lnurl_auth import (second_key_bip39, second_key, bip39_seed, derive_kc, verify_der, _pub, _request, BIP39,
-                              SEGWIT, OLD, XPUB, WIF, K1)
+                              SEGWIT, OLD, XPUB, WIF, K1, b58check_decode)
 from .test_wallet_vertical import UNICODE_HORROR, WalletIntegrityHelper
 
 WORDS = {
@@ -73,6 +78,10 @@ WORDS = {
 }
 PASSPHRASES = ('', 'Zq9-correct-horse-passphrase', UNICODE_HORROR)
 P138 = 138 + 2 ** 31
+H = 2 ** 31
+# the second cosigner of the multisig row: the Zpub of tests/test_wizard.py's 2-of-2 and 3-of-6 cells (the "9dk" seed)
+ZPUB_9DK = ('Zpub6y4evsU8HJw2d7ZH8QNyC6UKWHyxinAuQKkD6btsEZMbamy96UnefnM4sZp2K38rdiUssEhNq9TBpJ8Bh1GZCGTFpnYz8jM9pAdS'
+            '6vk5VQs')
 FIXTURE = os.path.join(os.path.dirname(__file__), 'test_lnurl_auth_bip39', 'keystore_v1_2_0.py.txt')
 FIXTURE_SHA256 = '87d1d89aaff20e16fb24315f89a9d3e99d7ee24d4c744b7c261f075ec1e3bc8d'   # git show v1.2.0:electrum/keystore.py
 NO_KEY = ('This wallet keeps no seed words, so it cannot log in to sites yet. If it was restored from BIP39 seed words, '
@@ -242,6 +251,27 @@ class TestTheStoredNode(_Base):
         self.assertEqual(expected, as_tuple(BIP32Node.from_xkey(ks['lud05_xprv'])))
         self.assertTrue(BIP32Node.from_xkey(ks['xprv']).is_private())
 
+    async def test_multisig(self):
+        # D2a (fix round 1, review A-F2): a 2-of-2 restored by the real create_storage whose FIRST keystore comes from
+        # BIP39 words. That keystore is the words' own account (the second implementation's m/48'/0'/0'/2': public
+        # key and chain code) and could keep a node (its own xprv, a root fingerprint, a prefix not below m/138'), so
+        # only the wallet's type keeps the node out of x1: none in the FILE, the wallet opens, and it cannot log in
+        path = os.path.join(self.electrum_path, 'multisig')
+        _Wizard().create_storage(path, {
+            'wallet_type': 'multisig', 'multisig_participants': 2, 'multisig_signatures': 2,
+            'keystore_type': 'haveseed', 'seed': BIP39, 'seed_type': 'bip39', 'seed_variant': 'bip39',
+            'seed_extend': False, 'seed_extra_words': '', 'derivation_path': "m/48'/0'/0'/2'", 'script_type': 'p2wsh',
+            'multisig_cosigner_data': {'2': {'keystore_type': 'masterkey', 'master_key': ZPUB_9DK}},
+            'password': None, 'encrypt': False})
+        x1 = file_dict(path)['x1']
+        key, chaincode = derive_kc(bip39_seed(BIP39, ''), [48 + H, H, H, 2 + H])
+        xpub = b58check_decode(x1['xpub'])
+        self.assertEqual((_pub(key), chaincode), (xpub[45:], xpub[13:45]))
+        self.assertNotIn('lud05_xprv', x1)
+        self.assertTrue(BIP32_KeyStore(x1).can_store_login_node())
+        w = Daemon._load_wallet(path, None, config=self.config)
+        self.assertEqual(('2of2', False, False), (w.wallet_type, can_log_in(w), can_enable_login(w)))
+
 
 class TestEnable(_Base):
 
@@ -336,6 +366,24 @@ class TestEnable(_Base):
         self.assertIsNone(w.keystore.lud05_xprv)
         self.assertNotIn('lud05_xprv', file_dict(w.storage.path, 'a')['keystore'])
 
+    async def test_a_password_that_is_not_the_wallets(self):
+        # I4 «by the same password» (fix round 1, review A-F1): the right words, but a password that is not the
+        # wallet's: none, empty, wrong -> InvalidPassword before anything; no node in memory, the db, the keystore and
+        # the file as they were — for a wallet whose file is encrypted, and for one whose keys only are (the file
+        # readable: a node written there in plain text, or under a password the person does not have, would show)
+        for kind, encrypt in (('file encrypted', True), ('keys only', False)):
+            for password in (None, '', 'wrong'):
+                with self.subTest(wallet=kind, password=password):
+                    w = self.old(password='a', path=True, encrypt=encrypt)
+                    self.assertEqual((encrypt, True), (w.has_storage_encryption(), w.has_keystore_encryption()))
+                    before = self._snapshot(w)
+                    file_before = file_text(w.storage.path, 'a')
+                    with self.assertRaises(InvalidPassword):
+                        enable_login(w, BIP39, '', password)
+                    self.assertIsNone(w.keystore.lud05_xprv)
+                    self.assertEqual(before, self._snapshot(w))
+                    self.assertEqual(file_before, file_text(w.storage.path, 'a'))
+
 
 class TestTheLogin(_Base):
 
@@ -428,6 +476,24 @@ class TestTheWindow(_Flow):
         self.assertEqual('done', auth.state)
         self.assertEqual(1, len(server.calls))
         self.assertTrue(server.calls[0]['verified'])
+        self.assertEqual(second_key_bip39(BIP39, '', 'site.com'), dict(server.calls[0]['query'])['key'])
+
+    async def test_enable_without_a_password(self):
+        # fix round 1, review B-N2: a wallet without a password (its QEWallet's password is None): enable stores the
+        # node — in the FILE in plain text, as the wallet's xprv is, the second implementation's m/138' — the window is
+        # ready, nothing asked; «Log in» sends the second implementation's key
+        qw = self.old_wallet()
+        self.assertEqual((False, None), (qw.wallet.has_password(), qw.password))
+        server = Lud04Server()
+        with mock.patch.object(Network, 'async_send_http_on_proxy', new=server):
+            auth = self.window(lnurl_of(login_url()), qw)
+            self.assertEqual(('refused', NO_KEY, True), (auth.state, auth.message, auth.canEnable))
+            self.assertEqual('', auth.enable(BIP39, ''))
+            self.assertEqual(('ready', False, [], []), (auth.state, auth.canEnable, auth.asked, server.calls))
+            stored = file_dict(qw.wallet.storage.path)['keystore']['lud05_xprv']
+            self.assertEqual(node_of(bip39_seed(BIP39, ''), [P138]), as_tuple(BIP32Node.from_xkey(stored)))
+            await self.tap_and_proceed(auth, server)
+        self.assertEqual(('done', 1, True), (auth.state, len(server.calls), server.calls[0]['verified']))
         self.assertEqual(second_key_bip39(BIP39, '', 'site.com'), dict(server.calls[0]['query'])['key'])
 
     async def test_two_windows_on_one_wallet(self):

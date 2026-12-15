@@ -1536,7 +1536,6 @@ LnurlAuthWordsDialog|	Enable login on sites	0	implementer		BR-599: logging in to
 LnurlAuthWordsDialog|	Enter the BIP39 seed words this wallet was restored from.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 LnurlAuthWordsDialog|	If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 WCHaveSeed|	Enter your seed	0	agent		seed entry
-LnurlAuthWordsDialog|	BIP39 passphrase	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 LnurlAuthWordsDialog|	The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 Wizard|	Back	0	agent		navigation
 Wizard|	Next	0	agent		navigation

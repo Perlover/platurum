@@ -9,25 +9,39 @@ its `_ZONE` taken as it is), the real PasswordDialog.qml and MessageDialog.qml, 
 functions cut from the shipped main.qml by their markers and run as they are (linter, in that part: main.qml is read as
 TEXT to cut them out; nothing is asserted on that text — as tests/qml/test_lnurl_auth_window.py does). AppController:
 a stand-in with a writable `secureWindow` that records every value it is given (N-R5); `isAndroid()` false, so the seed
-field takes typed text; the seed field's `Bitcoin` object is the real QEBitcoin. «Payment authentication» is on and
-the wallet has a password. The network: Network.async_send_http_on_proxy replaced by a made-up LUD-04 server that
+field takes typed text (true for the seed keyboard's row: the field read-only, as on the phone); the phone's font scale
+1.0 (2.0 for the large text row); the seed field's `Bitcoin` object is the real QEBitcoin. «Payment authentication» is
+on and the wallet has a password. The network: Network.async_send_http_on_proxy replaced by a made-up LUD-04 server that
 verifies the signature (the plain-Python ECDSA of tests/test_lnurl_auth.py). A «tap» calls the button's onClicked
 whether the button is enabled or not: the guards are measured, not only the buttons' looks.
 Rows:
 - the refusal: the sentence of a wallet without a login key, «Enable login on sites…» shown, off until the window is
   armed (R1), on once armed;
-- the words dialog: secure while open in both steps, not after it closed (E5); wrong words -> «Nothing was saved», the
-  dialog still open, no node; the right words -> the dialog closed, the login window `ready`, no password asked so far
-  (acceptance 3); «Log in» -> the password asked, then ONE request whose key is the second implementation's;
+- the words dialog: secure while open in both steps, not after it closed (E5); the passphrase field named as the
+  restore named it, «Enter your custom word(s)» (fix round 1, B-N4); wrong words -> «Nothing was saved», the dialog
+  still open, no node, both fields kept for a fix (plan D6; fix round 1, B-N3); the right words -> the dialog closed,
+  the login window `ready`, no password asked so far (acceptance 3); «Log in» -> the password asked, then ONE request
+  whose key is the second implementation's;
+- the seed keyboard (fix round 1, B-F2; on the phone the field is read-only, these keys are the only way to type the
+  words): its keys, a suggestion chip and backspace pressed by mouse -> the field's text; all the words typed so, then
+  «Next», «Enable login» -> the node stored, the login window `ready`;
 - closing (E6): the words dialog cancelled (its X), closed by Back, closed by the wallet changing — each followed by a
-  tap on its «Enable login» with the right words: no enable, no node; R1: the login window cancelled, closed by Back,
-  closed by the wallet changing — each followed by a tap on its «Enable login on sites…»: no words dialog;
+  tap on its «Enable login» (the right words and passphrase were typed before the close; the close clears the fields,
+  so the tap carries empty ones): no enable, no node; R1: the login window cancelled, closed by Back, closed by the
+  wallet changing — each followed by a tap on its «Enable login on sites…»: no words dialog;
 - the keyboard (acceptance 7, BR-427's rule): with the fake keyboard open over the passphrase field (typed key by key),
   ONE tap on «Enable login» (press, the keyboard closes, a wait, a move of 1 px, the release) = one enable with the
   typed passphrase, the button moved 0 px, the zone held at the press; the same for «Next» with the words field
-  focused.
-Expected values: literals by hand (the sentences of plan v2, the moves in px, the counts) and the second implementation
-of tests/test_lnurl_auth.py for the key.
+  focused;
+- a large text (fix round 1, B-F1): a 360 dp screen, the phone's font scale 2.0 (an effective x2, the standard of
+  tests/qml/test_qml_text_scale.py TestLayoutsAtTwice), the labels of the login window's refusal and of the words
+  dialog's two steps set, one language at a time, to English and to every language of the fork's catalog (an entry the
+  fork leaves to Electrum's catalog shows English here, as this scene has no Electrum catalog): every visible button
+  inside its row, the window's card and the screen, its label inside it (shortened with «…» where too long); the
+  widest label of each button is printed, measured; at 1.0 the English buttons as wide as their labels ask, at the end
+  of their row, nothing shortened.
+Expected values: literals by hand (the sentences of plan v2, the moves in px, the counts, labelLarge's 14 px of the
+Material 3 type scale) and the second implementation of tests/test_lnurl_auth.py for the key.
 """
 import json
 import os
@@ -119,9 +133,11 @@ class AppController(QObject):
         self.history.append(self._secure)
         self.secureWindowChanged.emit()
     @pyqtSlot(result=float)
-    def systemFontScale(self): return 1.0
+    def systemFontScale(self): return float(P.get('fontScale', 1.0))
     @pyqtSlot(result=bool)
-    def isAndroid(self): return False
+    def isAndroid(self): return bool(P.get('android'))
+    @pyqtSlot(str, str, bool)
+    def setSystemBarColors(self, status, navigation, light): pass
     @pyqtSlot(result=bool)
     def enforcesEdgeToEdge(self): return False
     @pyqtSlot(result=str)
@@ -210,8 +226,8 @@ for step in P['steps']:
         daemon.walletLoaded.emit('', '')
     elif kind == 'js':          # a function of the scene with its arguments; its answer recorded when asked
         r = call(step[1], *step[2:])
-        if step[1] in ('gesture',):
-            out.append({'gesture': json.loads(r)})
+        if step[1] in ('gesture', 'measure', 'keys', 'chip', 'backspace', 'field'):
+            out.append({step[1]: json.loads(r)})
     elif kind == 'look':
         pump(50)
         look = json.loads(call('look'))
@@ -298,11 +314,90 @@ ApplicationWindow {
                      enable: e && e.visible ? e.text : null, enableEnabled: e ? e.enabled : null,
                      title: login.title, icon: login.iconName } : null,
             words: d ? { step: d.step, outcome: outcome && outcome.visible ? outcome.text : null,
-                         title: d.title } : null,
+                         title: d.title, fields: [find(d.contentItem, 'wordsField').text,
+                                                  find(d.contentItem, 'passphraseField').text],
+                         passphraseLabel: find(d.contentItem, 'passphraseField').label } : null,
             wordsCount: wordsDialogs().length,
             top: !top ? 'none' : top.step !== undefined ? 'words' : top.passwordEntered !== undefined ? 'password'
                  : top === login ? 'login' : 'other',
             secure: AppController.secureWindow })
+    }
+    // every item under `item` for which `pred` holds, each once: a Flickable's or a control's contentItem is one of its
+    // children already, a popup's (no children) is walked by itself
+    function _findAll(item, pred, acc) {
+        if (!item) return acc
+        if (pred(item) && acc.indexOf(item) < 0) acc.push(item)
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) _findAll(kids[i], pred, acc)
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            _findAll(item.contentItem, pred, acc)
+        return acc
+    }
+    // fix round 1, B-F2: the words dialog's seed keyboard pressed as a finger presses it — a mouse click on the middle
+    // of a visible key (`keys`: the keys of `text` one by one), of the suggestion chip `word`, of backspace
+    function _press(item) { tc.mouseClick(item); tc.wait(20) }
+    function _keysOf(pred) {
+        return _findAll(words().contentItem, function(x) {
+            return x.widthInKeys !== undefined && x.key !== undefined && x.visible && pred(x) }, [])
+    }
+    function keys(text) {
+        for (var i = 0; i < text.length; i++) {
+            var c = text[i]
+            var k = _keysOf(function(x) { return x.key === c })
+            if (k.length !== 1) return JSON.stringify('keys for ' + c + ': ' + k.length)
+            _press(k[0])
+        }
+        return JSON.stringify('ok')
+    }
+    function chip(word) {
+        var c = _findAll(words().contentItem, function(x) {
+            return x.swipeGuarded !== undefined && x.text === word && x.visible }, [])
+        if (c.length !== 1) return JSON.stringify('chips ' + word + ': ' + c.length)
+        _press(c[0])
+        return JSON.stringify('ok')
+    }
+    function backspace() {
+        var k = _keysOf(function(x) { return x.key === '<' })
+        if (k.length !== 1) return JSON.stringify('backspace keys: ' + k.length)
+        _press(k[0])
+        return JSON.stringify('ok')
+    }
+    function field() {
+        var f = part('wordsField')
+        return JSON.stringify({ text: f.text, readOnly: f.textArea.readOnly })
+    }
+    // fix round 1, B-F1: for each set of `labels` (objectName -> text), the buttons of the login window (`where`
+    // 'login') or of the words dialog given those labels, then, once laid out, each of them measured in px of the
+    // screen: the button, its row (its parent: the window's Flow or RowLayout), the window's card (its background), its
+    // label (the Text of M3IconLabel), the screen
+    function _box(item) {
+        var p = item.mapToItem(app.contentItem, 0, 0)
+        return [Math.round(p.x * 10) / 10, Math.round((p.x + item.width) * 10) / 10]
+    }
+    function measure(json) {
+        var g = JSON.parse(json)
+        var rows = []
+        var button = function(name) { return g.where === 'login' ? loginButton(name) : part(name) }
+        for (var i = 0; i < g.sets.length; i++) {
+            var s = g.sets[i], names = Object.keys(s.labels), j
+            for (j = 0; j < names.length; j++)
+                button(names[j]).text = s.labels[names[j]]
+            var positioner = button(names[0]).parent
+            if (typeof positioner.forceLayout === 'function')
+                positioner.forceLayout()
+            tc.wait(100)
+            var card = _box(g.where === 'login' ? login.background : words().background)
+            for (j = 0; j < names.length; j++) {
+                var b = button(names[j])
+                var label = _findAll(b.contentItem, function(x) {
+                    return x.elide !== undefined && x.truncated !== undefined }, [])[0]
+                rows.push({ lang: s.lang, name: names[j], text: b.text, visible: b.visible, button: _box(b),
+                            row: _box(b.parent), card: card, label: _box(label), screen: [0, app.width],
+                            width: Math.round(b.width * 10) / 10, implicitWidth: Math.round(b.implicitWidth * 10) / 10,
+                            truncated: label.truncated, pixelSize: label.font.pixelSize })
+            }
+        }
+        return JSON.stringify(rows)
     }
     // acceptance 7 (BR-427's rule, the gesture of tests/qml/test_qml_keyboard_tap.py): `field` focused, the fake
     // keyboard opened, `typed` typed key by key into it (or set: `set`), then ONE tap on the button `button`: the press,
@@ -358,9 +453,9 @@ def _qml():
 _STDERR = ['']
 
 
-def _run(steps, *, passphrase=PASSPHRASE):
+def _run(steps, *, passphrase=PASSPHRASE, **scene):
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
-    params = {'words': BIP39, 'passphrase': passphrase, 'steps': steps, 'qml': _qml()}
+    params = dict(scene, words=BIP39, passphrase=passphrase, steps=steps, qml=_qml())
     proc = subprocess.run([sys.executable, '-c', _SCRIPT, json.dumps(params)], capture_output=True, text=True,
                           env=env, cwd=ROOT, timeout=300)
     lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
@@ -415,6 +510,13 @@ class TestEnableThenLogIn(_Rows):
         r = self.r[4]
         self.assertEqual((NOT_MATCHING, [[PASSPHRASE, NOT_MATCHING]], False, False, 'refused'),
                          (r['words']['outcome'], r['enables'], r['node'], r['stored'], r['state']))
+        # plan D6, fix round 1 (B-N3): both fields kept for a fix
+        self.assertEqual([WRONG, PASSPHRASE], r['words']['fields'])
+
+    def test_the_passphrase_is_named_as_the_restore_named_it(self):
+        # fix round 1 (B-N4): the label of the restore's field (WCEnterExt), where the person typed it
+        self.assertEqual(('passphrase', 'Enter your custom word(s)'),
+                         (self.r[3]['words']['step'], self.r[3]['words']['passphraseLabel']))
 
     def test_the_match_then_the_login(self):
         r5, r6, r7 = self.r[5], self.r[6], self.r[7]
@@ -432,8 +534,9 @@ def _words_open_at_the_passphrase():
 
 
 class TestAClosingWordsDialogTakesNoTap(_Rows):
-    """E6: the words dialog closing (its X, Back, the wallet changed), then a tap on its «Enable login» with the right
-    words: no enable, no node"""
+    """E6: the words dialog closing (its X, Back, the wallet changed), then a tap on its «Enable login»: no enable, no
+    node. The right words and passphrase were typed before the close; the close clears the fields, so the tap carries
+    empty ones — the rows measure the guard by the absence of any enable"""
 
     def row(self, close):
         r = _run(_words_open_at_the_passphrase() + close + [['js', 'tapCaptured'], ['wait', 500], ['look']])
@@ -493,3 +596,108 @@ class TestOneTapWithTheKeyboard(_Rows):
                           g['step']), g)
         r = self.r[2]
         self.assertEqual(([[PASSPHRASE, '']], True, 'ready'), (r['enables'], r['node'], r['state']))
+
+
+class TestTheSeedKeyboard(_Rows):
+    """fix round 1, B-F2: the words typed with the dialog's own seed keyboard, the field read-only as on the phone"""
+
+    @classmethod
+    def setUpClass(cls):
+        steps = [['open', A], ['armed'], ['js', 'tapLoginEnable'], ['wait', 400],
+                 ['js', 'keys', 'aban'], ['js', 'field'], ['js', 'chip', 'abandon'], ['js', 'field'],
+                 ['js', 'backspace'], ['js', 'field'], ['js', 'keys', ' ']]
+        for _ in range(10):
+            steps += [['js', 'keys', 'aba'], ['js', 'chip', 'abandon']]
+        steps += [['js', 'keys', 'about'], ['js', 'field'], ['js', 'tapWords', 'wordsNext'],
+                  ['js', 'setPassphrase', PASSPHRASE], ['js', 'tapWords', 'wordsEnable'], ['wait', 400], ['look']]
+        cls.r = _run(steps, android=True)
+
+    def test_keys_a_chip_and_backspace(self):
+        field = lambda text: {'field': {'text': text, 'readOnly': True}}
+        self.assertEqual([{'keys': 'ok'}, field('aban'), {'chip': 'ok'}, field('abandon '), {'backspace': 'ok'},
+                          field('abandon'), {'keys': 'ok'}] + [{'keys': 'ok'}, {'chip': 'ok'}] * 10
+                         + [{'keys': 'ok'}, field(BIP39)], self.r[:-1])
+
+    def test_the_typed_words_enable_the_login(self):
+        r = self.r[-1]
+        self.assertEqual(([[PASSPHRASE, '']], True, 'ready', 0), (r['enables'], r['node'], r['state'], r['wordsCount']))
+
+
+def _label_sets():
+    """English and every language of the fork's catalog (contrib/platurum/locale/po, read by the catalog's own parser
+    as the INPUT labels of the scene, nothing asserted on them; an entry the fork leaves empty or fuzzy shows English in
+    the scene): {'lang', 'login', 'words', 'passphrase'}, each the labels (objectName -> text) of one row of buttons"""
+    import glob
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        'platurum_i18n_tool', os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'i18n_tool.py'))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    keys = {'loginEnable': ('LnurlAuthDialog|', ENABLE), 'loginCancel': ('HelpDialog|', 'Close'),
+            'wordsNext': ('Wizard|', 'Next'), 'wordsBack': ('Wizard|', 'Back'),
+            'wordsEnable': ('LnurlAuthWordsDialog|', 'Enable login')}
+
+    def one(lang, text):
+        return {'lang': lang, 'login': {n: text(n) for n in ('loginEnable', 'loginCancel')},
+                'words': {'wordsNext': text('wordsNext')},
+                'passphrase': {n: text(n) for n in ('wordsBack', 'wordsEnable')}}
+    sets = [one('en', lambda n: keys[n][1])]
+    for po in sorted(glob.glob(os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po', '*.po'))):
+        shown = {e.key: e.strs.get(0, '') for e in tool.parse_po(po)[1]
+                 if not e.obsolete and 'fuzzy' not in e.flags}
+        sets.append(one(os.path.basename(po)[:-3], lambda n: shown.get(keys[n]) or keys[n][1]))
+    return sets
+
+
+def _inside(inner, outer):
+    return inner[0] >= outer[0] - 0.5 and inner[1] <= outer[1] + 0.5
+
+
+class TestTheButtonsAtALargeText(_Rows):
+    """fix round 1, B-F1: the new buttons never leave their row, the window and the screen; a label too long ends with
+    «…» inside its button"""
+
+    @staticmethod
+    def scene(sets, font_scale):
+        def rows(where, step):
+            return ['js', 'measure', json.dumps({'where': where, 'sets': [{'lang': s['lang'], 'labels': s[step]}
+                                                                           for s in sets]})]
+        r = _run([['open', A], ['armed'], rows('login', 'login'), ['js', 'tapLoginEnable'], ['wait', 400],
+                  rows('words', 'words'), ['js', 'setWords', BIP39], ['js', 'tapWords', 'wordsNext'], ['wait', 200],
+                  rows('words', 'passphrase')], fontScale=font_scale)
+        return [x for m in r for x in m['measure']]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sets = _label_sets()
+        cls.twice = cls.scene(cls.sets, 2.0)
+        cls.once = cls.scene(cls.sets, 1.0)
+
+    def assertInside(self, rows):
+        self.assertEqual(5 * len(self.sets), len(rows))
+        self.assertEqual([], [r for r in rows if not (r['visible'] and _inside(r['button'], r['row'])
+                                                      and _inside(r['button'], r['card'])
+                                                      and _inside(r['button'], r['screen'])
+                                                      and _inside(r['label'], r['button']))])
+
+    def test_at_twice_every_button_inside(self):
+        self.assertEqual({28}, {r['pixelSize'] for r in self.twice})   # labelLarge 14 px x 2
+        for name in ('loginEnable', 'wordsEnable'):
+            widest = max((r for r in self.twice if r['name'] == name), key=lambda r: r['implicitWidth'])
+            print(f"x2: the widest label of {name}: {widest['lang']} {widest['text']!r}, {widest['implicitWidth']} px "
+                  f"asked, {widest['width']} px given")
+        self.assertInside(self.twice)
+
+    def test_at_once_inside_and_as_before(self):
+        self.assertEqual({14}, {r['pixelSize'] for r in self.once})
+        self.assertInside(self.once)
+        # English at 100 %: each button as wide as its label asks, nothing shortened; the filled one at the end of its
+        # row (the Flow of the login window is right to left), «Back» at the start of its row («Close»: where the Flow
+        # puts it)
+        end = {'loginEnable': 1, 'wordsNext': 1, 'wordsEnable': 1, 'wordsBack': 0}
+        english = [(r['name'], abs(r['width'] - r['implicitWidth']) < 1, r['truncated'],
+                    abs(r['button'][end[r['name']]] - r['row'][end[r['name']]]) < 1 if r['name'] in end else None)
+                   for r in self.once if r['lang'] == 'en']
+        self.assertEqual([('loginEnable', True, False, True), ('loginCancel', True, False, None),
+                          ('wordsNext', True, False, True), ('wordsBack', True, False, True),
+                          ('wordsEnable', True, False, True)], english)

@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3502\n"
+"X-Platurum-SourceStringCount: 3501\n"
 
 #: electrum/base_crash_reporter.py:72
 msgid "Something went wrong while executing Electrum."
@@ -11272,7 +11272,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:364
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:396
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:51
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:277
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:280
 #: electrum/gui/qml/components_m3/SettingsTab.qml:703
 msgctxt "main|"
 msgid "Cancel"
@@ -12867,7 +12867,7 @@ msgid "The file will contain the log without the replacements that \"Share log f
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HelpDialog.qml:130
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:278
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:281
 #: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:314
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:435
 msgctxt "HelpDialog|"
@@ -13295,55 +13295,56 @@ msgctxt "LnurlAuthDialog|"
 msgid "The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:270
+#: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:273
 msgctxt "LnurlAuthDialog|"
 msgid "Enable login on sites…"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:32
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:33
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login on sites"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:115
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:116
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enter the BIP39 seed words this wallet was restored from."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:116
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:117
 msgctxt "LnurlAuthWordsDialog|"
 msgid "If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:124
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:125
 #: electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml:264
 msgctxt "WCHaveSeed|"
 msgid "Enter your seed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:138
-msgctxt "LnurlAuthWordsDialog|"
-msgid "BIP39 passphrase"
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:140
+#: electrum/gui/qml/components_m3/wizard/WCEnterExt.qml:124
+msgctxt "WCEnterExt|"
+msgid "Enter your custom word(s)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:159
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:161
 msgctxt "LnurlAuthWordsDialog|"
 msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:182
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:184
 #: electrum/gui/qml/components_m3/wizard/Wizard.qml:198
 msgctxt "Wizard|"
 msgid "Back"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:193
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:200
 #: electrum/gui/qml/components_m3/wizard/Wizard.qml:369
 msgctxt "Wizard|"
 msgid "Next"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:201
+#: electrum/gui/qml/components_m3/LnurlAuthWordsDialog.qml:210
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr ""
@@ -16079,11 +16080,6 @@ msgstr ""
 #: electrum/gui/qml/components_m3/wizard/WCEnterExt.qml:111
 msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/wizard/WCEnterExt.qml:124
-msgctxt "WCEnterExt|"
-msgid "Enter your custom word(s)"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/wizard/WCHaveMasterKey.qml:54

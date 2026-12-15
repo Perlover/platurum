@@ -194,6 +194,12 @@ class BlindedPath:
         if not len(self.path) == self.hop_count:
             raise ValueError(f'{len(self.path)=} != {self.hop_count=}')
         # ecc.ECPubkey(b=self.first_node_id)  # fails bolt 12 test vectors using dummy node ids
+        # first_node_id is a sciddir_or_pubkey: a 9-byte sciddir is not a point, a 33-byte node id must be one
+        if len(self.first_node_id) == 33:
+            try:
+                ecc.ECPubkey(b=self.first_node_id)
+            except ecc.InvalidECPointException as e:
+                raise ValueError(f'first_node_id is not a valid point: {self.first_node_id.hex()}') from e
         ecc.ECPubkey(b=self.first_path_key)
 
     @classmethod

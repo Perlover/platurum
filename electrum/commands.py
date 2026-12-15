@@ -2388,14 +2388,22 @@ class Commands(Logger):
 
         arg:str:bech32:Offer, Invoice Request or Invoice
         """
-        dec = bolt12.bech32_decode(bech32, ignore_long_length=True, with_checksum=False)
+        # a bolt12 string may be split by '+' and whitespace (format-string rules): join it before reading the prefix
+        try:
+            joined = bolt12.remove_bolt12_whitespace(bech32)
+        except ValueError:
+            raise UserFacingException('invalid bolt12 string: a + must stand between two bech32 characters')
+        dec = bolt12.bech32_decode(joined, ignore_long_length=True, with_checksum=False)
         if dec == INVALID_BECH32:
             raise UserFacingException('invalid bech32')
-        d = {
+        decoders = {
             'lni': BOLT12Invoice.decode,
             'lno': BOLT12Offer.decode,
             'lnr': BOLT12InvoiceRequest.decode,
-        }[dec.hrp](bech32)
+        }
+        if dec.hrp not in decoders:
+            raise UserFacingException(f'not a bolt12 string: unknown prefix {dec.hrp!r}')
+        d = decoders[dec.hrp](bech32)
         return json_encode(d.serialize(with_signature=True))
 
 

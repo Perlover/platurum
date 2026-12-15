@@ -1092,3 +1092,5 @@ LnurlWithdrawRequestDialog|	Receive	both	7e4a441185dac1da543324dc78ef8e7d3a5f902
 	To see the list, press and hold the Receive button.	both	55d60643b0aeb02fedd64f678a226c7591666419a6b0dc980c6f36073db89db3	fork	OK		To see the list, press and hold the "Receive" button.
 WalletMainView|	Receive	both	7e4a441185dac1da543324dc78ef8e7d3a5f902247620d48a9b6ec723defd2da	fork	OK		Receive
 ReceiveRequests|	To access this list from the main screen, press and hold the Receive button	both	2168f5449ec808f55ba0fc17628d53b595553743cc97ee3d15ffe740bc4bce7b	fork	OK		To access this list from the main screen, press and hold the "Receive" button
+WalletMainView|	Send	both	17afffcecf9c5a93b6cc46d8be6a6d607122e753797494691982b3e280fadf55	fork	OK		Send
+Invoices|	To access this list from the main screen, press and hold the Send button	both	b19e12298838e661eb8f4b6d878de57650c9cb5fbe9697de955c8fefc932b3f2	fork	OK		To open this list from the main screen, press and hold the "Send" button

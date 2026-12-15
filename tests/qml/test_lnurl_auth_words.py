@@ -39,7 +39,10 @@ Rows:
   fork leaves to Electrum's catalog shows English here, as this scene has no Electrum catalog): every visible button
   inside its row, the window's card and the screen, its label inside it (shortened with «…» where too long); the
   widest label of each button is printed, measured; at 1.0 the English buttons as wide as their labels ask, at the end
-  of their row, nothing shortened.
+  of their row, nothing shortened;
+- 100 % in every language (review 2, R-1): a 360 dp screen, the phone's font scale 1.0, the same labels, each language in
+  a fresh words dialog whose labels are set at its creation (before its first layout): a label of «Back», «Next» or
+  «Enable login» shortened with «…» only where its button asks more than its row leaves it.
 Expected values: literals by hand (the sentences of plan v2, the moves in px, the counts, labelLarge's 14 px of the
 Material 3 type scale) and the second implementation of tests/test_lnurl_auth.py for the key.
 """
@@ -226,7 +229,7 @@ for step in P['steps']:
         daemon.walletLoaded.emit('', '')
     elif kind == 'js':          # a function of the scene with its arguments; its answer recorded when asked
         r = call(step[1], *step[2:])
-        if step[1] in ('gesture', 'measure', 'keys', 'chip', 'backspace', 'field'):
+        if step[1] in ('gesture', 'measure', 'fresh', 'keys', 'chip', 'backspace', 'field'):
             out.append({step[1]: json.loads(r)})
     elif kind == 'look':
         pump(50)
@@ -396,6 +399,57 @@ ApplicationWindow {
                             width: Math.round(b.width * 10) / 10, implicitWidth: Math.round(b.implicitWidth * 10) / 10,
                             truncated: label.truncated, pixelSize: label.font.pixelSize })
             }
+        }
+        return JSON.stringify(rows)
+    }
+    // review 2, R-1: each visible button of the words dialog `d`'s row: what it asks (implicitWidth), what it is given,
+    // whether its label is shortened, and what its row leaves it (`available`: the row's width less the widths of the
+    // other visible buttons and the spacings between the visible items; the spacer, which yields all its width, counts 0)
+    function _room(d, lang) {
+        var rows = []
+        var names = ['wordsBack', 'wordsNext', 'wordsEnable']
+        for (var i = 0; i < names.length; i++) {
+            var b = find(d.contentItem, names[i])
+            if (!b.visible)
+                continue
+            var row = b.parent, kids = row.children, taken = 0, shown = 0
+            for (var j = 0; j < kids.length; j++) {
+                if (!kids[j].visible)
+                    continue
+                shown++
+                if (kids[j] !== b && kids[j].text !== undefined)
+                    taken += kids[j].width
+            }
+            var label = _findAll(b.contentItem, function(x) {
+                return x.elide !== undefined && x.truncated !== undefined }, [])[0]
+            rows.push({ lang: lang, step: d.step, name: names[i], text: b.text, implicitWidth: b.implicitWidth,
+                        width: b.width, available: row.width - taken - row.spacing * (shown - 1),
+                        truncated: label.truncated, pixelSize: label.font.pixelSize })
+        }
+        return rows
+    }
+    // for each set of `labels` (objectName -> text) a FRESH words dialog (the component and the parent of the login
+    // window's _openWords), its labels set at its creation, before it opens and is first laid out, as a language sets
+    // them in the app: its row measured at «words», then at «passphrase» (`words` typed, «Next» tapped); then closed
+    function fresh(json) {
+        var g = JSON.parse(json), rows = []
+        var c = Qt.createComponent(Qt.resolvedUrl('LnurlAuthWordsDialog.qml'))
+        if (c.status !== Component.Ready)
+            return JSON.stringify('LnurlAuthWordsDialog: ' + c.errorString())
+        for (var i = 0; i < g.sets.length; i++) {
+            var s = g.sets[i], names = Object.keys(s.labels)
+            var d = c.createObject(app, { auth: null })
+            for (var j = 0; j < names.length; j++)
+                find(d.contentItem, names[j]).text = s.labels[names[j]]
+            d.open()
+            tc.wait(400)
+            rows = rows.concat(_room(d, s.lang))
+            find(d.contentItem, 'wordsField').text = g.words
+            find(d.contentItem, 'wordsNext').clicked()
+            tc.wait(200)
+            rows = rows.concat(_room(d, s.lang))
+            d.close()
+            tc.wait(300)
         }
         return JSON.stringify(rows)
     }
@@ -701,3 +755,33 @@ class TestTheButtonsAtALargeText(_Rows):
         self.assertEqual([('loginEnable', True, False, True), ('loginCancel', True, False, None),
                           ('wordsNext', True, False, True), ('wordsBack', True, False, True),
                           ('wordsEnable', True, False, True)], english)
+
+
+class TestTheLabelsAtOnce(_Rows):
+    """review 2, R-1: at 100 % (the phone's font scale 1.0) on a 360 dp screen, in English and in every language of the
+    fork's catalog (the labels of TestTheButtonsAtALargeText), each language in a fresh words dialog whose labels are set
+    at its creation: a label of «Back», «Next» or «Enable login» ends with «…» ONLY when its button asks more than its
+    row leaves it — a label that fits is never cut"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sets = _label_sets()
+        r = _run([['js', 'fresh', json.dumps({'words': BIP39, 'sets': [
+            {'lang': s['lang'], 'labels': dict(s['words'], **s['passphrase'])} for s in cls.sets]})]], fontScale=1.0)
+        cls.rows = r[0]['fresh']
+
+    def test_a_label_is_cut_only_when_its_button_asks_more_than_its_row_leaves(self):
+        # every language measured at both steps: «Next» at «words», «Back» and «Enable login» at «passphrase»
+        self.assertEqual([(s['lang'], step, name) for s in self.sets
+                          for step, name in (('words', 'wordsNext'), ('passphrase', 'wordsBack'),
+                                             ('passphrase', 'wordsEnable'))],
+                         [(r['lang'], r['step'], r['name']) for r in self.rows])
+        self.assertEqual({14}, {r['pixelSize'] for r in self.rows})   # labelLarge 14 px at 100 %
+
+        def shown(r):
+            return {'lang': r['lang'], 'name': r['name'], 'text': r['text'], 'asks': round(r['implicitWidth'], 3),
+                    'given': round(r['width'], 3), 'leaves': round(r['available'], 3)}
+        for r in self.rows:
+            if r['implicitWidth'] > r['available']:
+                print(f"100 %: asks more than its row leaves, shortened={r['truncated']}: {shown(r)}")
+        self.assertEqual([], [shown(r) for r in self.rows if r['truncated'] and r['implicitWidth'] <= r['available']])

@@ -189,11 +189,13 @@ M3FullScreenDialog {
                 }
                 // «Next» and «Enable login» never wider than what the row leaves them (fix round 1, review B-F1): at a
                 // large text size, or in a language where the label is long, it ends with «…» inside the button
-                // instead of leaving the screen; otherwise as wide as the label asks, at the row's end
+                // instead of leaving the screen; otherwise as wide as the label asks, at the row's end. The cap is
+                // rounded up to a whole pixel (review 2, R-1): the row puts the button at a whole pixel, so a cap with
+                // a fraction would be cut back by up to 1 px and a label that fits would lose letters
                 M3Button {
                     objectName: 'wordsNext'
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
                     visible: root.step === 'words'
                     variant: 'filled'
                     enabled: !root._closing && seedtext.text.trim() !== ''
@@ -203,7 +205,7 @@ M3FullScreenDialog {
                 M3Button {
                     objectName: 'wordsEnable'
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
                     visible: root.step === 'passphrase'
                     variant: 'filled'
                     enabled: !root._closing

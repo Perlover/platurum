@@ -112,7 +112,8 @@ Item {
                     return
                 handled = true
                 var url = page.isLightning ? app.routes.lightningPaymentDetails : app.routes.txDetails
-                var props = page.isLightning ? {'key': page.key} : {'txid': page.getPaidTxid()}
+                // BR-597: the on-chain details opened by this payment put «Close» first (TxDetailsPage.openedByPayment)
+                var props = page.isLightning ? {'key': page.key} : {'txid': page.getPaidTxid(), 'openedByPayment': true}
                 if (app.stack.currentItem !== page) {
                     app.pushPage(url, props)  // M3: a route (app.routes)
                     return

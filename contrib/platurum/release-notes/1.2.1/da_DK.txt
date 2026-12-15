@@ -1,0 +1,4 @@
+• LNURL-withdraw: vinduet viser, at det venter på betaling fra webstedet, og hver udbetaling ender med et resultat.
+• LNURL-auth: login-links med mellemrum eller ikke-latinske bogstaver virker nu.
+• Når en on-chain-betaling kommer ind, viser siden, der åbnes, først lukkeknappen og under den knappen til at forhøje gebyret.
+• Et tryk på en knap giver en kort vibration, hvis vibration ved berøring er slået til i systemet.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: az ablak jelzi, hogy a webhelytől érkező fizetésre vár, és minden kivét eredménnyel zárul.
+• LNURL-auth: mostantól működnek a szóközt vagy nem latin betűket tartalmazó bejelentkezési linkek.
+• Ha blokkláncon érkezik fizetés, a megnyíló oldalon első a bezárás gomb, alatta pedig a díj megemelésére szolgáló gomb.
+• Gombra koppintáskor a telefon röviden rezeg, ha a rendszerben be van kapcsolva az érintési rezgés.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: logs uzreiz rāda, ka gaida maksājumu no vietnes, un katra izmaksa beidzas ar rezultātu.
+• LNURL-auth: pieteikšanās saites ar atstarpēm vai nelatīņu burtiem tagad darbojas.
+• Kad pienāk maksājums uz ķēdes, lapā, kas atveras, pirmā ir aizvēršanas poga, bet komisijas maksas palielināšanas poga ir zem tās.
+• Pieskāriens pogai rada īsu vibrāciju, ja sistēmā ir ieslēgta pieskāriena vibrācija.

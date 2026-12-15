@@ -1,0 +1,4 @@
+• LNURL-withdraw: jendela menunjukkan bahwa sedang menunggu pembayaran dari situs, dan setiap penarikan berakhir dengan hasil.
+• LNURL-auth: tautan masuk yang berisi spasi atau huruf non-Latin kini berfungsi.
+• Saat pembayaran on-chain masuk, halaman yang terbuka menampilkan lebih dulu tombol untuk menutup, dan tombol untuk menaikkan biaya di bawahnya.
+• Ketukan pada tombol memberi getaran singkat jika getaran sentuhan aktif di pengaturan sistem.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: la fenestro montras, ke ĝi atendas pagon de la retejo, kaj ĉiu elpreno finiĝas per rezulto.
+• LNURL-auth: ensalutaj ligiloj kun spacetoj aŭ nelatinaj literoj nun funkcias.
+• Kiam alvenas surĉena pago, la paĝo, kiu malfermiĝas, montras unue la butonon por fermi kaj sub ĝi tiun por plialtigi la honorarion.
+• Tuŝo de butono kaŭzas mallongan vibron, se vibrado ĉe tuŝo estas ŝaltita en la sistemo.

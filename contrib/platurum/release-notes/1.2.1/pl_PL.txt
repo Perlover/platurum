@@ -1,0 +1,4 @@
+• LNURL-withdraw: okno od razu pokazuje, że czeka na płatność od serwisu, a każda wypłata kończy się wynikiem.
+• LNURL-auth: linki logowania ze spacjami lub niełacińskimi literami teraz działają.
+• Gdy dotrze płatność on-chain, na stronie, która się otworzy, pierwszy jest przycisk zamknięcia, a przycisk podbicia prowizji jest pod nim.
+• Dotknięcie przycisku daje krótką wibrację, jeśli w systemie włączone są wibracje przy dotknięciu.

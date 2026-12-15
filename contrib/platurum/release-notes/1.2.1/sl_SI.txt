@@ -1,0 +1,4 @@
+• LNURL-withdraw: okno takoj pokaže, da čaka na plačilo od spletnega mesta, in vsak začeti dvig se konča z rezultatom.
+• LNURL-auth: povezave za prijavo s presledki ali nelatiničnimi črkami zdaj delujejo.
+• Ko prispe plačilo na verigi, je na strani, ki se odpre, prvi gumb za zapiranje, povišanje provizije pa je pod njim.
+• Dotik gumba sproži kratko vibriranje, če je v nastavitvah sistema vklopljeno vibriranje ob dotiku.

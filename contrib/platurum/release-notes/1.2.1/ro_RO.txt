@@ -1,0 +1,4 @@
+• LNURL-withdraw: fereastra arată imediat că așteaptă plata de la site, iar fiecare retragere se încheie cu un rezultat.
+• LNURL-auth: linkurile de conectare cu spații sau litere nelatine funcționează acum.
+• Când sosește o plată on-chain, pagina care se deschide arată întâi butonul de închidere, iar sub el butonul de creștere a comisionului.
+• Atingerea unui buton produce o vibrație scurtă dacă vibrația la atingere este activată în sistem.

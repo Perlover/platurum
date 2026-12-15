@@ -1,0 +1,4 @@
+• LNURL-withdraw: a janela mostra de imediato que está aguardando o pagamento do site, e todo saque termina com um resultado.
+• LNURL-auth: links de login com espaços ou letras não latinas agora funcionam.
+• Quando chega um pagamento on-chain, a página que se abre mostra primeiro o botão de fechar e, abaixo dele, o de aumentar a taxa.
+• Um toque em um botão dá uma vibração curta se a vibração ao toque estiver ativada no sistema.

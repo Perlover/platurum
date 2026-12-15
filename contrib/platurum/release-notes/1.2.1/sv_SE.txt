@@ -1,0 +1,4 @@
+• LNURL-withdraw: fönstret visar direkt att det väntar på betalning från webbplatsen, och varje uttag slutar med ett resultat.
+• LNURL-auth: inloggningslänkar som innehåller mellanslag eller icke-latinska bokstäver fungerar nu.
+• När en on-chain-betalning kommer in har sidan som öppnas knappen för att stänga först och knappen för att höja avgiften under den.
+• Ett tryck på en knapp ger en kort vibration om vibration vid beröring är på i systeminställningarna.

@@ -1,0 +1,4 @@
+• LNURL-withdraw: la finestra mostra che attende il pagamento dal sito, e ogni prelievo si conclude con un esito.
+• LNURL-auth: ora funzionano i link di accesso che contengono spazi o lettere non latine.
+• Quando arriva un pagamento on-chain, la pagina che si apre mostra prima il pulsante per chiuderla e sotto quello per aumentare la commissione.
+• Un tocco su un pulsante dà una breve vibrazione, se nel sistema è attiva la vibrazione al tocco.

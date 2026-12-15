@@ -602,11 +602,12 @@ class TestTaps(unittest.TestCase):
 
     def test_what_each_button_asks(self):
         expected = [
-            ['homeReceive', False, [['flow.openReceiveDetailsDialog', 0]]],
-            ['homeScan', False, [['flow.scanRecipient', 'no onFound']]],  # the camera of the Send page, no field
-            ['homeSend', False, [['flow.openSendDialog', 0]]],
+            # BR-596: a tap pulses once (M3Button); a hold the place handles pulses once, from its own handler
+            ['homeReceive', False, [['flow.openReceiveDetailsDialog', 0], ['haptic']]],
+            ['homeScan', False, [['flow.scanRecipient', 'no onFound'], ['haptic']]],  # the Send page's camera, no field
+            ['homeSend', False, [['flow.openSendDialog', 0], ['haptic']]],
             ['homeReceive', True, [['app.pushPage', 'receiveRequests'], ['wallet.deleteExpiredRequests'], ['haptic']]],
-            ['homeScan', True, [['flow.scanRecipient', 'no onFound']]],  # no long press of its own: a tap
+            ['homeScan', True, [['flow.scanRecipient', 'no onFound'], ['haptic']]],  # no long press of its own: a tap
             ['homeSend', True, [['app.pushPage', 'invoices'], ['haptic']]],
         ]
         for name in ('icons', 'words'):
@@ -620,7 +621,7 @@ class TestTaps(unittest.TestCase):
                 m = self.f['busy-' + busy]
                 self.assertEqual([b['enabled'] for b in m['buttons']], [True, False, False])
                 self.assertEqual([t[2] for t in m['taps']],
-                                 [[['flow.openReceiveDetailsDialog', 0]], [], [],
+                                 [[['flow.openReceiveDetailsDialog', 0], ['haptic']], [], [],
                                   [['app.pushPage', 'receiveRequests'], ['wallet.deleteExpiredRequests'], ['haptic']],
                                   [], []])
         self.assertEqual([b['enabled'] for b in self.f['icons']['buttons']], [True, True, True])

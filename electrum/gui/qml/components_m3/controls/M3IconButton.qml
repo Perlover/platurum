@@ -26,6 +26,12 @@ ToolButton {
     display: AbstractButton.IconOnly  // `text`, if a place gives one, is the accessible name only
     icon.color: m3.surfaceVariantOn
 
+    // BR-596: one short touch pulse per activation (`clicked`), as M3Button (the same rule and guard there)
+    onClicked: {
+        if (typeof AppController !== 'undefined' && AppController && typeof AppController.haptic === 'function')
+            AppController.haptic()
+    }
+
     contentItem: Item {
         M3Icon {
             x: (parent.width - width) / 2

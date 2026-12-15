@@ -408,6 +408,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "กระเป๋าเงิน “{wallet}”: ไม่ได้ปิดช่องทางกับ {node} จากสำเนาที่บันทึกไว้: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "ถอนเงินจาก {site} ไม่สำเร็จ: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "เงินที่ถอน {amount} จาก {site} ยังไม่เข้ามา และใบแจ้งหนี้ของรายการนี้หมดอายุแล้ว"
+
 msgid "Could not collect the log"
 msgstr "ไม่สามารถรวบรวมบันทึกได้"
 
@@ -1601,6 +1609,9 @@ msgstr "ไม่สามารถระบุปลายทางได้"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr ""
+
+msgid "Expired"
+msgstr "หมดอายุแล้ว"
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr ""
@@ -3397,9 +3408,6 @@ msgstr ""
 
 msgid "Electrum will now exit."
 msgstr ""
-
-msgid "Expired"
-msgstr "หมดอายุแล้ว"
 
 msgid "Funding transaction"
 msgstr "ธุรกรรมการโอนเงิน"
@@ -10059,6 +10067,11 @@ msgstr "ผู้ให้บริการ"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr "คำอธิบาย"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "กำลังรอการชำระเงินจาก %1…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

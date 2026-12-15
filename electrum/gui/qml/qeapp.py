@@ -1063,6 +1063,264 @@ class SavedStateWake(Logger):
                 self.logger.exception('saved state: the timer tick')
 
 
+class _Withdrawal:
+    """one started LNURL withdrawal of LnurlWithdrawals (BR-595)"""
+    __slots__ = ('wallet', 'key', 'host', 'amount_sat', 'watcher', 'timer', 'answered')
+
+    def __init__(self, wallet, key: str, host: str, amount_sat: int, watcher):
+        self.wallet = wallet
+        self.key = key
+        self.host = host
+        self.amount_sat = amount_sat
+        self.watcher = watcher  # the QERequestDetails that started it (may be deleted before the outcome)
+        self.timer = None  # type: Optional[QTimer]
+        self.answered = False  # the service answered OK; the attempt still waits for the payment
+
+
+class LnurlWithdrawals(QObject):
+    """Platurum (BR-595, track withdraw-wait, plan v2 D3/D4 + D4′, D9, D10; check-2 E1′, N1): the application's record of
+    the LNURL withdrawals started in this process — every attempt (request key, the service's host) from the tap until its
+    FIRST outcome, whatever its window does. One per process (instance()), on the GUI thread; the inputs from the asyncio
+    thread (the service's answer, the core's event 'request_status') arrive through queued signals.
+
+    Outcomes, each delivered once, then the entry is gone and every later input for its key is ignored:
+    - paid ('request_status' PR_PAID, or found at a check): nothing here — the window that shows it closes itself
+      (QERequestDetails, D4′) and the existing notifier announces the payment (TxNotifier);
+    - the service's error: the window that shows the attempt shows it; else the request object that started it says it
+      (lnurlError 'lnurl_late': PaymentFlow's message dialog); that object deleted → an app message (string 3);
+    - expired: checked at the invoice's expiry (+ EXPIRY_MARGIN_S): PR_PAID → paid; a complete set of parts (the core
+      settles it after the expiry, lnpeer) or a status still unpaid → checked again (RECHECK_S, or at the expiry); else
+      the window that shows it shows «Expired», or an app message (string 2) — while the app is not seen (Suspended,
+      Hidden) the message waits for its return, where the payment is read again first.
+    The record lives in the process: a restart forgets it (the plan's accepted violation)."""
+
+    RECHECK_S = 5
+    EXPIRY_MARGIN_S = 1
+
+    _answered = pyqtSignal(str, str, bool)  # key, error text, failed — from the asyncio thread
+    _paid = pyqtSignal(str)  # key — from the asyncio thread
+
+    _instance = None  # type: Optional[LnurlWithdrawals]
+
+    @classmethod
+    def instance(cls) -> 'LnurlWithdrawals':
+        """the record of the process, made on first use (on the GUI thread: the slot of the tap, or QEAppController)"""
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
+
+    @classmethod
+    def reset_for_tests(cls) -> None:
+        inst, cls._instance = cls._instance, None
+        if inst is not None:
+            for entry in list(inst._entries.values()):
+                inst._end(entry)
+            inst._waiting = []
+
+    def __init__(self, *, now: Callable[[], float] = time.time,
+                 notify: Optional[Callable[[object, str], None]] = None):
+        QObject.__init__(self)
+        self.logger = get_logger('gui.qml.qeapp.lnurl_withdrawals')
+        self._now = now
+        self._notify_fn = notify
+        self._entries = {}  # type: dict[str, _Withdrawal]
+        self._waiting = []  # [(wallet, key, message)]: expired, the app not seen when it was due
+        self.seen = True
+        self._answered.connect(self._on_answered, Qt.ConnectionType.QueuedConnection)
+        self._paid.connect(self._on_paid, Qt.ConnectionType.QueuedConnection)
+        register_callback(self._hear_paid, ['request_status'])  # held weakly: the class keeps the instance
+        app = QGuiApplication.instance()
+        if isinstance(app, QGuiApplication):
+            self.on_application_state(QGuiApplication.applicationState())
+            follow_application_state(self.on_application_state)
+
+    # --- inputs
+
+    def start(self, wallet, key: str, host: str, amount_sat: int, watcher) -> None:
+        """the tap made the request `key`; its deadline is the request's expiry"""
+        entry = _Withdrawal(wallet, key, host, amount_sat, watcher)
+        self._entries[key] = entry
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.timeout.connect(partial(self._check, key))
+        entry.timer = timer
+        self._arm(entry, self._expiry_wait_s(entry))
+
+    def watch(self, key: str, future) -> None:
+        """the service's answer to the request `key` (a concurrent future on the asyncio loop)"""
+        future.add_done_callback(partial(self._on_done, key))
+
+    def fail_now(self, key: str, text: str) -> None:
+        """the request to the service could not be scheduled (no loop): the attempt ends with this error at once, in the
+        slot of the tap (the error of the link being shown, not a late one)"""
+        entry = self._entries.get(key)
+        if entry is not None:
+            self._end(entry)
+            self._deliver_error(entry, text, late=False)
+
+    def _on_done(self, key: str, future) -> None:
+        # the asyncio thread; anything unexpected (a cancellation at shutdown included) is an error of the attempt
+        failed, text = False, ''
+        try:
+            future.result()
+        except BaseException as e:
+            failed, text = True, str(e) or type(e).__name__
+        try:
+            self._answered.emit(key, text, failed)
+        except RuntimeError:
+            return  # the record is gone (the process ends)
+
+    def _hear_paid(self, wallet, key, status) -> None:
+        # the asyncio thread (the core's event): only the key goes to the GUI thread
+        from electrum.invoices import PR_PAID
+        if status == PR_PAID:
+            try:
+                self._paid.emit(str(key))
+            except RuntimeError:
+                return
+
+    def on_application_state(self, state) -> None:
+        self.seen = state in (Qt.ApplicationState.ApplicationActive, Qt.ApplicationState.ApplicationInactive)
+        if self.seen and self._waiting:
+            waiting, self._waiting = self._waiting, []
+            for wallet, key, message in waiting:
+                if self._status_of(wallet, key) == 'paid':
+                    self.logger.info('a withdrawal expired while away was paid meanwhile: no message')
+                    continue
+                self._notify(wallet, message)
+
+    # --- outcomes
+
+    def _on_answered(self, key: str, text: str, failed: bool) -> None:
+        entry = self._entries.get(key)
+        if entry is None:
+            return  # its outcome is already given
+        if not failed:
+            entry.answered = True
+            self.logger.info('a withdrawal request was accepted by the service; waiting for the payment')
+            return
+        self._end(entry)
+        self._deliver_error(entry, text, late=True)
+
+    def _on_paid(self, key: str) -> None:
+        entry = self._entries.get(key)
+        if entry is not None:
+            self._end(entry)
+            self.logger.info('a withdrawal was paid')
+
+    def _check(self, key: str) -> None:
+        entry = self._entries.get(key)
+        if entry is None:
+            return
+        status = self._status_of(entry.wallet, key)
+        if status == 'paid':
+            self._end(entry)
+            self.logger.info('a withdrawal was paid (found at its check)')
+        elif status == 'gone':
+            self._end(entry)
+            self.logger.warning('a withdrawal ended with no message: its request is gone or cannot be read')
+        elif status == 'complete':
+            if not self._wallet_running(entry.wallet):
+                # check-2 N1: a stopped wallet settles nothing in this process; no endless re-check
+                self._end(entry)
+                self.logger.info('a withdrawal with a complete set of parts: its wallet is stopped, no more checks')
+            else:
+                self._arm(entry, self.RECHECK_S)
+        elif status == 'waiting':
+            self._arm(entry, self._expiry_wait_s(entry))
+        else:  # 'expired'
+            self._end(entry)
+            self._deliver_expired(entry)
+
+    def _deliver_error(self, entry: _Withdrawal, text: str, *, late: bool) -> None:
+        if self._watcher_takes(entry, 'error', text, late):
+            return
+        self._notify(entry.wallet, _('Withdrawal from {site} failed: {error}').format(site=entry.host, error=text))
+
+    def _deliver_expired(self, entry: _Withdrawal) -> None:
+        if self._watcher_takes(entry, 'expired', '', True):
+            return
+        try:
+            amount = entry.wallet.config.format_amount_and_units(entry.amount_sat)
+        except Exception:
+            amount = f'{entry.amount_sat} sat'
+        message = _('The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.').format(
+            amount=amount, site=entry.host)
+        if self.seen:
+            self._notify(entry.wallet, message)
+        else:
+            self._waiting.append((entry.wallet, entry.key, message))
+
+    def _watcher_takes(self, entry: _Withdrawal, kind: str, text: str, late: bool) -> bool:
+        watcher = entry.watcher
+        if watcher is None or _is_deleted(watcher):
+            return False
+        try:
+            return bool(watcher.withdrawOutcome(entry.wallet, entry.key, kind, text, late))
+        except RuntimeError:
+            return False  # deleted between the two reads
+        except Exception:
+            self.logger.exception('the window of a withdrawal could not take its outcome')
+            return False
+
+    # --- helpers
+
+    def _status_of(self, wallet, key: str) -> str:
+        """'paid' | 'complete' (a complete set of parts, unpaid) | 'waiting' (not expired yet) | 'expired' | 'gone'"""
+        from electrum.invoices import PR_PAID, PR_EXPIRED
+        from electrum.util import bfh
+        try:
+            req = wallet.get_request(key)
+            if req is None:
+                return 'gone'
+            status = wallet.get_invoice_status(req)
+            if status == PR_PAID:
+                return 'paid'
+            lnworker = getattr(wallet, 'lnworker', None)
+            if lnworker is not None and lnworker.is_complete_mpp(bfh(key)):
+                return 'complete'
+            return 'expired' if status == PR_EXPIRED else 'waiting'
+        except Exception as e:
+            self.logger.warning(f'a withdrawal\'s status cannot be read: {type(e).__name__}: {e}')
+            return 'gone'
+
+    @staticmethod
+    def _wallet_running(wallet) -> bool:
+        taskgroup = getattr(wallet, 'taskgroup', None)
+        return taskgroup is not None and not getattr(taskgroup, 'joined', False)
+
+    def _expiry_wait_s(self, entry: _Withdrawal) -> float:
+        try:
+            expiry = entry.wallet.get_request(entry.key).get_expiration_date()
+        except Exception:
+            expiry = 0
+        return max(0.0, expiry - self._now()) + self.EXPIRY_MARGIN_S
+
+    def _arm(self, entry: _Withdrawal, seconds: float) -> None:
+        if entry.timer is not None:
+            entry.timer.start(int(seconds * 1000))
+
+    def _end(self, entry: _Withdrawal) -> None:
+        self._entries.pop(entry.key, None)
+        if entry.timer is not None:
+            entry.timer.stop()
+            entry.timer.deleteLater()
+            entry.timer = None
+
+    def _notify(self, wallet, message: str) -> None:
+        try:
+            if self._notify_fn is not None:
+                self._notify_fn(wallet, message)
+                return
+            controller = QEAppController.instance
+            if controller is not None:
+                controller.on_wallet_usernotify(wallet, message)
+            else:
+                self.logger.info('the message of a withdrawal is not shown: no app')  # (no amount in the log)
+        except Exception:
+            self.logger.exception('could not show the message of a withdrawal')
+
+
 # the link schemes QML is given (uriReceived); org.electrum.launch.IntentInbox keeps the same ones (IntentInbox.SCHEMES);
 # BR-567: with LUD-17's login scheme `keyauth`, which opens the login window
 LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES) + (LNURL_AUTH_SCHEME,)
@@ -1195,6 +1453,10 @@ class QEAppController(BaseCrashReporter, QObject):
         self._saved_state_timer.setInterval(60_000)
         self._saved_state_timer.timeout.connect(self._saved_state_wake.tick)
         self._saved_state_timer.start()
+
+        # Platurum (BR-595, plan withdraw-wait v2 D3): the record of the LNURL withdrawals started in this process, from
+        # the tap to their outcome, whatever their window does (the slot of the tap takes the same instance)
+        self._lnurl_withdrawals = LnurlWithdrawals.instance()
 
     @staticmethod
     def _loaded_wallets():

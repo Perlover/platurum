@@ -179,6 +179,19 @@ ApplicationWindow {
         b.clicked()
         return true
     }
+    // BR-595 (track withdraw-wait): the text of the window's line under the amount (null: not shown)
+    function lineText() {
+        var t = findNamedLine(dlg ? dlg.contentItem : null)
+        return JSON.stringify(t && t.parent.visible ? t.text : null)
+    }
+    function findNamedLine(item) {
+        if (!item) return null
+        if (item.objectName === 'withdrawLineText') return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) { var r = findNamedLine(kids[i]); if (r) return r }
+        if (item.contentItem && item.contentItem !== item) return findNamedLine(item.contentItem)
+        return null
+    }
     function limits() {
         var f = findField(dlg ? dlg.contentItem : null)
         var n = findNotice(dlg ? dlg.contentItem : null, 'Amount must be between')
@@ -255,6 +268,7 @@ pump(100)
 out['pressed'] = r.toVariant() if hasattr(r, 'toVariant') else r
 out['asked'] = asked
 out['errors'] = errors
+out['line'] = call('lineText')
 print('JSON ' + json.dumps(out))
 sys.stdout.flush()
 os._exit(0)
@@ -299,7 +313,10 @@ class TestLnurlWithdrawAbove21Btc(unittest.TestCase):
     def test_withdraw_hands_the_slot_30_btc(self):
         self.assertEqual(True, self.out['pressed'])
         self.assertEqual([3_000_000_000], self.out['asked'])
-        self.assertEqual(['lnurl'], self.out['errors'])   # the stand-in's create_request stops the request there
+        # BR-595 (track withdraw-wait, plan v1 D6): the stand-in's create_request stops the request there; the window
+        # stays and says why in its line (no message dialog)
+        self.assertEqual([], self.out['errors'])
+        self.assertEqual('Failed to create payment request for withdrawal: the cell stops here', self.out['line'])
 
 
 class TestLnurlFixedVoucherAbove21Btc(unittest.TestCase):
@@ -332,7 +349,8 @@ class TestLnurlFixedVoucherAbove21Btc(unittest.TestCase):
     def test_withdraw_hands_the_slot_25_btc(self):
         self.assertEqual(True, self.out['pressed'])
         self.assertEqual([2_500_000_000], self.out['asked'])
-        self.assertEqual(['lnurl'], self.out['errors'])
+        self.assertEqual([], self.out['errors'])   # BR-595 (withdraw-wait, plan v1 D6): in the window's line instead
+        self.assertEqual('Failed to create payment request for withdrawal: the cell stops here', self.out['line'])
 
 
 def _plain(text):

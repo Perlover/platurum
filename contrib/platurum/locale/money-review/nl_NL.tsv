@@ -1085,3 +1085,6 @@ LnurlWithdrawRequestDialog|	Receive from %1	both	50383d5e3b29100058f7bbf9e63bcaa
 	The wallet could not log in. Nothing was sent to {}.	both	344ced7e7fae85f591be489dc10ceff888259b7c0b554ef661b61d90dd078700	fork	OK		Login failed. Nothing has been sent to {}.
 LnurlAuthDialog|	The site will know you by a key made from this wallet's seed words for this site only. Nothing is paid.	both	9946b482da535fef05a17b1ad6c2f32049ffaa6182f2840954899ae6835fbec2	fork	OK		The site recognizes you by a key that is made only for this site from the seed words of this wallet. Nothing is paid.
 HomeTab|	To receive your first funds, tap the button with this icon above.	both	99c933b813783d20d25ee5dd1f7c64040ed9d465b81eee6d4798aeade962e92e	fork	OK	action	Tap the button with this icon above to receive your first money.
+LnurlWithdrawRequestDialog|	Waiting for payment from %1…	both	855d013cbb194c6a6ddf52265aec35e4254bc8fee2370fcd6f2f7a1e52e09d5e	fork	OK		Waiting for payment from %1…
+	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	both	9589321603723c28c78642d6232c7ff6cf301bf960af8b21f461d6f2c08257db	fork	OK		The withdrawal of {amount} at {site} has not come in, and its invoice has expired.
+	Withdrawal from {site} failed: {error}	both	3252337d9fc8f87ea7e5d4f120d4bba7616de00ceb03a8cea12c1a1a5bcd9780	fork	OK		Withdrawal at {site} failed: {error}

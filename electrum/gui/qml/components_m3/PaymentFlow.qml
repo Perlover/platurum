@@ -484,7 +484,10 @@ Item {
             dialog.open()
         }
         onLnurlError: (code, message) => {
-            _endExternalLink()  // BR-256
+            // BR-595 (plan withdraw-wait v2 D10): a withdrawal's error that arrives after its window closed
+            // ('lnurl_late') belongs to a link that window already ended — it never ends the link in progress now
+            if (code !== 'lnurl_late')
+                _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',

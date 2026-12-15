@@ -921,8 +921,15 @@ class TestTheEntryPoints(unittest.TestCase):
             wallet.requests[key].get_message = lambda: 'd'
             return key
         wallet.create_request = create_request
+        # BR-595 (withdraw-wait, plan v2 D1/D3): the request is scheduled on the loop (closed here, never sent) and the
+        # attempt goes to the app's record (a stand-in that takes it)
+        from electrum.gui.qml.qeapp import LnurlWithdrawals
+        took = SimpleNamespace(start=lambda *a: None, watch=lambda *a: None, fail_now=lambda *a: None)
         with mock.patch.object(PaymentHold, '_instance', self.recording_hold(record)), \
-                mock.patch.object(qerequestdetails.Network, 'run_from_another_thread', lambda coro: coro.close()):
+                mock.patch.object(LnurlWithdrawals, '_instance', took), \
+                mock.patch.object(qerequestdetails, 'get_asyncio_loop', lambda: None), \
+                mock.patch.object(qerequestdetails.asyncio, 'run_coroutine_threadsafe',
+                                  lambda coro, loop: coro.close() or SimpleNamespace(add_done_callback=lambda f: None)):
             QERequestDetails.lnurlRequestWithdrawal(obj, 10_000)
         self.assertEqual([('note', wallet, 'r1', 1_800_000_000, 1_800_003_600)], record)
 

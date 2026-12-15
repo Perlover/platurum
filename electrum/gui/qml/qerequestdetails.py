@@ -1,7 +1,9 @@
+import asyncio
 from enum import IntEnum
 from typing import Optional, Tuple
 from urllib.parse import urlparse
 
+from PyQt6 import sip
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, pyqtEnum, QVariant
 
 from electrum.logging import get_logger
@@ -13,6 +15,7 @@ from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLErr
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType
 from electrum.i18n import _
 from electrum.network import Network
+from electrum.util import get_asyncio_loop
 
 from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 
@@ -67,6 +70,11 @@ class QERequestDetails(QObject, QtEventListener):
     needsLNURLUserInput = pyqtSignal()
     lnurlError = pyqtSignal(str, str)  # code, message
     busyChanged = pyqtSignal()
+    # Platurum (BR-595, plan withdraw-wait v2 D5′, D8, D4′; check-2 E1′): the state of the withdrawal window attached by
+    # its tap, and the window's own closing (the signals carry the window: PaymentFlow may have two windows open)
+    withdrawChanged = pyqtSignal()
+    withdrawPaid = pyqtSignal(QObject)  # the attached window's attempt was paid: that window closes itself
+    withdrawDetached = pyqtSignal(QObject)  # an open window lost its attempt to a new link or window: it closes itself
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -79,6 +87,15 @@ class QERequestDetails(QObject, QtEventListener):
 
         self._lnurlData = None  # type: Optional[dict]
         self._busy = False
+        # Platurum (BR-595, plan withdraw-wait v2 D5′): the window attached by the last tap (None: none, or the classic
+        # dialog, which names no window) and its attempt — one shared object for every window of PaymentFlow, so the
+        # state is written only by the outcome of the attached window's attempt and reset when that window goes
+        self._withdraw_window = None  # type: Optional[QObject]
+        self._withdraw_on_destroyed = None
+        self._withdraw_wallet = None
+        self._withdraw_key = None  # type: Optional[str]
+        self._withdraw_state = ''  # '' | 'waiting' | 'error' | 'expired'
+        self._withdraw_text = ''
 
         # Platurum (BR-134): the request page sets holdWhileShown while it is the shown page; the hold is asked while
         # the page shows an unpaid Lightning invoice (wants_hold), see qepaymenthold.py
@@ -109,6 +126,14 @@ class QERequestDetails(QObject, QtEventListener):
             self._logger.debug('request status %d for key %s' % (status, key))
             self.statusChanged.emit()
             self._update_hold()
+        # Platurum (BR-595, plan v2 D4′): the attached window's attempt paid closes that window, whatever it shows (an
+        # error of the service before the payment included); the LNURL path never sets `_key`, hence outside the filter
+        if (status == PR_PAID and self._withdraw_key is not None and key == self._withdraw_key
+                and wallet is self._withdraw_wallet):
+            window = self._withdraw_window
+            self._withdraw_detach(close_open=False)
+            if _window_open(window):
+                self.withdrawPaid.emit(window)
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
@@ -253,6 +278,18 @@ class QERequestDetails(QObject, QtEventListener):
     def busy(self):
         return self._busy
 
+    @pyqtProperty(QObject, notify=withdrawChanged)
+    def withdrawWindow(self):
+        return self._withdraw_window
+
+    @pyqtProperty(str, notify=withdrawChanged)
+    def withdrawState(self):
+        return self._withdraw_state
+
+    @pyqtProperty(str, notify=withdrawChanged)
+    def withdrawText(self):
+        return self._withdraw_text
+
     def initRequest(self):
         if self._wallet is None or self._key is None:
             return
@@ -299,6 +336,9 @@ class QERequestDetails(QObject, QtEventListener):
         if not self._wallet:
             return
         if resolved_pi.type == PaymentIdentifierType.LNURLW:
+            # Platurum (BR-595, plan v2 D5′(b), check-2 E1′): a new link — the window still attached (its attempt in
+            # flight) closes itself; its attempt goes on by the closed-window route
+            self._withdraw_detach(close_open=True)
             lnurldata = resolved_pi.lnurl_data
             assert isinstance(lnurldata, LNURL3Data), "Expected LNURL3Data type"
             self._lnurlData = {
@@ -317,23 +357,39 @@ class QERequestDetails(QObject, QtEventListener):
             raise NotImplementedError("Cannot request withdrawal for this payment identifier type")
 
     @pyqtSlot('qint64')   # Platurum (BR-289): not `int` (32 bits: 30 BTC arrived as -1 294 967 296)
-    def lnurlRequestWithdrawal(self, amount_sat: int) -> None:
+    @pyqtSlot('qint64', QObject)
+    def lnurlRequestWithdrawal(self, amount_sat: int, window: Optional[QObject] = None) -> None:
+        """Platurum (BR-595, plan withdraw-wait v2 D1, D2, D5′, D6): the tap of «Receive». The order: the invoice
+        (lnurl_withdraw_invoice, unchanged), the record of the attempt (qeapp.LnurlWithdrawals), the window's state
+        (busy before this slot returns: the same frame), the request to the service scheduled on the asyncio loop —
+        this slot never waits for it. `window`: the M3 dialog that shows the attempt; none (the classic dialog): every
+        outcome goes the closed-window way, as before."""
         assert self._lnurlData
+        if self._busy:
+            return  # a second tap while the attached window's attempt waits does nothing
+        if window is not None and sip.isdeleted(window):
+            window = None
         self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')
 
         try:
-            _key, b11_invoice = lnurl_withdraw_invoice(self._wallet.wallet, amount_sat,
-                                                       self._lnurlData.get('default_description', ''), self._logger)
+            key, b11_invoice = lnurl_withdraw_invoice(self._wallet.wallet, amount_sat,
+                                                      self._lnurlData.get('default_description', ''), self._logger)
         except Exception as e:
             self._logger.exception('')
-            self.lnurlError.emit(
-                'lnurl',
-                _("Failed to create payment request for withdrawal: {}").format(str(e))
-            )
+            text = _("Failed to create payment request for withdrawal: {}").format(str(e))
+            if _window_open(window):  # D6: nothing started; the window shows why
+                self._withdraw_attach(window, None, None)
+                self._withdraw_set('error', text, busy=False)
+            else:
+                self.lnurlError.emit('lnurl', text)
             return
 
-        self._busy = True
-        self.busyChanged.emit()
+        from .qeapp import LnurlWithdrawals  # (qeapp imports this module)
+        record = LnurlWithdrawals.instance()
+        record.start(self._wallet.wallet, key, self._lnurlData.get('service_host') or '', amount_sat, self)
+        if window is not None:
+            self._withdraw_attach(window, self._wallet.wallet, key)
+            self._withdraw_set('waiting', '', busy=True)
 
         coro = request_lnurl_withdraw_callback(
             callback_url=self._lnurlData['callback_url'],
@@ -341,9 +397,81 @@ class QERequestDetails(QObject, QtEventListener):
             bolt_11=b11_invoice,
         )
         try:
-            Network.run_from_another_thread(coro)
-        except LNURLError as e:
-            self.lnurlError.emit('lnurl', str(e))
-        finally:
-            self._busy = False
+            future = asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
+        except Exception as e:
+            self._logger.warning(f'lnurlw: the request could not be scheduled: {type(e).__name__}: {e}')
+            if asyncio.iscoroutine(coro):
+                coro.close()
+            record.fail_now(key, str(e) or type(e).__name__)
+            return
+        record.watch(key, future)
+
+    def withdrawOutcome(self, wallet, key: str, kind: str, text: str, late: bool) -> bool:
+        """Platurum (BR-595, plan v2 D4): an outcome of the record (qeapp.LnurlWithdrawals) for an attempt this object
+        started; True when it reached the person here. The attached window showing `key`: its line ('error': the text,
+        the button free again; 'expired': «Expired», the amount held, no reset). Otherwise an error is said by
+        lnurlError — 'lnurl_late' when it arrives after the tap (PaymentFlow then ends no link: D10)."""
+        if (key == self._withdraw_key and wallet is self._withdraw_wallet
+                and _window_open(self._withdraw_window)):
+            if kind == 'error':
+                self._withdraw_set('error', text, busy=False)
+                return True
+            if kind == 'expired':
+                self._withdraw_set('expired', _('Expired'), busy=False)
+                return True
+        if kind == 'error':
+            self.lnurlError.emit('lnurl_late' if late else 'lnurl', text)
+            return True
+        return False
+
+    def _withdraw_set(self, state: str, text: str, *, busy: bool) -> None:
+        self._withdraw_state, self._withdraw_text = state, text
+        self.withdrawChanged.emit()
+        if self._busy != busy:
+            self._busy = busy
             self.busyChanged.emit()
+
+    def _withdraw_attach(self, window: QObject, wallet, key: Optional[str]) -> None:
+        if window is not self._withdraw_window:
+            self._withdraw_detach(close_open=True)  # D5′(c): another window takes the attempts from now on
+            self._withdraw_window = window
+
+            def on_destroyed(*_args, _window=window):
+                # check-2 N2: only the window attached now resets the state; this object may be gone before the window
+                # (the window's parent is the app): an exception in a slot would abort the process
+                if sip.isdeleted(self):
+                    return
+                try:
+                    if _window is self._withdraw_window:
+                        self._withdraw_detach(close_open=False)
+                except RuntimeError:
+                    pass
+            self._withdraw_on_destroyed = on_destroyed
+            window.destroyed.connect(on_destroyed)
+        self._withdraw_wallet = wallet
+        self._withdraw_key = key
+
+    def _withdraw_detach(self, *, close_open: bool) -> None:
+        window, handler = self._withdraw_window, self._withdraw_on_destroyed
+        if window is None:
+            return
+        self._withdraw_window = self._withdraw_on_destroyed = None
+        self._withdraw_wallet = self._withdraw_key = None
+        if handler is not None and not sip.isdeleted(window):
+            try:
+                window.destroyed.disconnect(handler)
+            except (TypeError, RuntimeError):
+                pass
+        self._withdraw_set('', '', busy=False)
+        if close_open and _window_open(window):
+            self.withdrawDetached.emit(window)
+
+
+def _window_open(window) -> bool:
+    """Platurum (BR-595, plan v2 D2): the window shows its attempt — not deleted and `opened` (false from its close())"""
+    if window is None:
+        return False
+    try:
+        return not sip.isdeleted(window) and window.property('opened') is True
+    except RuntimeError:
+        return False

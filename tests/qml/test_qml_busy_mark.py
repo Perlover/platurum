@@ -194,6 +194,10 @@ class TestPlaces(unittest.TestCase):
         (C + 'LnurlAuthDialog.qml', ['Layout.alignment: Qt.AlignHCenter', 'Layout.preferredWidth: 48',
                                      'Layout.preferredHeight: 48', "visible: dialog._state === 'sending'",
                                      'running: visible']),
+        # BR-595 (track withdraw-wait): the withdrawal window's line while its attempt waits for the payment
+        (C + 'LnurlWithdrawDialog.qml', ["objectName: 'withdrawBusy'", 'Layout.preferredWidth: 24',
+                                         'Layout.preferredHeight: 24', 'Layout.alignment: Qt.AlignTop',
+                                         'visible: dialog._waiting', 'running: visible']),
         # BR-583: Home's Scan QR code shows the knot in place of its content while the payment flow resolves
         (C + 'HomeTab.qml', ["objectName: action.objectName + 'Busy'", 'anchors.centerIn: parent', 'width: 32',
                              'height: 32', 'visible: action.busy', 'running: action.busy']),

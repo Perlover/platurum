@@ -117,10 +117,15 @@ elif args['mode'] == 'real':
         currentWallet = None
         daemon = None
 
+    class JavaException(Exception):
+        # pyjnius raises jnius.JavaException, a direct subclass of Exception (not of RuntimeError): a catch narrowed
+        # to a built-in class lets it out of the slot
+        pass
+
     class RaisingView:
         def performHapticFeedback(self, kind):
             log.append('pulse')
-            raise RuntimeError('the vibrator is gone')
+            raise JavaException('the vibrator is gone')
 
     hooked = []
     sys.excepthook = lambda kind, value, tb: hooked.append('%s: %s' % (kind.__name__, value))

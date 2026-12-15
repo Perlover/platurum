@@ -11,6 +11,8 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
+import unicodedata
 import urllib.parse
 from typing import NamedTuple, Optional, Tuple
 
@@ -33,6 +35,18 @@ LOGIN_SEED_TYPES = ('standard', 'segwit')  # Electrum seed words (2.0 or later) 
 LOGIN_ACTIONS = ('register', 'login', 'link', 'auth')  # LUD-04's `action`; absent or unknown -> 'login'
 LOGIN_TIMEOUT = 45                         # seconds: the callback precedent (util._make_aiohttp_session's default)
 MAX_ANSWER_BYTES = 65536                   # the longest answer taken (P2: a longer one is E3)
+
+# BR-598 (plan auth-space v2 D1): what the WHATWG URL parser strips from both ends of a URL first ("C0 control or
+# space"); and the classes refused anywhere inside the rest: controls, format characters (bidi marks, zero width),
+# surrogates
+_LINK_ENDS = ''.join(chr(c) for c in range(0x21))
+_HIDDEN_CATEGORIES = ('Cc', 'Cf', 'Cs')
+# BR-598 (plan v2 D2): a percent-encoded byte as written in the link: '%' and exactly two ASCII hex digits (no int():
+# it takes ' d', '+d' and other digits than ASCII)
+_PERCENT_BYTE_RE = re.compile('%[0-9A-Fa-f]{2}')
+# RFC 3986: what a path or a query may carry as it is, besides `unreserved` (letters, digits, '-._~': quote() keeps
+# them) — sub-delims, ':' '@', and the separators '/' '?'
+_URL_SAFE = "!$&'()*+,;=:@/?"
 
 
 class LoginLinkError(Exception):
@@ -62,11 +76,29 @@ def _idna_forms_agree(host: str) -> bool:
         return False
 
 
+def _percent_encode(part: str) -> str:
+    """BR-598 (plan auth-space v2 D2): a path or a query of a login link as RFC 3986 writes it: a percent-encoded byte
+    already in it kept as written; every other character a path or a query may not carry (a space, a letter that is
+    not ASCII, `"<>\\^`{|}[]`, a '%' that starts no encoded byte) as its UTF-8 bytes in upper-case %XX"""
+    out, start = [], 0
+    for m in _PERCENT_BYTE_RE.finditer(part):
+        out.append(urllib.parse.quote(part[start:m.start()], safe=_URL_SAFE))
+        out.append(m.group())
+        start = m.end()
+    out.append(urllib.parse.quote(part[start:], safe=_URL_SAFE))
+    return ''.join(out)
+
+
 def parse_login(url: str) -> LoginRequest:
     """the login link's own URL (PaymentIdentifier.lnurl of a LNURLAUTH: https, or http for an onion host) checked and
-    rebuilt (plan v2 D3); raises LoginLinkError for anything that cannot be used"""
+    rebuilt (plan v2 D3); raises LoginLinkError for anything that cannot be used.
+    BR-598 (plan auth-space v2): the link's ends stripped of C0 controls and space, then no control, format or surrogate
+    character anywhere in it (D1); its path and query percent-encoded (D2) — that URL is checked, signed for and sent"""
     if not isinstance(url, str):
         raise LoginLinkError('not a text')
+    url = url.strip(_LINK_ENDS)
+    if any(unicodedata.category(c) in _HIDDEN_CATEGORIES for c in url):
+        raise LoginLinkError('hidden character')
     try:
         u = urllib.parse.urlsplit(url)
         port = u.port  # ValueError on a bad port
@@ -84,10 +116,11 @@ def parse_login(url: str) -> LoginRequest:
     if not domain or not domain.isascii():
         raise LoginLinkError('host not ASCII')
     netloc = domain if port is None else f'{domain}:{port}'
-    rebuilt = urllib.parse.urlunsplit((u.scheme.lower(), netloc, u.path, u.query, ''))
+    query = _percent_encode(u.query)
+    rebuilt = urllib.parse.urlunsplit((u.scheme.lower(), netloc, _percent_encode(u.path), query, ''))
     if not is_openable_url(rebuilt):
         raise LoginLinkError('not an openable https/onion URL')
-    params = urllib.parse.parse_qsl(u.query, keep_blank_values=True)
+    params = urllib.parse.parse_qsl(query, keep_blank_values=True)
     k1s = [v for k, v in params if k == 'k1']
     if len(k1s) != 1:
         raise LoginLinkError('k1 missing or repeated')

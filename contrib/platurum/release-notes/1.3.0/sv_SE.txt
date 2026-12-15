@@ -1,0 +1,3 @@
+• LNURL-auth: plånböcker som återställts från en BIP39-ordfras kan nu logga in på webbplatser, med eller utan lösenfras.
+• För en BIP39-plånbok som återställdes tidigare behöver du bara aktivera inloggningen en gång: inloggningsfönstret ber om plånbokens ordfras.
+• Ordfrasen och lösenfrasen sparas inte; plånboken sparar bara en nyckel för att logga in på webbplatser.

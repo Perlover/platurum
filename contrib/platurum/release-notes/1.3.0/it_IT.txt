@@ -1,0 +1,3 @@
+• LNURL-auth: ora puoi accedere ai siti anche con un portafoglio ripristinato dalle parole del seed BIP39, con o senza frase segreta.
+• Per un portafoglio BIP39 ripristinato in precedenza, ti basta attivare l'accesso una volta: la finestra di accesso chiede le parole del seed di quel portafoglio.
+• Le parole del seed e la frase segreta non vengono conservate; il portafoglio conserva solo una chiave per accedere ai siti.

@@ -1,0 +1,3 @@
+• LNURL-auth : les portefeuilles restaurés à partir de mots de graine BIP39 permettent désormais de se connecter aux sites, avec ou sans phrase secrète.
+• Pour un portefeuille BIP39 restauré auparavant, il vous suffit d'activer la connexion une fois : la fenêtre de connexion demande les mots de graine de ce portefeuille.
+• Les mots de graine et la phrase secrète ne sont pas conservés ; le portefeuille ne conserve qu'une clé pour se connecter aux sites.

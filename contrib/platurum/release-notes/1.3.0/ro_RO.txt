@@ -1,0 +1,3 @@
+• LNURL-auth: acum te poți conecta la site-uri și cu portofelele restaurate din cuvinte secrete BIP39, cu sau fără frază de acces.
+• Pentru un portofel BIP39 restaurat anterior, e suficient să activezi conectarea o dată: fereastra de conectare cere cuvintele secrete ale acestui portofel.
+• Cuvintele secrete și fraza de acces nu sunt păstrate; portofelul păstrează doar o cheie pentru conectarea la site-uri.

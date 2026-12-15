@@ -1,0 +1,3 @@
+• LNURL-auth: dompet yang dipulihkan dari kata benih BIP39 kini dapat masuk ke situs, dengan atau tanpa frasa sandi.
+• Untuk dompet BIP39 yang dipulihkan sebelumnya, Anda cukup sekali mengaktifkan masuk ke situs: jendela masuk meminta kata benih dompet itu.
+• Kata benih dan frasa sandi tidak disimpan; dompet hanya menyimpan kunci untuk masuk ke situs.

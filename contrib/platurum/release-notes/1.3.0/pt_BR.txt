@@ -1,0 +1,3 @@
+• LNURL-auth: agora você pode entrar em sites com carteiras restauradas a partir de palavras da semente BIP39, com ou sem frase secreta.
+• Para uma carteira BIP39 restaurada anteriormente, você só precisa ativar o login uma vez: a janela de login pede as palavras da semente dessa carteira.
+• As palavras da semente e a frase secreta não são guardadas; a carteira guarda só uma chave para entrar em sites.

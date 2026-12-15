@@ -1,0 +1,3 @@
+• LNURL-auth: tegnebøger, der er gendannet fra BIP39-seedord, kan nu logge ind på websteder, med eller uden adgangssætning.
+• For en BIP39-tegnebog, der blev gendannet tidligere, behøver du kun at aktivere login én gang: login-vinduet beder om tegnebogens seedord.
+• Seedordene og adgangssætningen gemmes ikke; tegnebogen gemmer kun en nøgle til at logge ind på websteder.

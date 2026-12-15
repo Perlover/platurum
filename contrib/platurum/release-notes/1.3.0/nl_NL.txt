@@ -1,0 +1,3 @@
+• LNURL-auth: met een portemonnee die is hersteld uit BIP39-seedwoorden kun je nu inloggen op sites, met of zonder wachtzin.
+• Bij een eerder herstelde BIP39-portemonnee hoef je inloggen maar één keer in te schakelen: het inlogvenster vraagt om de seedwoorden van die portemonnee.
+• De seedwoorden en de wachtzin worden niet bewaard; de portemonnee bewaart alleen een sleutel om in te loggen op sites.

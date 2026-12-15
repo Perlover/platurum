@@ -11481,7 +11481,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:301
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:319
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:38
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:42
 msgctxt "TxDetails|"
 msgid "On-chain Transaction"
 msgstr ""
@@ -12869,6 +12869,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/HelpDialog.qml:130
 #: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:278
 #: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:314
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:435
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -13277,14 +13278,14 @@ msgid "%1 accepted this wallet's key"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlAuthDialog.qml:72
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:447
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:503
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:533
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:598
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:638
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:651
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:662
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:728
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:448
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:504
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:534
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:599
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:639
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:652
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:663
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:729
 msgctxt "WalletMainView|"
 msgid "Error"
 msgstr ""
@@ -14008,73 +14009,73 @@ msgctxt "PasswordDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:248
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:249
 msgctxt "SendDialog|"
 msgid "Cannot import Channel Backup, Lightning not enabled."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:254
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:255
 msgctxt "SendDialog|"
 msgid "Import Channel Backup?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:299
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:300
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:300
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:301
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:344
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:345
 msgctxt "WalletMainView|"
 msgid "Insufficient balance to pay over Lightning. Pay on-chain instead?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:365
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:366
 msgctxt "WalletMainView|"
 msgid "Warning: Some data (prev txs / \"full utxos\") was left out of the QR code as it would not fit."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:366
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:367
 msgctxt "WalletMainView|"
 msgid "This might cause issues if signing offline."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:367
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:368
 msgctxt "WalletMainView|"
 msgid "As a workaround, copy to clipboard or use the Share option instead."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:411
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:412
 msgctxt "WalletMainView|"
 msgid "Sweep transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:413
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:414
 msgctxt "WalletMainView|"
 msgid "Total sweep amount"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:415
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:416
 msgctxt "WalletMainView|"
 msgid "Sweep..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:416
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:417
 msgctxt "WalletMainView|"
 msgid "Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:421
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:750
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:422
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:751
 msgctxt "WalletMainView|"
 msgid "Confirm Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:422
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:423
 msgctxt "WalletMainView|"
 msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
@@ -14082,58 +14083,58 @@ msgid ""
 "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:563
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:564
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:664
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:665
 msgctxt "WalletMainView|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:672
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:673
 msgctxt "WalletMainView|"
 msgid "You do not have enough on-chain funds to protect your Lightning channels."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:673
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:674
 #, qt-format
 msgctxt "WalletMainView|"
 msgid "You should have at least %1 on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:677
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:678
 msgctxt "WalletMainView|"
 msgid "Do you want to perform a swap?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:701
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:702
 msgctxt "WalletMainView|"
 msgid "Confirm Payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:711
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:712
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to one of the co-cigners or signing devices"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:713
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:714
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to the signing device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:717
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:718
 msgctxt "WalletMainView|"
 msgid "Transaction created and partially signed by this wallet. Present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:719
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:720
 msgctxt "WalletMainView|"
 msgid "Transaction created but not signed by this wallet yet. Sign the transaction and present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:729
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:730
 msgctxt "WalletMainView|"
 msgid "Could not sign tx"
 msgstr ""
@@ -14885,263 +14886,263 @@ msgctxt "TermsOfUseWizard|"
 msgid "Next"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:58
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:62
 msgctxt "TxDetailsPage|"
 msgid "More options"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:74
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:78
 #, qt-format
 msgctxt "TxDetails|"
 msgid "This transaction is fully signed, but can only be broadcast after %1 block."
 msgid_plural "This transaction is fully signed, but can only be broadcast after %1 blocks."
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:78
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:82
 msgctxt "TxDetails|"
 msgid "This transaction is fully signed, but has not been broadcast yet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:81
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:85
 msgctxt "TxDetails|"
 msgid "This transaction should be signed. Present this QR code to the signing device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:84
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:88
 msgctxt "TxDetails|"
 msgid "Note: this wallet can sign, but has not signed this transaction yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:86
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:90
 msgctxt "TxDetails|"
 msgid "Transaction is partially signed by this wallet. Present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:113
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:117
 msgctxt "TxDetails|"
 msgid "Confirm signing transaction despite warnings?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:164
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:168
 msgctxt "TxDetails|"
 msgid "Transaction is unrelated to this wallet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:165
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:169
 msgctxt "TxDetails|"
 msgid "This transaction has been replaced or removed and is no longer valid"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:167
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:171
 msgctxt "TxDetails|"
 msgid "This transaction is still unconfirmed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:170
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:174
 msgctxt "TxDetails|"
 msgid "You can bump its fee to speed up its confirmation, or cancel this transaction."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:171
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:175
 msgctxt "TxDetails|"
 msgid "You can bump its fee to speed up its confirmation."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:174
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:178
 #, qt-format
 msgctxt "TxDetails|"
 msgid "This transaction is local to your wallet and locked for the next %1 block."
 msgid_plural "This transaction is local to your wallet and locked for the next %1 blocks."
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:176
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:180
 msgctxt "TxDetails|"
 msgid "This transaction is local to your wallet. It has not been published yet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:178
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:182
 msgctxt "TxDetails|"
 msgid "This transaction is not fully signed and can be signed by this wallet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:179
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:183
 msgctxt "TxDetails|"
 msgid "This transaction is not fully signed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:181
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:185
 msgctxt "TxDetails|"
 msgid "Present this transaction to the signing wallet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:182
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:186
 msgctxt "TxDetails|"
 msgid "Present this transaction to the next cosigner."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:246
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:250
 msgctxt "TxDetails|"
 msgid "Amount received onchain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:247
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:251
 msgctxt "TxDetails|"
 msgid "Amount sent onchain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:267
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:271
 msgctxt "TxDetails|"
 msgid "Amount received in channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:268
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:272
 msgctxt "TxDetails|"
 msgid "Amount withdrawn from channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:275
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:279
 msgctxt "TxDetails|"
 msgid "Transaction fee"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:282
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:286
 msgctxt "TxDetails|"
 msgid "Transaction fee rate"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:288
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:292
 msgctxt "TxDetails|"
 msgid "Status"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:294
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:298
 msgctxt "TxDetails|"
 msgid "Mempool depth"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:300
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:304
 msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:308
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:342
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:312
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:346
 msgctxt "TxDetails|"
 msgid "Label"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:312
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:316
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:346
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:350
 msgctxt "TxDetailsPage|"
 msgid "Save"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:355
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:359
 msgctxt "TxDetailsPage|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:369
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:373
 msgctxt "TxDetails|"
 msgid "Technical properties"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:378
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:382
 msgctxt "TxDetails|"
 msgid "Mined at"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:383
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:387
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:391
 msgctxt "TxDetails|"
 msgid "Transaction ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:429
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:448
 msgctxt "TxDetails|"
 msgid "Sign..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:430
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:449
 msgctxt "TxDetails|"
 msgid "Sign"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:442
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:461
 msgctxt "TxDetails|"
 msgid "Broadcast"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:456
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:479
 msgctxt "TxDetails|"
 msgid "Bump fee..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:469
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:492
 msgctxt "TxDetails|"
 msgid "Cancel Tx..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:486
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:509
 msgctxt "TxDetails|"
 msgid "Share..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:495
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:518
 msgctxt "TxDetails|"
 msgid "Save"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:503
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:526
 msgctxt "TxDetails|"
 msgid "Remove..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:537
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:560
 msgctxt "TxDetails|"
 msgid "Transaction added to wallet history."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:538
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:561
 msgctxt "TxDetails|"
 msgid "Note: this is an offline transaction, if you want the network to see it, you need to broadcast it."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:547
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:570
 msgctxt "TxDetails|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:554
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:577
 msgctxt "TxDetails|"
 msgid "Transaction was broadcast successfully"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:558
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:581
 msgctxt "TxDetails|"
 msgid "Broadcast of transaction failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:579
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:602
 msgctxt "TxDetails|"
 msgid "Transaction fee updated."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:580
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:608
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:635
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:603
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:631
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:658
 msgctxt "TxDetails|"
 msgid "You still need to sign and broadcast this transaction."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:607
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:630
 msgctxt "TxDetails|"
 msgid "CPFP fee bump transaction created."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:634
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:657
 msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr ""

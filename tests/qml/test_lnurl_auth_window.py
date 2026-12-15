@@ -748,5 +748,25 @@ class TestInRussian(unittest.TestCase):
         self.assertEqual('Сайт login.example принял ключ этого кошелька', r[1]['wins']['b']['question'])
 
 
+class TestALinkWithASpaceInItsQuery(unittest.TestCase):
+    """BR-598 (plan auth-space v2, brief item 1), Q1: the shape of the link a site showed the owner — LUD-17's
+    `keyauth://` with an explicit port and the person's name typed in its query with a space and Cyrillic letters —
+    opens the window that asks to log in to the site (not «This login link is damaged…»); the tap sends one request to
+    that host, and its signature verifies. Expected values: literals by hand"""
+    maxDiff = None
+
+    def test_it_opens_and_logs_in(self):
+        link = ('keyauth://login.example:443/lnurlauth/register-callback?userId=6f1c2d3e-0000-4000-8000-123456789abc'
+                f'&name=Platurum новый&tag=login&k1={K1}')
+        r = _run({'setting': False, 'password': None, 'words': SEGWIT, 'answer': 'ok', 'steps': [
+            ['open', 'a', link], ['armed', 'a', 'opened'], ['look', ['a']], ['tap', 'a'], ['answered', 'a'],
+            ['look', ['a']]]})
+        a = r[0]['wins']['a']
+        self.assertEqual(('', 'Log in to login.example?', 'login.example', 'Log in'),
+                         (a['title'], a['question'], a['domain'], a['button']))
+        self.assertEqual(([['login.example', True]], 'Logged in to login.example'),
+                         (r[1]['gets'], r[1]['wins']['a']['question']))
+
+
 if __name__ == '__main__':
     unittest.main()

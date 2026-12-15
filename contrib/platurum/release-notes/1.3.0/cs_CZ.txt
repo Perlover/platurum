@@ -1,0 +1,3 @@
+• LNURL-auth: přihlašování na weby nyní funguje i pro peněženky obnovené ze seedu BIP39, s bezpečnostní frází i bez ní.
+• U peněženky BIP39 obnovené dříve stačí přihlašování jednou povolit: přihlašovací okno si vyžádá seed této peněženky.
+• Seed ani bezpečnostní fráze se neuchovávají; peněženka uchovává jen klíč pro přihlašování na weby.

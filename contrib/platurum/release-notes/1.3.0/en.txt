@@ -1,0 +1,3 @@
+• LNURL-auth: wallets restored from BIP39 seed words now log in to sites, with or without a passphrase.
+• For a BIP39 wallet restored earlier, you only need to enable login once: the login window asks for its seed words.
+• The seed words and the passphrase are not kept; the wallet keeps only a key for logging in to sites.

@@ -1,0 +1,3 @@
+• LNURL-auth: lommebøker som er gjenopprettet fra BIP39-seedord, kan nå logge inn på nettsteder, med eller uten passordfrase.
+• For en BIP39-lommebok som ble gjenopprettet tidligere, trenger du bare å aktivere innlogging én gang: innloggingsvinduet ber om seedordene til lommeboken.
+• Seedordene og passordfrasen lagres ikke; lommeboken lagrer bare en nøkkel for å logge inn på nettsteder.

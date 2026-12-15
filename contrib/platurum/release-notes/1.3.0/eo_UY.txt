@@ -1,0 +1,3 @@
+• LNURL-auth: monujoj restaŭritaj el BIP39-semvortoj nun povas ensaluti en retejojn, kun aŭ sen pasfrazo.
+• Por BIP39-monujo restaŭrita pli frue, sufiĉas ke vi ŝaltu ensaluton unufoje: la ensaluta fenestro petas la semvortojn de la monujo.
+• La semvortoj kaj la pasfrazo ne estas konservataj; la monujo konservas nur ŝlosilon por ensaluti en retejojn.

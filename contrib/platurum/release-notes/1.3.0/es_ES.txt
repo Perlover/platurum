@@ -1,0 +1,3 @@
+• LNURL-auth: las carteras restauradas a partir de palabras semilla BIP39 ya permiten iniciar sesión en sitios, con o sin frase de contraseña.
+• En una cartera BIP39 restaurada anteriormente, solo tiene que habilitar el inicio de sesión una vez: la ventana de inicio de sesión pide las palabras semilla de esa cartera.
+• Las palabras semilla y la frase de contraseña no se guardan; la cartera solo guarda una llave para iniciar sesión en sitios.

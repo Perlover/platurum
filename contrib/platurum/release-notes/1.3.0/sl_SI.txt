@@ -1,0 +1,3 @@
+• LNURL-auth: prijava na strani zdaj deluje tudi za denarnice, obnovljene iz besed semena BIP39, z dodatno frazo ali brez nje.
+• Pri prej obnovljeni denarnici BIP39 je dovolj, da prijavo enkrat omogočite: okno za prijavo bo zahtevalo besede semena te denarnice.
+• Besede semena in dodatna fraza se ne hranijo; denarnica hrani samo ključ za prijavo na strani.

@@ -1,0 +1,3 @@
+• LNURL-auth: Mit Geldbörsen, die aus BIP39-Seed-Wörtern wiederhergestellt wurden, ist jetzt die Anmeldung bei Websites möglich, mit oder ohne Passphrase.
+• Bei einer früher aus BIP39-Seed-Wörtern wiederhergestellten Geldbörse müssen Sie die Anmeldung nur einmal aktivieren: Das Anmeldefenster fragt nach den Seed-Wörtern dieser Geldbörse.
+• Seed-Wörter und Passphrase werden nicht gespeichert; die Geldbörse speichert nur einen Schlüssel für die Anmeldung bei Websites.

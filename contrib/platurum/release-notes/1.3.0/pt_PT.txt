@@ -1,0 +1,3 @@
+• LNURL-auth: as carteiras restauradas a partir de palavras da semente BIP39, com ou sem frase-passe, agora permitem o início de sessão em sites.
+• Numa carteira BIP39 restaurada anteriormente, só precisa de ativar o início de sessão uma vez: a janela de início de sessão pede as palavras da semente dessa carteira.
+• As palavras da semente e a frase-passe não são guardadas; a carteira guarda apenas uma chave para o início de sessão em sites.

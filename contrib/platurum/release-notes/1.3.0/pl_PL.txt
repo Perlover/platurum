@@ -1,0 +1,3 @@
+• LNURL-auth: logowanie na stronach działa teraz także w portfelach przywróconych ze słów ziarna BIP39, z tekstem szyfrującym lub bez niego.
+• W portfelu BIP39 przywróconym wcześniej wystarczy raz włączyć logowanie: okno logowania poprosi o słowa ziarna tego portfela.
+• Słowa ziarna i tekst szyfrujący nie są przechowywane; portfel przechowuje tylko klucz do logowania na stronach.

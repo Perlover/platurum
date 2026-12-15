@@ -1,0 +1,3 @@
+• LNURL-auth: ví được khôi phục từ các từ hạt giống BIP39 giờ đã có thể đăng nhập trang web, dù có dùng cụm mật khẩu hay không.
+• Với ví BIP39 đã khôi phục trước đây, bạn chỉ cần bật đăng nhập một lần là xong: cửa sổ đăng nhập sẽ yêu cầu nhập các từ hạt giống của ví đó.
+• Các từ hạt giống và cụm mật khẩu không được lưu lại; ví chỉ lưu một khoá để đăng nhập trang web.

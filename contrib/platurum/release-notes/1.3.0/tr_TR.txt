@@ -1,0 +1,3 @@
+• LNURL-auth: BIP39 tohum kelimelerinden parolalı ya da parolasız geri yüklenen cüzdanlar artık sitelere giriş yapabilir.
+• Daha önce geri yüklenmiş bir BIP39 cüzdanında girişi bir kez etkinleştirmeniz yeterlidir: giriş penceresi cüzdanın tohum kelimelerini ister.
+• Tohum kelimeleri ve parola saklanmaz; cüzdan yalnızca sitelere giriş için bir anahtar saklar.

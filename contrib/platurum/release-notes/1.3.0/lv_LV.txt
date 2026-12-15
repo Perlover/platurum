@@ -1,0 +1,3 @@
+• LNURL-auth: pieteikšanās vietnēs tagad darbojas arī maciņiem, kas atjaunoti no BIP39 sēklas vārdiem, ar paroles frāzi vai bez tās.
+• Ja BIP39 maciņš ir atjaunots agrāk, jums pietiek vienreiz aktivizēt pieteikšanos: pieteikšanās logs prasīs ievadīt šī maciņa sēklas vārdus.
+• Sēklas vārdi un paroles frāze netiek glabāti; maciņš glabā tikai atslēgu pieteikšanās vietnēs.

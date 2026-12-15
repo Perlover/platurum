@@ -1,0 +1,3 @@
+• LNURL-auth: prihlasovanie na stránky teraz funguje aj pre peňaženky obnovené zo seedovej frázy BIP39, s prístupovou frázou aj bez nej.
+• Pri peňaženke BIP39 obnovenej skôr stačí prihlasovanie raz zapnúť: prihlasovacie okno si vyžiada seedovú frázu tejto peňaženky.
+• Seedová ani prístupová fráza sa neuchovávajú; peňaženka uchováva len kľúč na prihlasovanie na stránky.

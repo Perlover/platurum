@@ -1,0 +1,3 @@
+• LNURL-auth: a BIP39 magszavakból visszaállított tárcák mostantól be tudnak jelentkezni oldalakra, kulcsszöveggel vagy anélkül.
+• Egy korábban visszaállított BIP39 tárcán elég egyszer bekapcsolnod a bejelentkezést: a bejelentkezési ablak elkéri a tárca magszavait.
+• A tárca nem őrzi meg a magszavakat és a kulcsszöveget; csak egy kulcsot őriz meg az oldalakra való bejelentkezéshez.

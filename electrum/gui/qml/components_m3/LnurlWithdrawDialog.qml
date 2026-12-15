@@ -26,7 +26,8 @@ import "controls"
 // «Close» works all the time and does not cancel the request. The window reads only the state of its own attempt
 // (requestDetails is shared by every window of PaymentFlow): paid → it closes itself; the service's error → in the
 // line, the button free again; expired → «Expired» in the line, nothing reset. A new link or window taking the
-// attempts from it closes it; its attempt goes on in the app's record (qeapp.LnurlWithdrawals).
+// attempts from it closes it; its attempt goes on in the app's record (qeapp.LnurlWithdrawals). Closing for either
+// reason (review round 1, B-F1), the window keeps through its exit transition what it showed — «Receive» disabled.
 M3Dialog {
     id: dialog
 
@@ -57,10 +58,22 @@ M3Dialog {
 
     // BR-595 (D8): the state on requestDetails is this window's only while it is the attached one
     readonly property bool _mine: requestDetails.withdrawWindow === dialog
-    readonly property string _state: _mine ? requestDetails.withdrawState : ''
-    readonly property bool _waiting: _mine && requestDetails.busy === true
+    // review round 1 (B-F1): what the window showed when its attempt ended by the payment or by a new link or window
+    // (withdrawPaid / withdrawDetached, sent while the attempt is still attached): set by the window itself before its
+    // close(). The exit transition is drawn and takes input until it ends: from then on «Receive» stays disabled
+    // (withdrawClosing; the slot refuses a closing window too), and the line, the indicator and the amount stay as they
+    // were. (The service's texts need no keeping: a new link replaces lnurlData without its notify, detailsChanged.)
+    property var _shownAtClose: null   // { state, waiting, text }
+    readonly property bool withdrawClosing: _shownAtClose !== null
+    readonly property string _state: _shownAtClose ? _shownAtClose.state : (_mine ? requestDetails.withdrawState : '')
+    readonly property bool _waiting: _shownAtClose ? _shownAtClose.waiting : (_mine && requestDetails.busy === true)
+    readonly property string _text: _shownAtClose ? _shownAtClose.text : (_mine ? requestDetails.withdrawText : '')
     // D7′: the amount stays as asked while the attempt waits and after its invoice expired (no reset)
     readonly property bool _held: _waiting || _state === 'expired'
+    function _closeForItsAttempt() {
+        _shownAtClose = { state: _state, waiting: _waiting, text: _text }
+        close()
+    }
 
     property bool amountValid: !dialog.insufficientLiquidity &&
         amountBtc.textAsSats.satsInt >= dialog.effectiveMinWithdrawable &&
@@ -87,7 +100,7 @@ M3Dialog {
     // not edited), which would drop a binding; a new maximum (the wallet's capacity changed) fills it again, as the
     // binding of the classic does
     onEffectiveMaxWithdrawableChanged: {
-        if (!dialog._held)  // BR-595 (D7′)
+        if (!dialog._held && !dialog.withdrawClosing)  // BR-595 (D7′; review round 1, B-F1)
             amountBtc.text = Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
     }
 
@@ -98,7 +111,7 @@ M3Dialog {
         // notify signal; measured, track can-receive)
         target: wallet
         function onBalanceChanged() {
-            if (!requestDetails.busy && !dialog._held) {
+            if (!requestDetails.busy && !dialog._held && !dialog.withdrawClosing) {
                 // don't assign while busy to prevent the view from changing while receiving
                 // the incoming payment
                 dialog.walletCanReceiveOne = wallet.lightningCanReceive.satsInt
@@ -111,8 +124,8 @@ M3Dialog {
     Connections {
         target: requestDetails
         ignoreUnknownSignals: true  // (stand-ins of requestDetails in the scenes)
-        function onWithdrawPaid(window) { if (window === dialog) dialog.close() }
-        function onWithdrawDetached(window) { if (window === dialog) dialog.close() }
+        function onWithdrawPaid(window) { if (window === dialog) dialog._closeForItsAttempt() }
+        function onWithdrawDetached(window) { if (window === dialog) dialog._closeForItsAttempt() }
     }
 
     // BR-595 (D7′, check-2 E2′): when the line appears or changes, its bottom is brought into view once — never under a
@@ -139,7 +152,7 @@ M3Dialog {
     Connections {
         target: requestDetails
         ignoreUnknownSignals: true
-        function onWithdrawChanged() { if (dialog._state !== '') showLine.restart() }
+        function onWithdrawChanged() { if (!dialog.withdrawClosing && dialog._state !== '') showLine.restart() }
     }
     Connections {
         target: app.keyboardFreeZone
@@ -267,7 +280,7 @@ M3Dialog {
                     text: dialog._state === 'waiting'
                         ? qsTranslate('LnurlWithdrawRequestDialog', 'Waiting for payment from %1…')
                             .arg(m3.isolated(requestDetails.lnurlData['service_host']))
-                        : (dialog._mine ? requestDetails.withdrawText : '')
+                        : dialog._text
                 }
             }
         }
@@ -278,7 +291,7 @@ M3Dialog {
             variant: 'filled'
             text: qsTranslate('LnurlWithdrawRequestDialog', 'Receive')
             iconName: 'check'
-            enabled: valid && !requestDetails.busy && dialog._state !== 'expired'
+            enabled: !dialog.withdrawClosing && valid && !requestDetails.busy && dialog._state !== 'expired'
             onClicked: {
                 // BR-595 (D2): the window stays; the slot is told which window shows the attempt
                 var satsAmount = amountBtc.textAsSats.satsInt;

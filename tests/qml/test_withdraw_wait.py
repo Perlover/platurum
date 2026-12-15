@@ -19,23 +19,33 @@ Kinds of cells (all behaviour; none reads a product file as text):
   of W1 (the callback answers only when the cell says so); the stand-in wallet; the shown texts read from the window.
 - TestKeyboardTap (W16, E2′ keyboard variant): tests/qml/test_qml_keyboard_tap.py's real zone, fake keyboard and real
   touch gestures, over the real dialog with a recording stand-in of requestDetails.
-- TestLateErrorKeepsTheLink (W19, D10): the real WalletMainView and PaymentFlow of tests/qml/test_qml_whats_new_scenes.py.
+- TestLateErrorKeepsTheLink (W19, D10; W21, W21b of review round 1, A-F1): the real WalletMainView and PaymentFlow of
+  tests/qml/test_qml_whats_new_scenes.py.
+- TestTheRecordsOwnTimer (W23, review round 1, A-F3): the real record and slot on the REAL clock — the record's own timer
+  delivers the expiry; no cell code calls its check.
+Review round 1 also adds: W20, W20b (B-F1: a real click on a window fading out after its attempt ended), W15d (B-F3:
+«Receive» again after an error), W22-W22d (A-F2: a payment still arriving at the expiry check), W24 (B-F2: another
+request paid).
 Expected values: literals written here by hand (the host `withdraw.example`, the reason `no funds here`, 150 000 sat,
 the plan's English strings, the stand-in's amount format «150 000 sat»), never read from the code under test.
 """
 import concurrent.futures
+import itertools
 import json
 import os
 import subprocess
 import sys
+import threading
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
 from PyQt6 import sip
-from PyQt6.QtCore import QObject, QCoreApplication, pyqtProperty, Qt
+from PyQt6.QtCore import QObject, QCoreApplication, QEventLoop, pyqtProperty, Qt
 
 from electrum.invoices import PR_PAID, PR_UNPAID, PR_EXPIRED
+from electrum.lnutil import REMOTE, RecvMPPResolution
 from electrum.lnurl import LNURLError, LNURL3Data
 from electrum.payment_identifier import PaymentIdentifierType
 from electrum.gui.qml import qerequestdetails
@@ -52,6 +62,8 @@ EXPIRED_MSG_WINDOW = 'The withdrawal of 500 000 sat from withdraw.example has no
 FAILED_MSG = 'Withdrawal from withdraw.example failed: no funds here'
 WAITING = 'Waiting for payment from withdraw.example…'
 SERVER_ERROR = "The LNURL server answered with an error:\n'no funds here'"
+# review round 1 (B-F4): a late error with the window closed is said in string 3, the window's site named
+FAILED_LATE_WINDOW = "Withdrawal from withdraw.example failed: The LNURL server answered with an error:\n'no funds here'"
 
 
 class _Req:
@@ -65,10 +77,15 @@ class _Req:
     def is_lightning(self): return True
 
 
+_REQUEST_KEYS = itertools.count(1)   # request keys unique in the process, whatever wallet makes them (review round 1)
+
+
 class StandInWallet:
     """what lnurl_withdraw_invoice and the record read of a wallet: requests made with exp_delay at the clock's time,
     a status per request (unpaid until its expiry, then expired, unless the cell set one), a set of keys whose parts
-    are complete, the amount format «150 000 sat», a running task group"""
+    are complete, the amount format «150 000 sat», a running task group; review round 1 (A-F2): the channels
+    (`channels`: none unless the cell puts a StandInChannel) and the resolution of a set of received parts per payment
+    hash (`mpp`: none unless the cell sets one)"""
 
     def __init__(self, clock):
         self.clock = clock
@@ -78,16 +95,20 @@ class StandInWallet:
         self.fail_create = None
         self.taskgroup = object()
         self.complete = set()
+        self.channels = {}
+        self.mpp = {}
         self.config = SimpleNamespace(format_amount_and_units=lambda sat: '{:,} sat'.format(sat).replace(',', ' '))
         self.lnworker = SimpleNamespace(
             get_payment_info=lambda h, direction: None,
             get_bolt11_invoice=lambda payment_info, message, fallback_address: (None, 'lnbcrt1standin'),
-            is_complete_mpp=lambda h: h.hex() in self.complete)
+            is_complete_mpp=lambda h: h.hex() in self.complete,
+            channels=self.channels,
+            get_mpp_resolution=lambda h: self.mpp.get(h.hex()))
 
     def create_request(self, *, amount_sat, message, exp_delay, address):
         if self.fail_create:
             raise OSError(self.fail_create)
-        key = '%064x' % (len(self.created) + 1 + id(self) % 1000 * 1000)
+        key = '%064x' % next(_REQUEST_KEYS)
         self.requests[key] = _Req(key, amount_sat, self.clock[0] + exp_delay)
         self.created.append(key)
         return key
@@ -99,6 +120,27 @@ class StandInWallet:
         if req.key in self.status:
             return self.status[req.key]
         return PR_EXPIRED if req.exp < self.clock[0] else PR_UNPAID
+
+
+class StandInChannel:
+    """review round 1 (A-F2): what the record reads of a channel (lnchannel.Channel) — the HTLCs it received and has not
+    processed yet (`unfulfilled_htlcs`: id → onion, as Channel.receive_htlc puts them), the adds of its HTLC log by
+    owner (`hm.get_htlc_by_id`: only the REMOTE ones are known here), its db lock, and whether it is closed"""
+
+    def __init__(self, htlcs, closed=False):  # htlcs: {htlc id: payment hash}
+        adds = {i: SimpleNamespace(payment_hash=h) for i, h in htlcs.items()}
+        self.unfulfilled_htlcs = {i: '00' for i in htlcs}
+        self.db_lock = threading.RLock()
+        self.closed = closed
+
+        def get_htlc_by_id(owner, htlc_id):
+            if owner != REMOTE:
+                raise KeyError(htlc_id)
+            return adds[htlc_id]
+        self.hm = SimpleNamespace(get_htlc_by_id=get_htlc_by_id)
+
+    def is_closed(self):
+        return self.closed
 
 
 class Win(QObject):
@@ -211,16 +253,16 @@ class TestTheRecord(unittest.TestCase):
         key, fut = self.tap(win)
         win.close()
         self.answer_error(fut)
-        self.assertEqual([('lnurl_late', 'no funds here')], self.details.errors)
+        self.assertEqual([('lnurl_late', FAILED_MSG)], self.details.errors)
         self.assertEqual([], self.msgs)
         self.expire(key)
-        self.assertEqual(([('lnurl_late', 'no funds here')], []), (self.details.errors, self.msgs))
+        self.assertEqual(([('lnurl_late', FAILED_MSG)], []), (self.details.errors, self.msgs))
 
     def test_w3b_classic_no_window(self):
         key, fut = self.tap()
         self.assertEqual(('', '', False), self.window_state())   # the classic dialog: nothing attached, not busy
         self.answer_error(fut)
-        self.assertEqual([('lnurl_late', 'no funds here')], self.details.errors)
+        self.assertEqual([('lnurl_late', FAILED_MSG)], self.details.errors)
 
     def test_w4_request_object_deleted_app_message(self):
         win = Win()
@@ -392,7 +434,7 @@ class TestTheRecord(unittest.TestCase):
         self.answer_error(fut_a)
         self.assertEqual(('waiting', '', True), self.window_state())
         self.assertIs(win2, self.details.withdrawWindow)
-        self.assertEqual([('lnurl_late', 'no funds here')], self.details.errors)
+        self.assertEqual([('lnurl_late', FAILED_MSG)], self.details.errors)
 
     def test_w18b_a_gone_windows_expiry_leaves_the_waiting_one_busy(self):
         win1 = Win()
@@ -416,7 +458,8 @@ class TestTheRecord(unittest.TestCase):
         win1.close()   # (what the dialog does on that signal)
         self.answer_error(fut_a)
         self.expire(a)
-        self.assertEqual(([('lnurl_late', 'no funds here')], []), (self.details.errors, self.msgs))
+        # A's own site, though the new link is another service's (B-F4)
+        self.assertEqual(([('lnurl_late', FAILED_MSG)], []), (self.details.errors, self.msgs))
 
     def test_e1c_a_tap_from_another_window_closes_the_open_one(self):
         win1 = Win()
@@ -457,6 +500,99 @@ class TestTheRecord(unittest.TestCase):
         self.w.fail_create = 'disk full'
         self.tap()
         self.assertEqual([('lnurl', 'Failed to create payment request for withdrawal: disk full')], self.details.errors)
+
+    # --- review round 1: a payment still arriving at the expiry check (A-F2), another request paid (B-F2)
+
+    def armed(self, key):
+        entry = self.record._entries.get(key)
+        return (entry.timer.isActive(), entry.timer.interval()) if entry is not None else 'ended'
+
+    def test_w22_an_htlc_received_but_in_no_set_at_the_check_waits_then_paid(self):
+        # the core keeps a received HTLC in its channel's unfulfilled_htlcs until it is irrevocably committed, and only
+        # then puts it in a set (lnpeer's htlc switch): at the check it is in no set, and it may still be settled
+        key, fut = self.tap()
+        fut.set_result(None)
+        pump()
+        self.w.channels[b'chan'] = StandInChannel({7: bytes.fromhex(key)})
+        self.expire(key)
+        self.assertEqual([], self.msgs)
+        self.assertEqual((True, 5_000), self.armed(key))   # checked again later
+        self.paid(key)
+        self.expire(key, seconds=126)
+        self.assertEqual(([], 'ended'), (self.msgs, self.armed(key)))
+
+    def test_w22b_another_payments_htlc_holds_nothing(self):
+        key, fut = self.tap()
+        self.w.channels[b'other'] = StandInChannel({3: bytes(32)})
+        self.expire(key)
+        self.assertEqual(([(self.w, EXPIRED_MSG)], 'ended'), (self.msgs, self.armed(key)))
+
+    def test_w22d_an_htlc_in_a_closed_channel_holds_nothing(self):
+        # a closed channel processes nothing more: its HTLC would hold the message for ever
+        key, fut = self.tap()
+        self.w.channels[b'closed'] = StandInChannel({4: bytes.fromhex(key)}, closed=True)
+        self.expire(key)
+        self.assertEqual(([(self.w, EXPIRED_MSG)], 'ended'), (self.msgs, self.armed(key)))
+
+    def test_w22c_a_set_still_waiting_for_its_parts_waits_then_failed_says_expired(self):
+        # the core moves an HTLC from unfulfilled_htlcs into a set still WAITING before it finds the set complete (the
+        # two steps of its htlc switch): such a set may still be settled; once failed, the attempt has expired
+        key, fut = self.tap()
+        self.w.mpp[key] = RecvMPPResolution.WAITING
+        self.expire(key)
+        self.assertEqual(([], (True, 5_000)), (self.msgs, self.armed(key)))
+        self.w.mpp[key] = RecvMPPResolution.FAILED
+        self.expire(key, seconds=126)
+        self.assertEqual(([(self.w, EXPIRED_MSG)], 'ended'), (self.msgs, self.armed(key)))
+
+    def test_w24_another_request_paid_leaves_the_window_waiting(self):
+        # (reviewer B's check, F2) plan D4′: only the attempt's own payment closes its window
+        win = Win()
+        a, fut = self.tap(win)
+        other = self.w.create_request(amount_sat=20_000, message='coffee', exp_delay=3600, address=None)
+        self.paid(other)
+        self.assertEqual(([], ('waiting', '', True)), (self.details.paid, self.window_state()))
+        self.assertIs(win, self.details.withdrawWindow)
+
+
+class RealClockWallet(StandInWallet):
+    """the stand-in wallet whose statuses follow the real clock (time.time), for the record's own timer"""
+
+    def get_invoice_status(self, req):
+        if req.key in self.status:
+            return self.status[req.key]
+        return PR_EXPIRED if req.exp < time.time() else PR_UNPAID
+
+
+class TestTheRecordsOwnTimer(unittest.TestCase):
+    """W23 (review round 1, A-F3): the record's OWN timer delivers the expiry — the real record and slot on the real
+    clock, a request whose invoice expires a moment after the tap (exp_delay of the request, the clock set back); no
+    cell code calls the record's check"""
+    new_details = TestTheRecord.new_details
+    tap = TestTheRecord.tap
+
+    @classmethod
+    def setUpClass(cls):
+        create_qcoreapplication(cls)
+
+    def setUp(self):
+        self.msgs = []
+        LnurlWithdrawals.reset_for_tests()
+        self.addCleanup(LnurlWithdrawals.reset_for_tests)
+        self.record = LnurlWithdrawals(now=time.time, notify=lambda w, m: self.msgs.append((w, m)))
+        LnurlWithdrawals._instance = self.record
+        self.clock = [time.time() - 119.7]   # the request made at the tap (exp_delay 120) expires 0.3 s later
+        self.w = RealClockWallet(self.clock)
+        self.details = self.new_details(self.w)
+
+    def test_w23_the_records_own_timer_says_expired_once(self):
+        key, fut = self.tap()   # the classic call: no window, the closed-window route
+        fut.set_result(None)    # the service accepted; it never pays
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 4:   # a hang guard only: the expiry and its margin are due well before
+            QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
+            time.sleep(0.02)
+        self.assertEqual(([(self.w, EXPIRED_MSG)], False), (self.msgs, key in self.record._entries))
 
 
 # --- W1: the GUI thread is free while the service answers late --------------------------------------------------------
@@ -715,13 +851,23 @@ ApplicationWindow {
         var line = _named(d, 'withdrawLine'), text = _named(d, 'withdrawLineText'), busy = _named(d, 'withdrawBusy')
         var f = _field(d), fl = d.contentItem
         var lt = line ? line.mapToItem(fl, 0, 0).y : null
-        return JSON.stringify({ exists: true, opened: d.opened, receiveText: _receive(d).text,
+        return JSON.stringify({ exists: true, opened: d.opened, visible: d.visible, receiveText: _receive(d).text,
             receive: _receive(d).enabled, close: _close(d) ? _close(d).enabled : null,
             closeText: _close(d) ? _close(d).text : null, busy: busy ? busy.visible : null,
             readOnly: f.btcfield.readOnly, sats: f.textAsSats.satsInt, line: line ? line.visible : null,
             lineText: text && line.visible ? text.text : null,
             overflow: fl.contentHeight > fl.height + 0.5,
             lineInView: line && line.visible ? (lt >= -0.5 && lt + line.height <= fl.height + 0.5) : null })
+    }
+    // review round 1 (B-F1, B-F3): where a real click on «Receive» lands, and the window's state at that moment
+    function receiveCenter(i) {
+        try {
+            var d = wins[i]
+            if (!d || !d.contentItem) return JSON.stringify({ exists: false })
+            var b = _receive(d), p = b.mapToItem(null, b.width / 2, b.height / 2)
+            return JSON.stringify({ exists: true, x: p.x, y: p.y, enabled: b.enabled, dialogOpened: d.opened,
+                                    dialogVisible: d.visible })
+        } catch (e) { return JSON.stringify({ exists: false, gone: '' + e }) }
     }
     function tap(i) { _receive(wins[i]).clicked(); return read(i) }   // read in the SAME call: no event in between
     function clickClose(i) { _close(wins[i]).clicked(); return read(i) }
@@ -743,6 +889,17 @@ def call(name, *args):
 
 def key_of(n):
     return WALLET.created[n]
+
+def real_click(i):
+    # a real press and release (QTest) at the centre of window i's «Receive»: what a finger does — it goes through the
+    # button's `enabled`, unlike clicked()
+    from PyQt6.QtTest import QTest
+    from PyQt6.QtCore import QPoint
+    c = call('receiveCenter', i)
+    if c.get('exists'):
+        QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         QPoint(round(c['x']), round(c['y'])))
+    return c
 
 def _steps():
     out = []
@@ -791,6 +948,32 @@ def _steps():
             details.on_event_request_status(WALLET, k, PR_PAID)
             pump(600)
             out.append(None)
+        elif op == 'click':   # a real click on window `arg`'s «Receive»
+            n0 = len(WALLET.created)
+            c = real_click(arg)
+            pump(30)
+            out.append({'center': c, 'createdBefore': n0, 'createdAfter': len(WALLET.created), 'read': call('read', arg)})
+        elif op == 'fade':   # window 0's attempt ends ('paid', or 'link': a new link over it, as PaymentFlow resolves it)
+            # and the window closes; it is read in the same frame and 40 ms into its exit transition, then a real click on
+            # its «Receive» and the slot as its button calls it (clicked()), both while it is still drawn
+            if arg == 'paid':
+                k = key_of(0)
+                WALLET.status[k] = PR_PAID
+                record._hear_paid(WALLET, k, PR_PAID)
+                details.on_event_request_status(WALLET, k, PR_PAID)
+            else:
+                details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl_data=LNURL3Data(
+                    'https://other.example/cb', '6b' * 32, 'voucher', P['min'], P['max'])))
+            same_frame = call('read', 0)
+            pump(40)
+            fading = call('read', 0)
+            c = real_click(0)
+            after_click = len(WALLET.created)
+            call('tap', 0)
+            after_call = len(WALLET.created)
+            pump(700)
+            out.append({'sameFrame': same_frame, 'fading': fading, 'center': c, 'createdAfterClick': after_click,
+                        'createdAfterCall': after_call, 'final': call('read', 0)})
         elif op == 'balance':
             daemon.currentWallet.setFigures(arg)
             pump(200)
@@ -832,14 +1015,16 @@ class TestTheWindow(unittest.TestCase):
         self.assertEqual(([], []), (out['qmlErrors'], out['threadWarnings']))
 
     def test_w15_same_frame_close_and_the_attempt_goes_on(self):
-        out = window([['open'], ['read', 0], ['tap', 0], ['tap', 0], ['requests', 1], ['close', 0], ['deleted', 0]])
+        out = window([['open'], ['read', 0], ['tap', 0], ['click', 0], ['requests', 1], ['close', 0], ['deleted', 0]])
         before, at_tap, second = out['steps'][1], out['steps'][2], out['steps'][3]
         self.assertEqual((True, True, False, False, None), (before['receive'], before['close'], before['readOnly'],
                                                             before['line'], before['lineText']))
         self.assertEqual({'receive': False, 'busy': True, 'readOnly': True, 'line': True, 'lineText': WAITING,
                           'close': True, 'sats': 500_000},
                          {k: at_tap[k] for k in ('receive', 'busy', 'readOnly', 'line', 'lineText', 'close', 'sats')})
-        self.assertEqual((False, 1), (second['receive'], out['created']))   # the second tap: no second invoice
+        # the second tap, a real click on the shown button (B-F3): it is disabled, no second invoice
+        self.assertEqual((True, True, False, 1, 1), (second['center']['exists'], second['center']['dialogOpened'],
+                                                     second['read']['receive'], second['createdAfter'], out['created']))
         self.assertEqual(1, out['steps'][4])
         self.assertEqual(False, out['steps'][5]['opened'])                 # «Close» closes it
         self.assertEqual({'exists': False}, out['steps'][6])
@@ -850,7 +1035,7 @@ class TestTheWindow(unittest.TestCase):
         out = window([['open'], ['tap', 0], ['requests', 1], ['close', 0], ['deleted', 0], ['answer', 'error'],
                       ['open'], ['tap', 1], ['requests', 2], ['close', 1], ['deleted', 1], ['expire', 121],
                       ['expire', 200]])
-        self.assertEqual([['lnurl_late', SERVER_ERROR]], out['errors'])
+        self.assertEqual([['lnurl_late', FAILED_LATE_WINDOW]], out['errors'])
         self.assertEqual([EXPIRED_MSG_WINDOW], out['msgs'])
         self.assertEqual((0, False), (out['entries'], out['busy']))
         self.assertClean(out)
@@ -879,7 +1064,7 @@ class TestTheWindow(unittest.TestCase):
                       ['expire', 200]])
         a = out['steps'][4]
         self.assertTrue(a == {'exists': False} or a['opened'] is False, a)
-        self.assertEqual([['lnurl_late', SERVER_ERROR]], out['errors'])
+        self.assertEqual([['lnurl_late', FAILED_LATE_WINDOW]], out['errors'])
         self.assertEqual([], out['msgs'])
         self.assertClean(out)
 
@@ -898,7 +1083,7 @@ class TestTheWindow(unittest.TestCase):
         b = out['steps'][9]
         self.assertEqual({'receive': False, 'busy': True, 'lineText': WAITING, 'readOnly': True},
                          {k: b[k] for k in ('receive', 'busy', 'lineText', 'readOnly')})
-        self.assertEqual([['lnurl_late', SERVER_ERROR]], out['errors'])
+        self.assertEqual([['lnurl_late', FAILED_LATE_WINDOW]], out['errors'])
         self.assertClean(out)
 
     def test_w15c_the_line_is_brought_into_view(self):
@@ -908,6 +1093,51 @@ class TestTheWindow(unittest.TestCase):
         before, after = out['steps'][1], out['steps'][4]
         self.assertEqual(True, before['overflow'])
         self.assertEqual((True, True), (after['line'], after['lineInView']))
+        self.assertClean(out)
+
+    # --- review round 1: the window fading out after its attempt ended (B-F1); «Receive» again after an error (B-F3)
+
+    FADING = ('receive', 'busy', 'line', 'lineText', 'readOnly', 'sats')
+
+    def assertFadingKeepsTheAttempt(self, f, out):
+        # the state is produced: the window is in its exit transition (closed, still drawn) when read and clicked
+        self.assertEqual((False, True, True, False, True), (f['fading']['opened'], f['fading']['visible'],
+                                                            f['center']['exists'], f['center']['dialogOpened'],
+                                                            f['center']['dialogVisible']))
+        # one invoice in all (the tap's): neither the real click nor the slot as the button calls it makes another;
+        # «Receive» disabled, and the line, the indicator and the amount as they were while it waited
+        self.assertEqual({'createdAfterClick': 1, 'createdAfterCall': 1, 'receive': False, 'busy': True, 'line': True,
+                          'lineText': WAITING, 'readOnly': True, 'sats': 500_000},
+                         dict({k: f['fading'][k] for k in self.FADING},
+                              createdAfterClick=f['createdAfterClick'], createdAfterCall=f['createdAfterCall']))
+        self.assertEqual(({k: f['fading'][k] for k in self.FADING}, 1), ({k: f['sameFrame'][k] for k in self.FADING},
+                                                                         out['created']))
+        self.assertEqual({'exists': False}, f['final'])
+
+    def test_w20_paid_a_real_click_while_the_window_fades_makes_no_second_invoice(self):
+        out = window([['open'], ['tap', 0], ['requests', 1], ['fade', 'paid']])
+        self.assertFadingKeepsTheAttempt(out['steps'][3], out)
+        self.assertEqual(([], [], 0), (out['errors'], out['msgs'], out['entries']))
+        self.assertClean(out)
+
+    def test_w20b_a_new_link_a_real_click_on_the_fading_window_makes_no_invoice(self):
+        # the line keeps the window's own site, withdraw.example, though the new link is other.example's
+        out = window([['open'], ['tap', 0], ['requests', 1], ['fade', 'link']])
+        self.assertFadingKeepsTheAttempt(out['steps'][3], out)
+        self.assertEqual(([], [], 1), (out['errors'], out['msgs'], out['entries']))   # its attempt goes on
+        self.assertClean(out)
+
+    def test_w15d_receive_again_after_an_error_is_a_new_attempt(self):
+        out = window([['open'], ['click', 0], ['requests', 1], ['answer', 'error'], ['read', 0], ['click', 0],
+                      ['requests', 2]])
+        first, err, again = out['steps'][1], out['steps'][4], out['steps'][5]
+        self.assertEqual((0, 1), (first['createdBefore'], first['createdAfter']))   # a real click makes the invoice
+        self.assertEqual({'receive': True, 'busy': False, 'lineText': SERVER_ERROR},
+                         {k: err[k] for k in ('receive', 'busy', 'lineText')})
+        self.assertEqual({'createdBefore': 1, 'createdAfter': 2, 'receive': False, 'busy': True, 'lineText': WAITING},
+                         dict({k: again['read'][k] for k in ('receive', 'busy', 'lineText')},
+                              createdBefore=again['createdBefore'], createdAfter=again['createdAfter']))
+        self.assertEqual((2, 2, 1, [], []), (out['steps'][6], out['created'], out['entries'], out['errors'], out['msgs']))
         self.assertClean(out)
 
 
@@ -1041,13 +1271,48 @@ from . import test_qml_whats_new_scenes as _wn  # noqa: E402
 assert _wn._WALLET.endswith('}\n')
 _WALLET_LATE = _wn._WALLET[:-2] + r'''
     function withdrawError(code) { view.paymentFlow.requestDetails.lnurlError(code, 'no funds here'); return state() }
+    // review round 1 (A-F1): the first withdrawal window, kept; closed as its onWithdrawDetached closes it
+    property var firstDialog: null
+    function keepFirst() { firstDialog = app.lastDialog; return state() }
+    function closeFirst() { firstDialog.close(); return state() }
+    function dialogs() {
+        return JSON.stringify({ aOpened: firstDialog ? firstDialog.opened : null,
+                                aVisible: firstDialog ? firstDialog.visible : null,
+                                bOpened: app.lastDialog ? app.lastDialog.opened : null,
+                                same: firstDialog === app.lastDialog })
+    }
 }
 '''
 
 
 class TestLateErrorKeepsTheLink(_wn._Scenes):
     """W19 (D10): the real PaymentFlow — an LNURL-pay link in progress; a withdrawal's late error ('lnurl_late') shows
-    its message and leaves that link in progress; the link's own error ('lnurl') ends it"""
+    its message and leaves that link in progress; the link's own error ('lnurl') ends it. W21 (review round 1, A-F1): a
+    withdrawal window that a new withdraw link closes (check-2 E1′) does not end the new link, whose window is open;
+    W21b: nor does an earlier link's window closed while the new link still resolves"""
+
+    def test_w21_a_window_closed_by_a_new_link_leaves_that_link_in_progress(self):
+        r = self.play(_WALLET_LATE, [['q', ['open']], ['q', ['link', 'lightning:LNURL1WITHDRAWA']], ['q', ['withdraw']],
+                                     ['settle', 0.3], ['q', ['keepFirst']],
+                                     ['q', ['link', 'lightning:LNURL1WITHDRAWB']],   # B taken from outside
+                                     ['q', ['closeFirst']],                          # B resolved: A closes itself
+                                     ['q', ['withdraw']],                            # B's window opens
+                                     ['settle', 0.6], ['q', ['state']], ['q', ['dialogs']]],
+                      copy='wallet', keys=_wn.UPDATE)
+        # A's close is over (its `closed` sent), B's window is open
+        self.assertEqual({'aOpened': False, 'aVisible': False, 'bOpened': True, 'same': False}, r[10])
+        # BR-256: B's link is in progress while its window is open — no red dot meanwhile
+        self.assertEqual((True, False, 0), (r[9]['flag'], r[9]['badge'], r[9]['dotsDrawn']))
+
+    def test_w21b_a_window_of_an_earlier_link_closed_while_a_new_link_resolves_leaves_it_in_progress(self):
+        r = self.play(_WALLET_LATE, [['q', ['open']], ['q', ['link', 'lightning:LNURL1WITHDRAWA']], ['q', ['withdraw']],
+                                     ['settle', 0.3], ['q', ['keepFirst']],
+                                     ['q', ['link', 'lightning:LNURL1WITHDRAWB']],   # B taken, still resolving
+                                     ['q', ['closeFirst']], ['settle', 0.6],         # A closed and its close over
+                                     ['q', ['state']], ['q', ['dialogs']]],
+                      copy='wallet', keys=_wn.UPDATE)
+        self.assertEqual({'aOpened': False, 'aVisible': False, 'bOpened': False, 'same': True}, r[9])   # no B window
+        self.assertEqual((True, False, 0), (r[8]['flag'], r[8]['badge'], r[8]['dotsDrawn']))
 
     def test_w19_late_error_keeps_the_link(self):
         r = self.play(_WALLET_LATE, [['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],

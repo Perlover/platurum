@@ -127,13 +127,15 @@ class QERequestDetails(QObject, QtEventListener):
             self.statusChanged.emit()
             self._update_hold()
         # Platurum (BR-595, plan v2 D4′): the attached window's attempt paid closes that window, whatever it shows (an
-        # error of the service before the payment included); the LNURL path never sets `_key`, hence outside the filter
+        # error of the service before the payment included); the LNURL path never sets `_key`, hence outside the filter.
+        # Review round 1 (B-F1): the window hears it while its attempt is still attached — it keeps what it shows through
+        # its exit transition, «Receive» disabled — and only then the state is reset
         if (status == PR_PAID and self._withdraw_key is not None and key == self._withdraw_key
                 and wallet is self._withdraw_wallet):
             window = self._withdraw_window
-            self._withdraw_detach(close_open=False)
             if _window_open(window):
                 self.withdrawPaid.emit(window)
+            self._withdraw_detach(close_open=False)
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
@@ -369,6 +371,11 @@ class QERequestDetails(QObject, QtEventListener):
             return  # a second tap while the attached window's attempt waits does nothing
         if window is not None and sip.isdeleted(window):
             window = None
+        # review round 1 (B-F1): a window closing because its attempt ended (paid, or a new link or window took the
+        # attempts) starts nothing in its exit transition — its «Receive» is disabled then; this holds a call that does
+        # not go through the button too (`opened` cannot tell: it is false in the enter transition as well)
+        if window is not None and window.property('withdrawClosing') is True:
+            return
         self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')
 
         try:
@@ -406,11 +413,12 @@ class QERequestDetails(QObject, QtEventListener):
             return
         record.watch(key, future)
 
-    def withdrawOutcome(self, wallet, key: str, kind: str, text: str, late: bool) -> bool:
+    def withdrawOutcome(self, wallet, key: str, kind: str, text: str, late: bool, message: str = '') -> bool:
         """Platurum (BR-595, plan v2 D4): an outcome of the record (qeapp.LnurlWithdrawals) for an attempt this object
         started; True when it reached the person here. The attached window showing `key`: its line ('error': the text,
         the button free again; 'expired': «Expired», the amount held, no reset). Otherwise an error is said by
-        lnurlError — 'lnurl_late' when it arrives after the tap (PaymentFlow then ends no link: D10)."""
+        lnurlError — 'lnurl_late' when it arrives after the tap (PaymentFlow then ends no link: D10), with `message`, the
+        record's sentence naming the attempt's site (review round 1, B-F4: it may come long after, over another link)."""
         if (key == self._withdraw_key and wallet is self._withdraw_wallet
                 and _window_open(self._withdraw_window)):
             if kind == 'error':
@@ -420,7 +428,10 @@ class QERequestDetails(QObject, QtEventListener):
                 self._withdraw_set('expired', _('Expired'), busy=False)
                 return True
         if kind == 'error':
-            self.lnurlError.emit('lnurl_late' if late else 'lnurl', text)
+            if late:
+                self.lnurlError.emit('lnurl_late', message or text)
+            else:
+                self.lnurlError.emit('lnurl', text)
             return True
         return False
 
@@ -455,6 +466,12 @@ class QERequestDetails(QObject, QtEventListener):
         window, handler = self._withdraw_window, self._withdraw_on_destroyed
         if window is None:
             return
+        # review round 1 (B-F1): an open window hears that it loses its attempt while the attempt is still attached — it
+        # keeps what it shows through its exit transition, «Receive» disabled — and only then the state is reset
+        if close_open and _window_open(window):
+            self.withdrawDetached.emit(window)
+            if self._withdraw_window is not window:
+                return  # (detached meanwhile by a handler of the signal)
         self._withdraw_window = self._withdraw_on_destroyed = None
         self._withdraw_wallet = self._withdraw_key = None
         if handler is not None and not sip.isdeleted(window):
@@ -463,8 +480,6 @@ class QERequestDetails(QObject, QtEventListener):
             except (TypeError, RuntimeError):
                 pass
         self._withdraw_set('', '', busy=False)
-        if close_open and _window_open(window):
-            self.withdrawDetached.emit(window)
 
 
 def _window_open(window) -> bool:

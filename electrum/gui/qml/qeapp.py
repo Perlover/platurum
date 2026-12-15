@@ -1087,9 +1087,11 @@ class LnurlWithdrawals(QObject):
     - paid ('request_status' PR_PAID, or found at a check): nothing here — the window that shows it closes itself
       (QERequestDetails, D4′) and the existing notifier announces the payment (TxNotifier);
     - the service's error: the window that shows the attempt shows it; else the request object that started it says it
-      (lnurlError 'lnurl_late': PaymentFlow's message dialog); that object deleted → an app message (string 3);
+      in string 3 (lnurlError 'lnurl_late': PaymentFlow's message dialog; review round 1, B-F4); that object deleted →
+      an app message (string 3);
     - expired: checked at the invoice's expiry (+ EXPIRY_MARGIN_S): PR_PAID → paid; a complete set of parts (the core
-      settles it after the expiry, lnpeer) or a status still unpaid → checked again (RECHECK_S, or at the expiry); else
+      settles it after the expiry, lnpeer), a payment still arriving (review round 1, A-F2: _payment_arriving) or a
+      status still unpaid → checked again (RECHECK_S, or at the expiry); else
       the window that shows it shows «Expired», or an app message (string 2) — while the app is not seen (Suspended,
       Hidden) the message waits for its return, where the payment is read again first.
     The record lives in the process: a restart forgets it (the plan's accepted violation)."""
@@ -1233,9 +1235,10 @@ class LnurlWithdrawals(QObject):
             self._deliver_expired(entry)
 
     def _deliver_error(self, entry: _Withdrawal, text: str, *, late: bool) -> None:
-        if self._watcher_takes(entry, 'error', text, late):
+        message = _('Withdrawal from {site} failed: {error}').format(site=entry.host, error=text)
+        if self._watcher_takes(entry, 'error', text, late, message):
             return
-        self._notify(entry.wallet, _('Withdrawal from {site} failed: {error}').format(site=entry.host, error=text))
+        self._notify(entry.wallet, message)
 
     def _deliver_expired(self, entry: _Withdrawal) -> None:
         if self._watcher_takes(entry, 'expired', '', True):
@@ -1251,12 +1254,12 @@ class LnurlWithdrawals(QObject):
         else:
             self._waiting.append((entry.wallet, entry.key, message))
 
-    def _watcher_takes(self, entry: _Withdrawal, kind: str, text: str, late: bool) -> bool:
+    def _watcher_takes(self, entry: _Withdrawal, kind: str, text: str, late: bool, message: str = '') -> bool:
         watcher = entry.watcher
         if watcher is None or _is_deleted(watcher):
             return False
         try:
-            return bool(watcher.withdrawOutcome(entry.wallet, entry.key, kind, text, late))
+            return bool(watcher.withdrawOutcome(entry.wallet, entry.key, kind, text, late, message))
         except RuntimeError:
             return False  # deleted between the two reads
         except Exception:
@@ -1266,7 +1269,8 @@ class LnurlWithdrawals(QObject):
     # --- helpers
 
     def _status_of(self, wallet, key: str) -> str:
-        """'paid' | 'complete' (a complete set of parts, unpaid) | 'waiting' (not expired yet) | 'expired' | 'gone'"""
+        """'paid' | 'complete' (a complete set of parts, or a payment still arriving: unpaid) | 'waiting' (not expired
+        yet) | 'expired' | 'gone'"""
         from electrum.invoices import PR_PAID, PR_EXPIRED
         from electrum.util import bfh
         try:
@@ -1279,10 +1283,42 @@ class LnurlWithdrawals(QObject):
             lnworker = getattr(wallet, 'lnworker', None)
             if lnworker is not None and lnworker.is_complete_mpp(bfh(key)):
                 return 'complete'
-            return 'expired' if status == PR_EXPIRED else 'waiting'
+            if status != PR_EXPIRED:
+                return 'waiting'
+            if lnworker is not None and self._payment_arriving(lnworker, bfh(key)):
+                return 'complete'
+            return 'expired'
         except Exception as e:
             self.logger.warning(f'a withdrawal\'s status cannot be read: {type(e).__name__}: {e}')
             return 'gone'
+
+    def _payment_arriving(self, lnworker, payment_hash: bytes) -> bool:
+        """review round 1 (A-F2): a payment of this hash received but in no complete set yet, which the core may still
+        settle after the expiry (an HTLC that arrived in time is accepted whenever it is processed, lnpeer):
+        - an HTLC a channel holds unprocessed: Channel.receive_htlc puts it in `unfulfilled_htlcs` on receipt; lnpeer's
+          htlc switch takes it into a set only once it is irrevocably committed (a commitment round later);
+        - a set still WAITING for its parts: the switch moves an HTLC into its set before it finds the set complete.
+        A closed channel processes nothing more. `unfulfilled_htlcs` is read under the channel's db lock, the lock its
+        writers hold (receive_htlc; the StoredDict's own setters and deleters); one that will be refused only puts the
+        message off by a re-check. Unreadable → False (the expiry is said, as without this read)."""
+        from electrum.lnutil import REMOTE, RecvMPPResolution
+        try:
+            if lnworker.get_mpp_resolution(payment_hash) == RecvMPPResolution.WAITING:
+                return True
+            for chan in list(lnworker.channels.values()):
+                if chan.is_closed():
+                    continue
+                with chan.db_lock:
+                    for htlc_id in list(chan.unfulfilled_htlcs):
+                        try:
+                            htlc = chan.hm.get_htlc_by_id(REMOTE, htlc_id)
+                        except KeyError:
+                            continue  # its add was dropped (never signed by the peer): it will not be processed
+                        if htlc.payment_hash == payment_hash:
+                            return True
+        except Exception as e:
+            self.logger.warning(f'a withdrawal\'s arriving parts cannot be read: {type(e).__name__}: {e}')
+        return False
 
     @staticmethod
     def _wallet_running(wallet) -> bool:

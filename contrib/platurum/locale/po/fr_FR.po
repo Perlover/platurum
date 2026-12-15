@@ -404,6 +404,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "Portefeuille « {wallet} » : le canal avec {node} n'a pas été fermé à partir de la copie enregistrée : {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "Échec du retrait depuis {site} : {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "Le retrait de {amount} depuis {site} n'est pas arrivé, et sa facture a expiré."
+
 msgid "Could not collect the log"
 msgstr "Impossible de récupérer le journal"
 
@@ -1615,6 +1623,9 @@ msgstr "Résolution impossible"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "Impossible de créer la demande de paiement pour le retrait : {}"
+
+msgid "Expired"
+msgstr ""
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "Déplacez le curseur pour définir le montant et le sens de l'échange."
@@ -3411,9 +3422,6 @@ msgid "The SSL certificate provided by the main server did not match the fingerp
 msgstr ""
 
 msgid "Electrum will now exit."
-msgstr ""
-
-msgid "Expired"
 msgstr ""
 
 msgid "Funding transaction"
@@ -10082,6 +10090,11 @@ msgstr "Fournisseur"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr "Description"
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "En attente du paiement de %1…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

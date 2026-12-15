@@ -410,6 +410,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон канал сакталган көчүрмө боюнча жабылган жок: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "{site} сайтынан акча чыгаруу ишке ашкан жок: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "{site} сайтынан {amount} акча чыгаруу келип түшкөн жок жана анын эсебинин мөөнөтү өтүп кетти."
+
 msgid "Could not collect the log"
 msgstr "Журналды чогултуу мүмкүн болгон жок"
 
@@ -1621,6 +1629,9 @@ msgstr "Аныктоо мүмкүн болгон жок"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "Акча чыгаруу үчүн төлөм сурамын түзүү ишке ашкан жок: {}"
+
+msgid "Expired"
+msgstr "Мөөнөтү өткөн"
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "Своптун суммасын жана багытын коюу үчүн сыдырманы жылдырыңыз."
@@ -3418,9 +3429,6 @@ msgstr ""
 
 msgid "Electrum will now exit."
 msgstr ""
-
-msgid "Expired"
-msgstr "Мөөнөтү өткөн"
 
 msgid "Funding transaction"
 msgstr "Каржылоо транзакциясы"
@@ -10104,6 +10112,11 @@ msgstr "Провайдер"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "%1 сайтынан төлөм күтүлүүдө…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

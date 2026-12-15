@@ -410,6 +410,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "Monujo “{wallet}”: la kanalo kun {node} ne estis fermita per la konservita kopio: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "Elpreno el {site} malsukcesis: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "La elpreno de {amount} el {site} ne alvenis, kaj ĝia fakturo eksvalidiĝis."
+
 msgid "Could not collect the log"
 msgstr "Ne eblis kolekti la protokolon"
 
@@ -1621,6 +1629,9 @@ msgstr "Ne eblis solvi"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "Ne eblis krei pagopeton por la elpreno: {}"
+
+msgid "Expired"
+msgstr "Eksvalidiĝis"
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "Movu la ŝovilon por agordi la sumon kaj la direkton de la interŝanĝo."
@@ -3418,9 +3429,6 @@ msgstr ""
 
 msgid "Electrum will now exit."
 msgstr ""
-
-msgid "Expired"
-msgstr "Eksvalidiĝis"
 
 msgid "Funding transaction"
 msgstr "Financa transakcio"
@@ -10104,6 +10112,11 @@ msgstr "Provizanto"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "Atendante pagon de %1…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

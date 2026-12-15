@@ -410,6 +410,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "வாலட் “{wallet}”: {node} நோடுடனான சேனல் சேமிக்கப்பட்ட நகலிலிருந்து மூடப்படவில்லை: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "{site} தளத்திலிருந்து திரும்பப்பெறுதல் தோல்வியடைந்தது: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "{site} தளத்திலிருந்து {amount} திரும்பப்பெறுதல் வந்து சேரவில்லை, அதன் விலைப்பட்டியலும் காலாவதியாகிவிட்டது."
+
 msgid "Could not collect the log"
 msgstr "பதிவைச் சேகரிக்க முடியவில்லை"
 
@@ -1621,6 +1629,9 @@ msgstr "கண்டறிய முடியவில்லை"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "திரும்பப்பெறுதலுக்கான கட்டணக் கோரிக்கையை உருவாக்க முடியவில்லை: {}"
+
+msgid "Expired"
+msgstr "காலாவதியானது"
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "ஸ்வாப்பின் தொகையையும் திசையையும் அமைக்க ஸ்லைடரை நகர்த்தவும்."
@@ -3418,9 +3429,6 @@ msgstr ""
 
 msgid "Electrum will now exit."
 msgstr ""
-
-msgid "Expired"
-msgstr "காலாவதியானது"
 
 msgid "Funding transaction"
 msgstr "நிதியளிப்பு பரிவர்த்தனை"
@@ -10104,6 +10112,11 @@ msgstr "வழங்குநர்"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "%1 தளத்திலிருந்து கட்டணத்திற்காகக் காத்திருக்கிறது…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

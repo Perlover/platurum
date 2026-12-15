@@ -41,9 +41,13 @@ Item {
     property bool externalLinkInProgress: false
     property var _linkPageAsked: null      // the invoice page asked of the stack, until the stack gives it or did not
     property bool _linkPageMoving: false   // the link's invoice page is on the stack, its transition not over
+    // BR-595 (review round 1, A-F1): the withdrawal window opened for the link in progress — only its close ends the
+    // link; a window opened before (also one a new withdraw link closes, check-2 E1′) ends nothing
+    property var _linkWithdrawDialog: null
     function _takeExternalLink() {
         _linkPageAsked = null
         _linkPageMoving = false
+        _linkWithdrawDialog = null
         externalLinkInProgress = true
         piResolver.recipient = app.pendingIntent
         app.pendingIntent = ""
@@ -478,13 +482,23 @@ Item {
                 app.showScreenError()
                 return
             }
-            // BR-256: the withdrawal dialog is the link's page; closed (asked or cancelled), the link is done
-            dialog.closed.connect(_endExternalLink)
+            // BR-256: the withdrawal dialog is the link's page; closed (asked or cancelled), the link is done — while it
+            // is still the link's window (BR-595, review round 1, A-F1)
+            _linkWithdrawDialog = dialog
+            dialog.closed.connect(function() {
+                if (_linkWithdrawDialog === dialog) {
+                    _linkWithdrawDialog = null
+                    _endExternalLink()
+                }
+            })
             closeSendDialog()
             dialog.open()
         }
         onLnurlError: (code, message) => {
-            _endExternalLink()  // BR-256
+            // BR-595 (plan withdraw-wait v2 D10): a withdrawal's error that arrives after its window closed
+            // ('lnurl_late') belongs to a link that window already ended — it never ends the link in progress now
+            if (code !== 'lnurl_late')
+                _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',

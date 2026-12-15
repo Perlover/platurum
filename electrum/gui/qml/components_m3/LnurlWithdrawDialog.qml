@@ -20,6 +20,15 @@ import "controls"
 // M3AmountField. A fixed amount is shown read-only in both fields (the classic disables the bitcoin field and
 // keeps it in the normal color).
 // Strings carried over keep the translation context of LnurlWithdrawRequestDialog.qml.
+// Platurum (BR-595, plan withdraw-wait v2 D2, D5′, D7′, D8, D4′; check-2 E1′, E2′): the window stays after «Receive»:
+// the tap hands the slot this window (the request to the service runs off the GUI thread); in the same frame the button
+// is disabled, the amount held, and a line under it says «Waiting for payment from <site>…» with the busy indicator.
+// «Close» works all the time and does not cancel the request. The window reads only the state of its own attempt
+// (requestDetails is shared by every window of PaymentFlow): paid → it closes itself; the service's error → in the
+// line, the button free again; expired → «Expired» in the line, nothing reset. A new link or window taking the
+// attempts from it closes it; its attempt goes on in the app's record (qeapp.LnurlWithdrawals). Closing for any reason
+// (review round 1, B-F1; round 2, A-R1 = B-F6: the person's «Close», back or a tap outside too), the window keeps through
+// its exit transition what it showed — «Receive» disabled.
 M3Dialog {
     id: dialog
 
@@ -48,6 +57,33 @@ M3Dialog {
     property bool insufficientLiquidity: effectiveMinWithdrawable > walletCanReceive
     property bool liquidityWarning: providerMaxWithdrawable > walletCanReceive
 
+    // BR-595 (D8): the state on requestDetails is this window's only while it is the attached one
+    readonly property bool _mine: requestDetails.withdrawWindow === dialog
+    // review round 1 (B-F1): what the window showed when it began to close. The exit transition is drawn and takes
+    // input until it ends: from then on «Receive» stays disabled (withdrawClosing; the slot refuses a closing window
+    // too), and the line, the indicator and the amount stay as they were. (The service's texts need no keeping: a new
+    // link replaces lnurlData without its notify, detailsChanged.)
+    // Kept by the window itself: before its close() when its attempt ended by the payment or by a new link or window
+    // (withdrawPaid / withdrawDetached, sent while the attempt is still attached), and — review round 2 (A-R1 = B-F6) —
+    // on every other close (aboutToHide: the person's «Close», back, a tap outside): the attempt may end in the same
+    // frame, and a window no longer `opened` hears neither signal — the state on requestDetails is reset at once
+    property var _shownAtClose: null   // { state, waiting, text }
+    readonly property bool withdrawClosing: _shownAtClose !== null
+    readonly property string _state: _shownAtClose ? _shownAtClose.state : (_mine ? requestDetails.withdrawState : '')
+    readonly property bool _waiting: _shownAtClose ? _shownAtClose.waiting : (_mine && requestDetails.busy === true)
+    readonly property string _text: _shownAtClose ? _shownAtClose.text : (_mine ? requestDetails.withdrawText : '')
+    // D7′: the amount stays as asked while the attempt waits and after its invoice expired (no reset)
+    readonly property bool _held: _waiting || _state === 'expired'
+    function _keepWhatItShows() {
+        if (_shownAtClose === null)
+            _shownAtClose = { state: _state, waiting: _waiting, text: _text }
+    }
+    function _closeForItsAttempt() {
+        _keepWhatItShows()
+        close()
+    }
+    onAboutToHide: _keepWhatItShows()   // (the window is never opened again: onClosed destroys it)
+
     property bool amountValid: !dialog.insufficientLiquidity &&
         amountBtc.textAsSats.satsInt >= dialog.effectiveMinWithdrawable &&
         amountBtc.textAsSats.satsInt <= dialog.effectiveMaxWithdrawable
@@ -72,7 +108,10 @@ M3Dialog {
     // Platurum (BR-99): the field is filled here, not bound — M3AmountField rewrites its own text (groups while it is
     // not edited), which would drop a binding; a new maximum (the wallet's capacity changed) fills it again, as the
     // binding of the classic does
-    onEffectiveMaxWithdrawableChanged: amountBtc.text = Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
+    onEffectiveMaxWithdrawableChanged: {
+        if (!dialog._held && !dialog.withdrawClosing)  // BR-595 (D7′; review round 1, B-F1)
+            amountBtc.text = Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
+    }
 
     Connections {
         // assign walletCanReceive directly to prevent a binding loop
@@ -81,11 +120,61 @@ M3Dialog {
         // notify signal; measured, track can-receive)
         target: wallet
         function onBalanceChanged() {
-            if (!requestDetails.busy) {
+            if (!requestDetails.busy && !dialog._held && !dialog.withdrawClosing) {
                 // don't assign while busy to prevent the view from changing while receiving
                 // the incoming payment
                 dialog.walletCanReceiveOne = wallet.lightningCanReceive.satsInt
                 dialog.walletCanReceive = wallet.lightningCanReceiveParts.satsInt
+            }
+        }
+    }
+
+    // BR-595 (D4′, check-2 E1′): the signals name the window they close
+    Connections {
+        target: requestDetails
+        ignoreUnknownSignals: true  // (stand-ins of requestDetails in the scenes)
+        function onWithdrawPaid(window) { if (window === dialog) dialog._closeForItsAttempt() }
+        function onWithdrawDetached(window) { if (window === dialog) dialog._closeForItsAttempt() }
+    }
+
+    // BR-595 (D7′, check-2 E2′): when the line appears or changes, its bottom is brought into view once — never under a
+    // press the keyboard zone holds (deferred to its end), and after the zone has settled (as ReceiveRequestDialog's
+    // keepInView: main.qml animates the zone over 100 ms)
+    property bool _lineDeferred: false
+    function _showLine() {
+        if (app.keyboardFreeZone.held === true) {
+            _lineDeferred = true
+            return
+        }
+        if (!waitLine.visible || flick.height <= 0)
+            return
+        var bottom = waitLine.mapToItem(flick.contentItem, 0, waitLine.height).y
+        if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.max(0, Math.min(bottom - flick.height, flick.contentHeight - flick.height))
+    }
+    Timer {
+        id: showLine
+        interval: 150
+        onTriggered: dialog._showLine()
+    }
+    on_StateChanged: if (_state !== '') showLine.restart()
+    Connections {
+        target: requestDetails
+        ignoreUnknownSignals: true
+        function onWithdrawChanged() { if (!dialog.withdrawClosing && dialog._state !== '') showLine.restart() }
+    }
+    Connections {
+        target: app.keyboardFreeZone
+        ignoreUnknownSignals: true  // (a zone without `held` — the scenes' stand-ins — has no heldChanged)
+        // (the keyboard closing after the tap grows the view: the line is placed again once the zone settled)
+        function onStateChanged() {
+            if (dialog._lineDeferred || (dialog._state !== '' && app.keyboardFreeZone.state !== 'visible'))
+                showLine.restart()
+        }
+        function onHeldChanged() {
+            if (app.keyboardFreeZone.held !== true && dialog._lineDeferred) {
+                dialog._lineDeferred = false
+                showLine.restart()
             }
         }
     }
@@ -172,7 +261,36 @@ M3Dialog {
             M3AmountField {
                 id: amountBtc
                 Layout.fillWidth: true
-                readOnly: !(!dialog.insufficientLiquidity && (dialog.providerMinWithdrawable != dialog.providerMaxWithdrawable))
+                readOnly: dialog._held
+                          || !(!dialog.insufficientLiquidity && (dialog.providerMinWithdrawable != dialog.providerMaxWithdrawable))
+            }
+
+            // BR-595: the attempt of this window — waiting (with the busy indicator), the service's error, «Expired»
+            RowLayout {
+                id: waitLine
+                objectName: 'withdrawLine'
+                Layout.fillWidth: true
+                visible: dialog._state !== ''
+                spacing: m3.space8
+                M3BusyIndicator {
+                    objectName: 'withdrawBusy'
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                    Layout.alignment: Qt.AlignTop
+                    visible: dialog._waiting
+                    running: visible
+                }
+                M3Text {
+                    objectName: 'withdrawLineText'
+                    Layout.fillWidth: true
+                    role: 'bodyMedium'
+                    wrapMode: Text.Wrap
+                    color: dialog._state === 'error' ? m3.error : m3.surfaceVariantOn
+                    text: dialog._state === 'waiting'
+                        ? qsTranslate('LnurlWithdrawRequestDialog', 'Waiting for payment from %1…')
+                            .arg(m3.isolated(requestDetails.lnurlData['service_host']))
+                        : dialog._text
+                }
             }
         }
     }
@@ -182,12 +300,19 @@ M3Dialog {
             variant: 'filled'
             text: qsTranslate('LnurlWithdrawRequestDialog', 'Receive')
             iconName: 'check'
-            enabled: valid && !requestDetails.busy
+            enabled: !dialog.withdrawClosing && valid && !requestDetails.busy && dialog._state !== 'expired'
             onClicked: {
+                // BR-595 (D2): the window stays; the slot is told which window shows the attempt
                 var satsAmount = amountBtc.textAsSats.satsInt;
-                requestDetails.lnurlRequestWithdrawal(satsAmount);
-                dialog.close();
+                requestDetails.lnurlRequestWithdrawal(satsAmount, dialog);
             }
+        },
+        // BR-595 (brief item 3): closing never cancels the request — its outcome comes as a message then
+        M3Button {
+            objectName: 'withdrawClose'
+            variant: 'text'
+            text: qsTranslate('HelpDialog', 'Close')
+            onClicked: dialog.close()
         }
     ]
 }

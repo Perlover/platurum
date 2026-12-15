@@ -1094,3 +1094,6 @@ WalletMainView|	Receive	both	7e4a441185dac1da543324dc78ef8e7d3a5f902247620d48a9b
 ReceiveRequests|	To access this list from the main screen, press and hold the Receive button	both	2168f5449ec808f55ba0fc17628d53b595553743cc97ee3d15ffe740bc4bce7b	fork	OK		To access this list from the main screen, press and hold the "Receive" button
 WalletMainView|	Send	both	17afffcecf9c5a93b6cc46d8be6a6d607122e753797494691982b3e280fadf55	fork	OK		Send
 Invoices|	To access this list from the main screen, press and hold the Send button	both	b19e12298838e661eb8f4b6d878de57650c9cb5fbe9697de955c8fefc932b3f2	fork	OK		To open this list from the main screen, press and hold the "Send" button
+LnurlWithdrawRequestDialog|	Waiting for payment from %1…	both	e52bb5bbc64c67ccd707ae560a30ed4cfb532d7994117912562b76063c54e47d	fork	OK		Waiting for payment from %1…
+	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	both	38199e5b389d8266c4bb3bc917cb0fe60d7bc7888021e856bb4bbe4bf869ffde	fork	OK		The withdrawal of {amount} from {site} has not arrived and its invoice has expired.
+	Withdrawal from {site} failed: {error}	both	40038670466d20a3b6b48fc516449d1cfd7170bc81859a190162c0f8e8e54e8d	fork	OK		Unsuccessful withdrawal from {site}: {error}

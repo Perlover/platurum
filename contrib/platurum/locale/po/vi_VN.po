@@ -408,6 +408,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "Ví “{wallet}”: kênh với {node} không được đóng từ bản sao đã lưu: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "Rút tiền từ {site} không thành công: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "Khoản rút {amount} từ {site} chưa về, và hoá đơn của khoản này đã hết hạn."
+
 msgid "Could not collect the log"
 msgstr "Không thể thu thập nhật kí"
 
@@ -1601,6 +1609,9 @@ msgstr "Không thể phân giải"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "Không thể tạo yêu cầu thanh toán để rút tiền: {}"
+
+msgid "Expired"
+msgstr ""
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "Di chuyển thanh trượt để đặt số tiền và chiều của hoán đổi."
@@ -3396,9 +3407,6 @@ msgid "The SSL certificate provided by the main server did not match the fingerp
 msgstr ""
 
 msgid "Electrum will now exit."
-msgstr ""
-
-msgid "Expired"
 msgstr ""
 
 msgid "Funding transaction"
@@ -10059,6 +10067,11 @@ msgstr "Nhà cung cấp"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "Đang chờ thanh toán từ %1…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

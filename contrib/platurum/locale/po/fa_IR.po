@@ -410,6 +410,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "کیف پول «{wallet}»: کانال با {node} از روی نسخهٔ ذخیره‌شده بسته نشد: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "برداشت از {site} ناموفق بود: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "برداشت {amount} از {site} نرسید و صورت‌حساب آن منقضی شد."
+
 msgid "Could not collect the log"
 msgstr "جمع‌آوری گزارش ممکن نشد"
 
@@ -1621,6 +1629,9 @@ msgstr "شناسایی ممکن نشد"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "ایجاد درخواست پرداخت برای برداشت ناموفق بود: {}"
+
+msgid "Expired"
+msgstr "منقضی‌شده"
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "لغزنده را حرکت دهید تا مقدار و جهت سواپ را تعیین کنید."
@@ -3418,9 +3429,6 @@ msgstr ""
 
 msgid "Electrum will now exit."
 msgstr ""
-
-msgid "Expired"
-msgstr "منقضی‌شده"
 
 msgid "Funding transaction"
 msgstr "تراکنش تأمین"
@@ -10104,6 +10112,11 @@ msgstr "ارائه‌دهنده"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "در انتظار پرداخت از %1…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

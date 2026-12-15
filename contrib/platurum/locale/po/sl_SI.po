@@ -414,6 +414,14 @@ msgctxt "ChannelBackup"
 msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
 msgstr "Denarnica „{wallet}“: kanal z vozliščem {node} ni bil zaprt iz shranjene kopije: {reason}"
 
+#, python-brace-format
+msgid "Withdrawal from {site} failed: {error}"
+msgstr "Dvig pri {site} ni uspel: {error}"
+
+#, python-brace-format
+msgid "The withdrawal of {amount} from {site} has not arrived, and its invoice has expired."
+msgstr "Dvig {amount} pri {site} ni prispel in njegov račun je potekel."
+
 msgid "Could not collect the log"
 msgstr "Dnevnika ni bilo mogoče zbrati"
 
@@ -1661,6 +1669,9 @@ msgstr "Razrešitev ni uspela"
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
 msgstr "Zahtevka za plačilo za dvig ni bilo mogoče ustvariti: {}"
+
+msgid "Expired"
+msgstr "Poteklo"
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "Premaknite drsnik, da nastavite znesek in smer zamenjave."
@@ -3460,9 +3471,6 @@ msgstr ""
 
 msgid "Electrum will now exit."
 msgstr ""
-
-msgid "Expired"
-msgstr "Poteklo"
 
 msgid "Funding transaction"
 msgstr "Transakcija financiranja"
@@ -10194,6 +10202,11 @@ msgstr "Ponudnik"
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
+
+#, qt-format
+msgctxt "LnurlWithdrawRequestDialog|"
+msgid "Waiting for payment from %1…"
+msgstr "Čakam na plačilo od %1…"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Receive"

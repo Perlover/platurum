@@ -120,6 +120,8 @@ ChannelBackup	Another node opened a channel to your wallet “{}”. Its backup 
 ChannelBackup	Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
 ChannelBackup	Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
 ChannelBackup	Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
+	Withdrawal from {site} failed: {error}	1	regex		MONEY_RE: Withdrawal
+	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	1	regex		MONEY_RE: withdrawal
 	Could not collect the log	0	agent		log export
 	Collecting the log...	0	agent		log export
 	The log is empty	0	agent		log export
@@ -408,6 +410,7 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Could not resolve LNURL	0	agent		LNURL resolution error
 	Could not resolve	0	agent		resolution error
 	Failed to create payment request for withdrawal: {}	1	regex		MONEY_RE: payment
+	Expired	1	agent	status	invoice or swap expired
 	Move the slider to set the amount and direction of the swap.	1	regex		MONEY_RE: amount
 	Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	1	regex		MONEY_RE: funds
 	Initializing...	0	agent		generic progress
@@ -484,7 +487,6 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Expires	1	agent	status	invoice expiry label
 	Success	1	agent	status	swap result status
 	This is a watching-only wallet	0	agent		wallet type notice
-	Expired	1	agent	status	invoice or swap expired
 	Funding transaction	1	agent	label	swap funding transaction label
 	Amount too low	1	regex		MONEY_RE: Amount
 	Enter Passphrase	0	agent		passphrase prompt
@@ -1545,6 +1547,7 @@ LnurlWithdrawRequestDialog|	The maximum withdrawable amount (%1) is larger than 
 LnurlWithdrawRequestDialog|	You may need to do a submarine swap to increase your incoming liquidity.	1	regex		MONEY_RE: swap
 LnurlWithdrawRequestDialog|	Provider	0	agent		service name
 LnurlWithdrawRequestDialog|	Description	0	agent		description label
+LnurlWithdrawRequestDialog|	Waiting for payment from %1…	1	regex		MONEY_RE: payment
 LnurlWithdrawRequestDialog|	Receive	1	regex		MONEY_RE: Receive
 LoadingWalletDialog|	Loading Wallet	0	agent		loading dialog
 M3Theme|	Amber strand	0	implementer		the name of an icon theme (Settings > Appearance > Icon theme): no amount, unit, fee or direction of money

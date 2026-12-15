@@ -70,8 +70,12 @@ _TEXTS = r'''    function findDirection(item) {
     function texts() {
         var d = findDirection(dlg ? dlg.contentItem : null)
         var bs = dlg ? dlg.buttons : []
+        // BR-595 (withdraw-wait, plan v2 D7): «Close» is read apart (its text only in English: E2)
+        var close = bs.filter(function(b) { return b.objectName === 'withdrawClose' })[0]
         return JSON.stringify({ title: dlg ? dlg.title : null, direction: d ? d.text : null,
-                                buttons: bs.map(function(b) { return b.text }) })
+                                buttons: bs.filter(function(b) { return b.objectName !== 'withdrawClose' })
+                                           .map(function(b) { return b.text }),
+                                close: close ? close.enabled : null, closeText: close ? close.text : null })
     }
     function findNamed(item, name) {
         if (!item) return null
@@ -124,7 +128,7 @@ class TestTheWithdrawalWindowSaysReceive(unittest.TestCase):
                     'reply': REPLY})
         self.assertEqual({'title': 'Receive from other.example',
                           'direction': 'other.example sends the money to this wallet. Nothing is paid from your balance.',
-                          'buttons': ['Receive']}, out['texts'])
+                          'buttons': ['Receive'], 'close': True, 'closeText': 'Close'}, out['texts'])
 
     def test_in_russian(self):
         out = _run({'min': 1000, 'max': 2000, 'can': 1_000_000, 'steps': [], 'text': lnurl_of(WITHDRAW_URL),
@@ -132,7 +136,8 @@ class TestTheWithdrawalWindowSaysReceive(unittest.TestCase):
         self.assertEqual({'title': 'Получить с other.example',
                           'direction': 'other.example переводит деньги в этот кошелёк. С вашего баланса ничего не '
                                        'списывается.',
-                          'buttons': ['Получить']}, out['texts'])
+                          'buttons': ['Получить'], 'close': True},
+                         {k: v for k, v in out['texts'].items() if k != 'closeText'})
 
     def test_the_provider_row(self):
         # BR-585 (plan lnurl-safety v2 D4): the row names the host the title names — no userinfo, no port

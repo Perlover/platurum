@@ -1,0 +1,4 @@
+• Summas lauks ar vienību sat tagad pieņem arī bitcoin: ievadīts vai ielīmēts skaitlis ar decimāldaļu tiek uztverts kā bitcoin summa, nevis kā daži sat.
+• Blakus cipariem neliela birka rāda summu sat vienībās; tieši šī summa tiek samaksāta vai pieprasīta.
+• Kad pieskaraties birkai, pārejat uz nākamo lauku vai nospiežat taustiņu Enter, summa tiek pārrēķināta sat vienībās.
+• Maksājuma uz Lightning adresi logā sat lauks un valsts naudas lauks tagad ir vienādi plati.

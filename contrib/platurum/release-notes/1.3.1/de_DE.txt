@@ -1,0 +1,4 @@
+• Ein Feld in sat nimmt jetzt Bitcoin an: Eine eingetippte oder eingefügte Kommazahl gilt als Bitcoin, nicht als ein paar sats.
+• Ein kleines Schild neben den Ziffern zeigt den Betrag in sats; genau dieser Betrag wird bezahlt oder angefordert.
+• Ein Tippen auf das Schild, der Wechsel ins nächste Feld oder die Eingabetaste rechnet den Betrag in sats um.
+• Im Fenster für Zahlungen an eine Lightning-Adresse sind die Felder in sat und in Landeswährung jetzt gleich breit.

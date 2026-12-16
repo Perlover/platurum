@@ -1,0 +1,4 @@
+• Ô sat giờ nhận cả bitcoin: số thập phân bạn nhập hoặc dán sẽ được hiểu là bitcoin, không còn bị coi là vài sat.
+• Một nhãn nhỏ cạnh các chữ số hiển thị số tiền theo sat; đúng số tiền đó sẽ được thanh toán hoặc yêu cầu.
+• Khi bạn chạm vào nhãn, chuyển sang ô tiếp theo hoặc nhấn phím Enter trên bàn phím, số tiền sẽ được đổi thành sat.
+• Trong cửa sổ thanh toán tới địa chỉ Lightning, ô sat và ô tiền pháp định giờ rộng bằng nhau.

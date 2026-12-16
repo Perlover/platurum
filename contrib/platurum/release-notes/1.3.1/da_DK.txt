@@ -1,0 +1,4 @@
+• Et beløbsfelt i sat tager nu imod bitcoin: et beløb med decimaler, som du skriver eller indsætter, læses som bitcoin og ikke som nogle få sat.
+• Et mærke ved siden af cifrene viser beløbet i sat, og det er præcis det beløb, der betales eller anmodes om.
+• Beløbet omregnes til sat, når du trykker på mærket, går videre til næste felt eller trykker på Enter-tasten.
+• I vinduet til betaling til en Lightning-adresse er sat- og valutafelterne nu lige brede.

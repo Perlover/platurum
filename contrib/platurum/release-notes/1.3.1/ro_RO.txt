@@ -1,0 +1,4 @@
+• Câmpul de sumă în unitatea sat acceptă acum bitcoin: un număr zecimal tastat sau lipit este citit ca bitcoin, nu ca doar câțiva satoshi.
+• O insignă lângă cifre arată suma în unități sat; se plătește sau se cere exact această sumă.
+• Atingerea insignei, trecerea la câmpul următor sau apăsarea tastei Enter convertește suma în unități sat.
+• În fereastra de plată către o adresă Lightning, câmpurile pentru sat și pentru moneda fiat au acum aceeași lățime.

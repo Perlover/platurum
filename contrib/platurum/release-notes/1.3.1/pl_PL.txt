@@ -1,0 +1,4 @@
+• Pole z jednostką sat przyjmuje teraz także bitcoiny: wpisana lub wklejona liczba z częścią ułamkową jest odczytywana jako bitcoiny, a nie jako kilka sat.
+• Plakietka obok cyfr pokazuje kwotę w sat; płacisz lub żądasz dokładnie tej kwoty.
+• Dotknięcie plakietki, przejście do następnego pola lub klawisz Enter zamienia kwotę na sat.
+• W oknie płatności na adres Lightning pola w sat i w walucie fiat mają teraz tę samą szerokość.

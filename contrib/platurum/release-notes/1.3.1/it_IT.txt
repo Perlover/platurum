@@ -1,0 +1,4 @@
+• Un campo in sat ora accetta bitcoin: un numero decimale digitato o incollato viene letto come bitcoin, non più come pochi sats.
+• Un badge accanto alle cifre mostra l'importo in sats; viene pagato o richiesto esattamente quell'importo.
+• Toccando il badge, passando al campo successivo o premendo il tasto Invio, l'importo viene convertito in sats.
+• Nella finestra di pagamento a un indirizzo Lightning, i campi in sat e in valuta locale ora hanno la stessa larghezza.

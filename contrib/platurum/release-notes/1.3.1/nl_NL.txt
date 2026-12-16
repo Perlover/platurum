@@ -1,0 +1,4 @@
+• Een bedragveld in sat accepteert nu bitcoin: een bedrag met decimalen dat je typt of plakt, wordt als bitcoin gelezen en niet als een paar sats.
+• Naast de cijfers staat een badge met het bedrag in sats; precies dat bedrag wordt betaald of gevraagd.
+• Het bedrag wordt omgezet in sats als je op de badge tikt, naar het volgende veld gaat of op de Enter-toets drukt.
+• In het betaalvenster voor een Lightning-adres zijn het sat- en het valutaveld nu even breed.

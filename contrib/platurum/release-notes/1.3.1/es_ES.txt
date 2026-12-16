@@ -1,0 +1,4 @@
+• Un campo en sat ahora acepta bitcoin: un número con decimales escrito o pegado se lee como bitcoin, y no como unos pocos sats.
+• Una insignia junto a las cifras muestra la cantidad en sats; se paga o se solicita exactamente esa cantidad.
+• Al tocar la insignia, pasar al campo siguiente o pulsar la tecla Intro, la cantidad se convierte a sats.
+• En la ventana de pago a una dirección Lightning, los campos de sat y de moneda fiat tienen ahora el mismo ancho.

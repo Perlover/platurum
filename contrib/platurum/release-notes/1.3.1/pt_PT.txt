@@ -1,0 +1,4 @@
+• Um campo em sat aceita agora bitcoin: um número decimal introduzido ou colado é lido como bitcoin, e não como uns poucos sats.
+• Um pequeno rótulo ao lado dos algarismos mostra a quantia em sats, e é exatamente essa quantia que é paga ou pedida.
+• Tocar no rótulo, passar para o campo seguinte ou premir a tecla Enter converte a quantia em sats.
+• Na janela de pagamento para um endereço Lightning, os campos de sat e de moeda fiduciária têm agora a mesma largura.

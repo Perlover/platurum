@@ -1,0 +1,4 @@
+• Un champ en sat accepte désormais le bitcoin : un nombre à virgule saisi ou collé est lu en bitcoins, non plus comme quelques sats.
+• Un badge à côté des chiffres affiche le montant en sats ; c'est exactement ce montant qui est payé ou demandé.
+• Toucher le badge, passer au champ suivant ou appuyer sur Entrée convertit le montant en sats.
+• Dans la fenêtre de paiement vers une adresse Lightning, les champs en sat et en monnaie fiduciaire ont désormais la même largeur.

@@ -1,0 +1,4 @@
+• Kampo en sat nun akceptas bitmonon: tajpita aŭ algluita dekuma nombro estas legata kiel bitmono, ne kiel kelkaj sats.
+• Insigno apud la ciferoj montras la sumon en sats; ĝuste tiu sumo estas pagata aŭ petata.
+• Tuŝeto sur la insigno, transiro al la sekva kampo aŭ la enigklavo konvertas la sumon en sats.
+• En la fenestro por pagi al Lightning-adreso, la kampoj en sat kaj en fiduca valuto nun estas same larĝaj.

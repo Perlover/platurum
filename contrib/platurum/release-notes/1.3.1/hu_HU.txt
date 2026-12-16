@@ -1,0 +1,4 @@
+• A sat egységű mezőbe most bitcoint is írhatsz: a beírt vagy beillesztett tizedes tört bitcoinnak számít, és nem lesz belőle néhány sat.
+• A számjegyek mellett egy jelvény sat egységben mutatja az összeget: pontosan ennyit fizetsz ki, illetve kérsz.
+• Ha a jelvényre koppintasz, a következő mezőre lépsz vagy megnyomod az Enter billentyűt, az összeg átvált sat egységre.
+• A Lightning címre szóló fizetés ablakában a sat mező és a helyi pénznem mezője most egyforma széles.

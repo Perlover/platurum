@@ -1,0 +1,4 @@
+• Pole s jednotkou sat nyní přijímá i bitcoiny: zadané nebo vložené desetinné číslo se počítá jako bitcoiny, ne jako několik sat.
+• Odznak vedle číslic ukazuje částku v sat; zaplatí se nebo vyžádá přesně tato částka.
+• Klepnutím na odznak, přechodem do dalšího pole nebo klávesou Enter se částka převede na sat.
+• V okně platby na adresu Lightning mají pole v sat a v místní měně nyní stejnou šířku.

@@ -1,0 +1,4 @@
+• A sat field now accepts bitcoin: a typed or pasted fraction is read as bitcoin, not as a few sats.
+• A badge next to the digits shows the amount in sats; exactly that amount is paid or requested.
+• A tap on the badge, moving to the next field or the Enter key turns the amount into sats.
+• In the Lightning address payment window, the sat and fiat fields are now the same width.

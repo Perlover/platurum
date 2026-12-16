@@ -1,0 +1,4 @@
+• Kolom sat kini menerima bitcoin: angka desimal yang Anda ketik atau tempel dibaca sebagai bitcoin, bukan sebagai beberapa sat.
+• Lencana di samping angka menampilkan jumlah dalam sat; jumlah itulah yang dibayar atau diminta.
+• Mengetuk lencana, pindah ke kolom berikutnya, atau menekan tombol Enter pada keyboard akan mengubah jumlah menjadi sat.
+• Di jendela pembayaran ke alamat Lightning, kolom sat dan kolom fiat kini sama lebar.

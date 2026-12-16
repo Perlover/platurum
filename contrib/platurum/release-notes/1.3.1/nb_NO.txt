@@ -1,0 +1,4 @@
+• Et beløpsfelt i sat tar nå imot bitcoin: et beløp med desimaler som du skriver eller limer inn, leses som bitcoin og ikke som noen få sat.
+• Et merke ved siden av sifrene viser beløpet i sat, og det er nøyaktig dette beløpet som betales eller bes om.
+• Beløpet regnes om til sat når du trykker på merket, går videre til neste felt eller trykker på Enter-tasten.
+• I vinduet for betaling til en Lightning-adresse er sat- og valutafeltene nå like brede.

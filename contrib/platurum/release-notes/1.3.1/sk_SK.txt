@@ -1,0 +1,4 @@
+• Pole s jednotkou sat teraz prijíma aj bitcoiny: zadané alebo vložené desatinné číslo sa berie ako bitcoiny, nie ako niekoľko sat.
+• Štítok vedľa číslic ukazuje sumu v sat; zaplatí sa alebo vyžiada presne táto suma.
+• Ťuknutím na štítok, prechodom do ďalšieho poľa alebo klávesom Enter sa suma prevedie na sat.
+• V okne platby na adresu Lightning majú polia v sat a vo fiat mene teraz rovnakú šírku.

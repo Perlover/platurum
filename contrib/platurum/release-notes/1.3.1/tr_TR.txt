@@ -1,0 +1,4 @@
+• Birimi sat olan miktar alanı artık bitcoin de kabul ediyor: yazılan veya yapıştırılan ondalıklı bir sayı birkaç sat olarak değil, bitcoin olarak okunuyor.
+• Rakamların yanındaki bir rozet miktarı sat cinsinden gösteriyor; tam olarak bu miktar ödenir veya talep edilir.
+• Rozete dokunduğunuzda, sonraki alana geçtiğinizde veya Enter tuşuna bastığınızda miktar sat'a çevrilir.
+• Lightning adresine ödeme penceresinde sat ve itibari para alanları artık aynı genişlikte.

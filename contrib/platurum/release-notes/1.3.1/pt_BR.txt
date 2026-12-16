@@ -1,0 +1,4 @@
+• Um campo em sat agora aceita bitcoin: um número decimal digitado ou colado é lido como bitcoin, e não como poucos sats.
+• Uma etiqueta ao lado dos dígitos mostra o valor em sats, e é exatamente esse valor que é pago ou pedido.
+• Tocar na etiqueta, passar para o próximo campo ou apertar a tecla Enter converte o valor em sats.
+• Na janela de pagamento para um endereço Lightning, os campos de sat e de moeda local agora têm a mesma largura.

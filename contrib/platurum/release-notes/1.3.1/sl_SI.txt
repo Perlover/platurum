@@ -1,0 +1,4 @@
+• Polje z enoto sat zdaj sprejema tudi bitcoine: vneseno ali prilepljeno decimalno število se razume kot znesek v bitcoinih, ne kot nekaj sat.
+• Značka ob števkah prikazuje znesek v sat; natanko ta znesek se plača ali zahteva.
+• Če tapnete značko, preidete na naslednje polje ali pritisnete tipko Enter, se znesek pretvori v sat.
+• V oknu za plačilo na naslov Lightning sta polji v sat in v fiat valuti zdaj enako široki.

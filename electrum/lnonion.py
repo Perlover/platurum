@@ -882,6 +882,7 @@ class OnionFailureCode(IntEnum):
     EXPIRY_TOO_FAR =                          21
     INVALID_ONION_PAYLOAD =                   PERM | 22
     MPP_TIMEOUT =                             23
+    INVALID_ONION_BLINDING =                  BADONION | PERM | 24
     TRAMPOLINE_FEE_INSUFFICIENT =             NODE | 51
     TRAMPOLINE_EXPIRY_TOO_SOON =              NODE | 52
 

@@ -308,6 +308,12 @@ class Invoice(BaseInvoice):
         inv = self._decoded_invoice
         return inv if isinstance(inv, BOLT11Addr) else None
 
+    @property
+    def _lnaddr(self) -> Optional['BOLT11Addr']:
+        """Platurum (BR-615): the decoded BOLT11 invoice, under the name its readers in the QML GUI, payment_identifier
+        and the tests use (None for a BOLT12 invoice)"""
+        return self.bolt11_invoice
+
     @cached_property
     def _decoded_invoice(self) -> Optional['BOLT12Invoice | BOLT11Addr']:
         # _ prefix is necessary to prevent JsonDB from attempting to persist the cached attribute

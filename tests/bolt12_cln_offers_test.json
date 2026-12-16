@@ -1,0 +1,113 @@
+{
+ "source": {
+  "stand": "contrib/platurum/regtest-bolt12",
+  "cln_version": "v26.06.10",
+  "cln_image": "sha256:998f3da4a52723f7e3e1ea9f0f028d4d86ec9644f6fe0b824d9131e2e3a92b53",
+  "network": "regtest",
+  "recorded": "2026-12-16T00:04:11Z",
+  "fronting_node_of_c": "02950f3b95e369810f08c3e3d25a52d7fd0dc47d1c6acf2b32a711d8604513c65c"
+ },
+ "offers": [
+  {
+   "name": "amount",
+   "made_by": "a",
+   "offer_params": [
+    "amount=50000msat",
+    "description=Platurum stand: an offer with an amount"
+   ],
+   "bolt12": "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrcgqtp4qz382pkxzar4wf6k6grnw3skuep6ypskugr0venx2u3qwa5hg6pqv9hzqctdda6kuaqkyypa4mvp3c4u7vjlzmjgjsrwe57qchxawag5u9l2kstaag2z6h8xxgc",
+   "cln_decode": {
+    "type": "bolt12 offer",
+    "offer_id": "45356a68df8f75194d542511db5bdebdda3a662954d9a1b6d0cb969893bed069",
+    "offer_chains": [
+     "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f"
+    ],
+    "offer_amount_msat": 50000,
+    "offer_description": "Platurum stand: an offer with an amount",
+    "offer_issuer_id": "03daed818e2bcf325f16e489406ecd3c0c5cdd77514e17eab417dea142d5ce6323",
+    "valid": true
+   }
+  },
+  {
+   "name": "any amount",
+   "made_by": "a",
+   "offer_params": [
+    "amount=any",
+    "description=Platurum stand: an offer without an amount"
+   ],
+   "bolt12": "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrc29fgxcct5w4e82mfqwd6xzmny8gsxzm3qdanxvetjypmkjargda6hggrpdcsxzmt0w4h8g93pq0dwmqvw908nyhckujy5qmkd8sx9ehth298p0645zl02zsk4ee3jx",
+   "cln_decode": {
+    "type": "bolt12 offer",
+    "offer_id": "6eac6f8a3f3d81e40995641a0a8ac600e66a172a18c628dfefb0f5aab3fa9684",
+    "offer_chains": [
+     "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f"
+    ],
+    "offer_description": "Platurum stand: an offer without an amount",
+    "offer_issuer_id": "03daed818e2bcf325f16e489406ecd3c0c5cdd77514e17eab417dea142d5ce6323",
+    "valid": true
+   }
+  },
+  {
+   "name": "issuer, quantity_max, absolute_expiry",
+   "made_by": "a",
+   "offer_params": [
+    "amount=21000msat",
+    "description=Platurum stand: coffee",
+    "issuer=Stand Coffee Shop",
+    "quantity_max=5",
+    "absolute_expiry=1799971450"
+   ],
+   "bolt12": "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrcgqffqszsk2pkxzar4wf6k6grnw3skuep6yp3k7enxv4jsuprtf9385ys32d6xzmnyyppk7enxv4jjq5mgdacpgqg9zcss8khdsx8zhnejtutwfz2qdmxncrzum4m4znsha26p0h4pgt2uucer",
+   "cln_decode": {
+    "type": "bolt12 offer",
+    "offer_id": "5e32181f5ebfbcf9c373f5db0b4db80d8b911e0986090e2ac739556e68517cfb",
+    "offer_chains": [
+     "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f"
+    ],
+    "offer_amount_msat": 21000,
+    "offer_description": "Platurum stand: coffee",
+    "offer_issuer": "Stand Coffee Shop",
+    "offer_absolute_expiry": 1799971450,
+    "offer_quantity_max": 5,
+    "offer_issuer_id": "03daed818e2bcf325f16e489406ecd3c0c5cdd77514e17eab417dea142d5ce6323",
+    "valid": true
+   }
+  },
+  {
+   "name": "blinded paths (fronting node b)",
+   "made_by": "c",
+   "offer_params": [
+    "amount=30000msat",
+    "description=Platurum stand: fronted by b"
+   ],
+   "bolt12": "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrcgqf6nqzsu2pkxzar4wf6k6grnw3skuep6ypn8ymmww3jkggrz0ysxyy8wq22s7wu4ud5czrcgc03aykjj6l7sm3rar34v72ej5ugascz9z0r9cqac7xsjfprazh70yehrcjyyg94vwm4cn9wuc6veyqt7700mzx9p8ypq8g3eajl4qc8ww4uu50ddm95d0mndckltcnm6vpaxzgzkel9mtereqqenar8zle8u4g2t6g9luy34z4ytsenauv7l8ede7fx4n2fl4aqfjvdk36tsuqfe2y82n2hh9thlsg27mdvh5q7y5nsulyenwue3e30l6g2wnt2jvg9l6z0k5fxkq9es86w65ed4fvqry94htyljsuwjxnpzmlsdxhywqzepeudvzns07yeec0svqpa6guhhk33p2c85tmg5p52vr7vqfuu2kuasu93pqf7m9uyu7ts6zzs256nyqjd97chewnvfzn3ls2cl0yh9qshxwqt2c",
+   "cln_decode": {
+    "type": "bolt12 offer",
+    "offer_id": "e885536fb63a1d09856ed2c62a9957f49c075ed76841326464958ea7e9d73949",
+    "offer_chains": [
+     "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f"
+    ],
+    "offer_amount_msat": 30000,
+    "offer_description": "Platurum stand: fronted by b",
+    "offer_paths": [
+     {
+      "first_node_id": "02950f3b95e369810f08c3e3d25a52d7fd0dc47d1c6acf2b32a711d8604513c65c",
+      "first_path_key": "03b8f1a124847d15fcf266e3c4884416ac76eb8995dcc69992017ef3dfb118a139",
+      "path": [
+       {
+        "blinded_node_id": "03a239ecbf5060ee7579ca3dadd968d7ee6dc5bebc4f7a607a612056cfcbb5e479",
+        "encrypted_recipient_data": "3e8ce2fe4fcaa14bd20bfe12351548b8667de33df3e5b9f24d59a93faf409931b68e970e0139510ea9aaf72aeff8215edb597a"
+       },
+       {
+        "blinded_node_id": "03c4a4e1cf933377331cc5ffd214e9ad52620bfd09f6a24d6017303e9daa65b54b",
+        "encrypted_recipient_data": "16b7593f2871d234c22dfe0d35c8e00b21cf1ac14e0ff1339c3e0c007ba472f7b4621560f45ed140d14c1f9804f38ab73b0e"
+       }
+      ]
+     }
+    ],
+    "offer_issuer_id": "027db2f09cf2e1a10a0aa6a64049a5f62f974d8914e3f82b1f792e5042e67016ac",
+    "valid": true
+   }
+  }
+ ]
+}

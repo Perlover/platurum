@@ -809,3 +809,59 @@ class TestBolt12OfferReader(ElectrumTestCase):
                 text = f'coffee{char}shop'
                 decoded = BOLT12Offer.decode(offer(text, text))
                 self.assertEqual((text, text), (decoded.offer_description, decoded.offer_issuer))
+
+
+class TestBolt12ClnOffers(ElectrumTestCase):
+    """
+    Platurum: offers made by Core Lightning on regtest, read by our offer reader with the values CLN's own `decode`
+    printed for them. bolt12_cln_offers_test.json is recorded by contrib/platurum/regtest-bolt12 (`make record`): the
+    expected values are CLN's output, never our decoder's.
+    """
+    REGTEST = True
+
+    # CLN decode key -> how to read our decoded offer for it
+    COMPARED = {
+        'type': lambda o: 'bolt12 offer' if isinstance(o, BOLT12Offer) else type(o).__name__,
+        'valid': lambda o: True,  # decode returned an offer
+        'offer_chains': lambda o: [c.hex() for c in o.offer_chains],
+        'offer_metadata': lambda o: o.offer_metadata.hex(),
+        'offer_currency': lambda o: o.offer_currency,
+        'offer_amount': lambda o: o.offer_amount,  # CLN: with a currency
+        'offer_amount_msat': lambda o: o.offer_amount,  # CLN: without a currency (msat)
+        'offer_description': lambda o: o.offer_description,
+        'offer_features': lambda o: int(o.offer_features).to_bytes((int(o.offer_features).bit_length() + 7) // 8, 'big').hex(),
+        'offer_absolute_expiry': lambda o: o.offer_absolute_expiry,
+        'offer_issuer': lambda o: o.offer_issuer,
+        'offer_quantity_max': lambda o: o.offer_quantity_max,
+        'offer_issuer_id': lambda o: o.offer_issuer_id.hex(),
+        'offer_paths': lambda o: [
+            {'first_node_id': p.first_node_id.hex(), 'first_path_key': p.first_path_key.hex(),
+             'path': [{'blinded_node_id': h.blinded_node_id.hex(),
+                       'encrypted_recipient_data': h.encrypted_recipient_data.hex()} for h in p.path]}
+            for p in o.offer_paths],
+    }
+    # CLN keys not compared: offer_id is CLN's merkle id of the offer (BOLT12 part 2 matches invoice requests by it)
+    NOT_COMPARED = {'offer_id'}
+    # our attribute -> the CLN keys that carry it (the reverse direction: nothing decoded that CLN did not print)
+    ATTRIBUTE_KEYS = {
+        'offer_chains': {'offer_chains'}, 'offer_metadata': {'offer_metadata'}, 'offer_currency': {'offer_currency'},
+        'offer_amount': {'offer_amount', 'offer_amount_msat'}, 'offer_description': {'offer_description'},
+        'offer_features': {'offer_features'}, 'offer_absolute_expiry': {'offer_absolute_expiry'},
+        'offer_paths': {'offer_paths'}, 'offer_issuer': {'offer_issuer'}, 'offer_quantity_max': {'offer_quantity_max'},
+        'offer_issuer_id': {'offer_issuer_id'},
+    }
+
+    def test_cln_offers(self):
+        recorded = _load_vectors('bolt12_cln_offers_test.json')
+        self.assertEqual('v26.06.10', recorded['source']['cln_version'])
+        self.assertEqual(4, len(recorded['offers']))
+        for record in recorded['offers']:
+            with self.subTest(record['name']):
+                cln = record['cln_decode']
+                offer = BOLT12Offer.decode(record['bolt12'])
+                unknown = set(cln) - set(self.COMPARED) - self.NOT_COMPARED
+                self.assertEqual(set(), unknown, msg='a CLN decode key this cell does not know')
+                for key in set(cln) - self.NOT_COMPARED:
+                    self.assertEqual(cln[key], self.COMPARED[key](offer), msg=key)
+                decoded = {a for a in self.ATTRIBUTE_KEYS if getattr(offer, a) is not None}
+                self.assertEqual(decoded, {a for a, keys in self.ATTRIBUTE_KEYS.items() if keys & set(cln)})

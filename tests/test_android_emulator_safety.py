@@ -218,8 +218,9 @@ class TestSettleInFinally(unittest.TestCase):
             if calls:
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
-                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23'],
-                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18']), (sids, settled))
+                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24'],
+                          # BR-618 (track amount-btc): S24's request is paid by B
+                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24']), (sids, settled))
 
 
 def chan(point, local, ctn=5):

@@ -22,7 +22,9 @@ M3Dialog {
 
     title: qsTranslate('ReceiveDetailsDialog', 'Create Invoice')
 
-    property alias amount: amountBtc.text
+    // Platurum (BR-618): the text of the amount in the base unit (the sats of a text read as bitcoins), which
+    // PaymentFlow parses when the request is made
+    readonly property string amount: amountBtc.amountText
     property alias description: message.text
     property int expiry: _expiryChoices[0].value
     property bool isLightning: false
@@ -136,7 +138,8 @@ M3Dialog {
             last = message
         } else if (amountBtc.btcfield.activeFocus) {
             field = amountBtc.btcfield
-            last = limitSat.visible ? limitSat : null
+            // (BR-618, plan v2 N10) the badge's line under the field when the «⚡» line is not there
+            last = limitSat.visible ? limitSat : amountBtc.badgeRowShown ? amountBtc.badgeRow : null
         } else if (amountBtc.fiatfield.activeFocus) {
             field = amountBtc.fiatfield
             last = limitFiat.visible ? limitFiat : null
@@ -178,6 +181,11 @@ M3Dialog {
     Connections {
         target: amountBtc.btcfield
         function onActiveFocusChanged() { if (amountBtc.btcfield.activeFocus) keepInView.restart() }
+    }
+    // Platurum (BR-618, plan v2 N10): the badge's line appears under the field while typing: kept in view
+    Connections {
+        target: amountBtc
+        function onBadgeRowShownChanged() { keepInView.restart() }
     }
     Connections {
         target: amountBtc.fiatfield

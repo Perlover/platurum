@@ -44,6 +44,15 @@ import org.electrum 1.0
 // `Layout.preferredWidth` of each field -> `fieldMaximumWidth` (both fields fill their row up to it; paddings:
 // `btcfield.leftPadding`...); `visible: Daemon.fx.enabled` of the fiat field -> `fiatVisible` (the default);
 // `color` and the `fiatfield:` / `btcfield:` cross-links -> drop (the control colors and links the pair itself).
+// Platurum (BR-618, track amount-btc, plan v2 R1-R6 + check edits R1-R7): with the base unit sat, a number typed or pasted
+// with the decimal sign is an amount in bitcoins (Config.typedFractionIsBtc decides, Config.unitsToSats(text, 'BTC')
+// parses): a badge «= N sat» stands right after the digits (on the line under the field while it does not fit there)
+// and a tap on it, the keyboard's action key (editingFinished) or the focus leaving puts the sats into the field. The
+// flag `_btcText` is set ONLY when the person changes the text (each writer of the text has its rule: _textChanged);
+// every parse of the field reads it, and `amountText` is the text of the amount in the base unit for the screens that
+// parse the field's text again. A fraction of a sat is never typed in sat (Config.satFieldRegex), only written by the app.
+// Platurum (BR-619): while the units stand beside their fields and no trailing item stands beside the bitcoin field,
+// both fields are as wide (_sharedWidth); the predicates of the rows below judge that width.
 ColumnLayout {
     id: root
 
@@ -53,6 +62,12 @@ ColumnLayout {
     property alias fiatText: amountFiat.text
     property alias btcfield: amount
     property alias fiatfield: amountFiat
+    // Platurum (BR-618): the text of the amount in the base unit — the text itself, or the sats of a text read as
+    // bitcoins (the screens that parse the field's text again: InvoicePage's Pay / Save, the request of Receive)
+    readonly property string amountText: root._btcText ? root._btcSatsText : amount.text
+    // Platurum (BR-618, plan v2 N10): the badge stands on the line under the field (a screen keeps it in view)
+    readonly property alias badgeRowShown: root._badgeRowShown
+    readonly property alias badgeRow: badgeRow
     property bool readOnly: false
     property bool fiatVisible: Daemon.fx.enabled
     property real fieldMaximumWidth: 320
@@ -67,10 +82,16 @@ ColumnLayout {
     // above 100 % the field keeps room for 8 digits with their groups (widths from this control's own width, not from
     // the row: that one changes with its rows):
     // - the unit leaves it less beside it: the field takes the whole row, the unit starts the second row;
+    // Platurum (BR-619, plan v2 R7 + check R1): the width both fields take while the units stand beside them and no
+    // trailing item stands beside the bitcoin field — the row less the spacings of the unit's and of the trailing
+    // column (the trailing row stays a cell of the grid) and the wider of the two units; the predicates of both rows
+    // judge it, so the units go below together
+    readonly property real _sharedWidth: Math.min(root.fieldMaximumWidth,
+                                                  root.width - 2 * amountRow.columnSpacing - root._unitColumn)
     readonly property bool _unitBelow: m3.textScale > 1
-        && Math.min(root.fieldMaximumWidth, root.width - amountRow.columnSpacing - unitLabel.implicitWidth)
-           - amount.leftPadding - amount.rightPadding < eightDigits.advanceWidth
+        && root._sharedWidth - amount.leftPadding - amount.rightPadding < eightDigits.advanceWidth
     // - else the trailing items beside the unit leave it less: they go to the second row below the field;
+    // (its own room: the trailing items beside the unit; check R1)
     readonly property bool _trailingBelow: m3.textScale > 1 && trailingRow.implicitWidth > 0 && !root._unitBelow
         && Math.min(root.fieldMaximumWidth,
                     root.width - 2 * amountRow.columnSpacing - unitLabel.implicitWidth - trailingRow.implicitWidth)
@@ -78,6 +99,14 @@ ColumnLayout {
     // - with the unit below, the trailing items follow it on its row while they fit beside it, else a row of their own
     readonly property bool _trailingBesideUnit: root._unitBelow
         && unitLabel.implicitWidth + amountRow.columnSpacing + trailingRow.implicitWidth <= root.width
+    // - a trailing item stands beside the bitcoin field: its field and the fiat field keep the widths they had before
+    //   BR-619 (the coordinator's decision R4); else both are _sharedWidth
+    readonly property bool _trailingBeside: trailingRow.implicitWidth > 0 && !root._trailingBelow && !root._unitBelow
+    // - else, both units beside their fields: the two rows are laid out alike — the units' columns one width
+    //   (_unitColumn) and the bitcoin row's empty trailing column twinned in the fiat row — so the fields, which fill
+    //   their rows, are as wide: _sharedWidth (widths from the units' texts only, never read back from the layout)
+    readonly property bool _sharedColumns: root.fiatVisible && !root._trailingBeside && !root._unitBelow
+        && !root._trailingBelow
 
     TextMetrics {
         id: eightDigits
@@ -104,6 +133,35 @@ ColumnLayout {
     property bool _fiatWriting: false
     property var _lastSat: null
     property var _lastMsat: null
+    // Platurum (BR-618, plan v2 R2): the text is the person's and reads as bitcoins (set by _textChanged only);
+    // `_appWrite`: a text the control writes itself (never the person's); the sats of the last parse of such a text as
+    // the text the screens parse again, and the badge's text (strings: textAsSats may be deleted by another parse)
+    property bool _btcText: false
+    property bool _appWrite: false
+    property string _btcSatsText: ''
+    property string _badgeText: ''
+    readonly property bool _badgeShown: root._btcText && !amount.readOnly
+    // the badge stands right after the digits while it fits the field's text area, else on the line under the field
+    readonly property bool _badgeBelow: badgeIn._end - badgeIn._left + m3.space8 + badgeIn.implicitWidth
+        > amount.width - amount.leftPadding - amount.rightPadding
+    // (check R3, BR-427) the line under the field is shown and hidden only outside a press the keyboard zone holds:
+    // a change during the hold (the focus taken by a button pressed with the keyboard open puts the sats into the field
+    // and the badge goes) is made at its end, so nothing moves under the finger
+    property bool _badgeRowShown: false
+    readonly property var _zone: typeof app !== 'undefined' && app && app.keyboardFreeZone ? app.keyboardFreeZone : null
+    function _syncBadgeRow() {
+        var want = root._badgeShown && root._badgeBelow
+        if (want === root._badgeRowShown || (root._zone && root._zone.held === true))
+            return
+        root._badgeRowShown = want
+    }
+    on_BadgeShownChanged: root._syncBadgeRow()
+    on_BadgeBelowChanged: root._syncBadgeRow()
+    Connections {
+        target: root._zone
+        ignoreUnknownSignals: true  // (a zone without `held` — the scenes' stand-ins — has no heldChanged)
+        function onHeldChanged() { root._syncBadgeRow() }
+    }
 
     function _edited() {
         return amount.activeFocus && !amount.readOnly
@@ -134,6 +192,10 @@ ColumnLayout {
     }
     // rewrites the bitcoin text keeping the cursor on the same digit (only digits and the decimal sign are counted)
     function _rewrite(text) {
+        // (BR-618, plan v2 R2) outside the editing a rewrite is the shown form of textAsSats: never bitcoins again;
+        // while editing it is the cleaning of the person's text, whose flag _textChanged set from that cleaned text
+        if (!root._edited())
+            root._btcText = false
         var before = root._plain(amount.text.slice(0, amount.cursorPosition)).length
         root._rewriting = true
         amount.text = text
@@ -159,16 +221,51 @@ ColumnLayout {
         var v = Daemon.fx.enabled && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(sats) : ''
         return Daemon.fx.rateKnown ? v : ''
     }
+    // Platurum (BR-618, plan v2 R1, R2): the parse of a text of the field — as bitcoins while the flag says so
+    function _parse(text) {
+        return root._btcText ? Config.unitsToSats(text, 'BTC') : Config.unitsToSats(text)
+    }
+    // a change of the text by anyone but the control's rewrite: the flag from its writer, then the parse. The
+    // person's text (edited, not written by the control nor translated from the fiat field) is judged as the field
+    // ends up showing it — cleaned while edited (a pasted «0,0015\n» is «0,0015»: check E1)
+    function _textChanged() {
+        if (root._rewriting)
+            return
+        var person = root._edited() && !root._appWrite && !root._fromFiat
+        var text = person && root._notPlain(amount.text) ? root._plain(amount.text) : amount.text
+        root._btcText = person && Config.typedFractionIsBtc(text)
+        root._update()
+    }
+    // the sats of a text read as bitcoins put into the field (the badge's tap, the keyboard's action key, the focus
+    // leaving): a fresh parse (textAsSats may be gone), written by the control — the flag falls, the parse follows.
+    // Only while the field is enabled (plan v2 R5 as changed with the coordinator 16.12): a field turned off (the amount
+    // taken by the invoice) hands nothing out any more — its look shows the sats (_look) and the screen writes its own
+    function _takeSats() {
+        if (!root._btcText || !amount.enabled)
+            return
+        var sats = Config.unitsToSats(root._notPlain(amount.text) ? root._plain(amount.text) : amount.text, 'BTC')
+        root._appWrite = true
+        try {
+            amount.text = Config.formatSatsForEditing(sats)
+        } finally {
+            root._appWrite = false
+        }
+        root._btcText = false  // (a text equal to the one there changes nothing: no _textChanged)
+    }
     // a change of the text: the parse, the amount handed out (textAsSats), the fiat, the shown form
     function _update() {
         if (root._rewriting)
             return
-        var sats = Config.unitsToSats(amount.text)
+        var sats = root._parse(amount.text)
         var shown = root._shown(sats)  // from this parse, before any handler of textAsSats runs
         // while edited the text is cleaned to its digits: the amount is that of the text the field ends up showing (a
         // pasted line's trailing newline passes the validator, and the raw text parses to nothing)
         if (shown !== null && shown !== amount.text && root._edited())
-            sats = Config.unitsToSats(shown)
+            sats = root._parse(shown)
+        if (root._btcText) {
+            root._btcSatsText = Config.formatSatsForEditing(sats)
+            root._badgeText = '= ' + Config.formatSats(sats, true)
+        }
         var moved = sats.satsInt !== root._lastSat || sats.msatsInt !== root._lastMsat
         root._lastSat = sats.satsInt
         root._lastMsat = sats.msatsInt
@@ -193,7 +290,7 @@ ColumnLayout {
     // the fiat of the amount at the current quote (a fresh parse of the unchanged bitcoin text, handed out: it deletes
     // the object textAsSats held); written only while the fiat field has no focus, where its text is never translated
     function _quoteFiat() {
-        var sats = Config.unitsToSats(amount.text)
+        var sats = root._parse(amount.text)
         amount.textAsSats = sats
         amountFiat.text = amount.text == '' ? '' : root._fiatOf(sats)
     }
@@ -216,7 +313,8 @@ ColumnLayout {
     // Every child has its cell spelled out (the places Qt gives them in English, swapped only then)
     readonly property bool _swapUnit: LayoutMirroring.enabled
     // mirrored, both units beside their fields: one width for the two unit columns, so the two fields end at the same
-    // place (in English they line up at their start, the units after them); each unit next to its digits
+    // place (in English they line up at their start, the units after them); each unit next to its digits. BR-619: that
+    // width serves _sharedColumns too
     readonly property bool _unitsBeside: _swapUnit && !_unitBelow && (!fiatVisible || !_fiatUnitBelow)
     readonly property real _unitColumn: Math.max(unitLabel.implicitWidth, fiatVisible ? fiatUnit.implicitWidth : 0)
 
@@ -250,14 +348,24 @@ ColumnLayout {
             placeholderText: qsTranslate('BtcField', 'Amount')
             inputMethodHints: Qt.ImhDigitsOnly
             validator: RegularExpressionValidator {
-                regularExpression: amount.msatPrecision ? Config.btcAmountRegexMsat : Config.btcAmountRegex
+                // Platurum (BR-618, plan v2 R3): in sat no fraction of a sat is typed; a fraction is bitcoins
+                regularExpression: Config.baseUnit === 'sat' ? Config.satFieldRegex
+                    : amount.msatPrecision ? Config.btcAmountRegexMsat : Config.btcAmountRegex
             }
 
             property var textAsSats
-            onTextChanged: root._update()
+            onTextChanged: root._textChanged()
+            // Platurum (BR-618): the keyboard's action key («Next» on Gboard's digits: editingFinished, then the focus
+            // leaves — measured on the emulator) puts the sats in; so does the focus leaving, whatever the amount (a
+            // zero «0,» too: check N8)
+            onEditingFinished: root._takeSats()
             // the shown form follows the editing state and the room of the field (a prefill before the first layout
             // is judged again once the field has its width; a text size change)
-            onActiveFocusChanged: root._look()
+            onActiveFocusChanged: {
+                if (!activeFocus)
+                    root._takeSats()
+                root._look()
+            }
             onReadOnlyChanged: root._look()
             onMsatPrecisionChanged: root._look()
             onWidthChanged: root._look()
@@ -269,7 +377,8 @@ ColumnLayout {
                 target: Config
                 function onBaseUnitChanged() {
                     // from the unit the text is written in (Platurum BR-99: satsToUnits(textAsSats) gave '0' here)
-                    var sats = Config.unitsToSats(amount.text, root._textUnit)
+                    // (BR-618) a text read as bitcoins is converted from bitcoins; the text written is the control's
+                    var sats = Config.unitsToSats(amount.text, root._btcText ? 'BTC' : root._textUnit)
                     root._textUnit = Config.baseUnit
                     var text = ''
                     if (sats.satsInt != 0 || sats.msatsInt != 0) {
@@ -279,10 +388,17 @@ ColumnLayout {
                     }
                     // the text written parses afresh (onTextChanged); a text left as it is (empty, or the same unit
                     // again) hands out this parse, which deleted the object textAsSats held
-                    if (text === amount.text)
+                    if (text === amount.text) {
+                        root._btcText = false
                         amount.textAsSats = sats
-                    else
-                        amount.text = text
+                    } else {
+                        root._appWrite = true
+                        try {
+                            amount.text = text
+                        } finally {
+                            root._appWrite = false
+                        }
+                    }
                 }
             }
 
@@ -290,12 +406,34 @@ ColumnLayout {
                 root._textUnit = Config.baseUnit
                 root._update()
             }
+
+            TextMetrics {
+                id: typedMetrics
+                font: amount.font
+                text: amount.displayText
+            }
+            // Platurum (BR-618): the badge right after the digits (in the mirrored app at their left: the text starts
+            // at the right), centred on the text line
+            Badge {
+                id: badgeIn
+                objectName: 'amountBtcBadge'
+                visible: root._badgeShown && !root._badgeBelow
+                // the typed text's two ends: from the field's padding on its side of alignment and the text's advance in
+                // the field's font (TextMetrics: never the positions of the text being laid out in the same change)
+                readonly property real _left: amount.effectiveHorizontalAlignment === TextInput.AlignRight
+                    ? amount.width - amount.rightPadding - typedMetrics.advanceWidth : amount.leftPadding
+                readonly property real _end: _left + typedMetrics.advanceWidth
+                x: amount.effectiveHorizontalAlignment === TextInput.AlignRight ? _left - m3.space8 - width
+                                                                               : _end + m3.space8
+                y: amount.topPadding + (amount.height - amount.topPadding - amount.bottomPadding - height) / 2
+            }
         }
         M3Text {
             id: unitLabel
             Layout.row: root._unitBelow ? 1 : 0
             Layout.column: root._unitBelow || root._swapUnit ? 0 : 1
-            Layout.preferredWidth: root._unitsBeside ? root._unitColumn : -1
+            // (BR-619: one width for both unit columns also while the fields are as wide, _sharedColumns)
+            Layout.preferredWidth: root._unitsBeside || root._sharedColumns ? root._unitColumn : -1
             horizontalAlignment: !LayoutMirroring.enabled ? undefined
                 : root._unitsBeside ? Text.AlignRight : Text.AlignLeft
             role: 'bodyLarge'
@@ -314,12 +452,56 @@ ColumnLayout {
             readonly property bool _ownRow: root._trailingBelow || (root._unitBelow && !root._trailingBesideUnit)
             Layout.row: root._trailingBelow ? 1 : root._unitBelow ? (_ownRow ? 2 : 1) : 0
             Layout.column: _ownRow ? 0 : root._unitBelow ? 1 : 2
-            Layout.fillWidth: implicitWidth <= 0 || root._trailingBesideUnit
+            // (BR-619: no longer when it is empty — it took a share of the room from the field; its column's spacing
+            // stays, and the fiat row twins it)
+            Layout.fillWidth: root._trailingBesideUnit
             Layout.columnSpan: _ownRow ? 2 : 1
             Layout.preferredWidth: _ownRow ? Math.min(implicitWidth, root.width) : -1
             Layout.alignment: Qt.AlignVCenter
             spacing: m3.space8
             children: root.trailing
+        }
+    }
+
+    // Platurum (BR-618): the badge on the line under the field, while it does not fit right after the digits
+    Item {
+        id: badgeRow
+        objectName: 'amountBtcBadgeRow'
+        Layout.fillWidth: true
+        Layout.topMargin: -m3.space4
+        visible: root._badgeRowShown
+        implicitHeight: Math.max(48, badgeBelowItem.implicitHeight)
+        Badge {
+            id: badgeBelowItem
+            objectName: 'amountBtcBadgeBelow'
+            anchors.verticalCenter: parent.verticalCenter
+            x: LayoutMirroring.enabled ? parent.width - width : 0
+        }
+    }
+
+    // Platurum (BR-618): «= N sat» — the amount the field holds, in sat. Takes no focus (the coordinator's decision): a
+    // tap leaves the focus and the keyboard with the field; the word the keyboard may still compose is committed first
+    // (BR-427: a button without the focus does not commit it by itself), then the sats are put into the field
+    component Badge: AbstractButton {
+        focusPolicy: Qt.NoFocus
+        text: root._badgeText
+        leftPadding: m3.space8
+        rightPadding: m3.space8
+        topPadding: m3.space4
+        bottomPadding: m3.space4
+        background: Rectangle {
+            radius: m3.radiusS
+            color: m3.secondaryContainer
+        }
+        contentItem: M3Text {
+            text: parent.text
+            role: 'labelLarge'
+            color: m3.secondaryContainerOn
+            wrapMode: Text.NoWrap
+        }
+        onClicked: {
+            Qt.inputMethod.commit()
+            root._takeSats()
         }
     }
 
@@ -344,10 +526,15 @@ ColumnLayout {
     // layout with every digit typed.) At 100 % the row is as before.
     // (the room of the text is the one the layout gives the field — never read from the field's own width, which
     // follows its font through its implicit width)
-    readonly property real _fiatBesideRoom: Math.min(root.fieldMaximumWidth,
-                                                     root.width - fiatRow.columnSpacing - fiatUnit.implicitWidth)
-                                            - amountFiat.leftPadding - amountFiat.rightPadding
-    readonly property bool _fiatUnitBelow: m3.textScale > 1 && root._fiatBesideRoom < eightDigits.advanceWidth
+    // Platurum (BR-619, check R4, R6): the room of the figure is the width the field gets — _sharedWidth, or beside a
+    // trailing item of the bitcoin row the width it had before (the coordinator's decision R4); the code goes below
+    // when _sharedWidth leaves less than the reserve, as the bitcoin row's unit does
+    readonly property real _fiatBesideRoom: (root._trailingBeside
+            ? Math.min(root.fieldMaximumWidth, root.width - fiatRow.columnSpacing - fiatUnit.implicitWidth)
+            : root._sharedWidth)
+        - amountFiat.leftPadding - amountFiat.rightPadding
+    readonly property bool _fiatUnitBelow: m3.textScale > 1
+        && root._sharedWidth - amountFiat.leftPadding - amountFiat.rightPadding < eightDigits.advanceWidth
     readonly property int _figureFullPx: m3.textStyle('bodyLarge').size
     readonly property int _figurePx: {
         var room = (root._fiatUnitBelow ? root.width - amountFiat.leftPadding - amountFiat.rightPadding
@@ -376,7 +563,7 @@ ColumnLayout {
         id: fiatRow
         Layout.fillWidth: true
         visible: root.fiatVisible
-        columns: root._fiatUnitBelow ? 1 : 2
+        columns: root._fiatUnitBelow ? 1 : root._sharedColumns ? 3 : 2
         columnSpacing: m3.space8
         rowSpacing: m3.space8
 
@@ -465,7 +652,7 @@ ColumnLayout {
                     // focus (edited or read-only) nothing is written into it — its text is the person's, and a text
                     // written in focus would be translated back into the amount; the fiat follows on focus loss
                     if (amountFiat.activeFocus) {
-                        amount.textAsSats = Config.unitsToSats(amount.text)
+                        amount.textAsSats = root._parse(amount.text)
                         root._fiatStale = true
                         return
                     }
@@ -479,8 +666,9 @@ ColumnLayout {
             Layout.column: root._fiatUnitBelow || root._swapUnit ? 0 : 1
             // (at 100 % it shares the rest of the row with the field, as before; above, its own width only: the room
             // _fiatUnitBelow judges is the room the field gets)
-            Layout.fillWidth: (m3.textScale <= 1 && !root._unitsBeside) || root._fiatUnitBelow
-            Layout.preferredWidth: root._unitsBeside ? root._unitColumn : -1
+            // (BR-619: with the columns shared, the unit's column width, the field the rest — as the bitcoin field)
+            Layout.fillWidth: (m3.textScale <= 1 && !root._unitsBeside && !root._sharedColumns) || root._fiatUnitBelow
+            Layout.preferredWidth: root._unitsBeside || root._sharedColumns ? root._unitColumn : -1
             // (BR-138) mirrored beside the field, the code stands next to the digits: at the left of its cell (an
             // explicit AlignRight, which Qt mirrors); else at the start of its line as every text (M3Text)
             horizontalAlignment: !LayoutMirroring.enabled ? undefined
@@ -488,6 +676,15 @@ ColumnLayout {
             role: 'bodyLarge'
             color: m3.surfaceVariantOn
             text: Daemon.fx.fiatCurrency
+        }
+        // Platurum (BR-619): the twin of the bitcoin row's trailing column (empty there: its spacing stays), so that
+        // the fiat field is as wide as the bitcoin field
+        Item {
+            Layout.row: 0
+            Layout.column: 2
+            visible: root._sharedColumns && !root._fiatUnitBelow
+            implicitWidth: 0
+            implicitHeight: 0
         }
     }
 

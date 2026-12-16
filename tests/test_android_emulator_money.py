@@ -715,7 +715,8 @@ class TestEntryOrder(unittest.TestCase):
 
     def test_c10_known_and_in_number_order(self):
         got = {o: self.scenarios(o) for o in ('', 'S9,S1,S5', 'S6 S6 S2', 'S16,S2,S13')}
-        self.assertEqual({'': ['S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12', 'S13 S14 S15 S16 S17 S18 S19 S20', 'S21 S22 S23'],
+        self.assertEqual({'': ['S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12', 'S13 S14 S15 S16 S17 S18 S19 S20', 'S21 S22 S23',
+                               'S24'],   # BR-618 (track amount-btc): S24 stands alone
                           'S9,S1,S5': ['S1 S5 S9'], 'S6 S6 S2': ['S2 S6'], 'S16,S2,S13': ['S2', 'S13 S16']}, got)
 
 

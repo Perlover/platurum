@@ -328,6 +328,9 @@ ApplicationWindow {
     Connections { target: Config; function onBaseUnitChanged() { if (app.flipOnUnit) { app.maxOn = true; app.maxOn = false } } }
     Column {
         id: col
+        // BR-618: mirrored in Arabic and Persian as main.qml mirrors the app (QEConfig decides at its start)
+        LayoutMirroring.enabled: Config.layoutRightToLeft
+        LayoutMirroring.childrenInherit: true
         x: 16
         width: %(column)d
         spacing: 24
@@ -362,11 +365,39 @@ ApplicationWindow {
         else if (name === 'unit') Config.baseUnit = arg
         else if (name === 'scale') Config.m3TextScale = arg
         else if (name === 'quotes') Daemon.fx.emitQuotes()
+        // BR-618 (track amount-btc): a text typed key by key — each character inserted where the cursor is, through
+        // the field's validator as a keyboard's character is (a refused one leaves the text as it was)
+        else if (name === 'type') { for (var i = 0; i < arg.length; i++) f.btcfield.insert(f.btcfield.cursorPosition, arg[i]) }
+    }
+    // BR-618: an item of the control by its objectName (the badges)
+    function named(item, name) {
+        if (!item) return null
+        if (item.objectName === name) return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) { var r = named(kids[i], name); if (r) return r }
+        return null
+    }
+    function shownBadge() {
+        var a = named(f, 'amountBtcBadge'), b = named(f, 'amountBtcBadgeBelow')
+        var t = f.btcfield
+        // (inside the field: its place against the digits — the field's coordinates of the text's two ends)
+        if (a && a.visible) return { where: 'in', text: a.text, x: a.x, w: a.width, len: t.length, px: t.font.pixelSize,
+                                     lp: t.leftPadding, rp: t.rightPadding, fieldW: t.width }
+        if (b && b.visible && b.parent.visible) return { where: 'below', text: b.text }
+        return null
+    }
+    // the centre of the badge shown, in the window (a tap there)
+    function badgeCenter() {
+        var a = named(f, 'amountBtcBadge'), b = named(f, 'amountBtcBadgeBelow')
+        var it = a && a.visible ? a : b
+        var p = it.mapToItem(app.contentItem, it.width / 2, it.height / 2)
+        return JSON.stringify([p.x, p.y])
     }
     function state() {
         var a = f.textAsSats
         var b = f.btcfield
-        return JSON.stringify({ text: f.text, focus: b.activeFocus, cursor: b.cursorPosition,
+        return JSON.stringify({ text: f.text, focus: b.activeFocus, cursor: b.cursorPosition, badge: shownBadge(),
+            amountText: f.amountText,
             sats: a ? a.satsInt : null, msats: a ? a.msatsInt : null, changes: app.changes,
             satsChanges: app.satsChanges, handedOut: app.handedOut, core: app.core, inner: b.width - b.leftPadding - b.rightPadding, px: b.font.pixelSize,
             textScale: m3.textScale })
@@ -395,8 +426,9 @@ ApplicationWindow {
         property var lnurlData: ({ 'min_withdrawable_sat': 1000, 'max_withdrawable_sat': 500000,
                                    'domain': 'example.org', 'default_description': 'test' })
         property bool busy: false
-        function lnurlRequestWithdrawal(sats) {}
+        function lnurlRequestWithdrawal(sats) { app.requested.push(sats) }
     }
+    property var requested: []
     Component.onCompleted: {
         var c = Qt.createComponent(Qt.resolvedUrl('LnurlWithdrawDialog.qml'))
         if (c.status !== Component.Ready) { console.log('LNURL ' + c.errorString()); return }
@@ -412,11 +444,20 @@ ApplicationWindow {
         return null
     }
     function step(name, arg) {
+        var f = find(dlg ? dlg.contentItem : null)
         if (name === 'canReceive') Daemon.currentWallet.setCanReceive(arg)
+        // BR-618: keys typed into the focused field, then «Receive» clicked with the field still focused (the handler
+        // reads the field's amount as it is; no focus change before it)
+        else if (name === 'typeIn') { f.btcfield.forceActiveFocus(); f.btcfield.selectAll(); f.btcfield.remove(0, f.btcfield.length)
+                                      for (var i = 0; i < arg.length; i++) f.btcfield.insert(f.btcfield.cursorPosition, arg[i]) }
+        else if (name === 'receive') {
+            for (var j = 0; j < dlg.buttons.length; j++) if (dlg.buttons[j].text === 'Receive') dlg.buttons[j].clicked()
+        }
     }
     function state() {
         var f = find(dlg ? dlg.contentItem : null)
         return JSON.stringify({ text: f ? f.text : null, sats: f && f.textAsSats ? f.textAsSats.satsInt : null,
+                                focus: f ? f.btcfield.activeFocus : null, requested: app.requested,
                                 max: dlg ? dlg.effectiveMaxWithdrawable : null, can: dlg ? dlg.walletCanReceive : null })
     }
 }
@@ -542,7 +583,23 @@ for name, sc in scenarios.items():
             holder = types.SimpleNamespace(config=config)
             parsed = QEConfig.unitsToSats(holder, st['text'])
             st['parsed'] = [parsed.satsInt, parsed.msatsInt]
+            # BR-618: what a screen that parses the field's text again gets (InvoicePage's Pay, PaymentFlow)
+            if 'amountText' in st:   # (the field scene's; the LNURL and fee scenes have none)
+                again = QEConfig.unitsToSats(holder, st['amountText'])
+                st['amountParsed'] = [again.satsInt, again.msatsInt]
             states.append(st)
+        elif step[0] in ('key', 'tapBadge'):
+            # BR-618: real input events into the window — a key (Return), a tap on the badge's centre
+            from PyQt6.QtCore import Q_RETURN_ARG, QPoint
+            from PyQt6.QtTest import QTest
+            if step[0] == 'key':
+                QTest.keyClick(w, getattr(Qt.Key, 'Key_' + step[1]))
+            else:
+                r = QMetaObject.invokeMethod(w, 'badgeCenter', Qt.ConnectionType.DirectConnection,
+                                             Q_RETURN_ARG('QVariant'))
+                x, y = json.loads(r.toVariant() if hasattr(r, 'toVariant') else r)
+                QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(round(x), round(y)))
+            pump(100)
         else:
             from PyQt6.QtCore import Q_ARG, Q_RETURN_ARG
             QMetaObject.invokeMethod(w, 'step', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'),
@@ -589,9 +646,11 @@ class TestTheField(unittest.TestCase):
         # S5: a fill by the app rewrites the text once and hands one amount out
         sc['fill'] = {'unit': 'sat', 'steps': [['reset'], ['set', '150000000'], S]}
         sc['readonly'] = {'unit': 'sat', 'steps': [['focus'], ['insert', '20000'], S, ['readOnly', True], S]}
-        # the checker's mutation of plan v1: msat kept at focus out AND in
+        # the checker's mutation of plan v1: msat kept at focus out AND in. BR-618 (track amount-btc, plan v2 E2): a
+        # fraction of a sat is the app's text only (written out of focus); one typed in sat is bitcoins
         sc['msat'] = {'unit': 'sat', 'msat': True, 'steps': [
-            ['focus'], ['insert', '20000.5'], S, ['blur'], S, ['focus'], S]}
+            ['set', '20000.5'], S, ['focus'], S, ['blur'], S]}
+        sc['msatTyped'] = {'unit': 'sat', 'msat': True, 'steps': [['focus'], ['insert', '20000.5'], S]}
         sc['btc'] = {'unit': 'BTC', 'steps': [
             ['set', '0.00000001'], S, ['focus'], ['clip', '0.00 020 000'], ['paste'], S, ['blur'], S]}
         # D4 and K2: the unit change converts from the unit the text was written in, whatever Config.unitsToSats
@@ -660,10 +719,14 @@ class TestTheField(unittest.TestCase):
         self.assertEqual(('20' + NB + '000', 20000), (ro['text'], ro['sats']))
 
     def test_msat_keeps_its_fraction(self):
-        typed, out, back = self.out['msat']
-        self.assertEqual(('20000.5', 20000500), (typed['text'], typed['msats']))
+        out, back, out2 = self.out['msat']
         self.assertEqual(('20' + NB + '000.5', 20000500), (out['text'], out['msats']))
         self.assertEqual(('20000.5', 20000500), (back['text'], back['msats']))
+        self.assertEqual(('20' + NB + '000.5', 20000500), (out2['text'], out2['msats']))
+        # BR-618: typed by the person the same text is 20 000,5 BTC (by hand: 2 000 050 000 000 sat)
+        (typed,) = self.out['msatTyped']
+        self.assertEqual(('20000.5', 2_000_050_000_000, 2_000_050_000_000_000),
+                         (typed['text'], typed['sats'], typed['msats']))
 
     def test_btc(self):
         one, pasted, out = self.out['btc']
@@ -699,6 +762,185 @@ class TestTheField(unittest.TestCase):
         self.assertEqual(('0.00' + NB + '000' + NB + '001', 1), (st['text'], st['sats']))
 
 
+class TestTheBitcoinFraction(unittest.TestCase):
+    """BR-618 (track amount-btc, plan v2 F-cells): in sat a number typed or pasted with the decimal sign is bitcoins —
+    the real field, the real QEConfig of ru_RU (the comma) and en_UK (the point). Expected values by hand: 0,0015 BTC =
+    150 000 sat = 150 000 000 msat; the badge «= » + the app's sat look (groups of three with a no-break space, a
+    space before the unit)."""
+
+    @classmethod
+    def setUpClass(cls):
+        ru = {'unit': 'sat', 'language': 'ru_RU'}
+        en = {'unit': 'sat', 'language': 'en_UK'}
+
+        def each(text):  # one key, then the state, for every character
+            out = []
+            for ch in text:
+                out += [['type', ch], S]
+            return out
+        typed_ru = [['focus'], ['type', '0,0015']]
+        sc = {
+            'F1ru': dict(ru, steps=[['focus']] + each('0,0015')),
+            'F1en': dict(en, steps=[['focus']] + each('0.0015')),
+            'F2a': dict(ru, steps=[['focus'], ['clip', '0,0015\n'], ['paste'], S]),
+            'F2b': dict(ru, steps=[['focus'], ['clip', '0,001 5'], ['paste'], S]),
+            'F2c': dict(en, steps=[['focus'], ['clip', '0.0015\n'], ['paste'], S]),
+            'F3': dict(ru, steps=typed_ru + [['blur'], S]),
+            'F4': dict(ru, steps=typed_ru + [['key', 'Return'], S]),
+            'F5': dict(ru, steps=typed_ru + [S, ['tapBadge'], S]),
+            'F6': dict(ru, steps=[['focus'], ['type', '1500'], S]),
+            'F7': dict(ru, steps=[['focus'], ['type', '0,001500001'], S]),
+            'F7p': dict(ru, steps=[['focus'], ['clip', '0,001500001'], ['paste'], S]),
+            'F8': dict(ru, steps=typed_ru + [['max', True], S]),
+            # (rule 6 mutation of the track: the flag judged by the editing at each parse survived every other cell)
+            'F8b': dict(ru, steps=typed_ru + [['external', '5'], ['max', True], S, ['quotes'], S]),
+            'F9': dict(en, steps=[['focus'], ['type', '0,0015'], S]),
+            'F9b': dict(en, steps=[['focus'], ['type', '1,5'], S]),
+            'F10': dict(ru, msat=True, steps=[['set', '20 000,5'], S, ['focus'], S]),
+            'F11': dict(ru, steps=typed_ru + [['blur'], ['quotes'], S, ['external', '5'], ['width', 300], S,
+                                              ['unit', 'sat'], S]),
+            'F11b': dict(ru, steps=typed_ru + [['external', '5'], ['width', 300], S, ['blur'], S]),
+            'F12': dict(ru, steps=typed_ru + [['fiatFocus'], ['quotes'], S]),
+            'F13': dict(ru, steps=typed_ru + [['unit', 'BTC'], S]),
+            'F15': dict(ru, steps=[['focus'], ['type', '1,500'], S]),
+            'F16': dict(ru, steps=[['focus'], ['type', '0,'], S, ['blur'], S]),
+            'RTL': dict(unit='sat', language='ar_SA', steps=[['focus'], ['type', '0.0015'], S]),
+            'LTR': dict(en, steps=[['focus'], ['type', '0.0015'], S]),
+        }
+        cls.out = _fields(sc)
+
+    def test_f1_each_key_shows_the_sats(self):
+        # acceptance 1: the badge on every key, the amount handed out is the bitcoins'
+        for name, sign in (('F1ru', ','), ('F1en', '.')):
+            got = [(st['text'], st['badge']['text'] if st['badge'] else None, st['sats'], st['msats'])
+                   for st in self.out[name]]
+            with self.subTest(case=name):
+                self.assertEqual([('0', None, 0, 0),
+                                  ('0' + sign, '= 0 sat', 0, 0),
+                                  ('0' + sign + '0', '= 0 sat', 0, 0),
+                                  ('0' + sign + '00', '= 0 sat', 0, 0),
+                                  ('0' + sign + '001', '= 100' + NB + '000 sat', 100000, 100000000),
+                                  ('0' + sign + '0015', '= 150' + NB + '000 sat', 150000, 150000000)], got)
+                last = self.out[name][-1]
+                self.assertEqual(('in', True, '150000', [150000, 150000000]),
+                                 (last['badge']['where'], last['focus'], last['amountText'], last['amountParsed']))
+
+    def test_f2_a_paste_is_judged_as_cleaned(self):
+        # check E1: a pasted newline or a space between digits is no reason to read the fraction as sat
+        for name, text in (('F2a', '0,0015'), ('F2b', '0,0015'), ('F2c', '0.0015')):
+            (st,) = self.out[name]
+            with self.subTest(case=name):
+                self.assertEqual((text, '= 150' + NB + '000 sat', 150000, 150000000, [150000, 150000000]),
+                                 (st['text'], st['badge']['text'], st['sats'], st['msats'], st['amountParsed']))
+
+    def test_f3_f4_f5_the_sats_are_put_in(self):
+        (out,) = self.out['F3']
+        self.assertEqual(('150' + NB + '000', False, None, 150000, [150000, 150000000]),
+                         (out['text'], out['focus'], out['badge'], out['sats'], out['amountParsed']))
+        (ret,) = self.out['F4']
+        self.assertEqual(('150000', None, 150000), (ret['text'], ret['badge'], ret['sats']))
+        before, tapped = self.out['F5']
+        self.assertEqual('= 150' + NB + '000 sat', before['badge']['text'])
+        # the badge takes no focus: the field keeps it (and the keyboard stays)
+        self.assertEqual(('150000', True, None, 150000, [150000, 150000000]),
+                         (tapped['text'], tapped['focus'], tapped['badge'], tapped['sats'], tapped['amountParsed']))
+
+    def test_f6_whole_sats_as_today(self):
+        (st,) = self.out['F6']
+        self.assertEqual(('1500', None, 1500, 1500000), (st['text'], st['badge'], st['sats'], st['msats']))
+
+    def test_f7_a_ninth_digit_is_refused(self):
+        (st,) = self.out['F7']
+        self.assertEqual(('0,00150000', '= 150' + NB + '000 sat', 150000), (st['text'], st['badge']['text'], st['sats']))
+        (p,) = self.out['F7p']
+        self.assertEqual(('', None, 0), (p['text'], p['badge'], p['sats']))
+
+    def test_f8_max_takes_the_sats(self):
+        (st,) = self.out['F8']
+        self.assertEqual(('150' + NB + '000', None, 150000), (st['text'], st['badge'], st['sats']))
+
+    def test_f8b_read_only_after_another_parse(self):
+        # plan v2 R1's reason: another parse deleted the amount the field handed out, then the field turns read-only
+        # with the focus where it is — the text is still bitcoins (its flag), never 0,0015 sat; a quote after it too
+        for i, st in enumerate(self.out['F8b']):
+            with self.subTest(step=i):
+                self.assertEqual(('150' + NB + '000', None, 150000, 150000000),
+                                 (st['text'], st['badge'], st['sats'], st['msats']))
+
+    def test_f9_a_comma_on_a_point_language_never_makes_15_sat(self):
+        (st,) = self.out['F9']
+        self.assertEqual(('0', None, 0), (st['text'], st['badge'], st['sats']))
+        # the rest the coordinator accepted (plan v2 Р4): «1,5» on en is 15 sat — measured as it is
+        (b,) = self.out['F9b']
+        self.assertEqual(('15', None, 15), (b['text'], b['badge'], b['sats']))
+
+    def test_f10_f14_an_msat_amount_of_the_app_stays_msat(self):
+        # brief item 3 (check E2b): the app's text with a fraction of a sat — no badge, focused or not, msat kept
+        out, back = self.out['F10']
+        self.assertEqual(('20' + NB + '000,5', None, 20000500, [20000, 20000500]),
+                         (out['text'], out['badge'], out['msats'], out['amountParsed']))
+        self.assertEqual(('20000,5', True, None, 20000500, [20000, 20000500]),
+                         (back['text'], back['focus'], back['badge'], back['msats'], back['amountParsed']))
+
+    def test_f11_a_parse_after_the_sats_are_in_reads_sats(self):
+        # check E2a: after the focus left, a quote, another parse with a change of the look, the same unit again
+        for i, st in enumerate(self.out['F11']):
+            with self.subTest(step=i):
+                self.assertEqual(('150' + NB + '000', None, 150000, 150000000),
+                                 (st['text'], st['badge'], st['sats'], st['msats']))
+        editing, out = self.out['F11b']
+        # another parse while typing (textAsSats deleted) and a change of the look: still bitcoins, then the sats
+        self.assertEqual(('0,0015', 150000, [150000, 150000000]), (editing['text'], editing['sats'], editing['amountParsed']))
+        self.assertEqual(('150' + NB + '000', None, 150000), (out['text'], out['badge'], out['sats']))
+
+    def test_f12_a_quote_while_the_fiat_field_has_the_focus(self):
+        (st,) = self.out['F12']
+        self.assertEqual(('150' + NB + '000', None, 150000), (st['text'], st['badge'], st['sats']))
+
+    def test_f13_a_unit_change_converts_from_bitcoins(self):
+        # check R5: in focus the BTC text of 150 000 sat without groups
+        (st,) = self.out['F13']
+        self.assertEqual(('0,00150000', None, 150000), (st['text'], st['badge'], st['sats']))
+
+    def test_f15_a_comma_language_reads_1_500_as_bitcoins(self):
+        # the coordinator's decision (×1000): on ru «1,500» is 1.5 bitcoins — the badge says so, in the app's sat look
+        # (BR-31: whole bitcoins, then eight digits 2-3-3)
+        (st,) = self.out['F15']
+        self.assertEqual(('1,500', '= 1' + NB + '50' + NB + '000' + NB + '000 sat', 150000000),
+                         (st['text'], st['badge']['text'], st['sats']))
+
+    def test_rtl_the_badge_reads_right_to_left(self):
+        # acceptance 8: in Arabic the amount with its unit is one left-to-right isolate (LRI ... PDI) after «= », and
+        # the badge stands at the end of the digits — at their left in the mirrored field; in English at their right
+        # where the digits are drawn: PT Mono draws every glyph 0.6 em wide (by hand) — from the padding at the start
+        # of the line (the right in the mirrored field); the badge clear of them by at least 4 px
+        (ar,) = self.out['RTL']
+        b = ar['badge']
+        self.assertEqual(('in', '= \u2066150' + NB + '000 sat\u2069', 150000), (b['where'], b['text'], ar['sats']))
+        digits_left = b['fieldW'] - b['rp'] - 0.6 * b['px'] * b['len']
+        self.assertLessEqual(b['x'] + b['w'], digits_left - 4, b)
+        (en,) = self.out['LTR']
+        e = en['badge']
+        self.assertEqual('= 150' + NB + '000 sat', e['text'])
+        digits_end = e['lp'] + 0.6 * e['px'] * e['len']
+        self.assertGreaterEqual(e['x'], digits_end + 4, e)
+
+    def test_f16_a_zero_fraction_leaves_no_badge(self):
+        typed, out = self.out['F16']
+        self.assertEqual(('0,', '= 0 sat'), (typed['text'], typed['badge']['text']))
+        self.assertEqual(('0', None, 0), (out['text'], out['badge'], out['sats']))
+
+
+class TestLnurlWithdrawTakesBitcoins(unittest.TestCase):
+    """BR-618 (track amount-btc, plan v2 W4): LnurlWithdrawDialog on ru, «0,0015» typed and «Receive» clicked while the
+    field keeps the focus — the service is asked for 150 000 sat (by hand: 0,0015 BTC)"""
+
+    def test_requested_as_bitcoins(self):
+        (st,) = _fields({'w4': {'unit': 'sat', 'language': 'ru_RU', 'lnurl': True,
+                                'steps': [['typeIn', '0,0015'], ['receive'], S]}})['w4']
+        self.assertEqual(('0,0015', True, [150000]), (st['text'], st['focus'], st['requested']))
+
+
 class TestLnurlWithdrawFollowsTheMaximum(unittest.TestCase):
 
     def test_a_new_capacity_fills_the_field_again(self):
@@ -731,7 +973,8 @@ class TestTheShownTextIsTheAmount(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        run = [['focus'], ['clip', '20 000.5'], ['paste'], S, ['clip', '20 000.5\n'], ['paste'], S, ['blur'], S,
+        # BR-618 (track amount-btc, plan v2 E3): the msat amount is the app's text (a typed fraction is bitcoins)
+        run = [['set', '20 000.5'], S, ['focus'], S, ['blur'], S,
                ['focus'], S, ['blur'], S,
                ['scale', 150], S, ['scale', 100], S, ['readOnly', True], S, ['readOnly', False], S, ['quotes'], S,
                ['msat', False], S, ['unit', 'BTC'], S]
@@ -878,6 +1121,53 @@ class TestTheShownRatesFollowTheTx(unittest.TestCase):
             with self.subTest(place=place):
                 self.assertEqual('12', out['first'][place])
                 self.assertEqual('13.5', out['second'][place])
+
+
+class TestBitcoinFractionLinters(unittest.TestCase):
+    """linter: reads QML sources of components_m3 as text (BR-618, track amount-btc, plan v2 L1, L2).
+    - L1: the windows' writes into their amount field (`amountBtc.text = ...`) are exactly the known ones: each writes
+      whole sats in the base unit (Config.formatSatsForEditing), except the taken amount of InvoicePage, written while
+      its editor is off (a fraction of a sat there is msat, the app's). A new writer is a decision of the field's flag
+      (M3AmountField._textChanged: a write while the field is edited counts as the person's).
+    - L2: the screens that parse the field's text again read its `amountText` (InvoicePage's Pay / Save; Create
+      Invoice's `amount`, which PaymentFlow parses when the request is made)."""
+
+    M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
+
+    def _read(self, rel):
+        with open(os.path.join(self.M3, rel), encoding='utf-8') as f:
+            return f.read()
+
+    def test_l1_the_writers_of_the_amount_fields(self):
+        import re
+        got = []
+        for name in sorted(os.listdir(self.M3)):
+            if name.endswith('.qml'):
+                for m in re.finditer(r'amountBtc\.text = (.+)', self._read(name)):
+                    got.append((name, m.group(1).strip()))
+        self.assertEqual(sorted([
+            ('InvoicePage.qml', 'Config.formatMilliSats(invoice.amount, false)'),
+            ('InvoicePage.qml', 'Config.formatSatsForEditing(v)'),
+            ('InvoicePage.qml', 'Config.formatSatsForEditing(invoice.amountOverride.satsInt)'),
+            ('LnurlPayDialog.qml', 'Config.formatSatsForEditing(v)'),
+            ('LnurlWithdrawDialog.qml', 'Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)'),
+            ('LnurlWithdrawDialog.qml', 'Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)'),
+            ('OpenChannelDialog.qml', 'Config.formatSatsForEditing(channelopener.amount.satsInt)'),
+            ('ReceiveRequestDialog.qml',
+             'Config.formatSatsForEditing(Daemon.currentWallet.lightningCanReceiveParts.satsInt)')]), sorted(got))
+        page = self._read('InvoicePage.qml')
+        taken = page[page.index('function _showTakenAmount()'):]
+        self.assertIn('amountBtc.text = Config.formatMilliSats(invoice.amount, false)', taken[:taken.index('\n    }')])
+        self.assertIn('enabled: !(invoice.shownExpired && root._invoice_amount.isEmpty) && !root._amountTaken', page)
+
+    def test_l2_the_screens_parse_amount_text(self):
+        page = self._read('InvoicePage.qml')
+        self.assertIn('invoice.amountOverride = Config.unitsToSats(amountBtc.amountText)', page)
+        self.assertNotIn('Config.unitsToSats(amountBtc.text)', page)
+        self.assertIn('readonly property string amount: amountBtc.amountText', self._read('ReceiveRequestDialog.qml'))
+        flow = self._read('PaymentFlow.qml')
+        self.assertIn('_request_amount = dialog.amount', flow)
+        self.assertIn('var qamt = Config.unitsToSats(_request_amount)', flow)
 
 
 class TestAmountUnitsLinters(unittest.TestCase):

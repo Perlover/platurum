@@ -167,6 +167,67 @@ class TestConfig(QETestCase):
         self.assertTrue(b.match('2100000000000000').hasMatch())
         self.assertFalse(b.match('12100000000000000').hasMatch())
 
+    def _sat_on(self, sign):
+        """the base unit sat and the decimal sign of a language (both restored after the cell)"""
+        c = self.q.config
+        self.addCleanup(setattr, c, 'BTC_AMOUNTS_DECIMAL_POINT', c.BTC_AMOUNTS_DECIMAL_POINT)
+        self.addCleanup(setattr, c, 'amt_decimal_sign', c.amt_decimal_sign)
+        c.BTC_AMOUNTS_DECIMAL_POINT = 0
+        c.amt_decimal_sign = sign
+
+    @qt_test
+    def test_typed_fraction_is_btc(self):
+        # Platurum (BR-618, track amount-btc, plan v2 Q1 + check E1): a text typed or pasted into the sat field is
+        # bitcoins when it carries the decimal sign of the app's language, judged as the field cleans it (a pasted
+        # newline, a space between digits); the point language takes only the point; another unit than sat: never
+        self._sat_on(',')
+        for text, want in (('0,0015', True), ('0.0015', True), ('0,0015\n', True), ('0,001 5', True), ('5,', True),
+                           (',5', True), (',', False), ('1500', False), ('1 500', False), ('', False)):
+            with self.subTest(sign=',', text=text):
+                self.assertIs(want, self.q.typedFractionIsBtc(text))
+        self.q.config.amt_decimal_sign = '.'
+        for text, want in (('0.0015', True), ('0.0015\n', True), ('0,0015', False), ('1,500', False),
+                           ('1500', False)):
+            with self.subTest(sign='.', text=text):
+                self.assertIs(want, self.q.typedFractionIsBtc(text))
+        self.q.config.BTC_AMOUNTS_DECIMAL_POINT = 8
+        self.assertIs(False, self.q.typedFractionIsBtc('0.0015'))
+
+    @qt_test
+    def test_a_fraction_in_btc_is_parsed_exactly(self):
+        # Platurum (BR-618, plan v2 Q2): 0,0015 BTC = 150 000 sat = 150 000 000 msat (by hand); 1,500 BTC on ru =
+        # 150 000 000 sat (the coordinator's ×1000 decision: on a comma language «1,500» is 1.5 bitcoins)
+        self._sat_on(',')
+        for text, sat in (('0,0015', 150_000), ('0.0015', 150_000), ('1,500', 150_000_000), ('0,00000001', 1)):
+            with self.subTest(text=text):
+                a = self.q.unitsToSats(text, 'BTC')
+                self.assertEqual((sat, sat * 1000), (a.satsInt, a.msatsInt))
+
+    @qt_test
+    def test_sat_field_regex(self):
+        # Platurum (BR-618, plan v2 Q3, R3, R4): the validator of the sat field, through Qt's own validator (the
+        # states the field sees): sats up to 16 digits; with the sign up to 8 digits and 8 after it; on a point
+        # language no comma and no digit after a leading zero
+        from PyQt6.QtGui import QRegularExpressionValidator, QValidator
+        ok, mid, bad = QValidator.State.Acceptable, QValidator.State.Intermediate, QValidator.State.Invalid
+
+        def state(text):
+            return QRegularExpressionValidator(self.q.satFieldRegex).validate(text, 0)[0]
+
+        self._sat_on(',')
+        for text, want in (('0,0015', ok), ('0.0015', ok), ('0,00150000', ok), ('0,001500001', bad),
+                           ('12345678,5', ok), ('123456789,5', bad), ('2100000000000000', ok),
+                           ('12100000000000000', bad), ('5,', ok), (',5', ok), ('1 500', ok), ('00015', ok),
+                           ('0,001 5', ok), ('0,0015\n', mid), ('1,5,0', bad), ('0.0015 BTC', bad)):
+            with self.subTest(sign=',', text=text):
+                self.assertEqual(want, state(text))
+        self.q.config.amt_decimal_sign = '.'
+        for text, want in (('0.0015', ok), ('0,0015', bad), ('0,', bad), ('05', bad), ('00', bad), ('0', ok),
+                           ('0.', ok), ('.5', ok), ('105', ok), ('1 500', ok), ('10.5', ok), ('0.00150000', ok),
+                           ('0.001500001', bad), ('12345678.5', ok), ('123456789.5', bad), ('2100000000000000', ok)):
+            with self.subTest(sign='.', text=text):
+                self.assertEqual(want, state(text))
+
     @qt_test
     def test_gossip_background_sync_settings(self):
         # a QEConfig of our own: signals need a live QObject, and the shared one died with the app of an earlier test

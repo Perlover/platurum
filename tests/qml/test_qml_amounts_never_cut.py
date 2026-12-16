@@ -88,8 +88,15 @@ class Config(QObject):
     def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
     @pyqtProperty('QRegularExpression', constant=True)
     def btcAmountRegexMsat(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    # BR-618 (track amount-btc): the field's validator in sat and its question «a typed fraction in sat?» (the rule,
+    # written by hand for these scenes: the unit sat and a point in the text); the parse in a unit as the one above
+    @pyqtProperty('QRegularExpression', constant=True)
+    def satFieldRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtSlot(str, result=bool)
+    def typedFractionIsBtc(self, t): return args['unit'] == 'sat' and '.' in t
     @pyqtSlot(str, result='QVariantMap')
-    def unitsToSats(self, t): return AMOUNT
+    @pyqtSlot(str, str, result='QVariantMap')
+    def unitsToSats(self, t, unit=None): return AMOUNT
     @pyqtSlot('QVariant', result=str)
     def satsToUnits(self, v): return args['amount']
 

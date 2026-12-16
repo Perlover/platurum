@@ -283,7 +283,8 @@ _CALLS = {
     'SwapDialog.qml': (4, 0, 0),
     'WalletDetailsPage.qml': (1, 1, 0),
     'controls/M3AddressDelegate.qml': (1, 0, 0),
-    'controls/M3AmountField.qml': (2, 0, 0),  # the field's groups (track amount-units, BR-99), no bold
+    'controls/M3AmountField.qml': (3, 0, 0),  # the field's groups (track amount-units, BR-99), no bold; BR-618 (track
+    # amount-btc, plan v2 E5): + 1, the badge «= N sat» of a fraction typed in sat
     'controls/M3Amount.qml': (2, 0, 0),
     'controls/M3ChannelDelegate.qml': (1, 0, 0),
     'controls/M3CoinDelegate.qml': (1, 0, 0),

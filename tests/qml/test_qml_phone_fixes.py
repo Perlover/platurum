@@ -427,6 +427,54 @@ class TestEditingTextInARealField(unittest.TestCase):  # C8 in QML, review B gap
                          out['rows'])
 
 
+_SAT_FIELD_SCRIPT = r"""
+import atexit, json, os, shutil, sys, tempfile
+sys.path.insert(0, os.getcwd())
+from PyQt6.QtCore import QUrl
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine
+app = QGuiApplication(sys.argv[:1])
+from electrum import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+base = tempfile.mkdtemp(prefix='electrum-unittest-phone-fixes-sat-')
+atexit.register(shutil.rmtree, base, True)
+config = SimpleConfig({'electrum_path': base})
+config.set_key('decimal_point', 0, save=True)
+QEConfig.instance = None
+qeconfig = QEConfig(config)
+out = []
+for text in json.loads(sys.argv[1]):
+    engine = QQmlEngine()
+    engine.rootContext().setContextProperty('Config', qeconfig)
+    c = QQmlComponent(engine)
+    c.setData(("import QtQuick\nimport QtQuick.Controls\nTextField {\n"
+               "    validator: RegularExpressionValidator { regularExpression: Config.satFieldRegex }\n"
+               "    text: %s\n}\n" % json.dumps(text)).encode(), QUrl())
+    obj = c.create()
+    if obj is None:
+        print('JSON ' + json.dumps({'error': c.errorString()}))
+        sys.exit(0)
+    out.append([text, obj.property('text'), obj.property('acceptableInput')])
+print('JSON ' + json.dumps({'rows': out}))
+"""
+
+
+class TestEditingTextInTheSatField(unittest.TestCase):
+    """BR-618 (track amount-btc, plan v2 N9): the validator of the sat field (Config.satFieldRegex, M3AmountField in
+    sat) over the texts the app writes into it — the editing text of an amount (Config.formatSatsForEditing: digits),
+    the shown groups, an msat amount of the app (kept as text; acceptable up to 8 digits before the point, so Return
+    gives editingFinished; one of 9 digits is kept but not acceptable — no editingFinished on Return, nothing else
+    changes) — on the base's language (en: the point)"""
+
+    def test_the_field_keeps_the_apps_texts(self):
+        texts = ['123456', '1 234 567', '1234567.891', '100000000.123']
+        out = _qml_subprocess(_SAT_FIELD_SCRIPT, json.dumps(texts))
+        self.assertNotIn('error', out)
+        self.assertEqual([['123456', '123456', True], ['1 234 567', '1 234 567', True],
+                          ['1234567.891', '1234567.891', True], ['100000000.123', '100000000.123', False]],
+                         out['rows'])
+
+
 class TestPhoneFixesLinters(unittest.TestCase):
     """linter: reads product sources as text (QML, the buildozer spec)."""
 

@@ -159,6 +159,8 @@ class RecParser(QEInvoiceParser):
 tmp = args['tmp']
 config = SimpleConfig({'electrum_path': tmp})
 config.BTC_AMOUNTS_DECIMAL_POINT = 0
+if args.get('language'):  # BR-618: the app's language, read by QEConfig at its start (the decimal sign)
+    config.LOCALIZATION_LANGUAGE = args['language']
 qeconfig = QEConfig(config)
 
 from tests import restore_wallet_from_text__for_unittest
@@ -208,6 +210,9 @@ qw.authRequired.connect(on_auth)
 daemon = Daemon(qw)
 invoice = RecParser()
 invoice.wallet = qw
+# BR-618 (track amount-btc, plan R5 as changed 16.12): every write of the invoice's entered amount (msat), the whole run
+override_writes = []
+invoice.amountOverride.valueChanged.connect(lambda: override_writes.append(invoice.amountOverride.msatsInt))
 
 engine = QQmlEngine()
 ctx = engine.rootContext()
@@ -248,7 +253,7 @@ def click(name):
     QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point(name))
     settle(0.3)
 
-KEYS = {'.': Qt.Key.Key_Period}
+KEYS = {'.': Qt.Key.Key_Period, ',': Qt.Key.Key_Comma}
 def type_into(name, text):
     click(name)
     QTest.keyClick(w, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
@@ -278,6 +283,8 @@ for job in args['jobs']:
     invoice.ln_max = job.get('lnmax', 1_000_000)
     invoice.can_send = job.get('canSend', 0)
     daemon.fx.set(job.get('fx', False))
+    # BR-618 (track amount-btc, plan v2 E4b): the base unit of a job (sat unless it says BTC)
+    qeconfig.baseUnit = job.get('unit', 'sat')
     invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
     w.showPage()
     settle(0.6)
@@ -319,10 +326,12 @@ for job in args['jobs']:
             ok = invoice.saveInvoice()
             settle(0.3)
             r['steps'].append([kind, ok, saved_raw(), qstate()])
+            w0 = len(override_writes)
         elif kind == 'balance':   # the wallet's balanceChanged: the page re-checks the invoice (its refresh path)
             qw.balanceChanged.emit()
             settle(0.6)
-            r['steps'].append([kind, qstate()])
+            # (BR-618: the writes of the entered amount after a save — the field's own ones must not be among them)
+            r['steps'].append([kind, qstate(), override_writes[w0:] if 'w0' in dir() else None])
         elif kind == 'feed':   # the shared parser takes another invoice while this page lives
             invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][step[1]]))
             settle(0.6)
@@ -433,6 +442,9 @@ ApplicationWindow {
         var f = field(), b = payButton(), l = named('amountLimitSend'), lf = named('amountLimitSendFiat'), x = expiryRow()
         return JSON.stringify({ taken: page._amountTaken === true, editmode: page._editmode,
                                 fieldText: f.text, fieldEnabled: f.btcfield.enabled,
+                                // BR-618: a badge «= N sat» shown (in the field or on the line under it)
+                                badge: (named('amountBtcBadge') !== null && named('amountBtcBadge').visible)
+                                    || (named('amountBtcBadgeBelow') !== null && named('amountBtcBadgeBelow').parent.visible),
                                 fiatText: f.fiatfield.text, fiatEnabled: f.fiatfield.enabled,
                                 fiatFocus: f.fiatfield.activeFocus,
                                 payEnabled: b.enabled, payText: b.text,
@@ -453,10 +465,10 @@ NOTE = ('The amount is saved with the invoice, so it cannot be changed here and 
         'another amount, paste the invoice again.')
 
 
-def _run(jobs, texts):
+def _run(jobs, texts, language=None):
     tmp = tempfile.mkdtemp(prefix='invoice-retry-amount-')
     try:
-        a = dict(jobs=jobs, texts=texts, m3=M3, scene=_SCENE, tmp=tmp, seed=SEED)
+        a = dict(jobs=jobs, texts=texts, m3=M3, scene=_SCENE, tmp=tmp, seed=SEED, language=language)
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         try:
             proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, json.dumps(a)], capture_output=True, text=True,
@@ -516,10 +528,14 @@ JOBS = [
     dict(name='c5', text='ln7',
          steps=[['type', '100000'], ['pay', 'hold'], ['type', '5000'], ['release'], ['type', '20000'],
                 ['pay', 'fail']]),
-    # C6: an amount with msat
-    dict(name='c6', text='ln8', steps=[['type', '100000.123'], ['pay', 'fail'], ['state'], ['pay', 'fail']]),
+    # C6 (BR-618, plan v2 E4): a fraction typed in sat is bitcoins — 0.001 BTC = 100 000 sat
+    dict(name='c6', text='ln8', steps=[['type', '0.001'], ['pay', 'fail'], ['state'], ['pay', 'fail']]),
     # C6b: saveInvoice (whole sat) with the page in place, then the wallet's balanceChanged
-    dict(name='c6b', text='ln9', steps=[['type', '100000.123'], ['save'], ['balance'], ['state']]),
+    dict(name='c6b', text='ln9', steps=[['type', '0.001'], ['save'], ['balance'], ['state']]),
+    # C6m / C6bm (BR-618, plan v2 E4b): an amount with msat — typed in the unit BTC (11 digits after the point there)
+    dict(name='c6m', text='ln14', unit='BTC', steps=[['type', '0.00100000123'], ['pay', 'fail'], ['state'],
+                                                    ['pay', 'fail']]),
+    dict(name='c6bm', text='ln15', unit='BTC', steps=[['type', '0.00100000123'], ['save'], ['balance'], ['state']]),
     # C7: the confirmation cancelled
     dict(name='c7', text='ln10', steps=[['type', '100000'], ['pay', 'cancel'], ['type', '20000'], ['pay', 'fail']]),
     # C8: the first attempt
@@ -668,23 +684,43 @@ class TestRetryAmount(unittest.TestCase):
         self.assertEqual('100' + NB + '000', self.step('c5', 4)[2]['fieldText'])
         self.assertEqual([100_000_000], self.step('c5', 5)[2])
 
-    def test_c6_msat(self):
-        """C6: 100 000.123 sat: shown, checked, saved and sent to the msat"""
-        self.assertEqual([100_000_123], self.step('c6', 1)[2])
+    def test_c6_a_fraction_typed_in_sat_is_bitcoins(self):
+        """C6 (BR-618, plan v2 E4): 0.001 typed in sat on a Lightning invoice without an amount = 100 000 sat:
+        shown, checked and sent as 100 000 000 msat"""
+        self.assertEqual([100_000_000], self.step('c6', 1)[2])
         s = self.step('c6', 2)[1]
-        self.assertEqual(('100' + NB + '000.123', 100_000_123, 100_000_123),
+        self.assertEqual(('100' + NB + '000', 100_000_000, 100_000_000),
                          (s['fieldText'], s['amountMsat'], s['overrideMsat']))
-        self.assertEqual([100_000_123], self.step('c6', 3)[2])
+        self.assertEqual([100_000_000], self.step('c6', 3)[2])
 
     def test_c6b_save_truncates(self):
-        """C6b: saveInvoice keeps whole sat: stale right after it (QML only), then on balanceChanged the field shows
-        the saved 100 000 and every check reads it"""
+        """C6b: saveInvoice of the bitcoins typed in sat (the driver calls it, the field keeps the focus and the typed
+        text), then on balanceChanged the field shows the saved 100 000 and every check reads it"""
         sv = self.step('c6b', 1)
         self.assertEqual((True, 100_000_000), (sv[1], sv[2]))
-        self.assertEqual((False, True, '100000.123'), (sv[3]['taken'], sv[3]['fieldEnabled'], sv[3]['fieldText']))
-        b = self.step('c6b', 2)[1]
-        self.assertEqual((True, False, '100' + NB + '000'), (b['taken'], b['fieldEnabled'], b['fieldText']))
+        self.assertEqual((False, True, '0.001'), (sv[3]['taken'], sv[3]['fieldEnabled'], sv[3]['fieldText']))
+        b = self.step('c6b', 2)
+        self.assertEqual((True, False, '100' + NB + '000', False), (b[1]['taken'], b[1]['fieldEnabled'],
+                                                                     b[1]['fieldText'], b[1]['badge']))
+        # BR-618 (R5 as changed 16.12): the field, turned off with the amount taken, writes no amount into the invoice
+        # (what is written after the save is the page's own taken amount, as before: none here)
+        self.assertEqual([], [x for x in b[2] if x != 100_000_000])
         s = self.step('c6b', 3)[1]
+        self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
+
+    def test_c6m_msat(self):
+        """C6m (the msat of C6 before BR-618, typed in BTC): 0.00100000123 BTC = 100 000 123 msat: checked and sent
+        to the msat, the attempt again too"""
+        self.assertEqual([100_000_123], self.step('c6m', 1)[2])
+        s = self.step('c6m', 2)[1]
+        self.assertEqual((100_000_123, 100_000_123), (s['amountMsat'], s['overrideMsat']))
+        self.assertEqual([100_000_123], self.step('c6m', 3)[2])
+
+    def test_c6bm_save_truncates(self):
+        """C6bm: saveInvoice keeps whole sat — 100 000 sat of 100 000 123 msat"""
+        sv = self.step('c6bm', 1)
+        self.assertEqual((True, 100_000_000), (sv[1], sv[2]))
+        s = self.step('c6bm', 3)[1]
         self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
 
     def test_c7_confirmation_cancelled(self):
@@ -897,3 +933,33 @@ class TestRetryAmount(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestBitcoinsTypedOnRu(unittest.TestCase):
+    """BR-618 (track amount-btc, plan v2 W1, N6): on ru (the decimal comma) «0,0015» typed into the sat field of a
+    Lightning invoice without an amount is paid as 0,0015 BTC — 150 000 000 msat by hand — never 15 sat or 1 msat"""
+
+    @classmethod
+    def setUpClass(cls):
+        jobs = [dict(name='w1ru', text='ln0', steps=[['type', '0,0015'], ['pay', 'fail'], ['state']]),
+                # c6r (R5 as changed 16.12, the coordinator's condition 2): typed, then saved — the amount taken, the
+                # field turned off while it still has the focus (no tap on the badge, no Next)
+                dict(name='c6r', text='ln1', steps=[['type', '0,0015'], ['save'], ['balance'], ['state']])]
+        cls.out = _run(jobs, _texts(), language='ru_RU')
+
+    def test_w1_paid_as_bitcoins(self):
+        steps = self.out['w1ru']['steps']
+        self.assertEqual([150_000_000], steps[1][2])
+        s = steps[2][1]
+        self.assertEqual(('150' + NB + '000', 150_000_000, 150_000_000),
+                         (s['fieldText'], s['amountMsat'], s['overrideMsat']))
+
+    def test_c6r_taken_while_typed_in_bitcoins(self):
+        steps = self.out['c6r']['steps']
+        save, bal, st = steps[1], steps[2], steps[3]
+        self.assertEqual((True, 150_000_000), (save[1], save[2]))   # saved exactly 0,0015 BTC (msat)
+        self.assertEqual((True, False, '150' + NB + '000', False),
+                         (bal[1]['taken'], bal[1]['fieldEnabled'], bal[1]['fieldText'], bal[1]['badge']))
+        self.assertEqual([], [x for x in bal[2] if x != 150_000_000])
+        self.assertEqual((150_000_000, 150_000_000), (st[1]['amountMsat'], st[1]['overrideMsat']))
+        self.assertEqual([], self.out['pythonErrors'])

@@ -47,6 +47,11 @@ move of 1 px (a finger is never still), the release.
   zone still grows — one action, moved 0 when rounded to a pixel (the dialog's own enter animation, Material's scale-in,
   still runs under that press: sub-pixel).
 - K18-K22 (fix round 1, TestTheHoldDefers): what the hold does to the screens' own scrolling — see its docblock.
+- K24, K25 (BR-618, track amount-btc, plan v2 + check R3, TestTheBadge): Create Invoice with bitcoins typed into its
+  sat field — K24 one tap on the badge «= 150 000 sat» with the keyboard open puts the sats into the field (one click,
+  the badge moved 0, nothing accepted, the field keeps the focus); K25 the badge on the line under the field («0.00150000»
+  does not fit beside the digits) and «Lightning» pressed with the keyboard open: one action with 150 000 sat, the
+  button moved 0 (the badge's line, gone with the sats put in, is hidden only after the lift).
 Linter (reads a product source as text): TestNotificationPopupLinter — NotificationPopup.qml's keyboard inputs are the
 zone's height and state only (the plan's closure E3f).
 """
@@ -92,10 +97,30 @@ _RTL_CONFIG = (
 )
 
 
-def _swipe_script(comma=False, rtl=False):
+# BR-618 (track amount-btc, plan v2 W6): the stand-in Config in sat — a text with the point typed into the sat field
+# is bitcoins (the rule of QEConfig.typedFractionIsBtc and unitsToSats(text, 'BTC'), written here by hand: a point
+# language), whole sats otherwise
+_SAT_CONFIG = (
+    ("    def baseUnit(self): return 'BTC'", "    def baseUnit(self): return 'sat'"),
+    ("    def typedFractionIsBtc(self, t): return False", "    def typedFractionIsBtc(self, t): return '.' in t"),
+    ("    @pyqtSlot(str, result=QEAmount)\n    def unitsToSats(self, t):\n"
+     "        t = ''.join(c for c in t if c not in ' \\u00a0\\u202f\\u2009')  # the field's groups (BR-99)\n"
+     "        return QEAmount(amount_sat=int(round(float(t) * 1e8)) if t not in ('', '.') else 0, parent=self)",
+     "    @pyqtSlot(str, result=QEAmount)\n    @pyqtSlot(str, str, result=QEAmount)\n"
+     "    def unitsToSats(self, t, unit=None):\n"
+     "        t = ''.join(c for c in t if c not in ' \\u00a0\\u202f\\u2009')  # the field's groups (BR-99)\n"
+     "        scale = 1e8 if unit == 'BTC' else 1\n"
+     "        return QEAmount(amount_sat=int(round(float(t) * scale)) if t not in ('', '.') else 0, parent=self)"),
+    ("    @pyqtSlot('qint64', result=str)\n    def formatSatsForEditing(self, v): return '%.8f' % (v / 1e8)",
+     "    @pyqtSlot('qint64', result=str)\n    @pyqtSlot(QEAmount, result=str)\n"
+     "    def formatSatsForEditing(self, v): return str(v.satsInt if hasattr(v, 'satsInt') else v)"),
+)
+
+
+def _swipe_script(comma=False, rtl=False, sat=False):
     from .test_qml_max_switch_swipe import _SCRIPT
     script = _SCRIPT
-    for old, new in (_COMMA_CONFIG if comma else ()) + (_RTL_CONFIG if rtl else ()):
+    for old, new in (_COMMA_CONFIG if comma else ()) + (_RTL_CONFIG if rtl else ()) + (_SAT_CONFIG if sat else ()):
         assert script.count(old) == 1, old
         script = script.replace(old, new)
     for old, new in (
@@ -271,7 +296,7 @@ _GESTURES = r'''
         _keyboardFreeZone.heightChanged.disconnect(sampleOpen)
         for (var i = 0; i < (g.amount || '').length; i++)
             tc.keyClick(g.amount[i])
-        tc.wait(100)
+        tc.wait(g.typedWait || 100)
         if (g.pause !== undefined) {   // the keyboard closed by itself (the field keeps its focus): the press comes in
             app.kbOpen = false         // the zone's closing pause
             tc.wait(g.pause)
@@ -343,6 +368,10 @@ _GESTURES = r'''
         r.barShown = _shown('Open Channel...')
         var pressHeights = []   // every height the zone takes from the press to the lift
         var samplePress = function() { pressHeights.push(_keyboardFreeZone.height) }
+        // BR-618: the badge's line under the field before the press, and whether the screen keeps it in view (N10)
+        try { r.badgeRowAtPress = _field().badgeRowShown === true } catch (e) { r.badgeRowAtPress = null }
+        try { var ff = _flickOf(_field())
+              r.badgeRowInView = r.badgeRowAtPress && ff ? _inView(_field().badgeRow, ff) : null } catch (e) { }
         _touch('press', p.x, p.y, 0, g.kind === 'two' ? 1 : undefined)
         _keyboardFreeZone.heightChanged.connect(samplePress)
         r.atPress = { held: _keyboardFreeZone.held === true, state: '' + _keyboardFreeZone.state,
@@ -426,6 +455,8 @@ _GESTURES = r'''
         try { r.contentYAfterLift = fl ? fl.contentY : null } catch (e) { r.contentYAfterLift = null }
         try { if (b) b.clicked.disconnect(count) } catch (e) { }
         r.clicks = clicks
+        // BR-618 (track amount-btc): the amount field afterwards (gone with an accepted dialog)
+        try { r.fieldText = _field().text; r.fieldFocus = _field().btcfield.activeFocus } catch (e) { r.fieldText = null }
         if (target) {   // the second field: focused, and in view
             tc.wait(400)
             var vb = Math.min(fl.height, _keyboardFreeZone.mapToItem(fl, 0, _keyboardFreeZone.height).y)
@@ -525,7 +556,7 @@ _PASSWORD = r'''
 '''
 
 
-def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False):
+def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False, sat=False):
     text = (_SCENE.replace('%SCREEN%', screen).replace('%WIDTH%', str(WIDTH)).replace('%HEIGHT%', str(height))
             .replace('%FREE%', str(free)).replace('%NAV%', str(NAV)).replace('%STATUS%', str(STATUS)))
     if rtl:
@@ -538,7 +569,7 @@ def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False):
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': gestures, 'max_sats': 0}
-        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma, rtl), M3, f.name, json.dumps(args), ROOT],
+        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma, rtl, sat), M3, f.name, json.dumps(args), ROOT],
                               capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
     finally:
         os.unlink(f.name)
@@ -877,6 +908,36 @@ class TestTheHoldDefers(unittest.TestCase):
         got = [(r['atPress']['held'], r['focusInViewBeforeLift'], r['contentYBeforeLift'], r['contentYAfterLift'],
                 r['kbOpenAfter'], r['log'] or r.get('calls', [])) for r in rows]
         self.assertEqual([(True, False, 0, 0, True, [])] * 2, got, rows)
+
+class TestTheBadge(unittest.TestCase):
+    """K24, K25 (BR-618, track amount-btc): the badge of bitcoins typed into the sat field (expected values by hand:
+    0.0015 BTC = 150 000 sat; the badge's text «= 150 000 sat» with the app's no-break group space)"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.receive = run_receive([tap('= 150\u00a0000 sat', '0.0015'), tap('Lightning', '0.00150000', typedWait=400)])
+        cls.channel = run(_OPEN_CHANNEL, [tap('Open Channel...', '0.0015')], height=TALL, free=TALL_FREE, sat=True)
+
+    def test_k24_one_tap_on_the_badge(self):
+        r = self.receive[0]
+        self.assertEqual((True, 1, 0, [], '150000', True, True),
+                         (r['found'], r['clicks'], r['movedBy'], r['log'], r['fieldText'], r['fieldFocus'],
+                          r['kbOpenAfter']), r)
+
+    def test_k25_a_button_pressed_while_the_badge_is_below(self):
+        r = self.receive[1]
+        self.assertEqual((True, [['accepted', 150000, True]], 0, True),
+                         (r['badgeRowAtPress'], r['log'], r['movedBy'], r['atPress']['held']), r)
+
+    def test_w6_open_channel_with_bitcoins_typed(self):
+        # plan v2 W6: «0.0015» typed into Open Channel's sat field, «Open Channel...» pressed with the keyboard open
+        r = self.channel[0]
+        self.assertEqual(([['openChannel', 150000]], 0), (r['calls'], r['movedBy']), r)
+
+    def test_f17_the_badge_line_is_kept_in_view(self):
+        # plan v2 N10: the line appeared while typing; Create Invoice's keepInView brought it above the keyboard
+        self.assertEqual(True, self.receive[1]['badgeRowInView'], self.receive[1])
+
 
 class TestNotificationPopupLinter(unittest.TestCase):
     """linter: reads NotificationPopup.qml as text — its keyboard inputs are the zone's height and state only (plan v2,

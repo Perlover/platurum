@@ -91,6 +91,12 @@ class Config(QObject):
     def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
     @pyqtProperty('QRegularExpression', constant=True)
     def btcAmountRegexMsat(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    # BR-618 (track amount-btc): the field's validator in sat and its question «a typed fraction in sat?» — this
+    # stand-in works in BTC, where no text is read as bitcoins in sat (the rule, written by hand)
+    @pyqtProperty('QRegularExpression', constant=True)
+    def satFieldRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtSlot(str, result=bool)
+    def typedFractionIsBtc(self, t): return False
     @pyqtSlot(str, result=QEAmount)
     def unitsToSats(self, t):
         t = ''.join(c for c in t if c not in ' \u00a0\u202f\u2009')  # the field's groups (BR-99)

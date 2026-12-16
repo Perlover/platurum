@@ -312,7 +312,9 @@ def type_into(name, text):
     QTest.keyClick(w, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
     QTest.keyClick(w, Qt.Key.Key_Backspace)
     for ch in text:   # (PyQt6's QTest.keyClicks takes a QWidget only; keyClick takes the window)
-        QTest.keyClick(w, Qt.Key(Qt.Key.Key_0.value + int(ch)))
+        # (BR-618: the decimal signs too)
+        QTest.keyClick(w, Qt.Key.Key_Period if ch == '.' else Qt.Key.Key_Comma if ch == ',' else
+                       Qt.Key(Qt.Key.Key_0.value + int(ch)))
     settle(0.5)
 
 def lnurl_pi(lo, hi):
@@ -770,6 +772,8 @@ JOBS = [
          canSend=20_000),
     # U1: no page under the window (the window alone), 7 000 typed
     dict(name='u1', page=False, range=R, dialogTyped='7000', reply='now'),
+    # W3 (BR-618, track amount-btc): the window alone, 0.0015 typed into its sat field = 0.0015 BTC = 150 000 sat
+    dict(name='w3', page=False, range=[100, 1_000_000], dialogTyped='0.0015', reply='now'),
     # U2-U4: a page alone, an amount typed — it reaches the page's own invoice object (msat)
     dict(name='u2', alone='parser', text='ln7', typed='40000'),
     dict(name='u3', alone='parser', text='addr', typed='30000'),
@@ -873,6 +877,15 @@ class TestLnurlAmount(unittest.TestCase):
         for name, sats in SHOWN.items():
             with self.subTest(job=name):
                 self.assertEqual([[sats, sats * 1000, None]], self.out[name]['checks'])
+
+    def test_w3_bitcoins_typed_are_asked_and_paid(self):
+        """BR-618 (plan v2 W3): «0.0015» typed into the window's sat field — the badge before «Pay...», the service
+        asked for 150 000 sat = 150 000 000 msat (by hand), that invoice checked and paid"""
+        r = self.out['w3']
+        self.assertEqual(('0.0015', True), (r['dialogBeforePay']['fieldText'], r['dialogBeforePay']['payEnabled']))
+        self.assertEqual([150_000_000], r['asked'])
+        self.assertEqual([[150_000, 150_000_000, None]], r['checks'])
+        self.assertEqual([150_000_000], r['sent'])
 
     def test_answer_goes_to_payment(self):
         """acceptance 2: one page is opened on the answer and pays the shown amount (msat)"""

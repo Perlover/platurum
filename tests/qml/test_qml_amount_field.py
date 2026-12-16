@@ -122,7 +122,17 @@ ApplicationWindow {
         var r = g(f)
         r.inner = f.width - f.leftPadding - f.rightPadding
         r.unit = unitBox(f.parent)
+        // BR-619 (track amount-btc): the fiat field's width and the two units' own widths (Qt's measure of their texts)
+        r.fiatW = control.fiatfield.width
+        r.unitImplicit = textOf(f.parent, Config.baseUnit).implicitWidth
+        r.codeImplicit = textOf(control.fiatfield.parent, Daemon.fx.fiatCurrency).implicitWidth
         return r
+    }
+    function textOf(row, text) {
+        for (var i = 0; i < row.children.length; i++)
+            if (row.children[i].text === text && row.children[i].lineCount !== undefined)
+                return row.children[i]
+        return null
     }
     function ref(row) {
         var r = g(row.field)
@@ -200,6 +210,9 @@ class TestAmountFieldKeepsEightDigits(unittest.TestCase):
 
 
 class TestAmountFieldAt100(unittest.TestCase):
+    """BR-619 (track amount-btc, plan v2 E1 + check R2): without a visible trailing item the bitcoin field is as wide
+    as the fiat field — min(320, the column less 2 x 8 and the wider of the unit and the currency code); with the
+    switch beside it the row is drawn as before."""
 
     def test_the_row_is_drawn_as_before(self):
         geometry = ('x', 'y', 'w', 'h', 'inner')
@@ -210,14 +223,24 @@ class TestAmountFieldAt100(unittest.TestCase):
                     with self.subTest(switch=switch, unit=unit, phone=phone):
                         # the reference rows stand 3 controls lower: compare against the first reference's top
                         dy = out['refSwitch']['y'] - out['withSwitch']['y']
-                        for name, refname in (('withSwitch', 'refSwitch'), ('noTrailing', 'refNoTrailing'),
-                                              ('hiddenTrailing', 'refHiddenTrailing')):
+                        got, want = out['withSwitch'], out['refSwitch']
+                        self.assertEqual({k: got[k] for k in geometry if k != 'y'},
+                                         {k: want[k] for k in geometry if k != 'y'}, (got, want))
+                        self.assertEqual((got['unit']['x'], got['unit']['w'], got['unit']['pixelSize']),
+                                         (want['unit']['x'], want['unit']['w'], want['unit']['pixelSize']))
+                        self.assertAlmostEqual(got['unit']['y'] - got['y'], want['unit']['y'] - want['y'], 3)
+                        for name, refname in (('noTrailing', 'refNoTrailing'), ('hiddenTrailing', 'refHiddenTrailing')):
                             got, want = out[name], out[refname]
-                            self.assertEqual({k: got[k] for k in geometry if k != 'y'},
-                                             {k: want[k] for k in geometry if k != 'y'}, (name, got, want))
-                            self.assertEqual((got['unit']['x'], got['unit']['w'], got['unit']['pixelSize']),
-                                             (want['unit']['x'], want['unit']['w'], want['unit']['pixelSize']), name)
-                            self.assertAlmostEqual(got['unit']['y'] - got['y'], want['unit']['y'] - want['y'], 3, name)
+                            p = min(320, 328 - 16 - max(got['unitImplicit'], got['codeImplicit']))
+                            with self.subTest(row=name):
+                                self.assertEqual((got['x'], got['h'], got['unit']['w'], got['unit']['pixelSize']),
+                                                 (want['x'], want['h'], want['unit']['w'], want['unit']['pixelSize']))
+                                # (1 px: the layout rounds the field's width to whole pixels)
+                                self.assertAlmostEqual(p, got['w'], delta=1, msg=got)
+                                self.assertAlmostEqual(got['fiatW'], got['w'], delta=0.5, msg=got)
+                                self.assertAlmostEqual(p - (want['w'] - want['inner']), got['inner'], delta=1)
+                                self.assertAlmostEqual(got['x'] + p + 8, got['unit']['x'], delta=1)
+                                self.assertAlmostEqual(got['unit']['y'] - got['y'], want['unit']['y'] - want['y'], 3)
                         self.assertEqual((out['sw']['x'], out['sw']['w'], out['sw']['h']),
                                          (out['refSw']['x'], out['refSw']['w'], out['refSw']['h']))
                         self.assertAlmostEqual(out['sw']['y'] - out['withSwitch']['y'],

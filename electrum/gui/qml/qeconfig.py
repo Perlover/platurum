@@ -214,6 +214,40 @@ class QEConfig(AuthMixin, QObject):
     def btcAmountRegexMsat(self):
         return self._btcAmountRegex(3)
 
+    @pyqtProperty('QRegularExpression', notify=baseUnitChanged)
+    def satFieldRegex(self):
+        """Platurum (BR-618): the validator of the bitcoin amount field while the base unit is sat. A whole number of
+        sat (up to 16 digits, as btcAmountRegex in sat), or a number with the decimal sign, which the field reads as
+        bitcoins (typedFractionIsBtc): up to 8 digits, the sign, up to 8 digits — the shape of btcAmountRegex in BTC.
+        No msat typed by hand: a fraction of a sat is written by the app only. The sign: on a language with the
+        decimal comma either sign, one of them, once; on a language with the point only the point, and the whole part
+        is '0' or starts with another digit than 0 — a comma typed there is refused, and «0,0015» must not end as
+        «00015» = 15 sat."""
+        digit = '[0-9](?:%s(?=[0-9]))?' % _AMOUNT_SEPARATORS_RE
+        if self.config.amt_decimal_sign == ',':
+            whole = '(?:%s){0,16}' % digit
+            btc_whole = '(?:%s){0,8}' % digit
+            point = '[.,]'
+        else:
+            whole = '(?:0|[1-9](?:%s(?=[0-9]))?(?:%s){0,15})?' % (_AMOUNT_SEPARATORS_RE, digit)
+            btc_whole = '(?:0|[1-9](?:%s(?=[0-9]))?(?:%s){0,7})?' % (_AMOUNT_SEPARATORS_RE, digit)
+            point = '\\.'
+        return QRegularExpression('^(?:%s|%s%s(?:%s){0,8})$' % (whole, btc_whole, point, digit))
+
+    @pyqtSlot(str, result=bool)
+    def typedFractionIsBtc(self, text: str) -> bool:
+        """Platurum (BR-618): is `text`, typed or pasted by the person into the bitcoin amount field, an amount in
+        bitcoins? True while the base unit is sat and the text, cleaned as the field cleans what it edits (only the
+        digits and the decimal signs of the app's language are kept: M3AmountField._plain), is a decimal number with
+        the decimal sign («0,0015», «5,», «0,0015\\n», «0,001 5»). The parse stays unitsToSats(text, 'BTC'); a text the
+        app writes is never asked (a fraction of a sat there is msat, as before)."""
+        if base_unit_name_to_decimal_point(self.config.get_base_unit()) != 0:
+            return False
+        sign = self.config.amt_decimal_sign
+        kept = re.sub(r'[^0-9.,]' if sign == ',' else r'[^0-9.]', '', text)
+        plain = plain_decimal_text(kept, sign)
+        return plain is not None and '.' in plain
+
     def _btcAmountRegex(self, extra_precision: int = 0):
         decimal_point = base_unit_name_to_decimal_point(self.config.get_base_unit())
         max_digits_before_dp = (

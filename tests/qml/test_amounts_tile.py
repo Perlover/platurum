@@ -25,6 +25,8 @@ Behaviour (the REAL product files, offscreen Qt, the app's Material style, the r
   field gave up its focus; fiat on without a rate: no fiat line (N2); no line without Lightning.
 - TestFieldUnchanged (C11, L2): a bare M3AmountField and one whose slots are not shown are laid out alike, and as the
   base measured (the literals: measured on 3f681455a, this file's scene, with fiat on and off).
+- TestTheBadgeInTheOwnersWindow (BR-618, fix round 1, review B F3): the real LnurlPayDialog at 360 dp, 100 %, fiat
+  CZK and EUR — «0,0015» (ru) / «0.0015» (en) typed: the badge inside the field, right of the digits.
 Linter (reads product sources as text): TestTileRowsWhole (C12, E1, E7) — HomeBalancePart and HomeFitAmount cut out of
 HomeTab.qml (as test_qml_amounts_never_cut) in a block of their own: every text of the rows inside the PART's inner
 edges, whole, wrapped only between groups (R-1), at 360 / 411 / 592 dp and 100 / 120 / 150 / 200 %.
@@ -45,6 +47,7 @@ from .test_qml_amounts_never_cut import _MEASURE, _WholeTexts, _Breaks, _compone
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+NB = '\u00a0'   # the app's group separator (BR-31)
 
 _DRIVER = r'''
 import json, os, sys, time
@@ -93,7 +96,7 @@ class Fx(QObject):
     @pyqtProperty(bool, notify=quotesUpdated)
     def rateKnown(self): return self._rate
     @pyqtProperty(str, constant=True)
-    def fiatCurrency(self): return 'EUR'
+    def fiatCurrency(self): return args.get('currency', 'EUR')   # (BR-618 fix round 1: the owner's CZK too)
     @pyqtSlot('QVariant', result=str)
     @pyqtSlot('QVariant', bool, result=str)
     def fiatValue(self, v, plain=True):
@@ -363,6 +366,23 @@ elif mode == 'lnurl':
         if job.get('silent') is not None:   # the figure changes, no event: the line still says the old one
             wallets['a']._send.satsInt = job['silent']
             r['silentState'] = st()
+        if job.get('typed') is not None:   # BR-618 (fix round 1, review B F3): typed into the focused field, the badge
+            w.focusField()
+            settle(0.2)
+            w.typeChars(job['typed'])
+            settle(0.5)
+            r['badge'] = json.loads(w.badgeIn())
+            if job.get('shot'):   # (a temporary cell's picture of the window: a PNG, base64)
+                from PyQt6.QtCore import QBuffer, QIODevice
+                import base64
+                buf = QBuffer()
+                buf.open(QIODevice.OpenModeFlag.WriteOnly)
+                w.grabWindow().save(buf, 'PNG')
+                r['shot'] = base64.b64encode(bytes(buf.data())).decode()
+            w.closeDialog()
+            settle(0.4)
+            out['jobs'].append(r)
+            continue
         if job.get('geometry'):   # BR-619 (track amount-btc, B1): the two fields' places, no tap
             r['geometry'] = json.loads(w.widths())
             w.closeDialog()
@@ -582,6 +602,23 @@ ApplicationWindow {
     }
     function closeDialog() { dlg.close(); dlg = null }
     function focusField() { fieldOf(dlg.contentItem).btcfield.forceActiveFocus() }
+    // BR-618 (fix round 1, review B F3): keys into the focused field (each through its validator), and the badge shown:
+    // inside the field (its x and width in the field, the field's paddings and width, the typed length and font size)
+    // or on the line under it
+    function typeChars(t) {
+        var b = fieldOf(dlg.contentItem).btcfield
+        b.remove(0, b.length)   // (the window fills its field with the minimum: emptied first, as a person would)
+        for (var i = 0; i < t.length; i++) b.insert(b.cursorPosition, t[i])
+    }
+    function badgeIn() {
+        var f = fieldOf(dlg.contentItem), t = f.btcfield
+        var a = find(f, 'amountBtcBadge'), b = find(f, 'amountBtcBadgeBelow')
+        var where = a && a.visible ? 'in' : b && b.visible && b.parent.visible ? 'below' : null
+        var it = where === 'in' ? a : b
+        return JSON.stringify({ where: where, text: it ? it.text : null, x: a ? a.x : null, w: a ? a.width : null,
+                                typed: t.text, len: t.length, px: t.font.pixelSize, lp: t.leftPadding,
+                                rp: t.rightPadding, fieldW: t.width, code: Daemon.fx.fiatCurrency })
+    }
     function state() {
         var f = fieldOf(dlg.contentItem)
         return JSON.stringify({ send: lineOf(dlg.contentItem, 'amountLimitSend'),
@@ -712,13 +749,14 @@ _SLOTS = ('below: [ Rectangle { implicitHeight: 48; Layout.fillWidth: true } ]\n
 
 
 def _run(mode, scene, *, setting=100, system=1.0, fx=(False, False), wallets=None, jobs=None, parsers=None,
-         timeout=900, language=None):
+         timeout=900, language=None, currency='EUR'):
     tmp = tempfile.mkdtemp(prefix='amounts-tile-')
     try:
         if mode == 'lnurl':   # (the parsers are context objects of the driver, named in the scene by a list)
             scene = scene.replace('parsersList[i]', '[%s][i]' % ', '.join('Parsers%d' % i for i in range(len(parsers))))
         a = dict(mode=mode, setting=setting, system=system, fx=list(fx), wallets=wallets or {'a': [0, 0, True]},
-                 jobs=jobs or [], parsers=parsers or [], m3=M3, scene=scene, tmp=tmp, seed=SEED, language=language)
+                 jobs=jobs or [], parsers=parsers or [], m3=M3, scene=scene, tmp=tmp, seed=SEED, language=language,
+                 currency=currency)
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         try:
             proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, json.dumps(a)], capture_output=True,
@@ -1261,6 +1299,37 @@ ApplicationWindow {
     }
 }
 '''
+
+
+class TestTheBadgeInTheOwnersWindow(unittest.TestCase):
+    """BR-618 (fix round 1, review B F3 — the coordinator's decision): the owner's own window — the REAL LnurlPayDialog
+    on a 360 dp phone (its content column 264), 100 %, fiat on with CZK and with EUR: «0,0015» typed on ru and «0.0015»
+    on en stand INSIDE the field, right of the digits (the owner's words: right of the digits being typed), the badge
+    «= 150 000 sat» (by hand: 0,0015 BTC) at least 4 px clear of the digits (PT Mono: 0.6 em a glyph, by hand) and
+    inside the field's text area"""
+
+    CASES = (('ru_RU', '0,0015', 'CZK'), ('ru_RU', '0,0015', 'EUR'), ('en_UK', '0.0015', 'CZK'),
+             ('en_UK', '0.0015', 'EUR'))
+
+    @classmethod
+    def setUpClass(cls):
+        parser = dict(min_sendable_sat=100, max_sendable_sat=1_000_000, comment_allowed=0, domain='coffee.example',
+                      metadata_plaintext='Coffee', callback_url='https://coffee.example/cb')
+        cls.badges = {}
+        for lang, typed, code in cls.CASES:
+            out = _run('lnurl', _LNURL_SCENE, fx=(True, True), wallets={'a': [0, 0, True]}, parsers=[parser],
+                       jobs=[dict(N=0, fx=(True, True), typed=typed)], language=lang, currency=code)
+            cls.badges[(lang, code)] = out['jobs'][0]['badge']
+        print('OWNERS-WINDOW', json.dumps({repr(k): v for k, v in cls.badges.items()}))
+
+    def test_the_badge_is_right_of_the_digits(self):
+        for lang, typed, code in self.CASES:
+            b = self.badges[(lang, code)]
+            with self.subTest(language=lang, currency=code):
+                self.assertEqual((typed, code, 'in', '= 150' + NB + '000 sat'), (b['typed'], b['code'], b['where'],
+                                                                                b['text']), b)
+                self.assertGreaterEqual(b['x'], b['lp'] + 0.6 * b['px'] * b['len'] + 4, b)
+                self.assertLessEqual(b['x'] + b['w'], b['fieldW'] - b['rp'] + 0.5, b)
 
 
 class TestLnurlFieldsAsWide(unittest.TestCase):

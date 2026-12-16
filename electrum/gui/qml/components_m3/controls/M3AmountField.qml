@@ -142,7 +142,10 @@ ColumnLayout {
     property string _badgeText: ''
     readonly property bool _badgeShown: root._btcText && !amount.readOnly
     // the badge stands right after the digits while it fits the field's text area, else on the line under the field
-    readonly property bool _badgeBelow: badgeIn._end - badgeIn._left + m3.space8 + badgeIn.implicitWidth
+    // (fix round 1, review B F3 — the coordinator's decision: the gap and the badge's own side paddings 6, so that
+    // «0,0015» keeps it beside the digits in the owner's window, LnurlPay at 360 dp, 100 %, CZK; at least 4 px clear)
+    readonly property real _badgeGap: 6
+    readonly property bool _badgeBelow: badgeIn._end - badgeIn._left + root._badgeGap + badgeIn.implicitWidth
         > amount.width - amount.leftPadding - amount.rightPadding
     // (check R3, BR-427) the line under the field is shown and hidden only outside a press the keyboard zone holds:
     // a change during the hold (the focus taken by a button pressed with the keyboard open puts the sats into the field
@@ -160,7 +163,53 @@ ColumnLayout {
     Connections {
         target: root._zone
         ignoreUnknownSignals: true  // (a zone without `held` — the scenes' stand-ins — has no heldChanged)
-        function onHeldChanged() { root._syncBadgeRow() }
+        function onHeldChanged() {
+            root._syncBadgeRow()
+            if (root._zone.held !== true && root._rowRunDeferred) {
+                root._rowRunDeferred = false
+                badgeRowInView.restart()
+            }
+        }
+    }
+    // (fix round 1, review B F1 + review A F8, plan v2 N10) the line appears while typing, and M3KeyboardFollower acts on
+    // the focus and the keyboard only, never while typing (its margin under the field is less than the line's depth):
+    // on its screens (InvoicePage, Open Channel, LnurlPay, LnurlWithdraw) the field brings the line into the part of
+    // its Flickable above the keyboard itself, once the layout has settled (as the follower waits), as little as
+    // needed and never the field's top out of view; a run that falls inside a press the zone holds waits for its end
+    // (BR-427: nothing moves under the finger). A Flickable with its own rule (`scrollsToFocusItself`: Create
+    // Invoice's keepInView, which keeps this line itself) is left to it. Nothing without the on-screen keyboard
+    property bool _rowRunDeferred: false
+    on_BadgeRowShownChanged: if (root._badgeRowShown) badgeRowInView.restart()
+    Timer {
+        id: badgeRowInView
+        interval: 150
+        onTriggered: root._badgeRowIntoView()
+    }
+    function _badgeRowIntoView() {
+        if (!root._badgeRowShown || !amount.activeFocus || !root._zone || root._zone.state !== 'visible')
+            return
+        if (root._zone.held === true) {
+            root._rowRunDeferred = true
+            return
+        }
+        var f = root.parent
+        while (f && !(f.contentY !== undefined && f.contentHeight !== undefined && f.originY !== undefined
+                      && f.contentItem !== undefined && typeof f.returnToBounds === 'function'))
+            f = f.parent
+        if (!f || f.scrollsToFocusItself === true || f.height <= 0)
+            return
+        var viewBottom = Math.min(f.height, root._zone.mapToItem(f, 0, root._zone.height).y)
+        var top = amount.mapToItem(f.contentItem, 0, 0).y - m3.space16
+        var bottom = badgeRow.mapToItem(f.contentItem, 0, badgeRow.height).y
+        var y = f.contentY
+        if (bottom - top > viewBottom || top < y)
+            y = top
+        else if (bottom > y + viewBottom)
+            y = bottom - viewBottom
+        else
+            return
+        var maxY = f.originY + f.contentHeight + f.bottomMargin - f.height
+        f.contentY = Math.max(f.originY - f.topMargin, Math.min(y, maxY))
     }
 
     function _edited() {
@@ -239,7 +288,9 @@ ColumnLayout {
     // the sats of a text read as bitcoins put into the field (the badge's tap, the keyboard's action key, the focus
     // leaving): a fresh parse (textAsSats may be gone), written by the control — the flag falls, the parse follows.
     // Only while the field is enabled (plan v2 R5 as changed with the coordinator 16.12): a field turned off (the amount
-    // taken by the invoice) hands nothing out any more — its look shows the sats (_look) and the screen writes its own
+    // taken by the invoice) puts nothing into its text and hands out no OTHER amount — its look shows the sats of the
+    // same parse (_look; when another parse deleted textAsSats the look parses afresh and hands that same amount out
+    // again, as a quote does: fix round 1, review A F5) and the screen writes its own
     function _takeSats() {
         if (!root._btcText || !amount.enabled)
             return
@@ -423,8 +474,8 @@ ColumnLayout {
                 readonly property real _left: amount.effectiveHorizontalAlignment === TextInput.AlignRight
                     ? amount.width - amount.rightPadding - typedMetrics.advanceWidth : amount.leftPadding
                 readonly property real _end: _left + typedMetrics.advanceWidth
-                x: amount.effectiveHorizontalAlignment === TextInput.AlignRight ? _left - m3.space8 - width
-                                                                               : _end + m3.space8
+                x: amount.effectiveHorizontalAlignment === TextInput.AlignRight ? _left - root._badgeGap - width
+                                                                               : _end + root._badgeGap
                 y: amount.topPadding + (amount.height - amount.topPadding - amount.bottomPadding - height) / 2
             }
         }
@@ -485,8 +536,8 @@ ColumnLayout {
     component Badge: AbstractButton {
         focusPolicy: Qt.NoFocus
         text: root._badgeText
-        leftPadding: m3.space8
-        rightPadding: m3.space8
+        leftPadding: 6
+        rightPadding: 6
         topPadding: m3.space4
         bottomPadding: m3.space4
         background: Rectangle {

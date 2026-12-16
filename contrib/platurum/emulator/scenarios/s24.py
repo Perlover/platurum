@@ -2,17 +2,27 @@
 sat field of «Create Invoice» are requested and paid as bitcoins.
 
 Stand Ф1. The app's language en_UK, the unit sat (the stand's config). Path: Home → Receive → a tap on the amount field
-→ «0», «.», «0», «0», «1», «5» TAPPED on Gboard's keys (uiautomator --windows, no limit on a key's label) → the probe's
-tree: the badge «= 150 000 sat» → Gboard's action key («Next»; measured on the base: editingFinished, then the focus
-leaves) → the field read at once → «Lightning» → the request page → a tap on its QR → its bolt11 → B pays it.
-Expected values by hand: 0.0015 BTC = 150 000 sat; a bolt11 of 150 000 sat on regtest starts «lnbcrt1500u1» (1 500
-micro-bitcoins, the shortest multiplier); B's side, read settled, is the side before − 150 000 (a direct channel).
+→ «0», «.», «0», «0», «0», «5» TAPPED on Gboard's keys (uiautomator --windows, no limit on a key's label) → the probe's
+tree: the badge «= 50 000 sat» → Gboard's action key («Next»; measured on the base: editingFinished, then the focus
+leaves) → the field read at once → «Lightning» → the request page → a tap on its QR → its bolt11, judged first → only a
+request of the expected amount is paid by B.
+Expected values by hand: 0.0005 BTC = 50 000 sat (the order's own trap, BR-618: «0,0005» is 50 000 sat, never 5 nor
+500 000); a bolt11 of 50 000 sat on regtest starts «lnbcrt500u1» (500 micro-bitcoins, the shortest multiplier); B's
+side, read settled, is the side before − 50 000 (a direct channel).
+Fix round 1 (16.12, the prove of 9d15adddf): B's side of the stand's channel is 500 000 sat (Ф1: 0.005 BTC pushed)
+less its reserve (1 % of 0.02 BTC = 20 000 sat), and prove pays in up to four runs (the baseline, the qml fault — its
+request is still of the right amount —, and the run after each revert): with 150 000 sat a run the fourth payment
+found 50 000 sat on B's side and failed («green after: red»). 50 000 sat a run leaves room for all of them. And a
+request of another amount is a red of `s24.request.amount` read from its bolt11 — never paid (a request without an
+amount, as under s24-fraction-as-sat, made B's lnpay refuse with «Missing amount»: a harness error, not the red the
+fault owes).
 Named checks:
-  s24.after_next      — right after the action key, before any other touch: the field shows «150 000» and no badge
+  s24.after_next      — right after the action key, before any other touch: the field shows «50 000» and no badge
                         is visible ← fault s24-no-conversion [qml] (the field never puts the sats in on editingFinished
                         or on the focus leaving);
-  s24.request.amount  — the bolt11 is of 150 000 sat and B's side moved by 150 000 ← fault s24-fraction-as-sat [py]
-                        (QEConfig.typedFractionIsBtc answers False: the fraction is read as a fraction of a sat).
+  s24.request.amount  — the bolt11 is of 50 000 sat and B's side moved by 50 000 ← fault s24-fraction-as-sat [py]
+                        (QEConfig.typedFractionIsBtc answers False: the fraction is read as a fraction of a sat — the
+                        request has no amount at all, judged from its bolt11, unpaid).
 Diagnostics: the badge's text before the action key; the keys Gboard shows; R7 — the same typing on Gboard ru-RU (the
 device's locale by adb root + setprop + reboot, the app's language still en_UK) and its action key «Следующая клавиша»:
 the field right after it (recorded, not judged).
@@ -30,10 +40,11 @@ TITLE = 'amount-btc-gboard'
 FAULTS = {'s24-no-conversion': 's24.after_next', 's24-fraction-as-sat': 's24.request.amount'}
 STIMULI = ()
 SETTLES_B = True
-TYPED = '0.0015'
-SAT = 150_000
-BOLT11_PREFIX = 'lnbcrt1500u1'
-BADGE = '= 150 000 sat'
+TYPED = '0.0005'
+SAT = 50_000
+BOLT11_PREFIX = 'lnbcrt500u1'
+BADGE = '= 50 000 sat'
+SHOWN = '50 000'   # the field after the action key (the app's groups, spaces normalized)
 ACTION_KEYS = ('Next', 'Следующая клавиша', 'Done', 'Готово')
 DELETE_KEYS = ('Delete', 'Удалить')
 _BOLT11 = re.compile(r'^lnbcrt[0-9a-z]+$', re.I)
@@ -173,23 +184,28 @@ def run(ctx):
                         f'typed «{TYPED}»: the field {typed["text"]!r}, the badge {typed["badge"]!r}', diagnostic=True))
     after = press_action(ctx, kmap)
     ctx.measure['S24']['after_next'] = after
-    ok = norm(after['text']) == '150 000' and after['badge'] is None
+    ok = norm(after['text']) == SHOWN and after['badge'] is None
     checks.append(Check('s24.after_next', ok, '' if ok else
-                        f"after «{after['key']}»: expected the field «150 000» and no badge, got {after['text']!r} and "
+                        f"after «{after['key']}»: expected the field «{SHOWN}» and no badge, got {after['text']!r} and "
                         f"the badge {after['badge']!r}"))
     bolt11 = request_bolt11(ctx)
     ctx.measure['S24']['bolt11_prefix'] = bolt11[:len(BOLT11_PREFIX) + 2]
-    paid = None
+    # (fix round 1) the request's amount is read from its bolt11 first: a request of another amount (none at all
+    # included) is the red of this check, and B never pays it
+    paid, moved, why = None, None, ''
     try:
-        r = b.lnpay(bolt11, timeout=60)
-        paid = bool(r.get('success'))
+        if bolt11.startswith(BOLT11_PREFIX):
+            r = b.lnpay(bolt11, timeout=60)
+            paid = bool(r.get('success'))
+            why = '' if paid else f", B's last log line {(r.get('log') or [''])[-1:]!r}"
     finally:
         away.back_home(ctx)
-    moved = before - b.balance_sat() if paid else None
+    if paid:
+        moved = before - b.balance_sat()
     ok = bolt11.startswith(BOLT11_PREFIX) and moved == SAT
     checks.append(Check('s24.request.amount', ok, '' if ok else
-                        f'expected a bolt11 «{BOLT11_PREFIX}…» paid with B\'s side − {SAT}, got «{bolt11[:20]}…», '
-                        f'paid {paid}, B moved by {moved}'))
+                        f'expected a request of {SAT} sat (a bolt11 «{BOLT11_PREFIX}…») paid with B\'s side − {SAT}, '
+                        f'got «{bolt11[:20]}…» (paid only when of {SAT} sat): paid {paid}, B moved by {moved}{why}'))
     if not _RU_DONE:   # R7 once, in the smoke and prove's baseline (not under a fault)
         _RU_DONE.append(True)
         try:

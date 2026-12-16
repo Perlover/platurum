@@ -167,13 +167,16 @@ class TestConfig(QETestCase):
         self.assertTrue(b.match('2100000000000000').hasMatch())
         self.assertFalse(b.match('12100000000000000').hasMatch())
 
-    def _sat_on(self, sign):
-        """the base unit sat and the decimal sign of a language (both restored after the cell)"""
+    def _sat_on(self, sign, point_groups=False):
+        """the base unit sat and the decimal sign of a language, and whether its thousands are grouped by the point
+        (BR-618 fix round 1; all restored after the cell)"""
         c = self.q.config
         self.addCleanup(setattr, c, 'BTC_AMOUNTS_DECIMAL_POINT', c.BTC_AMOUNTS_DECIMAL_POINT)
         self.addCleanup(setattr, c, 'amt_decimal_sign', c.amt_decimal_sign)
+        self.addCleanup(setattr, self.q, '_point_groups', getattr(self.q, '_point_groups', False))
         c.BTC_AMOUNTS_DECIMAL_POINT = 0
         c.amt_decimal_sign = sign
+        self.q._point_groups = point_groups
 
     @qt_test
     def test_typed_fraction_is_btc(self):
@@ -207,7 +210,7 @@ class TestConfig(QETestCase):
     def test_sat_field_regex(self):
         # Platurum (BR-618, plan v2 Q3, R3, R4): the validator of the sat field, through Qt's own validator (the
         # states the field sees): sats up to 16 digits; with the sign up to 8 digits and 8 after it; on a point
-        # language no comma and no digit after a leading zero
+        # language no comma; (fix round 1, review A F4) no digit after a leading zero on every language
         from PyQt6.QtGui import QRegularExpressionValidator, QValidator
         ok, mid, bad = QValidator.State.Acceptable, QValidator.State.Intermediate, QValidator.State.Invalid
 
@@ -217,10 +220,19 @@ class TestConfig(QETestCase):
         self._sat_on(',')
         for text, want in (('0,0015', ok), ('0.0015', ok), ('0,00150000', ok), ('0,001500001', bad),
                            ('12345678,5', ok), ('123456789,5', bad), ('2100000000000000', ok),
-                           ('12100000000000000', bad), ('5,', ok), (',5', ok), ('1 500', ok), ('00015', ok),
+                           ('12100000000000000', bad), ('5,', ok), (',5', ok), ('1 500', ok), ('00015', bad),
+                           ('05', bad), ('0', ok), ('0,5', ok), ('00,5', bad), ('1.500', ok),
                            ('0,001 5', ok), ('0,0015\n', mid), ('1,5,0', bad), ('0.0015 BTC', bad)):
             with self.subTest(sign=',', text=text):
                 self.assertEqual(want, state(text))
+        # (fix round 1, review A F3) a comma language grouping its thousands by the point: the point only after a whole
+        # part 0 or none
+        self.q._point_groups = True
+        for text, want in (('10.000', bad), ('1.5', bad), ('1.', bad), ('10.', bad), ('0.0015', ok), ('.5', ok),
+                           ('0.', ok), ('10,5', ok), ('0,0015', ok), ('1,500', ok), ('10000', ok), ('00.5', bad)):
+            with self.subTest(sign=',', pointGroups=True, text=text):
+                self.assertEqual(want, state(text))
+        self.q._point_groups = False
         self.q.config.amt_decimal_sign = '.'
         for text, want in (('0.0015', ok), ('0,0015', bad), ('0,', bad), ('05', bad), ('00', bad), ('0', ok),
                            ('0.', ok), ('.5', ok), ('105', ok), ('1 500', ok), ('10.5', ok), ('0.00150000', ok),

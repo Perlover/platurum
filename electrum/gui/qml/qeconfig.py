@@ -38,6 +38,13 @@ def decimal_sign_of(language: str) -> str:
     return ',' if QLocale(language).decimalPoint() == ',' else '.'
 
 
+def thousands_point_of(language: str) -> bool:
+    """Platurum (BR-618, track amount-btc fix round 1, review A F3): does `language` (a code of the app's languages)
+    write the decimal comma AND group the thousands by the point (QLocale, CLDR: de «10.000» is ten thousand)? There a
+    point typed or pasted into the sat field is the decimal sign only after a whole part 0 or none (satFieldRegex)"""
+    return decimal_sign_of(language) == ',' and QLocale(language).groupSeparator() == '.'
+
+
 def app_language_at_start(config: 'SimpleConfig') -> str:
     """Platurum (BR-383): the language the app speaks from its start: the one chosen in the settings, or for
     "Default" the one detected (the expression run_electrum hands to set_language before the GUI loads)"""
@@ -107,6 +114,9 @@ class QEConfig(AuthMixin, QObject):
         # the validators) read this one attribute; util.DECIMAL_POINT and the external formats keep the dot.
         language_at_start = app_language_at_start(config)
         config.amt_decimal_sign = decimal_sign_of(language_at_start)
+        # Platurum (BR-618, fix round 1): the thousands grouped by the point there (the sat field's validator), decided
+        # with the sign, once
+        self._point_groups = thousands_point_of(language_at_start)
         # Platurum (BR-138): the app is laid out right to left (mirrored) when the language it speaks from its start is
         # written right to left (Arabic, Persian) — decided ONCE, here, as the decimal sign: a language chosen later
         # applies on the next start. Amounts with their unit are then one left-to-right isolate (SimpleConfig.amt_isolate)
@@ -219,20 +229,23 @@ class QEConfig(AuthMixin, QObject):
         """Platurum (BR-618): the validator of the bitcoin amount field while the base unit is sat. A whole number of
         sat (up to 16 digits, as btcAmountRegex in sat), or a number with the decimal sign, which the field reads as
         bitcoins (typedFractionIsBtc): up to 8 digits, the sign, up to 8 digits — the shape of btcAmountRegex in BTC.
-        No msat typed by hand: a fraction of a sat is written by the app only. The sign: on a language with the
-        decimal comma either sign, one of them, once; on a language with the point only the point, and the whole part
-        is '0' or starts with another digit than 0 — a comma typed there is refused, and «0,0015» must not end as
-        «00015» = 15 sat."""
+        No msat typed by hand: a fraction of a sat is written by the app only. The whole part is '0' or starts with
+        another digit than 0 on every language (fix round 1, review A F4: a keyboard without the decimal key must not
+        turn «0», «0015» into 00015 = 15 sat). The sign: on a language with the decimal comma either sign, one of them,
+        once — except that where the point groups the thousands (thousands_point_of: «10.000» is ten thousand there)
+        the point is the sign only after a whole part '0' or none (fix round 1, review A F3: «10.000» is never 10
+        bitcoins); on a language with the point only the point — a comma typed there is refused, and «0,0015» must not
+        end as «00015» = 15 sat."""
         digit = '[0-9](?:%s(?=[0-9]))?' % _AMOUNT_SEPARATORS_RE
-        if self.config.amt_decimal_sign == ',':
-            whole = '(?:%s){0,16}' % digit
-            btc_whole = '(?:%s){0,8}' % digit
-            point = '[.,]'
+        whole = '(?:0|[1-9](?:%s(?=[0-9]))?(?:%s){0,15})?' % (_AMOUNT_SEPARATORS_RE, digit)
+        btc_whole = '(?:0|[1-9](?:%s(?=[0-9]))?(?:%s){0,7})?' % (_AMOUNT_SEPARATORS_RE, digit)
+        if self.config.amt_decimal_sign != ',':
+            fraction = btc_whole + '\\.'
+        elif getattr(self, '_point_groups', False):
+            fraction = '(?:%s,|0?\\.)' % btc_whole
         else:
-            whole = '(?:0|[1-9](?:%s(?=[0-9]))?(?:%s){0,15})?' % (_AMOUNT_SEPARATORS_RE, digit)
-            btc_whole = '(?:0|[1-9](?:%s(?=[0-9]))?(?:%s){0,7})?' % (_AMOUNT_SEPARATORS_RE, digit)
-            point = '\\.'
-        return QRegularExpression('^(?:%s|%s%s(?:%s){0,8})$' % (whole, btc_whole, point, digit))
+            fraction = btc_whole + '[.,]'
+        return QRegularExpression('^(?:%s|%s(?:%s){0,8})$' % (whole, fraction, digit))
 
     @pyqtSlot(str, result=bool)
     def typedFractionIsBtc(self, text: str) -> bool:

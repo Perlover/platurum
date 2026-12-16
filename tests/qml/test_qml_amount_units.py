@@ -24,6 +24,10 @@ Behaviour, against the REAL QEConfig (electrum/gui/qml/qeconfig.py) on a SimpleC
   whose groups do not fit shows its plain digits with the fraction; in the dialog column (264) a prefill before the
   first layout shows groups at x2 and plain digits at x3, and a change of the text size from x3 to x2 brings the
   groups back.
+- BR-618 (track amount-btc; fix round 1): TestTheBitcoinFraction (F-cells, F11q: a quote while the bitcoins are still
+  typed), TestTheBadgeFits (the badge inside the field while it fits, the boundary swept), TestPointGroupsLanguages
+  (de: a point after another whole part than 0 is never the decimal sign), TestNoLeadingZero (no digit after a leading
+  zero, every language), TestLnurlWithdrawTakesBitcoins; linters TestBitcoinFractionLinters.
 - TestLnurlWithdrawFollowsTheMaximum (S6): the real LnurlWithdrawDialog.qml — its field shows the maximum the wallet
   can receive, and a new capacity after opening fills it again.
 - TestTheShownRatesFollowTheTx (BR-102): the rate texts the screens bind follow each new transaction.
@@ -261,9 +265,15 @@ class Fx(QObject):
     def fiatCurrency(self): return 'EUR'
     @pyqtProperty('QRegularExpression', constant=True)
     def fiatAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    # (BR-618 fix round 1, F11q: after the step 'rate' the fiat of the amount — a made-up rate, 1 sat = 0.0001 EUR, by
+    # hand: 150 000 sat = 15.00; before it any amount is 0.01 as before)
+    byAmount = False
     @pyqtSlot('QVariant', result=str)
     @pyqtSlot('QVariant', bool, result=str)
-    def fiatValue(self, v, plain=True): return '0.01'
+    def fiatValue(self, v, plain=True):
+        if not Fx.byAmount:
+            return '0.01'
+        return '%.2f' % ((v.satsInt if hasattr(v, 'satsInt') else int(v)) / 10000)
     @pyqtSlot(str, result=str)
     @pyqtSlot(str, bool, result=str)
     def satoshiValue(self, t, plain=True): return '1'  # any fiat text is 1 sat here
@@ -271,6 +281,8 @@ class Fx(QObject):
     def rateKnown(self): return True  # (as qefx.py: the fiat field is on only with a rate, track fiat-show)
     @pyqtSlot()
     def emitQuotes(self): self.quotesUpdated.emit()
+    @pyqtSlot()
+    def rateByAmount(self): Fx.byAmount = True
 
 from electrum.gui.qml.qetypes import QEAmount
 
@@ -365,6 +377,7 @@ ApplicationWindow {
         else if (name === 'unit') Config.baseUnit = arg
         else if (name === 'scale') Config.m3TextScale = arg
         else if (name === 'quotes') Daemon.fx.emitQuotes()
+        else if (name === 'rate') Daemon.fx.rateByAmount()
         // BR-618 (track amount-btc): a text typed key by key — each character inserted where the cursor is, through
         // the field's validator as a keyboard's character is (a refused one leaves the text as it was)
         else if (name === 'type') { for (var i = 0; i < arg.length; i++) f.btcfield.insert(f.btcfield.cursorPosition, arg[i]) }
@@ -397,7 +410,7 @@ ApplicationWindow {
         var a = f.textAsSats
         var b = f.btcfield
         return JSON.stringify({ text: f.text, focus: b.activeFocus, cursor: b.cursorPosition, badge: shownBadge(),
-            amountText: f.amountText,
+            amountText: f.amountText, fiat: f.fiatText,
             sats: a ? a.satsInt : null, msats: a ? a.msatsInt : null, changes: app.changes,
             satsChanges: app.satsChanges, handedOut: app.handedOut, core: app.core, inner: b.width - b.leftPadding - b.rightPadding, px: b.font.pixelSize,
             textScale: m3.textScale })
@@ -547,6 +560,7 @@ for name, sc in scenarios.items():
     SYSTEM[0] = sc.get('system', 1.0)
     QEConfig.instance = None
     q = QEConfig(config)
+    Fx.byAmount = False
     engine = QQmlEngine()
     ctx = engine.rootContext()
     appcontroller, daemon = AppController(), Daemon()
@@ -800,6 +814,8 @@ class TestTheBitcoinFraction(unittest.TestCase):
             'F11': dict(ru, steps=typed_ru + [['blur'], ['quotes'], S, ['external', '5'], ['width', 300], S,
                                               ['unit', 'sat'], S]),
             'F11b': dict(ru, steps=typed_ru + [['external', '5'], ['width', 300], S, ['blur'], S]),
+            # (fix round 1, review A F2) a quote while the bitcoins are still in the focused field
+            'F11q': dict(ru, steps=typed_ru + [['rate'], ['quotes'], S]),
             'F12': dict(ru, steps=typed_ru + [['fiatFocus'], ['quotes'], S]),
             'F13': dict(ru, steps=typed_ru + [['unit', 'BTC'], S]),
             'F15': dict(ru, steps=[['focus'], ['type', '1,500'], S]),
@@ -893,6 +909,15 @@ class TestTheBitcoinFraction(unittest.TestCase):
         self.assertEqual(('0,0015', 150000, [150000, 150000000]), (editing['text'], editing['sats'], editing['amountParsed']))
         self.assertEqual(('150' + NB + '000', None, 150000), (out['text'], out['badge'], out['sats']))
 
+    def test_f11q_a_quote_while_the_bitcoins_are_typed(self):
+        # fix round 1 (review A F2): a quote comes while «0,0015» is still in the focused field — the amount stays the
+        # bitcoins' (0,0015 BTC = 150 000 sat = 150 000 000 msat), the badge stays, the fiat is that of 150 000 sat (the
+        # made-up rate of the step 'rate', 1 sat = 0.0001 EUR: 15.00, by hand)
+        (st,) = self.out['F11q']
+        self.assertEqual(('0,0015', '= 150' + NB + '000 sat', 150000, 150000000, [150000, 150000000], '15.00'),
+                         (st['text'], st['badge']['text'] if st['badge'] else None, st['sats'], st['msats'],
+                          st['amountParsed'], st['fiat']))
+
     def test_f12_a_quote_while_the_fiat_field_has_the_focus(self):
         (st,) = self.out['F12']
         self.assertEqual(('150' + NB + '000', None, 150000), (st['text'], st['badge'], st['sats']))
@@ -929,6 +954,121 @@ class TestTheBitcoinFraction(unittest.TestCase):
         typed, out = self.out['F16']
         self.assertEqual(('0,', '= 0 sat'), (typed['text'], typed['badge']['text']))
         self.assertEqual(('0', None, 0), (out['text'], out['badge'], out['sats']))
+
+
+class TestTheBadgeFits(unittest.TestCase):
+    """BR-618 (fix round 1, review B F2): the brief's decision — the badge stands inside the field right after the
+    digits WHILE IT FITS, else on the line under the field. The real field and QEConfig of ru_RU, «0,00150000» typed (ten
+    glyphs), the column swept across the boundary (236 to 320 by 4). Expected from outside the product's formula: where
+    the badge is DRAWN against the field's text area (its width less its paddings), the digits' end by hand (PT Mono:
+    0.6 em a glyph), the gap of the design (6 px, at least 4 px clear of the digits):
+    - a badge inside the field starts at least 4 px after the digits and ends inside the text area;
+    - the sweep sees both places;
+    - a badge on the line under the field would not have fitted beside the digits (2 px for the glyphs' rounding)."""
+
+    COLUMNS = list(range(236, 324, 4))
+    TYPED = '0,00150000'
+    GAP = 6
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _fields({'c%d' % c: dict(unit='sat', language='ru_RU', column=c,
+                                           steps=[['focus'], ['type', cls.TYPED], S]) for c in cls.COLUMNS})
+
+    def test_inside_while_it_fits_else_below(self):
+        wheres, widths = {}, []
+        for c in self.COLUMNS:
+            (st,) = self.out['c%d' % c]
+            b = st['badge']
+            with self.subTest(column=c):
+                self.assertEqual(self.TYPED, st['text'])
+                self.assertIsNotNone(b)
+                wheres[c] = b['where']
+                if b['where'] == 'in':
+                    widths.append(b['w'])
+                    self.assertGreaterEqual(b['x'], b['lp'] + 0.6 * b['px'] * b['len'] + 4, b)
+                    self.assertLessEqual(b['x'] + b['w'], b['fieldW'] - b['rp'] + 0.5, b)
+        self.assertEqual({'in', 'below'}, set(wheres.values()), wheres)
+        w = max(widths)
+        for c in self.COLUMNS:
+            (st,) = self.out['c%d' % c]
+            if st['badge']['where'] == 'below':
+                need = 0.6 * st['px'] * len(st['text']) + self.GAP + w
+                with self.subTest(column=c):
+                    self.assertGreater(need + 2, st['inner'], (st['inner'], need))
+
+
+class TestPointGroupsLanguages(unittest.TestCase):
+    """BR-618 (fix round 1, review A F3 — the coordinator's decision): on a language with the decimal comma whose
+    thousands are grouped by the POINT (German here: «10.000» is ten thousand), a point in the sat field is the decimal
+    sign only after a whole part «0» or none — «0.0015» is still 0,0015 BTC; «10.000» and «1.5» are never bitcoins: a
+    paste of them is refused whole, the point is not typed after another whole part. The comma stays the decimal sign;
+    on a comma language with other groups (Russian) «1.500» is 1.5 BTC as before. The real field and QEConfig. Expected
+    by hand: 0,0015 BTC = 150 000 sat; «10.000» typed key by key without its point = 10 000 sat."""
+
+    @classmethod
+    def setUpClass(cls):
+        de = {'unit': 'sat', 'language': 'de_DE'}
+        ru = {'unit': 'sat', 'language': 'ru_RU'}
+        cls.out = _fields({
+            'typed10k': dict(de, steps=[['focus'], ['type', '10.000'], S]),
+            'pasted10k': dict(de, steps=[['focus'], ['clip', '10.000'], ['paste'], S]),
+            'typed1p5': dict(de, steps=[['focus'], ['type', '1.5'], S]),
+            'typedPoint': dict(de, steps=[['focus'], ['type', '0.0015'], S]),
+            'pastedPoint': dict(de, steps=[['focus'], ['clip', '0.0015'], ['paste'], S]),
+            'typedEmptyWhole': dict(de, steps=[['focus'], ['type', '.0015'], S]),
+            'typedComma': dict(de, steps=[['focus'], ['type', '0,0015'], S]),
+            'pastedComma': dict(de, steps=[['focus'], ['clip', '1,5'], ['paste'], S]),
+            'ruPoint': dict(ru, steps=[['focus'], ['type', '1.500'], S]),
+        })
+
+    def _got(self, name):
+        (st,) = self.out[name]
+        return st['text'], st['badge']['text'] if st['badge'] else None, st['sats']
+
+    def test_ten_thousand_is_never_bitcoins(self):
+        self.assertEqual(('10000', None, 10000), self._got('typed10k'))
+        self.assertEqual(('', None, 0), self._got('pasted10k'))
+        self.assertEqual(('15', None, 15), self._got('typed1p5'))
+
+    def test_a_point_after_zero_is_bitcoins(self):
+        badge = '= 150' + NB + '000 sat'
+        for name, text in (('typedPoint', '0.0015'), ('pastedPoint', '0.0015'), ('typedEmptyWhole', '.0015'),
+                           ('typedComma', '0,0015')):
+            with self.subTest(case=name):
+                self.assertEqual((text, badge, 150000), self._got(name))
+        self.assertEqual(('1,5', '= 1' + NB + '50' + NB + '000' + NB + '000 sat', 150000000), self._got('pastedComma'))
+
+    def test_other_groups_keep_the_point(self):
+        self.assertEqual(('1.500', '= 1' + NB + '50' + NB + '000' + NB + '000 sat', 150000000), self._got('ruPoint'))
+
+
+class TestNoLeadingZero(unittest.TestCase):
+    """BR-618 (fix round 1, review A F4 — the coordinator's decision): in the sat field no digit follows a leading zero,
+    on every language — a keyboard without the decimal key typing «0», «0», «0», «1», «5» on Russian leaves «0» (never
+    00015 = 15 sat); «05» likewise; «0,0015» and «1500» as before. The real field and QEConfig; expected by hand."""
+
+    @classmethod
+    def setUpClass(cls):
+        ru = {'unit': 'sat', 'language': 'ru_RU'}
+        cls.out = _fields({
+            'ru00015': dict(ru, steps=[['focus'], ['type', '00015'], S]),
+            'ru05': dict(ru, steps=[['focus'], ['type', '05'], S]),
+            'de00015': dict(unit='sat', language='de_DE', steps=[['focus'], ['type', '00015'], S]),
+            'en00015': dict(unit='sat', language='en_UK', steps=[['focus'], ['type', '00015'], S]),
+            'pasted00015': dict(ru, steps=[['focus'], ['clip', '00015'], ['paste'], S]),
+            'ru1500': dict(ru, steps=[['focus'], ['type', '1500'], S]),
+        })
+
+    def test_no_digit_after_a_leading_zero(self):
+        for name in ('ru00015', 'ru05', 'de00015', 'en00015'):
+            (st,) = self.out[name]
+            with self.subTest(case=name):
+                self.assertEqual(('0', None, 0), (st['text'], st['badge'], st['sats']))
+        (p,) = self.out['pasted00015']
+        self.assertEqual(('', None, 0), (p['text'], p['badge'], p['sats']))
+        (w,) = self.out['ru1500']
+        self.assertEqual(('1500', None, 1500), (w['text'], w['badge'], w['sats']))
 
 
 class TestLnurlWithdrawTakesBitcoins(unittest.TestCase):
@@ -1125,10 +1265,12 @@ class TestTheShownRatesFollowTheTx(unittest.TestCase):
 
 class TestBitcoinFractionLinters(unittest.TestCase):
     """linter: reads QML sources of components_m3 as text (BR-618, track amount-btc, plan v2 L1, L2).
-    - L1: the windows' writes into their amount field (`amountBtc.text = ...`) are exactly the known ones: each writes
-      whole sats in the base unit (Config.formatSatsForEditing), except the taken amount of InvoicePage, written while
-      its editor is off (a fraction of a sat there is msat, the app's). A new writer is a decision of the field's flag
-      (M3AmountField._textChanged: a write while the field is edited counts as the person's).
+    - L1: the windows' writes into their amount field (`amountBtc.text = ...`, and — fix round 1, review A F6 — a
+      binding `text: ...` of the field itself, which writes again whenever its inputs change, also into a focused
+      field) are exactly the known ones: each writes whole sats in the base unit (Config.formatSatsForEditing), except
+      the taken amount of InvoicePage, written while its editor is off (a fraction of a sat there is msat, the app's). A
+      new writer is a decision of the field's flag (M3AmountField._textChanged: a write while the field is edited
+      counts as the person's).
     - L2: the screens that parse the field's text again read its `amountText` (InvoicePage's Pay / Save; Create
       Invoice's `amount`, which PaymentFlow parses when the request is made)."""
 
@@ -1143,10 +1285,20 @@ class TestBitcoinFractionLinters(unittest.TestCase):
         got = []
         for name in sorted(os.listdir(self.M3)):
             if name.endswith('.qml'):
-                for m in re.finditer(r'amountBtc\.text = (.+)', self._read(name)):
+                src = self._read(name)
+                for m in re.finditer(r'amountBtc\.text = (.+)', src):
                     got.append((name, m.group(1).strip()))
+                # (review A F6) the field's own bindings: the lines `text:` one level inside `M3AmountField { id: amountBtc`
+                for m in re.finditer(r'M3AmountField \{\n( +)id: amountBtc\n', src):
+                    ind = m.group(1)
+                    for line in src[m.end():].split('\n'):
+                        if line.strip() and not line.startswith(ind):
+                            break
+                        if line.startswith(ind + 'text:'):
+                            got.append((name, line.strip()))
         self.assertEqual(sorted([
             ('InvoicePage.qml', 'Config.formatMilliSats(invoice.amount, false)'),
+            ('LnurlPayDialog.qml', "text: Config.formatSatsForEditing(invoiceParser.lnurlData['min_sendable_sat'])"),
             ('InvoicePage.qml', 'Config.formatSatsForEditing(v)'),
             ('InvoicePage.qml', 'Config.formatSatsForEditing(invoice.amountOverride.satsInt)'),
             ('LnurlPayDialog.qml', 'Config.formatSatsForEditing(v)'),

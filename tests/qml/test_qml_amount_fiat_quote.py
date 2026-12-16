@@ -13,8 +13,11 @@ on, a click, keys typed one by one, Return, a call of the scene, a measure. The 
   dialog column (264), and at x2 (100 % x 2.0): the figure drawn whole — the first glyph not left of the text area,
   the end not right of it (TextField.positionToRectangle, which follows the field's scroll), the currency code below
   or beside, the font not below its size at 100 %, the field as tall with a long figure as with a short one; at 100 %
-  (phone 1.0 and 0.85, both columns) the fiat row as the row of the base built in the same scene (a second
-  implementation: controls/M3AmountField.qml of 10ed764a5, its fiat RowLayout without the input logic).
+  (phone 1.0 and 0.85, both columns) the fiat row against the row of the base built in the same scene (a second
+  implementation: controls/M3AmountField.qml of 10ed764a5, its fiat RowLayout without the input logic): BR-619 (track
+  amount-btc) — its x, y, height, font and code's line as that row's; the field as wide as the bitcoin field, P =
+  min(320, the column less 2 x 8 and the wider of the unit and the code), its code 8 px after it in a column as wide as
+  the wider of the two.
 - TestMaxConfirmation (BR-387, plan D3): the confirmation scene of test_qml_fiat_show (ConfirmTxDialog over a stand-in
   finalizer built on the real TxFeeSlider) with a MAX amount — without a figure and with an estimate — not valid, then
   valid, then not valid again.
@@ -360,7 +363,7 @@ class TestTheFiatFigureIsWhole(unittest.TestCase):
         self.assertEqual([mid(g) for g in full], [0.0, 0.0, 0.0])
         self.assertLessEqual(fitted['label']['bottom'], full[2]['label']['bottom'])
 
-    def test_k12_at_100_the_row_is_drawn_as_before(self):
+    def test_k12_at_100_the_row_as_before_and_as_wide_as_the_bitcoin_field(self):
         # BR-619 (track amount-btc, plan v2 E1b + check R2): the fiat field is as wide as the bitcoin field, P =
         # min(320, the column less 2 x 8 and the wider of the unit and the code); its code after it, as wide as that
         keys = ('x', 'y', 'h', 'px', 'uy', 'uh', 'utext')

@@ -24,6 +24,9 @@ C9's `press` step clicks «Pay...» as it stands and records what was sent and w
 C12's `clock` step (BR-425) moves the invoices' clock — BaseInvoice._get_cur_time, the core's own seam «for unit tests»,
 read by has_expired and so by the core's expiry status — by the step's seconds and calls QEInvoice.updateStatusString,
 the slot the invoice's real expiry timer calls; the clock is put back after every job.
+BR-618 (track amount-btc): bitcoins typed into the sat field — C6* (en), TestBitcoinsTypedOnRu (ru: W1, C6r); fix
+round 1: W2 (an on-chain page, «Save» clicked for real — its `clickSave` step; main.qml's page loader is a stand-in
+that loads nothing, so the page stays) and C11m (an amount with msat written by the app into the sat field).
 Expected values: sat / msat literals, statuses (PR_UNPAID 0, PR_EXPIRED 1, PR_PAID 3, PR_INFLIGHT 4, PR_FAILED 5) and
 texts typed by hand.
 """
@@ -327,6 +330,10 @@ for job in args['jobs']:
             settle(0.3)
             r['steps'].append([kind, ok, saved_raw(), qstate()])
             w0 = len(override_writes)
+        elif kind == 'clickSave':   # BR-618 (fix round 1, review A F1): a real click on «Save» (its press takes the focus)
+            click('save')
+            r['steps'].append([kind, saved_raw(), qstate()])
+            w0 = len(override_writes)
         elif kind == 'balance':   # the wallet's balanceChanged: the page re-checks the invoice (its refresh path)
             qw.balanceChanged.emit()
             settle(0.6)
@@ -388,6 +395,9 @@ ApplicationWindow {
     Material.foreground: m3.surfaceOn
     font.pixelSize: m3.scaled(15)
     property var stack: ({ currentItem: null })
+    // (BR-618 fix round 1: main.qml's page loader, which «Save» calls after a saved invoice — none here, the page stays)
+    property var routes: ({})
+    function loadPage(route) { return null }
     // PaymentFlow.doPay for a Lightning invoice without a fallback address: the invoice pays itself
     QtObject {
         id: flowStub
@@ -424,6 +434,7 @@ ApplicationWindow {
     function payButton() {
         return find(page, function(it) { return it.variant === 'filled' && (it.text === 'Pay...' || it.text === 'Done') })
     }
+    function saveButton() { return find(page, function(it) { return it.variant === 'text' && it.text === 'Save' }) }
     function named(name) { return find(page, function(it) { return it.objectName === name }) }
     function shown(text) { return find(page, function(it) { return it.text === text && it.visible === true }) !== null }
     function maxSwitch() { return find(page, function(it) { return it.text === 'Max' && it.checkable !== undefined }) }
@@ -434,7 +445,7 @@ ApplicationWindow {
     }
     function pointOf(name) {
         var it = name === 'field' ? field().btcfield : name === 'fiat' ? field().fiatfield
-            : name === 'pay' ? payButton() : name === 'max' ? maxSwitch() : named(name)
+            : name === 'pay' ? payButton() : name === 'save' ? saveButton() : name === 'max' ? maxSwitch() : named(name)
         var p = it.mapToItem(null, it.width / 2, it.height / 2)
         return JSON.stringify([p.x, p.y])
     }
@@ -495,6 +506,7 @@ def _texts():
     try:
         t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
+        t['with70k5'] = bolt11(amount_msat=70_000_500)   # BR-618 (fix round 1, review A F7): an amount with msat
         for name in ('exp1h', 'exp1hFail', 'exp1hFail13', 'exp1h14', 'exp1hFail14',   # C12-C14: made now, expiring
                      'exp1hFailOpen14', 'exp1hPaid14', 'exp1hHold14'):                # one hour later
             t[name] = bolt11(amount_msat=None, expiry=3600)
@@ -547,6 +559,8 @@ JOBS = [
     # C10: on-chain pages that saved in place (an amount, Max)
     dict(name='c10', text='addr', steps=[['type', '50000'], ['save'], ['balance'], ['type', '60000'], ['state']]),
     dict(name='c10max', text='addrMax', steps=[['max'], ['save'], ['balance']]),
+    # W2 (BR-618, fix round 1, review A F1): an on-chain page in sat, «0.0015» typed (en) — then a real click on «Save»
+    dict(name='w2en', text='addr', steps=[['type', '0.0015'], ['state'], ['clickSave'], ['balance'], ['state']]),
     # C11: the shared parser takes an invoice WITH an amount while an edit-mode page lives
     dict(name='c11', text='ln13', steps=[['type', '20000'], ['feed', 'with70k'], ['state'], ['pay', 'fail']]),
     # C12 (BR-425): the amount saved, the invoice still unpaid (refused before the payment starts, as C4; the `state`
@@ -702,8 +716,9 @@ class TestRetryAmount(unittest.TestCase):
         b = self.step('c6b', 2)
         self.assertEqual((True, False, '100' + NB + '000', False), (b[1]['taken'], b[1]['fieldEnabled'],
                                                                      b[1]['fieldText'], b[1]['badge']))
-        # BR-618 (R5 as changed 16.12): the field, turned off with the amount taken, writes no amount into the invoice
-        # (what is written after the save is the page's own taken amount, as before: none here)
+        # BR-618 (R5 as changed 16.12): the field, turned off with the amount taken, writes no OTHER amount into the
+        # invoice (fix round 1, review A F5: its look, after another parse deleted textAsSats, or a quote may write the
+        # same amount again — only another one is counted here)
         self.assertEqual([], [x for x in b[2] if x != 100_000_000])
         s = self.step('c6b', 3)[1]
         self.assertEqual((100_000_000, 100_000_000), (s['amountMsat'], s['overrideMsat']))
@@ -931,21 +946,53 @@ class TestRetryAmount(unittest.TestCase):
                          ((pk[3], pk[2]['statusStyle'], pk[2]['payText'], pk[2]['expiryRow']), ps['userinfo'],
                           (hk[3], hk[2]['statusStyle'], hk[2]['expiryRow']), hs['userinfo']))
 
-if __name__ == '__main__':
-    unittest.main()
+    def test_w2_onchain_typed_in_bitcoins(self):
+        """W2 (BR-618, fix round 1, review A F1): an on-chain page in sat, «0.0015» typed (en) — in focus the badge and
+        the entered amount 0.0015 BTC = 150 000 000 msat (by hand); a real click on «Save»: saved 150 000 sat, the field
+        «150 000» without the badge"""
+        _check_w2(self, self.out['w2en']['steps'], '0.0015')
+
+
+def _check_w2(case, steps, typed):
+    """W2's expectations (by hand: 0.0015 BTC = 150 000 sat = 150 000 000 msat), for en and ru"""
+    typing, focused, save, bal, st = steps
+    case.assertEqual((typed, True), (typing[2]['fieldText'], typing[2]['badge']), typing)
+    case.assertEqual((typed, True, 150_000_000), (focused[1]['fieldText'], focused[1]['badge'],
+                                                  focused[1]['overrideMsat']), focused)
+    case.assertEqual((150_000_000, '150' + NB + '000', False), (save[1], save[2]['fieldText'], save[2]['badge']), save)
+    case.assertEqual(('150' + NB + '000', False, False), (bal[1]['fieldText'], bal[1]['badge'], bal[1]['taken']), bal)
+    case.assertEqual(150_000_000, st[1]['overrideMsat'], st)
 
 
 class TestBitcoinsTypedOnRu(unittest.TestCase):
     """BR-618 (track amount-btc, plan v2 W1, N6): on ru (the decimal comma) «0,0015» typed into the sat field of a
-    Lightning invoice without an amount is paid as 0,0015 BTC — 150 000 000 msat by hand — never 15 sat or 1 msat"""
+    Lightning invoice without an amount is paid as 0,0015 BTC — 150 000 000 msat by hand — never 15 sat or 1 msat.
+    Fix round 1: W2 (review A F1) — the same on an on-chain page, «Save» clicked; C11m (review A F7, the contract of
+    BR-389 / BR-310) — an amount with msat written by the APP into the sat field (the shared parser takes an invoice of
+    70 000 500 msat while the page waits for an amount) is shown «70 000,5» without a badge, checked and paid to the msat
+    (by hand)"""
 
     @classmethod
     def setUpClass(cls):
         jobs = [dict(name='w1ru', text='ln0', steps=[['type', '0,0015'], ['pay', 'fail'], ['state']]),
                 # c6r (R5 as changed 16.12, the coordinator's condition 2): typed, then saved — the amount taken, the
                 # field turned off while it still has the focus (no tap on the badge, no Next)
-                dict(name='c6r', text='ln1', steps=[['type', '0,0015'], ['save'], ['balance'], ['state']])]
+                dict(name='c6r', text='ln1', steps=[['type', '0,0015'], ['save'], ['balance'], ['state']]),
+                dict(name='w2ru', text='addr', steps=[['type', '0,0015'], ['state'], ['clickSave'], ['balance'],
+                                                      ['state']]),
+                dict(name='c11m', text='ln2', steps=[['type', '20000'], ['feed', 'with70k5'], ['state'], ['pay', 'fail']])]
         cls.out = _run(jobs, _texts(), language='ru_RU')
+
+    def test_w2_onchain_typed_in_bitcoins(self):
+        _check_w2(self, self.out['w2ru']['steps'], '0,0015')
+
+    def test_c11m_an_msat_amount_of_the_app_in_sat(self):
+        steps = self.out['c11m']['steps']
+        feed, st, pay = steps[1], steps[2], steps[3]
+        self.assertEqual((True, False, '70' + NB + '000,5', False),
+                         (feed[1]['taken'], feed[1]['fieldEnabled'], feed[1]['fieldText'], feed[1]['badge']), feed)
+        self.assertEqual((70_000_500, 70_000_500), (st[1]['amountMsat'], st[1]['overrideMsat']), st)
+        self.assertEqual([70_000_500], pay[2], pay)
 
     def test_w1_paid_as_bitcoins(self):
         steps = self.out['w1ru']['steps']
@@ -960,6 +1007,11 @@ class TestBitcoinsTypedOnRu(unittest.TestCase):
         self.assertEqual((True, 150_000_000), (save[1], save[2]))   # saved exactly 0,0015 BTC (msat)
         self.assertEqual((True, False, '150' + NB + '000', False),
                          (bal[1]['taken'], bal[1]['fieldEnabled'], bal[1]['fieldText'], bal[1]['badge']))
+        # (no OTHER amount written after the save — the same one may be written again: review A F5)
         self.assertEqual([], [x for x in bal[2] if x != 150_000_000])
         self.assertEqual((150_000_000, 150_000_000), (st[1]['amountMsat'], st[1]['overrideMsat']))
         self.assertEqual([], self.out['pythonErrors'])
+
+
+if __name__ == '__main__':
+    unittest.main()

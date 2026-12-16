@@ -5,13 +5,22 @@ from unittest.mock import patch
 
 from electrum_ecc import ECPrivkey
 
-from electrum.lnonion import BlindedPathInfo, OnionFailureCode, OnionRoutingFailure
+from electrum.lnonion import BlindedPathInfo, BlindedPathHop, OnionFailureCode, OnionRoutingFailure
 from electrum.lnrouter import RouteEdge
-from electrum.lnutil import BlindedRoutingInfo, HtlcLog, LnFeatures, ShortChannelID
+from electrum.lnutil import BlindedRoutingInfo, HtlcLog, LnFeatures, ShortChannelID, PaymentFailure
 from electrum.lnworker import PaySession
 
 from . import ElectrumTestCase
 from .lnhelpers import get_dummy_paths
+
+
+def _two_hop(path_info: BlindedPathInfo) -> BlindedPathInfo:
+    """the path with a second (dummy) blinded hop: the introduction node is not the recipient"""
+    hop = BlindedPathHop(
+        blinded_node_id=ECPrivkey.generate_random_key().get_public_key_bytes(), enclen=5,
+        encrypted_recipient_data=b'67890')
+    path = dataclasses.replace(path_info.path, num_hops=(2).to_bytes(1, 'big'), path=path_info.path.path + [hop])
+    return path_info._replace(path=path)
 
 
 def _make_blinded_paysession(paths: Sequence[BlindedPathInfo], *, uses_trampoline: bool) -> PaySession:
@@ -75,8 +84,11 @@ class TestBlindedPathSelection(ElectrumTestCase):
         self.assertEqual([expensive, expensive_twin], paths(1_000_000))
 
     async def test_failed_htlc_discards_blinded_path(self):
+        """A failure inside the blinded part of a path of two nodes discards the path; one before the introduction node
+        does not; on a path of one node the introduction node is the recipient, and its answer ends the payment (plan v2
+        A4; upstream's cell, changed: see the report)"""
         w = self.lnwallet_anchors
-        path_a, path_b = get_dummy_paths()[0], get_dummy_paths()[0]
+        path_a, path_b = _two_hop(get_dummy_paths()[0]), _two_hop(get_dummy_paths()[0])
         paysession = _make_blinded_paysession([path_a, path_b], uses_trampoline=False)
         node1 = ECPrivkey.generate_random_key().get_public_key_bytes()
         route = [
@@ -88,11 +100,12 @@ class TestBlindedPathSelection(ElectrumTestCase):
                 fee_base_msat=0, fee_proportional_millionths=0, cltv_delta=10, node_features=0),
         ]
 
-        def htlc_log(sender_idx: Optional[int], idx: int) -> HtlcLog:
+        def htlc_log(sender_idx: Optional[int], idx: int, paths=(path_a, path_b)) -> HtlcLog:
             return HtlcLog(
                 success=False, amount_msat=100_000, route=route, sender_idx=sender_idx,
+                error_bytes=b'\x00' * 32 if sender_idx is None else None,
                 failure_msg=OnionRoutingFailure(code=OnionFailureCode.INVALID_ONION_BLINDING, data=b''),
-                blinded_path=[path_a, path_b][idx], blinded_path_idx=idx)
+                blinded_path=paths[idx], blinded_path_idx=idx)
 
         def paths():
             return [p for _idx, p in paysession.get_blinded_paths_to_try()]
@@ -101,6 +114,7 @@ class TestBlindedPathSelection(ElectrumTestCase):
             await w._process_htlc_log(
                 paysession=paysession, htlc_log=htlc_log(1, 0), is_forwarding_trampoline=False)
             self.assertEqual([path_b], paths())
+            self.assertEqual(1, paysession.blinded_errors)
             # error before the introduction node concerns our route to it, the path stays usable
             with patch.object(w, 'handle_error_code_from_failed_htlc') as handle_mock:
                 await w._process_htlc_log(
@@ -111,3 +125,13 @@ class TestBlindedPathSelection(ElectrumTestCase):
             await w._process_htlc_log(
                 paysession=paysession, htlc_log=htlc_log(None, 1), is_forwarding_trampoline=False)
             self.assertEqual([], paths())
+            self.assertEqual(2, paysession.blinded_errors)
+            # a path of one node: the introduction node is the recipient, its answer ends the payment
+            one = get_dummy_paths(first_node_id=path_a.path.first_node_id)[0]
+            session_one = _make_blinded_paysession([one], uses_trampoline=False)
+            with self.assertRaises(PaymentFailure) as c:
+                await w._process_htlc_log(
+                    paysession=session_one, htlc_log=htlc_log(1, 0, paths=(one,)), is_forwarding_trampoline=False)
+            self.assertEqual('payment destination reported error: INVALID_ONION_BLINDING', str(c.exception))
+            self.assertEqual([one], [p for _idx, p in session_one.get_blinded_paths_to_try()])
+            self.assertEqual(0, session_one.blinded_errors)

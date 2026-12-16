@@ -40,7 +40,8 @@ import dns.exception
 from electrum_ecc import ECPrivkey, ECPubkey
 from aiorpcx import run_in_thread, NetAddress, ignore_after
 
-from .bolt12 import BOLT12Offer, BOLT12Invoice, BOLT12InvoiceRequest, Bolt12InvoiceError, extract_shared_fields
+from .bolt12 import (BOLT12Offer, BOLT12Invoice, BOLT12InvoiceRequest, Bolt12InvoiceError, extract_shared_fields,
+                     bolt12_tlv_bytes_to_bech32)
 from .logging import Logger
 from .i18n import _
 from .channel_db import UpdateStatus, ChannelDBNotLoaded, get_mychannel_info, get_mychannel_policy
@@ -1612,6 +1613,16 @@ def _payment_failure_text(cls: str) -> str:
     raise ValueError(cls)
 
 
+class BlindedPathsExhausted(NoPathFound):
+    """Platurum (BR-615, plan v2 A4, the owner's order BR-605): a BOLT12 payment found no way on after a path of the
+    invoice failed inside its blinded part: no path of the invoice is left, or none gave a route for what is left to
+    send. LNWallet.pay_bolt12_offer requests a new invoice once then."""
+
+
+class Bolt12InvoiceRefused(InvoiceError):
+    """Platurum (BR-615, plan v2 A5): a BOLT12 invoice not paid, as it is not the one asked for (its amount)"""
+
+
 class Bolt12NoDirectChannel(NoPathFound):
     """Platurum (BR-615, F9): with trampoline (no map of the network) a BOLT12 invoice is paid only over a channel of
     ours to the introduction node of one of its blinded paths, and there is none"""
@@ -1719,6 +1730,8 @@ class PaySession(Logger):
         self.next_trampolines = dict() # node_id -> next_trampoline -> tuple
         self._sent_buckets = dict()  # psecret_bucket -> (amount_sent, amount_failed)
         self._failed_blinded_path_ids = set()  # type: set[int]  # indices into routing_info.paths
+        # Platurum (BR-615, A4): how many htlcs failed inside a blinded part (each discarded its path)
+        self.blinded_errors = 0
 
         self._amount_inflight = 0  # what we sent in htlcs (that receiver gets, without fees)
         self._nhtlcs_inflight = 0
@@ -2492,6 +2505,9 @@ class LNWallet(Logger):
         # with, chosen when its session ended, kept while parts of it are still in flight until _set_sent_payment_failed
         # tells it, once the last part failed (or dropped when one is fulfilled after all)
         self._payment_failure_reasons = {}  # type: Dict[bytes, str]
+        # Platurum (BR-615, A4): the BOLT12 payments whose session ended with BlindedPathsExhausted (pay_bolt12_offer takes
+        # them)
+        self._bolt12_exhausted = set()  # type: Set[bytes]
         # (pay-honest-end D4, check E12) the payment hashes whose session waits for parts in flight with part of the
         # amount unsent: read by the GUI from its own thread
         self._waiting_for_parts = set()  # type: Set[bytes]
@@ -3970,6 +3986,9 @@ class LNWallet(Logger):
         except PaymentSuccess:
             pass
         except PaymentFailure as e:
+            if own_payment and isinstance(e, BlindedPathsExhausted):
+                # Platurum (BR-615, A4; plan check N10): told to pay_bolt12_offer, which takes it after pay_invoice
+                self._bolt12_exhausted.add(payment_hash)
             if own_payment:
                 # (pay-honest-end D2) chosen once, here; the parts still in flight do not change it
                 reason = self._payment_end_reason(paysession, e, ending_htlc=ending_htlc, gave_up=gave_up)
@@ -4007,13 +4026,20 @@ class LNWallet(Logger):
         route = htlc_log.route
         sender_idx = htlc_log.sender_idx
         failure_msg = htlc_log.failure_msg
-        if htlc_log.blinded_path and not self.uses_trampoline():
-            # Failures at or beyond the introduction node (errors of blinded hops cannot be
-            # decoded, then sender_idx is None) make us stop using this blinded path. Other
-            # invoice paths may still work; once all failed, path selection raises NoPathFound.
-            # Failures before the introduction node concern our route to it, handled below.
-            if sender_idx is None or sender_idx >= len(route) - 1:
+        if htlc_log.blinded_path is not None and len(htlc_log.blinded_path.path.path) >= 2:
+            # Platurum (BR-615, F5, the owner's order BR-605): a failure inside the blinded part of a path of two nodes
+            # or more makes us stop using this path, and the payment goes on (another path, then a new invoice): the
+            # introduction node answers it with invalid_onion_blinding; the nodes behind it cannot be read (sender_idx
+            # None); a malformed answer from our peer counts when our peer is the introduction node. On a path of one
+            # node the introduction node is the recipient: its answer ends the payment, below. Failures before the
+            # introduction node concern our route to it, below.
+            in_blinded_part = (
+                (sender_idx == len(route) - 1 and failure_msg.code == OnionFailureCode.INVALID_ONION_BLINDING)
+                or (sender_idx is None and htlc_log.error_bytes is not None)
+                or (sender_idx is None and htlc_log.error_bytes is None and len(route) == 1))
+            if in_blinded_part:
                 paysession.record_failed_blinded_path(htlc_log.blinded_path_idx)
+                paysession.blinded_errors += 1
                 return
         if sender_idx is None:
             raise PaymentFailure(failure_msg.code_name())
@@ -4384,6 +4410,81 @@ class LNWallet(Logger):
         addr.validate_and_compare_features(self.features)
         return addr
 
+    async def pay_bolt12_offer(
+            self,
+            bolt12_offer: BOLT12Offer,
+            *,
+            amount_msat: int,
+            payer_note: Optional[str] = None,
+            quantity: Optional[int] = None,
+            direct_consent: Optional[Callable[[bytes, LNPeerAddr], Awaitable[bool]]] = None,
+            direct_target: Optional[bytes] = None,
+            budget: Optional[PaymentFeeBudget] = None,
+    ) -> Tuple[bool, List[HtlcLog]]:
+        """Platurum (BR-615, plan v2 A4, the owner's order BR-605): pay a BOLT12 offer: request an invoice
+        (request_bolt12_invoice, whose errors are raised as they are) and pay it (pay_invoice: one blinded path after
+        another). When the invoice's paths are used up after a failure inside a blinded part: once every htlc of that
+        invoice has resolved (paid: the payment succeeded), ONE new invoice is requested and paid; if that one cannot be
+        requested or is used up too, or the htlcs of the first do not resolve within PAYMENT_TIMEOUT,
+        RecipientUnavailable. Otherwise as pay_invoice: (success, log). Never pays two invoices: the second is requested
+        only when the first can no longer be paid. The invoices are not saved."""
+        async def request() -> BOLT12Invoice:
+            invoice_, invoice_tlv_ = await self.request_bolt12_invoice(
+                bolt12_offer, amount_msat=amount_msat, payer_note=payer_note, quantity=quantity,
+                direct_consent=direct_consent, direct_target=direct_target)
+            return Invoice.from_bech32(bolt12_tlv_bytes_to_bech32(invoice_tlv_, BOLT12Invoice))
+        invoice = await request()
+        for attempt in (1, 2):
+            payment_hash = invoice.payment_hash
+            success, log = await self.pay_invoice(invoice, amount_msat=amount_msat, budget=budget)
+            exhausted = payment_hash in self._bolt12_exhausted
+            self._bolt12_exhausted.discard(payment_hash)
+            if success or not exhausted:
+                return success, log
+            if attempt == 2:
+                self.logger.info('pay_bolt12_offer: the new invoice is used up too')
+                raise RecipientUnavailable()
+            if not await self._wait_for_sent_htlcs_to_resolve(payment_hash, timeout=self.PAYMENT_TIMEOUT):
+                self.logger.info('pay_bolt12_offer: htlcs of the used up invoice still unresolved, no new invoice')
+                raise RecipientUnavailable()
+            if self.get_payment_status(payment_hash, direction=SENT) == PR_PAID:
+                return True, log
+            self.logger.info('pay_bolt12_offer: the invoice is used up, requesting a new one')
+            try:
+                invoice = await request()
+            except (Bolt12RequestError, Bolt12DirectConsentNeeded, InvoiceError) as e:
+                self.logger.info(f'pay_bolt12_offer: the new request failed: {e!r}')
+                raise RecipientUnavailable() from e
+        raise AssertionError('unreachable')
+
+    async def _wait_for_sent_htlcs_to_resolve(self, payment_hash: bytes, *, timeout: float) -> bool:
+        """Platurum (BR-615, A4; plan checks E1, N11): wait until no htlc we sent for payment_hash is unresolved, or the
+        payment is paid: True; False after timeout seconds. Read again after every htlc of it that resolves (one
+        resolving while another is held is not the end)."""
+        resolved = asyncio.Event()
+
+        def on_htlc_resolved(payment_hash_: bytes, *args) -> None:
+            if payment_hash_ == payment_hash:
+                resolved.set()
+        # registered before the first read; the name keeps the callback alive (the registry holds a weak reference)
+        util.register_callback(on_htlc_resolved, ['htlc_failed', 'htlc_fulfilled'])
+        try:
+            deadline = time.monotonic() + timeout
+            while True:
+                resolved.clear()
+                if (self.get_payment_status(payment_hash, direction=SENT) == PR_PAID
+                        or not self.has_unresolved_sent_htlcs(payment_hash)):
+                    return True
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    return False
+                try:
+                    await util.wait_for2(resolved.wait(), timeout=left)
+                except asyncio.TimeoutError:
+                    pass
+        finally:
+            util.unregister_callback(on_htlc_resolved)
+
     def _usable_blinded_routing_info(self, routing_info: 'BlindedRoutingInfo') -> 'BlindedRoutingInfo':
         """Platurum (BR-615, F8, F9): the invoice's blinded paths we can use, whatever the amount: a sciddir introduction
         node read from the map (direction 0 is node_id_1 of the channel, 1 node_id_2, BOLT 1); a path whose introduction
@@ -4421,7 +4522,7 @@ class LNWallet(Logger):
             raise InvoiceError(_("This invoice has expired"))
         # check amount
         if amount_msat is not None and amount_msat != b12i.invoice_amount:
-            raise ValueError("should have requested a higher amount invoice beforehand")
+            raise Bolt12InvoiceRefused(f"the invoice is for {b12i.invoice_amount} msat, not {amount_msat}")
         if b12i.invoice_features is not None:
             lnutil.ln_compare_features(self.features.for_bolt12_invoice(), b12i.invoice_features)
 
@@ -4590,6 +4691,11 @@ class LNWallet(Logger):
             intro_node_ids=({p.path.first_node_id for p in paysession.routing_info.paths}
                             if paysession.routing_info is not None else frozenset()),
         )
+        # Platurum (BR-615, A4 (a), plan check E7): after a failure inside a blinded part, no path of the invoice left
+        # (whatever the amount: the limits of each htlc are judged per part below)
+        if (paysession.routing_info is not None and paysession.blinded_errors
+                and not paysession.get_blinded_paths_to_try()):
+            raise BlindedPathsExhausted()
         for sc in split_configurations:
             is_mpp = sc.config.number_parts() > 1
             if is_mpp and not paysession.invoice_features.supports(LnFeatures.BASIC_MPP_OPT):
@@ -4799,6 +4905,9 @@ class LNWallet(Logger):
             for route in routes:
                 yield route
             return
+        # (A4 (b)) after a failure inside a blinded part, no configuration of the paths left gave routes
+        if paysession.routing_info is not None and paysession.blinded_errors:
+            raise BlindedPathsExhausted()
         if fee_related_error is not None:
             raise fee_related_error
         raise NoPathFound()
@@ -5594,6 +5703,9 @@ class LNWallet(Logger):
         payment ended."""
         if isinstance(e, RecipientUnavailable):
             return str(e)
+        if isinstance(e, BlindedPathsExhausted):
+            # Platurum (BR-615, A4): the end of the owner's order, unless pay_bolt12_offer goes on with a new invoice
+            return str(RecipientUnavailable())
         if ending_htlc is not None:
             failure_msg, route, sender_idx = ending_htlc.failure_msg, ending_htlc.route, ending_htlc.sender_idx
             code = failure_msg.code if failure_msg is not None else None

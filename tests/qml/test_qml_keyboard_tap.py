@@ -186,6 +186,8 @@ _ZONE = r'''
     property bool kbOpen: false
     property real screenH: %HEIGHT% + %STATUS%
     property real kbTopOpen: %FREE% + %STATUS%
+    // (BR-618 fix round 2) the open keyboard's top of the scene, put back before every gesture (`taller` moves it)
+    readonly property real kbTopFirst: %FREE% + %STATUS%
     M3KeyboardZone {
         id: _keyboardFreeZone
         parent: Overlay.overlay
@@ -207,7 +209,9 @@ _ZONE = r'''
 '''
 
 # the gestures and what they measure; g: { kind, button, amount, keyboard, wait, pause, focus ('amount' | 'search' |
-# 'message'), dx / dy (drag, slide), second (field to field), title (background) }
+# 'message'), dx / dy (drag, slide), second (field to field), title (background); BR-618 fix round 2: pressAtRow (the
+# amount put in character by character, the press at once after the one that shows the badge's line), taller (the open
+# keyboard grows by that many dp while the line is shown) }
 _GESTURES = r'''
     TestCase { id: tc; when: false; name: 'gestures' }
     property var log: []
@@ -313,6 +317,7 @@ _GESTURES = r'''
         f.text = ''
         _screenRoot().forceActiveFocus()
         app.kbOpen = false
+        app.kbTopOpen = app.kbTopFirst
         tc.wait(400)
         var flick = _flickOf(f)
         var ownMargin = flick ? flick.bottomMargin : null
@@ -324,9 +329,22 @@ _GESTURES = r'''
         app.kbOpen = g.keyboard
         tc.wait(400)
         _keyboardFreeZone.heightChanged.disconnect(sampleOpen)
+        if (g.pressAtRow) {
+            // (BR-618 fix round 2, review B N4) each character put in through the field's validator, as a key's is,
+            // with no turn of the event loop: the press follows the character that shows the badge's line at once, so
+            // the line's own run (a timer of the field) can come only after the press began — whatever the clock
+            var bf = f.btcfield
+            for (var k = 0; k < g.amount.length && f.badgeRowShown !== true; k++)
+                bf.insert(bf.cursorPosition, g.amount[k])
+            return { ownMargin: ownMargin, minOnOpen: minOnOpen, flick: flick, typed: f.text }
+        }
         for (var i = 0; i < (g.amount || '').length; i++)
             tc.keyClick(g.amount[i])
         tc.wait(g.typedWait || 100)
+        if (g.taller !== undefined) {   // another keyboard: the open one grows by `taller` dp while the line is shown
+            app.kbTopOpen = app.kbTopFirst - g.taller
+            tc.wait(600)
+        }
         if (g.pause !== undefined) {   // the keyboard closed by itself (the field keeps its focus): the press comes in
             app.kbOpen = false         // the zone's closing pause
             tc.wait(g.pause)
@@ -438,6 +456,7 @@ _GESTURES = r'''
             tc.wait(g.wait)
             r.movedBy = b ? _mid(b).y - p.y : null
             r.contentYAtWait = fl ? fl.contentY : null
+            r.badgeGeoAtWait = _badgeGeo()   // (BR-618 fix round 2: laid out by now; the press may precede the layout)
             r.targetFocusAtWait = target ? target.activeFocus : null
             r.barShownAtWait = _shown('Open Channel...')
             _touch('move', p.x, p.y + 1)
@@ -1018,8 +1037,17 @@ class TestTheBadgeLineInView(unittest.TestCase):
     Flickable: the line is shown, the badge's pill and the whole line stand between the view's top and the bottom of
     the part above the keyboard, the field's top in view (expected by hand: inside [0, the visible bottom], 0.5 px for
     the rounding). Then the screen's button pressed with the keyboard open: one action with 0.0015 BTC = 150 000 sat
-    (by hand), the button moved 0. And the keyboard rule (BR-427): on Open Channel the line appears 50 ms before a press
-    held on the content's margin — while the finger is down nothing moves, after the lift the line is in view."""
+    (by hand), the button moved 0. And the keyboard rule (BR-427): on Open Channel a press held on the content's margin
+    comes at once after the character that shows the line (no turn of the event loop between them: the line's own run
+    comes inside the press whatever the clock; fix round 2, review B N4) — while the finger is down nothing moves, after
+    the lift the line is in view.
+    Fix round 2 (review B N1): the line shown, the keyboard opens AGAIN («Back» closed it, the field kept its focus, a
+    tap on the field opens it: Open Channel in the taller window, LnurlWithdraw) or grows by 40 dp (another keyboard:
+    Open Channel, LnurlWithdraw) — the line and its pill still stand above the keyboard before the press, the field's
+    top in view; one action with 150 000 sat. And without an on-screen keyboard (a hardware keyboard, a paste after
+    «Back»: no hold) the line appearing below the view moves nothing, also not under a finger held on the page (the
+    window as short as the part above the keyboard, so that the line stands below the view; review B's predicted break
+    of M3AmountField's guard «no on-screen keyboard»)."""
 
     TYPED = '0.00150000'
 
@@ -1034,9 +1062,23 @@ class TestTheBadgeLineInView(unittest.TestCase):
             'lnurlPay': run(_LNURL_PAY, [tap('Pay...', t, typedWait=400)], sat=True)[0],
             'lnurlWithdraw': run(_LNURL_WITHDRAW, [tap('Receive', t, typedWait=400)], sat=True)[0],
         }
-        # the line appears 50 ms before a press on the content's side margin (nothing there takes a press or the
-        # focus), held 400 ms: its run falls inside the hold
-        cls.held = run(_OPEN_CHANNEL, [tap(None, t, typedWait=50, at='margin', wait=400)], sat=True)[0]
+        # a press on the content's side margin (nothing there takes a press or the focus) at once after the character
+        # that shows the line, held 400 ms: the line's run (150 ms) falls inside the hold
+        cls.held = run(_OPEN_CHANNEL, [tap(None, t, pressAtRow=True, at='margin', wait=400)], sat=True)[0]
+        # (fix round 2, review B N1) the keyboard opens again while the line is shown (`pause`: it closed by itself,
+        # the field keeping its focus; `opening`: it opens again before the press), or it grows (`taller`)
+        again = dict(typedWait=400, pause=600, opening=600)
+        cls.again = {
+            'channelTall': run(_OPEN_CHANNEL, [tap('Open Channel...', t, **again)], height=TALL, free=TALL_FREE,
+                               sat=True)[0],
+            'lnurlWithdraw': None, 'lnurlWithdrawTaller': None,
+            'channelTaller': run(_OPEN_CHANNEL, [tap('Open Channel...', t, typedWait=400, taller=40)], sat=True)[0],
+        }
+        cls.again['lnurlWithdraw'], cls.again['lnurlWithdrawTaller'] = run(
+            _LNURL_WITHDRAW, [tap('Receive', t, **again), tap('Receive', t, typedWait=400, taller=40)], sat=True)
+        # without the on-screen keyboard: the press on the margin at once after the line appears, held 400 ms
+        cls.noKeyboard = run(_OPEN_CHANNEL, [tap(None, t, keyboard=False, pressAtRow=True, at='margin', wait=400)],
+                             height=FREE, sat=True)[0]
 
     def test_the_line_is_in_view(self):
         for name, r in self.rows.items():
@@ -1050,11 +1092,11 @@ class TestTheBadgeLineInView(unittest.TestCase):
                 self.assertLessEqual(g['rowBottom'], g['vb'] + 0.5, g)
 
     def test_a_run_inside_a_hold_waits_for_the_lift(self):
-        # BR-427 (the keyboard rule): the line shown and its pill still below the view at the press (the run pending),
-        # the press held; nothing moves while the finger is down; after the lift the deferred run brings the pill and
-        # the line into view, the field's top still in view
+        # BR-427 (the keyboard rule): the line shown at the press, the press held, and while the finger is down (laid
+        # out by then) its pill still below the view (the run had work to do); nothing moves while the finger is down;
+        # after the lift the deferred run brings the pill and the line into view, the field's top still in view
         r = self.held
-        g, after = r['badgeGeo'], r['badgeGeoAfter']
+        g, after = r['badgeGeoAtWait'], r['badgeGeoAfter']
         self.assertEqual((True, True, True), (r['badgeRowAtPress'], r['atPress']['held'], g['pillBottom'] > g['vb'] + 0.5),
                          r)
         self.assertEqual(r['contentY'], r['contentYAtWait'], r)
@@ -1062,6 +1104,36 @@ class TestTheBadgeLineInView(unittest.TestCase):
                          (after['shown'], after['fieldTop'] >= -0.5, after['pillBottom'] <= after['vb'] + 0.5,
                           after['rowBottom'] <= after['vb'] + 0.5), after)
         self.assertNotEqual(r['contentY'], r['contentYAfterLift'], r)
+
+    def test_the_line_stays_in_view_when_the_keyboard_opens_again_or_grows(self):
+        # (fix round 2, review B N1) before the press, in the coordinates of the field's Flickable: the line still
+        # shown, its pill and the whole line above the keyboard, the field's top in view (0.5 px for the rounding);
+        # the keyboard open (state 'visible') and, for `taller`, 40 dp higher than the scene's (by hand)
+        for name, r in self.again.items():
+            g = r['badgeGeo']
+            with self.subTest(screen=name):
+                self.assertEqual((True, self.TYPED, 'visible'), (r['badgeRowAtPress'], r['typed'], r['state']), r)
+                self.assertIsInstance(g, dict, r)
+                self.assertGreaterEqual(g['fieldTop'], -0.5, g)
+                self.assertLessEqual(g['pillBottom'], g['vb'] + 0.5, g)
+                self.assertLessEqual(g['rowBottom'], g['vb'] + 0.5, g)
+        self.assertEqual((FREE - 40, FREE - 40), (self.again['channelTaller']['zone'],
+                                                  self.again['lnurlWithdrawTaller']['zone']))
+        want = {'channelTall': ('calls', [['openChannel', 150000]]), 'channelTaller': ('calls', [['openChannel', 150000]]),
+                'lnurlWithdraw': ('log', [['withdraw', 150000]]), 'lnurlWithdrawTaller': ('log', [['withdraw', 150000]])}
+        for name, r in self.again.items():
+            key, action = want[name]
+            with self.subTest(screen=name, action=True):
+                self.assertEqual((action, 0, True), (r[key], r['movedBy'], r['atPress']['held']), r)
+
+    def test_without_the_keyboard_nothing_moves(self):
+        # (fix round 2, review B's predicted break) no on-screen keyboard: no hold; the line shown and, while the finger
+        # is down (laid out), its pill below the view — the content is not moved under the finger, nor after the lift
+        r = self.noKeyboard
+        g = r['badgeGeoAtWait']
+        self.assertEqual((True, False, True), (r['badgeRowAtPress'], r['atPress']['held'], g['pillBottom'] > g['vb'] + 0.5),
+                         r)
+        self.assertEqual((r['contentY'], r['contentY']), (r['contentYAtWait'], r['contentYAfterLift']), r)
 
     def test_one_action_with_the_bitcoins(self):
         want = {'invoice': ('log', [['doPay', 150000]]), 'channel': ('calls', [['openChannel', 150000]]),

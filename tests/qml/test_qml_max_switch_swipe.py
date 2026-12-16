@@ -97,6 +97,9 @@ class Config(QObject):
     def satFieldRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
     @pyqtSlot(str, result=bool)
     def typedFractionIsBtc(self, t): return False
+    # (fix round 2: «a typed text that is no amount?» — a leading zero before a digit in sat; never here)
+    @pyqtSlot(str, result=bool)
+    def typedTextIsNoAmount(self, t): return False
     @pyqtSlot(str, result=QEAmount)
     def unitsToSats(self, t):
         t = ''.join(c for c in t if c not in ' \u00a0\u202f\u2009')  # the field's groups (BR-99)

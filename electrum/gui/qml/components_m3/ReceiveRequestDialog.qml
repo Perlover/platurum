@@ -274,12 +274,16 @@ M3Dialog {
         }
     }
 
+    // Platurum (BR-618, track amount-btc fix round 2, review B N3 — the coordinator's decision): a sat text that is no
+    // amount («00015»: a leading zero before a digit) makes no request — the request would be one without an amount, for
+    // ANY amount; an empty field still makes one
     buttons: [
         M3Button {
             variant: 'tonal'
             // (Platurum BR-273 F3: the channels take an amount equal to «Can receive» too, as the core; was `>`;
             // BR-290: up to M, «in parts up to ≈ M»)
-            enabled: Daemon.currentWallet.isLightning && (dialog._channelsTake || Daemon.currentWallet.canGetZeroconfChannel)
+            enabled: !amountBtc.textIsNoAmount && Daemon.currentWallet.isLightning
+                && (dialog._channelsTake || Daemon.currentWallet.canGetZeroconfChannel)
             text: qsTranslate('ReceiveDetailsDialog', 'Lightning')
             iconName: 'bolt'
             onClicked: {
@@ -319,6 +323,7 @@ M3Dialog {
             variant: 'tonal'
             text: qsTranslate('ReceiveDetailsDialog', 'Onchain')
             iconName: 'link'
+            enabled: !amountBtc.textIsNoAmount
             onClicked: { dialog.isLightning = false; doAccept() }
         }
     ]

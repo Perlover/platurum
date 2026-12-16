@@ -27,6 +27,9 @@ Behaviour (the REAL product files, offscreen Qt, the app's Material style, the r
   base measured (the literals: measured on 3f681455a, this file's scene, with fiat on and off).
 - TestTheBadgeInTheOwnersWindow (BR-618, fix round 1, review B F3): the real LnurlPayDialog at 360 dp, 100 %, fiat
   CZK and EUR — «0,0015» (ru) / «0.0015» (en) typed: the badge inside the field, right of the digits.
+- TestReceiveALeadingZero (BR-618, fix round 2, review B N3): «00015» typed into the sat field of Create Invoice is no
+  amount — neither button makes a request (one without an amount asks for any amount); an empty field still does.
+The scenes draw the app's fixed font, PT Mono, loaded from electrum/gui/fonts (fix round 2, review B N2).
 Linter (reads product sources as text): TestTileRowsWhole (C12, E1, E7) — HomeBalancePart and HomeFitAmount cut out of
 HomeTab.qml (as test_qml_amounts_never_cut) in a block of their own: every text of the rows inside the PART's inner
 edges, whole, wrapped only between groups (R-1), at 360 / 411 / 592 dp and 100 / 120 / 150 / 200 %.
@@ -55,7 +58,7 @@ sys.path.insert(0, sys.argv[1])
 args = json.loads(sys.argv[2])
 from PyQt6.QtCore import (QObject, QUrl, QEventLoop, QPoint, Qt, QRegularExpression, QVariant, pyqtProperty, pyqtSignal,
                           pyqtSlot)
-from PyQt6.QtGui import QGuiApplication, QFont
+from PyQt6.QtGui import QGuiApplication, QFont, QFontDatabase
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
 from PyQt6.QtTest import QTest
 from electrum import constants
@@ -66,6 +69,15 @@ from electrum.gui.qml.qetypes import QEAmount
 
 app = QGuiApplication(sys.argv[:1])
 app.setFont(QFont('Roboto'))
+# the app's fixed font (FixedFont), PT Mono, from electrum/gui/fonts as test_qml_amounts_never_cut loads it (track
+# amount-btc fix round 2, review B N2: without it the digits — and the text of the badge inside the field, which
+# inherits the field's font — were drawn in a proportional stand-in, a digit 10.17 px instead of 9.6)
+for _font in ('PTMono-Regular.ttf', 'PTMono-Bold.ttf'):
+    if QFontDatabase.addApplicationFont(os.path.join(sys.argv[1], 'electrum', 'gui', 'fonts', _font)) < 0:
+        raise SystemExit('PT Mono not loaded: ' + _font)
+from PyQt6.QtGui import QFontInfo
+if QFontInfo(QFont('PT Mono')).family() != 'PT Mono':
+    raise SystemExit('fonts: the fixed font is drawn in %r' % QFontInfo(QFont('PT Mono')).family())
 import traceback
 from PyQt6.QtCore import qInstallMessageHandler
 qml_messages = []
@@ -677,7 +689,9 @@ ApplicationWindow {
     function state() {
         var f = fieldOf(dlg.contentItem)
         var ln = dlg.buttons[0]
-        return JSON.stringify({ sat: lineOf(dlg.contentItem, 'amountLimitReceive'),
+        // (BR-618 fix round 2: «Onchain» too — the request a text that is no amount must not make)
+        return JSON.stringify({ onchainButton: [dlg.buttons[1].text, dlg.buttons[1].enabled],
+                                sat: lineOf(dlg.contentItem, 'amountLimitReceive'),
                                 fiat: lineOf(dlg.contentItem, 'amountLimitReceiveFiat'), fiatRow: f.fiatVisible,
                                 field: fieldState(f), lightningButton: [ln.text, ln.enabled] })
     }
@@ -1136,6 +1150,36 @@ class TestReceiveTakesBitcoins(unittest.TestCase):
                          (big['requestText'], big['amountSat'], big['sat']['warn'], big['lightningButton']))
 
 
+class TestReceiveALeadingZero(unittest.TestCase):
+    """BR-618 (fix round 2, review B N3 — the coordinator's decision): the real ReceiveRequestDialog, ru and en —
+    «00015» typed into the sat field (a leading zero before another digit) stays in the field and is no amount: the
+    request's text parses to no amount and neither «Lightning» nor «Onchain» makes a request (a request without an
+    amount is a request for ANY amount); the field left empty makes one, as before"""
+
+    @classmethod
+    def setUpClass(cls):
+        wallets = {'ln': [0, 350_000, True]}
+        cls.runs = {lang: _run('receive', _RECEIVE_SCENE, wallets=wallets, language=lang,
+                               jobs=[dict(wallet='ln', typed='00015'), dict(wallet='ln', typed='')])['jobs']
+                    for lang in ('ru_RU', 'en_UK')}
+
+    def test_no_request_of_a_text_that_is_no_amount(self):
+        for lang, runs in self.runs.items():
+            t = runs[0]['typed']
+            with self.subTest(language=lang):
+                self.assertEqual(('00015', '00015', [0, 0], 0, ['Lightning', False], ['Onchain', False]),
+                                 (t['field']['text'], t['requestText'], t['request'], t['amountSat'],
+                                  t['lightningButton'], t['onchainButton']), t)
+
+    def test_an_empty_field_still_asks_for_any_amount(self):
+        for lang, runs in self.runs.items():
+            t = runs[1]['typed']
+            with self.subTest(language=lang):
+                self.assertEqual(('', '', [0, 0], ['Lightning', True], ['Onchain', True]),
+                                 (t['field']['text'], t['requestText'], t['request'], t['lightningButton'],
+                                  t['onchainButton']), t)
+
+
 class TestReceiveLines(unittest.TestCase):
     """C6, C13, F3, E4 — the real ReceiveRequestDialog over a stub wallet (literals by hand)"""
 
@@ -1306,7 +1350,8 @@ class TestTheBadgeInTheOwnersWindow(unittest.TestCase):
     on a 360 dp phone (its content column 264), 100 %, fiat on with CZK and with EUR: «0,0015» typed on ru and «0.0015»
     on en stand INSIDE the field, right of the digits (the owner's words: right of the digits being typed), the badge
     «= 150 000 sat» (by hand: 0,0015 BTC) at least 4 px clear of the digits (PT Mono: 0.6 em a glyph, by hand) and
-    inside the field's text area"""
+    inside the field's text area. Fix round 2 (review B N2): the scene draws PT Mono itself — the digits, and the text of
+    the badge inside the field, which inherits the field's font — as the phone does"""
 
     CASES = (('ru_RU', '0,0015', 'CZK'), ('ru_RU', '0,0015', 'EUR'), ('en_UK', '0.0015', 'CZK'),
              ('en_UK', '0.0015', 'EUR'))

@@ -8,7 +8,8 @@ hand from that geometry and the follower's documented margins, never read from t
   non-input, a hidden input and a closed keyboard move nothing; a Flickable with its own rule (scrollsToFocusItself) is
   not moved; a Flickable that flicks sideways only (the wizard's SwipeView) is never scrolled up or down (found on the
   emulator); a Flickable ending above the keyboard (a bar pinned under it) and one offset from the window's top; a
-  field taller than the view is made to fill it.
+  field taller than the view is made to fill it; an item kept in view below the field (keptInViewBelow: the line of
+  the badge under M3AmountField, BR-618) widens the margin below to its bottom.
 - TestRiseToTop: an item declaring riseToTop goes to the top of the view; a content too short gets room below it
   (bottomMargin) while the keyboard is open, and its own value back (and the view back in its bounds) once it closes,
   also after two scrolls needing room in one keyboard session.
@@ -179,6 +180,19 @@ elif case == 'hidden':
     spin(20)
     out['r'] = [find(w, 'field').property('activeFocus'), call(find(w, 'follower'), 'follow'),
                 find(w, 'flick').property('contentY')]
+elif case == 'below_item':
+    # BR-618 (track amount-btc fix round 2, review B N1): the field (56 at content y 600) in an item that declares
+    # keptInViewBelow — a line of 48 at 660 (its bottom 108 under the field's top), shown or hidden, deeper than the
+    # margin below (32) or not (a line of 10 at 660: its bottom 14 under the field's bottom)
+    for name, decl, line in (('deep', 'line', 'y: 60; height: 48'), ('none', 'null', 'y: 60; height: 48'),
+                             ('hidden', 'line', 'y: 60; height: 48; visible: false'),
+                             ('shallow', 'line', 'y: 60; height: 10')):
+        w = scene(flick('Item { y: 600; width: 300; height: 108; property Item keptInViewBelow: %s\n'
+                        ' TextField { objectName: "field"; width: 300; height: 56 }\n'
+                        ' Item { id: line; width: 300; %s } }' % (decl, line)))
+        keyboard(w, 400)
+        focus(w, 'field')
+        out[name] = [call(find(w, 'follower'), 'follow'), find(w, 'flick').property('contentY')]
 elif case == 'ownrule':
     w = scene(flick(FIELD % (600, ''), extra='readonly property bool scrollsToFocusItself: true'))
     keyboard(w, 400)
@@ -455,6 +469,13 @@ class TestFollowerScrolls(unittest.TestCase):
     def test_a_hidden_input_is_not_followed(self):
         # fix round 1 (F5, the visibility check): the hidden field still has the focus, the view does not move
         self.assertEqual([True, 0, 0], _run('hidden')['r'])
+
+    def test_an_item_kept_in_view_below_the_field(self):
+        # BR-618 (track amount-btc fix round 2, review B N1): the margin under the field reaches the declared item's
+        # bottom when it is deeper — the line's bottom 600 + 108 must come to 400: 308 (by hand); not declared, hidden,
+        # or within the margin (its bottom 670 < 656 + 32): the field with its margin as before, 288
+        out = _run('below_item')
+        self.assertEqual({'deep': [1, 308], 'none': [1, 288], 'hidden': [1, 288], 'shallow': [1, 288]}, out)
 
     def test_a_flickable_with_its_own_rule_is_left_alone(self):
         self.assertEqual([0, 0], _run('ownrule')['r'])

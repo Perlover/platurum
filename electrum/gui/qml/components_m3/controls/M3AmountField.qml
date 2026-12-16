@@ -51,6 +51,11 @@ import org.electrum 1.0
 // flag `_btcText` is set ONLY when the person changes the text (each writer of the text has its rule: _textChanged);
 // every parse of the field reads it, and `amountText` is the text of the amount in the base unit for the screens that
 // parse the field's text again. A fraction of a sat is never typed in sat (Config.satFieldRegex), only written by the app.
+// Platurum (BR-618, fix round 2, review B N3 — the coordinator's decision): a sat text the person types with a leading
+// zero before another digit («000», «00015») may be typed and edited, but it is no amount (Python says so:
+// Config.typedTextIsNoAmount; Config.unitsToSats gives the empty amount for it): no badge, the fiat empty, the focus
+// leaving leaves it as it is; `textIsNoAmount` tells a screen whose empty amount means something (Create Invoice: a
+// request for any amount) not to act on it.
 // Platurum (BR-619): while the units stand beside their fields and no trailing item stands beside the bitcoin field,
 // both fields are as wide (_sharedWidth); the predicates of the rows below judge that width.
 ColumnLayout {
@@ -68,6 +73,10 @@ ColumnLayout {
     // Platurum (BR-618, plan v2 N10): the badge stands on the line under the field (a screen keeps it in view)
     readonly property alias badgeRowShown: root._badgeRowShown
     readonly property alias badgeRow: badgeRow
+    // (fix round 2, review B N1) the line kept in view with the field by M3KeyboardFollower while it is shown
+    readonly property Item keptInViewBelow: root._badgeRowShown ? badgeRow : null
+    // (fix round 2, review B N3) the person's text is no amount (a leading zero before a digit in sat)
+    readonly property alias textIsNoAmount: root._noAmount
     property bool readOnly: false
     property bool fiatVisible: Daemon.fx.enabled
     property real fieldMaximumWidth: 320
@@ -137,14 +146,18 @@ ColumnLayout {
     // `_appWrite`: a text the control writes itself (never the person's); the sats of the last parse of such a text as
     // the text the screens parse again, and the badge's text (strings: textAsSats may be deleted by another parse)
     property bool _btcText: false
+    // (fix round 2, review B N3) the person's text is no amount (set by _textChanged only, from Python's answer)
+    property bool _noAmount: false
     property bool _appWrite: false
     property string _btcSatsText: ''
     property string _badgeText: ''
     readonly property bool _badgeShown: root._btcText && !amount.readOnly
     // the badge stands right after the digits while it fits the field's text area, else on the line under the field
-    // (fix round 1, review B F3 — the coordinator's decision: the gap and the badge's own side paddings 6, so that
-    // «0,0015» keeps it beside the digits in the owner's window, LnurlPay at 360 dp, 100 %, CZK; at least 4 px clear)
-    readonly property real _badgeGap: 6
+    // (fix round 1, review B F3 — the coordinator's decision: the gap and the badge's own side paddings narrowed so that
+    // «0,0015» keeps it beside the digits in the owner's window, LnurlPay at 360 dp, 100 %, CZK; at least 4 px clear.
+    // Fix round 2, review B N2: measured with the app's fixed font — the badge inside the field draws its text in it
+    // too, the field's font being inherited — the gap 5 and the paddings 4 leave it 2 px inside; 6 and 6 put it below)
+    readonly property real _badgeGap: 5
     readonly property bool _badgeBelow: badgeIn._end - badgeIn._left + root._badgeGap + badgeIn.implicitWidth
         > amount.width - amount.leftPadding - amount.rightPadding
     // (check R3, BR-427) the line under the field is shown and hidden only outside a press the keyboard zone holds:
@@ -172,12 +185,14 @@ ColumnLayout {
         }
     }
     // (fix round 1, review B F1 + review A F8, plan v2 N10) the line appears while typing, and M3KeyboardFollower acts on
-    // the focus and the keyboard only, never while typing (its margin under the field is less than the line's depth):
-    // on its screens (InvoicePage, Open Channel, LnurlPay, LnurlWithdraw) the field brings the line into the part of
-    // its Flickable above the keyboard itself, once the layout has settled (as the follower waits), as little as
-    // needed and never the field's top out of view; a run that falls inside a press the zone holds waits for its end
-    // (BR-427: nothing moves under the finger). A Flickable with its own rule (`scrollsToFocusItself`: Create
-    // Invoice's keepInView, which keeps this line itself) is left to it. Nothing without the on-screen keyboard
+    // the focus and the keyboard only, never while typing: on its screens (InvoicePage, Open Channel, LnurlPay,
+    // LnurlWithdraw) the field brings the line into the part of its Flickable above the keyboard itself, once the
+    // layout has settled (as the follower waits), as little as needed and never the field's top out of view; a run
+    // that falls inside a press the zone holds waits for its end (BR-427: nothing moves under the finger). A Flickable
+    // with its own rule (`scrollsToFocusItself`: Create Invoice's keepInView, which keeps this line itself) is left to
+    // it. Nothing without the on-screen keyboard. (Fix round 2, review B N1: when the follower acts while the line is
+    // shown — the keyboard opening again after «Back», another keyboard height — it keeps the line too, through
+    // `keptInViewBelow`: one scroll, its own.)
     property bool _rowRunDeferred: false
     on_BadgeRowShownChanged: if (root._badgeRowShown) badgeRowInView.restart()
     Timer {
@@ -283,6 +298,7 @@ ColumnLayout {
         var person = root._edited() && !root._appWrite && !root._fromFiat
         var text = person && root._notPlain(amount.text) ? root._plain(amount.text) : amount.text
         root._btcText = person && Config.typedFractionIsBtc(text)
+        root._noAmount = person && Config.typedTextIsNoAmount(text)
         root._update()
     }
     // the sats of a text read as bitcoins put into the field (the badge's tap, the keyboard's action key, the focus
@@ -321,10 +337,11 @@ ColumnLayout {
         root._lastSat = sats.satsInt
         root._lastMsat = sats.msatsInt
         amount.textAsSats = sats
+        // (fix round 2, review B N3) a text that is no amount has no fiat, as an empty one
         if (!amountFiat.activeFocus)
-            amountFiat.text = amount.text == '' ? '' : root._fiatOf(amount.textAsSats)
+            amountFiat.text = amount.text == '' || root._noAmount ? '' : root._fiatOf(amount.textAsSats)
         else if (moved && !root._fromFiat)
-            root._writeFiat(amount.text == '' ? '' : root._fiatOf(amount.textAsSats))
+            root._writeFiat(amount.text == '' || root._noAmount ? '' : root._fiatOf(amount.textAsSats))
         if (shown !== null && shown !== amount.text)
             root._rewrite(shown)
     }
@@ -343,7 +360,7 @@ ColumnLayout {
     function _quoteFiat() {
         var sats = root._parse(amount.text)
         amount.textAsSats = sats
-        amountFiat.text = amount.text == '' ? '' : root._fiatOf(sats)
+        amountFiat.text = amount.text == '' || root._noAmount ? '' : root._fiatOf(sats)
     }
     // a change of the look only: the shown form from the live textAsSats, nothing handed out; a parse (handed out)
     // only when textAsSats is gone or not there yet
@@ -536,8 +553,8 @@ ColumnLayout {
     component Badge: AbstractButton {
         focusPolicy: Qt.NoFocus
         text: root._badgeText
-        leftPadding: 6
-        rightPadding: 6
+        leftPadding: 4
+        rightPadding: 4
         topPadding: m3.space4
         bottomPadding: m3.space4
         background: Rectangle {

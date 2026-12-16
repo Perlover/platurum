@@ -26,8 +26,9 @@ Behaviour, against the REAL QEConfig (electrum/gui/qml/qeconfig.py) on a SimpleC
   groups back.
 - BR-618 (track amount-btc; fix round 1): TestTheBitcoinFraction (F-cells, F11q: a quote while the bitcoins are still
   typed), TestTheBadgeFits (the badge inside the field while it fits, the boundary swept), TestPointGroupsLanguages
-  (de: a point after another whole part than 0 is never the decimal sign), TestNoLeadingZero (no digit after a leading
-  zero, every language), TestLnurlWithdrawTakesBitcoins; linters TestBitcoinFractionLinters.
+  (de: a point after another whole part than 0 is never the decimal sign), TestALeadingZeroIsNoAmount (fix round 2: a
+  leading zero before a digit is typed and edited, and is no amount, every language), TestLnurlWithdrawTakesBitcoins;
+  linters TestBitcoinFractionLinters. The scenes draw the app's fixed font, PT Mono (electrum/gui/fonts; fix round 2).
 - TestLnurlWithdrawFollowsTheMaximum (S6): the real LnurlWithdrawDialog.qml — its field shows the maximum the wallet
   can receive, and a new capacity after opening fills it again.
 - TestTheShownRatesFollowTheTx (BR-102): the rate texts the screens bind follow each new transaction.
@@ -240,8 +241,14 @@ from electrum import SimpleConfig
 from electrum.gui.qml.qeconfig import QEConfig
 
 M3 = os.path.join(os.getcwd(), 'electrum', 'gui', 'qml', 'components_m3')
+# (the app's fixed font, PT Mono, lives in electrum/gui/fonts — as test_qml_amounts_never_cut loads it; fix round 2 of
+# track amount-btc, review B N2: the earlier path electrum/gui/qml/fonts does not exist, the scene drew a stand-in)
 for f in ('PTMono-Regular.ttf', 'PTMono-Bold.ttf'):
-    QFontDatabase.addApplicationFont(os.path.join(os.getcwd(), 'electrum', 'gui', 'qml', 'fonts', f))
+    if QFontDatabase.addApplicationFont(os.path.join(os.getcwd(), 'electrum', 'gui', 'fonts', f)) < 0:
+        raise SystemExit('PT Mono not loaded: ' + f)
+from PyQt6.QtGui import QFontInfo
+if QFontInfo(QFont('PT Mono')).family() != 'PT Mono':
+    raise SystemExit('fonts: the fixed font is drawn in %r' % QFontInfo(QFont('PT Mono')).family())
 
 class Dummy(QObject):
     pass
@@ -884,8 +891,10 @@ class TestTheBitcoinFraction(unittest.TestCase):
                                  (st['text'], st['badge'], st['sats'], st['msats']))
 
     def test_f9_a_comma_on_a_point_language_never_makes_15_sat(self):
+        # (fix round 2, review B N3 — the coordinator's decision) the comma is refused, the zeros stay: «00015», a text
+        # that is no amount (fix round 1 refused the digits after the leading zero: «0»)
         (st,) = self.out['F9']
-        self.assertEqual(('0', None, 0), (st['text'], st['badge'], st['sats']))
+        self.assertEqual(('00015', None, 0, 0), (st['text'], st['badge'], st['sats'], st['msats']))
         # the rest the coordinator accepted (plan v2 Р4): «1,5» on en is 15 sat — measured as it is
         (b,) = self.out['F9b']
         self.assertEqual(('15', None, 15), (b['text'], b['badge'], b['sats']))
@@ -961,14 +970,15 @@ class TestTheBadgeFits(unittest.TestCase):
     digits WHILE IT FITS, else on the line under the field. The real field and QEConfig of ru_RU, «0,00150000» typed (ten
     glyphs), the column swept across the boundary (236 to 320 by 4). Expected from outside the product's formula: where
     the badge is DRAWN against the field's text area (its width less its paddings), the digits' end by hand (PT Mono:
-    0.6 em a glyph), the gap of the design (6 px, at least 4 px clear of the digits):
+    0.6 em a glyph), the gap of the design (5 px since fix round 2, at least 4 px clear of the digits):
     - a badge inside the field starts at least 4 px after the digits and ends inside the text area;
     - the sweep sees both places;
-    - a badge on the line under the field would not have fitted beside the digits (2 px for the glyphs' rounding)."""
+    - a badge on the line under the field would not have fitted beside the digits (0.5 px for the rounding: the scene
+      draws PT Mono itself, fix round 2 — review B N2, N4: 2 px were the rounding of a stand-in font)."""
 
     COLUMNS = list(range(236, 324, 4))
     TYPED = '0,00150000'
-    GAP = 6
+    GAP = 5
 
     @classmethod
     def setUpClass(cls):
@@ -995,7 +1005,7 @@ class TestTheBadgeFits(unittest.TestCase):
             if st['badge']['where'] == 'below':
                 need = 0.6 * st['px'] * len(st['text']) + self.GAP + w
                 with self.subTest(column=c):
-                    self.assertGreater(need + 2, st['inner'], (st['inner'], need))
+                    self.assertGreater(need + 0.5, st['inner'], (st['inner'], need))
 
 
 class TestPointGroupsLanguages(unittest.TestCase):
@@ -1043,32 +1053,62 @@ class TestPointGroupsLanguages(unittest.TestCase):
         self.assertEqual(('1.500', '= 1' + NB + '50' + NB + '000' + NB + '000 sat', 150000000), self._got('ruPoint'))
 
 
-class TestNoLeadingZero(unittest.TestCase):
-    """BR-618 (fix round 1, review A F4 — the coordinator's decision): in the sat field no digit follows a leading zero,
-    on every language — a keyboard without the decimal key typing «0», «0», «0», «1», «5» on Russian leaves «0» (never
-    00015 = 15 sat); «05» likewise; «0,0015» and «1500» as before. The real field and QEConfig; expected by hand."""
+class TestALeadingZeroIsNoAmount(unittest.TestCase):
+    """BR-618 (fix round 2, review B N3 — the coordinator's decision; fix round 1 refused the text, review A F4): a sat
+    text whose whole part has a leading zero before another digit («000», «00015», «05», «00,5») may be typed, pasted
+    and edited — a Backspace after the «2» of «2000» leaves «000» — but it is no amount: no badge, the fiat empty, the
+    amount handed out and the text the screens parse again (amountText) no amount, and the focus leaving does not
+    rewrite it into a number (never 00015 = 15 sat); a digit put before it makes an amount again («5» before «000»:
+    5000 sat). On ru (the decimal comma), de (the comma, the point grouping the thousands) and en (the point); «0» and
+    «1500» as before. The real field and QEConfig; expected by hand (the stand-in rate: any amount is 0.01 EUR)."""
+
+    # the text, no badge, no amount (sat, msat), the fiat empty, the screens' parse of amountText: no amount
+    NONE = (None, 0, 0, '', [0, 0])
 
     @classmethod
     def setUpClass(cls):
-        ru = {'unit': 'sat', 'language': 'ru_RU'}
+        def lang(code, steps):
+            return dict(unit='sat', language=code, steps=steps)
+        edit = [['focus'], ['type', '2000'], ['cursor', 1], ['key', 'Backspace'], S, ['cursor', 0], ['type', '5'], S]
+        typed = [['focus'], ['type', '00015'], S, ['blur'], S]
         cls.out = _fields({
-            'ru00015': dict(ru, steps=[['focus'], ['type', '00015'], S]),
-            'ru05': dict(ru, steps=[['focus'], ['type', '05'], S]),
-            'de00015': dict(unit='sat', language='de_DE', steps=[['focus'], ['type', '00015'], S]),
-            'en00015': dict(unit='sat', language='en_UK', steps=[['focus'], ['type', '00015'], S]),
-            'pasted00015': dict(ru, steps=[['focus'], ['clip', '00015'], ['paste'], S]),
-            'ru1500': dict(ru, steps=[['focus'], ['type', '1500'], S]),
+            'ruEdit': lang('ru_RU', edit), 'enEdit': lang('en_UK', edit),
+            'ru00015': lang('ru_RU', typed), 'de00015': lang('de_DE', typed), 'en00015': lang('en_UK', typed),
+            'ru05': lang('ru_RU', [['focus'], ['type', '05'], S]),
+            'ru00c5': lang('ru_RU', [['focus'], ['type', '00,5'], S]),
+            'pasted00015': lang('ru_RU', [['focus'], ['clip', '00015'], ['paste'], S]),
+            'ru0': lang('ru_RU', [['focus'], ['type', '0'], S, ['blur'], S]),
+            'ru1500': lang('ru_RU', [['focus'], ['type', '1500'], S]),
         })
 
-    def test_no_digit_after_a_leading_zero(self):
-        for name in ('ru00015', 'ru05', 'de00015', 'en00015'):
+    @staticmethod
+    def _seen(st):
+        return (st['text'], st['badge'], st['sats'], st['msats'], st['fiat'], st['amountParsed'])
+
+    def test_a_backspace_leaves_the_zeros_then_a_digit_before_them(self):
+        for name in ('ruEdit', 'enEdit'):
+            deleted, put = self.out[name]
+            with self.subTest(case=name):
+                self.assertEqual(('000',) + self.NONE + (True,), self._seen(deleted) + (deleted['focus'],), deleted)
+                self.assertEqual(('5000', None, 5000, 5_000_000, '0.01', [5000, 5_000_000]), self._seen(put), put)
+
+    def test_typed_it_stays_no_amount_also_after_the_focus_left(self):
+        for name in ('ru00015', 'de00015', 'en00015'):
+            typed, left = self.out[name]
+            with self.subTest(case=name):
+                self.assertEqual(('00015',) + self.NONE, self._seen(typed), typed)
+                self.assertEqual(('00015',) + self.NONE + (False,), self._seen(left) + (left['focus'],), left)
+        for name, text in (('ru05', '05'), ('ru00c5', '00,5'), ('pasted00015', '00015')):
             (st,) = self.out[name]
             with self.subTest(case=name):
-                self.assertEqual(('0', None, 0), (st['text'], st['badge'], st['sats']))
-        (p,) = self.out['pasted00015']
-        self.assertEqual(('', None, 0), (p['text'], p['badge'], p['sats']))
+                self.assertEqual((text,) + self.NONE, self._seen(st), st)
+
+    def test_zero_and_whole_sats_as_before(self):
+        typed, left = self.out['ru0']
+        self.assertEqual(('0', None, 0, 0, '0.01'), self._seen(typed)[:5], typed)
+        self.assertEqual(('0', None, 0, 0, '0.01'), self._seen(left)[:5], left)
         (w,) = self.out['ru1500']
-        self.assertEqual(('1500', None, 1500), (w['text'], w['badge'], w['sats']))
+        self.assertEqual(('1500', None, 1500, 1_500_000, '0.01', [1500, 1_500_000]), self._seen(w), w)
 
 
 class TestLnurlWithdrawTakesBitcoins(unittest.TestCase):

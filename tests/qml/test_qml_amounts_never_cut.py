@@ -94,6 +94,9 @@ class Config(QObject):
     def satFieldRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
     @pyqtSlot(str, result=bool)
     def typedFractionIsBtc(self, t): return args['unit'] == 'sat' and '.' in t
+    # (fix round 2: «a typed text that is no amount?» — a leading zero before a digit in sat, by hand)
+    @pyqtSlot(str, result=bool)
+    def typedTextIsNoAmount(self, t): return args['unit'] == 'sat' and len(t) > 1 and t[0] == '0' and t[1].isdigit()
     @pyqtSlot(str, result='QVariantMap')
     @pyqtSlot(str, str, result='QVariantMap')
     def unitsToSats(self, t, unit=None): return AMOUNT

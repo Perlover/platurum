@@ -26,7 +26,8 @@ read by has_expired and so by the core's expiry status — by the step's seconds
 the slot the invoice's real expiry timer calls; the clock is put back after every job.
 BR-618 (track amount-btc): bitcoins typed into the sat field — C6* (en), TestBitcoinsTypedOnRu (ru: W1, C6r); fix
 round 1: W2 (an on-chain page, «Save» clicked for real — its `clickSave` step; main.qml's page loader is a stand-in
-that loads nothing, so the page stays) and C11m (an amount with msat written by the app into the sat field).
+that loads nothing, so the page stays) and C11m (an amount with msat written by the app into the sat field); fix round 2:
+Z0 («00015» typed into the sat field — a leading zero before a digit is no amount: «Pay...» off, nothing sent; en, ru).
 Expected values: sat / msat literals, statuses (PR_UNPAID 0, PR_EXPIRED 1, PR_PAID 3, PR_INFLIGHT 4, PR_FAILED 5) and
 texts typed by hand.
 """
@@ -507,6 +508,7 @@ def _texts():
         t = {'ln%d' % i: bolt11(amount_msat=None) for i in range(16)}
         t['with70k'] = bolt11(amount_msat=70_000_000)
         t['with70k5'] = bolt11(amount_msat=70_000_500)   # BR-618 (fix round 1, review A F7): an amount with msat
+        t['lnZero'] = bolt11(amount_msat=None)   # BR-618 (fix round 2, review B N3): «00015» typed, en
         for name in ('exp1h', 'exp1hFail', 'exp1hFail13', 'exp1h14', 'exp1hFail14',   # C12-C14: made now, expiring
                      'exp1hFailOpen14', 'exp1hPaid14', 'exp1hHold14'):                # one hour later
             t[name] = bolt11(amount_msat=None, expiry=3600)
@@ -561,6 +563,9 @@ JOBS = [
     dict(name='c10max', text='addrMax', steps=[['max'], ['save'], ['balance']]),
     # W2 (BR-618, fix round 1, review A F1): an on-chain page in sat, «0.0015» typed (en) — then a real click on «Save»
     dict(name='w2en', text='addr', steps=[['type', '0.0015'], ['state'], ['clickSave'], ['balance'], ['state']]),
+    # Z0 (BR-618, fix round 2, review B N3 — the coordinator's decision): «00015» typed (en), then «Pay...» clicked as it
+    # stands
+    dict(name='z0en', text='lnZero', steps=[['type', '00015'], ['state'], ['press']]),
     # C11: the shared parser takes an invoice WITH an amount while an edit-mode page lives
     dict(name='c11', text='ln13', steps=[['type', '20000'], ['feed', 'with70k'], ['state'], ['pay', 'fail']]),
     # C12 (BR-425): the amount saved, the invoice still unpaid (refused before the payment starts, as C4; the `state`
@@ -952,6 +957,20 @@ class TestRetryAmount(unittest.TestCase):
         «150 000» without the badge"""
         _check_w2(self, self.out['w2en']['steps'], '0.0015')
 
+    def test_z0_a_leading_zero_pays_nothing(self):
+        _check_z0(self, self.out['z0en']['steps'])
+
+
+def _check_z0(case, steps):
+    """Z0's expectations (BR-618, fix round 2, review B N3 — the coordinator's decision), for en and ru: «00015» typed
+    into the sat field of a Lightning invoice without an amount stays in the field and is no amount — no badge, no
+    entered amount, «Pay...» off; clicked as it stands it sends nothing (never 15 sat)"""
+    typing, st, press = steps
+    case.assertEqual(('00015', False, False), (typing[2]['fieldText'], typing[2]['badge'], typing[2]['payEnabled']),
+                     typing)
+    case.assertEqual(('00015', None, False), (st[1]['fieldText'], st[1]['overrideMsat'], st[1]['canPay']), st)
+    case.assertEqual(([], [], False), (press[1], press[2], press[3]['payEnabled']), press)
+
 
 def _check_w2(case, steps, typed):
     """W2's expectations (by hand: 0.0015 BTC = 150 000 sat = 150 000 000 msat), for en and ru"""
@@ -980,11 +999,16 @@ class TestBitcoinsTypedOnRu(unittest.TestCase):
                 dict(name='c6r', text='ln1', steps=[['type', '0,0015'], ['save'], ['balance'], ['state']]),
                 dict(name='w2ru', text='addr', steps=[['type', '0,0015'], ['state'], ['clickSave'], ['balance'],
                                                       ['state']]),
-                dict(name='c11m', text='ln2', steps=[['type', '20000'], ['feed', 'with70k5'], ['state'], ['pay', 'fail']])]
+                dict(name='c11m', text='ln2', steps=[['type', '20000'], ['feed', 'with70k5'], ['state'], ['pay', 'fail']]),
+                # Z0 (fix round 2, review B N3): «00015» typed on ru, «Pay...» clicked as it stands
+                dict(name='z0ru', text='ln3', steps=[['type', '00015'], ['state'], ['press']])]
         cls.out = _run(jobs, _texts(), language='ru_RU')
 
     def test_w2_onchain_typed_in_bitcoins(self):
         _check_w2(self, self.out['w2ru']['steps'], '0,0015')
+
+    def test_z0_a_leading_zero_pays_nothing(self):
+        _check_z0(self, self.out['z0ru']['steps'])
 
     def test_c11m_an_msat_amount_of_the_app_in_sat(self):
         steps = self.out['c11m']['steps']

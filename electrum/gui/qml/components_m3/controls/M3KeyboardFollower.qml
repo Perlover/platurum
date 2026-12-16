@@ -16,6 +16,11 @@ import QtQuick
 // further out then show that inner Flickable whole when it fits with the margins.
 // An item between the input and its first Flickable that declares `riseToTop: true` (M3TextField) is scrolled to the
 // top of that Flickable instead (a search with suggestions: they get the room between it and the keyboard).
+// Platurum (BR-618, track amount-btc fix round 2, review B N1): an item between the input and its first Flickable that
+// declares `keptInViewBelow` (an Item, or null) has that item kept in view under the input while it is visible: in
+// that Flickable the margin under the input reaches down to the item's bottom when it is deeper than `marginBelow`
+// (M3AmountField: the line of its badge under the field — the keyboard opening again or changing its height while the
+// line is shown brings the line in with the field, in the same one scroll).
 // A Flickable whose content ends too soon to scroll that far gets room below its content (Flickable.bottomMargin)
 // for as long as the keyboard stays open; its own value comes back when the keyboard closes. A Flickable that
 // declares `scrollsToFocusItself: true` keeps its own rule (PasswordDialog and OtpDialog: their error line; the box of
@@ -68,10 +73,11 @@ Item {
         return false
     }
 
-    // how far to scroll so that [top, bottom] is seen in [0, viewBottom] with the margins (positive: content up)
-    function scrollDelta(top, bottom, viewBottom) {
+    // how far to scroll so that [top, bottom] is seen in [0, viewBottom] with the margins (positive: content up);
+    // `below`: the margin under it when not marginBelow (an item kept in view below the input)
+    function scrollDelta(top, bottom, viewBottom, below) {
         var a = top - marginAbove
-        var b = bottom + marginBelow
+        var b = bottom + (below === undefined ? marginBelow : below)
         if (b - a <= viewBottom) {
             if (a < 0)
                 return a
@@ -132,6 +138,7 @@ Item {
             return 0
         var target = focusItem
         var toTop = false
+        var below = marginBelow
         for (var p = focusItem; p; p = p.parent) {
             if (_isFlickable(p))
                 break
@@ -140,6 +147,10 @@ Item {
                 toTop = true
                 break
             }
+            // (BR-618) an item kept in view under the input: the margin below reaches its bottom
+            var kept = p.keptInViewBelow
+            if (kept && kept.visible === true)
+                below = Math.max(below, kept.mapToItem(focusItem, 0, kept.height).y - focusItem.height)
         }
         var cur = target
         var rect = Qt.rect(0, 0, target.width, target.height)
@@ -159,7 +170,8 @@ Item {
             // a Flickable that moves sideways only (a SwipeView: the wizard's pages) is never scrolled up or down; a
             // horizontal ListView does not even put its contentY back by itself
             if (f.scrollsToFocusItself !== true && f.flickableDirection !== Flickable.HorizontalFlick && viewBottom > 0) {
-                delta = toTop ? r.y - marginAbove : scrollDelta(r.y, r.y + r.height, viewBottom)
+                delta = toTop ? r.y - marginAbove
+                    : scrollDelta(r.y, r.y + r.height, viewBottom, cur === target ? below : marginBelow)
                 if (delta !== 0) {
                     delta = _scroll(f, delta, scrolled === 0 && !_hasFlickableAbove(f))
                     if (delta !== 0)

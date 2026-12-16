@@ -102,7 +102,7 @@ from .lnutil import (
 from .lnonion import (
     decode_onion_error, OnionFailureCode, OnionRoutingFailure, OnionPacket,
     ProcessedOnionPacket, calc_hops_data_for_payment, new_onion_packet, InvalidPayloadSize, BlindedPath,
-    calc_hops_data_for_blinded_payment, BlindedPathInfo,
+    calc_hops_data_for_blinded_payment, BlindedPathInfo, HOPS_DATA_SIZE,
 )
 from .lnmsg import decode_msg, OnionWireSerializer
 from .lnrouter import (
@@ -1562,6 +1562,25 @@ def _route_fee_msat(route: 'LNPaymentRoute', amount_msat: int) -> int:
     return amt - amount_msat
 
 
+def _blinded_fee_msat(blinded_path: Optional['BlindedPathInfo'], amount_msat: int) -> int:
+    """Platurum (BR-615, plan A3): the fee of a blinded path for an htlc of amount_msat to the recipient, as BOLT 4
+    counts it (rounded down); 0 without a path"""
+    if blinded_path is None:
+        return 0
+    payinfo = blinded_path.payinfo
+    return fee_for_edge_msat(
+        forwarded_amount_msat=amount_msat,
+        fee_base_msat=payinfo.fee_base_msat,
+        fee_proportional_millionths=payinfo.fee_proportional_millionths)
+
+
+def _htlc_fee_msat(route: 'LNPaymentRoute', amount_msat: int, blinded_path: Optional['BlindedPathInfo']) -> int:
+    """Platurum (BR-615, plan A3): the fees of an htlc of amount_msat to the recipient: of the route, and of the blinded
+    path at its end (the route then ends at the path's introduction node, which gets amount_msat plus the path's fee)"""
+    blinded_fee_msat = _blinded_fee_msat(blinded_path, amount_msat)
+    return blinded_fee_msat + _route_fee_msat(route, amount_msat + blinded_fee_msat)
+
+
 # Platurum (BR-476/BR-442, track pay-honest-end, plan v2 D2): why part of a payment's amount was not sent
 _UNSENT_OWN = 'own'  # our own channels refused a part
 _UNSENT_NO_ROUTE_PART = 'no_route_part'  # no route for the rest while parts were really unresolved
@@ -1591,6 +1610,11 @@ def _payment_failure_text(cls: str) -> str:
     if cls == _FAILED_UNKNOWN:
         return _('The reason is unknown: the app was closed while the payment was on the way.')
     raise ValueError(cls)
+
+
+class Bolt12NoDirectChannel(NoPathFound):
+    """Platurum (BR-615, F9): with trampoline (no map of the network) a BOLT12 invoice is paid only over a channel of
+    ours to the introduction node of one of its blinded paths, and there is none"""
 
 
 class PaymentGaveUp(PaymentFailure):
@@ -1794,7 +1818,7 @@ class PaySession(Logger):
         # (pay-ceiling D3) its fee is back in the budget: the same route and amount as when it was added (the logs of
         # htlc_failed / htlc_fulfilled); a log without a route was not made from a sent htlc
         if not self.uses_trampoline and htlc_log.route is not None:
-            self.fee_msat_inflight -= _route_fee_msat(htlc_log.route, htlc_log.amount_msat)
+            self.fee_msat_inflight -= _htlc_fee_msat(htlc_log.route, htlc_log.amount_msat, htlc_log.blinded_path)
         if not htlc_log.success:
             self.num_failed_htlcs += 1
         if self._amount_inflight < 0 or self._nhtlcs_inflight < 0:
@@ -1804,7 +1828,8 @@ class PaySession(Logger):
         self._nhtlcs_inflight += 1
         self._amount_inflight += sent_htlc_info.amount_receiver_msat
         if not self.uses_trampoline:  # (pay-ceiling D3; without trampoline, amount_msat is amount_receiver_msat)
-            self.fee_msat_inflight += _route_fee_msat(sent_htlc_info.route, sent_htlc_info.amount_receiver_msat)
+            self.fee_msat_inflight += _htlc_fee_msat(
+                sent_htlc_info.route, sent_htlc_info.amount_receiver_msat, sent_htlc_info.blinded_path)
         if self._amount_inflight > self.amount_to_pay:  # safety belts
             raise Exception(f"amount_inflight={self._amount_inflight} > amount_to_pay={self.amount_to_pay}")
         shi = sent_htlc_info
@@ -3529,10 +3554,12 @@ class LNWallet(Logger):
         routing_info = None  # type: Optional[BlindedRoutingInfo]
         if bolt12_invoice := invoice.bolt12_invoice:
             self._check_bolt12_invoice(bolt12_invoice, amount_msat=amount_msat)
-            routing_info = invoice.get_routing_info()
-            # stored in the PaymentInfo: no BOLT12 invoice gives the recipient's own final cltv delta (only the
-            # aggregate of a path); what we give the recipient is routing_info.final_cltv_delta
-            min_final_cltv_delta = 0
+            routing_info = self._usable_blinded_routing_info(invoice.get_routing_info())
+            # Platurum (BR-615, plan check E8): two values. Sent: the recipient gets routing_info.final_cltv_delta, a
+            # random offset, without the buffer of BOLT11. Stored in the PaymentInfo: 0, as a BOLT12 invoice tells no
+            # final cltv delta of the recipient (only the aggregate of a path); an int, as older code requires (F3).
+            min_final_cltv_delta = routing_info.final_cltv_delta
+            info_min_final_cltv_delta = 0
             payment_hash = bolt12_invoice.invoice_payment_hash
             key = payment_hash.hex()
             payment_secret = None
@@ -3553,6 +3580,7 @@ class LNWallet(Logger):
             r_tags = lnaddr.get_routing_info()
             amount_to_pay = lnaddr.get_amount_msat()
             description = lnaddr.get_description()
+            info_min_final_cltv_delta = min_final_cltv_delta
         status = self.get_invoice_status(invoice)
         if status == PR_PAID:
             raise PaymentFailure(_("This invoice has been paid already"))
@@ -3567,7 +3595,7 @@ class LNWallet(Logger):
             amount_msat=amount_to_pay,
             direction=SENT,
             status=PR_UNPAID,
-            min_final_cltv_delta=min_final_cltv_delta,
+            min_final_cltv_delta=info_min_final_cltv_delta,
             expiry_delay=LN_EXPIRY_NEVER,
             invoice_features=invoice_features,
         )
@@ -3583,8 +3611,7 @@ class LNWallet(Logger):
         final_cltv_buffer = max(0, min(
             MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE - min_final_cltv_delta))
         if routing_info is not None:
-            # a blinded payment: the recipient gets routing_info.final_cltv_delta (a random offset), nothing else
-            min_final_cltv_delta, final_cltv_buffer = routing_info.final_cltv_delta, 0
+            final_cltv_buffer = 0  # (E8) a blinded payment: the random offset only
         success, reason = False, _("unknown")
         self._paying.add(payment_hash)  # Platurum (BR-141)
         try:
@@ -4021,9 +4048,12 @@ class LNWallet(Logger):
                 raise RecipientUnavailable()
             if not is_forwarding and code == OnionFailureCode.TEMPORARY_CHANNEL_FAILURE:
                 # (pay-ceiling D1) the direction the erring node could not forward to, for the rest of this payment
-                paysession.record_failed_direction(route=route, sender_idx=sender_idx, amount_msat=htlc_log.amount_msat)
+                paysession.record_failed_direction(
+                    route=route, sender_idx=sender_idx,
+                    amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat))
             self.handle_error_code_from_failed_htlc(
-                route=route, sender_idx=sender_idx, failure_msg=failure_msg, amount_msat=htlc_log.amount_msat)
+                route=route, sender_idx=sender_idx, failure_msg=failure_msg,
+                amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat))
 
     # the answers of the last node before the recipient when it cannot forward to it: offline, the channel disabled
     # (eclair), the channel or the peer unknown to it now
@@ -4106,7 +4136,8 @@ class LNWallet(Logger):
             self.network.path_finder.update_num_inflight_htlcs(shi.route, add_htlcs=True)
         try:
             # note: with trampoline, the fees of the trampolines are included in the amount
-            fee_msat = shi.amount_msat - shi.amount_receiver_msat + _route_fee_msat(shi.route, shi.amount_msat)
+            fee_msat = shi.amount_msat - shi.amount_receiver_msat + _htlc_fee_msat(
+                shi.route, shi.amount_msat, shi.blinded_path)
             self.logger.info(
                 f"sent htlc {htlc.htlc_id} over {chan.get_id_for_log()}: amount={shi.amount_receiver_msat} msat, "
                 f"fee={fee_msat} msat. route: {self._route_to_str_for_log(shi.route)}")
@@ -4353,6 +4384,36 @@ class LNWallet(Logger):
         addr.validate_and_compare_features(self.features)
         return addr
 
+    def _usable_blinded_routing_info(self, routing_info: 'BlindedRoutingInfo') -> 'BlindedRoutingInfo':
+        """Platurum (BR-615, F8, F9): the invoice's blinded paths we can use, whatever the amount: a sciddir introduction
+        node read from the map (direction 0 is node_id_1 of the channel, 1 node_id_2, BOLT 1); a path whose introduction
+        node is unknown, or is our own node, is left out. NoPathFound if none is left; with trampoline,
+        Bolt12NoDirectChannel if no open channel of ours leads to an introduction node."""
+        paths = []
+        for path_info in routing_info.paths:
+            first = path_info.path.first_node_id
+            if len(first) == 9 and first[0] in (0, 1) and self.channel_db is not None:
+                info = self.channel_db.get_channel_info(ShortChannelID(first[1:]))
+                if info is None:
+                    self.logger.info('pay: a blinded path whose sciddir introduction node is not in the map, skipped')
+                    continue
+                first = info.node1_id if first[0] == 0 else info.node2_id
+                path_info = path_info._replace(path=dataclasses.replace(path_info.path, first_node_id=first))
+            if len(first) != 33:
+                self.logger.info('pay: a blinded path whose introduction node cannot be resolved, skipped')
+                continue
+            if first == self.node_keypair.pubkey:
+                self.logger.info('pay: a blinded path that starts at our own node, skipped')
+                continue
+            paths.append(path_info)
+        if not paths:
+            raise NoPathFound()
+        if self.uses_trampoline():
+            intro_nodes = {p.path.first_node_id for p in paths}
+            if not any(chan.is_open() and chan.node_id in intro_nodes for chan in self.channels.values()):
+                raise Bolt12NoDirectChannel()
+        return dataclasses.replace(routing_info, paths=tuple(paths))
+
     def _check_bolt12_invoice(self, b12i: 'BOLT12Invoice', *, amount_msat: int = None) -> None:
         """pre-payment checks for bolt12 invoice external to the parser/__post_init__."""
         # most variables are checked in BlindedPayInfo.__post_init__
@@ -4547,6 +4608,10 @@ class LNWallet(Logger):
                     is_direct_path = all(node_id in usable_intro_nodes for (chan_id, node_id) in sc.config.keys())
                 else:
                     is_direct_path = all(node_id == paysession.invoice_pubkey for (chan_id, node_id) in sc.config.keys())
+                if paysession.routing_info is not None and self.uses_trampoline() and not is_direct_path:
+                    # Platurum (BR-615, F9 + plan check E2): a blinded payment goes only over a channel to an introduction
+                    # node with trampoline (no blinded trampoline payments here): the next configuration
+                    raise NoPathFound()
                 if self.uses_trampoline() and not is_direct_path:
                     if we_are_forwarding:
                         raise NoPathFound()
@@ -4707,7 +4772,7 @@ class LNWallet(Logger):
                                 )
                                 routed[i] = (shi, paysession.min_final_cltv_delta, fwd_trampoline_onion)
                                 if shares_by_amount:
-                                    budget_left_msat -= _route_fee_msat(route, part_amount_msat)
+                                    budget_left_msat -= _htlc_fee_msat(route, part_amount_msat, blinded_path)
                                     amount_left_msat -= part_amount_msat
                                 if not is_direct_path and path_finder:
                                     path_finder.update_num_inflight_htlcs(route, add_htlcs=True)
@@ -4769,12 +4834,11 @@ class LNWallet(Logger):
         """A route to the introduction node of blinded_path, for a part of amount_msat: what the introduction node
         gets (the part plus the fee of the blinded path), the budget left for the route, and the cltv delta of the
         rest (the path's plus our final offset)"""
+        # Platurum (BR-615, plan A3): the path's fee and cltv come off the budget first (FeeBudgetExceeded if they
+        # do not fit), the route gets the rest
         payinfo = blinded_path.payinfo
-        blinded_fee_msat = fee_for_edge_msat(
-            forwarded_amount_msat=amount_msat,
-            fee_base_msat=payinfo.fee_base_msat,
-            fee_proportional_millionths=payinfo.fee_proportional_millionths)
-        return (amount_msat + blinded_fee_msat, budget._replace(fee_msat=budget.fee_msat - blinded_fee_msat),
+        return (amount_msat + _blinded_fee_msat(blinded_path, amount_msat),
+                budget.subtract_blinded_path_fees(payinfo, amount_msat),
                 payinfo.cltv_expiry_delta + paysession.min_final_cltv_delta)
 
     async def create_route_via_blinded_path(
@@ -4794,35 +4858,73 @@ class LNWallet(Logger):
         candidates = paysession.get_blinded_paths_to_try(amount_msat)
         if not candidates:
             raise NoPathFound(f'no usable blinded path for htlc of {amount_msat} msat')
-        for idx, blinded_path in candidates:
-            if blinded_path.path.first_node_id == channel.node_id:
-                return idx, blinded_path, self.create_direct_route(amount_msat=amount_msat, channel=channel)
+        # a direct channel to an introduction node first; with trampoline only those
+        direct = [c for c in candidates if c[1].path.first_node_id == channel.node_id]
         if self.uses_trampoline():
-            # without a direct channel to an introduction node the payment goes via a
-            # trampoline (handled by our caller), we cannot do pathfinding ourselves
-            raise NoPathFound('sending channel peer is not a usable introduction node')
+            candidates = direct
+        else:
+            candidates = direct + [c for c in candidates if c[1].path.first_node_id != channel.node_id]
+        # Platurum (BR-615, plan A3): a path is taken for this part only if its fee fits the part's budget, the route to
+        # its introduction node fits the rest, and the onion fits its size (else the next path); FeeBudgetExceeded when
+        # a fee was what stopped every path
+        fee_stopped = None  # type: Optional[FeeBudgetExceeded]
         for idx, blinded_path in candidates:
-            dest_amount_msat, dest_budget, _cltv = self._blinded_route_target(
-                paysession, blinded_path, amount_msat, part_budget)
             try:
-                route = await run_in_thread(partial(
-                    self.create_route_for_single_htlc,
-                    amount_msat=dest_amount_msat,
-                    invoice_pubkey=blinded_path.path.first_node_id,
-                    r_tags=(),
-                    invoice_features=blinded_path.payinfo.features,
-                    my_sending_channels=[channel] if use_single_channel else my_active_channels,
-                    full_path=full_path,
-                    max_fee_msat=dest_budget.fee_msat,
-                    penalty_weight=paysession.penalty_weight(),
-                    dry_directions=dry_directions,
-                ))
-                return idx, blinded_path, route
-            except NoPathFound:
+                dest_amount_msat, dest_budget, dest_cltv_delta = self._blinded_route_target(
+                    paysession, blinded_path, amount_msat, part_budget)
+            except FeeBudgetExceeded as e:
+                fee_stopped = e
                 continue
-            except LNPathInconsistent:
-                continue  # a given full_path can only match one introduction node
+            if blinded_path.path.first_node_id == channel.node_id:
+                route = self.create_direct_route(amount_msat=amount_msat, channel=channel)
+            else:
+                try:
+                    route = await run_in_thread(partial(
+                        self.create_route_for_single_htlc,
+                        amount_msat=dest_amount_msat,
+                        invoice_pubkey=blinded_path.path.first_node_id,
+                        r_tags=(),
+                        invoice_features=blinded_path.payinfo.features,
+                        my_sending_channels=[channel] if use_single_channel else my_active_channels,
+                        full_path=full_path,
+                        max_fee_msat=dest_budget.fee_msat,
+                        penalty_weight=paysession.penalty_weight(),
+                        dry_directions=dry_directions,
+                    ))
+                except NoPathFound:
+                    continue
+                except LNPathInconsistent:
+                    continue  # a given full_path can only match one introduction node
+            if not is_route_within_budget(
+                    route, budget=dest_budget, amount_msat_for_dest=dest_amount_msat,
+                    cltv_delta_for_dest=dest_cltv_delta, we_are_forwarding=False):
+                fee_stopped = FeeBudgetExceeded()
+                continue
+            if not self._blinded_onion_fits(
+                    route, blinded_path, amount_msat=amount_msat, total_msat=paysession.amount_to_pay,
+                    final_cltv_delta=paysession.min_final_cltv_delta):
+                self.logger.info(f'blinded path {idx}: the onion would be too large over this route')
+                continue
+            return idx, blinded_path, route
+        if fee_stopped is not None:
+            raise fee_stopped
         raise NoPathFound('found no route to any blinded path introduction node')
+
+    def _blinded_onion_fits(
+            self, route: LNPaymentRoute, blinded_path: BlindedPathInfo, *,
+            amount_msat: int, total_msat: int, final_cltv_delta: int,
+    ) -> bool:
+        """Platurum (BR-615, F10 + plan check E3): whether the payloads of the onion for an htlc of amount_msat over route
+        and blinded_path fit the onion, counted as new_onion_packet counts them (create_onion_for_route builds the same
+        payloads, at the same height)"""
+        hops_data, _ids, _amt, _cltv = calc_hops_data_for_blinded_payment(
+            route_to_introduction_point=route,
+            recipient_amount_msat=amount_msat,
+            final_cltv_abs=self.network.get_local_height() + final_cltv_delta,
+            total_msat=total_msat,
+            invoice_blinded_path_info=blinded_path,
+        )
+        return sum(len(h.to_bytes()) for h in hops_data) <= HOPS_DATA_SIZE
 
     @profiler
     def create_route_for_single_htlc(
@@ -5553,7 +5655,9 @@ class LNWallet(Logger):
         if shi and htlc_id in chan.onion_keys:
             chan.pop_onion_key(htlc_id)
             if path_finder := self._path_finder():
-                self._update_liquidity_hints(path_finder, shi.route, shi.amount_receiver_msat)
+                self._update_liquidity_hints(
+                    path_finder, shi.route,
+                    shi.amount_receiver_msat + _blinded_fee_msat(shi.blinded_path, shi.amount_receiver_msat))
                 path_finder.update_num_inflight_htlcs(shi.route, add_htlcs=False)
             payment_key = payment_hash + shi.payment_secret_orig
             paysession = self._paysessions[payment_key]
@@ -5562,7 +5666,9 @@ class LNWallet(Logger):
                 success=True,
                 route=shi.route,
                 amount_msat=shi.amount_receiver_msat,
-                trampoline_fee_level=shi.trampoline_fee_level)
+                trampoline_fee_level=shi.trampoline_fee_level,
+                blinded_path=shi.blinded_path,
+                blinded_path_idx=shi.blinded_path_idx)
             q.put_nowait(htlc_log)
             if paysession.can_be_deleted():
                 self._paysessions.pop(payment_key)

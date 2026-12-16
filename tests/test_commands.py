@@ -1017,6 +1017,9 @@ class TestCommandsTestnet(ElectrumTestCase):
         # set net to mainnet as the offers below contain the mainnet chain
         prev_net = constants.net
         constants.net = BitcoinMainnet
+        # Platurum: restore the network even when an assertion below fails, else mainnet leaks into the tests of
+        # this testnet class that run after this one (the restore at the end only runs on success)
+        self.addCleanup(setattr, constants, 'net', prev_net)
 
         # offer
         offer = 'lno1pggxv6tjwd6zqar9wd6zqmmxvejhy93pq02rpdcl6l20pakl2ad70k0n8v862jwp2twq8a8uz0hz5wfafg495'

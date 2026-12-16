@@ -754,7 +754,7 @@ class TestBolt12OfferReader(ElectrumTestCase):
 
     def test_offer_tlv_type_ranges(self):
         """an offer may only hold TLV types 1-79 and 1000000000-1999999999 (12-offer-encoding.md, reader)"""
-        cases = {33: True, 79: True, 1000000001: True, 1999999999: True,
+        cases = {1: True, 33: True, 79: True, 1000000001: True, 1999999999: True,
                  81: False, 999999999: False, 2000000001: False}
         for tlv_type, accepted in cases.items():
             with self.subTest(tlv_type=tlv_type, accepted=accepted):
@@ -766,15 +766,18 @@ class TestBolt12OfferReader(ElectrumTestCase):
                         BOLT12Offer.decode(string)
 
     def test_offer_features_minimal(self):
-        """offer_features must be minimally encoded (no leading zero byte)"""
+        """
+        offer_features must be minimally encoded (no leading zero byte); an empty record is minimal: no bits set has
+        no shorter encoding than no bytes
+        """
         feature_bytes = bytes.fromhex('08000000000000000000000000')  # vector "with feature"
         cases = {'00': (b'\x00', False), '00 + with feature': (b'\x00' + feature_bytes, False),
-                 'with feature': (feature_bytes, True)}
+                 'with feature': (feature_bytes, True), 'empty': (b'', True)}
         for name, (features, accepted) in cases.items():
             with self.subTest(name):
                 string = _ts_offer((10, b'test'), (12, features), (22, _TS_ISSUER_ID))
                 if accepted:
-                    self.assertEqual(int.from_bytes(feature_bytes, 'big'), int(BOLT12Offer.decode(string).offer_features))
+                    self.assertEqual(int.from_bytes(features, 'big'), int(BOLT12Offer.decode(string).offer_features))
                 else:
                     with self.assertRaises(_REFUSED):
                         BOLT12Offer.decode(string)
@@ -789,11 +792,16 @@ class TestBolt12OfferReader(ElectrumTestCase):
                     BOLT12Offer.decode(_ts_offer(*records, hrp=hrp))
 
     def test_offer_text_characters(self):
-        """offer_description and offer_issuer follow the Bolt #1 rule: no Cc, Cf, Cs, Co, Zl, Zp characters"""
-        refused = {'LF': '\n', 'RIGHT-TO-LEFT OVERRIDE': '‮', 'ZERO WIDTH JOINER': '‍',
-                   'private use E000': '', 'LINE SEPARATOR': ' ', 'PARAGRAPH SEPARATOR': ' '}
-        accepted = {'HOT BEVERAGE': '☕', 'e + COMBINING ACUTE': 'é', 'VARIATION SELECTOR-16': '️',
-                    'Hebrew': 'שלום', 'SPACE': ' '}
+        """
+        offer_description and offer_issuer follow the Bolt #1 rule: no Cc, Cf, Cs, Co, Zl, Zp characters; unassigned
+        (Cn) ones are allowed. Invisible and bidi characters are written as escapes, never raw, in this source.
+        """
+        refused = {'LF': '\n', 'RIGHT-TO-LEFT OVERRIDE': '\u202e', 'ZERO WIDTH JOINER': '\u200d',
+                   'private use E000': '\ue000', 'LINE SEPARATOR': '\u2028', 'PARAGRAPH SEPARATOR': '\u2029'}
+        # the noncharacters FDD0 and 10FFFE stay Cn in every Unicode version; an unassigned one may be assigned later
+        accepted = {'HOT BEVERAGE': '☕', 'e + COMBINING ACUTE': 'e\u0301', 'VARIATION SELECTOR-16': '\ufe0f',
+                    'Hebrew': 'שלום', 'SPACE': ' ',
+                    'noncharacter FDD0 (Cn)': '\ufdd0', 'noncharacter 10FFFE (Cn)': '\U0010fffe'}
 
         def offer(description: str, issuer: str) -> str:
             return _ts_offer((10, description.encode('utf-8')), (18, issuer.encode('utf-8')), (22, _TS_ISSUER_ID))

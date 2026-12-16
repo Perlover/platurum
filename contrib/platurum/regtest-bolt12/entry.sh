@@ -2,7 +2,8 @@
 # Platurum (BR-610): the entry of `make -C contrib/platurum/regtest-bolt12 record` (and, BR-614, `request`). Order (as
 # regtest-mpp's entry.sh): refuse a caller holding the heavy-work lock (heavy-lock.sh check) → the project's test queue
 # (scripts/test-lock) → inside it the heavy-work lock (heavy-lock.sh run), and the stand under it: stand.py (record) for
-# at most 25 minutes, request.py (request: the tree's wallet asks CLN for invoices) for at most 40. The stand removes its
+# at most 25 minutes, request.py (request: the tree's wallet asks CLN for invoices) and, BR-615, pay.py (pay: it pays
+# CLN offers) for at most 40. The stand removes its
 # containers and network itself (a SIGTERM of the bound included); `make clean` removes what a killed run left.
 set -Eeuo pipefail
 HERE=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
@@ -13,7 +14,8 @@ MODE=${1:-record}
 case "$MODE" in
   record)  STAND=(stand.py); BOUND=25m; SUFFIX='' ;;
   request) STAND=(request.py); BOUND=40m; SUFFIX='-request' ;;
-  *) echo "entry.sh: unknown mode $MODE (record | request)" >&2; exit 2 ;;
+  pay)     STAND=(pay.py); BOUND=40m; SUFFIX='-pay' ;;
+  *) echo "entry.sh: unknown mode $MODE (record | request | pay)" >&2; exit 2 ;;
 esac
 bash "$REPO/contrib/platurum/tests/heavy-lock.sh" check
 STAMP=$(date '+%Y%m%d-%H%M%S')
@@ -22,7 +24,7 @@ W="/dev/shm/prb12-$RUN"
 EVID="$MAIN/.apk-build/regtest-bolt12-runs/$STAMP$SUFFIX"
 mkdir -m 700 "$W"
 trap 'rm -rf -- "$W"' EXIT
-if [ "$MODE" = request ]; then
+if [ "$MODE" = request ] || [ "$MODE" = pay ]; then
     # the wallet runs a snapshot of the tree as it is now (tracked and new files of electrum/ and run_electrum), so the
     # tree can change while the stand runs
     mkdir "$W/tree"

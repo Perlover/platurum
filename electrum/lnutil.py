@@ -41,7 +41,7 @@ from .stored_dict import StoredObject, stored_at
 if TYPE_CHECKING:
     from .lnchannel import Channel, AbstractChannel
     from .lnrouter import LNPaymentRoute
-    from .lnonion import OnionRoutingFailure
+    from .lnonion import OnionRoutingFailure, BlindedPathInfo, BlindedPayInfo
     from .simple_config import SimpleConfig
 
 
@@ -1225,6 +1225,8 @@ class HtlcLog(NamedTuple):
     failure_msg: Optional['OnionRoutingFailure'] = None
     sender_idx: Optional[int] = None
     trampoline_fee_level: Optional[int] = None
+    blinded_path: Optional['BlindedPathInfo'] = None  # invoice blinded path the htlc was sent over
+    blinded_path_idx: Optional[int] = None  # its index in the invoice's paths (Platurum: the same path may be listed twice)
 
     def formatted_tuple(self):
         route = self.route
@@ -1364,6 +1366,18 @@ ZEROCONF_TIMEOUT = 60 * 10
 #   on every startup. If we wait too long, a mobile user might likely close the app before
 #   we start force-closing chans on uncooperative peers.
 GRACE_TIME_FOR_REMOVING_HTLCS_OFFCHAIN_ON_RESTART = 30  # seconds
+
+
+def get_final_cltv_offset() -> int:
+    """
+    Return offset to be added to the expiry height of the recipient.
+    The offset makes it harder for intermediate nodes to guess their position in the route.
+    The offset is taken from lightning-kmp (Phoenix).
+    """
+    # https://github.com/lightning/bolts/blob/94eb038c42e664dd7862faeec6508ccd25f63ff8/04-onion-routing.md?plain=1#L274-L277
+    # https://github.com/ACINQ/lightning-kmp/blob/0a857347dc5a6363693ba7ac05cddc247a018f72/modules/core/src/commonMain/kotlin/fr/acinq/lightning/NodeParams.kt#L111-L127
+    random_offset = 72 + crandom.get_rand_below(144 - 72)  # [72; 143]
+    return random_offset
 
 
 class RevStoreStorage(TypedDict):
@@ -2444,6 +2458,9 @@ class LnFeatures(IntFlag):
     def for_blinded_path(self) -> 'LnFeatures':
         return self._for_context(LnFeatureContexts.BLINDED_PATH)
 
+    def for_blinded_payinfo(self) -> 'LnFeatures':
+        return self._for_context(LnFeatureContexts.BLINDED_PAYINFO)
+
     def for_channel_announcement(self) -> 'LnFeatures':
         features = LnFeatures(0)
         for flag in list_enabled_ln_feature_bits(self):
@@ -3004,3 +3021,56 @@ class PaymentFeeBudget(NamedTuple):
         fees_msat = max(total_amount_msat - amount_minus_fees, cutoff_clamped)
         fees_msat = min(fees_msat, total_amount_msat)  # to handle (invalid?) inputs below cutoff_clamped
         return fees_msat
+
+    def subtract_blinded_path_fees(self, blinded_payinfo: 'BlindedPayInfo', amount_msat: int) -> 'PaymentFeeBudget':
+        """Subtract the blinded path's aggregate fees from this budget, returning the remaining budget
+        available for the non-blinded part of the route (e.g. trampoline fees).
+
+        Raises FeeBudgetExceeded if the blinded path fees or cltv exceed the budget.
+        """
+        from .lnrouter import fee_for_edge_msat
+        blinded_fee_msat = fee_for_edge_msat(
+            forwarded_amount_msat=amount_msat,
+            fee_base_msat=blinded_payinfo.fee_base_msat,
+            fee_proportional_millionths=blinded_payinfo.fee_proportional_millionths,
+        )
+        remaining_fee_msat = self.fee_msat - blinded_fee_msat
+        remaining_cltv = self.cltv - blinded_payinfo.cltv_expiry_delta
+        if remaining_fee_msat < 0 or remaining_cltv < 0:
+            raise FeeBudgetExceeded(
+                f"blinded path fees exceed budget: "
+                f"{blinded_fee_msat=}, fee budget: {self.fee_msat}, "
+                f"{blinded_payinfo.cltv_expiry_delta=}, cltv budget: {self.cltv=}"
+            )
+        return PaymentFeeBudget(fee_msat=remaining_fee_msat, cltv=remaining_cltv)
+
+
+@dataclasses.dataclass(kw_only=True, frozen=True)
+class UnblindedRoutingInfo:
+    node_pubkey: bytes
+    payment_secret: bytes
+    final_cltv_delta: int
+    r_tags: Sequence[Sequence[Sequence[bytes | int]]]
+    invoice_features: LnFeatures
+
+    @property
+    def id(self):
+        """key to prevent concurrent attempts of this payment (invoice)"""
+        return self.payment_secret
+
+@dataclasses.dataclass(kw_only=True, frozen=True)
+class BlindedRoutingInfo:
+    paths: tuple['BlindedPathInfo', ...]
+    final_cltv_delta: int  # random offset
+    invoice_features: LnFeatures
+
+    def __post_init__(self):
+        assert self.paths
+        assert all(p.payinfo for p in self.paths)
+
+    @property
+    def id(self):
+        first_path = self.paths[0].path
+        return sha256(first_path.first_node_id + first_path.first_path_key)
+
+RoutingInfo = Union[UnblindedRoutingInfo, BlindedRoutingInfo]

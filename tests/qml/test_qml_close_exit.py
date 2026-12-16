@@ -528,6 +528,7 @@ class TestCloseExitLinters(unittest.TestCase):
             ('electrum/lnworker.py', 'run_in_thread('),             # gossip: channel updates -> SQL queue
             ('electrum/lnworker.py', 'run_in_thread('),             # gossip: orphaned channels forgotten -> SQL queue
             ('electrum/lnworker.py', 'run_in_thread('),             # route finding: reads memory
+            ('electrum/lnworker.py', 'run_in_thread('),  # route finding to a blinded path's introduction node: reads memory
             ('electrum/wallet.py', 'run_in_thread('),               # address derivation (the synchronize loop)
             ('electrum/wallet.py', 'run_in_thread('),               # address derivation (adb up to date)
             ('electrum/util.py', 'ThreadPoolExecutor('),            # DaemonThreadPoolExecutor(...ThreadPoolExecutor)

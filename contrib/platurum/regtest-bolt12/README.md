@@ -51,3 +51,20 @@ constant (`wx.py`, STAND_LN_ROOTSEED), so a recorded invoice can be checked by a
 Evidence: `<main checkout>/.apk-build/regtest-bolt12-runs/<time>-request/`: `request.json` (every measurement: what W
 sent to whom, the reply path's first node, the outcome, CLN's decode), `cln_invoices.json`, `stand.log`, every node's log.
 Exit 0: every measurement ran (their outcomes are in request.json); 3: M0 failed; 2: the bring-up failed.
+
+## Pay mode (BR-615)
+
+```
+make -C contrib/platurum/regtest-bolt12 pay       # the tree's wallet pays CLN offers (at most 40 minutes)
+```
+
+W, as in request mode, pays CLN offers with the product's `LNWallet.pay_bolt12_offer`: it requests the invoice, then pays
+it along the invoice's blinded path. `pay.py` says the measurements: P0 (a's offer: the recipient is the introduction
+node, W -> r -> a) comes first and, when W cannot pay it, the run stops (exit 3); P1 a's offer without an amount; P2 c's
+offers (the introduction node is r, W's channel peer); P3 c stopped once its invoice reached W (the end of the owner's
+order: the next path, one new invoice, "the recipient is unavailable"). The expected values are CLN's: the recipient's
+`listinvoices`, r's `listhtlcs` and `decode` of every invoice.
+
+Evidence: `<main checkout>/.apk-build/regtest-bolt12-runs/<time>-pay/`: `pay.json` (per payment: the invoices W
+requested, the htlcs it sent, the outcome, what stayed unresolved, the stored PaymentInfo, CLN's view), `stand.log`,
+every node's log. Exit 0: every measurement ran (their outcomes are in pay.json); 3: P0 not paid; 2: the bring-up failed.

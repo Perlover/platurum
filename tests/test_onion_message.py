@@ -32,6 +32,7 @@ from electrum import lnpeer
 from electrum.lnpeer import ONION_MESSAGE_RATE_BURST
 from electrum.lntransport import LNResponderTransport
 from electrum.channel_db import NodeInfo, ChannelInfo
+from electrum.bolt12 import BOLT12Offer
 from electrum.lnutil import ShortChannelID
 from electrum.util import bfh, read_json_file, OldTaskGroup, get_asyncio_loop
 from electrum.lnrouter import PathEdge
@@ -1025,6 +1026,42 @@ class TestRequestWithReply(_RequestCase):
         self.assertEqual([relay.pubkey], self.net.handed)
         self.assertTrue(relay.closed)
 
+    async def test_temporary_connection_closed_without_answer(self):
+        """N13 (review 1 A-F2): the connection step 3 opened is closed also when the request ends without an answer
+        (NO_ANSWER), and when it is cancelled from outside inside the relay's window"""
+        with self.subTest('no answer'):
+            relay = self.net.add_peer(0x79, connect=False)
+            self.map_node(relay.pubkey)
+            self.connectable[relay.pubkey] = relay
+            self.net.silent.add(relay.pubkey)
+            with self.assertRaises(Bolt12RequestError) as c:
+                await self.request()
+            self.assertEqual(RequestFailure.NO_ANSWER, c.exception.kind)
+            self.assertEqual([relay.pubkey], self.connects)
+            self.assertTrue(relay.closed)
+        with self.subTest('cancel'):
+            self.lnw.lnpeermgr._peers.clear()
+            self.lnw.channel_db._nodes.clear()
+            self.lnw.channel_db._addresses.clear()
+            self.connects.clear()
+            self.net.handed.clear()
+            relay = self.net.add_peer(0x7a, connect=False)
+            self.map_node(relay.pubkey)
+            self.connectable[relay.pubkey] = relay
+            self.net.silent.add(relay.pubkey)
+            self.mgr.RELAY_WAIT = self.mgr.REQUEST_DEADLINE = 1000 * TIME_STEP  # the cancel comes inside the window
+            task = asyncio.ensure_future(self.request())
+            for _ in range(1000):
+                if self.net.handed:
+                    break
+                await asyncio.sleep(0)
+            self.assertEqual([relay.pubkey], self.net.handed)
+            self.assertFalse(relay.closed)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+            self.assertTrue(relay.closed)
+
     async def test_step3_skips_66_67_and_non_39(self):
         """a map node announcing only-channels (67) or no 39 is not connected"""
         only_channels = self.net.add_peer(0x58, connect=False)
@@ -1047,6 +1084,37 @@ class TestRequestWithReply(_RequestCase):
         self.assertEqual(self.recipient, c.exception.node_id)
         self.assertEqual(LNPeerAddr('10.0.0.1', 9735, self.recipient), c.exception.address)
         self.assertEqual([], self.connects)
+
+    async def test_step3_never_a_node_of_the_offer(self):
+        """O10b (E1, review 1 A-F1): through request_bolt12_invoice, step 3 connects to no node the offer names, each
+        in the map with 39 and an address, nobody our peer: (a) the issuer of an offer with a blinded path (step 4 then
+        asks for the introduction node); (b) the introduction node of the fourth path, past the three the request is
+        sent to"""
+        def offer_path(entry: bytes) -> BlindedPath:
+            return create_blinded_path(os.urandom(32), [entry, self.recipient], {'path_id': {'data': b'offer'}})
+
+        with self.subTest('issuer of an offer with a path'):
+            entry = self.net.add_node(0x74)
+            self.map_node(self.recipient)
+            self.map_node(entry, features=LnFeatures(0))
+            offer = BOLT12Offer(offer_description='coffee', offer_issuer_id=self.recipient,
+                                offer_paths=(offer_path(entry),))
+            with self.assertRaises(Bolt12DirectConsentNeeded) as c:
+                await self.lnw.request_bolt12_invoice(offer, amount_msat=21_000)
+            self.assertEqual([], self.connects)
+            self.assertEqual(entry, c.exception.node_id)
+        with self.subTest('introduction node of the fourth path'):
+            self.lnw.channel_db._nodes.clear()
+            self.lnw.channel_db._addresses.clear()
+            self.connects.clear()
+            self.assertEqual(3, self.mgr.MAX_DESTINATIONS)  # the fourth path is past the ones the request is sent to
+            entries = [self.net.add_node(seed) for seed in (0x75, 0x76, 0x77, 0x78)]
+            self.map_node(entries[3])
+            offer = BOLT12Offer(offer_description='coffee', offer_paths=tuple(offer_path(e) for e in entries))
+            with self.assertRaises(Bolt12RequestError) as c:
+                await self.lnw.request_bolt12_invoice(offer, amount_msat=21_000)
+            self.assertEqual([], self.connects)
+            self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
 
     async def test_step4_consent_without_proxy(self):
         """O5 (N3): a proxy configured but disabled: the consent is asked; without a callback, the distinct exception"""
@@ -1110,6 +1178,27 @@ class TestRequestWithReply(_RequestCase):
         self.assertEqual(self.REPLY, await self.request(direct_consent=yes_after_answer))
         self.assertEqual([], self.connects)
 
+    async def test_connection_someone_else_made_left_open(self):
+        """review 1 A-F4: while the person is asked, a connection with the recipient comes up that this request did not
+        make (the recipient connects to us, or the person connects by hand): the request uses it and leaves it open"""
+        self.map_node(self.recipient, features=LnFeatures(0))
+        theirs = MockPeer(self.recipient, on_send_message=lambda *a, **kw: self.net.hand_from_us(self.recipient, kw))
+        peers = self.lnw.lnpeermgr._peers
+
+        async def add_peer(host, port, node_id):  # as LNPeerManager._add_peer: a connected node's peer is returned
+            if node_id in peers:
+                return peers[node_id]
+            self.connects.append(node_id)
+            raise ConnectionRefusedError
+        self.lnw.lnpeermgr._add_peer = add_peer
+
+        async def yes_and_connected_meanwhile(node_id, address):
+            peers[node_id] = theirs
+            return True
+        self.assertEqual(self.REPLY, await self.request(direct_consent=yes_and_connected_meanwhile))
+        self.assertFalse(theirs.closed)
+        self.assertEqual(([], {}), (self.connects, self.mgr._temporary_peers))
+
     async def test_direct_target_skips_steps_1_and_3(self):
         """O12 (E2): repeated after consent with direct_target: no relay of steps 1 and 3 is tried"""
         relay = self.net.add_peer(0x5c)
@@ -1120,6 +1209,23 @@ class TestRequestWithReply(_RequestCase):
         self.assertEqual(self.REPLY, await self.request(direct_target=self.recipient))
         self.assertEqual([self.recipient], self.net.handed)
         self.assertEqual([self.recipient], self.connects)
+
+    async def test_direct_target_connects_to_it_alone(self):
+        """O12b (E2, review 1 A-F3): two paths whose introduction nodes X and Y both have an address, Y sorting first;
+        repeated after the consent for X (direct_target=X): step 4 connects to X alone; X is silent: NO_ANSWER"""
+        a, b = self.net.add_peer(0x7b, connect=False), self.net.add_peer(0x7c, connect=False)
+        x, y = (a, b) if b.pubkey < a.pubkey else (b, a)
+        self.assertLess(y.pubkey, x.pubkey)
+        for node in (x, y):
+            self.map_node(node.pubkey, features=LnFeatures(0))
+            self.connectable[node.pubkey] = node
+            self.net.silent.add(node.pubkey)
+        paths = [create_blinded_path(os.urandom(32), [n.pubkey, self.recipient], {'path_id': {'data': b'offer'}})
+                 for n in (x, y)]
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request(destinations=paths, direct_target=x.pubkey)
+        self.assertEqual([x.pubkey], self.connects)
+        self.assertEqual(RequestFailure.NO_ANSWER, c.exception.kind)
 
     async def test_no_relay_at_once(self):
         """O7 (N2): no peer, no map node, no address of the recipient: NO_RELAY without any reply window"""
@@ -1438,6 +1544,23 @@ class TestOnionMessageGate(ElectrumTestCase):
         payload = self.answer_through_relay(self.our_reply_path(os.urandom(32)), self.INVOICE)
         peer.on_onion_message(payload)
         self.assertEqual([{}], self.calls)
+
+    async def test_forwarding_wallet_ignores_not_an_answer_on_our_path(self):
+        """G2c (N9, review 1 A-F5): a wallet that forwards, 39 negotiated (the full path): a text message on our own
+        reply path is not an answer: ignored (BOLT4: MUST ignore), not taken as an unsolicited message; an invoice on
+        that path is handled"""
+        self.lnw.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS = True
+        path_id = os.urandom(32)
+        self.register(path_id)
+        unsolicited = []
+        self.mgr.on_onion_message_received_unsolicited = lambda *a: unsolicited.append(a)
+        peer = self.make_peer(self.relay_priv, negotiated=LnFeatures.OPTION_ONION_MESSAGE_OPT)
+        peer.on_onion_message(self.answer_through_relay(self.our_reply_path(path_id), {'message': {'text': b'hello'}}))
+        self.assertEqual([{}], self.calls)
+        self.assertEqual(([], []), (self.handled, unsolicited))
+        peer.on_onion_message(self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE))
+        self.assertEqual([{}, {}], self.calls)
+        self.assertEqual(([self.INVOICE], []), (self.handled, unsolicited))
 
     async def test_39_negotiated_without_forwarding_is_reply_only(self):
         """G9b (N1, R8): 39 negotiated (set on Peer.features) but forwarding off: reply_only, and an unsolicited text on

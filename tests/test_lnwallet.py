@@ -1675,6 +1675,23 @@ class TestBolt12InvoiceRequest(ElectrumTestCase):
         self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
         self.assertEqual('the invoice does not repeat our invoice request', e.detail)
 
+    async def test_unknown_odd_invoice_field_accepted(self):
+        """F3d (review 1 B-F1): the invoice carries an unknown odd field of the invoice's own ranges (181; the
+        experimental 3000000001), not of the invoice_request's: our check re-signs the invoice_request without it, the
+        invoice is accepted and keeps the field (BOLT12: only the invoice_request's ranges must repeat it)"""
+        for extra in ({181: b'future'}, {3_000_000_001: b'future'}):
+            with self.subTest(sorted(extra)):
+                def answer(node_id, payload, extra=extra):
+                    inv = BOLT12Invoice.decode(_invoice_for(self.ISSUER_PRIV, payload)['invoice']['invoice'])
+                    inv = dataclasses.replace(inv, _unknown_records={**inv._unknown_records, **extra})
+                    return {'invoice': {'invoice': inv.encode(signing_key=self.ISSUER_PRIV)}}
+                self.net.answer = answer
+                try:
+                    invoice, _ = await self.wallet.request_bolt12_invoice(self.offer(), amount_msat=21_000)
+                except Bolt12RequestError as e:
+                    self.fail(f'the invoice was refused: {e}')
+                self.assertEqual(extra, {t: v for t, v in invoice._unknown_records.items() if t in extra})
+
     async def test_invoice_for_another_request_rejected(self):
         """C1: on this request's reply path, an invoice for another invoice_request of ours: rejected"""
         other, other_key = self.wallet.create_bolt12_invoice_request(self.offer(), amount_msat=21_000)
@@ -1683,6 +1700,14 @@ class TestBolt12InvoiceRequest(ElectrumTestCase):
         e = await self.request_fails(self.offer())
         self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
         self.assertEqual('the invoice does not answer this invoice request', e.detail)
+
+    async def test_check_that_raises_is_invoice_invalid(self):
+        """C1b (review 1 A-F8): a check of the invoice that raises (here the invoice_request taken out of it) makes the
+        answer a failed check with its reason, INVOICE_INVALID, not a silence (NO_ANSWER)"""
+        with patch('electrum.lnworker.extract_shared_fields', side_effect=ValueError('cannot extract')):
+            e = await self.request_fails(self.offer())
+        self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
+        self.assertEqual("the invoice could not be checked: ValueError('cannot extract')", e.detail)
 
     async def test_expired_invoice_rejected(self):
         """C2: an invoice created 10 000 s ago valid for 60 s: rejected"""

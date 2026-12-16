@@ -9083,6 +9083,7 @@ class LNWallet(Logger):
                 wait=request,
                 direct_consent=direct_consent,
                 direct_target=direct_target,
+                avoid=[bolt12_offer.offer_issuer_id] if bolt12_offer.offer_issuer_id else [],
             )
             return request.future.result()
         finally:
@@ -9166,7 +9167,12 @@ class LNWallet(Logger):
         if invoice.invreq_payer_id != request.payer_id:
             request.failures.append("the invoice does not answer this invoice request")
             return
-        if not self._verify_bolt12_invoice_requested_by_us(invoice):
+        try:
+            requested_by_us = self._verify_bolt12_invoice_requested_by_us(invoice)
+        except Exception as e:  # a check that breaks on this invoice fails it: it must not pass for silence
+            request.failures.append(f"the invoice could not be checked: {e!r}")
+            return
+        if not requested_by_us:
             request.failures.append("the invoice does not repeat our invoice request")
             return
         if invoice.is_expired:

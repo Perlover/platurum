@@ -1,6 +1,7 @@
 {
  "source": {
   "stand": "contrib/platurum/regtest-bolt12 request (M1)",
+  "run": "20261216-064115-request",
   "cln_version": "v26.06.10",
   "cln_image": "sha256:998f3da4a52723f7e3e1ea9f0f028d4d86ec9644f6fe0b824d9131e2e3a92b53",
   "network": "regtest",

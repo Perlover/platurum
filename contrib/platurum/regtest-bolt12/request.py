@@ -297,6 +297,7 @@ def main():
             if st.fixture:
                 with open(os.path.join(a.out, 'cln_invoices.json'), 'w') as f:
                     json.dump(dict(source=dict(stand='contrib/platurum/regtest-bolt12 request (M1)',
+                                               run=os.path.basename(os.path.normpath(a.out)),
                                                cln_version=info.get('version'), cln_image=st.images['CLN_IMAGE'],
                                                network='regtest', wallet_key='wx.py STAND_LN_ROOTSEED'),
                                    invoices=st.fixture), f, indent=1, ensure_ascii=False)

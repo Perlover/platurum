@@ -31,7 +31,7 @@ import dataclasses
 import random
 from enum import Enum
 
-from typing import TYPE_CHECKING, Optional, Sequence, NamedTuple, Tuple, Union, Callable, Awaitable
+from typing import TYPE_CHECKING, Optional, Sequence, NamedTuple, Tuple, Union, Callable, Awaitable, Collection
 
 import electrum_ecc as ecc
 
@@ -813,8 +813,10 @@ class OnionMessageManager(Logger):
         # - if `path_id` is set and corresponds to a path the reader has previously published in a `reply_path`:
         #   - if the onion message is not a reply to that previous onion:
         #     - MUST ignore the onion message
-        if handler := self._get_reply_handler(recipient_data, payload):
-            handler(recipient_data, payload)
+        if recipient_data.get('path_id', {}).get('data') in self._reply_handlers:
+            # Platurum (BR-614): a reply path of ours: its answer is handled, anything else on it ignored
+            if handler := self._get_reply_handler(recipient_data, payload):
+                handler(recipient_data, payload)
             return
         req = self._get_request_for_path_id(recipient_data)
         if req is None:
@@ -1000,7 +1002,8 @@ class OnionMessageManager(Logger):
     def _resolve_destinations(self, destinations: Sequence[bytes | BlindedPath]) -> list[tuple[bytes | BlindedPath, bytes]]:
         """(what to send to, the node the message is addressed to: the destination or the introduction node of the
         blinded path). A sciddir introduction node is read from the gossip map: direction 0 is node_id_1 of the channel,
-        1 node_id_2 (BOLT1); without the map, or with a channel the map does not know, that destination drops out."""
+        1 node_id_2 (BOLT1); without the map, or with a channel the map does not know, that destination drops out.
+        Every destination, in order: the request sends to the first MAX_DESTINATIONS of them."""
         from electrum.lnutil import ShortChannelID
         resolved = []
         for dest in destinations:
@@ -1021,7 +1024,7 @@ class OnionMessageManager(Logger):
                 continue
             node_id = info.node1_id if first[0] == 0 else info.node2_id
             resolved.append((dataclasses.replace(dest, first_node_id=node_id), node_id))
-        return resolved[:self.MAX_DESTINATIONS]
+        return resolved
 
     def _relays_step1(self) -> list['Peer']:
         """our peers that relay onion messages (39 in their init): channel peers first, then our own outgoing
@@ -1102,14 +1105,21 @@ class OnionMessageManager(Logger):
     async def _send_gap(self) -> None:
         await asyncio.sleep(self.SEND_GAP)
 
-    async def _connect_temporary(self, address: 'LNPeerAddr', timeout: float) -> Optional['Peer']:
+    async def _connect_temporary(self, address: 'LNPeerAddr', timeout: float, opened: list[bytes]) -> Optional['Peer']:
         """a new connection with our node key, for one request; None if it did not come up with 39 in its init.
-        Counted in _temporary_peers from the attempt on, so _close_temporary closes it."""
+        Counted in _temporary_peers and in `opened` from the attempt on, so _close_temporary closes it. A connection
+        that came up meanwhile and is not a request's (an incoming one, one the person made) is used as it is: not
+        counted, so not closed."""
         node_id = address.pubkey
-        self._temporary_peers[node_id] = self._temporary_peers.get(node_id, 0) + 1
-        self.logger.info(f'request: connecting to {address} to relay an onion message')
+        lnpeermgr = self.lnwallet.lnpeermgr
         try:
-            peer = await wait_for2(self.lnwallet.lnpeermgr._add_peer(address.host, address.port, node_id), timeout)
+            if (peer := lnpeermgr.get_peer_by_pubkey(node_id)) is not None and node_id not in self._temporary_peers:
+                self.logger.info(f'request: {address} is already connected, not by a request: that connection is used')
+            else:
+                opened.append(node_id)
+                self._temporary_peers[node_id] = self._temporary_peers.get(node_id, 0) + 1
+                self.logger.info(f'request: connecting to {address} to relay an onion message')
+                peer = await wait_for2(lnpeermgr._add_peer(address.host, address.port, node_id), timeout)
             await wait_for2(peer.initialized, timeout)
         except Exception as e:
             self.logger.info(f'request: no connection to {address}: {e!r}')
@@ -1139,11 +1149,14 @@ class OnionMessageManager(Logger):
             wait: ReplyWait,
             direct_consent: Optional[Callable[[bytes, 'LNPeerAddr'], Awaitable[bool]]] = None,
             direct_target: Optional[bytes] = None,
+            avoid: Collection[bytes] = (),
     ) -> None:
         """Send a request to the destinations through one relay at a time, the reply path going back through that same
         relay, until wait.future is resolved (by on_reply). The order (the owner's, BR-605):
           1. our peers that relay onion messages (channel peers first);
-          3. new connections to random relays of the gossip map, one at a time (never the recipient);
+          3. new connections to random relays of the gossip map, one at a time (never a node of the recipient: none
+             `avoid` names, as the offer's issuer, nor the introduction node of any destination, past MAX_DESTINATIONS
+             too);
           4. a direct connection to the recipient / introduction node: with the person's consent (direct_consent, or
              direct_target given after it), without asking under a proxy;
           5. else Bolt12RequestError, or Bolt12DirectConsentNeeded when only step 4 is left and nobody can be asked.
@@ -1153,10 +1166,13 @@ class OnionMessageManager(Logger):
         from electrum.lnpeer import LN_P2P_NETWORK_TIMEOUT
         loop = asyncio.get_running_loop()
         lnw = self.lnwallet
-        targets = self._resolve_destinations(destinations)
-        if not targets:
+        resolved = self._resolve_destinations(destinations)
+        if not resolved:
             raise Bolt12RequestError(RequestFailure.UNREACHABLE, 'no destination of the offer can be resolved')
+        targets = resolved[:self.MAX_DESTINATIONS]
         target_nodes = {node_id for _dest, node_id in targets}
+        # the recipient's nodes: a connection to one of them shows it our IP address, so it is step 4's, with consent
+        recipient_nodes = {node_id for _dest, node_id in resolved} | set(avoid)
         if direct_target is not None and direct_target not in target_nodes:
             raise ValueError('direct_target is not a node this request is addressed to')
         spent = 0.0  # seconds of network waits in steps 1 and 3
@@ -1213,13 +1229,12 @@ class OnionMessageManager(Logger):
                     await try_relay(peer, None)
                 # step 3
                 if not wait.future.done() and not lnw.lnpeermgr.paused:
-                    exclude = target_nodes | set(lnw.lnpeermgr.peers.keys())
+                    exclude = recipient_nodes | set(lnw.lnpeermgr.peers.keys())
                     for address in self._relays_step3(exclude):
                         if wait.future.done() or spent >= self.REQUEST_DEADLINE:
                             break
-                        opened.append(address.pubkey)
                         peer = await network_wait(
-                            lambda t, a=address: self._connect_temporary(a, t),
+                            lambda t, a=address: self._connect_temporary(a, t, opened),
                             min(LN_P2P_NETWORK_TIMEOUT, self.REQUEST_DEADLINE - spent))
                         if peer is not None and spent < self.REQUEST_DEADLINE:
                             await try_relay(peer, None)
@@ -1249,8 +1264,7 @@ class OnionMessageManager(Logger):
                             break  # an answer came while the person was asked: no connection needed
                         if not granted:
                             continue
-                    opened.append(node_id)
-                    peer = await self._connect_temporary(address, LN_P2P_NETWORK_TIMEOUT)
+                    peer = await self._connect_temporary(address, LN_P2P_NETWORK_TIMEOUT, opened)
                     if peer is not None:
                         await try_relay(peer, self.RELAY_WAIT)
             if wait.future.done():

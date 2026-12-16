@@ -3,6 +3,7 @@ import io
 import os
 import time
 import dataclasses
+import json
 import logging
 from functools import partial
 from unittest.mock import patch
@@ -24,14 +25,22 @@ from electrum.lnutil import (LnFeatures, Keypair, MIN_FINAL_CLTV_DELTA_ACCEPTED,
                              MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE)
 from electrum.onion_message import (
     create_blinded_path, OnionMessageManager, NoRouteFound, Timeout,
-    create_route_to_introduction_point, get_blinded_paths_to_me, NoOnionMessagePeers, send_onion_message_to
+    create_route_to_introduction_point, get_blinded_paths_to_me, NoOnionMessagePeers, send_onion_message_to,
+    ReplyWait, Bolt12RequestError, Bolt12DirectConsentNeeded, RequestFailure,
 )
+from electrum import lnpeer
+from electrum.lnpeer import ONION_MESSAGE_RATE_BURST
+from electrum.lntransport import LNResponderTransport
+from electrum.channel_db import NodeInfo, ChannelInfo
+from electrum.lnutil import ShortChannelID
 from electrum.util import bfh, read_json_file, OldTaskGroup, get_asyncio_loop
 from electrum.lnrouter import PathEdge
+from electrum.lnpeer import Peer
 from electrum.logging import console_stderr_handler
 
 from . import ElectrumTestCase
 from .test_lnpeer import TestPeer, inject_chan_into_gossipdb
+from .lnhelpers import PeerInTests, transport_pair
 
 
 TIME_STEP = 0.01  # run tests 100 x faster
@@ -281,6 +290,15 @@ class MockPeer:
         self.pubkey = pubkey
         self.on_send_message = on_send_message
         self.their_features = their_features
+        self.closed = False
+        try:
+            self.initialized = asyncio.get_running_loop().create_future()
+            self.initialized.set_result(True)
+        except RuntimeError:  # made outside the event loop
+            self.initialized = None
+
+    def close_and_cleanup(self):
+        self.closed = True
 
     async def wait_one_htlc_switch_iteration(self, *args):
         pass
@@ -291,6 +309,91 @@ class MockPeer:
     def send_message(self, *args, **kwargs):
         if self.on_send_message:
             self.on_send_message(*args, **kwargs)
+
+
+
+class OnionNet:
+    """Platurum (BR-614): a small onion message network around the wallet under test. Its nodes have keys chosen by the
+    cell; a relay is a MockPeer of the wallet that peels the layer handed to it and passes the rest on (to another node
+    of the net, or back to the wallet through `deliver_to_us`); a destination records what it got and, when the cell
+    gave it an `answer`, answers on the message's reply path, as a BOLT12 recipient does. Everything happens inside
+    the wallet's send, synchronously, unless an answer is deferred by the cell."""
+
+    def __init__(self, lnw, deliver_to_us):
+        self.lnw = lnw
+        self.deliver_to_us = deliver_to_us
+        self.keys = {}  # node_id -> privkey
+        self.handed = []  # (relay node id, what our wallet handed it: decoded onion layers) in order
+        self.received = []  # (destination node id, recipient_data, payload)
+        self.silent = set()  # relays that drop everything
+        self.answer = None  # (node_id, payload) -> reply payload or None
+
+    def add_node(self, seed: int) -> bytes:
+        priv = bytes([seed]) * 32
+        node_id = privkey_to_pubkey(priv)
+        self.keys[node_id] = priv
+        return node_id
+
+    def add_peer(self, seed: int, *, features=ONION_MESSAGE_CAPABLE_PEER_FEATURES, connect=True) -> MockPeer:
+        node_id = self.add_node(seed)
+        peer = MockPeer(node_id, on_send_message=lambda *args, _n=node_id, **kw: self.hand_from_us(_n, kw),
+                        their_features=features)
+        if connect:
+            self.lnw.lnpeermgr._peers[node_id] = peer
+        return peer
+
+    def hand_from_us(self, node_id: bytes, kwargs: dict):
+        self.handed.append(node_id)
+        self.hand(node_id, kwargs['path_key'], kwargs['onion_message_packet'])
+
+    @staticmethod
+    def peel(privkey: bytes, path_key: bytes, packet: bytes):
+        processed = process_onion_packet(
+            OnionPacket.from_bytes(packet), blinding_privkey(privkey, path_key), tlv_stream_name='onionmsg_tlv')
+        shared_secret = get_ecdh(privkey, path_key)
+        recipient_data = decrypt_onionmsg_data_tlv(
+            shared_secret=shared_secret,
+            encrypted_recipient_data=processed.hop_data.payload['encrypted_recipient_data']['encrypted_recipient_data'])
+        if 'next_path_key_override' in recipient_data:
+            next_path_key = recipient_data['next_path_key_override']['path_key']
+        else:
+            next_path_key = next_blinding_from_shared_secret(path_key, shared_secret)
+        return processed, recipient_data, next_path_key
+
+    def hand(self, node_id: bytes, path_key: bytes, packet: bytes):
+        if node_id in self.silent:
+            return
+        processed, recipient_data, next_path_key = self.peel(self.keys[node_id], path_key, packet)
+        if processed.are_we_final:
+            payload = processed.hop_data.payload
+            self.received.append((node_id, recipient_data, payload))
+            if self.answer and 'reply_path' in payload:
+                reply = self.answer(node_id, payload)
+                if reply is not None:
+                    self.send_on_reply_path(payload['reply_path']['path'], reply)
+            return
+        next_node = recipient_data['next_node_id']['node_id']
+        next_packet = processed.next_packet.to_bytes()
+        if next_node == self.lnw.node_keypair.pubkey:
+            self.deliver_to_us({'path_key': next_path_key, 'len': len(next_packet), 'onion_message_packet': next_packet})
+        elif next_node in self.keys:
+            self.hand(next_node, next_path_key, next_packet)
+
+    def onion_on_reply_path(self, reply_path: dict, reply_payload: dict) -> tuple:
+        """(first node, path key, packet) of an answer sent on the reply path"""
+        path = BlindedPath.from_dict(dict(reply_path))
+        hops_data = []
+        for i, hop in enumerate(path.path):
+            payload = {'encrypted_recipient_data': {'encrypted_recipient_data': hop.encrypted_recipient_data}}
+            if i == len(path.path) - 1:
+                payload.update(reply_payload)
+            hops_data.append(OnionHopsDataSingle(tlv_stream_name='onionmsg_tlv', payload=payload))
+        packet = new_onion_packet([h.blinded_node_id for h in path.path], os.urandom(32), hops_data, onion_message=True)
+        return path.first_node_id, path.first_path_key, packet.to_bytes()
+
+    def send_on_reply_path(self, reply_path: dict, reply_payload: dict):
+        first, path_key, packet = self.onion_on_reply_path(reply_path, reply_payload)
+        self.hand(first, path_key, packet)
 
 
 class TestSendOnionMessageToBlindedPath(ElectrumTestCase):
@@ -483,8 +586,12 @@ class TestOnionMessageManager(ElectrumTestCase):
         n = MockNetwork(config=self.config)
         lnw = self.create_mock_lnwallet(name='test_request_and_reply')
 
-        # mock add_peer for direct connection fallback
+        # mock add_peer: a direct connection to the destination would be made here (Platurum, BR-614: it must not be,
+        # without the person's consent; the calls are recorded and checked below)
+        connect_attempts = []
+
         async def mock__add_peer(host, port, node_id):
+            connect_attempts.append(node_id)
             mock_peer = MockPeer(pubkey=node_id)
             # lnw.lnpeermgr._peers[node_id] = mock_peer
             return mock_peer
@@ -521,6 +628,8 @@ class TestOnionMessageManager(ElectrumTestCase):
             await self.run_test3(t, rkey1)
             await self.run_test4(t, rkey2)
             await self.run_test5(t)
+            await asyncio.sleep(2 * TIME_STEP)
+            self.assertEqual([], connect_attempts)  # eve's address is known, but no connection without consent
             await self.run_test6(t, rkey3)
             self.logger.debug('tests in parallel')
             async with OldTaskGroup() as group:
@@ -530,6 +639,8 @@ class TestOnionMessageManager(ElectrumTestCase):
                 await group.spawn(self.run_test4(t, rkey2))
                 await group.spawn(self.run_test5(t))
                 await group.spawn(self.run_test6(t, rkey3))
+            await asyncio.sleep(2 * TIME_STEP)
+            self.assertEqual([], connect_attempts)
         finally:
             await asyncio.sleep(TIME_STEP)
 
@@ -784,3 +895,580 @@ class TestOnionMessageUtils(TestPeer):
         alice_bob_peer = alice.lnpeermgr.get_peer_by_pubkey(bob.node_keypair.pubkey)
         self.assertIsNotNone(alice_bob_peer)
         self.assertEqual(peer, alice_bob_peer)
+
+
+class _OpenChannel:
+    """a channel of ours with the peer, as far as the relay choice asks"""
+    def is_open(self):
+        return True
+
+    def is_closed(self):
+        return False
+
+
+class _RequestCase(ElectrumTestCase):
+    """Platurum (BR-614): a wallet, its onion message net, and a request of its manager (request_with_reply) whose
+    answer is any `invoice` payload: the order of attempts, measured on what the net's nodes saw."""
+
+    REPLY = {'invoice': {'invoice': b'an answer'}}
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.lnw = self.create_mock_lnwallet(name='payer')
+        self.mgr = self.lnw.onion_message_manager
+        self.mgr.RELAY_WAIT = 5 * TIME_STEP
+        self.mgr.REQUEST_DEADLINE = 50 * TIME_STEP
+        self.mgr.SEND_GAP = TIME_STEP
+        self.net = OnionNet(self.lnw, lambda payload: self.mgr.on_onion_message(payload, reply_only=True))
+        self.channel_peers = set()
+        self.lnw.channels_for_peer = lambda node_id: {b'c': _OpenChannel()} if node_id in self.channel_peers else {}
+        self.windows = []
+        orig_wait = self.mgr._wait_for_reply
+
+        async def counted_wait(future, timeout):
+            self.windows.append(timeout)
+            await orig_wait(future, timeout)
+        self.mgr._wait_for_reply = counted_wait
+        self.connects = []
+        self.connectable = {}  # node_id -> MockPeer that a connection to it gives
+
+        async def mock_add_peer(host, port, node_id):
+            self.connects.append(node_id)
+            peer = self.connectable.get(node_id)
+            if peer is None:
+                raise ConnectionRefusedError
+            self.lnw.lnpeermgr._peers[node_id] = peer
+            return peer
+        self.lnw.lnpeermgr._add_peer = mock_add_peer
+        self.recipient = self.net.add_node(0x61)
+        self.net.answer = lambda node_id, payload: self.REPLY if node_id == self.recipient else None
+
+    def on_reply(self, wait):
+        def handler(recipient_data, payload):
+            if not wait.future.done():
+                wait.future.set_result({'invoice': dict(payload['invoice'])})
+        return handler
+
+    async def request(self, *, destinations=None, path_id=None, **kwargs):
+        wait = ReplyWait()
+        path_id = path_id or os.urandom(32)
+
+        def make_payload(reply_path):
+            return {'invoice_request': {'invoice_request': b'please'},
+                    'reply_path': {'path': dataclasses.asdict(reply_path)}}
+        await self.mgr.request_with_reply(
+            make_payload=make_payload, destinations=destinations or [self.recipient], path_id=path_id,
+            on_reply=self.on_reply(wait), wait=wait, **kwargs)
+        return wait.future.result()
+
+    def map_node(self, node_id: bytes, *, features=LnFeatures.OPTION_ONION_MESSAGE_OPT, address=('10.0.0.1', 9735)):
+        db = self.lnw.channel_db
+        db._nodes[node_id] = NodeInfo(node_id=node_id, features=int(features), timestamp=int(time.time()),
+                                      alias='n', raw=None)
+        if address:
+            db._addresses[node_id] = {NetAddress(address[0], str(address[1])): int(time.time())}
+
+    def reply_path_first_nodes(self):
+        out = []
+        for _node, _rd, payload in self.net.received:
+            out.append(BlindedPath.from_dict(dict(payload['reply_path']['path'])).first_node_id)
+        return out
+
+
+class TestRequestWithReply(_RequestCase):
+    """Platurum (BR-614): the owner's order of attempts (BR-605): who is tried, when the next one, where the consent
+    stops it. Expected values: the node ids the cell made, what its net's nodes saw."""
+
+    async def test_step1_channel_peer_with_39_relays_and_reply_path_through_it(self):
+        """O1, G7b: a channel peer without 39 is skipped; the one with 39 relays; the reply path starts at it; its answer
+        (given inside our send) resolves the request"""
+        no39 = self.net.add_peer(0x51, features=LnFeatures(0))
+        relay = self.net.add_peer(0x52)
+        self.channel_peers |= {no39.pubkey, relay.pubkey}
+        self.assertEqual(self.REPLY, await self.request())
+        self.assertEqual([relay.pubkey], self.net.handed)
+        self.assertEqual([relay.pubkey], self.reply_path_first_nodes())
+        self.assertEqual([], self.windows)  # answered at once: no window waited
+
+    async def test_step1_incoming_channelless_peer_not_taken(self):
+        """O1b (R4): an incoming connection without a channel is not a relay; our own outgoing one is"""
+        incoming = self.net.add_peer(0x53)
+        incoming.transport = LNResponderTransport.__new__(LNResponderTransport)
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request()
+        self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
+        self.assertEqual([], self.net.handed)
+        outgoing = self.net.add_peer(0x54)
+        self.assertEqual(self.REPLY, await self.request())
+        self.assertEqual([outgoing.pubkey], self.net.handed)
+
+    async def test_silent_relay_then_next(self):
+        """O2, O3: the first relay is silent for its window; the next one gets the request with a reply path through
+        itself"""
+        first = self.net.add_peer(0x55)
+        second = self.net.add_peer(0x56)
+        self.channel_peers |= {first.pubkey, second.pubkey}
+        self.net.silent.add(first.pubkey)
+        self.mgr._relays_step1 = lambda: [first, second]
+        self.assertEqual(self.REPLY, await self.request())
+        self.assertEqual([first.pubkey, second.pubkey], self.net.handed)
+        self.assertEqual([second.pubkey], self.reply_path_first_nodes())
+        self.assertEqual([self.mgr.RELAY_WAIT], self.windows)
+
+    async def test_step3_connects_relay_from_map_and_closes_it(self):
+        """O4, N13: no peer: a node of the map with 39 and an address is connected, relays, and is closed after"""
+        relay = self.net.add_peer(0x57, connect=False)
+        self.map_node(relay.pubkey)
+        self.connectable[relay.pubkey] = relay
+        self.assertEqual(self.REPLY, await self.request())
+        self.assertEqual([relay.pubkey], self.connects)
+        self.assertEqual([relay.pubkey], self.net.handed)
+        self.assertTrue(relay.closed)
+
+    async def test_step3_skips_66_67_and_non_39(self):
+        """a map node announcing only-channels (67) or no 39 is not connected"""
+        only_channels = self.net.add_peer(0x58, connect=False)
+        self.map_node(only_channels.pubkey, features=LnFeatures.OPTION_ONION_MESSAGE_OPT
+                      | LnFeatures.OPTION_ONION_MESSAGE_ONLY_CHANNELS_OPT)
+        no39 = self.net.add_peer(0x59, connect=False)
+        self.map_node(no39.pubkey, features=LnFeatures(0))
+        self.connectable.update({only_channels.pubkey: only_channels, no39.pubkey: no39})
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request()
+        self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
+        self.assertEqual([], self.connects)
+
+    async def test_step3_never_the_recipient(self):
+        """O10 (E1): the only map node with 39 and an address is the recipient itself: step 3 does not take it, step 4
+        asks for consent"""
+        self.map_node(self.recipient)
+        with self.assertRaises(Bolt12DirectConsentNeeded) as c:
+            await self.request()
+        self.assertEqual(self.recipient, c.exception.node_id)
+        self.assertEqual(LNPeerAddr('10.0.0.1', 9735, self.recipient), c.exception.address)
+        self.assertEqual([], self.connects)
+
+    async def test_step4_consent_without_proxy(self):
+        """O5 (N3): a proxy configured but disabled: the consent is asked; without a callback, the distinct exception"""
+        self.map_node(self.recipient, features=LnFeatures(0))
+        proxy = self.lnw.network.proxy
+        proxy.mode, proxy.host, proxy.port, proxy.enabled = 'socks5', '127.0.0.1', '9050', False
+        with self.assertRaises(Bolt12DirectConsentNeeded):
+            await self.request()
+        asked = []
+
+        async def no(node_id, address):
+            asked.append(node_id)
+            return False
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request(direct_consent=no)
+        self.assertEqual([self.recipient], asked)
+        self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
+        self.assertEqual([], self.connects)
+
+    async def test_step4_under_proxy_without_asking(self):
+        """O6 (N3): with the proxy enabled, the direct connection is made without asking"""
+        self.map_node(self.recipient, features=LnFeatures(0))
+        self.lnw.network.proxy.enabled = True
+        recipient_peer = MockPeer(self.recipient, on_send_message=lambda *a, **kw: self.net.hand_from_us(self.recipient, kw))
+        self.connectable[self.recipient] = recipient_peer
+        self.assertEqual(self.REPLY, await self.request())
+        self.assertEqual([self.recipient], self.connects)
+        self.assertTrue(recipient_peer.closed)
+
+    async def test_consent_after_budget_exhausted(self):
+        """O11 (E2, N13): the relays use up the network budget in silence; the person says yes later: step 4 runs in its
+        own window and the answer comes; the connection is closed after"""
+        silent = self.net.add_peer(0x5a)
+        self.channel_peers.add(silent.pubkey)
+        self.net.silent.add(silent.pubkey)
+        self.mgr.REQUEST_DEADLINE = self.mgr.RELAY_WAIT
+        self.map_node(self.recipient, features=LnFeatures(0))
+        recipient_peer = MockPeer(self.recipient, on_send_message=lambda *a, **kw: self.net.hand_from_us(self.recipient, kw))
+        self.connectable[self.recipient] = recipient_peer
+
+        async def yes_later(node_id, address):
+            await asyncio.sleep(3 * self.mgr.REQUEST_DEADLINE)
+            return True
+        self.assertEqual(self.REPLY, await self.request(direct_consent=yes_later))
+        self.assertEqual([silent.pubkey, self.recipient], self.net.handed)
+        self.assertTrue(recipient_peer.closed)
+
+    async def test_answer_during_consent_no_connection(self):
+        """O11b (R3): the answer through a relay comes while the person is asked: no direct connection"""
+        late = self.net.add_peer(0x5b)
+        self.channel_peers.add(late.pubkey)
+        self.map_node(self.recipient, features=LnFeatures(0))
+        self.connectable[self.recipient] = MockPeer(self.recipient)
+        deferred = []
+        self.net.answer = lambda node_id, payload: deferred.append(payload) and None
+
+        async def yes_after_answer(node_id, address):
+            reply_path = deferred[0]['reply_path']['path']
+            self.net.send_on_reply_path(reply_path, self.REPLY)
+            return True
+        self.assertEqual(self.REPLY, await self.request(direct_consent=yes_after_answer))
+        self.assertEqual([], self.connects)
+
+    async def test_direct_target_skips_steps_1_and_3(self):
+        """O12 (E2): repeated after consent with direct_target: no relay of steps 1 and 3 is tried"""
+        relay = self.net.add_peer(0x5c)
+        self.channel_peers.add(relay.pubkey)
+        self.map_node(self.recipient, features=LnFeatures(0))
+        recipient_peer = MockPeer(self.recipient, on_send_message=lambda *a, **kw: self.net.hand_from_us(self.recipient, kw))
+        self.connectable[self.recipient] = recipient_peer
+        self.assertEqual(self.REPLY, await self.request(direct_target=self.recipient))
+        self.assertEqual([self.recipient], self.net.handed)
+        self.assertEqual([self.recipient], self.connects)
+
+    async def test_no_relay_at_once(self):
+        """O7 (N2): no peer, no map node, no address of the recipient: NO_RELAY without any reply window"""
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request()
+        self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
+        self.assertEqual([], self.windows)
+
+    async def test_unreachable_destination_at_once(self):
+        """O8 (N2, R5): a sciddir introduction node the map does not know: UNREACHABLE before any relay, no window"""
+        relay = self.net.add_peer(0x5d)
+        self.channel_peers.add(relay.pubkey)
+        path = create_blinded_path(os.urandom(32), [self.recipient], {'path_id': {'data': b'x'}})
+        sciddir_path = dataclasses.replace(path, first_node_id=bytes([0]) + bytes(ShortChannelID.from_components(1, 2, 3)))
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request(destinations=[sciddir_path])
+        self.assertEqual(RequestFailure.UNREACHABLE, c.exception.kind)
+        self.assertEqual(([], []), (self.net.handed, self.windows))
+
+    async def test_every_send_fails_unreachable(self):
+        """O8b (R5): relays exist but no message could be sent through any: UNREACHABLE, no window"""
+        relay = self.net.add_peer(0x5e)
+        self.channel_peers.add(relay.pubkey)
+
+        def failing_send(*args, **kwargs):
+            raise NoRouteFound('no route')
+        with patch('electrum.onion_message.send_onion_message_to', failing_send):
+            with self.assertRaises(Bolt12RequestError) as c:
+                await self.request()
+        self.assertEqual(RequestFailure.UNREACHABLE, c.exception.kind)
+        self.assertEqual([], self.windows)
+
+    async def test_sciddir_direction(self):
+        """O13 (E6): the introduction node of a sciddir path is node_id_1 of the channel for direction 0, node_id_2 for
+        direction 1 (BOLT1); the sciddir paths are those of the offers vectors 15 and 17"""
+        vectors = {v['description']: v for v in json.load(open(os.path.join(os.path.dirname(__file__), 'bolt12_offers_test.json')))}
+        from electrum.bolt12 import BOLT12Offer
+        dir0 = BOLT12Offer.decode(vectors['same, with blinded path first_node_id using sciddir']['bolt12']).offer_paths[0]
+        dir1 = BOLT12Offer.decode(vectors['... and with second blinded path via 1x2x3 (direction 1), path_key 020202...']['bolt12']).offer_paths[1]
+        self.assertEqual(bytes.fromhex('00' + '000000000000002a'), dir0.first_node_id)  # 0x0x42, direction 0
+        self.assertEqual(bytes.fromhex('01' + '0000010000020003'), dir1.first_node_id)  # 1x2x3, direction 1
+        n1, n2 = sorted([self.net.add_node(0x62), self.net.add_node(0x63)])
+        for scid in (ShortChannelID.from_components(0, 0, 42), ShortChannelID.from_components(1, 2, 3)):
+            self.lnw.channel_db._channels[scid] = ChannelInfo(short_channel_id=scid, node1_id=n1, node2_id=n2,
+                                                              capacity_sat=None)
+        relay = self.net.add_peer(0x64)
+        self.channel_peers.add(relay.pubkey)
+        self.net.silent.add(relay.pubkey)
+        routes = []
+        orig = self.mgr._route_via
+        self.mgr._route_via = lambda r, target: routes.append(target) or orig(r, target)
+        for path, expected in ((dir0, n1), (dir1, n2)):
+            routes.clear()
+            with self.assertRaises(Bolt12RequestError):
+                await self.request(destinations=[path])
+            self.assertEqual([expected], routes)
+
+    async def test_send_gap_between_destinations(self):
+        """O14 (N5): two destinations through one relay: send, pause, send — in this order"""
+        relay = self.net.add_peer(0x65)
+        self.channel_peers.add(relay.pubkey)
+        self.net.silent.add(relay.pubkey)
+        other = self.net.add_node(0x66)
+        calls = []
+        orig_gap = self.mgr._send_gap
+
+        async def gap():
+            calls.append('gap')
+            await orig_gap()
+        self.mgr._send_gap = gap
+        orig_send = send_onion_message_to
+
+        def send(*args, **kwargs):
+            calls.append('send')
+            return orig_send(*args, **kwargs)
+        with patch('electrum.onion_message.send_onion_message_to', send):
+            with self.assertRaises(Bolt12RequestError):
+                await self.request(destinations=[self.recipient, other])
+        self.assertEqual(['send', 'gap', 'send'], calls)
+
+    async def test_answer_stops_further_sends(self):
+        """O14b (R6): the first destination answers: the second is not sent to"""
+        relay = self.net.add_peer(0x67)
+        self.channel_peers.add(relay.pubkey)
+        other = self.net.add_node(0x68)
+        self.assertEqual(self.REPLY, await self.request(destinations=[self.recipient, other]))
+        self.assertEqual([self.recipient], [node for node, _rd, _p in self.net.received])
+
+    async def test_temporary_connection_of_another_request_not_taken(self):
+        """O15 (R4): a connection another request opened for itself is not a step 1 relay here"""
+        busy = self.net.add_peer(0x69)
+        self.mgr._temporary_peers[busy.pubkey] = 1
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request()
+        self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
+        self.assertEqual([], self.net.handed)
+
+    async def test_paused_peers_no_new_connection(self):
+        """O16 (R1): while the peers are paused (the app is away) neither step 3 nor step 4 connects"""
+        relay = self.net.add_peer(0x6a, connect=False)
+        self.map_node(relay.pubkey)
+        self.connectable[relay.pubkey] = relay
+        self.map_node(self.recipient, features=LnFeatures(0))
+
+        async def yes(node_id, address):
+            return True
+        self.lnw.lnpeermgr.paused = True
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.request(direct_consent=yes)
+        self.assertEqual(RequestFailure.NO_RELAY, c.exception.kind)
+        self.assertEqual([], self.connects)
+
+    async def test_registry_cleared_on_every_exit(self):
+        """G5b (N6): the reply path's path_id is unregistered after success, NO_RELAY, the consent exception, a cancel
+        and the budget's end; a late answer then reaches no handler"""
+        async def outcome(kind):
+            path_id = os.urandom(32)
+            if kind == 'cancel':
+                relay = self.net.add_peer(0x6b)
+                self.net.silent.add(relay.pubkey)
+                task = asyncio.ensure_future(self.request(path_id=path_id))
+                await asyncio.sleep(TIME_STEP)
+                self.assertIn(path_id, self.mgr._reply_handlers)
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+            else:
+                with self.assertRaises((Bolt12RequestError, Bolt12DirectConsentNeeded)):
+                    await self.request(path_id=path_id)
+            return path_id
+
+        for kind in ('no relay', 'consent', 'budget', 'cancel'):
+            with self.subTest(kind):
+                self.lnw.lnpeermgr._peers.clear()
+                self.net.silent.clear()
+                self.lnw.channel_db._nodes.clear()
+                self.lnw.channel_db._addresses.clear()
+                if kind == 'consent':
+                    self.map_node(self.recipient, features=LnFeatures(0))
+                if kind == 'budget':
+                    relay = self.net.add_peer(0x6c)
+                    self.net.silent.add(relay.pubkey)
+                await outcome(kind)
+                self.assertEqual({}, self.mgr._reply_handlers)
+        with self.subTest('success'):
+            self.lnw.lnpeermgr._peers.clear()
+            self.lnw.channel_db._nodes.clear()
+            self.lnw.channel_db._addresses.clear()
+            self.net.silent.clear()
+            relay = self.net.add_peer(0x6d)
+            path_id = os.urandom(32)
+            await self.request(path_id=path_id)
+            self.assertEqual({}, self.mgr._reply_handlers)
+            # the recipient answers again on the same reply path: nobody takes it
+            late_handler_calls = []
+            self.mgr.register_reply_path_id(b'other' * 7, lambda *a: late_handler_calls.append(a))
+            _node, _rd, payload = self.net.received[-1]
+            self.net.send_on_reply_path(payload['reply_path']['path'], self.REPLY)
+            self.assertEqual([], late_handler_calls)
+
+    async def test_two_requests_answer_one(self):
+        """G11 (N8): two requests at once; the recipient answers only the first: the second does not take its answer"""
+        relay = self.net.add_peer(0x6e)
+        self.channel_peers.add(relay.pubkey)
+        answered = []
+
+        def answer(node_id, payload):
+            if not answered:
+                answered.append(payload)
+                return {'invoice': {'invoice': b'for the first'}}
+            return None
+        self.net.answer = answer
+        results = await asyncio.gather(self.request(), self.request(), return_exceptions=True)
+        self.assertEqual({'invoice': {'invoice': b'for the first'}}, results[0])
+        self.assertIsInstance(results[1], Bolt12RequestError)
+        self.assertEqual(RequestFailure.NO_ANSWER, results[1].kind)
+
+
+class TestOnionMessageGate(ElectrumTestCase):
+    """Platurum (BR-614): what Peer.on_onion_message accepts while the wallet does not forward: only answers on its own
+    reply paths, as the final recipient, rate-limited per peer before any decryption."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.lnw = self.create_mock_lnwallet(name='payer')
+        self.mgr = self.lnw.onion_message_manager
+        self.calls = []
+        orig = self.mgr.on_onion_message
+
+        def counted(payload, **kwargs):
+            self.calls.append(kwargs)
+            return orig(payload, **kwargs)
+        self.mgr.on_onion_message = counted
+        self.handled = []
+        self.relay_priv = b'\x71' * 32
+        self.relay = privkey_to_pubkey(self.relay_priv)
+
+    def make_peer(self, remote_priv: bytes, *, negotiated=LnFeatures(0)) -> Peer:
+        remote = Keypair(pubkey=privkey_to_pubkey(remote_priv), privkey=remote_priv)
+        transport, _remote_transport = transport_pair(self.lnw.node_keypair, remote, 'us->them', 'them->us')
+        peer = PeerInTests(self.lnw, remote.pubkey, transport)
+        peer.features = negotiated
+        return peer
+
+    def our_reply_path(self, path_id: bytes, *, dummy_hops: int = 0) -> dict:
+        path = create_blinded_path(os.urandom(32), [self.relay, self.lnw.node_keypair.pubkey], {'path_id': {'data': path_id}},
+                                   dummy_hops=dummy_hops)
+        return dataclasses.asdict(path)
+
+    def answer_through_relay(self, reply_path: dict, reply_payload: dict) -> dict:
+        """what the relay hands us when the recipient answers on the reply path"""
+        net = OnionNet(self.lnw, deliver_to_us=None)
+        net.keys[self.relay] = self.relay_priv
+        delivered = []
+        net.deliver_to_us = delivered.append
+        net.send_on_reply_path(reply_path, reply_payload)
+        assert len(delivered) == 1
+        return delivered[0]
+
+    def register(self, path_id):
+        self.mgr.register_reply_path_id(path_id, lambda rd, payload: self.handled.append(
+            {k: dict(payload[k]) for k in payload if k != 'encrypted_recipient_data'}))
+
+    INVOICE = {'invoice': {'invoice': b'an invoice'}}
+
+    async def test_default_wallet_announces_no_onion_messages(self):
+        """G0: a wallet with the default config sets neither 38 nor 39"""
+        self.assertEqual(0, int(self.lnw.features) & ((1 << 38) | (1 << 39)))
+
+    async def test_answer_on_our_reply_path_accepted(self):
+        """G7: our pending path_id, final, an invoice: handled once"""
+        path_id = os.urandom(32)
+        self.register(path_id)
+        self.make_peer(self.relay_priv).on_onion_message(self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE))
+        self.assertEqual([self.INVOICE], self.handled)
+        self.assertEqual([{'reply_only': True}], self.calls)
+
+    async def test_nothing_pending_not_even_decrypted(self):
+        """G1: nothing of ours awaits an answer: the manager is not called at all"""
+        path_id = os.urandom(32)
+        payload = self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE)
+        self.make_peer(self.relay_priv).on_onion_message(payload)
+        self.assertEqual(([], []), (self.calls, self.handled))
+
+    async def test_foreign_path_id_dropped(self):
+        """G2: a path_id we did not give out, while another request is pending: dropped"""
+        self.register(os.urandom(32))
+        payload = self.answer_through_relay(self.our_reply_path(os.urandom(32)), self.INVOICE)
+        self.make_peer(self.relay_priv).on_onion_message(payload)
+        self.assertEqual([], self.handled)
+
+    async def test_not_an_invoice_on_our_path_dropped(self):
+        """G2b (N9): a text message on our own reply path is not an answer: dropped"""
+        path_id = os.urandom(32)
+        self.register(path_id)
+        payload = self.answer_through_relay(self.our_reply_path(path_id), {'message': {'text': b'hello'}})
+        unsolicited = []
+        self.mgr.on_onion_message_received_unsolicited = lambda *a: unsolicited.append(a)
+        self.make_peer(self.relay_priv).on_onion_message(payload)
+        self.assertEqual(([], []), (self.handled, unsolicited))
+
+    async def test_forward_dropped(self):
+        """G3: a message for another node, while a request is pending: not forwarded, not handled"""
+        self.register(os.urandom(32))
+        other = privkey_to_pubkey(b'\x72' * 32)
+        path = create_blinded_path(os.urandom(32), [self.lnw.node_keypair.pubkey, other], {'path_id': {'data': b'p'}})
+        payloads = [{'encrypted_recipient_data': {'encrypted_recipient_data': h.encrypted_recipient_data}}
+                    for h in path.path]
+        payloads[-1]['message'] = {'text': b'pass it on'}
+        hops = [OnionHopsDataSingle(tlv_stream_name='onionmsg_tlv', payload=p) for p in payloads]
+        packet = new_onion_packet([h.blinded_node_id for h in path.path], os.urandom(32), hops, onion_message=True).to_bytes()
+        self.lnw.lnpeermgr._peers[other] = MockPeer(other, on_send_message=lambda *a, **kw: self.handled.append(kw))
+        self.make_peer(self.relay_priv).on_onion_message(
+            {'path_key': path.first_path_key, 'len': len(packet), 'onion_message_packet': packet})
+        self.assertEqual(0, self.mgr.forward_queue.qsize())
+        self.assertEqual([], self.handled)
+
+    async def test_dummy_hops_dropped(self):
+        """G4: our path_id behind a dummy hop: dropped (our reply paths have none)"""
+        path_id = os.urandom(32)
+        self.register(path_id)
+        payload = self.answer_through_relay(self.our_reply_path(path_id, dummy_hops=1), self.INVOICE)
+        self.make_peer(self.relay_priv).on_onion_message(payload)
+        self.assertEqual([], self.handled)
+
+    async def test_rate_limit_per_peer(self):
+        """G6 (E4): the clock stands still; peer A sends 11, peer B 1: A reaches the manager 10 times, B once"""
+        path_id = os.urandom(32)
+        self.register(path_id)
+        payload = self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE)
+        with patch.object(lnpeer, 'onion_message_clock', lambda: 1000.0):
+            peer_a = self.make_peer(self.relay_priv)
+            peer_b = self.make_peer(b'\x73' * 32)
+            for _ in range(11):
+                peer_a.on_onion_message(payload)
+            self.assertEqual(10, len(self.calls))
+            peer_b.on_onion_message(payload)
+            self.assertEqual(11, len(self.calls))
+        self.assertEqual(10, ONION_MESSAGE_RATE_BURST)
+
+    async def test_handler_error_does_not_reach_peer(self):
+        """G8: the answer's handler raises: Peer.on_onion_message does not"""
+        path_id = os.urandom(32)
+
+        def raising(rd, payload):
+            raise ValueError('broken handler')
+        self.mgr.register_reply_path_id(path_id, raising)
+        payload = self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE)
+        self.make_peer(self.relay_priv).on_onion_message(payload)  # must not raise
+        self.assertEqual([{'reply_only': True}], self.calls)
+
+    async def test_forwarding_wallet_keeps_the_full_path(self):
+        """G9 (N1): a wallet that forwards payments, with 39 negotiated: the manager's full path (not reply_only)"""
+        self.lnw.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS = True
+        peer = self.make_peer(self.relay_priv, negotiated=LnFeatures.OPTION_ONION_MESSAGE_OPT)
+        payload = self.answer_through_relay(self.our_reply_path(os.urandom(32)), self.INVOICE)
+        peer.on_onion_message(payload)
+        self.assertEqual([{}], self.calls)
+
+    async def test_39_negotiated_without_forwarding_is_reply_only(self):
+        """G9b (N1, R8): 39 negotiated (set on Peer.features) but forwarding off: reply_only, and an unsolicited text on
+        a foreign path is dropped"""
+        self.register(os.urandom(32))
+        peer = self.make_peer(self.relay_priv, negotiated=LnFeatures.OPTION_ONION_MESSAGE_OPT)
+        unsolicited = []
+        self.mgr.on_onion_message_received_unsolicited = lambda *a: unsolicited.append(a)
+        payload = self.answer_through_relay(self.our_reply_path(os.urandom(32)), {'message': {'text': b'hi'}})
+        peer.on_onion_message(payload)
+        self.assertEqual([{'reply_only': True}], self.calls)
+        self.assertEqual([], unsolicited)
+
+    async def test_lnworker_without_manager(self):
+        """G10 (E3): a peer of a lnworker without an onion message manager (as LNGossip): no exception"""
+        peer = self.make_peer(self.relay_priv)
+        manager = self.lnw.onion_message_manager
+        del self.lnw.onion_message_manager
+        try:
+            peer.on_onion_message({'path_key': b'\x02' * 33, 'len': 0, 'onion_message_packet': b''})  # must not raise
+        finally:
+            self.lnw.onion_message_manager = manager
+
+    async def test_path_id_not_logged(self):
+        """G12 (N12, R2): receiving an answer logs no form of the path_id (a secret: the key of an invoice_request)"""
+        path_id = os.urandom(32)
+        self.register(path_id)
+        payload = self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE)
+        with self.assertLogs('electrum', level='DEBUG') as logs:
+            self.make_peer(self.relay_priv).on_onion_message(payload)
+        text = '\n'.join(logs.output)
+        self.assertNotIn(path_id.hex(), text)
+        self.assertNotIn(repr(path_id)[2:-1], text)
+        self.assertEqual([self.INVOICE], self.handled)

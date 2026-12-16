@@ -72,7 +72,9 @@ from .crypto import (
     hmac_oneshot
 )
 
-from .onion_message import OnionMessageManager, get_blinded_reply_paths, NoOnionMessagePeers
+from .onion_message import (
+    OnionMessageManager, Bolt12RequestError, Bolt12DirectConsentNeeded, RequestFailure, ReplyWait,
+)
 from .lntransport import (
     LNTransport, LNResponderTransport, LNTransportBase, LNPeerAddr, split_host_port, extract_nodeid,
     ConnStringFormatError
@@ -98,7 +100,7 @@ from .lnutil import (
 )
 from .lnonion import (
     decode_onion_error, OnionFailureCode, OnionRoutingFailure, OnionPacket,
-    ProcessedOnionPacket, calc_hops_data_for_payment, new_onion_packet, InvalidPayloadSize,
+    ProcessedOnionPacket, calc_hops_data_for_payment, new_onion_packet, InvalidPayloadSize, BlindedPath,
 )
 from .lnmsg import decode_msg, OnionWireSerializer
 from .lnrouter import (
@@ -2455,8 +2457,9 @@ class LNWallet(Logger):
         # preimage available. Might be used in combination with dont_expire_htlcs.
         self.dont_settle_htlcs = self.db.get_dict('dont_settle_htlcs')  # type: Dict[str, None]
 
-        # invoice requests awaiting bolt 12 invoice response. path_id: concurrent.futures.Future[BOLT12Invoice, invoice_tlv]
-        self._pending_bolt12_invoice_requests = {}  # type: dict[bytes, asyncio.Future[tuple[BOLT12Invoice, bytes]]]
+        # invoice requests awaiting bolt 12 invoice response. path_id -> the request's state (its future resolves to
+        # (BOLT12Invoice, invoice_tlv))
+        self._pending_bolt12_invoice_requests = {}  # type: dict[bytes, PendingBolt12InvoiceRequest]
 
         # payment_hash -> callback:
         self.hold_invoice_callbacks = {}                # type: Dict[bytes, Callable[[bytes], Awaitable[None]]]
@@ -6399,6 +6402,9 @@ class LNWallet(Logger):
         # HTLCs; once one is in a commitment, the busy channel keeps the peer (pause_peers, AwayPeers' channels_busy)
         if self.pending_client_swaps()[0]:
             return 'a swap waits for its HTLCs'
+        # Platurum (BR-614): the answer comes back through the relay the request went through
+        if self._pending_bolt12_invoice_requests:
+            return 'an invoice is being requested'
         return None
 
     def pending_client_swaps(self) -> Tuple[int, int]:
@@ -9030,11 +9036,23 @@ class LNWallet(Logger):
         amount_msat: int,
         payer_note: Optional[str] = None,
         quantity: Optional[int] = None,
-        timeout: int = LN_P2P_NETWORK_TIMEOUT,
+        direct_consent: Optional[Callable[[bytes, LNPeerAddr], Awaitable[bool]]] = None,
+        direct_target: Optional[bytes] = None,
     ) -> tuple[BOLT12Invoice, bytes]:
         """
         Creates an invoice_request, sends it to payee, returns the Invoice response once it arrived.
+        Platurum (BR-614): the request goes through a relay, and the reply path back through the same relay, in the
+        owner's order of attempts (OnionMessageManager.request_with_reply); the first invoice that passes the checks is
+        returned. Raises Bolt12RequestError (its kind says why there is no invoice) or Bolt12DirectConsentNeeded.
+        direct_consent: asked before a direct connection to the recipient (it shows them our IP address);
+        direct_target: the node the person already agreed to connect to directly: the request starts with that step.
         """
+        # A reader of an offer: if the current time is after offer_absolute_expiry: MUST NOT respond to the offer.
+        if bolt12_offer.is_expired:
+            raise Bolt12RequestError(RequestFailure.OFFER_NOT_REQUESTABLE, 'the offer has expired')
+        if bolt12_offer.offer_currency is not None and bolt12_offer.offer_currency.upper() != 'BTC':
+            raise Bolt12RequestError(
+                RequestFailure.OFFER_NOT_REQUESTABLE, f'the offer is priced in {bolt12_offer.offer_currency}')
         unsigned_invreq, invreq_signing_key = self.create_bolt12_invoice_request(
             offer=bolt12_offer,
             amount_msat=amount_msat,
@@ -9042,27 +9060,33 @@ class LNWallet(Logger):
             quantity=quantity,
         )
 
-        node_id_or_blinded_paths = bolt12_offer.offer_paths or bolt12_offer.offer_issuer_id
+        node_id_or_blinded_paths = bolt12_offer.offer_paths or [bolt12_offer.offer_issuer_id]
         assert node_id_or_blinded_paths
         invreq_tlv = unsigned_invreq.encode(signing_key=invreq_signing_key.get_secret_bytes(), as_bech32=False)
         path_id = invreq_signing_key.get_secret_bytes()
-        reply_paths = get_blinded_reply_paths(self, path_id=path_id, max_paths=1)
-        req_payload = {
-            'invoice_request': {'invoice_request': invreq_tlv},
-            'reply_path': {'path': dataclasses.asdict(reply_paths[0].path)},
-        }
-        self._pending_bolt12_invoice_requests[invreq_signing_key.get_secret_bytes()] = fut = asyncio.Future()
+
+        def make_payload(reply_path: BlindedPath) -> dict:
+            return {
+                'invoice_request': {'invoice_request': invreq_tlv},
+                'reply_path': {'path': dataclasses.asdict(reply_path)},
+            }
+
+        request = PendingBolt12InvoiceRequest(payer_id=invreq_signing_key.get_public_key_bytes())
+        self._pending_bolt12_invoice_requests[path_id] = request
         self.logger.debug(f"sending bolt 12 invoice request")
-        send_task = self.onion_message_manager.submit_send(
-            payload=req_payload,
-            node_id_or_blinded_paths=node_id_or_blinded_paths,
-        )
         try:
-            async with util.async_timeout(timeout):
-                return await fut
+            await self.onion_message_manager.request_with_reply(
+                make_payload=make_payload,
+                destinations=node_id_or_blinded_paths,
+                path_id=path_id,
+                on_reply=self.on_bolt12_invoice,
+                wait=request,
+                direct_consent=direct_consent,
+                direct_target=direct_target,
+            )
+            return request.future.result()
         finally:
             del self._pending_bolt12_invoice_requests[path_id]
-            send_task.cancel()
 
     def create_bolt12_invoice_request(
         self,
@@ -9109,51 +9133,53 @@ class LNWallet(Logger):
         return unsigned_invreq, invreq_signing_key
 
     def on_bolt12_invoice(self, recipient_data: Mapping, payload: Mapping):
+        """the answer on the reply path of a pending invoice request (OnionMessageManager hands only those here).
+        Platurum (BR-614): the first invoice that passes the checks resolves the request; one that fails them is noted
+        and the request waits on (another may come); an invoice_error ends it."""
         path_id: Optional[bytes] = recipient_data.get('path_id', {}).get('data')
         # we embedded our random signing key as path_id, so the sender can't guess any valid path id
-        pending_invoice_request: Optional[asyncio.Future] = self._pending_bolt12_invoice_requests.get(path_id or b'')
+        request = self._pending_bolt12_invoice_requests.get(path_id or b'')
+        if request is None or request.future.done():
+            return
 
-        if invoice_error_tlv := payload.get('invoice_error', {}).get('invoice_error'):
+        if 'invoice_error' in payload:
             self.logger.debug("received bolt 12 invoice error")
-            if pending_invoice_request:
-                with io.BytesIO(invoice_error_tlv) as fd:
+            msg = None
+            try:
+                with io.BytesIO(payload['invoice_error']['invoice_error']) as fd:
                     invoice_error = OnionWireSerializer.read_tlv_stream(fd=fd, tlv_stream_name='invoice_error')
-                pending_invoice_request.set_exception(Bolt12InvoiceError(invoice_error.get('error', {}).get('msg')))
+                msg = invoice_error.get('error', {}).get('msg')
+            except Exception as e:
+                self.logger.info(f"unreadable invoice_error: {e!r}")
+            request.future.set_exception(Bolt12RequestError(RequestFailure.RECIPIENT_ERROR, msg))
             return
 
         try:
             invoice_tlv = payload['invoice']['invoice']
             invoice = BOLT12Invoice.decode(invoice_tlv)  # __post_init__ does spec validation
         except Exception as e:
-            if pending_invoice_request:
-                pending_invoice_request.set_exception(Bolt12InvoiceError(f"received invalid invoice: {e}"))
+            request.failures.append(f"invalid invoice: {e}")
             return
-
-        if not pending_invoice_request:
-            return
-
-        if not self._verify_bolt12_invoice_requested_by_us(invoice):
-            if pending_invoice_request:
-                pending_invoice_request.set_exception(Bolt12InvoiceError(f"unable to verify invoice content {invoice=}"))
-            return
-        self.logger.debug(f'received bolt 12 invoice: {invoice=}')
 
         # the usage of our reply path for offer based invreqs is already indirectly verified through the
         # pending_invoice_request lookup above (if sender uses incorrect path we simply don't handle the invoice)
-        if invoice.is_expired:
-            if pending_invoice_request:
-                pending_invoice_request.set_exception(Bolt12InvoiceError(f"received expired invoice: {invoice=}"))
+        if invoice.invreq_payer_id != request.payer_id:
+            request.failures.append("the invoice does not answer this invoice request")
             return
-
+        if not self._verify_bolt12_invoice_requested_by_us(invoice):
+            request.failures.append("the invoice does not repeat our invoice request")
+            return
+        if invoice.is_expired:
+            request.failures.append("the invoice has expired")
+            return
         if invoice.invoice_features is not None:
             try:
                 ln_compare_features(self.features.for_bolt12_invoice(), invoice.invoice_features)
             except lnutil.IncompatibleLightningFeatures:
-                if pending_invoice_request:
-                    pending_invoice_request.set_exception(Bolt12InvoiceError(f"incompatible features: {invoice.invoice_features.get_names()}"))
+                request.failures.append(f"incompatible features: {invoice.invoice_features.get_names()}")
                 return
-
-        pending_invoice_request.set_result((invoice, invoice_tlv))
+        self.logger.debug(f'received bolt 12 invoice: {invoice=}')
+        request.future.set_result((invoice, invoice_tlv))
 
     def _verify_bolt12_invoice_requested_by_us(self, invoice: BOLT12Invoice) -> bool:
         if not invoice.invreq_metadata or not len(invoice.invreq_metadata) == 48:
@@ -9167,7 +9193,15 @@ class LNWallet(Logger):
             digest='sha-256',
         )
         signed_invreq = dataclasses.replace(invreq_from_invoice, invreq_metadata=remaining_metadata)
-        our_sig = signed_invreq.encode(signing_key=signing_key.get_secret_bytes(), as_bech32=False)
+        our_sig = signed_invreq.encode(signing_key=signing_key, as_bech32=False)
         if not util.constant_time_compare(sha256(our_sig), invreq_sig_digest):
             return False
         return True
+
+
+class PendingBolt12InvoiceRequest(ReplyWait):
+    """Platurum (BR-614): an invoice request awaiting its invoice: the payer key of this request, which the invoice
+    must repeat"""
+    def __init__(self, *, payer_id: bytes):
+        ReplyWait.__init__(self)
+        self.payer_id = payer_id

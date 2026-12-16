@@ -1,4 +1,6 @@
 import dataclasses
+import io
+import json
 import logging
 import threading
 import types
@@ -20,6 +22,8 @@ from electrum.bitcoin import COIN
 import electrum.trampoline
 from electrum import constants
 from electrum.bolt12 import BOLT12Offer, BOLT12InvoiceRequest, BOLT12Invoice
+from electrum.onion_message import Bolt12RequestError, RequestFailure, create_blinded_path
+from electrum.lnmsg import OnionWireSerializer, read_bigsize_int
 from electrum.lnonion import BlindedPath, BlindedPathHop, BlindedPathInfo, BlindedPayInfo
 from electrum.channel_db import UpdateStatus
 from electrum.lnutil import (
@@ -52,6 +56,7 @@ from electrum.wallet_db import WalletDB
 
 from . import ElectrumTestCase, lnhelpers
 from .lnhelpers import create_test_channels, find_free_port
+from .test_onion_message import OnionNet, TIME_STEP as OM_TIME_STEP
 from .toyserver.testcase import SEED, ToyInstance, ToyServerTestCase
 
 
@@ -1464,61 +1469,25 @@ class TestLNWallet(ElectrumTestCase):
         self.assertEqual(amount_msat, hint_bd.cannot_send(pubkey_b < pubkey_d))
 
     async def test_request_bolt12_invoice(self):
+        # Platurum (BR-614): the request goes through a channel peer that relays onion messages, the reply path back
+        # through it; the issuer's invoice is returned (report §2: the rewritten expectation)
         wallet = self.lnwallet_anchors
-
-        offer_issuer_id = ECPrivkey.generate_random_key().get_public_key_bytes()
+        net, mgr, relay = _bolt12_net(wallet)
+        issuer_priv = b'\x61' * 32
+        offer_issuer_id = net.add_node(0x61)
         offer = BOLT12Offer(
             offer_chains=[constants.net.rev_genesis_bytes()],
             offer_description="test",
             offer_issuer_id=offer_issuer_id,
         )
-
-        introduction_point = ECPrivkey.generate_random_key().get_public_key_bytes()
-        reply_paths = [BlindedPathInfo(
-            path=BlindedPath(
-                first_node_id=introduction_point,
-                first_path_key=ECPrivkey.generate_random_key().get_public_key_bytes(),
-                num_hops=(1).to_bytes(1, 'big'),
-                path=[BlindedPathHop(
-                    blinded_node_id=ECPrivkey.generate_random_key().get_public_key_bytes(),
-                    enclen=5,
-                    encrypted_recipient_data=b'12345',
-                )],
-            ),
-            payinfo=None,
-        )]
-
-        submit_send_calls = []
-        def fake_submit_send(*, payload, node_id_or_blinded_paths, key=None):
-            submit_send_calls.append((payload, node_id_or_blinded_paths))
-            return asyncio.Future()
-
-        with patch('electrum.lnworker.get_blinded_reply_paths', return_value=reply_paths), \
-             patch.object(wallet.onion_message_manager, 'submit_send', side_effect=fake_submit_send):
-            task = asyncio.create_task(
-                wallet.request_bolt12_invoice(bolt12_offer=offer, amount_msat=21_000)
-            )
-
-            start = time.time()
-            while not wallet._pending_bolt12_invoice_requests:
-                await asyncio.sleep(0.05)
-                if time.time() - start > 2:
-                    task.cancel()
-                    self.fail(f"invreq future wasn't registered")
-
-            self.assertEqual(len(submit_send_calls), 1)
-            payload, destination = submit_send_calls[0]
-            self.assertEqual(destination, offer_issuer_id)
-            self.assertIn('invoice_request', payload)
-            self.assertIn('reply_path', payload)
-
-            self.assertEqual(len(wallet._pending_bolt12_invoice_requests), 1)
-            path_id, fut = next(iter(wallet._pending_bolt12_invoice_requests.items()))
-            fut.set_result("invoice")
-
-            self.assertIs(await task, "invoice")
-
-        self.assertNotIn(path_id, wallet._pending_bolt12_invoice_requests)
+        net.answer = lambda node_id, payload: _invoice_for(issuer_priv, payload)
+        invoice, invoice_tlv = await wallet.request_bolt12_invoice(bolt12_offer=offer, amount_msat=21_000)
+        self.assertEqual(21_000, invoice.invoice_amount)
+        self.assertEqual(offer_issuer_id, invoice.invoice_node_id)
+        self.assertEqual([relay.pubkey], net.handed)
+        self.assertEqual([relay.pubkey], _reply_path_first_nodes(net))
+        self.assertEqual({}, wallet._pending_bolt12_invoice_requests)
+        self.assertEqual({}, mgr._reply_handlers)
 
     def test_create_bolt12_invoice_request_with_offer(self):
         wallet = self.lnwallet_anchors
@@ -1577,6 +1546,227 @@ class TestLNWallet(ElectrumTestCase):
         signable_invreq = dataclasses.replace(unsigned_invreq, invreq_metadata=entropy)
         resigned = signable_invreq.encode(signing_key=signing_key.get_secret_bytes(), as_bech32=False)
         self.assertEqual(sha256(resigned), invreq_sig_digest)
+
+
+def _bolt12_net(wallet, *, relay_seed: int = 0x52):
+    """Platurum (BR-614): the wallet's onion message net (tests/test_onion_message.py OnionNet) with one channel peer
+    that relays onion messages; the manager's windows shortened"""
+    mgr = wallet.onion_message_manager
+    mgr.RELAY_WAIT = 5 * OM_TIME_STEP
+    mgr.REQUEST_DEADLINE = 50 * OM_TIME_STEP
+    mgr.SEND_GAP = OM_TIME_STEP
+    net = OnionNet(wallet, lambda payload: mgr.on_onion_message(payload, reply_only=True))
+    relay = net.add_peer(relay_seed)
+
+    class _Open:
+        def is_open(self):
+            return True
+
+        def is_closed(self):
+            return False
+    wallet.channels_for_peer = lambda node_id: {b'c': _Open()} if node_id == relay.pubkey else {}
+    return net, mgr, relay
+
+
+def _reply_path_first_nodes(net) -> list:
+    return [BlindedPath.from_dict(dict(payload['reply_path']['path'])).first_node_id
+            for _node, _rd, payload in net.received]
+
+
+def _invoice_for(issuer_priv: bytes, payload, *, amount=None, invreq_changes=None, drop_unknown=False,
+                 created_at=None, relative_expiry=None, features=None, invreq_bytes=None) -> dict:
+    """the issuer's answer to an invoice_request, made here as a BOLT12 recipient makes it: the invoice repeats every
+    field of the invoice request (unless the cell changes or drops one), adds its own, and is signed by the issuer"""
+    invreq = BOLT12InvoiceRequest.decode(invreq_bytes or payload['invoice_request']['invoice_request'])
+    repeated = {f.name: getattr(invreq, f.name) for f in dataclasses.fields(BOLT12InvoiceRequest)
+                if not f.name.startswith('_')}
+    repeated.update(invreq_changes or {})
+    issuer = ecc.ECPrivkey(issuer_priv).get_public_key_bytes()
+    path = create_blinded_path(os.urandom(32), [issuer], {'path_id': {'data': b'pay me'}})
+    payinfo = BlindedPayInfo(fee_base_msat=0, fee_proportional_millionths=0, cltv_expiry_delta=144,
+                             htlc_minimum_msat=1, htlc_maximum_msat=10 ** 9, features=LnFeatures(0))
+    invoice = BOLT12Invoice(
+        **repeated,
+        _unknown_records={} if drop_unknown else dict(invreq._unknown_records),
+        invoice_paths=(path,),
+        invoice_blindedpay=(payinfo,),
+        invoice_created_at=created_at if created_at is not None else int(time.time()),
+        invoice_relative_expiry=relative_expiry if relative_expiry is not None else 7200,
+        invoice_payment_hash=os.urandom(32),
+        invoice_amount=amount if amount is not None else repeated['invreq_amount'],
+        invoice_node_id=issuer,
+        invoice_features=features,
+    )
+    return {'invoice': {'invoice': invoice.encode(signing_key=issuer_priv)}}
+
+
+def _tlv_records(stream: bytes) -> dict:
+    """{type: value} of a TLV stream, read here byte by byte (BigSize type, BigSize length, value)"""
+    records = {}
+    with io.BytesIO(stream) as fd:
+        while (tlv_type := read_bigsize_int(fd)) is not None:
+            records[tlv_type] = fd.read(read_bigsize_int(fd))
+    return records
+
+
+class TestBolt12InvoiceRequest(ElectrumTestCase):
+    """Platurum (BR-614): requesting a BOLT12 invoice: the obligations of part 1 (an expired offer, a fiat offer, the
+    unknown fields copied), the checks of the answer, the first good invoice wins. The recipient is the cell's
+    (_invoice_for); expected values are literals of the cell or the offers vectors."""
+
+    ISSUER_PRIV = b'\x61' * 32
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.wallet = self.create_mock_lnwallet(name='payer')
+        self.net, self.mgr, self.relay = _bolt12_net(self.wallet)
+        self.issuer = self.net.add_node(0x61)
+        self.net.answer = lambda node_id, payload: _invoice_for(self.ISSUER_PRIV, payload)
+
+    def offer(self, **fields) -> BOLT12Offer:
+        return BOLT12Offer(**({'offer_description': 'coffee', 'offer_issuer_id': self.issuer} | fields))
+
+    async def request_fails(self, offer, amount_msat=21_000) -> Bolt12RequestError:
+        with self.assertRaises(Bolt12RequestError) as c:
+            await self.wallet.request_bolt12_invoice(offer, amount_msat=amount_msat)
+        return c.exception
+
+    async def test_expired_offer_no_message(self):
+        """F1: an offer past its absolute expiry: refused before any onion message"""
+        e = await self.request_fails(self.offer(offer_absolute_expiry=int(time.time()) - 1))
+        self.assertEqual(RequestFailure.OFFER_NOT_REQUESTABLE, e.kind)
+        self.assertEqual('the offer has expired', e.detail)
+        self.assertEqual([], self.net.handed)
+
+    async def test_fiat_offer_no_message(self):
+        """F2: an offer priced in USD: a clear error, no onion message"""
+        e = await self.request_fails(self.offer(offer_currency='USD', offer_amount=100))
+        self.assertEqual(RequestFailure.OFFER_NOT_REQUESTABLE, e.kind)
+        self.assertEqual('the offer is priced in USD', e.detail)
+        self.assertEqual([], self.net.handed)
+
+    def test_unknown_offer_fields_copied_into_invoice_request(self):
+        """F3a (N10): the offers vectors 18 and 19 (an unknown odd field, type 33 and type 1000000033, 'helloworld'):
+        the invoice_request carries the same type and bytes, and its signature (covering them) verifies"""
+        with open(os.path.join(os.path.dirname(__file__), 'bolt12_offers_test.json')) as f:
+            vectors = {v['description']: v for v in json.load(f)}
+        for description, tlv_type in (('unknown odd field', 33), ('unknown odd experimental field', 1_000_000_033)):
+            with self.subTest(description):
+                offer = BOLT12Offer.decode(vectors[description]['bolt12'])
+                invreq, key = self.wallet.create_bolt12_invoice_request(offer, amount_msat=21_000)
+                signed = invreq.encode(signing_key=key.get_secret_bytes(), as_bech32=False)
+                self.assertEqual(b'helloworld', _tlv_records(signed)[tlv_type])
+                self.assertEqual({tlv_type: b'helloworld'}, BOLT12InvoiceRequest.decode(signed)._unknown_records)
+
+    async def test_invoice_repeating_unknown_fields_accepted(self):
+        """F3b (N10): through bytes: the recipient repeats the unknown field in its invoice; the invoice passes our
+        check, which re-signs the repeated invoice_request with that field (types 33 and 1000000033)"""
+        for tlv_type in (33, 1_000_000_033):
+            with self.subTest(tlv_type):
+                offer = self.offer(_unknown_records={tlv_type: b'helloworld'})
+                invoice, invoice_tlv = await self.wallet.request_bolt12_invoice(offer, amount_msat=21_000)
+                self.assertEqual(b'helloworld', _tlv_records(invoice_tlv)[tlv_type])
+                self.assertEqual({tlv_type: b'helloworld'}, invoice._unknown_records)
+
+    async def test_invoice_dropping_unknown_field_rejected(self):
+        """F3c: the recipient drops the unknown field: the invoice does not repeat our invoice_request"""
+        self.net.answer = lambda node_id, payload: _invoice_for(self.ISSUER_PRIV, payload, drop_unknown=True)
+        e = await self.request_fails(self.offer(_unknown_records={33: b'helloworld'}))
+        self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
+        self.assertEqual('the invoice does not repeat our invoice request', e.detail)
+
+    async def test_invoice_for_another_request_rejected(self):
+        """C1: on this request's reply path, an invoice for another invoice_request of ours: rejected"""
+        other, other_key = self.wallet.create_bolt12_invoice_request(self.offer(), amount_msat=21_000)
+        other_bytes = other.encode(signing_key=other_key.get_secret_bytes(), as_bech32=False)
+        self.net.answer = lambda node_id, payload: _invoice_for(self.ISSUER_PRIV, payload, invreq_bytes=other_bytes)
+        e = await self.request_fails(self.offer())
+        self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
+        self.assertEqual('the invoice does not answer this invoice request', e.detail)
+
+    async def test_expired_invoice_rejected(self):
+        """C2: an invoice created 10 000 s ago valid for 60 s: rejected"""
+        self.net.answer = lambda node_id, payload: _invoice_for(
+            self.ISSUER_PRIV, payload, created_at=int(time.time()) - 10_000, relative_expiry=60)
+        e = await self.request_fails(self.offer())
+        self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
+        self.assertEqual('the invoice has expired', e.detail)
+
+    async def test_invoice_requiring_unknown_feature_rejected(self):
+        """C3: the invoice requires basic_mpp, which this wallet does not support: rejected"""
+        self.assertFalse(self.wallet.features.supports(LnFeatures.BASIC_MPP_OPT))
+        self.net.answer = lambda node_id, payload: _invoice_for(
+            self.ISSUER_PRIV, payload, features=LnFeatures.BASIC_MPP_REQ)
+        e = await self.request_fails(self.offer())
+        self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
+        self.assertTrue(e.detail.startswith('incompatible features'), e.detail)
+
+    async def test_invoice_error_ends_request(self):
+        """C4: the recipient answers with invoice_error 'out of stock': the request ends with that message"""
+        with io.BytesIO() as fd:
+            OnionWireSerializer.write_tlv_stream(fd=fd, tlv_stream_name='invoice_error', error={'msg': 'out of stock'})
+            error_tlv = fd.getvalue()
+        self.net.answer = lambda node_id, payload: {'invoice_error': {'invoice_error': error_tlv}}
+        e = await self.request_fails(self.offer())
+        self.assertEqual(RequestFailure.RECIPIENT_ERROR, e.kind)
+        self.assertEqual('out of stock', e.detail)
+
+    async def test_raised_amount_rejected(self):
+        """C5 (E5): an offer without an amount, our request for 21 000 msat; the invoice, signed by the issuer, raises
+        invreq_amount and invoice_amount to 210 000: rejected. Control: the same recipient with our amount: accepted"""
+        offer = self.offer()
+        self.net.answer = lambda node_id, payload: _invoice_for(
+            self.ISSUER_PRIV, payload, amount=210_000, invreq_changes={'invreq_amount': 210_000})
+        e = await self.request_fails(offer)
+        self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
+        self.assertEqual('the invoice does not repeat our invoice request', e.detail)
+        self.net.answer = lambda node_id, payload: _invoice_for(self.ISSUER_PRIV, payload)
+        invoice, _tlv = await self.wallet.request_bolt12_invoice(offer, amount_msat=21_000)
+        self.assertEqual(21_000, invoice.invoice_amount)
+
+    async def test_first_good_invoice_wins(self):
+        """G5: answers on one reply path: a bad one, then a good one, then another good one: the first good one is
+        returned"""
+        sent = []
+
+        def answer(node_id, payload):
+            other, other_key = self.wallet.create_bolt12_invoice_request(self.offer(), amount_msat=21_000)
+            bad = _invoice_for(self.ISSUER_PRIV, payload,
+                               invreq_bytes=other.encode(signing_key=other_key.get_secret_bytes(), as_bech32=False))
+            good1 = _invoice_for(self.ISSUER_PRIV, payload)
+            good2 = _invoice_for(self.ISSUER_PRIV, payload)
+            for reply in (bad, good1, good2):
+                sent.append(reply['invoice']['invoice'])
+                self.net.send_on_reply_path(payload['reply_path']['path'], reply)
+            return None
+        self.net.answer = answer
+        _invoice, invoice_tlv = await self.wallet.request_bolt12_invoice(self.offer(), amount_msat=21_000)
+        self.assertEqual(sent[1], invoice_tlv)
+
+    async def test_malformed_invoice_then_good(self):
+        """G8: an answer that is not an invoice at all, then a good one: no exception reaches the relay's peer, the
+        good one is returned"""
+        def answer(node_id, payload):
+            self.net.send_on_reply_path(payload['reply_path']['path'], {'invoice': {'invoice': b'not an invoice'}})
+            return _invoice_for(self.ISSUER_PRIV, payload)
+        self.net.answer = answer
+        invoice, _tlv = await self.wallet.request_bolt12_invoice(self.offer(), amount_msat=21_000)
+        self.assertEqual(21_000, invoice.invoice_amount)
+
+    async def test_peers_needed_while_requesting(self):
+        """E7a (R1): while the request waits for its invoice, the away-peers pause is told why the peers are needed;
+        after it, nothing"""
+        seen = []
+
+        def answer(node_id, payload):
+            seen.append(self.wallet.why_peers_are_needed())
+            return _invoice_for(self.ISSUER_PRIV, payload)
+        self.net.answer = answer
+        self.assertIsNone(self.wallet.why_peers_are_needed())
+        await self.wallet.request_bolt12_invoice(self.offer(), amount_msat=21_000)
+        self.assertEqual(['an invoice is being requested'], seen)
+        self.assertIsNone(self.wallet.why_peers_are_needed())
+
 
 class TestChannelBackup(ToyServerTestCase):
     """Alice and Bob are two LNWallets sharing a ToyServer and talking to each other over a real BOLT-08 transport."""

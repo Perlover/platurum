@@ -2395,6 +2395,14 @@ class LnFeatures(IntFlag):
     _ln_feature_contexts[OPTION_ZEROCONF_REQ] = (LNFC.INIT | LNFC.NODE_ANN)
     _ln_feature_contexts[OPTION_ZEROCONF_OPT] = (LNFC.INIT | LNFC.NODE_ANN)
 
+    # Platurum (BR-614): option_onion_messages_only_channels (bolts #1343): the node relays onion messages only from
+    # peers it has a channel with. Read from node announcements (a relay candidate that announces it is not taken); we
+    # never set it, and it is not in LN_FEATURES_IMPLEMENTED.
+    OPTION_ONION_MESSAGE_ONLY_CHANNELS_REQ = 1 << 66
+    OPTION_ONION_MESSAGE_ONLY_CHANNELS_OPT = 1 << 67
+    _ln_feature_contexts[OPTION_ONION_MESSAGE_ONLY_CHANNELS_REQ] = (LNFC.INIT | LNFC.NODE_ANN)
+    _ln_feature_contexts[OPTION_ONION_MESSAGE_ONLY_CHANNELS_OPT] = (LNFC.INIT | LNFC.NODE_ANN)
+
     def validate_transitive_dependencies(self, *, context: LnFeatureContexts) -> bool:
         # for all even bit set, set corresponding odd bit:
         features = self  # copy

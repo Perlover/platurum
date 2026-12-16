@@ -8,7 +8,8 @@ language is set BEFORE the start (the state is produced by the real start, QECon
 FxThread whose network job is cut (its exchange is the real default one, CoinGecko; the cell fills its cache as a
 download would — the quote_s style of test_qml_fiat_nan.py).
 - TestTheSignOfEachLanguage (C1, V14): the sign of every app language against a table written here by hand (CLDR);
-  starts on ru, de, en, ar, and on "Default" under a Russian and a C system locale.
+  starts on ru, de, en, ar, and on "Default" under a Russian and a C system locale. BR-618 (fix round 1): which of them
+  group the thousands by the point (the table POINT_GROUP_LANGUAGES, by hand).
 - TestTheSignStaysForTheProcess (E3): a process started on ru, then the language set to English (the setting's own
   setter, as «On next start» does): the shown amounts, the parse and the validator keep the comma rule — QEConfig's
   and QEFX's readers of the sign, each.
@@ -53,6 +54,10 @@ COMMA_LANGUAGES = {'bg_BG', 'cs_CZ', 'da_DK', 'de_DE', 'el_GR', 'eo_UY', 'es_ES'
                    'it_IT', 'ky_KG', 'lv_LV', 'nb_NO', 'nl_NL', 'pl_PL', 'pt_BR', 'pt_PT', 'ro_RO', 'ru_RU', 'sk_SK',
                    'sl_SI', 'sv_SE', 'tr_TR', 'uk_UA', 'vi_VN'}
 POINT_LANGUAGES = {'ar_SA', 'en_UK', 'fa_IR', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
+# BR-618 (track amount-btc, fix round 1, review A F3): the comma languages whose thousands are grouped by the POINT
+# (CLDR, by hand) — the others group by a space (a no-break or narrow one)
+POINT_GROUP_LANGUAGES = {'da_DK', 'de_DE', 'el_GR', 'es_ES', 'id_ID', 'it_IT', 'nl_NL', 'pt_BR', 'ro_RO', 'sl_SI',
+                         'tr_TR', 'vi_VN'}
 
 RATE = '9200000'         # made-up RUB per bitcoin: 20 000 sat = 0.0002 BTC = 1840.00 RUB
 HIST_RATE = '9000000'    # made-up RUB per bitcoin on HIST_DAY: 20 000 sat = 1800.00 RUB
@@ -135,6 +140,10 @@ for op in args['ops']:
         from electrum.gui.qml.qeconfig import decimal_sign_of
         from electrum.i18n import languages
         out[key] = {code: decimal_sign_of(code) for code in languages if code}
+    elif name == 'pointGroupsOf':   # BR-618 (fix round 1, review A F3)
+        from electrum.gui.qml.qeconfig import thousands_point_of
+        from electrum.i18n import languages
+        out[key] = {code: thousands_point_of(code) for code in languages if code}
     elif name == 'setLanguage':
         q.language = rest[0]
         out[key] = config.LOCALIZATION_LANGUAGE
@@ -227,6 +236,13 @@ class TestTheSignOfEachLanguage(unittest.TestCase):
     def test_every_app_language(self):
         got = probe([['all', 'signOf']], language='en_UK')['all']
         want = {**{c: ',' for c in COMMA_LANGUAGES}, **{c: '.' for c in POINT_LANGUAGES}}
+        self.assertEqual(want, got)
+
+    def test_the_point_groups_of_every_app_language(self):
+        # BR-618 (fix round 1, review A F3): which languages group the thousands by the point (the sat field then reads
+        # a point as the decimal sign only after a whole part 0 or none) — against the table written here by hand
+        got = probe([['all', 'pointGroupsOf']], language='en_UK')['all']
+        want = {c: c in POINT_GROUP_LANGUAGES for c in COMMA_LANGUAGES | POINT_LANGUAGES}
         self.assertEqual(want, got)
 
     def test_the_start_decides(self):

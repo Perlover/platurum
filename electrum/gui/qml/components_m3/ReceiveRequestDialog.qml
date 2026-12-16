@@ -22,7 +22,9 @@ M3Dialog {
 
     title: qsTranslate('ReceiveDetailsDialog', 'Create Invoice')
 
-    property alias amount: amountBtc.text
+    // Platurum (BR-618): the text of the amount in the base unit (the sats of a text read as bitcoins), which
+    // PaymentFlow parses when the request is made
+    readonly property string amount: amountBtc.amountText
     property alias description: message.text
     property int expiry: _expiryChoices[0].value
     property bool isLightning: false
@@ -136,7 +138,8 @@ M3Dialog {
             last = message
         } else if (amountBtc.btcfield.activeFocus) {
             field = amountBtc.btcfield
-            last = limitSat.visible ? limitSat : null
+            // (BR-618, plan v2 N10) the badge's line under the field when the «⚡» line is not there
+            last = limitSat.visible ? limitSat : amountBtc.badgeRowShown ? amountBtc.badgeRow : null
         } else if (amountBtc.fiatfield.activeFocus) {
             field = amountBtc.fiatfield
             last = limitFiat.visible ? limitFiat : null
@@ -178,6 +181,11 @@ M3Dialog {
     Connections {
         target: amountBtc.btcfield
         function onActiveFocusChanged() { if (amountBtc.btcfield.activeFocus) keepInView.restart() }
+    }
+    // Platurum (BR-618, plan v2 N10): the badge's line appears under the field while typing: kept in view
+    Connections {
+        target: amountBtc
+        function onBadgeRowShownChanged() { keepInView.restart() }
     }
     Connections {
         target: amountBtc.fiatfield
@@ -266,12 +274,16 @@ M3Dialog {
         }
     }
 
+    // Platurum (BR-618, track amount-btc fix round 2, review B N3 — the coordinator's decision): a sat text that is no
+    // amount («00015»: a leading zero before a digit) makes no request — the request would be one without an amount, for
+    // ANY amount; an empty field still makes one
     buttons: [
         M3Button {
             variant: 'tonal'
             // (Platurum BR-273 F3: the channels take an amount equal to «Can receive» too, as the core; was `>`;
             // BR-290: up to M, «in parts up to ≈ M»)
-            enabled: Daemon.currentWallet.isLightning && (dialog._channelsTake || Daemon.currentWallet.canGetZeroconfChannel)
+            enabled: !amountBtc.textIsNoAmount && Daemon.currentWallet.isLightning
+                && (dialog._channelsTake || Daemon.currentWallet.canGetZeroconfChannel)
             text: qsTranslate('ReceiveDetailsDialog', 'Lightning')
             iconName: 'bolt'
             onClicked: {
@@ -311,6 +323,7 @@ M3Dialog {
             variant: 'tonal'
             text: qsTranslate('ReceiveDetailsDialog', 'Onchain')
             iconName: 'link'
+            enabled: !amountBtc.textIsNoAmount
             onClicked: { dialog.isLightning = false; doAccept() }
         }
     ]

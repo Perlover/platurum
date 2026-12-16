@@ -47,6 +47,15 @@ move of 1 px (a finger is never still), the release.
   zone still grows — one action, moved 0 when rounded to a pixel (the dialog's own enter animation, Material's scale-in,
   still runs under that press: sub-pixel).
 - K18-K22 (fix round 1, TestTheHoldDefers): what the hold does to the screens' own scrolling — see its docblock.
+- K24, K25 (BR-618, track amount-btc, plan v2 + check R3, TestTheBadge): Create Invoice with bitcoins typed into its
+  sat field — K24 one tap on the badge «= 150 000 sat» with the keyboard open puts the sats into the field (one click,
+  the badge moved 0, nothing accepted, the field keeps the focus); K25 the badge on the line under the field («0.00150000»
+  does not fit beside the digits) and «Lightning» pressed with the keyboard open: one action with 150 000 sat, the
+  button moved 0 (the badge's line, gone with the sats put in, is hidden only after the lift).
+- TestTheBadgeLineInView (BR-618 fix round 1, review B F1, plan v2 N10): the four screens M3KeyboardFollower keeps above
+  the keyboard (InvoicePage, Open Channel in both windows, and the REAL LnurlPayDialog / LnurlWithdrawDialog over
+  stand-ins of their parser / details) — the badge's line under the field, shown while typing, stands whole above the
+  keyboard before the press; then one tap of the screen's button = one action with the typed bitcoins, moved 0.
 Linter (reads a product source as text): TestNotificationPopupLinter — NotificationPopup.qml's keyboard inputs are the
 zone's height and state only (the plan's closure E3f).
 """
@@ -92,10 +101,40 @@ _RTL_CONFIG = (
 )
 
 
-def _swipe_script(comma=False, rtl=False):
+# BR-618 (track amount-btc, plan v2 W6): the stand-in Config in sat — a text with the point typed into the sat field
+# is bitcoins (the rule of QEConfig.typedFractionIsBtc and unitsToSats(text, 'BTC'), written here by hand: a point
+# language), whole sats otherwise
+_SAT_CONFIG = (
+    ("    def baseUnit(self): return 'BTC'", "    def baseUnit(self): return 'sat'"),
+    ("    def typedFractionIsBtc(self, t): return False", "    def typedFractionIsBtc(self, t): return '.' in t"),
+    ("    @pyqtSlot(str, result=QEAmount)\n    def unitsToSats(self, t):\n"
+     "        t = ''.join(c for c in t if c not in ' \\u00a0\\u202f\\u2009')  # the field's groups (BR-99)\n"
+     "        return QEAmount(amount_sat=int(round(float(t) * 1e8)) if t not in ('', '.') else 0, parent=self)",
+     "    @pyqtSlot(str, result=QEAmount)\n    @pyqtSlot(str, str, result=QEAmount)\n"
+     "    def unitsToSats(self, t, unit=None):\n"
+     "        t = ''.join(c for c in t if c not in ' \\u00a0\\u202f\\u2009')  # the field's groups (BR-99)\n"
+     "        scale = 1e8 if unit == 'BTC' else 1\n"
+     "        return QEAmount(amount_sat=int(round(float(t) * scale)) if t not in ('', '.') else 0, parent=self)"),
+    ("    @pyqtSlot('qint64', result=str)\n    def formatSatsForEditing(self, v): return '%.8f' % (v / 1e8)",
+     "    @pyqtSlot('qint64', result=str)\n    @pyqtSlot(QEAmount, result=str)\n"
+     "    def formatSatsForEditing(self, v): return str(v.satsInt if hasattr(v, 'satsInt') else v)"),
+    # (fix round 1, review B F7 — now read: InvoicePage parses the field's shown text again) the app's sat look, by hand:
+    # groups of three with a no-break space, « sat» only when asked for (QEConfig.formatSats' default is without it)
+    ("    def formatSats(self, v, with_unit=True):\n"
+     "        # the app's BTC look, written by hand: whole bitcoins, the point, 8 digits 2-3-3 with no-break spaces\n"
+     "        sats = v.satsInt if hasattr(v, 'satsInt') else int(v)\n"
+     "        frac = '%08d' % (sats % 100000000)\n"
+     "        return '%d.%s\\u00a0%s\\u00a0%s' % (sats // 100000000, frac[:2], frac[2:5], frac[5:])",
+     "    def formatSats(self, v, with_unit=False):\n"
+     "        sats = v.satsInt if hasattr(v, 'satsInt') else int(v)\n"
+     "        return '{:,}'.format(sats).replace(',', '\\u00a0') + (' sat' if with_unit else '')"),
+)
+
+
+def _swipe_script(comma=False, rtl=False, sat=False):
     from .test_qml_max_switch_swipe import _SCRIPT
     script = _SCRIPT
-    for old, new in (_COMMA_CONFIG if comma else ()) + (_RTL_CONFIG if rtl else ()):
+    for old, new in (_COMMA_CONFIG if comma else ()) + (_RTL_CONFIG if rtl else ()) + (_SAT_CONFIG if sat else ()):
         assert script.count(old) == 1, old
         script = script.replace(old, new)
     for old, new in (
@@ -107,7 +146,13 @@ def _swipe_script(comma=False, rtl=False):
              "    def openChannel(self, confirm=False): CALLS.append(('openChannel', self._amount.satsInt))"),
             ('    def lightningCanSend(self): return QEAmount(parent=self)',
              '    def lightningCanSend(self): return QEAmount(parent=self)\n'
-             '    @pyqtProperty(QObject, constant=True)\n    def channelGate(self): return GATE'),
+             '    @pyqtProperty(QObject, constant=True)\n    def channelGate(self): return GATE\n'
+             # (fix round 1: what LnurlWithdrawDialog reads of the wallet — 300 000 sat it can receive, by hand)
+             '    balanceChanged = pyqtSignal()\n'
+             '    @pyqtProperty(QEAmount, notify=balanceChanged)\n'
+             '    def lightningCanReceive(self): return QEAmount(amount_sat=300000, parent=self)\n'
+             '    @pyqtProperty(QEAmount, notify=balanceChanged)\n'
+             '    def lightningCanReceiveParts(self): return QEAmount(amount_sat=300000, parent=self)'),
             # the page writes Config.unitsToSats' result into it (PyQt refuses that QObject for a QEAmount-typed setter)
             ('    @pyqtProperty(QEAmount, notify=amountOverrideChanged)',
              '    @pyqtProperty(QObject, notify=amountOverrideChanged)'),
@@ -141,6 +186,8 @@ _ZONE = r'''
     property bool kbOpen: false
     property real screenH: %HEIGHT% + %STATUS%
     property real kbTopOpen: %FREE% + %STATUS%
+    // (BR-618 fix round 2) the open keyboard's top of the scene, put back before every gesture (`taller` moves it)
+    readonly property real kbTopFirst: %FREE% + %STATUS%
     M3KeyboardZone {
         id: _keyboardFreeZone
         parent: Overlay.overlay
@@ -162,7 +209,9 @@ _ZONE = r'''
 '''
 
 # the gestures and what they measure; g: { kind, button, amount, keyboard, wait, pause, focus ('amount' | 'search' |
-# 'message'), dx / dy (drag, slide), second (field to field), title (background) }
+# 'message'), dx / dy (drag, slide), second (field to field), title (background); BR-618 fix round 2: pressAtRow (the
+# amount put in character by character, the press at once after the one that shows the badge's line), taller (the open
+# keyboard grows by that many dp while the line is shown) }
 _GESTURES = r'''
     TestCase { id: tc; when: false; name: 'gestures' }
     property var log: []
@@ -202,6 +251,16 @@ _GESTURES = r'''
         return null
     }
     function _mid(item) { return item.mapToItem(app.contentItem, item.width / 2, item.height / 2) }
+    // (BR-618 fix round 1) the field's top, the badge line's bottom and its pill, in the coordinates of the field's
+    // Flickable, and the bottom of the part above the keyboard (vb)
+    function _badgeGeo() {
+        try { var gf = _flickOf(_field()), gr = _field().badgeRow, gb = _field().btcfield
+              var pill = _all(gr, function(x) { return x.objectName === 'amountBtcBadgeBelow' }, [])[0]
+              return { vb: Math.min(gf.height, _keyboardFreeZone.mapToItem(gf, 0, _keyboardFreeZone.height).y),
+                       fieldTop: gb.mapToItem(gf, 0, 0).y, rowBottom: gr.mapToItem(gf, 0, gr.height).y,
+                       pillTop: pill.mapToItem(gf, 0, 0).y, pillBottom: pill.mapToItem(gf, 0, pill.height).y,
+                       pillText: pill.text, shown: gr.visible } } catch (e) { return '' + e }
+    }
     // the middle of the gap above the row of the content's column that holds `item` (the column's spacing)
     function _gapAbove(item, fl) {
         for (var row = item; row && row.parent; row = row.parent)
@@ -258,6 +317,7 @@ _GESTURES = r'''
         f.text = ''
         _screenRoot().forceActiveFocus()
         app.kbOpen = false
+        app.kbTopOpen = app.kbTopFirst
         tc.wait(400)
         var flick = _flickOf(f)
         var ownMargin = flick ? flick.bottomMargin : null
@@ -269,9 +329,22 @@ _GESTURES = r'''
         app.kbOpen = g.keyboard
         tc.wait(400)
         _keyboardFreeZone.heightChanged.disconnect(sampleOpen)
+        if (g.pressAtRow) {
+            // (BR-618 fix round 2, review B N4) each character put in through the field's validator, as a key's is,
+            // with no turn of the event loop: the press follows the character that shows the badge's line at once, so
+            // the line's own run (a timer of the field) can come only after the press began — whatever the clock
+            var bf = f.btcfield
+            for (var k = 0; k < g.amount.length && f.badgeRowShown !== true; k++)
+                bf.insert(bf.cursorPosition, g.amount[k])
+            return { ownMargin: ownMargin, minOnOpen: minOnOpen, flick: flick, typed: f.text }
+        }
         for (var i = 0; i < (g.amount || '').length; i++)
             tc.keyClick(g.amount[i])
-        tc.wait(100)
+        tc.wait(g.typedWait || 100)
+        if (g.taller !== undefined) {   // another keyboard: the open one grows by `taller` dp while the line is shown
+            app.kbTopOpen = app.kbTopFirst - g.taller
+            tc.wait(600)
+        }
         if (g.pause !== undefined) {   // the keyboard closed by itself (the field keeps its focus): the press comes in
             app.kbOpen = false         // the zone's closing pause
             tc.wait(g.pause)
@@ -343,6 +416,13 @@ _GESTURES = r'''
         r.barShown = _shown('Open Channel...')
         var pressHeights = []   // every height the zone takes from the press to the lift
         var samplePress = function() { pressHeights.push(_keyboardFreeZone.height) }
+        // BR-618: the badge's line under the field before the press, and whether the screen keeps it in view (N10)
+        try { r.badgeRowAtPress = _field().badgeRowShown === true } catch (e) { r.badgeRowAtPress = null }
+        try { var ff = _flickOf(_field())
+              r.badgeRowInView = r.badgeRowAtPress && ff ? _inView(_field().badgeRow, ff) : null } catch (e) { }
+        // (fix round 1, review B F1) where the field, the badge's line and its pill stand against the part of the view
+        // above the keyboard, before the press (and after the lift, below)
+        r.badgeGeo = _badgeGeo()
         _touch('press', p.x, p.y, 0, g.kind === 'two' ? 1 : undefined)
         _keyboardFreeZone.heightChanged.connect(samplePress)
         r.atPress = { held: _keyboardFreeZone.held === true, state: '' + _keyboardFreeZone.state,
@@ -376,6 +456,7 @@ _GESTURES = r'''
             tc.wait(g.wait)
             r.movedBy = b ? _mid(b).y - p.y : null
             r.contentYAtWait = fl ? fl.contentY : null
+            r.badgeGeoAtWait = _badgeGeo()   // (BR-618 fix round 2: laid out by now; the press may precede the layout)
             r.targetFocusAtWait = target ? target.activeFocus : null
             r.barShownAtWait = _shown('Open Channel...')
             _touch('move', p.x, p.y + 1)
@@ -424,8 +505,11 @@ _GESTURES = r'''
         r.kbOpenAfter = app.kbOpen
         // (an accepted dialog is gone by now: what it held is read only while it lives)
         try { r.contentYAfterLift = fl ? fl.contentY : null } catch (e) { r.contentYAfterLift = null }
+        r.badgeGeoAfter = _badgeGeo()
         try { if (b) b.clicked.disconnect(count) } catch (e) { }
         r.clicks = clicks
+        // BR-618 (track amount-btc): the amount field afterwards (gone with an accepted dialog)
+        try { r.fieldText = _field().text; r.fieldFocus = _field().btcfield.activeFocus } catch (e) { r.fieldText = null }
         if (target) {   // the second field: focused, and in view
             tc.wait(400)
             var vb = Math.min(fl.height, _keyboardFreeZone.mapToItem(fl, 0, _keyboardFreeZone.height).y)
@@ -513,6 +597,43 @@ _OPEN_CHANNEL = r'''
     function _reopen() { }
 '''
 
+# BR-618 (fix round 1, review B F1): the REAL LnurlPayDialog over a stand-in parser (what the window reads of it; its
+# «Pay...» records the amount the window handed the parser) and the REAL LnurlWithdrawDialog over stand-in details (its
+# «Receive» records the sats it asks for); the amounts of the ranges by hand
+_LNURL_PAY = r'''
+    QtObject {
+        id: standInParser
+        property var lnurlData: ({ 'min_sendable_sat': 1000, 'max_sendable_sat': 500000, 'comment_allowed': 0,
+                                   'service_host': 'coffee.example', 'metadata_plaintext': 'Coffee' })
+        property var amountOverride: null
+        function lnurlGetInvoice(comment) {
+            app.log = app.log.concat([['lnurlGetInvoice', amountOverride ? amountOverride.satsInt : null]])
+        }
+    }
+    LnurlPayDialog { id: dialog; invoiceParser: standInParser; Component.onCompleted: open() }
+    function _screenRoot() { return dialog.contentItem }
+    function _field() {
+        return _all(dialog.contentItem, function(x) { return x.btcfield !== undefined && x.textAsSats !== undefined }, [])[0]
+    }
+    function _reopen() { }
+'''
+
+_LNURL_WITHDRAW = r'''
+    QtObject {
+        id: standInDetails
+        property var lnurlData: ({ 'min_withdrawable_sat': 1000, 'max_withdrawable_sat': 500000,
+                                   'service_host': 'example.org', 'default_description': 'test' })
+        property bool busy: false
+        function lnurlRequestWithdrawal(sats, window) { app.log = app.log.concat([['withdraw', sats]]) }
+    }
+    LnurlWithdrawDialog { id: dialog; requestDetails: standInDetails; Component.onCompleted: open() }
+    function _screenRoot() { return dialog.contentItem }
+    function _field() {
+        return _all(dialog.contentItem, function(x) { return x.btcfield !== undefined && x.textAsSats !== undefined }, [])[0]
+    }
+    function _reopen() { }
+'''
+
 # PasswordDialog with its two fields (a new password): its own rule scrolls on a field's focus, not held (review A F3)
 _PASSWORD = r'''
     PasswordDialog { id: dialog; confirmPassword: true; Component.onCompleted: open() }
@@ -525,7 +646,7 @@ _PASSWORD = r'''
 '''
 
 
-def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False):
+def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False, sat=False):
     text = (_SCENE.replace('%SCREEN%', screen).replace('%WIDTH%', str(WIDTH)).replace('%HEIGHT%', str(height))
             .replace('%FREE%', str(free)).replace('%NAV%', str(NAV)).replace('%STATUS%', str(STATUS)))
     if rtl:
@@ -538,7 +659,7 @@ def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False):
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': gestures, 'max_sats': 0}
-        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma, rtl), M3, f.name, json.dumps(args), ROOT],
+        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma, rtl, sat), M3, f.name, json.dumps(args), ROOT],
                               capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
     finally:
         os.unlink(f.name)
@@ -877,6 +998,152 @@ class TestTheHoldDefers(unittest.TestCase):
         got = [(r['atPress']['held'], r['focusInViewBeforeLift'], r['contentYBeforeLift'], r['contentYAfterLift'],
                 r['kbOpenAfter'], r['log'] or r.get('calls', [])) for r in rows]
         self.assertEqual([(True, False, 0, 0, True, [])] * 2, got, rows)
+
+class TestTheBadge(unittest.TestCase):
+    """K24, K25 (BR-618, track amount-btc): the badge of bitcoins typed into the sat field (expected values by hand:
+    0.0015 BTC = 150 000 sat; the badge's text «= 150 000 sat» with the app's no-break group space)"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.receive = run_receive([tap('= 150\u00a0000 sat', '0.0015'), tap('Lightning', '0.00150000', typedWait=400)])
+        cls.channel = run(_OPEN_CHANNEL, [tap('Open Channel...', '0.0015')], height=TALL, free=TALL_FREE, sat=True)
+
+    def test_k24_one_tap_on_the_badge(self):
+        r = self.receive[0]
+        self.assertEqual((True, 1, 0, [], '150000', True, True),
+                         (r['found'], r['clicks'], r['movedBy'], r['log'], r['fieldText'], r['fieldFocus'],
+                          r['kbOpenAfter']), r)
+
+    def test_k25_a_button_pressed_while_the_badge_is_below(self):
+        r = self.receive[1]
+        self.assertEqual((True, [['accepted', 150000, True]], 0, True),
+                         (r['badgeRowAtPress'], r['log'], r['movedBy'], r['atPress']['held']), r)
+
+    def test_w6_open_channel_with_bitcoins_typed(self):
+        # plan v2 W6: «0.0015» typed into Open Channel's sat field, «Open Channel...» pressed with the keyboard open
+        r = self.channel[0]
+        self.assertEqual(([['openChannel', 150000]], 0), (r['calls'], r['movedBy']), r)
+
+    def test_f17_the_badge_line_is_kept_in_view(self):
+        # plan v2 N10: the line appeared while typing; Create Invoice's keepInView brought it above the keyboard
+        self.assertEqual(True, self.receive[1]['badgeRowInView'], self.receive[1])
+
+
+class TestTheBadgeLineInView(unittest.TestCase):
+    """BR-618 (fix round 1, review A F8 + review B F1, plan v2 N10): the four screens M3KeyboardFollower keeps above the
+    keyboard — InvoicePage, Open Channel (the emulator's window and the taller one), LnurlPay, LnurlWithdraw — with the
+    stand-in Config in sat: «0.00150000» typed key by key with the keyboard open (ten glyphs: the badge does not fit
+    beside the digits, it stands on the line under the field). Before the press, in the coordinates of the field's
+    Flickable: the line is shown, the badge's pill and the whole line stand between the view's top and the bottom of
+    the part above the keyboard, the field's top in view (expected by hand: inside [0, the visible bottom], 0.5 px for
+    the rounding). Then the screen's button pressed with the keyboard open: one action with 0.0015 BTC = 150 000 sat
+    (by hand), the button moved 0. And the keyboard rule (BR-427): on Open Channel a press held on the content's margin
+    comes at once after the character that shows the line (no turn of the event loop between them: the line's own run
+    comes inside the press whatever the clock; fix round 2, review B N4) — while the finger is down nothing moves, after
+    the lift the line is in view.
+    Fix round 2 (review B N1): the line shown, the keyboard opens AGAIN («Back» closed it, the field kept its focus, a
+    tap on the field opens it: Open Channel in the taller window, LnurlWithdraw) or grows by 40 dp (another keyboard:
+    Open Channel, LnurlWithdraw) — the line and its pill still stand above the keyboard before the press, the field's
+    top in view; one action with 150 000 sat. And without an on-screen keyboard (a hardware keyboard, a paste after
+    «Back»: no hold) the line appearing below the view moves nothing, also not under a finger held on the page (the
+    window as short as the part above the keyboard, so that the line stands below the view; review B's predicted break
+    of M3AmountField's guard «no on-screen keyboard»)."""
+
+    TYPED = '0.00150000'
+
+    @classmethod
+    def setUpClass(cls):
+        t = cls.TYPED
+        cls.rows = {
+            'invoice': run(_INVOICE, [tap('Pay...', t, typedWait=400)], sat=True)[0],
+            'channel': run(_OPEN_CHANNEL, [tap('Open Channel...', t, typedWait=400)], sat=True)[0],
+            'channelTall': run(_OPEN_CHANNEL, [tap('Open Channel...', t, typedWait=400)], height=TALL, free=TALL_FREE,
+                               sat=True)[0],
+            'lnurlPay': run(_LNURL_PAY, [tap('Pay...', t, typedWait=400)], sat=True)[0],
+            'lnurlWithdraw': run(_LNURL_WITHDRAW, [tap('Receive', t, typedWait=400)], sat=True)[0],
+        }
+        # a press on the content's side margin (nothing there takes a press or the focus) at once after the character
+        # that shows the line, held 400 ms: the line's run (150 ms) falls inside the hold
+        cls.held = run(_OPEN_CHANNEL, [tap(None, t, pressAtRow=True, at='margin', wait=400)], sat=True)[0]
+        # (fix round 2, review B N1) the keyboard opens again while the line is shown (`pause`: it closed by itself,
+        # the field keeping its focus; `opening`: it opens again before the press), or it grows (`taller`)
+        again = dict(typedWait=400, pause=600, opening=600)
+        cls.again = {
+            'channelTall': run(_OPEN_CHANNEL, [tap('Open Channel...', t, **again)], height=TALL, free=TALL_FREE,
+                               sat=True)[0],
+            'lnurlWithdraw': None, 'lnurlWithdrawTaller': None,
+            'channelTaller': run(_OPEN_CHANNEL, [tap('Open Channel...', t, typedWait=400, taller=40)], sat=True)[0],
+        }
+        cls.again['lnurlWithdraw'], cls.again['lnurlWithdrawTaller'] = run(
+            _LNURL_WITHDRAW, [tap('Receive', t, **again), tap('Receive', t, typedWait=400, taller=40)], sat=True)
+        # without the on-screen keyboard: the press on the margin at once after the line appears, held 400 ms
+        cls.noKeyboard = run(_OPEN_CHANNEL, [tap(None, t, keyboard=False, pressAtRow=True, at='margin', wait=400)],
+                             height=FREE, sat=True)[0]
+
+    def test_the_line_is_in_view(self):
+        for name, r in self.rows.items():
+            g = r['badgeGeo']
+            with self.subTest(screen=name):
+                self.assertEqual((True, self.TYPED), (r['badgeRowAtPress'], r['typed']), r)
+                self.assertIsInstance(g, dict, r)
+                self.assertGreaterEqual(g['fieldTop'], -0.5, g)
+                self.assertGreaterEqual(g['pillTop'], -0.5, g)
+                self.assertLessEqual(g['pillBottom'], g['vb'] + 0.5, g)
+                self.assertLessEqual(g['rowBottom'], g['vb'] + 0.5, g)
+
+    def test_a_run_inside_a_hold_waits_for_the_lift(self):
+        # BR-427 (the keyboard rule): the line shown at the press, the press held, and while the finger is down (laid
+        # out by then) its pill still below the view (the run had work to do); nothing moves while the finger is down;
+        # after the lift the deferred run brings the pill and the line into view, the field's top still in view
+        r = self.held
+        g, after = r['badgeGeoAtWait'], r['badgeGeoAfter']
+        self.assertEqual((True, True, True), (r['badgeRowAtPress'], r['atPress']['held'], g['pillBottom'] > g['vb'] + 0.5),
+                         r)
+        self.assertEqual(r['contentY'], r['contentYAtWait'], r)
+        self.assertEqual((True, True, True, True),
+                         (after['shown'], after['fieldTop'] >= -0.5, after['pillBottom'] <= after['vb'] + 0.5,
+                          after['rowBottom'] <= after['vb'] + 0.5), after)
+        self.assertNotEqual(r['contentY'], r['contentYAfterLift'], r)
+
+    def test_the_line_stays_in_view_when_the_keyboard_opens_again_or_grows(self):
+        # (fix round 2, review B N1) before the press, in the coordinates of the field's Flickable: the line still
+        # shown, its pill and the whole line above the keyboard, the field's top in view (0.5 px for the rounding);
+        # the keyboard open (state 'visible') and, for `taller`, 40 dp higher than the scene's (by hand)
+        for name, r in self.again.items():
+            g = r['badgeGeo']
+            with self.subTest(screen=name):
+                self.assertEqual((True, self.TYPED, 'visible'), (r['badgeRowAtPress'], r['typed'], r['state']), r)
+                self.assertIsInstance(g, dict, r)
+                self.assertGreaterEqual(g['fieldTop'], -0.5, g)
+                self.assertLessEqual(g['pillBottom'], g['vb'] + 0.5, g)
+                self.assertLessEqual(g['rowBottom'], g['vb'] + 0.5, g)
+        self.assertEqual((FREE - 40, FREE - 40), (self.again['channelTaller']['zone'],
+                                                  self.again['lnurlWithdrawTaller']['zone']))
+        want = {'channelTall': ('calls', [['openChannel', 150000]]), 'channelTaller': ('calls', [['openChannel', 150000]]),
+                'lnurlWithdraw': ('log', [['withdraw', 150000]]), 'lnurlWithdrawTaller': ('log', [['withdraw', 150000]])}
+        for name, r in self.again.items():
+            key, action = want[name]
+            with self.subTest(screen=name, action=True):
+                self.assertEqual((action, 0, True), (r[key], r['movedBy'], r['atPress']['held']), r)
+
+    def test_without_the_keyboard_nothing_moves(self):
+        # (fix round 2, review B's predicted break) no on-screen keyboard: no hold; the line shown and, while the finger
+        # is down (laid out), its pill below the view — the content is not moved under the finger, nor after the lift
+        r = self.noKeyboard
+        g = r['badgeGeoAtWait']
+        self.assertEqual((True, False, True), (r['badgeRowAtPress'], r['atPress']['held'], g['pillBottom'] > g['vb'] + 0.5),
+                         r)
+        self.assertEqual((r['contentY'], r['contentY']), (r['contentYAtWait'], r['contentYAfterLift']), r)
+
+    def test_one_action_with_the_bitcoins(self):
+        want = {'invoice': ('log', [['doPay', 150000]]), 'channel': ('calls', [['openChannel', 150000]]),
+                'channelTall': ('calls', [['openChannel', 150000]]),
+                'lnurlPay': ('log', [['lnurlGetInvoice', 150000]]), 'lnurlWithdraw': ('log', [['withdraw', 150000]])}
+        for name, r in self.rows.items():
+            key, action = want[name]
+            with self.subTest(screen=name):
+                self.assertEqual((action, 0, True), (r[key], r['movedBy'], r['atPress']['held']), r)
+
 
 class TestNotificationPopupLinter(unittest.TestCase):
     """linter: reads NotificationPopup.qml as text — its keyboard inputs are the zone's height and state only (plan v2,

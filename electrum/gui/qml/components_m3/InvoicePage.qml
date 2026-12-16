@@ -209,7 +209,8 @@ M3Page {
     // InvoiceDialog.qml:475-479 and 493-497
     function _takeEnteredAmount() {
         if (invoice.amount.isEmpty) {
-            invoice.amountOverride = Config.unitsToSats(amountBtc.text)
+            // Platurum (BR-618): the text of the amount in the base unit (the sats of a text read as bitcoins)
+            invoice.amountOverride = Config.unitsToSats(amountBtc.amountText)
             if (amountMax.checked)
                 invoice.amountOverride.isMax = true
         }

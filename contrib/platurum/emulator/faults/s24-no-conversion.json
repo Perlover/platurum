@@ -1,0 +1,12 @@
+{
+ "id": "s24-no-conversion",
+ "layer": "qml",
+ "scenario": "S24",
+ "check": "s24.after_next",
+ "br": "BR-618",
+ "why": "BR-618 acceptance 1: the field never puts the sats in — neither on the keyboard's action key (editingFinished) nor on the focus leaving (no _takeSats, no change of the look): the bitcoins and the badge stay in the field after «Next»",
+ "target": "electrum/gui/qml/components_m3/controls/M3AmountField.qml",
+ "old": "            onEditingFinished: root._takeSats()\n            // the shown form follows the editing state and the room of the field (a prefill before the first layout\n            // is judged again once the field has its width; a text size change)\n            onActiveFocusChanged: {\n                if (!activeFocus)\n                    root._takeSats()\n                root._look()\n            }\n",
+ "new": "            onEditingFinished: {}  /* PLATURUM-FAULT s24-no-conversion */\n            onActiveFocusChanged: {}\n",
+ "expect": "after «Next» the field still shows 0.0005 with the badge"
+}

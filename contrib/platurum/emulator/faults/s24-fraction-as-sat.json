@@ -1,0 +1,12 @@
+{
+ "id": "s24-fraction-as-sat",
+ "layer": "py",
+ "scenario": "S24",
+ "check": "s24.request.amount",
+ "br": "BR-618",
+ "why": "BR-618 acceptance 2: QEConfig.typedFractionIsBtc answers False — a fraction typed into the sat field is read as a fraction of a sat (0.0005 sat: no whole sat — a request without an amount, unpaid)",
+ "target": "electrum/gui/qml/qeconfig.py",
+ "old": "        plain = plain_decimal_text(kept, sign)\n        return plain is not None and '.' in plain and not leading_zero_whole(plain)\n",
+ "new": "        plain = plain_decimal_text(kept, sign)\n        _fault = 'PLATURUM-FAULT s24-fraction-as-sat'\n        return False\n",
+ "expect": "the request is not of 50 000 sat (its bolt11 has no amount)"
+}

@@ -1050,7 +1050,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's16-scan-skips-marked': 1, 's16-restart-cancel-sends': 1, 's14-timeout-sends': 1,
                           's17-first-states': 1, 's17-away-no-round': 1, 's18-no-persist': 1, 's19-no-allowance': 1,
                           's20-says-saved': 1, 's21-no-pending': 1, 's21-later-keeps': 1, 's22-no-justice': 1,
-                          's23-old-ctn': 1, 's23-ack-free': 1}, got)
+                          's23-old-ctn': 1, 's23-ack-free': 1,
+                          's24-no-conversion': 1, 's24-fraction-as-sat': 1}, got)   # BR-618 (track amount-btc)
 
 
 class _LogDev:

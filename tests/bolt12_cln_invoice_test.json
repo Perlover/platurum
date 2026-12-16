@@ -1,0 +1,137 @@
+{
+ "source": {
+  "stand": "contrib/platurum/regtest-bolt12 request (M1)",
+  "run": "20261216-064115-request",
+  "cln_version": "v26.06.10",
+  "cln_image": "sha256:998f3da4a52723f7e3e1ea9f0f028d4d86ec9644f6fe0b824d9131e2e3a92b53",
+  "network": "regtest",
+  "wallet_key": "wx.py STAND_LN_ROOTSEED"
+ },
+ "invoices": [
+  {
+   "name": "M1_amount",
+   "invoice": "lni1qqcrdpzahjqm7rp20ee8lddn5f4ep8nk3yf58mh2mrd9hx2ca67rpkefkallysazxpa0wls478au0205qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrcgqffqszsj2pkxzar4wf6k6grnw3skuep6ypxnzy8wqdkxn2drvr7xu8kk3v30t4wve6netauas4eju93v2h2aqcqvvwg7sq5gzgrx5hc0s6w3xgww742g7jh45yruenwh952zmxkax2dwxtwm6spqxl09exfex726jr39wn4t2hmrq47vqwc8pur960gqssv8k8f878q5qqee4ygucykkq8a03j8qe8hpghzl2syhl7yej9t64nrq88vl75n8hcl46s4ku7wuh2g27m2sy6tjvs5m4lvlgqu2quqctykvql959wf7qc2sgr5d9zpcklhxdfyg2ljmwk8nv9296yqryxjcrhzyr394w7ph7hccg348eultdgeaq3lrrfyt0hhd5fuyzvhr9fzj443uhhqvf3lwpqgl04m8kw3cx93pqd5va455zd7hep49c2thczlkzvzgpvymnuz28yu3ex06vm98l3rqc5pqqc3xu3s3rg94nj40zfsy866mhu5vxne6tcej5878k2mneuvgjy84yqjjppvzzqu2v3lsvpk8xfta0n6kzgslqf722unkwx9gtfs0jy8d4d9p59tjcksfsqmgemtfgyma0jr2ts5h0s9lvycyszcfh8cy5wferjvl5ek20lzxpspejkczfss40c6leecjsaafmzamemp8f6l3lrucygyg9y4et4n9mdcpqgq8g2vjrjkkp2a9uat8r8uw7fxplut5wrjv2pg7fhxr346zpldswqpjlda0438wtsprjuezvdma64y8c2p068r7tnr08se9eau3y6053z99wnqywfv5mpm3elphfea9z40jyq9e5gwqqqqqqqqqqqqqqq9qqqqqqqqqqqqqr5jt9hav2gqqqqqq5szxkg3gn25zpqyj47r30q8yw8jn8hrt3xrv3g76dmf7nssttqxgv8wdr9hgcwaz4gp9yz9wqvpqqq9syypk3nkkjsfh6lyx5hpfwlqt7cfsfq9snw0sfgunj8yelfnv5l7yvr8sgqdxns0fx032y7ytlssu7a3dn0ed2s37x5m26m4cjy2t45dtkuuwzchprk830u2n3gjvn4hv4e70vh05q2mv7ph5gcv8qywr3hnfvtea",
+   "received_at": 1797400730,
+   "cln_decode": {
+    "type": "bolt12 invoice",
+    "offer_id": "2d07945800f0f43908ed85e32786f6f02d458e4d691f09f83c4c8d2a83d3a309",
+    "offer_chains": [
+     "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f"
+    ],
+    "offer_amount_msat": 21000,
+    "offer_description": "Platurum stand: M1",
+    "offer_paths": [
+     {
+      "first_node_id": "036c69a9a360fc6e1ed68b22f5d5cccea795f79d85732e162c55d5d0600c6391e8",
+      "first_path_key": "028812066a5f0f869d1321cef5548f4af5a107cccdd72d142d9add329ae32ddbd4",
+      "path": [
+       {
+        "blinded_node_id": "037de5c99393795a90e2574eab55f63057cc03b070f065d3d0084187b1d27f1c14",
+        "encrypted_recipient_data": "9a911cc12d601faf8c8e0c9ee145c5f54097ff8999157aacc6039d9ff5267be3f5d42b6e79dcba90af6d50269726429bafd9f4"
+       },
+       {
+        "blinded_node_id": "038a07018592cc07cb42b93e0615040e8d28838b7ee66a48857e5b758f361545d1",
+        "encrypted_recipient_data": "1a581dc441c4b577837f5f18446a7cf3eb6a33d047e31a48b7deeda2784132e32a452ad63cbdc0c4c7ee0811f7d767b3a383"
+       }
+      ]
+     }
+    ],
+    "offer_issuer_id": "0368ced694137d7c86a5c2977c0bf6130480b09b9f04a39391c99fa66ca7fc460c",
+    "invreq_metadata": "36845dbc81bf0c2a7e727fb5b3a26b909e76891343eeead8da5b9958eebc30db29b77ff243a2307af77e15f1fbc7a9f4",
+    "invreq_payer_id": "038a647f0606c73257d7cf561221f027ca57276718a85a60f910edab4a1a1572c5",
+    "invreq_chain": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+    "invreq_amount_msat": 21000,
+    "invoice_paths": [
+     {
+      "first_node_id": "0368ced694137d7c86a5c2977c0bf6130480b09b9f04a39391c99fa66ca7fc460c",
+      "first_path_key": "03995b024c2157e35fce712877a9d8bbbcec274ebf1f8f9822088292b95d665db7",
+      "payinfo": {
+       "fee_base_msat": 0,
+       "fee_proportional_millionths": 0,
+       "cltv_expiry_delta": 10,
+       "htlc_minimum_msat": 0,
+       "htlc_maximum_msat": 2100000000000000000,
+       "features": ""
+      },
+      "path": [
+       {
+        "blinded_node_id": "02007429921cad60aba5e756719f8ef24c1ff17470e4c5051e4dcc38d7420fdb07",
+        "encrypted_recipient_data": "fb7afac4ee5c023973226377dd5487c282fd1c7e5cc6f3c325cf791269f4888a574c0472594d8771cfc374e7a5155f2200b9"
+       }
+      ]
+     }
+    ],
+    "invoice_created_at": 1797400730,
+    "invoice_relative_expiry": 7200,
+    "invoice_payment_hash": "8092af871780e471e533dc6b8986c8a3da6ed3e9c20b580c861dcd196e8c3ba2",
+    "invoice_amount_msat": 21000,
+    "invoice_features": "020000",
+    "invoice_node_id": "0368ced694137d7c86a5c2977c0bf6130480b09b9f04a39391c99fa66ca7fc460c",
+    "signature": "1a69c1e933e2a2788bfc21cf762d9bf2d5423e3536ad6eb89114bad1abb738e162e11d8f17f1538a24c9d6ecae7cf65df402b6cf06f446187011c38de6962f3d",
+    "valid": true
+   }
+  },
+  {
+   "name": "M1_any",
+   "invoice": "lni1qqc9j0c7sxyy2ztvr9tchufxjen97rteuhyfmuvxvn2ymlhv9gyn6qcrzgan2pwqkjx3h00e5qap2z3tqgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrc2rfgxcct5w4e82mfqwd6xzmny8gsxzmneypsk6mm4de6ppmsrd356ngmql3hpa45tyt6atnxw572l08v9wvhpvtz46hgxqrrrj85q90mpymdmp75dhjusnzeryulz6p8tqw0hu3dadapafzhgg8nusneyqgpa56j6wr75a4wdzyfyelnyeqhlcnxssq66v5ttk380fv8krjsz2rqqxvvlxamwqwk8nfj7kapktm3y0a6ervxh8jnuk8rzm35fq9nscd4eevfjq8dqfha8d7jwe4gn4560ha2ut0sq803f0c6f6jajgrxkrrmefjd8ztyjgzdj4gvah803kgx4qc3qmll3qqed3uctf3gd8pxq6rxe5hfjg4ny05gfkms55nhzq29dpwxe32clu58lphrhsu0a0epu38hskle4pylh95epvggrdr8dd9qn047gdfwzja7qhasnqjqtpxulqj3e8ywfn7nxeflugcx9qgqxyfhyvyg6pdvu4tcjvpp7kkal9rp57wj7xv4pl3ajku70rzy3pafqy5sgtqssye7xm97u2yrlqm0nrnu9th0avp5lmygfxt6qzjfqxqt29ywrhsd65zvqx6xw662pxltus6ju99mup0mpxpyqkzde7p9rjwgun8axdjnlc3svqddkdc7qxptx3yr88urtnxug6q9nxm77mtms9wpee4r5xq9qj2svjqgrtzs0w0sc5486kne7uqr0kcxpn2cmfktgn308pa9flpd3euuuetjsqvsmvlxa8ng5clpcs4su9n7m6kzxv3gqh3xdcuqvfc98u00s6m574390vkquzepda5d98a7kv0lsllvhsddzrsqqqqqqqqqqqqqqpgqqqqqqqqqqqqqayjedltzjqqqqqq9yq34jy2yu4qsqq7qc2q6za6uksug8nfhan60xf0gmykdy5hshx8hdawplu8tnzud2qffq3tsrqgqqpvppqd5va455zd7hep49c2thczlkzvzgpvymnuz28yu3ex06vm98l3rqeuzqunt32wvn50h9cdzdvm0qjn98zt94dtr345h0hrqdp8llnhcfml78q3y7dva63rhmnu6rd9t4y57xzl9t0q29c6439he2phymwn8wwlg",
+   "received_at": 1797400732,
+   "cln_decode": {
+    "type": "bolt12 invoice",
+    "offer_id": "0f29d6f84b2c03d4f01a89738d290500782fa78e85eb87d3e91fdea5b2649119",
+    "offer_chains": [
+     "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f"
+    ],
+    "offer_description": "Platurum stand: any amount",
+    "offer_paths": [
+     {
+      "first_node_id": "036c69a9a360fc6e1ed68b22f5d5cccea795f79d85732e162c55d5d0600c6391e8",
+      "first_path_key": "02bf6126dbb0fa8dbcb9098b23273e2d04eb039f7e45bd6f43d48ae841e7c84f24",
+      "path": [
+       {
+        "blinded_node_id": "03da6a5a70fd4ed5cd11124cfe64c82ffc4cd08035a6516bb44ef4b0f61ca0250c",
+        "encrypted_recipient_data": "19f3776e03ac79a65eb74365ee247f7591b0d73ca7cb1c62dc68901670c36b9cb13201da04dfa76fa4ecd513ad34fbf55c5be0"
+       },
+       {
+        "blinded_node_id": "03be297e349d4bb240cd618f794c9a712c92409b2aa19db9df1b20d506220dfff1",
+        "encrypted_recipient_data": "d8f30b4c50d384c0d0cd9a5d32456647d109b6e14a4ee2028ad0b8d98ab1fe50ff0dc77871fd7e43c89ef0b7f35093f72d32"
+       }
+      ]
+     }
+    ],
+    "offer_issuer_id": "0368ced694137d7c86a5c2977c0bf6130480b09b9f04a39391c99fa66ca7fc460c",
+    "invreq_metadata": "593f1e818845096c19578bf12696665f0d79e5c89df18664d44dfeec2a093d0303123b3505c0b48d1bbdf9a03a150a2b",
+    "invreq_payer_id": "0267c6d97dc5107f06df31cf855ddfd6069fd910932f40149203016a291c3bc1ba",
+    "invreq_chain": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+    "invreq_amount_msat": 21000,
+    "invoice_paths": [
+     {
+      "first_node_id": "0368ced694137d7c86a5c2977c0bf6130480b09b9f04a39391c99fa66ca7fc460c",
+      "first_path_key": "035b66e3c030566890673f06b99b88d00b336fdedaf702b839cd474300a092a0c9",
+      "payinfo": {
+       "fee_base_msat": 0,
+       "fee_proportional_millionths": 0,
+       "cltv_expiry_delta": 10,
+       "htlc_minimum_msat": 0,
+       "htlc_maximum_msat": 2100000000000000000,
+       "features": ""
+      },
+      "path": [
+       {
+        "blinded_node_id": "0358a0f73e18a54fab4f3ee006fb60c19ab1b4d9689c5e70f4a9f85b1cf39ccae5",
+        "encrypted_recipient_data": "1b67cdd3cd14c7c388561c2cfdbd584664500bc4cdc700c4e0a7e3df0d6e9eac4af6581c1642ded1a53f7d663ff0ffd97835"
+       }
+      ]
+     }
+    ],
+    "invoice_created_at": 1797400732,
+    "invoice_relative_expiry": 7200,
+    "invoice_payment_hash": "00781850342eeb96871079a6fd9e9e64bd1b259a4a5e1731eedeb83fe1d73171",
+    "invoice_amount_msat": 21000,
+    "invoice_features": "020000",
+    "invoice_node_id": "0368ced694137d7c86a5c2977c0bf6130480b09b9f04a39391c99fa66ca7fc460c",
+    "signature": "e4d7153993a3ee5c344d66de094ca712cb56ac71ad2efb8c0d09fff9df09dffc70449e6b3ba88efb9f34369575253c617cab78145c6ab12df2a0dc9b74cee77d",
+    "valid": true
+   }
+  }
+ ]
+}

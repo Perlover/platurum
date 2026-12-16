@@ -592,8 +592,18 @@ class LNSerializer:
 
         return parsedlist if count == '...' or count > 1 else parsedlist[0]
 
-    def write_tlv_stream(self, *, fd: io.BytesIO, tlv_stream_name: str, signing_key: Optional[bytes] = None, **kwargs) -> None:
-        sign_over_tlvs = []  # type: list[tuple[int, bytes]]
+    def write_tlv_stream(
+        self, *,
+        fd: io.BytesIO,
+        tlv_stream_name: str,
+        signing_key: Optional[bytes] = None,
+        unknown_records: Optional[Mapping[int, bytes]] = None,
+        **kwargs,
+    ) -> None:
+        """unknown_records (Platurum, BR-614): TLV records of types this stream does not define, {type: value}, written
+        as they are (a BOLT12 invoice_request copies the unknown fields of its offer). They must be odd and outside the
+        signature range. With signing_key, the signature covers every record but the signature itself, of any type
+        (BOLT12 merkle tree), whatever its position in the stream."""
         sig_tlv_type, sig_tlv_record_name = None, None
         sig_records = self.in_tlv_stream_signature_tlv_records.get(tlv_stream_name, {})
         if signing_key is not None:
@@ -605,22 +615,10 @@ class LNSerializer:
             assert sig_tlv_record_name not in kwargs, f"pass either {sig_tlv_record_name} or signing_key, not both"
 
         scheme_map = self.in_tlv_stream_get_tlv_record_scheme_from_type[tlv_stream_name]
-        for tlv_record_type, scheme in scheme_map.items():  # note: tlv_record_type is monotonically increasing
+
+        def serialize_record(tlv_record_type: int) -> bytes:
+            scheme = scheme_map[tlv_record_type]
             tlv_record_name = self.in_tlv_stream_get_record_name_from_type[tlv_stream_name][tlv_record_type]
-
-            is_signature_record = tlv_record_type in sig_records
-            if tlv_record_name not in kwargs:
-                # skip record_name if not in kwargs, unless we need to generate it
-                if not is_signature_record or signing_key is None:
-                    continue
-                # calculate signature over previously serialized tlv records
-                # and store in kwargs for inclusion in tlv stream
-                merkle_root = _tlv_merkle_root(sign_over_tlvs)
-                priv = ecc.ECPrivkey(signing_key)
-                tag = b'lightning' + tlv_stream_name.encode('ascii') + sig_tlv_record_name.encode('ascii')
-                signature = priv.schnorr_sign(bitcoin.bip340_tagged_hash(tag, merkle_root))
-                kwargs[tlv_record_name] = {sig_records[tlv_record_type]: signature}  # e.g. 'signature': {'sig': <sig over root>}
-
             with io.BytesIO() as tlv_record_fd:
                 for row in scheme:
                     if row[0] == "tlvtype":
@@ -643,23 +641,48 @@ class LNSerializer:
                             value=field_value)
                     else:
                         raise Exception(f"unexpected row in scheme: {row!r}")
+                return tlv_record_fd.getvalue()
 
-                tlv_val = tlv_record_fd.getvalue()
+        records = {}  # type: dict[int, bytes]  # tlv type -> tlv value
+        for tlv_record_type in scheme_map:
+            tlv_record_name = self.in_tlv_stream_get_record_name_from_type[tlv_stream_name][tlv_record_type]
+            if tlv_record_name in kwargs:  # the generated signature record is added below, after every other one
+                records[tlv_record_type] = serialize_record(tlv_record_type)
 
-            _write_tlv_record(fd=fd, tlv_type=tlv_record_type, tlv_val=tlv_val)
+        for tlv_record_type, tlv_val in (unknown_records or {}).items():
+            assert tlv_record_type % 2 == 1, f"unknown record of even type {tlv_record_type}"
+            assert tlv_record_type not in scheme_map, f"record type {tlv_record_type} is known to {tlv_stream_name}"
+            assert not _is_bolt12_signature_tlv_type(tlv_record_type), f"record type {tlv_record_type} in signature range"
+            records[tlv_record_type] = tlv_val
 
-            # signature TLVs are excluded from the bolt 12 merkle root
-            if signing_key is not None and not is_signature_record:
+        if signing_key is not None:
+            # signature TLVs are excluded from the bolt 12 merkle root, every other record is in it
+            sign_over_tlvs = []  # type: list[tuple[int, bytes]]
+            for tlv_record_type in sorted(records):
+                if tlv_record_type in sig_records:
+                    continue
                 with io.BytesIO() as tlvfd:
-                    _write_tlv_record(fd=tlvfd, tlv_type=tlv_record_type, tlv_val=tlv_val)
+                    _write_tlv_record(fd=tlvfd, tlv_type=tlv_record_type, tlv_val=records[tlv_record_type])
                     sign_over_tlvs.append((tlv_record_type, tlvfd.getvalue()))
+            merkle_root = _tlv_merkle_root(sign_over_tlvs)
+            priv = ecc.ECPrivkey(signing_key)
+            tag = b'lightning' + tlv_stream_name.encode('ascii') + sig_tlv_record_name.encode('ascii')
+            signature = priv.schnorr_sign(bitcoin.bip340_tagged_hash(tag, merkle_root))
+            kwargs[sig_tlv_record_name] = {sig_records[sig_tlv_type]: signature}  # e.g. 'signature': {'sig': <sig>}
+            records[sig_tlv_type] = serialize_record(sig_tlv_type)
+
+        for tlv_record_type in sorted(records):
+            _write_tlv_record(fd=fd, tlv_type=tlv_record_type, tlv_val=records[tlv_record_type])
 
     def read_tlv_stream(
         self, *,
         fd: io.BytesIO,
         tlv_stream_name: str,
         signing_key_path: Optional[Sequence[str]] = None,
+        unknown_odd_records: Optional[Dict[int, bytes]] = None,
     ) -> Dict[str, Dict[str, Any]]:
+        """unknown_odd_records (Platurum, BR-614): when given, the records of unknown odd types outside the signature
+        range are put there, {type: value}, instead of being only skipped"""
         sign_over_tlvs = []  # type: list[tuple[int, bytes]]
         signature_record = None  # type: Optional[tuple[int, str]]  # (tlv_type, tlv_record_name)
         parsed = {}  # type: Dict[str, Dict[str, Any]]
@@ -682,6 +705,8 @@ class LNSerializer:
                     # unknown "odd" type: skip it
                     if signing_key_path and not _is_bolt12_signature_tlv_type(tlv_record_type):
                         sign_over_tlvs.append((tlv_record_type, rawbytes))
+                    if unknown_odd_records is not None and not _is_bolt12_signature_tlv_type(tlv_record_type):
+                        unknown_odd_records[tlv_record_type] = tlv_record_val
                     continue
             tlv_record_name = self.in_tlv_stream_get_record_name_from_type[tlv_stream_name][tlv_record_type]
 

@@ -6,6 +6,9 @@ command line is parsed (the daemon and its CLI both start through this file, so 
                         its error), and every onion message the request handed to a peer (to whom, the route, the reply
                         path's first node). Optional: one relay forced (the stand's measurement of a relay without a
                         channel), the consent to a direct connection, addresses of nodes (the stand's nodes announce none).
+  stand_bolt12_pay      BR-615: the product's LNWallet.pay_bolt12_offer for an offer: the invoices it requested, the htlcs
+                        it sent (path, amount, route), the outcome, what is unresolved after, the stored PaymentInfo;
+                        optionally it pauses after the first invoice (the stand stops the recipient meanwhile).
   stand_om_state        the wallet's own features and, per peer, their init features and the negotiated ones.
   stand_om_map          the nodes of the gossip map with their announced features.
 
@@ -141,7 +144,89 @@ async def stand_om_map(self, wallet=None):
     return dict(nodes=nodes, channels=db.num_channels)
 
 
+@command('wl')
+async def stand_bolt12_pay(self, spec, wallet=None):
+    """Pay a BOLT12 offer with the product's code (regtest BOLT12 stand, BR-615)
+
+    arg:str:spec:JSON: offer, amount_msat; optional pause_after_invoice (a file name under /work: once the first
+    invoice has arrived it is written, and the payment waits until the same name + '.go' exists, at most 120 s)
+    """
+    import asyncio
+    import json
+    import time
+    if isinstance(spec, str):  # the CLI hands JSON over already parsed
+        spec = json.loads(spec)
+    from electrum import util
+    from electrum.bolt12 import BOLT12Offer, BOLT12Invoice, bolt12_tlv_bytes_to_bech32
+    from electrum.lnutil import RecipientUnavailable, Direction
+    lw = wallet.lnworker
+    invoices, htlcs, reasons = [], [], []
+    orig_request, orig_pay_to_route = lw.request_bolt12_invoice, lw.pay_to_route
+    pause = spec.get('pause_after_invoice')
+
+    async def recording_request(*args, **kwargs):
+        invoice, invoice_tlv = await orig_request(*args, **kwargs)
+        invoices.append(dict(invoice=bolt12_tlv_bytes_to_bech32(invoice_tlv, BOLT12Invoice),
+                             payment_hash=invoice.invoice_payment_hash.hex(), amount_msat=invoice.invoice_amount,
+                             paths=[p.first_node_id.hex() for p in invoice.invoice_paths], at=time.time()))
+        if pause and len(invoices) == 1:
+            with open(f'/work/{pause}', 'w') as f:
+                f.write('arrived\n')
+            for _ in range(240):
+                if os.path.exists(f'/work/{pause}.go'):
+                    break
+                await asyncio.sleep(0.5)
+        return invoice, invoice_tlv
+
+    async def recording_pay_to_route(*, paysession, sent_htlc_info, **kwargs):
+        shi = sent_htlc_info
+        htlcs.append(dict(payment_hash=paysession.payment_hash.hex(), path_index=shi.blinded_path_idx,
+                          amount_receiver_msat=shi.amount_receiver_msat,
+                          route=[e.end_node.hex() for e in shi.route], at=time.time()))
+        return await orig_pay_to_route(paysession=paysession, sent_htlc_info=sent_htlc_info, **kwargs)
+
+    def on_failed(*args):
+        w, key, reason = args[-3:]
+        if w is wallet:
+            reasons.append(dict(payment_hash=key, reason=reason))
+    util.register_callback(on_failed, ['payment_failed'])
+    lw.request_bolt12_invoice, lw.pay_to_route = recording_request, recording_pay_to_route
+    t0 = time.time()
+    out = dict(invoices=invoices, htlcs=htlcs, reasons=reasons)
+    try:
+        success, log = await lw.pay_bolt12_offer(BOLT12Offer.decode(spec['offer']), amount_msat=int(spec['amount_msat']))
+        out.update(ok=success, log=[str(x.formatted_tuple()) for x in log])
+    except RecipientUnavailable as e:
+        out.update(ok=False, error='RecipientUnavailable', detail=str(e))
+    except Exception as e:
+        out.update(ok=False, error=type(e).__name__, detail=str(e))
+    finally:
+        lw.__dict__.pop('request_bolt12_invoice', None)
+        lw.__dict__.pop('pay_to_route', None)
+        util.unregister_callback(on_failed)
+    await asyncio.sleep(3)  # the htlcs of a failed payment resolve on their own (the revocations)
+    out['seconds'] = round(time.time() - t0, 2)
+    out['unresolved_after'] = sorted(h.hex() for h in lw.get_payments_with_unresolved_sent_htlcs())
+    out['payment_info'] = {}
+    for inv in invoices:
+        info = lw.get_payment_info(bytes.fromhex(inv['payment_hash']), direction=Direction.SENT)
+        out['payment_info'][inv['payment_hash']] = None if info is None else dict(
+            amount_msat=info.amount_msat, status=info.status, min_final_cltv_delta=info.min_final_cltv_delta)
+    # what W sent over its first channel: the amounts of its own htlcs of each payment (fees included)
+    sent = {}
+    for chan in lw.channels.values():
+        for payment_hash, plist in chan.get_payments().items():
+            for p in plist:
+                if p.direction == Direction.SENT:
+                    sent.setdefault(payment_hash.hex(), []).append(dict(
+                        amount_msat=p.htlc.amount_msat, cltv_abs=p.htlc.cltv_abs, status=p.status))
+    out['w_htlcs_on_channel'] = sent
+    out['height'] = lw.network.get_local_height()
+    return out
+
+
 Commands.stand_bolt12_request = stand_bolt12_request
+Commands.stand_bolt12_pay = stand_bolt12_pay
 Commands.stand_om_state = stand_om_state
 Commands.stand_om_map = stand_om_map
 

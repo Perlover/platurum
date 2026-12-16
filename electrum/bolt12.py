@@ -24,6 +24,7 @@
 # SOFTWARE.
 
 import copy
+import dataclasses
 import io
 import time
 from dataclasses import dataclass, field, asdict, fields
@@ -58,19 +59,31 @@ class BOLT12Base(ABC):
     signing_key_path: ClassVar[Optional[tuple[str, ...]]]
     hrp: ClassVar[str]  # human-readable part of the bech32 encoded string
     _unknown_fields: dict[str, Any] = field(default_factory=dict)
+    # Platurum (BR-614): TLV records of unknown odd types, {type: value}, kept as read and written back as they are:
+    # a reader of an offer MUST copy all its fields, unknown ones included, into the invoice_request; the invoice
+    # repeats the invoice_request's, and our check of the invoice re-signs them.
+    _unknown_records: dict[int, bytes] = field(default_factory=dict)
+
+    # the TLV ranges of the fields of this message, its own and the ones it repeats (BOLT12)
+    TLV_RANGES: ClassVar[tuple[tuple[int, int], ...]] = ()
 
     @classmethod
     def decode(cls: Type[TBOLT12Base], data: str | bytes) -> TBOLT12Base:
         d = bolt12_bech32_to_bytes(data, hrp=cls.hrp) if isinstance(data, str) else data
+        unknown_records = {}
         with io.BytesIO(d) as fd:
             protocol_dict = OnionWireSerializer.read_tlv_stream(
                 fd=fd,
                 tlv_stream_name=cls.tlv_stream_name,
                 signing_key_path=cls.signing_key_path,
+                unknown_odd_records=unknown_records,
             )
         if cls is BOLT12Offer:
             check_offer_tlv_types(d)
-        return cls.deserialize(protocol_dict)
+        decoded = cls.deserialize(protocol_dict)
+        if unknown_records:
+            decoded = dataclasses.replace(decoded, _unknown_records=unknown_records)
+        return decoded
 
     def encode(self, *, signing_key: bytes = None, as_bech32: bool = False) -> str | bytes:
         if self.signing_key_path:
@@ -85,6 +98,7 @@ class BOLT12Base(ABC):
                 fd=fd,
                 tlv_stream_name=self.tlv_stream_name,
                 signing_key=signing_key,
+                unknown_records=self._unknown_records,
                 **data,
             )
             if not as_bech32:
@@ -132,6 +146,7 @@ class BOLT12Offer(BOLT12Base):
     tlv_stream_name = 'offer'
     signing_key_path = None  # offers are not signed
     hrp = 'lno'
+    TLV_RANGES = ((1, 79), (1_000_000_000, 1_999_999_999))
 
     offer_features: Optional[LnFeatures] = None
     offer_chains: Optional[list[bytes]] = None
@@ -232,6 +247,7 @@ class BOLT12InvoiceRequest(BOLT12Offer):
     tlv_stream_name = 'invoice_request'
     signing_key_path = ('invreq_payer_id', 'key')
     hrp = 'lnr'
+    TLV_RANGES = ((0, 159), (1_000_000_000, 2_999_999_999))
 
     invreq_metadata: bytes
     invreq_chain: Optional[bytes] = None
@@ -354,6 +370,7 @@ class BOLT12Invoice(BOLT12InvoiceRequest):
     tlv_stream_name = 'invoice'
     signing_key_path = ('invoice_node_id', 'node_id')
     hrp = 'lni'
+    TLV_RANGES = ((0, 239), (1_000_000_000, 3_999_999_999))
 
     invoice_paths: tuple[BlindedPath, ...]
     invoice_blindedpay: tuple[BlindedPayInfo, ...]
@@ -473,6 +490,20 @@ class BOLT12Invoice(BOLT12InvoiceRequest):
         return None
 
 
+def extract_shared_fields(source_instance: BOLT12Invoice | BOLT12InvoiceRequest, target_class: type[TBOLT12Base]) -> TBOLT12Base:
+    """
+    Allows to extract the fields of a subclass from the given instance,
+    e.g. all Offer fields from a given invoice request instance.
+    """
+    return target_class(**{
+        f.name: getattr(source_instance, f.name)
+        for f in fields(target_class) if not f.name.startswith('_')
+    }, _unknown_records={  # Platurum (BR-614): the unknown records within the target's ranges go along
+        t: v for t, v in source_instance._unknown_records.items()
+        if any(low <= t <= high for low, high in target_class.TLV_RANGES)
+    })
+
+
 def is_offer(data: str) -> bool:
     try:
         data = remove_bolt12_whitespace(data)
@@ -513,6 +544,10 @@ def bolt12_tlv_bytes_to_bech32(bolt12_tlv: bytes, bolt12_type: type[BOLT12Base])
 
 # offer/request/invoice uses different chain than we do
 class NoMatchingChainError(Exception): pass
+
+
+# wraps remote invoice_error
+class Bolt12InvoiceError(Exception): pass
 
 
 def remove_bolt12_whitespace(bolt12_bech32: str) -> str:

@@ -69,6 +69,14 @@ if TYPE_CHECKING:
 
 
 LN_P2P_NETWORK_TIMEOUT = 20
+# Platurum (BR-614): incoming onion messages per peer (Peer._onion_message_allowed)
+ONION_MESSAGE_RATE_BURST = 10
+ONION_MESSAGE_RATE_PER_SEC = 2
+
+
+def onion_message_clock() -> float:
+    return time.monotonic()
+
 
 # The closing fee negotiation restarts on every reconnection. If the previous attempt has failed,
 # we wait before we take part in the next one: this long after the first failed attempt,
@@ -287,6 +295,8 @@ class Peer(Logger, EventListener):
         self.register_callbacks()
         self._num_gossip_messages_forwarded = 0
         self._processed_onion_cache = LRUCache(maxsize=100)  # type: LRUCache[bytes, ProcessedOnionPacket]
+        self._onion_message_tokens = float(ONION_MESSAGE_RATE_BURST)  # see _onion_message_allowed
+        self._onion_message_tokens_at = None  # type: Optional[float]
         self._last_commitsig_sent_time = time.monotonic()
         self._last_ping_recv_time = min(0, time.monotonic())
 
@@ -3876,12 +3886,32 @@ class Peer(Logger, EventListener):
             raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_NODE_FAILURE, data=b'')
         return processed_onion
 
+    def _onion_message_allowed(self) -> bool:
+        """Platurum (BR-614): a token bucket per peer, before any decryption: ONION_MESSAGE_RATE_BURST messages at
+        once, refilled at ONION_MESSAGE_RATE_PER_SEC.
+        ref https://delvingbitcoin.org/t/onion-message-jamming-in-the-lightning-network/2414/1"""
+        now = onion_message_clock()
+        if self._onion_message_tokens_at is not None:
+            refill = (now - self._onion_message_tokens_at) * ONION_MESSAGE_RATE_PER_SEC
+            self._onion_message_tokens = min(float(ONION_MESSAGE_RATE_BURST), self._onion_message_tokens + refill)
+        self._onion_message_tokens_at = now
+        if self._onion_message_tokens < 1:
+            return False
+        self._onion_message_tokens -= 1
+        return True
+
     def on_onion_message(self, payload):
-        # TODO implement proper rate-limiting of onion messages.
-        #      ref https://delvingbitcoin.org/t/onion-message-jamming-in-the-lightning-network/2414/1
-        #      For now, for simplicity, we only process onion messages if payment-forwarding is enabled.
-        if not self.features.supports(LnFeatures.OPTION_ONION_MESSAGE_OPT):
+        # Platurum (BR-614): onion messages are accepted only as answers to our own requests, unless this wallet
+        # forwards payments (and so announces onion messages) and the peer negotiated them too.
+        if not self._onion_message_allowed():
+            self.logger.debug('onion message dropped: rate limit')
             return
-        assert self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS
-        if hasattr(self.lnworker, 'onion_message_manager'):  # only on LNWallet
-            self.lnworker.onion_message_manager.on_onion_message(payload)
+        manager = getattr(self.lnworker, 'onion_message_manager', None)  # only on LNWallet
+        if manager is None:
+            return
+        if self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS and self.features.supports(LnFeatures.OPTION_ONION_MESSAGE_OPT):
+            manager.on_onion_message(payload)
+            return
+        if not manager.expects_reply():
+            return  # nothing of ours awaits an answer: dropped before any decryption
+        manager.on_onion_message(payload, reply_only=True)

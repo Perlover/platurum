@@ -3,16 +3,20 @@
 # heavy-work lock for its run (<= 25 min). README.md says the rest.
 #
 #   make -C contrib/platurum/regtest-bolt12 record    record the offers into <main checkout>/.apk-build/regtest-bolt12-runs/
+#   make -C contrib/platurum/regtest-bolt12 request   BR-614: the tree's wallet requests invoices from CLN (<= 40 min)
 #   make -C contrib/platurum/regtest-bolt12 clean     remove the containers and networks a killed run left
 
 .SUFFIXES:
-.PHONY: help record clean
+.PHONY: help record request clean
 
 help:
-	@sed -n '1,7p' Makefile
+	@sed -n '1,8p' Makefile
 
 record:
-	bash entry.sh
+	bash entry.sh record
+
+request:
+	bash entry.sh request
 
 clean:
 	docker ps -aq --filter label=platurum.bolt12.run | xargs -r docker rm -f

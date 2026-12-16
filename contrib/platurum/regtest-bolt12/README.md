@@ -33,3 +33,21 @@ made with, CLN's `decode`; the CLN version and image), `stand.log`, every node's
 is a byte-identical copy of one recorded `offers.json`; to refresh it, record and copy the new file over it.
 
 Exit 0: every offer recorded; 1: CLN refused to make or decode one; 2: the bring-up failed.
+
+## Request mode (BR-614)
+
+```
+make -C contrib/platurum/regtest-bolt12 request   # the tree's wallet requests invoices from CLN (at most 40 minutes)
+```
+
+The tree's own wallet W runs in the stand (a daemon started through `wx.py`, as `../regtest-mpp/rx.py` does it, on a
+snapshot of the tree's `electrum/` taken at the start) and asks CLN nodes for BOLT12 invoices over onion messages with
+the product's `LNWallet.request_bolt12_invoice`. W does not announce onion messages (no feature 38/39). `request.py`
+says the topology and the measurements; M0 comes first and, when the answer does not reach W, the run stops (exit 3).
+The expected values are CLN's `decode` of every invoice W received. W's lightning key is derived from a synthetic
+constant (`wx.py`, STAND_LN_ROOTSEED), so a recorded invoice can be checked by a cell with the same key:
+`<evidence>/cln_invoices.json` → `tests/bolt12_cln_invoice_test.json` (byte-identical copy).
+
+Evidence: `<main checkout>/.apk-build/regtest-bolt12-runs/<time>-request/`: `request.json` (every measurement: what W
+sent to whom, the reply path's first node, the outcome, CLN's decode), `cln_invoices.json`, `stand.log`, every node's log.
+Exit 0: every measurement ran (their outcomes are in request.json); 3: M0 failed; 2: the bring-up failed.

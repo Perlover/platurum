@@ -12,20 +12,22 @@ import electrum_ecc as ecc
 from electrum_ecc import ECPrivkey
 
 from electrum import SimpleConfig
-from electrum.lnmsg import decode_msg, OnionWireSerializer
+from electrum.lnmsg import decode_msg, encode_msg, OnionWireSerializer
 from electrum.lnonion import (
     OnionHopsDataSingle, OnionPacket, process_onion_packet, get_bolt04_onion_key, encrypt_onionmsg_data_tlv,
     get_shared_secrets_along_route, new_onion_packet, ONION_MESSAGE_LARGE_SIZE, HOPS_DATA_SIZE, InvalidPayloadSize,
-    encrypt_hops_recipient_data, blinding_privkey, decrypt_onionmsg_data_tlv, BlindedPath)
+    encrypt_hops_recipient_data, blinding_privkey, decrypt_onionmsg_data_tlv, BlindedPath, BlindedPathHop,
+    next_blinding_from_shared_secret)
 from electrum.crypto import get_ecdh, privkey_to_pubkey
 from electrum.lntransport import LNPeerAddr
 from electrum.lnutil import (LnFeatures, Keypair, MIN_FINAL_CLTV_DELTA_ACCEPTED, REMOTE,
                              MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE)
 from electrum.onion_message import (
     create_blinded_path, OnionMessageManager, NoRouteFound, Timeout,
-    create_route_to_introduction_point, get_blinded_paths_to_me, NoOnionMessagePeers
+    create_route_to_introduction_point, get_blinded_paths_to_me, NoOnionMessagePeers, send_onion_message_to
 )
 from electrum.util import bfh, read_json_file, OldTaskGroup, get_asyncio_loop
+from electrum.lnrouter import PathEdge
 from electrum.logging import console_stderr_handler
 
 from . import ElectrumTestCase
@@ -289,6 +291,115 @@ class MockPeer:
     def send_message(self, *args, **kwargs):
         if self.on_send_message:
             self.on_send_message(*args, **kwargs)
+
+
+class TestSendOnionMessageToBlindedPath(ElectrumTestCase):
+    """Platurum (BR-614, the first cell of BOLT12 part 2): the blinded-path branch of send_onion_message_to, measured
+    against the BOLT4 onion message vector (blinded-onion-message-onion-test.json). Expected values are the vector's:
+    the wire message the sender hands to Alice, the path keys, and the private keys of the hops that peel the layers."""
+
+    ROUTE = test_vectors['route']
+    DECRYPT_HOPS = test_vectors['decrypt']['hops']
+    TEXT = bfh(test_vectors['onionmessage']['unknown_tag_1'])
+
+    def _route_as_blinded_path(self) -> BlindedPath:
+        return BlindedPath(
+            first_node_id=bfh(self.ROUTE['first_node_id']),
+            first_path_key=bfh(self.ROUTE['first_path_key']),
+            num_hops=bytes([len(self.ROUTE['hops'])]),
+            path=[BlindedPathHop(
+                blinded_node_id=bfh(h['blinded_node_id']),
+                enclen=len(bfh(h['encrypted_recipient_data'])),
+                encrypted_recipient_data=bfh(h['encrypted_recipient_data']),
+            ) for h in self.ROUTE['hops']],
+        )
+
+    def _wallet_with_peers(self, name: str, *pubkeys: bytes):
+        lnw = self.create_mock_lnwallet(name=name)
+        sent = []
+        for pubkey in pubkeys:
+            lnw.lnpeermgr._peers[pubkey] = MockPeer(
+                pubkey, on_send_message=lambda *args, _to=pubkey, **kwargs: sent.append((_to, args, kwargs)))
+        return lnw, sent
+
+    @staticmethod
+    def _peel(path_key: bytes, packet: bytes, privkeys: list) -> tuple:
+        """peel the onion hop by hop with the given private keys, as each hop's node would;
+        returns (the decrypted recipient data of every hop, the final hop's payload)"""
+        onion = OnionPacket.from_bytes(packet)
+        recipient_datas = []
+        for i, privkey in enumerate(privkeys):
+            processed = process_onion_packet(onion, blinding_privkey(privkey, path_key), tlv_stream_name='onionmsg_tlv')
+            shared_secret = get_ecdh(privkey, path_key)
+            recipient_data = decrypt_onionmsg_data_tlv(
+                shared_secret=shared_secret,
+                encrypted_recipient_data=processed.hop_data.payload['encrypted_recipient_data']['encrypted_recipient_data'])
+            recipient_datas.append(recipient_data)
+            if i == len(privkeys) - 1:
+                assert processed.are_we_final
+                return recipient_datas, processed.hop_data.payload
+            assert not processed.are_we_final
+            if 'next_path_key_override' in recipient_data:
+                path_key = recipient_data['next_path_key_override']['path_key']
+            else:
+                path_key = next_blinding_from_shared_secret(path_key, shared_secret)
+            onion = processed.next_packet
+
+    async def test_introduction_node_is_our_peer_byte_for_byte(self):
+        """intro node (Alice) is our peer: the message to Alice equals the vector's, byte for byte"""
+        alice = bfh(self.ROUTE['first_node_id'])
+        lnw, sent = self._wallet_with_peers('sender', alice)
+        send_onion_message_to(lnw, self._route_as_blinded_path(), {'message': {'text': self.TEXT}}, session_key=SESSION_KEY)
+        self.assertEqual(1, len(sent))
+        to, args, kwargs = sent[0]
+        self.assertEqual(alice, to)
+        self.assertEqual(('onion_message',), args)
+        self.assertEqual(bfh(self.DECRYPT_HOPS[0]['onion_message']), encode_msg('onion_message', **kwargs))
+        await lnw.stop()
+
+    async def test_route_to_introduction_node_peeled(self):
+        """intro node (Alice) is not our peer: the message goes to our peer P on a route to Alice, and P, Alice, Bob,
+        Carol, Dave peel it with their keys (P's chosen here, the rest the vector's) down to Dave's text"""
+        p_priv = b'\x50' * 32
+        p_pub = privkey_to_pubkey(p_priv)
+        alice = bfh(self.ROUTE['first_node_id'])
+        lnw, sent = self._wallet_with_peers('sender', p_pub)
+        route = [PathEdge(short_channel_id=None, start_node=None, end_node=p_pub),
+                 PathEdge(short_channel_id=None, start_node=p_pub, end_node=alice)]
+        with patch('electrum.onion_message.create_onion_message_route_to', return_value=route):
+            send_onion_message_to(lnw, self._route_as_blinded_path(), {'message': {'text': self.TEXT}})
+        self.assertEqual(1, len(sent))
+        to, _args, kwargs = sent[0]
+        self.assertEqual(p_pub, to)
+        privkeys = [p_priv] + [bfh(h['privkey']) for h in self.DECRYPT_HOPS]
+        datas, final_payload = self._peel(kwargs['path_key'], kwargs['onion_message_packet'], privkeys)
+        self.assertEqual(alice, datas[0]['next_node_id']['node_id'])
+        self.assertEqual(bfh(self.ROUTE['first_path_key']), datas[0]['next_path_key_override']['path_key'])
+        self.assertEqual([bfh(h['next_node_id']) for h in self.DECRYPT_HOPS[:3]],
+                         [d['next_node_id']['node_id'] for d in datas[1:4]])
+        self.assertEqual(bfh(DAVE_TLVS['path_id']), datas[4]['path_id']['data'])
+        self.assertEqual(self.TEXT, final_payload['message']['text'])
+        await lnw.stop()
+
+    async def test_introduction_node_is_us_peeled(self):
+        """we are the intro node (Alice): our hop is decrypted locally, the message goes to Bob with the vector's
+        override path key, and Bob, Carol, Dave peel it with the vector's keys down to Dave's text"""
+        alice_priv = bfh(self.DECRYPT_HOPS[0]['privkey'])
+        bob = bfh(self.DECRYPT_HOPS[0]['next_node_id'])
+        lnw, sent = self._wallet_with_peers('alice', bob)
+        lnw.node_keypair = Keypair(pubkey=privkey_to_pubkey(alice_priv), privkey=alice_priv)
+        send_onion_message_to(lnw, self._route_as_blinded_path(), {'message': {'text': self.TEXT}})
+        self.assertEqual(1, len(sent))
+        to, _args, kwargs = sent[0]
+        self.assertEqual(bob, to)
+        self.assertEqual(decode_msg(bfh(self.DECRYPT_HOPS[1]['onion_message']))[1]['path_key'], kwargs['path_key'])
+        privkeys = [bfh(h['privkey']) for h in self.DECRYPT_HOPS[1:]]
+        datas, final_payload = self._peel(kwargs['path_key'], kwargs['onion_message_packet'], privkeys)
+        self.assertEqual([bfh(h['next_node_id']) for h in self.DECRYPT_HOPS[1:3]],
+                         [d['next_node_id']['node_id'] for d in datas[0:2]])
+        self.assertEqual(bfh(DAVE_TLVS['path_id']), datas[2]['path_id']['data'])
+        self.assertEqual(self.TEXT, final_payload['message']['text'])
+        await lnw.stop()
 
 
 class TestOnionMessageManager(ElectrumTestCase):

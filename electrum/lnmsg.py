@@ -163,12 +163,14 @@ def _read_primitive_field(
         type_len = 8
     elif field_type == 'sciddir_or_pubkey':
         buf = fd.read(1)
+        if not buf:
+            raise UnexpectedEndOfStream()
         if buf[0] in [0, 1]:
             type_len = 9
         elif buf[0] in [2, 3]:
             type_len = 33
         else:
-            raise Exception(f"invalid sciddir_or_pubkey, prefix byte not in range 0-3")
+            raise MalformedMsg(f"invalid sciddir_or_pubkey, prefix byte not in range 0-3")
         buf += fd.read(type_len - 1)
         if len(buf) != type_len:
             raise UnexpectedEndOfStream()

@@ -602,6 +602,58 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertEqual([0, 1], self.sent_paths(first[0].invoice_payment_hash))
         self.assertEqual(2, self.requests)
 
+    async def test_r12_the_new_invoice_refused_before_any_htlc_recipient_unavailable(self):
+        """A4 arrow 7 (fix round 1, A-F5): the first invoice is used up; the new one has expired (made 7300 s ago, its
+        expiry 7200 s), so pay_invoice refuses it before any htlc of it. Expected: RecipientUnavailable with its text
+        (not the refusal itself), two requests, the one htlc of the first invoice only, no PaymentInfo of the second."""
+        self._setup(DIRECT)
+        self._fake_requests()
+        first = self.invoice([blinded_path(self.ip, payinfo())])
+        second = self.invoice([blinded_path(self.ip, payinfo())], created_at=int(time.time()) - 7300,
+                              relative_expiry=7200)
+        self.invoices = [first, second]
+        self.ip_script = lambda entry: ('fail', OnionFailureCode.INVALID_ONION_BLINDING)
+        result = await self._pay(self.offer_pay)
+        self.assertIsInstance(result, RecipientUnavailable)
+        self.assertEqual(T_RECIPIENT_UNAVAILABLE, str(result))
+        self.assertEqual(2, self.requests)
+        self.assertEqual([first[0].invoice_payment_hash], [h for h, _i, _a, _r in self.sent])
+        self.assertIsNone(self.alice.get_payment_info(second[0].invoice_payment_hash, direction=SENT))
+
+    async def test_r13_after_a_blinded_failure_the_rest_is_split_over_the_paths_left(self):
+        """E7, the half r10 does not reach (fix round 1, A-F3): alice == ip as in r10, an invoice of 100 000 000 msat
+        (MPP) with path A (fee 0, no htlc limit) and paths B and C taking htlcs of at most 60 000 000 msat. The first
+        split is given: one part of 100 000 000, which only A takes; ip answers it invalid_onion_blinding, so A is
+        discarded. B and C cannot take the whole amount left in one htlc, but parts of it can: the paths left are
+        judged per part, not by the outstanding amount. Expected: paid, with one request; after the htlc along A,
+        htlcs along B and C only, each at most 60 000 000 msat, together 100 000 000."""
+        self._setup(DIRECT2)
+        self._fake_requests()
+        self._given_splits({0: [100_000_000]})
+        first = self.invoice([blinded_path(self.ip, payinfo()),
+                              blinded_path(self.ip, payinfo(htlc_max=60_000_000)),
+                              blinded_path(self.ip, payinfo(htlc_max=60_000_000))],
+                             amount_msat=100_000_000, mpp=True)
+        self.invoices = [first, self.invoice([blinded_path(self.ip, payinfo())], amount_msat=100_000_000, mpp=True)]
+
+        def script(entry):
+            if len(self.at_ip) == 1:
+                return ('fail', OnionFailureCode.INVALID_ONION_BLINDING)
+            held = [e for e in self.at_ip[1:] if e['htlc'].payment_hash == entry['htlc'].payment_hash]
+            if sum(e['htlc'].amount_msat for e in held) >= 100_000_000:
+                for e in held:
+                    asyncio.get_running_loop().call_soon(self.fulfill, e)
+            return ('hold',)
+        self.ip_script = script
+        result = await self._pay(partial(self.offer_pay, amount_msat=100_000_000))
+        self.assertEqual((True, 1), (result if isinstance(result, Exception) else result[0], self.requests))
+        h1 = first[0].invoice_payment_hash
+        self.assertEqual(0, self.sent_paths(h1)[0])
+        self.assertEqual([], [i for i in self.sent_paths(h1)[1:] if i not in (1, 2)])
+        after_a = [a for h, _i, a, _r in self.sent if h == h1][1:]
+        self.assertEqual([], [a for a in after_a if a > 60_000_000])
+        self.assertEqual(100_000_000, sum(after_a))
+
     # -- the gate: one call never pays two invoices (plan v2 table В; E1) --
 
     def _waits(self):
@@ -841,6 +893,44 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertEqual(True, result[0])
         self.assertEqual([1], self.sent_paths())
 
+    async def test_b6_a_later_part_gets_its_share_of_what_the_blinded_fee_of_the_first_left(self):
+        """A3, the share by amount of a split (fix round 1, A-F1/B-F2): 1 000 000 msat (MPP), the parts given as
+        600 000 and 400 000 over alice -- ip; one path, 3000 msat + 5000 ppm; budget 10 000. The larger part is routed
+        first, with 10 000 * 600 000 // 1 000 000 = 6000, and its blinded fee is 3000 + 3000 = 6000: 4000 is left for
+        the other, whose blinded fee is 3000 + 2000 = 5000 - refused; equal shares of 5000 do not cover the 6000 of the
+        larger. Expected: no htlc, not paid, the reason 'Fee budget exceeded'."""
+        self._setup(DIRECT)
+        self._fake_requests()
+        self._given_splits({0: [600_000, 400_000]})
+        item = self.invoice([blinded_path(self.ip, payinfo(base=3000, ppm=5000))], mpp=True)
+        self.invoices = [item]
+        result = await self._pay(self.offer_pay)
+        self.assertEqual([], [e['htlc'].amount_msat for e in self.at_ip])
+        self.assertEqual(False, result[0])
+        self.assertEqual([(item[0].invoice_payment_hash.hex(), 'Fee budget exceeded')], self.reasons)
+
+    async def test_b7_the_split_reserve_of_a_channel_to_the_introduction_node(self):
+        """A3, acceptance 3 "also with a direct channel to the introduction node" (fix round 1, A-F2/B-F3): alice -- ip,
+        1 000 000 msat (MPP) along a path from ip, budget 10 000. The split within the fee reserve gets for the channel
+        to ip what it can send less its share of the budget, funds - funds * 10 000 // (1 000 000 + 10 000): not all of
+        it, as a channel to the recipient of a BOLT11 payment (no route fee there) - the introduction node is not the
+        recipient. Expected: paid; the first split asked for 1 000 000 with that amount for the channel."""
+        self._setup(DIRECT)
+        self._fake_requests()
+        chan = list(self.alice.channels.values())[0]
+        funds = int(chan.available_to_spend(LOCAL))
+        calls, orig = [], lnworker_module.suggest_splits
+
+        def recording(amount_msat, channels_with_funds, **kwargs):
+            calls.append((amount_msat, dict(channels_with_funds)))
+            return orig(amount_msat, channels_with_funds, **kwargs)
+        self.invoices = [self.invoice([blinded_path(self.ip, payinfo(base=10))], mpp=True)]
+        with patch.object(lnworker_module, 'suggest_splits', recording):
+            result = await self._pay(self.offer_pay)
+        self.assertEqual(True, result[0])
+        self.assertEqual(1_000_000, calls[0][0])
+        self.assertEqual(funds - funds * 10_000 // 1_010_000, calls[0][1][(chan.channel_id, chan.node_id)][0])
+
     # -- the introduction node (F8), trampoline (F9, E2) --
 
     async def test_f1_a_sciddir_introduction_node_is_read_from_the_map(self):
@@ -918,6 +1008,29 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertIsInstance(result, Bolt12NoDirectChannel)
         self.assertEqual([], self.sent)
         self.assertIsNone(self.alice.get_payment_info(item[0].invoice_payment_hash, direction=SENT))
+
+    async def test_f5_with_trampoline_the_owners_order_holds_too(self):
+        """A4 + F9 (fix round 1, B-F1): alice uses trampoline; the invoice's one path, from ip (her peer), fails inside
+        the blinded part. Expected as without trampoline: one new invoice, paid (two requests, one htlc of each), and
+        the first invoice's reason is RecipientUnavailable's text."""
+        self._setup(DIRECT)
+        self._fake_requests()
+        first = self.invoice([blinded_path(self.ip, payinfo())])
+        second = self.invoice([blinded_path(self.ip, payinfo())])
+        self.invoices = [first, second]
+        self._answers(('fail', OnionFailureCode.INVALID_ONION_BLINDING), ('fulfill',))
+        trampoline = []
+
+        async def go():
+            await self._activate_trampoline(self.alice)
+            trampoline.append(self.alice.uses_trampoline())
+            return await self.offer_pay()
+        result = await self._pay(go)
+        self.assertEqual([True], trampoline)
+        self.assertEqual((2, True), (self.requests, result if isinstance(result, Exception) else result[0]))
+        self.assertEqual([(first[0].invoice_payment_hash.hex(), T_RECIPIENT_UNAVAILABLE)], self.reasons)
+        self.assertEqual([0], self.sent_paths(first[0].invoice_payment_hash))
+        self.assertEqual([0], self.sent_paths(second[0].invoice_payment_hash))
 
     # -- the invoice checked before any htlc (A5, E6), the fiat offer --
 

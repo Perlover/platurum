@@ -3986,9 +3986,13 @@ class LNWallet(Logger):
         except PaymentSuccess:
             pass
         except PaymentFailure as e:
-            if own_payment and isinstance(e, BlindedPathsExhausted):
-                # Platurum (BR-615, A4; plan check N10): told to pay_bolt12_offer, which takes it after pay_invoice
+            if isinstance(e, BlindedPathsExhausted) and fw_payment_key is None and fwd_trampoline_onion is None:
+                # Platurum (BR-615, A4; plan check N10): told to pay_bolt12_offer, which takes it after pay_invoice. A
+                # payment of ours, with trampoline too (F9 lets a BOLT12 payment use it; fix round 1, B-F1)
                 self._bolt12_exhausted.add(payment_hash)
+                if paysession.uses_trampoline:
+                    # no reason is chosen below with trampoline: the one the owner's order ends with, as without it
+                    self._payment_failure_reasons[payment_hash] = str(RecipientUnavailable())
             if own_payment:
                 # (pay-honest-end D2) chosen once, here; the parts still in flight do not change it
                 reason = self._payment_end_reason(paysession, e, ending_htlc=ending_htlc, gave_up=gave_up)
@@ -4425,9 +4429,9 @@ class LNWallet(Logger):
         (request_bolt12_invoice, whose errors are raised as they are) and pay it (pay_invoice: one blinded path after
         another). When the invoice's paths are used up after a failure inside a blinded part: once every htlc of that
         invoice has resolved (paid: the payment succeeded), ONE new invoice is requested and paid; if that one cannot be
-        requested or is used up too, or the htlcs of the first do not resolve within PAYMENT_TIMEOUT,
-        RecipientUnavailable. Otherwise as pay_invoice: (success, log). Never pays two invoices: the second is requested
-        only when the first can no longer be paid. The invoices are not saved."""
+        requested, is refused by pay_invoice or is used up too, or the htlcs of the first do not resolve within
+        PAYMENT_TIMEOUT, RecipientUnavailable. Otherwise as pay_invoice: (success, log). Never pays two invoices: the
+        second is requested only when the first can no longer be paid. The invoices are not saved."""
         async def request() -> BOLT12Invoice:
             invoice_, invoice_tlv_ = await self.request_bolt12_invoice(
                 bolt12_offer, amount_msat=amount_msat, payer_note=payer_note, quantity=quantity,
@@ -4436,7 +4440,15 @@ class LNWallet(Logger):
         invoice = await request()
         for attempt in (1, 2):
             payment_hash = invoice.payment_hash
-            success, log = await self.pay_invoice(invoice, amount_msat=amount_msat, budget=budget)
+            try:
+                success, log = await self.pay_invoice(invoice, amount_msat=amount_msat, budget=budget)
+            except (InvoiceError, IncompatibleLightningFeatures, PaymentFailure) as e:
+                if attempt == 1:
+                    raise
+                # (fix round 1, A-F5) the new invoice refused before any htlc of it (expired, another amount, features
+                # we lack, no path we can use, its status): it cannot be paid, as one that cannot be requested or read
+                self.logger.info(f'pay_bolt12_offer: the new invoice is refused: {e!r}')
+                raise RecipientUnavailable() from e
             exhausted = payment_hash in self._bolt12_exhausted
             self._bolt12_exhausted.discard(payment_hash)
             if success or not exhausted:

@@ -1768,6 +1768,54 @@ class TestBolt12InvoiceRequest(ElectrumTestCase):
         self.assertIsNone(self.wallet.why_peers_are_needed())
 
 
+# Platurum (BR-614): the lightning key of the stand's wallet (contrib/platurum/regtest-bolt12/wx.py): a synthetic constant,
+# sha256(b'platurum regtest bolt12 stand'), not a seed phrase
+STAND_LN_ROOTSEED = bytes.fromhex('bfd92c242d702291d25c20e37479ea0a454b9094930692f13a6c71fb430d023f')
+
+
+class TestBolt12ClnInvoice(ElectrumTestCase):
+    """Platurum (BR-614, N16): an invoice a real CLN node sent the stand's wallet (regtest-bolt12 request, M1), recorded
+    with CLN's own decode of it (tests/bolt12_cln_invoice_test.json): the wallet's answer handler, with the stand
+    wallet's key and the clock at the recording, accepts it, and its fields equal CLN's decode."""
+    REGTEST = True
+
+    async def test_recorded_cln_invoice_accepted(self):
+        from electrum.bip32 import BIP32Node
+        from electrum.lnutil import generate_keypair, LnKeyFamily
+        from electrum.lnworker import PendingBolt12InvoiceRequest
+        from electrum.bolt12 import bolt12_bech32_to_bytes
+        with open(os.path.join(os.path.dirname(__file__), 'bolt12_cln_invoice_test.json')) as f:
+            fixture = json.load(f)
+        wallet = self.create_mock_lnwallet(name='stand')
+        xprv = BIP32Node.from_rootseed(STAND_LN_ROOTSEED, xtype='standard').to_xprv()
+        wallet.bolt12_secret_key = generate_keypair(BIP32Node.from_xkey(xprv), LnKeyFamily.BOLT12_SECRET_KEY).privkey
+        for record in fixture['invoices']:
+            with self.subTest(record['name']):
+                invoice_tlv = bolt12_bech32_to_bytes(record['invoice'], hrp='lni')
+                expected = record['cln_decode']
+                # the request this invoice answers, rebuilt from its metadata as the wallet derived it
+                entropy = bytes.fromhex(expected['invreq_metadata'])[:16]
+                key = ecc.ECPrivkey(hmac_oneshot(key=wallet.bolt12_secret_key, msg=b'invreq_key' + entropy,
+                                                 digest='sha-256'))
+                self.assertEqual(expected['invreq_payer_id'], key.get_public_key_bytes().hex())
+                request = PendingBolt12InvoiceRequest(payer_id=key.get_public_key_bytes())
+                path_id = key.get_secret_bytes()
+                wallet._pending_bolt12_invoice_requests[path_id] = request
+                try:
+                    with mock.patch('time.time', return_value=record['received_at']):
+                        wallet.on_bolt12_invoice({'path_id': {'data': path_id}}, {'invoice': {'invoice': invoice_tlv}})
+                finally:
+                    del wallet._pending_bolt12_invoice_requests[path_id]
+                self.assertEqual([], request.failures)
+                invoice, tlv = request.future.result()
+                self.assertEqual(invoice_tlv, tlv)
+                self.assertEqual(expected['invoice_amount_msat'], invoice.invoice_amount)
+                self.assertEqual(expected['invoice_node_id'], invoice.invoice_node_id.hex())
+                self.assertEqual(expected['invoice_payment_hash'], invoice.invoice_payment_hash.hex())
+                self.assertEqual([p['first_node_id'] for p in expected['invoice_paths']],
+                                 [p.first_node_id.hex() for p in invoice.invoice_paths])
+
+
 class TestChannelBackup(ToyServerTestCase):
     """Alice and Bob are two LNWallets sharing a ToyServer and talking to each other over a real BOLT-08 transport."""
     FUNDING_SAT = 5_000_000

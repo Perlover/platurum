@@ -1989,6 +1989,7 @@ class Channel(AbstractChannel):
             if levels:
                 outputs.append((kind, levels))
         return ctx_txid, outputs
+
     def get_oldest_unrevoked_ctn(self, subject: HTLCOwner) -> int:
         return self.hm.ctn_oldest_unrevoked(subject)
 

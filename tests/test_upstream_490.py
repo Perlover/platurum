@@ -10,7 +10,12 @@ test); the stand-ins are the smallest objects the code under test reads.
   `Peer.initialized`, still gets the text "The node did not answer." — never the OSError's text with the node's IP and
   port; a failure of another kind keeps "Could not connect: …".
 - C9 (linter: reads product source as text): none of the names upstream 4.9.0 removed or renamed is referenced under
-  electrum/ (word boundaries; comments included — a stale pointer is a finding too).
+  electrum/. Read as Python tokens (names and operators: comments and strings are left out): a removed name,
+  `adb.get_transaction`, and the interface's `blockchain` used as an attribute (`.blockchain` not followed by `(` —
+  upstream made the field private and added the getter `blockchain()`; a module path, `.blockchain` or
+  `electrum.blockchain`, and the SPV verifier's own field `self.blockchain` in verifier.py are not it). A second cell
+  gives the same checks a source written here, with each kind of stale use and each exception (fix round 1, cold
+  review B's F1).
 """
 import asyncio
 import json
@@ -95,9 +100,36 @@ class TestC9RemovedNamesLinter(ElectrumTestCase):
     REMOVED = ('retrieve_secret', 'can_be_batched', 'get_secret_and_commitment', 'create_sweeptxs_for_watchtower',
                'find_batch_by_prevout', 'verify_sig_for_txin', 'UneconomicFee', 'WATCHTOWER_CLIENT_URL',
                'download_external_plugin', 'sync_with_remote_watchtower', 'maybe_set_initialized')
+    VERIFIER = os.path.join('electrum', 'verifier.py')
+
+    @staticmethod
+    def tokens(readline) -> list:
+        import tokenize
+        return [t for t in tokenize.tokenize(readline) if t.type in (tokenize.NAME, tokenize.OP)]
+
+    def hits_in(self, rel: str, toks: list) -> list:
+        import tokenize
+        hits = []
+        for i, t in enumerate(toks):
+            where = f'{rel}:{t.start[0]}'
+            before = toks[i - 2].string if i >= 2 else None
+            after = toks[i + 1].string if i + 1 < len(toks) else None
+            if t.type == tokenize.NAME and t.string in self.REMOVED:
+                hits.append(f'{where}: {t.string}')
+            # adb.get_transaction( — the method upstream removed (#11367); adb.db.get_transaction stays
+            if t.string == 'get_transaction' and i >= 2 and toks[i - 1].string == '.' and before == 'adb':
+                hits.append(f'{where}: adb.get_transaction')
+            # iface.blockchain as an attribute — upstream made the field private (iface._blockchain) and added the
+            # getter iface.blockchain(): a stale attribute use reads a bound method, which compares unequal to every
+            # chain and has no height(). Not it: a module path (`from .blockchain`, `from ..blockchain`,
+            # `electrum.blockchain`) and the SPV verifier's own field `self.blockchain`
+            if (t.type == tokenize.NAME and t.string == 'blockchain' and i >= 1 and toks[i - 1].string == '.'
+                    and after != '(' and before not in ('from', '.', 'electrum')
+                    and not (rel == self.VERIFIER and before == 'self')):
+                hits.append(f'{where}: .blockchain')
+        return hits
 
     def test_c9_no_removed_name_is_referenced(self):
-        import tokenize
         hits = []
         for dirpath, _dirs, files in os.walk(os.path.join(ROOT, 'electrum')):
             for name in files:
@@ -105,13 +137,30 @@ class TestC9RemovedNamesLinter(ElectrumTestCase):
                     continue
                 path = os.path.join(dirpath, name)
                 with open(path, 'rb') as f:
-                    toks = [t for t in tokenize.tokenize(f.readline) if t.type in (tokenize.NAME, tokenize.OP)]
-                for i, t in enumerate(toks):
-                    where = f'{os.path.relpath(path, ROOT)}:{t.start[0]}'
-                    if t.type == tokenize.NAME and t.string in self.REMOVED:
-                        hits.append(f'{where}: {t.string}')
-                    # adb.get_transaction( — the method upstream removed (#11367); adb.db.get_transaction stays
-                    if (t.string == 'get_transaction' and i >= 2 and toks[i - 1].string == '.'
-                            and toks[i - 2].string == 'adb'):
-                        hits.append(f'{where}: adb.get_transaction')
+                    hits += self.hits_in(os.path.relpath(path, ROOT), self.tokens(f.readline))
         self.assertEqual([], hits)
+
+    def test_c9_the_checks_see_each_stale_use(self):
+        import io
+        source = '\n'.join([
+            'from .blockchain import Blockchain',                    # 1  a module path
+            'from ..blockchain import hash_header',                  # 2  a module path
+            'import electrum.blockchain',                            # 3  a module path
+            'def f(self, iface, network, adb):',                     # 4
+            '    a = iface.blockchain()',                            # 5  the getter
+            '    b = iface.blockchain',                              # 6  STALE
+            '    c = network.blockchain().height()',                 # 7  the network's method
+            '    d = self.blockchain',                               # 8  STALE, except in verifier.py
+            '    e = adb.get_transaction(1)',                        # 9  STALE
+            '    g = adb.db.get_transaction(1)',                     # 10 stays
+            '    h = retrieve_secret',                               # 11 STALE
+            "    s = 'iface.blockchain'  # iface.blockchain",        # 12 a string and a comment: not read
+            '',
+        ]).encode()
+        x, v = os.path.join('electrum', 'x.py'), self.VERIFIER
+        got = {rel: self.hits_in(rel, self.tokens(io.BytesIO(source).readline)) for rel in (x, v)}
+        self.assertEqual({
+            x: [f'{x}:6: .blockchain', f'{x}:8: .blockchain', f'{x}:9: adb.get_transaction',
+                f'{x}:11: retrieve_secret'],
+            v: [f'{v}:6: .blockchain', f'{v}:9: adb.get_transaction', f'{v}:11: retrieve_secret'],
+        }, got)

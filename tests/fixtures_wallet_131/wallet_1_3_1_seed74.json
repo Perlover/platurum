@@ -1,0 +1,233 @@
+{
+ "db": {
+  "active_forwardings": {},
+  "addr_history": {
+   "bc1qh4nr59z9mxlq2zn9edzhn9kjy9p07hwy3yvtae": [],
+   "bc1qj85qmuqlrkuy3hhlu8nkalce9scy2pk9t0xv6z279sxlkewk2hgs9kvuvj": [],
+   "bc1qmjmad7jz5cln30csz4djgg4nmvzc94fzsqwukk": [],
+   "bc1qwun06wcypfeqs2dq4dcfa0qudd370rw3r7paal": []
+  },
+  "addresses": {
+   "change": [
+    "bc1qmjmad7jz5cln30csz4djgg4nmvzc94fzsqwukk"
+   ],
+   "receiving": [
+    "bc1qwun06wcypfeqs2dq4dcfa0qudd370rw3r7paal",
+    "bc1qh4nr59z9mxlq2zn9edzhn9kjy9p07hwy3yvtae"
+   ]
+  },
+  "channels": {},
+  "db_metadata": {
+   "creation_timestamp": 1797507164,
+   "first_electrum_version_used": "4.8.4"
+  },
+  "dont_expire_htlcs": {},
+  "dont_settle_htlcs": {},
+  "fiat_value": {},
+  "forwarding_failures": {},
+  "frozen_coins": {},
+  "gap_limit": 2,
+  "gap_limit_for_change": 1,
+  "genesis_blockhash": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+  "imported_channel_backup_meta": {
+   "e094d2c66ca58f27022c1ad6ab5de5623742aad073d501d215773a4e8e6fb04b": {
+    "imported_node": null,
+    "imported_seq": 0
+   }
+  },
+  "imported_channel_backups": {
+   "e094d2c66ca58f27022c1ad6ab5de5623742aad073d501d215773a4e8e6fb04b": "030000632fb7e2161bfb38278d996af0f4884f7f412d3b1cdc62535ae657455bfef2788a46682d6aecabd069e033b16d580857dc503f6b7148a7b67b9c32d357b75ac003401000025b0b310e1597671e1820bec83b1411e2d79c5d8806aff63e097ac723f9fa6cb14bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e000003e626331716a3835716d75716c726b75793368686c75386e6b616c63653973637932706b3974307876367a32373973786c6b65776b32686773396b7675766a038daea1e9d802e8c1ecdf9e1f0e86a3895ad1dc5fe5ceae2a281b0abd3e189932038d2e473ba2c4e117039dea80e4f4dab432020548b6f5bc073fb0da10c453c8930400050000000000d30303cb407523e4bb888054bf9c33bc8457a3f308a1fd0f7a589aedf9db043bdf5e6b544aafab78e8ab19fc9e3325121c71859c00c12d095f8e53dd8ca577cd"
+  },
+  "imported_channel_floor": {},
+  "imported_channel_states": {},
+  "invoices": {
+   "06c1059e6b06dda7a1db780b05010e275de7b53df1937cabe5f83359b3bcdf87": {
+    "amount_msat": 25000000,
+    "bip70": null,
+    "exp": 3600,
+    "height": 0,
+    "lightning_invoice": "lnbc250u1p5n8s6qpp5qmqst8ntqmw60gwm0q9s2qgwyaw70dfa7xfhe2l9lqe4nvaum7rssp5nl32k85520ljyq7tee9zueuaupywp465x22j0uhkugkl5856ed3qdq5v4u8qmrpd9hz6mn90p6qcqzysxqrrss9qyysgqqd2rxdh6xdwpfr07wgqpjfy56dxp7sfgzmy79z98gqkspkmnahf9qjarx0qlv6y76qjxqk7e9a8e2s7rm83p2keyya9wl9anzf27qccqgzx8e5",
+    "message": "explain-next",
+    "outputs": null,
+    "time": 1765000000
+   },
+   "0eaad58868": {
+    "amount_msat": 10000000,
+    "bip70": null,
+    "exp": 34359738368,
+    "height": 600000,
+    "lightning_invoice": null,
+    "message": "exp_2_35",
+    "outputs": [
+     [
+      0,
+      "bc1qwun06wcypfeqs2dq4dcfa0qudd370rw3r7paal",
+      10000
+     ]
+    ],
+    "time": 1765000001
+   },
+   "22a2ca43ba": {
+    "amount_msat": 10000000,
+    "bip70": null,
+    "exp": 3600,
+    "height": 600000,
+    "lightning_invoice": null,
+    "message": "sane_onchain",
+    "outputs": [
+     [
+      0,
+      "bc1qwun06wcypfeqs2dq4dcfa0qudd370rw3r7paal",
+      10000
+     ]
+    ],
+    "time": 1765000000
+   },
+   "46b0b99e1d": {
+    "amount_msat": 10000000,
+    "bip70": null,
+    "exp": 3600,
+    "height": 600000,
+    "lightning_invoice": null,
+    "message": "time_minus_1",
+    "outputs": [
+     [
+      0,
+      "bc1qwun06wcypfeqs2dq4dcfa0qudd370rw3r7paal",
+      10000
+     ]
+    ],
+    "time": -1
+   },
+   "987db4333e": {
+    "amount_msat": 10000000,
+    "bip70": null,
+    "exp": 34359738367,
+    "height": 600000,
+    "lightning_invoice": null,
+    "message": "exp_2_35_minus_1",
+    "outputs": [
+     [
+      0,
+      "bc1qwun06wcypfeqs2dq4dcfa0qudd370rw3r7paal",
+      10000
+     ]
+    ],
+    "time": 1765000002
+   }
+  },
+  "keystore": {
+   "derivation": "m/0h",
+   "passphrase": "alice",
+   "pw_hash_version": 1,
+   "root_fingerprint": "712f0efd",
+   "seed": "9dk",
+   "seed_type": "segwit",
+   "type": "bip32",
+   "xprv": "zprvAZPvcrdrpCBZ5kmaDZRGzKngdQzALwHHXBdTvmRoSXQBKPurJQf4EyVY2BXwAw9J6Q2oApERbiw2rDo43Tk7qLAV23Eg4yCAS4uMFXwQQHM",
+   "xpub": "zpub6nPH2NAkeZjrJEr3KaxHMTjRBSpekQ18tQZ4j9qQzrwACCEzqwyJnmp1sRh9KZ99C7Cx8iwUkHKM8pfTMUWGapihnVndGv39znLdMmvNJUb"
+  },
+  "labels": {},
+  "lightning_liquidity_hints": "{\"version\":1,\"channels\":{},\"pairs\":[],\"nodes\":{}}",
+  "lightning_payments": {
+   "012fa6f7902f67993f0cbe3bfc8cb55d8d4923f17a463577f7787b4f01bbf0ac:1": [
+    20000000,
+    0,
+    144,
+    3600,
+    1797507164,
+    16640
+   ]
+  },
+  "lightning_preimages": {
+   "012fa6f7902f67993f0cbe3bfc8cb55d8d4923f17a463577f7787b4f01bbf0ac": [
+    "4ac1b9a6aa5a21fcb565d495c0be2158f156ef9e110db63a8d4914c8c3f0aed6",
+    false
+   ]
+  },
+  "lightning_xprv": "zprvAaVcq1jEUT8zkJ6AmCUYac3gSs8qhyEcq5KsiQycGgAZ9nEKVvsyuwap6bcEdcRoNRg7kLgc9L9KN4py9qzLFV8gJGyKZAgiDsmSVhiWK7f",
+  "num_parents": {},
+  "onchain_channel_backups": {},
+  "payment_requests": {
+   "012fa6f7902f67993f0cbe3bfc8cb55d8d4923f17a463577f7787b4f01bbf0ac": {
+    "amount_msat": 20000000,
+    "bip70": null,
+    "exp": 3600,
+    "height": 600000,
+    "message": "sane request",
+    "outputs": [],
+    "payment_hash": "012fa6f7902f67993f0cbe3bfc8cb55d8d4923f17a463577f7787b4f01bbf0ac",
+    "time": 1797507164
+   }
+  },
+  "platurum_channel_backup": {
+   "dot": false,
+   "gate": {},
+   "gone_ids": [],
+   "manual": false,
+   "package_seq": 0,
+   "places": [
+    {
+     "added_ts": 1765000000,
+     "checked_ts": null,
+     "clean_writes": 0,
+     "error": null,
+     "error_cid": null,
+     "error_node": null,
+     "error_ts": null,
+     "id": "p1",
+     "kind": "file",
+     "local": false,
+     "name": "Platurum-backup.txt",
+     "provider": "",
+     "rollback_open": false,
+     "rollbacks": [],
+     "synced": null,
+     "uri": "content://downloads/document/7",
+     "verified_ts": null,
+     "written_hash": null,
+     "written_ids": [],
+     "written_seq": null,
+     "written_seqs": [],
+     "written_state": null,
+     "written_ts": null
+    }
+   ],
+   "restore": null,
+   "shared_ids": [],
+   "shared_ts": null,
+   "version": 1
+  },
+  "platurum_lnurl_pay_records": {
+   "06c1059e6b06dda7a1db780b05010e275de7b53df1937cabe5f83359b3bcdf87": {
+    "action": null,
+    "address": "alice@example.com",
+    "callback_host": "example.com",
+    "domain": "example.com",
+    "v": 1
+   }
+  },
+  "prevouts_by_scripthash": {},
+  "received_mpp_htlcs": {},
+  "seed_version": 74,
+  "spent_outpoints": {},
+  "submarine_swaps": {},
+  "transactions": {},
+  "tx_batches": {},
+  "tx_fees": {},
+  "txi": {},
+  "txo": {},
+  "use_encryption": false,
+  "verified_tx3": {},
+  "wallet_type": "standard"
+ },
+ "generated_by": "upstream-490 C1 generator on Platurum v1.3.1 (commit-tree d97e65ab5ab2, run gen131b)",
+ "keys": {
+  "exp_2_35": "0eaad58868",
+  "exp_2_35_minus_1": "987db4333e",
+  "sane_ln": "06c1059e6b06dda7a1db780b05010e275de7b53df1937cabe5f83359b3bcdf87",
+  "sane_onchain": "22a2ca43ba",
+  "sane_request": "012fa6f7902f67993f0cbe3bfc8cb55d8d4923f17a463577f7787b4f01bbf0ac",
+  "time_minus_1": "46b0b99e1d"
+ }
+}

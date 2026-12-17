@@ -1007,7 +1007,7 @@ ApplicationWindow
                 app.pluginobjects[name] = obj
         }
         function onUriReceived(uri) {
-            console.log('uri received (main): ' + uri)
+            console.log('uri received (main)')  // upstream #11384: the link may carry an LNURL-withdraw voucher
             app.pendingIntent = uri
         }
     }

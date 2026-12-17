@@ -55,7 +55,8 @@ BASE_SOURCES = {
     (QEInvoice, 'check_can_pay_amount'): '2555624016bcb853c1e679d03d64686f7e65c987bb1dbd6fbd984df0066b7df8',
     (Abstract_Wallet, 'get_spendable_balance_sat'): '77730a8faf6a959b3f92af5d82b27d96899cf5214a3831fc5a47484713f01b29',
     (LNWallet, 'num_sats_can_send'): '0105717753be9fe199d794bd698e84ce0daca04872fa2f143624645505fc70fc',
-    (Abstract_Wallet, 'get_spendable_coins'): 'f00946a8a8689e189b55c2b9f22534c037cc0f8b861333d9db6e016a709ce97c',
+    # upstream-490: re-pinned after reading it — upstream #11377 leaves out the coins the tx batcher holds (base f00946a8…)
+    (Abstract_Wallet, 'get_spendable_coins'): '2ec552d0466bb49bb6cbfdc19b76b807511dc0d81e334eafe1f168cae90f93c1',
     (Abstract_Wallet, 'anchor_reserve'): '69acff9d119e308ecb0558bcdde3425f7cefc72758cf5a76c8872aa51c0754cd',
     (QEInvoice, 'count_connecting_channels'): '8c7e054ab10d2052a1863adbbd533acc702686a9f0e22f946220e25a002f79d3',
     (QEInvoice, 'get_max_spendable_onchain'): '244f27d15ee28c5f71ffef5a0e9d0365b10e4d97b7388450534e25e015f66c2c',

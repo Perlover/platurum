@@ -390,6 +390,7 @@ class TestGossipBacklog(ElectrumTestCase):
                          RECV_GOSSIP_QUEUE_SOFT_MAXSIZE=Peer.RECV_GOSSIP_QUEUE_SOFT_MAXSIZE)
         peer.initialize = mock.AsyncMock()
         peer.transport.read_messages = read_messages
+        peer._read_messages = lambda: Peer._read_messages(peer)  # upstream #11316: the reading and the delays live here
         peer.recv_gossip_queue.qsize.return_value = 0
         async def _process_message(msg):
             if msg == b'gossip':

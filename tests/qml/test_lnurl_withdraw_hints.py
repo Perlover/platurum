@@ -56,8 +56,9 @@ class TestLnurlWithdrawHints(ElectrumTestCase):
         obj = qerequestdetails.QERequestDetails()
         self.addCleanup(delete_qobject, obj)
         obj._wallet = SimpleNamespace(wallet=self.me.wallet, name='w')
-        obj._lnurlData = {'min_withdrawable_sat': 1, 'max_withdrawable_sat': 1_000_000, 'domain': 'pay.example',
-                          'default_description': 'test', 'callback_url': 'https://pay.example/cb', 'k1': '00'}
+        from electrum.lnurl import LNURL3Data  # upstream-490 D3: the object itself (upstream #11384)
+        obj._lnurlData = LNURL3Data(callback_url='https://pay.example/cb', k1='00', default_description='test',
+                                    min_withdrawable_sat=1, max_withdrawable_sat=1_000_000)
         handed = []
 
         def callback(*, callback_url, k1, bolt_11):

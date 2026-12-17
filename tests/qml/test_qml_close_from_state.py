@@ -240,7 +240,7 @@ class TestTheWindowRun(_Window):
         await self.until(lambda: got)
         await self.until(lambda: d.fromStateRow == 'waiting', timeout=2)
         self.assertEqual(([('failed', T_REACHABLE_DELIVERED)], [], None, crm.REQUEST_SENT, 'waiting', T_REACHABLE),
-                         (got, self.broadcast, b.wallet.adb.get_transaction(self.txid()),
+                         (got, self.broadcast, b.wallet.adb.db.get_transaction(self.txid()),
                           crm.request_state(self.path(), self.mine.channel_id), d.fromStateRow, d.fromStateReason))
 
     async def test_c_w7_every_outcome_shown(self):
@@ -776,7 +776,7 @@ class TestTheTransactionPage(_Window):
                 out = await b.close_channel_from_saved_state(self.mine.channel_id, trigger='retry')
                 pub = b._ss_entry(self.mine.channel_id.hex())['published']
                 self.assertEqual((why if why == 'stale' else 'proven', 'withdrawn', None, None),
-                                 (out.refusal, pub['state'], pub['raw'], b.wallet.adb.get_transaction(self.txid())))
+                                 (out.refusal, pub['state'], pub['raw'], b.wallet.adb.db.get_transaction(self.txid())))
                 b.wallet.adb.add_transaction(self.mine.force_close_tx())  # re-learned, then dropped again: LOCAL
                 self.assertEqual(TX_HEIGHT_LOCAL, b.wallet.adb.get_tx_height(self.txid()).height())
                 t = self.tx_page(self.txid())
@@ -802,7 +802,7 @@ class TestFix1ThePageProgress(_Window):
         (the review's IC)"""
         from electrum.transaction import Transaction
         txid = self.txid()
-        ctx = b.wallet.adb.get_transaction(txid)
+        ctx = b.wallet.adb.db.get_transaction(txid)
         if branch == 'delayed':
             info = next(v for v in self.cb.create_sweeptxs_for_our_ctx(ctx).values()
                         if v is not None and v.name == 'our_ctx_to_local')

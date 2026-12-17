@@ -301,11 +301,20 @@ class TestCalm(_Case):
         lw = self.alice()
         mine, theirs = self.pair(lw)
         self.assertEqual((True, True), (mine.is_calm(), mine.is_calm(signature=False)))
-        # 1) lnpeer :212 — our HTLC added and signed, commitment_signed not yet answered: revack pending REMOTE alone
+        # 1) lnpeer :212 — our update signed, commitment_signed not yet answered: revack pending REMOTE alone. The update
+        #    is an update_fee (upstream-490: since upstream #11371 an HTLC not yet irrevocably committed counts as
+        #    unsettled too, so an HTLC here would make two clauses false)
+        mine.update_fee(7777, True)
+        theirs.update_fee(7777, False)
+        theirs.receive_new_commitment(*mine.sign_next_commitment())
+        self.assert_only_false(mine, 'revack REMOTE')
+        mine.receive_revocation(theirs.revoke_current_commitment())
+        mine.receive_new_commitment(*theirs.sign_next_commitment())
+        theirs.receive_revocation(mine.revoke_current_commitment())
+        self.assertEqual((True, True), (mine.is_calm(), mine.is_calm(signature=False)))
         mine.add_htlc(self.htlc())
         theirs.receive_htlc(self.htlc())
         theirs.receive_new_commitment(*mine.sign_next_commitment())
-        self.assert_only_false(mine, 'revack REMOTE')
         rev = theirs.revoke_current_commitment()
         mine.receive_revocation(rev)
         mine.receive_new_commitment(*theirs.sign_next_commitment())
@@ -429,7 +438,7 @@ class TestCalm(_Case):
         for ctn in range(revoked):
             with self.subTest(ctn=ctn):
                 self.assertEqual(theirs.keys.per_commitment_secret(ctn),
-                                 store.retrieve_secret(RevocationStore.START_INDEX - ctn))
+                                 store.get_secret(ctn))
 
     async def test_a_record_that_cannot_be_built(self):  # C12
         lw = self.alice()

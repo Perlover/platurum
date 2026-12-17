@@ -110,12 +110,25 @@ def encode_lnurl(url: str) -> str:
 
 
 def _is_url_safe_enough_for_lnurl(url: str) -> bool:
+    # Platurum: the one-argument form of the base is kept (its callers and the tests' stand-ins take a URL); upstream
+    # 4.9.0 split it into (scheme, host) for its middleware below
     u = urllib.parse.urlparse(url)
     if u.scheme.lower() == "https":
         return True
     if u.netloc.endswith(".onion"):
         return True
     return False
+
+
+async def _reject_unsafe_lnurl_urls(
+        req: aiohttp.ClientRequest,
+        handler: aiohttp.ClientHandlerType,
+) -> aiohttp.ClientResponse:
+    # aiohttp runs this for every request it sends, including each redirect hop. Platurum: not passed — its requests
+    # follow no redirect in aiohttp (BR-589: _request_lnurl checks each hop itself, the callback follows none)
+    if not _is_url_safe_enough_for_lnurl(str(req.url)):
+        raise LNURLError(f"This lnurl looks unsafe. It must use 'https://' or '.onion' (found: {str(req.url)[:10]}...)")
+    return await handler(req)
 
 
 def _parse_lnurl_response_callback_url(lnurl_response: dict) -> str:
@@ -153,6 +166,14 @@ class LNURL3Data(NamedTuple):
     # Max amount the user can withdraw from LN SERVICE,
     # or equal to minWithdrawable if the user has no choice over the amounts
     max_withdrawable_sat: int
+
+    def __repr__(self):
+        return (  # don't log secrets (k1 + full callback url)
+            f"LNURL3Data({urllib.parse.urlparse(self.callback_url).netloc}, "
+            f"default_description={self.default_description!r}, "
+            f"min_withdrawable_sat={self.min_withdrawable_sat}, "
+            f"max_withdrawable_sat={self.max_withdrawable_sat})"
+        )
 
 LNURLData = LNURL6Data | LNURL3Data
 
@@ -206,11 +227,17 @@ async def _request_lnurl(url: str) -> dict:
             hop += 1
         except asyncio.TimeoutError as e:
             raise LNURLError("LNURL server did not reply in time.") from e
+        except aiohttp.client_exceptions.ClientResponseError as e:  # str(e) contains the url
+            # upstream #11384/#11395: the status only; Platurum (BR-249): raised from it, try_resolve_lnurlpay reads
+            # the status of __cause__
+            raise LNURLError(f"LNURL server returned HTTP status {e.status}") from e
+        except (aiohttp.client_exceptions.InvalidURL, aiohttp.client_exceptions.NonHttpUrlClientError):  # str(e) is the url
+            raise LNURLError("Invalid LNURL url")
         except aiohttp.client_exceptions.ClientError as e:
             raise LNURLError(f"Client error: {e}") from e
     try:
         response = json.loads(response_raw)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):  # upstream #11396: the body comes as bytes
         raise LNURLError(f"Invalid response from LNURL server")
 
     _raise_on_error_status(response)
@@ -330,6 +357,10 @@ async def callback_lnurl(url: str, params: dict) -> dict:
         raise LNURLError("Invalid response from LNURL server") from e
     except asyncio.TimeoutError as e:
         raise LNURLError("LNURL server did not reply in time.") from e
+    except aiohttp.client_exceptions.ClientResponseError as e:  # str(e) contains the url, with k1 or the invoice
+        raise LNURLError(f"LNURL server returned HTTP status {e.status}") from e
+    except (aiohttp.client_exceptions.InvalidURL, aiohttp.client_exceptions.NonHttpUrlClientError):  # str(e) is the url
+        raise LNURLError("Invalid LNURL url")
     except aiohttp.client_exceptions.ClientError as e:
         raise LNURLError(f"Client error: {e}") from e
     try:
@@ -337,7 +368,7 @@ async def callback_lnurl(url: str, params: dict) -> dict:
         # Platurum (BR-193, plan lnurl-success D1): the reply without the content of `successAction` (its kind and the
         # lengths of its fields only)
         _logger.debug(f"lnurl response: {_describe_callback_response(response)}")
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):  # upstream #11396: the body comes as bytes
         raise LNURLError(f"Invalid response from LNURL server")
 
     _raise_on_error_status(response)

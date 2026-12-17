@@ -3,7 +3,7 @@
 Expected values are literals of the track's brief and of BR-136: the app's version is 1.4.0 (BR-634; 1.3.1: BR-628;
 1.3.0: BR-609; 1.2.1: BR-604; 1.2.0: BR-587; 1.1.2: BR-575; 1.1.1: BR-551; 1.1.0: track notes-110; 1.0.4: BR-494; 1.0.3:
 BR-414; 1.0.2: BR-378; 1.0.1 was the first version with "What's new", BR-256); Electrum's number stays the upstream one,
-4.8.4 (electrum/version.py at the track's base); the APK versionCode is computed by hand from that number with the
+4.9.0 (electrum/version.py at the track's base); the APK versionCode is computed by hand from that number with the
 formula of contrib/android/get_apk_versioncode.py (see each cell).
 
 Behaviour (the real code):
@@ -11,7 +11,7 @@ Behaviour (the real code):
   map made of the real electrum.version constants, in the keys qeapp.py hands to the QML, and no News (the scene has
   no release notes): the page's details row "Version" (the M3DetailRow it shows without notes; with notes the app
   shows the row of "What's new" instead, whose «Version …» tests/qml/test_qml_whats_new_scenes.py measures) shows
-  1.4.0, the Electrum item of "Based on Electrum" is headed "Electrum 4.8.4", and 4.8.4 is shown nowhere else; the row
+  1.4.0, the Electrum item of "Based on Electrum" is headed "Electrum 4.9.0", and 4.9.0 is shown nowhere else; the row
   "Developer" shows "Perlover Traffic s.r.o.", the only text with that name, and no row is labelled "Author" (app-texts).
 - TestElectrumNumberUnchanged: what reads ELECTRUM_VERSION keeps Electrum's number - the client name for servers
   (Interface.client_name), the CLI command version, a new wallet file's first_electrum_version_used, the plugins'
@@ -19,7 +19,7 @@ Behaviour (the real code):
 
 Linters (they read product sources as text):
 - TestBuildMapLinter: the BUILD map of qeapp.py, cut out of the source and evaluated, gives the app's version 1.4.0
-  and Electrum's 4.8.4.
+  and Electrum's 4.9.0.
 - TestVersionNameLinter: the versionName buildozer reads - the spec's version.regex searched in its version.filename,
   as buildozer does - is 1.4.0.
 """
@@ -170,11 +170,11 @@ class TestAboutPage(unittest.TestCase):
         self.assertEqual(self._after('Version'), '1.4.0')
 
     def test_the_electrum_item_names_electrums_version(self):
-        self.assertEqual(self._after('Based on Electrum'), 'Electrum 4.8.4')
-        self.assertEqual(self._after('Electrum 4.8.4'), 'https://electrum.org')
+        self.assertEqual(self._after('Based on Electrum'), 'Electrum 4.9.0')
+        self.assertEqual(self._after('Electrum 4.9.0'), 'https://electrum.org')
 
     def test_electrums_number_is_shown_only_in_the_electrum_item(self):
-        self.assertEqual([t for t in self.texts if '4.8.4' in t], ['Electrum 4.8.4'])
+        self.assertEqual([t for t in self.texts if '4.9.0' in t], ['Electrum 4.9.0'])
 
     def test_one_row_names_the_developer_company(self):
         # track app-texts (BR-203, brief acceptance 2): «Developer: Perlover Traffic s.r.o.» where «Author: Perlover» was;
@@ -190,44 +190,44 @@ class TestAboutPage(unittest.TestCase):
 
 
 class TestElectrumNumberUnchanged(ElectrumTestCase):
-    """behaviour: the readers of ELECTRUM_VERSION keep Electrum's number 4.8.4, never the app's 1.4.0"""
+    """behaviour: the readers of ELECTRUM_VERSION keep Electrum's number 4.9.0, never the app's 1.4.0"""
 
     def test_the_constants(self):
         self.assertEqual(version.PLATURUM_VERSION, '1.4.0')
-        self.assertEqual(version.ELECTRUM_VERSION, '4.8.4')
+        self.assertEqual(version.ELECTRUM_VERSION, '4.9.0')
 
     def test_the_client_name_for_servers(self):
-        self.assertEqual(Interface.client_name(), 'electrum/4.8.4')
+        self.assertEqual(Interface.client_name(), 'electrum/4.9.0')
 
     async def test_the_cli_version(self):
         cmds = Commands(config=SimpleConfig({'electrum_path': self.electrum_path}))
-        self.assertEqual(await cmds.version(), '4.8.4')
+        self.assertEqual(await cmds.version(), '4.9.0')
 
     def test_a_new_wallet_file_records_electrums_version(self):
         data, upgraded = upgrade_wallet_db({}, do_upgrade=True)
         self.assertTrue(upgraded)
-        self.assertEqual(data['db_metadata']['first_electrum_version_used'], '4.8.4')
+        self.assertEqual(data['db_metadata']['first_electrum_version_used'], '4.9.0')
 
     def test_plugins_are_checked_against_electrums_version(self):
         def compatible(lo, hi):
             return PluginMetadata(name='p', fullname='P', path='/nowhere', min_electrum_version=lo,
                                   max_electrum_version=hi).is_electrum_version_compatible()
-        self.assertTrue(compatible('4.8.4', '4.8.4'))
-        self.assertFalse(compatible('4.8.5', None))
+        self.assertTrue(compatible('4.9.0', '4.9.0'))
+        self.assertFalse(compatible('4.9.1', None))
         # the two below would be the other way round if the check read the app's version (1.4.0); the second takes the
         # app's version itself, so it keeps telling the two apart after the next bump, as long as the two numbers differ
-        self.assertFalse(compatible(None, '4.8.3'))
+        self.assertFalse(compatible(None, '4.8.4'))
         self.assertNotEqual(version.PLATURUM_VERSION, version.ELECTRUM_VERSION)
         self.assertFalse(compatible(version.PLATURUM_VERSION, version.PLATURUM_VERSION))
 
     def test_the_apk_version_code(self):
-        # by hand: 4.8.4 -> ((4 * 100 + 8) * 100 + 4) = 40804; * 10 + arch digit; + 45000000 (legacy offset)
+        # by hand: 4.9.0 -> ((4 * 100 + 9) * 100 + 0) = 40900; * 10 + arch digit; + 45000000 (legacy offset)
         spec = importlib.util.spec_from_file_location(
             'get_apk_versioncode', os.path.join(ROOT, 'contrib', 'android', 'get_apk_versioncode.py'))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        self.assertEqual(mod.get_android_versioncode(arch_name='x86_64'), 45408044)
-        self.assertEqual(mod.get_android_versioncode(arch_name='arm64-v8a'), 45408043)
+        self.assertEqual(mod.get_android_versioncode(arch_name='x86_64'), 45409004)
+        self.assertEqual(mod.get_android_versioncode(arch_name='arm64-v8a'), 45409003)
 
 
 class TestBuildMapLinter(unittest.TestCase):
@@ -244,7 +244,10 @@ class TestBuildMapLinter(unittest.TestCase):
         build = eval(compile(ast.Expression(maps[0]), 'qeapp.py', 'eval'),
                      {'version': version, 'QT_VERSION_STR': 'qt-x', 'PYQT_VERSION_STR': 'pyqt-x'})
         self.assertEqual(build['app_version'], '1.4.0')
-        self.assertEqual(build['electrum_version'], '4.8.4')
+        self.assertEqual(build['electrum_version'], '4.9.0')
+        # D8 + E9 of upstream-490: the three rows AboutPage.qml reads, which upstream 4.9.0 dropped from the map
+        self.assertEqual(('[1.4, 1.6]', 'qt-x', 'pyqt-x'),
+                         (build.get('protocol_version'), build.get('qt_version'), build.get('pyqt_version')))
 
 
 class TestVersionNameLinter(unittest.TestCase):

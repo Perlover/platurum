@@ -437,7 +437,7 @@ class TestTheOneFunction(_Restore):
     async def test_s2_the_node_on(self):  # acceptance 2 in a cell: never while reachable
         a, mine, b, cb = await self.ready(node_on=True)
         out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
-        self.assertEqual(('reachable', [], None), (out.refusal, self.broadcast, b.wallet.adb.get_transaction(mine.force_close_tx().txid())))
+        self.assertEqual(('reachable', [], None), (out.refusal, self.broadcast, b.wallet.adb.db.get_transaction(mine.force_close_tx().txid())))
 
     async def test_v3_a_live_peer(self):
         a, mine, b, cb = await self.ready()
@@ -569,7 +569,7 @@ class TestTheOneFunction(_Restore):
         out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
         pub = b._ss_entry(mine.channel_id.hex())['published']
         self.assertEqual(('closed', 'withdrawn', []), (out.refusal, pub['state'], self.broadcast))
-        self.assertIsNone(b.wallet.adb.get_transaction(pub['txid']))
+        self.assertIsNone(b.wallet.adb.db.get_transaction(pub['txid']))
         self.assertTrue(cb.can_be_deleted())
 
     async def test_v6b_a_freeze_between_sign_and_broadcast(self):
@@ -585,6 +585,21 @@ class TestTheOneFunction(_Restore):
         retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')  # with a fresh attempt
         self.assertEqual(('sent', [mine.force_close_tx().txid()], 2), (retry.state, self.broadcast, len(self.requests)))
 
+    async def test_upstream490_c8_a_commitment_the_interpreter_cannot_verify_is_sent_without_a_local_copy(self):
+        """upstream-490 D5 (C8): upstream 4.9.0's script interpreter (#11115) may refuse to store the commitment (step
+        11 of the close from the saved state): it is broadcast as an unrelated one is, no local copy kept. Expected by
+        hand: state 'sent', the commitment's txid broadcast once, nothing stored"""
+        from electrum.util import UnverifiableTxSignature
+        a, mine, b, cb = await self.ready()
+
+        def refuse(tx, **kw):
+            raise UnverifiableTxSignature()
+        b.wallet.adb.add_transaction = refuse
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        txid = mine.force_close_tx().txid()
+        self.assertEqual(('sent', None, [txid], None),
+                         (out.state, out.refusal, self.broadcast, b.wallet.adb.db.get_transaction(txid)))
+
     async def test_v14_v13_not_accepted_then_the_node_answers(self):  # Б1
         a, mine, b, cb = await self.ready()
         adb = b.wallet.adb
@@ -593,17 +608,17 @@ class TestTheOneFunction(_Restore):
         seen = []
 
         async def refuse(tx):
-            seen.append(adb.get_transaction(tx.txid()) is not None)  # added right before the broadcast
+            seen.append(adb.db.get_transaction(tx.txid()) is not None)  # added right before the broadcast
             raise RuntimeError('the server said no')
         b.network.broadcast_transaction = refuse
         out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
         txid = mine.force_close_tx().txid()
         self.assertEqual(('not_accepted', txid, [True]), (out.state, out.txid, seen))
-        self.assertIsNone(b.wallet.adb.get_transaction(txid))  # V14: no local commitment between tries
+        self.assertIsNone(b.wallet.adb.db.get_transaction(txid))  # V14: no local commitment between tries
         self.node_on = True
         retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
         self.assertEqual(('reachable', 'withdrawn'), (retry.refusal, b._ss_entry(mine.channel_id.hex())['published']['state']))
-        self.assertIsNone(b.wallet.adb.get_transaction(txid))
+        self.assertIsNone(b.wallet.adb.db.get_transaction(txid))
 
     async def test_v17_a_kill_after_signing(self):
         a, mine, b, cb = await self.ready()
@@ -1219,7 +1234,7 @@ class TestFix1TheStop(_Restore):
         pub = b._ss_entry(mine.channel_id.hex())['published']
         txid = mine.force_close_tx().txid()
         self.assertEqual(('stopping', 'signed', [], 'signed', None),
-                         (out.refusal, out.state, self.broadcast, pub['state'], b.wallet.adb.get_transaction(txid)))
+                         (out.refusal, out.state, self.broadcast, pub['state'], b.wallet.adb.db.get_transaction(txid)))
 
     async def test_stop_ends_the_resume_and_the_reach_ticks(self):
         mine, b, cb = await self.ready()
@@ -1809,14 +1824,14 @@ class TestFix2TheRetryCleansUp(_Restore):
         retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
         pub = b._ss_entry(mine.channel_id.hex())['published']
         self.assertEqual(('stale', 'withdrawn', None, 1),
-                         (retry.refusal, pub['state'], b.wallet.adb.get_transaction(txid), len(self.broadcast)))
+                         (retry.refusal, pub['state'], b.wallet.adb.db.get_transaction(txid), len(self.broadcast)))
 
     async def test_a_passing_refusal_keeps_it_due_without_a_local_copy(self):
         a, mine, b, clean, txid = await self.sent_and_local()
         self.sources[:] = [SavedStateReading('file://a', False)]  # the file does not read just now
         retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
         pub = b._ss_entry(mine.channel_id.hex())['published']
-        self.assertEqual(('unread', 'sent', None), (retry.refusal, pub['state'], b.wallet.adb.get_transaction(txid)))
+        self.assertEqual(('unread', 'sent', None), (retry.refusal, pub['state'], b.wallet.adb.db.get_transaction(txid)))
 
 
 class TestFix2TheEntryThroughTheFile(_Restore):
@@ -1944,7 +1959,7 @@ class TestK1ProofOverAPublishedCommitment(_Restore):
         retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
         pub = b._ss_entry(mine.channel_id.hex())['published']
         self.assertEqual(('proven', 'withdrawn', 'proven', None, None, 1, requests0, True),
-                         (retry.refusal, pub['state'], pub['reason'], pub['raw'], b.wallet.adb.get_transaction(txid),
+                         (retry.refusal, pub['state'], pub['reason'], pub['raw'], b.wallet.adb.db.get_transaction(txid),
                           len(self.broadcast), len(self.requests), b.channel_backups[mine.channel_id].can_be_deleted()))
 
     async def test_k1b_every_trigger_and_a_commitment_never_accepted(self):
@@ -1964,7 +1979,7 @@ class TestK1ProofOverAPublishedCommitment(_Restore):
                     out = await b.close_channel_from_saved_state(mine.channel_id, trigger=trigger)
                     pub = b._ss_entry(h)['published']
                     self.assertEqual(('proven', 'withdrawn', None, None, 1),
-                                     (out.refusal, pub['state'], pub['raw'], b.wallet.adb.get_transaction(txid),
+                                     (out.refusal, pub['state'], pub['raw'], b.wallet.adb.db.get_transaction(txid),
                                       len(self.broadcast)))
 
     async def test_k1d_the_node_s_own_close_and_a_proof(self):
@@ -2042,7 +2057,7 @@ class TestK2K3EvidenceOverAPublishedCommitment(_Restore):
                 out, pub = await self.retry(b, mine, provider)
                 self.assertEqual((kind, 'withdrawn', kind, None, None, 1, 2 if step == 7 else 1),
                                  (out.refusal, pub['state'], pub['reason'], pub['raw'],
-                                  b.wallet.adb.get_transaction(txid), len(self.broadcast), len(calls)))
+                                  b.wallet.adb.db.get_transaction(txid), len(self.broadcast), len(calls)))
 
     async def test_k3b_a_newer_clean_state_found_after_the_attempt_withdraws(self):
         a, mine, theirs, b, clean, txid = await self.sent_and_local()
@@ -2055,7 +2070,7 @@ class TestK2K3EvidenceOverAPublishedCommitment(_Restore):
         provider, calls = self.at_step(7, first, later)
         out, pub = await self.retry(b, mine, provider)
         self.assertEqual(('newer', 'withdrawn', 'newer', None, None, 1, 2),
-                         (out.refusal, pub['state'], pub['reason'], pub['raw'], b.wallet.adb.get_transaction(txid),
+                         (out.refusal, pub['state'], pub['reason'], pub['raw'], b.wallet.adb.db.get_transaction(txid),
                           len(self.broadcast), len(calls)))
 
     async def test_k2_a_conflict_keeps_it_due_at_step_3_and_at_step_7(self):
@@ -2071,7 +2086,7 @@ class TestK2K3EvidenceOverAPublishedCommitment(_Restore):
                 provider, calls = self.at_step(step, first, later)
                 out, pub = await self.retry(b, mine, provider)
                 self.assertEqual(('conflict', 'sent', txid, None, 1, False, 2 if step == 7 else 1),
-                                 (out.refusal, pub['state'], pub['txid'], b.wallet.adb.get_transaction(txid),
+                                 (out.refusal, pub['state'], pub['txid'], b.wallet.adb.db.get_transaction(txid),
                                   len(self.broadcast), b.channel_backups[mine.channel_id].can_be_deleted(), len(calls)))
 
 

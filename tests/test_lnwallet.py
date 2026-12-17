@@ -2630,6 +2630,10 @@ class _RecordingGate:
     def end(self, chan):
         self.log.append('end')
 
+    def unverified(self, chan):  # upstream-490 E10: the real gate's abandon + ChannelOpeningNotSent
+        self.log.append('unverified')
+        raise RuntimeError('unverified')
+
     async def hold(self, chan, funding_tx):
         self.log.append('hold')
         self.held = (chan, funding_tx)
@@ -2826,6 +2830,39 @@ class TestOpenGateOnTheToyServer(ToyServerTestCase):
         self.assertEqual(txid, spender.txid())
         self.assertEqual(['hold', 'mark_sent', ('sent', True), 'end'], [x for x in log if x != 'begin'])
 
+    async def test_upstream490_e10_a_funding_tx_the_interpreter_refuses_is_never_sent(self):
+        """upstream-490 E10: upstream 4.9.0 (#11115) verifies the inputs of our signed funding tx with its script
+        interpreter when it replaces the unsigned copy; here the interpreter is mocked to refuse. Expected (by hand):
+        the gate is told (`unverified`) and ended, no tx reaches the server, the unsigned copy is gone from the wallet
+        and its coins are spendable again"""
+        from electrum.script_interpreter import ScriptVerificationError, ScriptError
+        alice = self.create_wallet("alice", instance=self.alice_instance, gap_limit=10, gap_limit_for_change=10)
+        await self.pay_to_address(alice.get_receiving_address(), 1 * COIN)
+        await self.mine_blocks(1)
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        peer = await alice.lnworker.lnpeermgr.add_peer(f"{bob_id.hex()}@{self.bob.config.LIGHTNING_LISTEN}")
+        await asyncio.wait_for(peer.initialized, 10)
+        from electrum.fee_policy import FeePolicy
+        funding_tx = alice.lnworker.mktx_for_open_channel(
+            coins=alice.get_spendable_coins(None), funding_sat=self.FUNDING_SAT, node_id=peer.pubkey,
+            fee_policy=FeePolicy(alice.config.FEE_POLICY))
+        prevouts = [txin.prevout for txin in funding_tx.inputs()]
+        log = []
+        gate = _RecordingGate(log, alice.lnworker)
+        refuse = mock.Mock(side_effect=ScriptVerificationError(list(ScriptError)[0], 0))
+        with mock.patch('electrum.address_synchronizer.verify_input', refuse):
+            try:
+                await asyncio.wait_for(alice.lnworker._open_channel_coroutine(
+                    peer=peer, funding_tx=funding_tx, funding_sat=self.FUNDING_SAT, push_sat=0, public=False,
+                    password=None, gate=gate), 20)
+            except RuntimeError as e:
+                log.append(str(e))
+        spendable = {c.prevout for c in alice.get_spendable_coins(None)}
+        self.assertEqual((['begin', 'unverified', 'end', 'unverified'], None, True, True),
+                         (log, alice.db.get_transaction(funding_tx.txid()), set(prevouts) <= spendable,
+                          refuse.called))
+        self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
+
     async def test_cancel_with_the_peer_connected(self):  # Ц17 (V17) — edit F2; fix round 1 P3
         alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
         txid = chan.funding_outpoint.txid
@@ -2855,7 +2892,7 @@ class TestOpenGateOnTheToyServer(ToyServerTestCase):
         self.assertEqual(('save', False, True), [e for e in before_error if e[0] == 'save'][-1])
         self.assertNotIn(cid, alice.lnworker.channels)
         self.assertNotIn(cid.hex(), alice.db.get_dict('channels'))
-        self.assertIsNone(alice.adb.get_transaction(txid))
+        self.assertIsNone(alice.adb.db.get_transaction(txid))
         spendable = {c.prevout for c in alice.get_spendable_coins(None)}
         self.assertEqual(set(prevouts), spendable & set(prevouts))  # the coins are free again
         self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
@@ -2907,7 +2944,7 @@ class TestOpenGateOnTheToyServer(ToyServerTestCase):
         with self.assertRaises(Exception):
             await alice.lnworker.finish_held_opening(chan, send=False)
         self.assertIn(chan.channel_id, alice.lnworker.channels)
-        self.assertIsNotNone(alice.adb.get_transaction(txid))
+        self.assertIsNotNone(alice.adb.db.get_transaction(txid))
         gate.decision.set_result('send')
         await asyncio.gather(task, return_exceptions=True)
 

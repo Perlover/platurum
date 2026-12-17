@@ -840,6 +840,8 @@ class QEInvoiceParser(QEInvoice):
 
     lnurlRetrieved = pyqtSignal()
     lnurlError = pyqtSignal([str, str], arguments=['code', 'message'])
+    # Platurum (BR-616, plan v2 Р2): an offer this wallet can pay — PaymentFlow opens its page (OfferPayPage)
+    offerResolved = pyqtSignal([object], arguments=['pi'])
 
     busyChanged = pyqtSignal()
     # Platurum (BR-164, plan explain-next v3 E21): the end of an LNURL-pay finalize, sent from the asyncio thread to
@@ -921,7 +923,12 @@ class QEInvoiceParser(QEInvoice):
             return
 
         self._pi = pi
+        # Platurum (BR-616, plan v2 Р2): an offer the wallet cannot pay is refused with its sentence (read_bolt12_offer)
+        if self._pi.type == PaymentIdentifierType.BOLT12_OFFER and not self._pi.is_valid() and self._pi.get_error():
+            self.validationError.emit('offer', self._pi.get_error())
+            return
         if not self._pi.is_valid() or self._pi.type not in [
+            PaymentIdentifierType.BOLT12_OFFER,
             PaymentIdentifierType.SPK, PaymentIdentifierType.BIP21,
             PaymentIdentifierType.BOLT11,
             PaymentIdentifierType.LNADDR, PaymentIdentifierType.LNURLP,
@@ -949,6 +956,10 @@ class QEInvoiceParser(QEInvoice):
             self.on_lnurl_pay(self._pi.lnurl_data)
             return
 
+        if self._pi.type == PaymentIdentifierType.BOLT12_OFFER:
+            self._resolve_offer()
+            return
+
         if self._pi.is_available():
             if self._pi.type in [PaymentIdentifierType.SPK, PaymentIdentifierType.OPENALIAS]:
                 outputs = [PartialTxOutput(scriptpubkey=self._pi.spk, value=0)]
@@ -973,8 +984,41 @@ class QEInvoiceParser(QEInvoice):
                     lninvoice = self._pi.bolt11
                     self.setValidLightningInvoice(lninvoice)
                     self.validationSuccess.emit()
+                elif self._pi.bolt12_offer is not None and self._bip21_takes_offer():
+                    self.offerResolved.emit(self._pi)
                 else:
                     self._validateRecipient_bip21_onchain(self._pi.bip21)
+
+    def _has_open_channel(self) -> bool:
+        lnworker = self._wallet.wallet.lnworker
+        return bool(lnworker) and any(chan.is_open() for chan in list(lnworker.channels.values()))
+
+    def _resolve_offer(self) -> None:
+        """Platurum (BR-616, plan v2 Р2 + check N6): an offer opens its page only in a wallet with Lightning and an OPEN
+        channel; otherwise the refusal, before any message is sent (no offer to open a channel: BR-605)"""
+        if not self._wallet.wallet.has_lightning():
+            self.validationError.emit('no_lightning', _('This is a Lightning offer, but Lightning is not enabled in this '
+                                                        'wallet.'))
+            return
+        if not self._has_open_channel():
+            self.validationError.emit('no_channels', _('This is a Lightning offer, but this wallet has no open '
+                                                       'Lightning channel.'))
+            return
+        self.offerResolved.emit(self._pi)
+
+    def _bip21_takes_offer(self) -> bool:
+        """Platurum (BR-616, plan v2 Р3 + check-2 E8): a BIP21 URI with an address and an offer pays the offer only with
+        Lightning, an OPEN channel, and an amount that is unknown or within «Can send» (msat, the wallet's snapshot) —
+        the known amount being the offer's (one item) or, for an offer without one, the URI's; else it pays on-chain
+        (the offer's page has no on-chain way)"""
+        if not self._wallet.wallet.has_lightning() or not self._has_open_channel():
+            return False
+        offer = self._pi.bolt12_offer
+        uri_sat = self._pi.bip21.get('amount')
+        known = offer.offer_amount if offer.offer_amount is not None else (uri_sat * 1000 if uri_sat else None)
+        if known is None:
+            return True
+        return known <= self._wallet.lightning_can_send_msat()
 
     def _validateRecipient_bip21_onchain(self, bip21: Dict[str, Any]) -> None:
         if 'address' not in bip21:

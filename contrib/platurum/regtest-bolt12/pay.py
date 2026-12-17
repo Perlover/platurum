@@ -12,6 +12,9 @@ Measurements, in this order (P0 first: when W cannot pay it, nothing else is mea
     P1  a's offer without an amount (21 000 msat given).
     P2  c's offers with an amount (30 000 msat) and without (25 000 msat given): the introduction node is r, W's channel
         peer; c is behind it.
+    W1-W3 (BR-616) the offer page's Python part (offer_pay.OfferPayment, wx.py stand_offer_pay) pays a's offers: with an
+        amount (50 000 msat), without one (21 000 msat entered), and 21 000 msat × 3 (quantity_max=5): CLN's
+        `listinvoices` must show 50 000, 21 000 and 63 000 msat received.
     P3  c's offer (40 000 msat): once its invoice has reached W, c is stopped. W's htlc fails at r inside the blinded
         part, the path is discarded, a new invoice is requested of the stopped c: RecipientUnavailable. Then c is started
         again and asked what it was paid.
@@ -82,6 +85,25 @@ class PayStand(RequestStand):
                  f'in {res.get("seconds")} s')
         return res
 
+    def window_pay(self, key, short, offer_params, **spec):
+        """BR-616: the offer page's Python part pays (wx.py stand_offer_pay); the recipient's view of each invoice"""
+        offer = self.offer(short, *offer_params)
+        res = self.w('stand_offer_pay', json.dumps(dict(spec, offer=offer)), timeout=600)
+        res['offer'] = offer
+        res['at_recipient'] = {h: self.invoice_at(short, h) for h in res.get('payment_hashes', [])}
+        self.results[key] = res
+        self.say(f'{key}: total={res.get("total_msat")} outcomes={res.get("outcomes")} '
+                 f'at_recipient={res.get("at_recipient")}')
+        return res
+
+    def window(self):
+        """BR-616 (acceptance 8, plan check E7): the page's object pays CLN offers — with an amount, without one, and
+        with a quantity (21 000 msat × 3 = 63 000 msat, by hand)"""
+        self.window_pay('W1_window_amount', 'a', ['amount=50000msat', 'description=Platurum stand: W1'])
+        self.window_pay('W2_window_any', 'a', ['amount=any', 'description=Platurum stand: W2'], entered_msat=21000)
+        self.window_pay('W3_window_quantity', 'a', ['amount=21000msat', 'description=Platurum stand: W3',
+                                                    'quantity_max=5'], quantity=3, note='Platurum stand note')
+
     def recipient_view(self, key, short):
         res = self.results[key]
         for c in res['cln']:
@@ -128,6 +150,7 @@ def main():
             st.say('P0 NOT PAID: W could not pay a CLN offer whose introduction node is the recipient; stopping')
             rc = 3
         else:
+            st.window()
             st.rest()
     except (StandError, subprocess.TimeoutExpired) as e:
         st.say(f'FAILED: {e}')

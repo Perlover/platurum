@@ -9,6 +9,8 @@ command line is parsed (the daemon and its CLI both start through this file, so 
   stand_bolt12_pay      BR-615: the product's LNWallet.pay_bolt12_offer for an offer: the invoices it requested, the htlcs
                         it sent (path, amount, route), the outcome, what is unresolved after, the stored PaymentInfo;
                         optionally it pauses after the first invoice (the stand stops the recipient meanwhile).
+  stand_offer_pay       BR-616: the offer page's Python part (electrum/offer_pay.py) pays an offer: the total it asked
+                        for (amount × quantity, msat), its phases, its one outcome, the invoices' payment hashes.
   stand_om_state        the wallet's own features and, per peer, their init features and the negotiated ones.
   stand_om_map          the nodes of the gossip map with their announced features.
 
@@ -225,6 +227,47 @@ async def stand_bolt12_pay(self, spec, wallet=None):
     return out
 
 
+@command('wl')
+async def stand_offer_pay(self, spec, wallet=None):
+    """Pay a BOLT12 offer as the offer page does (regtest BOLT12 stand, BR-616)
+
+    arg:str:spec:JSON: offer; optional entered_msat (an offer without an amount), quantity, note. The page's own code:
+    payment_identifier.read_bolt12_offer, offer_pay.total_msat and one offer_pay.OfferPayment (its one outcome).
+    """
+    import asyncio
+    import json
+    if isinstance(spec, str):  # the CLI hands JSON over already parsed
+        spec = json.loads(spec)
+    from electrum import offer_pay
+    from electrum.payment_identifier import read_bolt12_offer
+    offer, refusal = read_bolt12_offer(spec['offer'])
+    if refusal:
+        return dict(refused=refusal)
+    quantity = spec.get('quantity') or 1
+    total = offer_pay.total_msat(offer, entered_msat=spec.get('entered_msat'), quantity=quantity)
+    phases, outcomes = [], []
+
+    class Hooks(offer_pay.OfferPaymentHooks):
+        def on_phase(self, phase):
+            phases.append(phase)
+
+        def on_outcome(self, outcome):
+            outcomes.append(dict(paid=outcome.paid, text=outcome.text))
+    session = offer_pay.OfferPayment(
+        wallet, offer, amount_msat=total, quantity=quantity if offer.offer_quantity_max is not None else None,
+        payer_note=spec.get('note'), hooks=Hooks())
+    started = session.try_start()
+    if started:
+        await session.run()
+    for _ in range(100):
+        if outcomes:
+            break
+        await asyncio.sleep(0.1)
+    return dict(started=started, total_msat=total, quantity=quantity, phases=phases, outcomes=outcomes,
+                payment_hashes=list(session.hashes), live_after=session.is_live())
+
+
+Commands.stand_offer_pay = stand_offer_pay
 Commands.stand_bolt12_request = stand_bolt12_request
 Commands.stand_bolt12_pay = stand_bolt12_pay
 Commands.stand_om_state = stand_om_state

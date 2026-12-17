@@ -62,7 +62,9 @@ W, as in request mode, pays CLN offers with the product's `LNWallet.pay_bolt12_o
 it along the invoice's blinded path. `pay.py` says the measurements: P0 (a's offer: the recipient is the introduction
 node, W -> r -> a) comes first and, when W cannot pay it, the run stops (exit 3); P1 a's offer without an amount; P2 c's
 offers (the introduction node is r, W's channel peer); P3 c stopped once its invoice reached W (the end of the owner's
-order: the next path, one new invoice, "the recipient is unavailable"). The expected values are CLN's: the recipient's
+order: the next path, one new invoice, "the recipient is unavailable"). BR-616: W1-W3, after P0, pay a's offers as the
+offer page does — its Python part, `electrum/offer_pay.py` (`wx.py stand_offer_pay`): with an amount, without one, and
+with a quantity (21 000 msat × 3: CLN must have received 63 000 msat). The expected values are CLN's: the recipient's
 `listinvoices`, r's `listhtlcs` and `decode` of every invoice.
 
 Evidence: `<main checkout>/.apk-build/regtest-bolt12-runs/<time>-pay/`: `pay.json` (per payment: the invoices W

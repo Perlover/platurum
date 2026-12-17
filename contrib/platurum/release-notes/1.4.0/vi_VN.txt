@@ -1,4 +1,5 @@
-• Giờ đây bạn có thể thanh toán offer BOLT12: dán hoặc quét offer, hoặc mở liên kết thanh toán có chứa offer.
-• Trang offer hiển thị bên phát hành, thời hạn và số tiền, hoặc ô để nhập số tiền; bạn có thể thêm lời nhắn cho người nhận và, nếu offer cho phép, chọn số lượng.
+• Giờ đây bạn có thể thanh toán offer BOLT12: dán hoặc quét offer, hoặc mở liên kết thanh toán.
+• Trang offer hiển thị bên phát hành, thời hạn và số tiền, hoặc ô để nhập số tiền.
 • Trước khi kết nối trực tiếp tới bên phát hành offer, ví sẽ xin phép bạn.
 • LNURL-pay không còn gửi yêu cầu 0 sat tới dịch vụ khi chưa nhập số tiền.
+• Sửa lỗi bảo mật và độ tin cậy cho ví và Lightning.

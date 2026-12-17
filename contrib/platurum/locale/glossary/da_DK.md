@@ -81,6 +81,7 @@ bekræftelse"); where they have none, the usual term of Danish wallet apps.
 | bump fee | Forhøj gebyr | |
 | exchange rate (fiat) | valutakurs | "Historic rates" = historiske kurser |
 | invoice | faktura (fakturaen, fakturaer) | catalog "Fakturaer" |
+| offer (BOLT12) | tilbud | BOLT12 offer (BR-631); «Lightning-tilbud», «Betaling af tilbud»; not «faktura» |
 | payment request | betalingsanmodning | catalog |
 | paid / unpaid | betalt / ubetalt | invoice statuses; catalog "Betalt" |
 | expired / expires / expiry | udløbet / udløber / udløb | catalog "Udløbet", "Udløber"; label "Expiry" = "Udløb" |

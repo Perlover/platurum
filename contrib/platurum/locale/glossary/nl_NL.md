@@ -69,6 +69,7 @@ inconsistent, the usual term of Dutch wallet apps.
 | bump fee | vergoeding verhogen | catalog |
 | fee method FIXED / ETA / Mempool | VAST / ETA / Mempool | |
 | invoice | factuur (pl. facturen) | |
+| offer (BOLT12) | aanbod | BOLT12 offer (BR-631); «Lightning-aanbod», «Aanbod betalen»; singular only («aanbiedingen» reads as deals); not «offerte», not «factuur» |
 | payment request | betaalverzoek | catalog |
 | pending payment requests | openstaande betaalverzoeken | |
 | payment | betaling | |

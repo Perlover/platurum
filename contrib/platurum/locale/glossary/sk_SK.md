@@ -111,6 +111,7 @@ Slovak wallet apps.
 | preimage | predobraz | catalog "Predobraz - Preimage" |
 | payment hash | haš platby | catalog |
 | invoice | faktúra | catalog |
+| offer (BOLT12) | ponuka | BOLT12 offer (BR-631); «ponuka Lightning», «Zaplatenie ponuky»; not «faktúra» |
 | payment request | žiadosť o platbu | catalog |
 | request (receive) | žiadosť | catalog |
 | swap | swap (gen. swapu) | |

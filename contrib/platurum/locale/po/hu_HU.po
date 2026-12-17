@@ -1564,6 +1564,12 @@ msgstr ""
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr ""
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Ez Lightning ajánlat, de a tárcában nincs bekapcsolva a Lightning."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Ez Lightning ajánlat, de a tárcában nincs nyitott Lightning csatorna."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "A Lightning hálózat térképe töltődik."
 
@@ -5634,6 +5640,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Csatlakozva {0} csomóponthoz."
 msgstr[1] "Csatlakozva {0} csomóponthoz."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Egyik csatornapartnered vagy csatlakozott csomópontod sem tudta továbbítani az igénylést a címzettnek."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "A fizetési kérelem igénylését nem sikerült elküldeni a címzettnek."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "A címzett nem válaszolt a fizetési kérelem igénylésére. Próbáld újra később."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "A címzett fizetési kérelme nem ment át az ellenőrzésen, ezért nem történt fizetés."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "A címzett megtagadta a fizetési kérelem kiállítását."
+
+msgid "This offer has expired."
+msgstr "Ez az ajánlat lejárt."
+
+msgid "The payment could not be made."
+msgstr "A fizetést nem sikerült végrehajtani."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Nem engedélyezted a közvetlen csatlakozást a címzetthez."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Ez az ajánlat egy másik Bitcoin hálózathoz tartozik, mint ez a tárca."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Ez az ajánlat sérült, nem olvasható."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Az alkalmazás nem tudja kifizetni ezt az ajánlatot: ára pénznemben van megadva, nem bitcoinban."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5658,6 +5697,9 @@ msgstr "A címzett szervere hibával válaszolt:"
 
 msgid "The recipient's server answered with an error."
 msgstr "A címzett szervere hibával válaszolt."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "BOLT12 ajánlatok fizetése az asztali verzióban még nem támogatott."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10380,6 +10422,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Megjelenítés"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Ajánlat fizetése"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Közvetlen csatlakozás a címzetthez?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "A címzett csomópontja látni fogja az IP-címedet."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Csatlakozás"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Kiállító"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Érvényes eddig"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Darabár"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Mennyiség"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Legfeljebb %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Ez a mennyiség nem megengedett."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Összesen"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Üzenet a címzettnek (nem kötelező)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 / %2 karakter"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Legfeljebb %1 karakter, vezérlőkarakterek nélkül."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Egy fizetés ennek a címzettnek még folyamatban van."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Ez több, mint amennyit most Lightningon küldeni tudsz."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Fizetés folyamatban…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Fizetési kérelem igénylése a címzettől…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Kész"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Elrejtés"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10588,8 +10713,8 @@ msgid "Import Channel Backup?"
 msgstr ""
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Olvass be egy fizetési kérelmet, címet, LNURL-t, PSBT-t vagy csatorna biztonsági mentést"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Olvass be egy fizetési kérelmet, ajánlatot, címet, LNURL-t, PSBT-t vagy csatorna biztonsági mentést"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

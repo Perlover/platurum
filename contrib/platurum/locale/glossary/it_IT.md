@@ -80,6 +80,7 @@ usuale delle app wallet italiane (segnalato nella nota).
 | bump fee | Aumenta commissione | catalogo |
 | mempool | mempool (maschile: "nel mempool") | catalogo |
 | invoice | fattura | catalogo |
+| offer (BOLT12) | offerta | BOLT12 offer (BR-631); «offerta Lightning», «Pagamento di un'offerta»; not «fattura» |
 | payment request | richiesta di pagamento | catalogo |
 | request (noun) | richiesta | catalogo |
 | preimage | preimmagine | catalogo nei testi; l'etichetta inglese "Preimage" del catalogo si traduce |

@@ -89,6 +89,7 @@ its term is wrong or it has none, the note says so and the usual term of Persian
 | can send / can receive | قابل ارسال / قابل دریافت | labels; catalog «می توان ارسال نمود» not repeated |
 | send / receive / pay | ارسال / دریافت / پرداخت | buttons |
 | invoice | صورت‌حساب | catalog mixes «فاکتور» and «صورت‌حساب»; one term |
+| offer (BOLT12) | پیشنهاد | BOLT12 offer (BR-631); «پیشنهاد Lightning»، «پرداخت پیشنهاد»; not «صورت‌حساب» |
 | payment request / request | درخواست پرداخت / درخواست | catalog «درخواست‌ها» |
 | Paid / Unpaid | پرداخت‌شده / پرداخت‌نشده | invoice statuses |
 | Expired / Expiry / Expires | منقضی‌شده / انقضا / انقضا | label vs status |

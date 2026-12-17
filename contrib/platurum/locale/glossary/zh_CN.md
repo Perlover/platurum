@@ -51,6 +51,7 @@ Rules of this language (follow STYLE.md first):
 | send / receive / pay | 发送 / 接收 / 支付 | buttons; never swap |
 | payment | 付款 | |
 | invoice | 发票 | |
+| offer (BOLT12) | 报价 | BOLT12 offer (BR-631); «闪电网络报价», «支付报价»; not 发票 |
 | payment request | 支付请求 | |
 | recipient | 收款方 | |
 | sign / signature | 签名 | |

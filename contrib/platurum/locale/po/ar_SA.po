@@ -1646,6 +1646,12 @@ msgstr "تم رصد فاتورة Lightning صالحة، لكن Lightning غير 
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "تم رصد فاتورة Lightning صالحة، لكن لا توجد قنوات مفتوحة"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "هذا عرض Lightning، لكن Lightning غير مفعّل في هذه المحفظة."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "هذا عرض Lightning، لكن لا توجد في هذه المحفظة قناة Lightning مفتوحة."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "خريطة شبكة Lightning قيد التحميل."
 
@@ -5731,6 +5737,39 @@ msgstr[3] "متصل بـ {0} عُقد."
 msgstr[4] "متصل بـ {0} عقدةً."
 msgstr[5] "متصل بـ {0} عقدة."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "لم يتمكن أيٌّ من شركاء قنواتك أو العقد المتصلة من تمرير الطلب إلى المستلم."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "تعذّر إرسال طلب الفاتورة إلى المستلم."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "لم يردّ المستلم على طلب الفاتورة. حاول مرة أخرى لاحقًا."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "لم تجتز فاتورة المستلم عمليات التحقق، لذا لم يُدفع أي شيء."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "رفض المستلم إصدار فاتورة."
+
+msgid "This offer has expired."
+msgstr "انتهت صلاحية هذا العرض."
+
+msgid "The payment could not be made."
+msgstr "تعذّر تنفيذ الدفعة."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "لم تسمح بالاتصال المباشر بالمستلم."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "هذا العرض لشبكة بيتكوين أخرى غير شبكة هذه المحفظة."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "هذا العرض تالف ولا يمكن قراءته."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "لا يمكن للتطبيق دفع هذا العرض: سعره محدد بعملة، لا بمبلغ من البيتكوين."
+
 msgid "Error parsing URI"
 msgstr "خطأ في تحليل URI"
 
@@ -5755,6 +5794,9 @@ msgstr "ردّ خادم المستلم بخطأ:"
 
 msgid "The recipient's server answered with an error."
 msgstr "ردّ خادم المستلم بخطأ."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "دفع عروض BOLT12 غير مدعوم بعد في نسخة الكمبيوتر."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10605,6 +10647,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "عرض"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "دفع عرض"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "الاتصال بالمستلم مباشرةً؟"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "سترى عقدة المستلم عنوان IP الخاص بك."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "اتصال"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "الجهة المُصدِرة"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "صالح حتى"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "سعر القطعة"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "الكمية"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "%1 كحد أقصى"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "هذه الكمية غير مسموح بها."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "الإجمالي"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "ملاحظة للمستلم (اختياري)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "الأحرف: %1 من %2"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "الحد الأقصى %1 من الأحرف، دون أحرف تحكم."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "لا تزال دفعة إلى هذا المستلم قيد التنفيذ."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "هذا أكثر مما يمكنك إرساله عبر Lightning الآن."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "جارٍ الدفع…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "جارٍ طلب فاتورة من المستلم…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "تم"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "إخفاء"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "فتح قناة Lightning"
@@ -10821,8 +10946,8 @@ msgid "Import Channel Backup?"
 msgstr "استيراد النسخة الاحتياطية للقناة؟"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "امسح فاتورة أو عنوانًا أو LNURL أو PSBT أو نسخة احتياطية لقناة"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "امسح فاتورة أو عرضًا أو عنوانًا أو LNURL أو PSBT أو نسخة احتياطية لقناة"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

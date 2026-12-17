@@ -74,6 +74,7 @@ Hungarian wallet apps.
 | Manual (fee method) | Kézi | |
 | FIXED (fee method) | RÖGZÍTETT | |
 | invoice | fizetési kérelem | catalog (mostly) |
+| offer (BOLT12) | ajánlat | BOLT12 offer (BR-631); «Lightning ajánlat», «Ajánlat fizetése»; not «fizetési kérelem» (invoice) |
 | payment request | fizetési kérelem | catalog |
 | label (user note) | címke | catalog |
 | label (pseudonym in shared logs) | jelölés | not the user's label |

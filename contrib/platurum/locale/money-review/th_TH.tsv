@@ -1357,3 +1357,24 @@ HomeTab|	To receive your first funds, tap the button with this icon above.	both	
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	both	951bc2939d473d0cc01f0f6cfbb2bcc21f030bce5f53202c4f4100cc406c258d	fork	OK		The withdrawn money {amount} from {site} has not come in yet, and the invoice for this item has expired.
 	Withdrawal from {site} failed: {error}	both	66601357f90efbdc9c82bb80c30aa39df02d47529805bd52aceec26dfc6cf123	fork	OK		Withdrawing money from {site} did not succeed: {error}
 LnurlWithdrawRequestDialog|	Waiting for payment from %1…	both	6e5687ce89d2f415439a19ab30e586165c719c4eb8390747d5075b4aee2b859e	fork	OK		Waiting for payment from %1…
+	None of your channel partners or connected nodes could pass the request on to the recipient.	both	16af57ff43af6a63724dae8213891148bce2e29f244df5939c8e13155328a969	fork	OK	the outcome of one press of Pay (BR-616)	There is no node that you have a channel with or are connected to that can forward the request to the recipient.
+	The request for an invoice could not be sent to the recipient.	both	d097c0597c4816980e7f7e99f4bdc869944c36f03e48b07e8c47f4c5a359a6fe	fork	OK		Cannot send the invoice [ใบแจ้งหนี้] request to the recipient.
+	The recipient did not answer the request for an invoice. Try again later.	both	863e4bca93e49133ea844a39909a2075fa99e1dcb4cd8725e264c0a427f592e0	fork	OK		The recipient did not answer the invoice [ใบแจ้งหนี้] request. Please try again later.
+	The recipient's invoice did not pass the checks, so nothing was paid.	both	e7cf092411086bf64427b65a07806271f570d66726e87e702383815d2017e944	fork	OK		The recipient's invoice [ใบแจ้งหนี้] did not pass the check, so there was no payment of any money at all.
+	The recipient refused to issue an invoice.	both	802c2d911401cbdf04f68b4c73477e137c490c10ee721bdab252a12010c978c8	fork	OK		The recipient refused to issue an invoice [ใบแจ้งหนี้, 'debt-notice slip'].
+	This offer has expired.	both	ba0255780e2cfe37d46158455eae2a54e52d27fc783689f574b590d1e38e71c1	fork	OK	the outcome of one press of Pay (BR-616)	This offer [ข้อเสนอ] has already expired.
+	The payment could not be made.	both	53ef0318cbb8c1fbb039090f0355b017a812515258224c835f388b44efec0bd6	fork	OK		Paying money did not succeed.
+	You did not allow a direct connection to the recipient.	both	2baf5c0ed3fb9715b822d2aaaac0dc75a4ae641fe117e56ad709cdf7ec53d5dd	fork	OK	the outcome of one press of Pay (BR-616)	You did not allow connecting to the recipient directly.
+	This offer is for another Bitcoin network than this wallet.	both	327094ea702f112885adadac99b91af9f45214f8249a63b715bf01d849f9bdb2	fork	OK		This offer [ข้อเสนอ] belongs to another Bitcoin network, not the network of this wallet.
+	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	both	6beaa8ac8d8c8e2a30d73ae9e4e28dd61400d5575ed05ec3d128ee5b8a63f0f7	fork	OK		The app cannot pay this offer [ข้อเสนอ]: the price is set as a currency, not a bitcoin amount.
+OfferPayPage|	Pay an offer	both	81b3eea1574d79af10c8389f7db52a21de61b77a186f5dbe071f92ea378ba45d	fork	OK		Pay money according to the offer [ข้อเสนอ]
+OfferPayPage|	Price per item	both	39f5965000bf960331518d1fd11f5f32fdbbe76d84a47846b1cae5860626a043	fork	OK		Price per piece
+OfferPayPage|	Quantity	both	4d584e2714e822e879ad875b017f071e6fb3200e5f44a3e7bfc33f94edcbb8ba	fork	OK	quantity of items (Total = price per item x quantity)	Number of pieces
+OfferPayPage|	At most %1	both	cfec57916e343b515ae72b0a5650af49153ccbc43154d3358ce5444295853362	fork	OK	quantity of items (Total = price per item x quantity)	Not more than %1
+OfferPayPage|	Total	both	5d9a4a1946e9019fe32d935541f8eee56b368ab55401ba79fccedb9477f3a1c7	fork	OK		Total
+OfferPayPage|	A payment to this recipient is still in progress.	both	9591be6374a6e54c94032210ff61b167535c7ae901ba174619b9d15674943fe7	fork	OK		The payment to this recipient is still proceeding.
+OfferPayPage|	This is more than you can send over Lightning right now.	both	5502c8a619f8cd3b4a1aa6e5dc71f9ccb1434e9b055e225afd77fb087a93fbdf	fork	OK		This amount is more than what you can send via Lightning right now.
+OfferPayPage|	Paying…	both	172e9c3d3e95ee5bed8b5e974d38774874cfc0bc6bca89f76a85146ba4dadf36	fork	OK	the payment in progress (BR-616)	Paying money…
+OfferPayPage|	Requesting an invoice from the recipient…	both	0c220e1ffeb21ab7dfef364b55941b5497e91ad7f2a7599567c8314028cc6c09	fork	OK		Requesting an invoice [ใบแจ้งหนี้] from the recipient…
+OfferPayPage|	Hide	both	912d0b98879253cadf280a70b015f776d35db172c73ecc323cddc18e1b7a87f5	fork	OK	the payment in progress (BR-616)	Hide
+SendDialog|	Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup	both	de3de758478645d69cd2e35a70fe605eafe1310e81a7798b8f2bea8008f598b5	fork	OK		Scan an invoice [ใบแจ้งหนี้], offer [ข้อเสนอ], address, LNURL, PSBT or the channel's [ช่องทาง] backup data

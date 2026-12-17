@@ -125,6 +125,7 @@ one of Slovenian wallet and phone apps.
 | Submarine Payments | Podmorska plačila | feature name |
 | swap provider / swap server | ponudnik zamenjav / strežnik zamenjav | |
 | invoice | račun | Lightning invoice = račun Lightning |
+| offer (BOLT12) | ponudba | BOLT12 offer (BR-631); «ponudba Lightning», «Plačilo ponudbe»; not «račun» |
 | payment request / request | zahtevek za plačilo / zahtevek | |
 | Paid / Unpaid | Plačano / Neplačano | invoice statuses |
 | Expired / Expiry / Expires | Poteklo / Veljavnost / Poteče | |

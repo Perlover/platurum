@@ -1106,3 +1106,24 @@ HomeTab|	To receive your first funds, tap the button with this icon above.	both	
 	Withdrawal from {site} failed: {error}	both	e5f0b73586eaee86b1082e48d373bc6b7fed257a8a8c9c557dbaf354bd385202	fork	OK		The withdrawal from {site} failed: {error}
 LnurlWithdrawRequestDialog|	Waiting for payment from %1…	both	35fce0939abb8d49d9be15d1700bf96886ce6c70fe211033902b75c7a927b33b	fork	OK		Waiting for payment from %1…
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	both	bb1e38587f31cfda88c437b313d22b9dec470fa69331051af1337ea9c1064167	fork	OK		The withdrawal of {amount} from {site} did not arrive, and its billing document expired.
+	None of your channel partners or connected nodes could pass the request on to the recipient.	both	553939d693f85f28e3785c5df338c064cf1aef140457cb1cf48e60e7e4aea17d	fork	OK	the outcome of one press of Pay (BR-616)	No node with which you have a channel or a connection was able to forward the request to the recipient.
+	The request for an invoice could not be sent to the recipient.	both	ac39024ae4517a267e7fa93a6fbf01a3d641a6a147df9328dd5141f3fecebdfc	fork	OK		The voucher request was not sent to the recipient.
+	The recipient did not answer the request for an invoice. Try again later.	both	adda7f6e067222c6b53fd928d43ab85899b356658c55833fc6f63f91c99cd76f	fork	OK		The recipient did not answer the voucher request. Try again later.
+	The recipient's invoice did not pass the checks, so nothing was paid.	both	2f46cdec45c3936e6be845e21c8500a1f50476a24f392ea5cd643b343d371e65	fork	OK		The recipient's voucher did not pass the checks, so nothing was paid.
+	The recipient refused to issue an invoice.	both	4b731fcf439d7ce1fefdbc1ea71daa5bc5fbfca106481c87f8b93899254f795a	fork	OK		The recipient refused to issue a voucher.
+	This offer has expired.	both	07218a4152e159e4c9ff5b233300ab6dff5a5a74b2c2059c732ba780f807eec8	fork	OK	the outcome of one press of Pay (BR-616)	This offer has expired.
+	The payment could not be made.	both	517a95ff2a00607a10299daaeb68cd58c2bbc03471b55d046438e8edd9ca60b3	fork	OK		Payment was not possible.
+	You did not allow a direct connection to the recipient.	both	14eea56f420f460df9d20a423ddef5986d7bc5f83d8c46d9b9a13b8862d0795c	fork	OK	the outcome of one press of Pay (BR-616)	You did not allow the direct connection with the recipient.
+	This offer is for another Bitcoin network than this wallet.	both	5318ba03f1161f47293554cad84c8639363581268b5f04c08b88ba845b7ad29d	fork	OK		This offer is for a different Bitcoin network from that of the wallet.
+	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	both	de10075ad842d1c3161273252deb04690006dee8f1095b1a24f279ea4b9476d5	fork	OK		The app cannot pay this offer: its price is in a currency, not an amount in bitcoin.
+OfferPayPage|	Pay an offer	both	6e6092a6085b56acf21ae0bba2c52f46307bb0067ae69a33098945212119d91f	fork	OK		Payment of offer
+OfferPayPage|	Price per item	both	ad4c1b42d2eecce6ae800e59eb7a8c2982d931a8868d195b9ed0c2987e05038e	fork	OK		Price per item
+OfferPayPage|	Quantity	both	564dce712c8198e6f9aa0a03aab133d8b6aa814cbef89e0d4c6ee3cab2e3061d	fork	OK	quantity of items (Total = price per item x quantity)	Quantity
+OfferPayPage|	At most %1	both	d862da085a0b3d3c22feef04516a12ea892aa8f3043bfeb75b41b201037acec5	fork	OK	quantity of items (Total = price per item x quantity)	Up to %1
+OfferPayPage|	Total	both	9e81207194d1d76c99ad20b5cddd0f7a4db934048d2afc65c8ba1ee2e1a0fc36	fork	OK		Total
+OfferPayPage|	A payment to this recipient is still in progress.	both	dfa3f43423c19dbcff98e985887b3e4c3ff7f387a2e2b771b04f607de03af7ce	fork	OK		A payment to this recipient is still pending.
+OfferPayPage|	This is more than you can send over Lightning right now.	both	d9a009ec453061661aec6842c316a7eee7330b4c6e082c7d7c5430d5e00d0385	fork	OK		This exceeds what you can send now via Lightning.
+OfferPayPage|	Paying…	both	4e808aea5984482f9be57ae84711ad873feb4d169ef07e8a7bb6f41f6ca5abb9	fork	OK	the payment in progress (BR-616)	Payment…
+OfferPayPage|	Requesting an invoice from the recipient…	both	607412d94186adf523f6b68bbdf083449e1009c3e078153fec7f930c5b8294e9	fork	OK		A [supporting] document is being requested from the recipient…
+OfferPayPage|	Hide	both	eaaf1eccfea451c6bde6730c3cf31887e01764ca3b1f7e7e98cf1c5ed5c4b787	fork	OK	the payment in progress (BR-616)	Hiding
+SendDialog|	Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup	both	0562b30be49d0fc6b25a064abe7a8a2d3c01b2b7781c525d2515a68389f00808	fork	OK		Scan a voucher (accounting document), offer, address, LNURL [loan], PSBT [loan] or channel backup

@@ -110,6 +110,7 @@ Rules of this language (follow STYLE.md first):
 | bump fee | கட்டணத்தை உயர்த்து | |
 | historic rates | வரலாற்று மாற்று விகிதங்கள் | fiat exchange rates |
 | invoice | விலைப்பட்டியல் | |
+| offer (BOLT12) | ஆஃபர் | BOLT12 offer (BR-631), a loan word like வாலட், நோட், சேனல்; «Lightning ஆஃபர்», «ஆஃபர் செலுத்துதல்»; not «சலுகை» (discount), not «விலைப்பட்டியல்» |
 | payment request | கட்டணக் கோரிக்கை | |
 | paid / unpaid | செலுத்தப்பட்டது / செலுத்தப்படவில்லை | statuses |
 | expired / expires / expiry | காலாவதியானது / காலாவதியாகும் / காலாவதி | |

@@ -1572,6 +1572,12 @@ msgstr "Geçerli bir Lightning faturası algılandı, ancak bu cüzdanda Lightni
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Geçerli bir Lightning faturası algılandı, ancak açık kanal yok"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Bu bir Lightning teklifi, ancak bu cüzdanda Lightning aktif değil."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Bu bir Lightning teklifi, ancak bu cüzdanda açık Lightning kanalı yok."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning Ağı haritası yükleniyor."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0} düğüme bağlanıldı."
 msgstr[1] "{0} düğüme bağlanıldı."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Kanal eşlerinizden veya bağlı düğümlerinizden hiçbiri talebi alıcıya iletemedi."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Fatura talebi alıcıya gönderilemedi."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Alıcı fatura talebine yanıt vermedi. Daha sonra yeniden deneyin."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Alıcının faturası kontrollerden geçemedi, bu yüzden hiçbir ödeme yapılmadı."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Alıcı fatura düzenlemeyi reddetti."
+
+msgid "This offer has expired."
+msgstr "Bu teklifin süresi doldu."
+
+msgid "The payment could not be made."
+msgstr "Ödeme yapılamadı."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Alıcıya doğrudan bağlanmaya izin vermediniz."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Bu teklif, bu cüzdanınkinden farklı bir Bitcoin ağı için."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Bu teklif bozuk ve okunamıyor."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Uygulama bu teklifi ödeyemez: fiyatı bitcoin miktarı olarak değil, bir para biriminde belirlenmiş."
+
 msgid "Error parsing URI"
 msgstr "URI ayrıştırılırken hata"
 
@@ -5669,6 +5708,9 @@ msgstr "Alıcının sunucusu bir hatayla yanıt verdi:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Alıcının sunucusu bir hatayla yanıt verdi."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "BOLT12 tekliflerini ödemek masaüstü sürümünde henüz desteklenmiyor."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Göster"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Teklif ödemesi"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Alıcıya doğrudan bağlanılsın mı?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Alıcının düğümü IP adresinizi görecek."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Bağlan"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Yayınlayan"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Son geçerlilik"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Birim fiyat"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Adet"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "En fazla %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Bu adede izin verilmiyor."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Toplam"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Alıcıya not (isteğe bağlı)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 / %2 karakter"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "En fazla %1 karakter, kontrol karakteri olmadan."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Bu alıcıya yapılan bir ödeme hâlâ sürüyor."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Bu, şu anda Lightning üzerinden gönderebileceğinizden fazla."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Ödeniyor…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Alıcıdan fatura isteniyor…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Bitti"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Gizle"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Kanal yedeği içe aktarılsın mı?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Bir fatura, adres, LNURL, PSBT veya kanal yedeği tarayın"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Bir fatura, teklif, adres, LNURL, PSBT veya kanal yedeği tarayın"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

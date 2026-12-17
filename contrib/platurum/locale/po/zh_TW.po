@@ -1553,6 +1553,12 @@ msgstr "偵測到有效的 Lightning 發票，但此錢包未啟用 Lightning，
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "偵測到有效的 Lightning 發票，但沒有已開啟的通道"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "這是 Lightning 報價，但此錢包未啟用 Lightning。"
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "這是 Lightning 報價，但此錢包沒有已開啟的 Lightning 通道。"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning 網路地圖正在載入。"
 
@@ -5623,6 +5629,39 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "已連線到 {0} 個節點。"
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "您的通道對等節點和已連線的節點都無法將請求轉交給收款方。"
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "無法向收款方發送發票請求。"
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "收款方沒有回應發票請求。請稍後再試。"
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "收款方的發票未通過檢查，因此未支付任何款項。"
+
+msgid "The recipient refused to issue an invoice."
+msgstr "收款方拒絕開立發票。"
+
+msgid "This offer has expired."
+msgstr "此報價已過期。"
+
+msgid "The payment could not be made."
+msgstr "無法完成付款。"
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "您未允許與收款方直接連線。"
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "此報價屬於另一個比特幣網路，而非此錢包所用的網路。"
+
+msgid "This offer is damaged and cannot be read."
+msgstr "此報價已損毀，無法讀取。"
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "本應用程式無法支付此報價：其價格以貨幣標示，而非比特幣金額。"
+
 msgid "Error parsing URI"
 msgstr "解析 URI 時發生錯誤"
 
@@ -5647,6 +5686,9 @@ msgstr "收款方的伺服器傳回錯誤："
 
 msgid "The recipient's server answered with an error."
 msgstr "收款方的伺服器傳回錯誤。"
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "電腦版目前尚不支援支付 BOLT12 報價。"
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10365,6 +10407,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "顯示"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "支付報價"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "要直接連線到收款方嗎？"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "收款方的節點將看到您的 IP 位址。"
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "連線"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "發布方"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "有效期限至"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "單價"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "數量"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "最多 %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "不允許此數量。"
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "合計"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "給收款方的附註（選填）"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1/%2 個字元"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "最多 %1 個字元，不得包含控制字元。"
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "給此收款方的付款仍在進行中。"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "這超過了您目前可透過 Lightning 發送的金額。"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "正在付款…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "正在向收款方請求發票…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "完成"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "隱藏"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "開啟 Lightning 通道"
@@ -10571,8 +10696,8 @@ msgid "Import Channel Backup?"
 msgstr "要匯入通道備份嗎？"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "掃描發票、位址、LNURL、PSBT 或通道備份"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "掃描發票、報價、位址、LNURL、PSBT 或通道備份"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

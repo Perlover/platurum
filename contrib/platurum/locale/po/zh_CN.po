@@ -1545,6 +1545,12 @@ msgstr ""
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr ""
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "这是闪电网络报价，但此钱包未启用闪电网络。"
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "这是闪电网络报价，但此钱包没有已打开的闪电通道。"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "闪电网络地图正在加载。"
 
@@ -5612,6 +5618,39 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "已连接到 {0} 个节点。"
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "您的通道对等节点和已连接的节点都无法将请求转交给收款方。"
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "无法向收款方发送发票请求。"
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "收款方没有回应发票请求。请稍后重试。"
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "收款方的发票未通过检查，因此未支付任何款项。"
+
+msgid "The recipient refused to issue an invoice."
+msgstr "收款方拒绝开具发票。"
+
+msgid "This offer has expired."
+msgstr "此报价已过期。"
+
+msgid "The payment could not be made."
+msgstr "无法完成付款。"
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "您未允许与收款方直接连接。"
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "此报价属于另一个比特币网络，而非此钱包所用的网络。"
+
+msgid "This offer is damaged and cannot be read."
+msgstr "此报价已损坏，无法读取。"
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "本应用无法支付此报价：其价格以货币标示，而非比特币金额。"
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5636,6 +5675,9 @@ msgstr "收款方的服务器返回了错误："
 
 msgid "The recipient's server answered with an error."
 msgstr "收款方的服务器返回了错误。"
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "电脑版暂不支持支付 BOLT12 报价。"
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10313,6 +10355,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "显示"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "支付报价"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "直接连接到收款方？"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "收款方的节点将看到您的 IP 地址。"
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "连接"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "发布方"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "有效期至"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "单价"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "数量"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "最多 %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "不允许此数量。"
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "合计"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "给收款方的留言（可选）"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1/%2 个字符"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "最多 %1 个字符，不得包含控制字符。"
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "向此收款方的付款仍在进行中。"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "这超过了您目前可通过闪电网络发送的金额。"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "正在支付…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "正在向收款方请求发票…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "完成"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "隐藏"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10519,8 +10644,8 @@ msgid "Import Channel Backup?"
 msgstr ""
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr ""
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "扫描发票、报价、地址、LNURL、PSBT或通道备份"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

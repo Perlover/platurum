@@ -115,6 +115,7 @@ Rules of this language (follow STYLE.md first):
 | bump fee | เพิ่มค่าธรรมเนียม | |
 | historic rates | อัตราแลกเปลี่ยนย้อนหลัง | fiat exchange rates |
 | invoice | ใบแจ้งหนี้ | catalog |
+| offer (BOLT12) | ข้อเสนอ | BOLT12 offer (BR-631); «ข้อเสนอ Lightning», «ชำระเงินตามข้อเสนอ»; not «ใบแจ้งหนี้» |
 | payment request | คำขอชำระเงิน | catalog |
 | paid / unpaid | ชำระแล้ว / ยังไม่ได้ชำระ | invoice statuses |
 | expired / expires / expiry | หมดอายุแล้ว / หมดอายุ / วันหมดอายุ | |

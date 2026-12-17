@@ -58,6 +58,7 @@ German wallet apps.
 | bump fee | Gebühr erhöhen | |
 | fee estimates | Gebührenschätzungen | |
 | invoice | Rechnung | |
+| offer (BOLT12) | Angebot | BOLT12 offer (BR-631); «Lightning-Angebot», «BOLT12-Angebote», «Angebot bezahlen»; not «Rechnung» |
 | Lightning invoice (title) | Lightning-Rechnung | BR-478: a hyphenated compound, as «Lightning-Kanäle» |
 | payment request | Zahlungsaufforderung | |
 | request | Anfrage | |

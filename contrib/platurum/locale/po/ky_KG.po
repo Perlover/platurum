@@ -1572,6 +1572,12 @@ msgstr "Жарактуу Lightning эсеби табылды, бирок бул 
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Жарактуу Lightning эсеби табылды, бирок ачык каналдар жок"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Бул Lightning сунушу, бирок бул капчыкта Lightning күйгүзүлгөн эмес."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Бул Lightning сунушу, бирок бул капчыкта ачык Lightning каналы жок."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning тармагынын картасы жүктөлүүдө."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0} түйүнгө туташкан."
 msgstr[1] "{0} түйүнгө туташкан."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Каналдагы өнөктөштөрүңүздүн жана туташкан түйүндөрдүн бири да сурамды алуучуга өткөрө алган жок."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Эсеп сурамын алуучуга жөнөтүү мүмкүн болгон жок."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Алуучу эсеп сурамына жооп берген жок. Кийинчерээк кайра аракет кылыңыз."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Алуучунун эсеби текшерүүдөн өткөн жок, ошондуктан эч нерсе төлөнгөн жок."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Алуучу эсеп түзүүдөн баш тартты."
+
+msgid "This offer has expired."
+msgstr "Бул сунуштун мөөнөтү өтүп кетти."
+
+msgid "The payment could not be made."
+msgstr "Төлөмдү аткаруу мүмкүн болгон жок."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Сиз алуучуга түз туташууга уруксат берген жоксуз."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Бул сунуш бул капчыктын эмес, башка Bitcoin тармагына тиешелүү."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Бул сунуш бузулган, аны окуу мүмкүн эмес."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Колдонмо бул сунушту төлөй албайт: анын баасы биткоин суммасы менен эмес, валюта менен көрсөтүлгөн."
+
 msgid "Error parsing URI"
 msgstr "URI-ди талдоодо ката"
 
@@ -5669,6 +5708,9 @@ msgstr "Алуучунун сервери ката менен жооп берд�
 
 msgid "The recipient's server answered with an error."
 msgstr "Алуучунун сервери ката менен жооп берди."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Компьютер версиясында BOLT12 сунуштарын төлөө азырынча колдоого алынбайт."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Көрсөтүү"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Сунушту төлөө"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Алуучуга түз туташылсынбы?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Алуучунун түйүнү сиздин IP дарегиңизди көрөт."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Туташуу"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Чыгарган"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Жарактуулук мөөнөтү"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Даанасынын баасы"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Саны"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Эң көп %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Мындай санга уруксат жок."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Жалпы"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Алуучуга билдирүү (милдеттүү эмес)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%2 белгиден %1"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Эң көп %1 белги, башкаруучу белгилерсиз."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Бул алуучуга төлөм дагы эле жүрүп жатат."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Бул азыр Lightning аркылуу жөнөтүүгө боло турган суммадан көп."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Төлөм жүрүп жатат…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Алуучудан эсеп суралууда…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Даяр"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Жашыруу"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Lightning каналын ачуу"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Каналдын камдык көчүрмөсү импорттолсунбу?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Эсепти, даректи, LNURL-ду, PSBT-ни же каналдын камдык көчүрмөсүн сканерлеңиз"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Эсепти, сунушту, даректи, LNURL-ду, PSBT-ни же каналдын камдык көчүрмөсүн сканерлеңиз"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

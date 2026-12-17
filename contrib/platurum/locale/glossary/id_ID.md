@@ -53,6 +53,7 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | Manual (fee method) | Manual | set by hand |
 | ETA (fee method) | ETA | catalog "EWT" is a mistranslation; keep ETA |
 | invoice | tagihan | catalog ("Invoices" → "Tagihan") |
+| offer (BOLT12) | penawaran | BOLT12 offer (BR-631); «penawaran Lightning», «Pembayaran penawaran»; not «tagihan» |
 | payment request | permintaan pembayaran | catalog |
 | Paid | Lunas | catalog; invoice status |
 | Unpaid | Belum dibayar | invoice status |

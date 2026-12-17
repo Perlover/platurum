@@ -62,6 +62,7 @@ Czech wallet apps.
 | bump fee | Navýšit poplatek | catalog button |
 | fee estimates | odhady poplatků | catalog |
 | invoice | faktura | catalog |
+| offer (BOLT12) | nabídka | BOLT12 offer (BR-631); «nabídka Lightning», «Zaplacení nabídky»; not «faktura» |
 | payment request | žádost o platbu / platební požadavek | catalog |
 | label (user note) | štítek | catalog |
 | label (pseudonym in shared logs) | zástupné označení | not the user's label |

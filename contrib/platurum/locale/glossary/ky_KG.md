@@ -82,6 +82,7 @@ Most wallet terms are not in it; for those the usual term of Kyrgyz banking / wa
 | send / receive / pay | жөнөтүү / алуу / төлөө | catalog "Жөнөтүү" |
 | sender / recipient, payee | жөнөтүүчү / алуучу | |
 | invoice | эсеп | Lightning invoice = Lightning эсеби |
+| offer (BOLT12) | сунуш | BOLT12 offer (BR-631); «Lightning сунушу», «Сунушту төлөө»; not «эсеп», not «оферта» (legal term) |
 | payment request | төлөм сурамы | |
 | Paid / Unpaid | Төлөнгөн / Төлөнбөгөн | statuses |
 | Expired / Expiry / Expires | Мөөнөтү өткөн / Мөөнөтү / Мөөнөтү бүтөт | |

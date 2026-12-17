@@ -1545,6 +1545,12 @@ msgstr "Tagihan Lightning yang valid terdeteksi, tetapi Lightning tidak diaktifk
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Tagihan Lightning yang valid terdeteksi, tetapi tidak ada saluran yang terbuka"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Ini penawaran Lightning, tetapi Lightning tidak aktif di dompet ini."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Ini penawaran Lightning, tetapi dompet ini tak punya saluran Lightning terbuka."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Peta Jaringan Lightning sedang dimuat."
 
@@ -5615,6 +5621,39 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "Terhubung ke {0} node."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Tidak ada mitra saluran atau node terhubung Anda yang dapat meneruskan permintaan ke penerima."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Permintaan tagihan tidak dapat dikirim ke penerima."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Penerima tidak menjawab permintaan tagihan. Coba lagi nanti."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Tagihan penerima tidak lolos pemeriksaan, jadi tidak ada yang dibayar."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Penerima menolak menerbitkan tagihan."
+
+msgid "This offer has expired."
+msgstr "Penawaran ini sudah kedaluwarsa."
+
+msgid "The payment could not be made."
+msgstr "Pembayaran tidak dapat dilakukan."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Anda tidak mengizinkan koneksi langsung ke penerima."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Penawaran ini untuk jaringan Bitcoin lain, bukan jaringan dompet ini."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Penawaran ini rusak dan tidak dapat dibaca."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Aplikasi tidak dapat membayar penawaran ini: harganya dalam mata uang, bukan jumlah bitcoin."
+
 msgid "Error parsing URI"
 msgstr "Kesalahan saat membaca URI"
 
@@ -5639,6 +5678,9 @@ msgstr "Server penerima menjawab dengan kesalahan:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Server penerima menjawab dengan kesalahan."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Pembayaran penawaran BOLT12 belum didukung di versi komputer."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10357,6 +10399,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Lihat"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Pembayaran penawaran"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Hubungkan langsung ke penerima?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Node penerima akan melihat alamat IP Anda."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Hubungkan"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Diterbitkan oleh"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Berlaku hingga"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Harga per item"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Kuantitas"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Maksimal %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Kuantitas ini tidak diizinkan."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Total"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Pesan untuk penerima (opsional)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 dari %2 karakter"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Maksimal %1 karakter, tanpa karakter kontrol."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Pembayaran ke penerima ini masih diproses."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Ini melebihi yang dapat Anda kirim via Lightning saat ini."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Membayar…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Meminta tagihan dari penerima…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Selesai"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Sembunyikan"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Buka saluran Lightning"
@@ -10563,8 +10688,8 @@ msgid "Import Channel Backup?"
 msgstr "Impor cadangan saluran?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Pindai tagihan, alamat, LNURL, PSBT, atau cadangan saluran"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Pindai tagihan, penawaran, alamat, LNURL, PSBT, atau cadangan saluran"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

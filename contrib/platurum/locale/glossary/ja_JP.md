@@ -91,6 +91,7 @@ Rules of this language (follow STYLE.md first):
 | swap provider | スワッププロバイダー | |
 | reverse swap / forward | リバース / フォワード | |
 | invoice | 請求書 | catalog |
+| offer (BOLT12) | オファー | BOLT12 offer (BR-631); «ライトニングのオファー», «オファーの支払い»; not 請求書 |
 | payment request | 支払い請求 | catalog |
 | just-in-time channel | ジャストインタイムチャネル | |
 | withdraw / withdrawal (LNURL) | 引き出し | |

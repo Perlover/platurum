@@ -1610,6 +1610,12 @@ msgstr "Zaznan je veljaven račun Lightning, vendar Lightning v denarnici ni omo
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Zaznan je veljaven račun Lightning, vendar ni odprtih kanalov"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "To je ponudba Lightning, vendar Lightning v tej denarnici ni omogočen."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "To je ponudba Lightning, vendar ta denarnica nima odprtega kanala Lightning."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Zemljevid omrežja Lightning se nalaga."
 
@@ -5689,6 +5695,39 @@ msgstr[1] "Povezano z {0} vozliščema."
 msgstr[2] "Povezano z {0} vozlišči."
 msgstr[3] "Povezano z {0} vozlišči."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Nobeden od soležnikov vaših kanalov in povezanih vozlišč ni mogel zahteve posredovati prejemniku."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Zahteve za račun ni bilo mogoče poslati prejemniku."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Prejemnik se ni odzval na zahtevo za račun. Poskusite pozneje."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Račun prejemnika ni prestal preverjanja, zato ni bilo nič plačano."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Prejemnik je zavrnil izdajo računa."
+
+msgid "This offer has expired."
+msgstr "Ta ponudba je potekla."
+
+msgid "The payment could not be made."
+msgstr "Plačila ni bilo mogoče izvesti."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Niste dovolili neposredne povezave s prejemnikom."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Ta ponudba je za drugo omrežje Bitcoin kot ta denarnica."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Ta ponudba je poškodovana in je ni mogoče prebrati."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Aplikacija te ponudbe ne more plačati: njena cena je podana v valuti, ne kot znesek v bitcoinih."
+
 msgid "Error parsing URI"
 msgstr "Napaka pri razčlenjevanju URI"
 
@@ -5713,6 +5752,9 @@ msgstr "Strežnik prejemnika je odgovoril z napako:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Strežnik prejemnika je odgovoril z napako."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Plačevanje ponudb BOLT12 v različici za računalnik še ni podprto."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10512,6 +10554,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Prikaži"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Plačilo ponudbe"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Neposredna povezava s prejemnikom?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Vozlišče prejemnika bo videlo vaš naslov IP."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Poveži"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Izdajatelj"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Velja do"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Cena na kos"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Količina"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Največ %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Ta količina ni dovoljena."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Skupaj"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Sporočilo prejemniku (neobvezno)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 od %2 znakov"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Največ %1 znakov, brez krmilnih znakov."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Plačilo temu prejemniku še poteka."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "To je več, kot lahko zdaj pošljete prek omrežja Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Plačujem…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Od prejemnika zahtevam račun…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Končano"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Skrij"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Odpri kanal Lightning"
@@ -10724,8 +10849,8 @@ msgid "Import Channel Backup?"
 msgstr "Želite uvoziti varnostno kopijo kanala?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Skenirajte račun, naslov, LNURL, PSBT ali varnostno kopijo kanala"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Skenirajte račun, ponudbo, naslov, LNURL, PSBT ali varnostno kopijo kanala"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

@@ -70,6 +70,7 @@ has none, the usual term of Esperanto software and wallet apps.
 | exchange rate / FX rate | kurzo | historic rates = historiaj kurzoj |
 | fiat | fiduca valuto | |
 | invoice | fakturo | |
+| offer (BOLT12) | oferto | BOLT12 offer (BR-631); «Lightning-oferto», «Pago de oferto»; not «fakturo» |
 | payment request | pagopeto | |
 | request | peto | |
 | paid / unpaid | pagita / nepagita | invoice status |

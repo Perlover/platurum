@@ -1553,6 +1553,12 @@ msgstr ""
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "ตรวจพบใบแจ้งหนี้ Lightning ที่ถูกต้อง แต่ไม่มีช่องทาง Lightning ที่เปิดอยู่"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "นี่คือข้อเสนอ Lightning แต่กระเป๋าเงินนี้ไม่ได้เปิดใช้ Lightning"
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "นี่คือข้อเสนอ Lightning แต่กระเป๋าเงินนี้ไม่มีช่องทาง Lightning ที่เปิดอยู่"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "กำลังโหลดแผนที่เครือข่าย Lightning"
 
@@ -5623,6 +5629,39 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "เชื่อมต่อกับ {0} โหนดแล้ว"
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "ไม่มีโหนดใดที่คุณมีช่องทางด้วยหรือเชื่อมต่ออยู่ซึ่งสามารถส่งต่อคำขอไปยังผู้รับได้"
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "ส่งคำขอใบแจ้งหนี้ไปยังผู้รับไม่ได้"
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "ผู้รับไม่ตอบคำขอใบแจ้งหนี้ โปรดลองอีกครั้งภายหลัง"
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "ใบแจ้งหนี้ของผู้รับไม่ผ่านการตรวจสอบ จึงไม่มีการชำระเงินใดๆ"
+
+msgid "The recipient refused to issue an invoice."
+msgstr "ผู้รับปฏิเสธที่จะออกใบแจ้งหนี้"
+
+msgid "This offer has expired."
+msgstr "ข้อเสนอนี้หมดอายุแล้ว"
+
+msgid "The payment could not be made."
+msgstr "ชำระเงินไม่สำเร็จ"
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "คุณไม่ได้อนุญาตให้เชื่อมต่อกับผู้รับโดยตรง"
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "ข้อเสนอนี้เป็นของเครือข่าย Bitcoin อื่น ไม่ใช่เครือข่ายของกระเป๋าเงินนี้"
+
+msgid "This offer is damaged and cannot be read."
+msgstr "ข้อเสนอนี้เสียหายและอ่านไม่ได้"
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "แอปชำระข้อเสนอนี้ไม่ได้: ราคากำหนดเป็นสกุลเงิน ไม่ใช่จำนวนบิตคอยน์"
+
 msgid "Error parsing URI"
 msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ URI"
 
@@ -5647,6 +5686,9 @@ msgstr "เซิร์ฟเวอร์ของผู้รับตอบก
 
 msgid "The recipient's server answered with an error."
 msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด"
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "เวอร์ชันคอมพิวเตอร์ยังไม่รองรับการชำระข้อเสนอ BOLT12"
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10365,6 +10407,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "แสดง"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "ชำระเงินตามข้อเสนอ"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "เชื่อมต่อกับผู้รับโดยตรงหรือไม่?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "โหนดของผู้รับจะเห็นที่อยู่ IP ของคุณ"
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "เชื่อมต่อ"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "ออกโดย"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "ใช้ได้ถึง"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "ราคาต่อชิ้น"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "จำนวนชิ้น"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "ไม่เกิน %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "ไม่อนุญาตจำนวนชิ้นนี้"
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "รวม"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "ข้อความถึงผู้รับ (ไม่บังคับ)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 จาก %2 ตัวอักษร"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "ไม่เกิน %1 ตัวอักษร และห้ามมีอักขระควบคุม"
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "การชำระเงินให้ผู้รับนี้ยังดำเนินอยู่"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "จำนวนนี้มากกว่าที่คุณส่งผ่าน Lightning ได้ในตอนนี้"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "กำลังชำระเงิน…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "กำลังขอใบแจ้งหนี้จากผู้รับ…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "เสร็จสิ้น"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "ซ่อน"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "เปิดช่องทาง Lightning"
@@ -10571,8 +10696,8 @@ msgid "Import Channel Backup?"
 msgstr "นำเข้าข้อมูลสำรองของช่องทาง?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "สแกนใบแจ้งหนี้, ที่อยู่, LNURL, PSBT หรือข้อมูลสำรองของช่องทาง"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "สแกนใบแจ้งหนี้, ข้อเสนอ, ที่อยู่, LNURL, PSBT หรือข้อมูลสำรองของช่องทาง"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

@@ -1572,6 +1572,12 @@ msgstr "صورت‌حساب Lightning معتبری شناسایی شد، اما 
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "صورت‌حساب Lightning معتبری شناسایی شد، اما هیچ کانال بازی وجود ندارد"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "این یک پیشنهاد Lightning است، اما Lightning در این کیف پول فعال نیست."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "این یک پیشنهاد Lightning است، اما این کیف پول کانال Lightning باز ندارد."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "نقشهٔ شبکهٔ Lightning در حال بارگذاری است."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "متصل به {0} گره."
 msgstr[1] "متصل به {0} گره."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "هیچ‌یک از همتایان کانال‌های شما یا گره‌های متصل نتوانست درخواست را به گیرنده برساند."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "ارسال درخواست صورت‌حساب به گیرنده ممکن نشد."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "گیرنده به درخواست صورت‌حساب پاسخ نداد. بعداً دوباره تلاش کنید."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "صورت‌حساب گیرنده از بررسی‌ها نگذشت، پس چیزی پرداخت نشد."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "گیرنده از صدور صورت‌حساب خودداری کرد."
+
+msgid "This offer has expired."
+msgstr "این پیشنهاد منقضی شده است."
+
+msgid "The payment could not be made."
+msgstr "پرداخت انجام نشد."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "شما اجازهٔ اتصال مستقیم به گیرنده را ندادید."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "این پیشنهاد برای شبکهٔ بیت‌کوین دیگری است، نه شبکهٔ این کیف پول."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "این پیشنهاد آسیب دیده است و خوانده نمی‌شود."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "برنامه نمی‌تواند این پیشنهاد را پرداخت کند: قیمت آن به یک ارز تعیین شده، نه به مقداری بیت‌کوین."
+
 msgid "Error parsing URI"
 msgstr "خطا در تجزیهٔ URI"
 
@@ -5669,6 +5708,9 @@ msgstr "سرور گیرنده با خطا پاسخ داد:"
 
 msgid "The recipient's server answered with an error."
 msgstr "سرور گیرنده با خطا پاسخ داد."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "پرداخت پیشنهادهای BOLT12 در نسخهٔ رایانه هنوز پشتیبانی نمی‌شود."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "نمایش"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "پرداخت پیشنهاد"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "اتصال مستقیم به گیرنده؟"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "گره گیرنده آدرس IP شما را خواهد دید."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "اتصال"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "صادرکننده"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "معتبر تا"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "قیمت هر عدد"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "تعداد"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "حداکثر %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "این تعداد مجاز نیست."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "جمع کل"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "یادداشت برای گیرنده (اختیاری)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 از %2 نویسه"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "حداکثر %1 نویسه، بدون نویسه‌های کنترلی."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "پرداختی به این گیرنده هنوز در حال انجام است."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "این بیش از مقداری است که اکنون می‌توانید از طریق Lightning ارسال کنید."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "در حال پرداخت…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "در حال درخواست صورت‌حساب از گیرنده…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "تمام"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "پنهان کردن"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "باز کردن کانال Lightning"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "پشتیبان کانال وارد شود؟"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "یک صورت‌حساب، آدرس، LNURL، PSBT یا پشتیبان کانال را اسکن کنید"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "یک صورت‌حساب، پیشنهاد، آدرس، LNURL، PSBT یا پشتیبان کانال را اسکن کنید"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

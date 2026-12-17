@@ -1572,6 +1572,12 @@ msgstr "சரியான Lightning விலைப்பட்டியல் 
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "சரியான Lightning விலைப்பட்டியல் கண்டறியப்பட்டது, ஆனால் திறந்த சேனல்கள் எதுவும் இல்லை"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "இது ஒரு Lightning ஆஃபர், ஆனால் இந்த வாலட்டில் Lightning இயக்கப்படவில்லை."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "இது ஒரு Lightning ஆஃபர், ஆனால் இந்த வாலட்டில் திறந்த Lightning சேனல் இல்லை."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning நெட்வொர்க் வரைபடம் ஏற்றப்படுகிறது."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0} நோட்டுடன் இணைக்கப்பட்டுள்ளது."
 msgstr[1] "{0} நோட்களுடன் இணைக்கப்பட்டுள்ளது."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "உங்கள் சேனல் பியர்களிலோ இணைக்கப்பட்ட நோட்களிலோ எதுவும் கோரிக்கையைப் பெறுநருக்கு முன்னனுப்ப முடியவில்லை."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "விலைப்பட்டியல் கோரிக்கையைப் பெறுநருக்கு அனுப்ப முடியவில்லை."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "விலைப்பட்டியல் கோரிக்கைக்குப் பெறுநர் பதிலளிக்கவில்லை. பின்னர் மீண்டும் முயலவும்."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "பெறுநரின் விலைப்பட்டியல் சரிபார்ப்பில் தேறவில்லை, எனவே எதுவும் செலுத்தப்படவில்லை."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "பெறுநர் விலைப்பட்டியல் வழங்க மறுத்துவிட்டார்."
+
+msgid "This offer has expired."
+msgstr "இந்த ஆஃபர் காலாவதியாகிவிட்டது."
+
+msgid "The payment could not be made."
+msgstr "பணம் செலுத்த முடியவில்லை."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "பெறுநருடன் நேரடி இணைப்புக்கு நீங்கள் அனுமதிக்கவில்லை."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "இந்த ஆஃபர் இந்த வாலட்டுக்கு அல்ல, வேறொரு Bitcoin நெட்வொர்க்குக்கானது."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "இந்த ஆஃபர் சேதமடைந்துள்ளது, அதைப் படிக்க முடியாது."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "செயலியால் இந்த ஆஃபரைச் செலுத்த முடியாது: அதன் விலை பிட்காயின் தொகையாக அல்ல, செலாவணியில் உள்ளது."
+
 msgid "Error parsing URI"
 msgstr "URI-ஐப் பாகுபடுத்துவதில் பிழை"
 
@@ -5669,6 +5708,9 @@ msgstr "பெறுநரின் சர்வர் பிழையுடன�
 
 msgid "The recipient's server answered with an error."
 msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "கணினிப் பதிப்பில் BOLT12 ஆஃபர்களைச் செலுத்துவது இன்னும் ஆதரிக்கப்படவில்லை."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "காட்டு"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "ஆஃபர் செலுத்துதல்"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "பெறுநருடன் நேரடியாக இணைக்கவா?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "பெறுநரின் நோட் உங்கள் IP முகவரியைப் பார்க்கும்."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "இணை"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "வழங்கியவர்"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "செல்லுபடி முடியும் நேரம்"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "ஒரு பொருளின் விலை"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "எண்ணிக்கை"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "அதிகபட்சம் %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "இந்த எண்ணிக்கை அனுமதிக்கப்படவில்லை."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "மொத்தம்"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "பெறுநருக்கான குறிப்பு (விருப்பத்தேர்வு)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%2-இல் %1 எழுத்துகள்"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "அதிகபட்சம் %1 எழுத்துகள், கட்டுப்பாட்டு எழுத்துகள் இன்றி."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "இந்தப் பெறுநருக்கான பணப்பரிமாற்றம் இன்னும் நடைபெறுகிறது."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "இது இப்போது Lightning வழியாக நீங்கள் அனுப்பக்கூடியதை விட அதிகம்."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "பணம் செலுத்தப்படுகிறது…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "பெறுநரிடம் விலைப்பட்டியல் கோரப்படுகிறது…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "முடிந்தது"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "மறை"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Lightning சேனலைத் திற"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "சேனல் காப்புப்பிரதியை இறக்குமதி செய்யவா?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "விலைப்பட்டியல், முகவரி, LNURL, PSBT அல்லது சேனல் காப்புப்பிரதியை ஸ்கேன் செய்யவும்"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "விலைப்பட்டியல், ஆஃபர், முகவரி, LNURL, PSBT அல்லது சேனல் காப்புப்பிரதியை ஸ்கேன் செய்யவும்"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

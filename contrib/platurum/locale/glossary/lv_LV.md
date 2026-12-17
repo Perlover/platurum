@@ -82,6 +82,7 @@ Terms follow Electrum's existing Latvian catalog wherever it has them.
 | verify | pārbaudīt | catalog |
 | sweep | izslaucīt | catalog |
 | invoice | rēķins | catalog |
+| offer (BOLT12) | piedāvājums | BOLT12 offer (BR-631); «Lightning piedāvājums», «Piedāvājuma apmaksa»; not «rēķins» |
 | payment request | maksājuma pieprasījums | catalog |
 | payment | maksājums | catalog |
 | pay | maksāt / samaksāt | catalog; button "Maksāt" |

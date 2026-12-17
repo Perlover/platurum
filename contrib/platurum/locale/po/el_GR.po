@@ -1572,6 +1572,12 @@ msgstr "Εντοπίστηκε έγκυρο παραστατικό Lightning, α
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Εντοπίστηκε έγκυρο παραστατικό Lightning, αλλά δεν υπάρχουν ανοιχτά κανάλια"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Είναι προσφορά Lightning, αλλά το Lightning είναι ανενεργό στο πορτοφόλι."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Είναι προσφορά Lightning, αλλά το πορτοφόλι δεν έχει ανοιχτό κανάλι Lightning."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Ο χάρτης του δικτύου Lightning φορτώνει."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Σε σύνδεση με {0} κόμβο."
 msgstr[1] "Σε σύνδεση με {0} κόμβους."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Κανένας κόμβος με τον οποίο έχετε κανάλι ή σύνδεση δεν μπόρεσε να προωθήσει το αίτημα στον παραλήπτη."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Το αίτημα παραστατικού δεν στάλθηκε στον παραλήπτη."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Ο παραλήπτης δεν απάντησε στο αίτημα παραστατικού. Δοκιμάστε ξανά αργότερα."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Το παραστατικό του παραλήπτη δεν πέρασε τους ελέγχους, οπότε δεν πληρώθηκε τίποτα."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Ο παραλήπτης αρνήθηκε να εκδώσει παραστατικό."
+
+msgid "This offer has expired."
+msgstr "Αυτή η προσφορά έχει λήξει."
+
+msgid "The payment could not be made."
+msgstr "Δεν ήταν δυνατή η πληρωμή."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Δεν επιτρέψατε την απευθείας σύνδεση με τον παραλήπτη."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Αυτή η προσφορά είναι για άλλο δίκτυο Bitcoin από αυτό του πορτοφολιού."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Αυτή η προσφορά είναι κατεστραμμένη και δεν διαβάζεται."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Η εφαρμογή δεν μπορεί να πληρώσει αυτή την προσφορά: η τιμή της είναι σε νόμισμα, όχι ποσό σε bitcoin."
+
 msgid "Error parsing URI"
 msgstr "Σφάλμα ανάλυσης URI"
 
@@ -5669,6 +5708,9 @@ msgstr "Ο διακομιστής του παραλήπτη απάντησε μ�
 
 msgid "The recipient's server answered with an error."
 msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Η πληρωμή προσφορών BOLT12 δεν υποστηρίζεται ακόμη στον υπολογιστή."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Εμφάνιση"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Πληρωμή προσφοράς"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Απευθείας σύνδεση με τον παραλήπτη;"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Ο κόμβος του παραλήπτη θα δει τη διεύθυνση IP σας."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Σύνδεση"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Εκδότης"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Ισχύει έως"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Τιμή ανά τεμάχιο"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Ποσότητα"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Έως %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Αυτή η ποσότητα δεν επιτρέπεται."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Σύνολο"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Σημείωμα προς τον παραλήπτη (προαιρετικό)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 από %2 χαρακτήρες"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Έως %1 χαρακτήρες, χωρίς χαρακτήρες ελέγχου."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Μια πληρωμή σε αυτόν τον παραλήπτη εκκρεμεί ακόμη."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Αυτό ξεπερνά όσα μπορείτε να στείλετε τώρα μέσω Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Πληρωμή…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Ζητείται παραστατικό από τον παραλήπτη…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Τέλος"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Απόκρυψη"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Άνοιγμα καναλιού Lightning"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Εισαγωγή αντιγράφου ασφαλείας καναλιού;"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Σαρώστε παραστατικό, διεύθυνση, LNURL, PSBT ή αντίγραφο ασφαλείας καναλιού"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Σαρώστε παραστατικό, προσφορά, διεύθυνση, LNURL, PSBT ή αντίγραφο ασφαλείας καναλιού"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

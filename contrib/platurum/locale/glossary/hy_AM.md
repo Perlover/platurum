@@ -48,6 +48,7 @@ note says so and the new strings use the term given here.
 | bump fee / increase fee | Բարձրացնել վճարը | catalog «Increase fee»; catalog «Bump Fee» = «Հարված վճարին» is a literal error, do not reuse |
 | Child pays for parent | Հետնորդը վճարում է ծնողի համար | catalog; CPFP stays Latin |
 | invoice | հաշիվ-ֆակտուրա | catalog «Հաշիվ-ֆակտուրաներ» |
+| offer (BOLT12) | առաջարկ | BOLT12 offer (BR-631); «Lightning առաջարկ», «Առաջարկի վճարում»; not «հաշիվ-ֆակտուրա» |
 | payment request | վճարման հարցում | |
 | request (receive) | հարցում | |
 | seed | սերմ | catalog «BIP39 սերմ» |

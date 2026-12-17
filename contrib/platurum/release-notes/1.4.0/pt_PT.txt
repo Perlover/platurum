@@ -1,4 +1,5 @@
-• Agora pode pagar ofertas BOLT12: cole ou leia uma oferta, ou abra uma ligação de pagamento que contenha uma.
-• A página da oferta mostra quem a emitiu, a validade e a quantia, ou um campo para a introduzir; defina a quantidade, se for permitido, e adicione uma mensagem.
+• Agora pode pagar ofertas BOLT12: cole ou leia uma oferta, ou abra uma ligação de pagamento.
+• A página da oferta mostra quem a emitiu, a validade e a quantia, ou um campo para a introduzir.
 • Antes de se conectar diretamente ao emitente de uma oferta, a carteira pede-lhe autorização.
 • No LNURL-pay, a carteira já não pede 0 sat ao serviço enquanto não for introduzida uma quantia.
+• Correções de segurança e fiabilidade para a carteira e a Lightning.

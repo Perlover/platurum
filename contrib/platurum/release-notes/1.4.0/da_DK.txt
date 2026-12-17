@@ -1,4 +1,5 @@
-• Du kan nu betale BOLT12-tilbud: indsæt eller scan et, eller åbn et betalingslink, der indeholder et.
-• Tilbudssiden viser udstederen, udløbsdatoen og beløbet eller et felt til at indtaste det; du kan tilføje en besked og, hvis tilbuddet tillader det, vælge antal.
+• Du kan nu betale BOLT12-tilbud: indsæt eller scan et, eller åbn et betalingslink.
+• Tilbudssiden viser udstederen, udløbsdatoen og beløbet eller et felt til at indtaste det.
 • Før tegnebogen opretter direkte forbindelse til udstederen af et tilbud, spørger den dig først om lov.
 • LNURL-pay beder ikke længere tjenesten om 0 sat, mens der ikke er indtastet noget beløb.
+• Sikkerheds- og pålidelighedsrettelser til tegnebogen og Lightning.

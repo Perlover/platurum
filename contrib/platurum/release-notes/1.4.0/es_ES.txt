@@ -1,4 +1,5 @@
-• Ahora puede pagar ofertas BOLT12: pegue o escanee una, o abra un enlace de pago que la contenga.
-• La página de la oferta muestra el emisor, la fecha de caducidad y la cantidad, o un campo para introducirla; añada un mensaje y, si la oferta lo permite, elija el número de unidades.
+• Ahora puede pagar ofertas BOLT12: pegue o escanee una, o abra un enlace de pago.
+• La página de la oferta muestra el emisor, la fecha de caducidad y la cantidad, o un campo para introducirla.
 • Antes de conectarse directamente con el emisor de una oferta, la cartera le pide permiso.
 • LNURL-pay ya no solicita 0 sat al servicio mientras no se haya introducido ninguna cantidad.
+• Correcciones de seguridad y fiabilidad para la cartera y Lightning.

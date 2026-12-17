@@ -1,0 +1,4 @@
+• Sie können jetzt BOLT12-Angebote bezahlen: per Einfügen, per Scan oder über einen Zahlungslink, der ein Angebot enthält.
+• Die Angebotsseite zeigt Aussteller, Ablaufdatum und Betrag oder ein Feld dafür; Sie können eine Nachricht hinzufügen und, falls erlaubt, die Anzahl wählen.
+• Die Geldbörse fragt um Erlaubnis, bevor sie sich direkt mit dem Aussteller eines Angebots verbindet.
+• LNURL-pay fordert beim Dienst keine 0 sat mehr an, solange kein Betrag eingegeben ist.

@@ -1,0 +1,4 @@
+• Nå kan du betale BOLT12-tilbud: lim inn eller skann et tilbud, eller åpne en betalingslenke som inneholder et tilbud.
+• Tilbudssiden viser hvem som har utstedt det, når det utløper og beløpet, eller et felt for beløpet; angi antall hvis det er tillatt, og legg til en melding.
+• Før lommeboken kobler seg direkte til den som har utstedt tilbudet, ber den deg om tillatelse.
+• LNURL-pay ber ikke lenger tjenesten om 0 sat mens ikke noe beløp er fylt inn.

@@ -1,0 +1,4 @@
+• Tagad varat apmaksāt BOLT12 piedāvājumus: ielīmējiet vai noskenējiet piedāvājumu vai atveriet maksājuma saiti, kurā tas ietverts.
+• Piedāvājuma lapā redzams izdevējs, derīguma termiņš un summa vai lauks tās ievadīšanai; varat pievienot ziņu saņēmējam un, ja piedāvājums to atļauj, norādīt daudzumu.
+• Pirms tiešas savienošanās ar piedāvājuma izdevēju maciņš lūdz jūsu atļauju.
+• LNURL-pay vairs nepieprasa no pakalpojuma 0 sat, kamēr summa nav ievadīta.

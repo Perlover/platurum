@@ -1,0 +1,4 @@
+• Ora puoi pagare le offerte BOLT12: incolla o scansiona un'offerta, o apri un link di pagamento che ne contiene una.
+• La pagina dell'offerta mostra l'emittente, la scadenza e l'importo, o un campo per inserirlo; scegli la quantità, se consentito, e aggiungi un messaggio.
+• Prima di connettersi direttamente all'emittente di un'offerta, il portafoglio ti chiede il permesso.
+• LNURL-pay non chiede più al servizio una fattura da 0 sat finché non inserisci un importo.

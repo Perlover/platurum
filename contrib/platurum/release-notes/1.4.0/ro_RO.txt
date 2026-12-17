@@ -1,0 +1,4 @@
+• Acum poți plăti oferte BOLT12: lipește sau scanează o ofertă ori deschide un link de plată care o conține.
+• Pagina ofertei arată emitentul, data de expirare și suma sau un câmp pentru sumă; poți adăuga un mesaj, iar dacă oferta permite, poți alege și cantitatea.
+• Înainte de a se conecta direct la emitentul unei oferte, portofelul îți cere permisiunea.
+• LNURL-pay nu mai cere serviciului 0 sat cât timp nu e introdusă nicio sumă.

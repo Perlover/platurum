@@ -1,0 +1,4 @@
+• Agora você pode pagar ofertas BOLT12: cole ou escaneie uma, ou abra um link de pagamento que contenha uma.
+• A página da oferta mostra quem a emitiu, até quando é válida e o valor, ou um campo para digitá-lo; defina a quantidade, se permitido, e adicione uma mensagem.
+• Antes de se conectar diretamente ao emissor de uma oferta, a carteira pede sua permissão.
+• No LNURL-pay, a carteira não pede mais 0 sat ao serviço enquanto nenhum valor for digitado.

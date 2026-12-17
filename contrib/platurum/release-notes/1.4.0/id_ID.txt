@@ -1,0 +1,4 @@
+• Kini Anda dapat membayar penawaran BOLT12: tempel atau pindai penawaran, atau buka tautan pembayaran yang memuat penawaran.
+• Halaman penawaran menampilkan penerbit, tanggal kedaluwarsa, dan jumlah, atau kolom untuk mengisinya; atur kuantitas jika diizinkan dan tambahkan pesan untuk penerima.
+• Sebelum terhubung langsung ke penerbit penawaran, dompet meminta izin Anda.
+• LNURL-pay tidak lagi meminta tagihan 0 sat dari layanan selama jumlah belum diisi.

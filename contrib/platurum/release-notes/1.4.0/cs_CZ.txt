@@ -1,0 +1,4 @@
+• Nyní můžete platit nabídky BOLT12: nabídku vložte nebo naskenujte, anebo otevřete platební odkaz, který ji obsahuje.
+• Stránka nabídky zobrazuje vystavitele, dobu platnosti a částku, případně pole k jejímu zadání; můžete připojit zprávu, a pokud to nabídka dovoluje, také zvolit množství.
+• Než se peněženka připojí přímo k vystaviteli nabídky, požádá vás o svolení.
+• LNURL-pay už po službě nežádá 0 sat, dokud není zadána částka.

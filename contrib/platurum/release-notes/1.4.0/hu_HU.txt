@@ -1,0 +1,4 @@
+• Mostantól BOLT12 ajánlatot is fizethetsz: illeszd be, olvasd be, vagy nyiss meg egy ajánlatot tartalmazó fizetési linket.
+• Az ajánlat oldala mutatja a kiállítót, a lejáratot és az összeget, vagy egy mezőt a megadásához; üzenetet írhatsz, és ha engedélyezett, a mennyiséget is megadhatod.
+• Mielőtt a tárca közvetlenül csatlakozna egy ajánlat kiállítójához, engedélyt kér tőled.
+• Üres összegmezőnél az LNURL-pay már nem kér a szolgáltatástól 0 sat összegű fizetési kérelmet.

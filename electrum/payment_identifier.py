@@ -10,7 +10,7 @@ from . import bitcoin, bolt12
 from .contacts import AliasNotFoundException
 from .i18n import _
 from .invoices import Invoice
-from .logging import Logger
+from .logging import Logger, get_logger
 from .util import parse_max_spend, InvoiceError, format_satoshis_plain
 from .util import get_asyncio_loop, log_exceptions
 from .transaction import PartialTxOutput, script_GetOp
@@ -41,6 +41,24 @@ def maybe_extract_bech32_lightning_payment_identifier(data: str) -> Optional[str
     if not decoded_bech32.hrp or not decoded_bech32.data:
         return None
     return data
+
+
+def read_bolt12_offer(text: str) -> Tuple[Optional['bolt12.BOLT12Offer'], Optional[str]]:
+    """Platurum (BR-616, plan v2 Р2): (the offer, None) for an offer this wallet can pay, or (None, the sentence that
+    says why not) — it cannot be read, it is for another network, its price is in a currency (any `offer_currency`,
+    'BTC' included: ISO 4217 has no BTC, so the unit of its amount is unknown), or it has expired. Nothing is sent."""
+    try:
+        offer = bolt12.BOLT12Offer.decode(text)
+    except bolt12.NoMatchingChainError:
+        return None, _('This offer is for another Bitcoin network than this wallet.')
+    except Exception as e:
+        get_logger(__name__).debug(f'unreadable bolt12 offer: {type(e).__name__}')
+        return None, _('This offer is damaged and cannot be read.')
+    if offer.offer_currency is not None:
+        return None, _('The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.')
+    if offer.is_expired:
+        return None, _('This offer has expired.')
+    return offer, None
 
 
 def remove_uri_prefix(data: str, *, prefix: str) -> str:
@@ -271,7 +289,10 @@ class PaymentIdentifier(Logger):
         return self._state in [PaymentIdentifierState.AVAILABLE]
 
     def is_lightning(self):
-        return bool(self.lnurl) or bool(self.bolt11) or bool(self.bolt12_offer)
+        # Platurum (BR-616, plan check E6): an offer counts only for an offer itself — a BIP21 URI that carries one
+        # (`lno=`) beside its address stays on-chain for the callers that pay it (the desktop's Send tab)
+        return (bool(self.lnurl) or bool(self.bolt11)
+                or (self._type == PaymentIdentifierType.BOLT12_OFFER and bool(self.bolt12_offer)))
 
     def is_onchain(self):
         if self._type in [PaymentIdentifierType.SPK, PaymentIdentifierType.MULTILINE,
@@ -333,15 +354,16 @@ class PaymentIdentifier(Logger):
                 self._parse_bech32_lnurl(invoice_or_lnurl)
             elif bolt12.is_offer(invoice_or_lnurl):
                 self.logger.debug(f'BOLT12 offer')
-                try:
-                    self.bolt12_offer = bolt12.BOLT12Offer.decode(invoice_or_lnurl)
-                    self._type = PaymentIdentifierType.BOLT12_OFFER
-                    self.set_state(PaymentIdentifierState.BOLT12_OFFER_FINALIZE)
-                except Exception as e:
-                    self.logger.debug(f"error parsing bolt12 offer", exc_info=True)
-                    self.error = _("Error parsing BOLT12 offer") + f":\n{e}"
+                self._type = PaymentIdentifierType.BOLT12_OFFER
+                # Platurum (BR-616, plan v2 Р2 + check N7): an offer split by `+` and a line break first went through
+                # _parse_as_multiline, whose error about its lines is not this offer's
+                self.error = None
+                self.bolt12_offer, refusal = read_bolt12_offer(invoice_or_lnurl)
+                if refusal:
+                    self.error = refusal
                     self.set_state(PaymentIdentifierState.INVALID)
                     return
+                self.set_state(PaymentIdentifierState.BOLT12_OFFER_FINALIZE)
             else:
                 self._type = PaymentIdentifierType.BOLT11
                 try:
@@ -388,6 +410,11 @@ class PaymentIdentifier(Logger):
                         self.bolt11.outputs = [PartialTxOutput.from_address_and_value(bip21_address, amount)]
                 except InvoiceError as e:
                     self.logger.debug(self._get_error_from_invoiceerror(e))
+            elif lno := out.get('lno'):
+                # Platurum (BR-616, plan v2 Р3): a BOLT12 offer in the URI (`lno=`); `lightning=` with an invoice, when
+                # both are there, is taken above as before
+                if not self._parse_bip21_offer(lno):
+                    return
             elif not self.bip21.get('address'):
                 # no address and no bolt11, invalid
                 self.set_state(PaymentIdentifierState.INVALID)
@@ -423,6 +450,36 @@ class PaymentIdentifier(Logger):
             self.set_state(PaymentIdentifierState.NEED_RESOLVE)
         elif self.error is None:
             self._set_unknown(text)
+
+    def _parse_bip21_offer(self, lno: str) -> bool:
+        """Platurum (BR-616, plan v2 Р3): the offer of a BIP21 URI. An offer the wallet can pay is kept (whether it is
+        taken instead of the address is the wallet's choice, QEInvoiceParser); one it cannot pay is dropped when the URI
+        has an address (on-chain, as an unreadable `lightning=` invoice), else the URI is that refusal. A URI amount
+        that differs from the offer's by more than 1 sat is refused as bip21.py refuses it for `lightning=`. False: the
+        parse ended here (state INVALID, or the offer alone: BOLT12_OFFER_FINALIZE)."""
+        offer, refusal = read_bolt12_offer(lno.strip().lower())
+        address = self.bip21.get('address')
+        if refusal:
+            if address:
+                self.logger.debug('bip21: the offer of the URI cannot be paid, its address is')
+                return True
+            self._type = PaymentIdentifierType.BOLT12_OFFER
+            self.error = refusal
+            self.set_state(PaymentIdentifierState.INVALID)
+            return False
+        amount_sat = self.bip21.get('amount')
+        if amount_sat and offer.offer_amount is not None and abs(amount_sat * 1000 - offer.offer_amount) > 1000:
+            self.error = _("Error parsing URI") + ":\nInconsistent lno field in bip21: amount"
+            self.set_state(PaymentIdentifierState.INVALID)
+            return False
+        self.bolt12_offer = offer
+        if not address:
+            # `bitcoin:?lno=…` is the offer alone (plan v2 Р3): paid as an offer (its amount-free offer takes the URI's
+            # amount into the field: self.bip21 stays), finalized as one on the desktop
+            self._type = PaymentIdentifierType.BOLT12_OFFER
+            self.set_state(PaymentIdentifierState.BOLT12_OFFER_FINALIZE)
+            return False
+        return True
 
     def _set_unknown(self, text: str) -> None:
         truncated_text = f"{text[:100]}..." if len(text) > 100 else text
@@ -475,7 +532,9 @@ class PaymentIdentifier(Logger):
         picked. One that is not: invalid, as before. None: an http(s) link is a web link; a scheme-less one is not taken
         here (False: the parse goes on as before)."""
         values = lightning_parameters(query)
-        if len(values) == 1 and (inner := maybe_extract_bech32_lightning_payment_identifier(values[0])):
+        # Platurum (BR-616, plan v2 Р2): an offer in a web link's `lightning=` is not taken (unknown, as before)
+        if len(values) == 1 and (inner := maybe_extract_bech32_lightning_payment_identifier(values[0])) \
+                and not bolt12.is_offer(inner):
             self.parse(inner)
         elif len(values) >= 2:
             self.error = _("Error parsing URI") + ":\nDuplicate Key: 'lightning'"
@@ -595,6 +654,14 @@ class PaymentIdentifier(Logger):
     ):
         """`can_show_success_action`: the caller shows the service's successAction after paying (the mobile GUI);
         a caller that cannot (the default: the desktop) gets a refusal before paying instead (plan lnurl-success D2)"""
+        if self._state == PaymentIdentifierState.BOLT12_OFFER_FINALIZE:
+            # Platurum (BR-616, plan v2 Р2): the desktop's Send tab finalizes what needs it; an offer is paid only by
+            # the phone's offer window (LNWallet.pay_bolt12_offer) — said, nothing is sent
+            self.error = _('Paying BOLT12 offers is not supported on the desktop yet.')
+            self.set_state(PaymentIdentifierState.ERROR)
+            if on_finished:
+                on_finished(self)
+            return
         assert self._state == PaymentIdentifierState.LNURLP_FINALIZE
         coro = self._do_finalize(amount_sat=amount_sat, comment=comment, on_finished=on_finished,
                                  can_show_success_action=can_show_success_action)

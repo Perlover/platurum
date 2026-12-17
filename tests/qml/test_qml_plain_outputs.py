@@ -463,8 +463,10 @@ _FORMAT_SITES = {
     # screen — QEWallet.determine_max → QEInvoice.maxAmountMessage and QEChannelOpener.setWarning, and
     # QETxFinalizer.warning; never logged); the help text of a receive request (get_help_texts_for_receive_request)
     # and the frozen balance (get_frozen_balance_str): read only by the desktop GUI, electrum/gui/qt
-    'electrum/submarine_swaps.py': 6,  # the group labels of swaps (3: the History row's headline, screen only — see
-    # the report of plain-outputs); the message on swap change (3: read only by the desktop GUI)
+    'electrum/submarine_swaps.py': 8,  # the group labels of swaps (3: the History row's headline, screen only — see
+    # the report of plain-outputs); the message on swap change (3: read only by the desktop GUI); upstream-490: the
+    # prepayment refusal of upstream #11369 (2: a UserFacingException — the swap window's userinfo, and QESwapHelper's
+    # log line of a failed swap)
     'electrum/simple_config.py': 1,  # format_amount_and_units calls format_amount
     'electrum/gui/qml/qeconfig.py': 5,  # Config.formatSats & co: the screen
     'electrum/gui/qml/qefx.py': 1,  # the screen

@@ -487,7 +487,7 @@ class TestMaxDust(_SendCase):
             # what the privateKeys setter and its fetch thread do, without the network: the keys, then the coins and
             # the key pairs, then the signal that runs update()
             fin._private_keys = wif
-            fin._txins = await sweep_preparations([wif], OneCoin())
+            fin._txins_and_keys = await sweep_preparations([wif], OneCoin())  # upstream #11178's name
             fin.txinsRetrieved.emit()
             return fin
         self.refused(await sweep(765, seed=1))  # 765 - 220 = 545

@@ -158,7 +158,7 @@ class TestTheRefusals(_Behind):
         with self.assertRaises(ChannelBehind) as ctx:
             await alice.force_close_channel(a.channel_id)
         self.assertEqual((CS.OPEN, 0, None, True),
-                         (a.get_state(), self.sent(alice), alice.wallet.adb.get_transaction(ctx_txid),
+                         (a.get_state(), self.sent(alice), alice.wallet.adb.db.get_transaction(ctx_txid),
                           isinstance(ctx.exception, util.UserFacingException)))
         # contrast: a channel not behind closes as today
         txid = await alice.force_close_channel(a2.channel_id)

@@ -166,8 +166,9 @@ class Win(QObject):
 
 
 def lnurl_data(host='withdraw.example', callback='https://withdraw.example/cb'):
-    return {'min_withdrawable_sat': 1000, 'max_withdrawable_sat': 500_000, 'domain': host, 'service_host': host,
-            'default_description': 'voucher', 'callback_url': callback, 'k1': '5a' * 32}
+    # upstream-490 D3: the object QERequestDetails keeps since upstream #11384 (its host is the callback's)
+    return LNURL3Data(callback_url=callback, k1='5a' * 32, default_description='voucher', min_withdrawable_sat=1000,
+                      max_withdrawable_sat=500_000)
 
 
 def pump():
@@ -656,8 +657,15 @@ async def _handle(reader, writer):
 server = asyncio.run_coroutine_threadsafe(asyncio.start_server(_handle, '127.0.0.1', 0), loop).result()
 PORT = server.sockets[0].getsockname()[1]
 _real_gate = lnurl._is_url_safe_enough_for_lnurl
-lnurl._is_url_safe_enough_for_lnurl = lambda url: url.startswith('http://127.0.0.1:%d/' % PORT) or _real_gate(url)
-CALLBACK = 'http://127.0.0.1:%d/cb' % PORT
+lnurl._is_url_safe_enough_for_lnurl = lambda url: url.startswith(('http://withdraw.example:%d/' % PORT, 'http://127.0.0.1:%d/' % PORT)) or _real_gate(url)
+# upstream-490: the service's host is the callback's (QERequestDetails keeps the LNURL3Data itself, upstream #11384), so the
+# callback names withdraw.example; the scene's stand-in of DNS sends its one request to the scene's server
+CALLBACK = 'http://withdraw.example:%d/cb' % PORT
+from electrum.gui.qml import qerequestdetails as _qrd
+_real_callback = _qrd.request_lnurl_withdraw_callback
+def _via_the_scene_server(*, callback_url, **kwargs):
+    return _real_callback(callback_url=callback_url.replace('//withdraw.example:', '//127.0.0.1:', 1), **kwargs)
+_qrd.request_lnurl_withdraw_callback = _via_the_scene_server
 
 def answer(kind):
     body = {'ok': b'{"status":"OK"}', 'error': b'{"status":"ERROR","reason":"no funds here"}'}[kind]
@@ -808,7 +816,7 @@ config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unitte
 config.BTC_AMOUNTS_DECIMAL_POINT = 0
 QEConfig.instance = None
 q = QEConfig(config)
-details._lnurlData = dict(lnurl_data(callback=CALLBACK), min_withdrawable_sat=P['min'], max_withdrawable_sat=P['max'])
+details._lnurlData = lnurl_data(callback=CALLBACK)._replace(min_withdrawable_sat=P['min'], max_withdrawable_sat=P['max'])
 
 engine = QQmlEngine()
 ctx = engine.rootContext()
@@ -1032,8 +1040,8 @@ def _steps():
             details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl_data=LNURL3Data(
                 'https://other.example/cb', '6b' * 32, 'voucher', P['min'], P['max'])))
             pump(600)
-            details._lnurlData = dict(lnurl_data(callback=CALLBACK), min_withdrawable_sat=P['min'],
-                                      max_withdrawable_sat=P['max'])
+            details._lnurlData = lnurl_data(callback=CALLBACK)._replace(min_withdrawable_sat=P['min'],
+                                                                        max_withdrawable_sat=P['max'])
             out.append(None)
     return out
 

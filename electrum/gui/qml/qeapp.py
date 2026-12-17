@@ -60,6 +60,7 @@ from .qewizard import QENewWalletWizard, QEServerConnectWizard, QETermsOfUseWiza
 from .qemodelfilter import QEFilterProxyModel
 from .qebip39recovery import QEBip39RecoveryListModel
 from .qebiometrics import QEBiometrics
+from .qeversioninfo import QEVersionInfo
 
 if TYPE_CHECKING:
     from electrum.simple_config import SimpleConfig
@@ -1866,7 +1867,9 @@ class QEAppController(BaseCrashReporter, QObject):
             inbox = self._intent_inbox()
             if inbox is None:
                 return
-            take_links(inbox, self.uriReceived.emit, lambda data: self.logger.debug(f'received intent: {repr(data)}'))
+            # upstream #11384: a link may carry an LNURL-withdraw voucher (k1); only its scheme is logged
+            take_links(inbox, self.uriReceived.emit,
+                       lambda data: self.logger.debug(f'received intent: scheme={str(data).split(":", 1)[0].lower()!r}'))
         except Exception as e:
             self.logger.error(f'payment links not taken: {type(e).__name__}: {e}')
 
@@ -2327,6 +2330,10 @@ class QEAppController(BaseCrashReporter, QObject):
     def getNavigationBarHeight(self) -> int:
         return self._getSystemBarHeight('navigation')
 
+    @pyqtSlot(str, result=str)
+    def escapeHtmlStr(self, rich_text: str):
+        return html.escape(rich_text)
+
 
 class LaunchSplash(QObject):
     """Platurum: hides Qt's launch splash on Android after the first frame of the app's window.
@@ -2451,6 +2458,7 @@ class ElectrumQmlApplication(QGuiApplication):
         qmlRegisterType(QETxSweepFinalizer, 'org.electrum', 1, 0, 'SweepFinalizer')
         qmlRegisterType(QEBip39RecoveryListModel, 'org.electrum', 1, 0, 'Bip39RecoveryListModel')
         qmlRegisterType(FeeSlider, 'org.electrum', 1, 0, 'FeeSlider')
+        qmlRegisterType(QEVersionInfo, 'org.electrum', 1, 0, 'VersionInfo')
         # TODO QT6: these were declared as uncreatable, but that doesn't seem to work for pyqt6
         # qmlRegisterUncreatableType(QEAmount, 'org.electrum', 1, 0, 'Amount', 'Amount can only be used as property')
         # qmlRegisterUncreatableType(QENewWalletWizard, 'org.electrum', 1, 0, 'QNewWalletWizard', 'QNewWalletWizard can only be used as property')
@@ -2505,9 +2513,11 @@ class ElectrumQmlApplication(QGuiApplication):
         self.context.setContextProperty('BUILD', {
             'app_version': version.PLATURUM_VERSION,  # Platurum: the app's own version (About)
             'electrum_version': version.ELECTRUM_VERSION,
+            # Platurum (upstream-490 D8): components_m3/AboutPage.qml shows these three rows; upstream 4.9.0 dropped
+            # them from the map for its "Technical details" (QEVersionInfo), which the M3 page does not use
             'protocol_version': f"[{version.PROTOCOL_VERSION_MIN}, {version.PROTOCOL_VERSION_MAX}]",
             'qt_version': QT_VERSION_STR,
-            'pyqt_version': PYQT_VERSION_STR
+            'pyqt_version': PYQT_VERSION_STR,
         })
         self.context.setContextProperty('UI_UNIT_NAME', {
             "FEERATE_SAT_PER_VBYTE": electrum.util.UI_UNIT_NAME_FEERATE_SAT_PER_VBYTE,
@@ -2573,7 +2583,10 @@ class Exception_Hook(QObject, Logger):
             cls._INSTANCE.wallet_types_seen.add(wallet.wallet_type)
 
     def handler(self, *exc_info):
-        self.logger.error('exception caught by crash reporter', exc_info=exc_info)
+        if len(exc_info) == 1:  # threading.excepthook passes a single ExceptHookArgs
+            args = exc_info[0]
+            exc_info = (args.exc_type, args.exc_value, args.exc_traceback)
+        self.logger.error(f'exception caught by crash reporter {repr(exc_info[1])}', exc_info=exc_info)
         groupid_hash = BaseCrashReporter.get_traceback_groupid_hash(*exc_info)
         if groupid_hash in self.exception_ids_seen:
             return  # to avoid annoying the user, only show crash reporter once per exception groupid

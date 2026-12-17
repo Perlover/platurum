@@ -39,11 +39,11 @@ from contextlib import nullcontext
 
 import aiorpcx
 from aiorpcx import ignore_after, NetAddress
-from aiohttp import ClientResponse
+from aiohttp import ClientResponse, ClientMiddlewareType
 
 from . import util
 from .util import (
-    log_exceptions, ignore_exceptions, OldTaskGroup, make_aiohttp_session,
+    log_exceptions, ignore_exceptions, OldTaskGroup, make_aiohttp_session, read_http_body,
     NetworkRetryManager, error_text_str_to_safe_str, detect_tor_socks_proxy
 )
 from . import constants
@@ -271,7 +271,7 @@ class ProxySettings:
             and self.user == other.user \
             and self.password == other.password
 
-    def __str__(self):
+    def __str__(self):  # no password
         return f'{self.enabled=} {self.mode=} {self.host=} {self.port=} {self.user=}'
 
 
@@ -380,7 +380,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
         # locks
         self.restart_lock = asyncio.Lock()
-        self.bhi_lock = asyncio.Lock()
+        self.bhi_lock = util.AsyncPriorityLock()
         self.recent_servers_lock = threading.RLock()       # <- re-entrant
         self.interfaces_lock = threading.Lock()            # for mutating/iterating self.interfaces
 
@@ -856,19 +856,6 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
     async def switch_lagging_interface(self):
         """If auto_connect and lagging, switch interface (only within fork)."""
-        iface = self.interface
-        if iface and iface.tip_header and not self.bhi_lock.locked():  # skip if lock is taken, will get called again
-            # If the main server is at a lower-height-than the forkpoint of a reorg, the reorg turned
-            # the chain object of the main interface into the losing branch. Look up its chain again.
-            #            - O <- P <- Q         iface.blockchain
-            #          /
-            #   .. <- F <- G <- H <- I <- J    check_header(F)
-            #         ^ main server
-            chain = self.bc_mgr.check_header(iface.tip_header)
-            if chain and chain != iface.blockchain:
-                self.logger.info(f"updated chain of main interface. {chain.forkpoint=}, {chain.height()=}")
-                iface.blockchain = chain
-                util.trigger_callback('blockchain_updated')
         if self.auto_connect and await self._server_is_lagging():
             # switch to one that has the correct header (not height)
             best_header = self.blockchain().header_at_tip()
@@ -893,11 +880,11 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         chains_to_try = list(matching_chains) + [self.bc_mgr.get_best_chain()]
         for rank, chain in enumerate(chains_to_try):
             # check if main interface is already on this fork
-            if self.interface.blockchain == chain:
+            if self.interface.blockchain() == chain:
                 return
             # switch to another random interface that is on this fork, if any
             filtered = [iface for iface in interfaces
-                        if iface.blockchain == chain]
+                        if iface.blockchain() == chain]
             if filtered:
                 self.logger.info(f"switching to (more) preferred fork (rank {rank})")
                 chosen_iface = random.choice(filtered)
@@ -932,7 +919,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
             if not i.is_connected_and_ready():
                 return
             self.logger.info(f"switching to {server}")
-            blockchain_updated = i.blockchain != self.blockchain()
+            blockchain_updated = i.blockchain() != self.blockchain()
             self.interface = i
             i.mark_as_main_server()
             try:
@@ -1171,8 +1158,8 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
     def blockchain(self) -> Blockchain:
         interface = self.interface
-        if interface and interface.blockchain is not None:
-            self._blockchain = interface.blockchain
+        if interface and (iface_bchain := interface.blockchain()) is not None:
+            self._blockchain = iface_bchain
         return self._blockchain
 
     def get_blockchains(self) -> Mapping[str, Sequence[Interface]]:
@@ -1182,7 +1169,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         with self.interfaces_lock:
             interfaces_values = list(self.interfaces.values())
         for chain_id, bc in blockchain_items:
-            r = list(filter(lambda i: i.blockchain==bc, interfaces_values))
+            r = list(filter(lambda i: i.blockchain() == bc, interfaces_values))
             if r:
                 out[chain_id] = r
         return out
@@ -1207,7 +1194,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         self._set_preferred_chain(bc)
         # select server on this chain
         with self.interfaces_lock: interfaces = list(self.interfaces.values())
-        interfaces_on_selected_chain = list(filter(lambda iface: iface.blockchain == bc, interfaces))
+        interfaces_on_selected_chain = list(filter(lambda iface: iface.blockchain() == bc, interfaces))
         if len(interfaces_on_selected_chain) == 0: return
         chosen_iface = random.choice(interfaces_on_selected_chain)  # type: Interface
         # switch to server (and save to config)
@@ -1219,7 +1206,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
     def follow_chain_given_server(self, server: ServerAddr) -> None:
         # note that server_str should correspond to a connected interface
         iface = self.interfaces[server]
-        self._set_preferred_chain(iface.blockchain)
+        self._set_preferred_chain(iface.blockchain())
         self.logger.debug(f"following {self.config.BLOCKCHAIN_PREFERRED_BLOCK=}")
 
     def get_server_height(self) -> int:
@@ -1350,13 +1337,15 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
             on_finish=None,
             timeout=None,
             allow_redirects: bool = True,
+            middlewares: Sequence[ClientMiddlewareType] = (),
     ):
         """`allow_redirects` (Platurum, BR-589, plan lnurl-safety v2 D1): False -> aiohttp follows no redirect, and an
         answer with a status of 300-399 raises HttpRedirectNotFollowed before `on_finish` reads it. The default (True)
-        is aiohttp's own behaviour, as before"""
-        async def default_on_finish(resp: ClientResponse):
+        is aiohttp's own behaviour, as before. `middlewares` (upstream #11395): run by aiohttp for every request, each
+        followed redirect included. The default reader returns bytes, capped (upstream #11396, read_http_body)"""
+        async def default_on_finish(resp: ClientResponse) -> bytes:
             resp.raise_for_status()
-            return await resp.text()
+            return await read_http_body(resp)
         async def finish(resp: ClientResponse):
             if not allow_redirects and 300 <= resp.status <= 399:
                 raise HttpRedirectNotFollowed(resp.status, resp.headers.get('Location'))
@@ -1367,7 +1356,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
             on_finish = default_on_finish
         network = cls.get_instance()
         proxy = network.proxy if network else None
-        async with make_aiohttp_session(proxy, timeout=timeout) as session:
+        async with make_aiohttp_session(proxy, timeout=timeout, middlewares=middlewares) as session:
             if method == 'get':
                 async with session.get(url, params=params, headers=headers, allow_redirects=allow_redirects) as resp:
                     return await finish(resp)

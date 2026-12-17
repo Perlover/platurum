@@ -162,7 +162,7 @@ def make_penalty_rows(chan: 'Channel', ctn: int, *, sweep_address: str) -> List[
     ctx_txid, outputs = chan.create_penalty_txs(ctn, FEERATE_LEVELS, sweep_address=sweep_address)
     if not outputs:
         return []
-    # the delay in the peer's to_local is the one we require of it (lnsweep.sweep_their_ctx_watchtower)
+    # the delay in the peer's to_local is the one we require of it (penalty_presign.sweep_their_ctx_watchtower)
     return [encrypt_penalties(ctx_txid, chan.config[LOCAL].to_self_delay, outputs)]
 
 

@@ -209,6 +209,16 @@ class MockBlockchain:
     def is_tip_stale(self):
         return False
 
+    def read_header(self, height: int) -> Optional[dict]:
+        """Platurum (upstream-490): the header the address synchronizer compares a stored SPV proof with (upstream
+        #11312/#11336: a verified tx goes back to the mempool only when its block left our chain). One made-up header
+        at every height up to the tip, whose hash is no proof's ('00'*32 in the cells): a server that reports a
+        verified tx in the mempool is a reorg here, as the cells that produce one mean it"""
+        if not 0 <= height <= self._height:
+            return None
+        return {'version': 1, 'prev_block_hash': '00' * 32, 'merkle_root': '11' * 32, 'timestamp': 1, 'bits': 0,
+                'nonce': height, 'block_height': height}
+
 
 class MockLNGossip:
     def get_sync_progress_estimate(self):

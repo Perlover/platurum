@@ -527,7 +527,7 @@ class TestTheOutcome(_Case):
         cb.storage['closing_height'] = ('ee' * 32, 110, None)
         closing_tx = object()
         rows = lambda: {row['cid']: row['state'] for row in r.channels if row['kind'] == 'row'}
-        with mock.patch.object(lw.wallet.adb, 'get_transaction', lambda txid: closing_tx if txid == 'ee' * 32 else None):
+        with mock.patch.object(lw.wallet.adb.db, 'get_transaction', lambda txid: closing_tx if txid == 'ee' * 32 else None):
             with mock.patch.object(cb, 'create_sweeptxs_for_our_ctx', lambda tx: {'to_local': 1} if tx is closing_tx else {}):
                 ours = rows()[cid.hex()]
             with mock.patch.object(cb, 'create_sweeptxs_for_our_ctx', lambda tx: {}):

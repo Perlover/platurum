@@ -773,8 +773,8 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
         (given): 10 000 000 and 90 000 000, both over alice-carol. Today: each part's share 500 000, carol fails the
         90 000 000, the rest gets 900 000 and goes over bob: 450 000 + 850 000 = 1 300 000 settled > 1 000 000 and the
         plugin's assert fails. Expected now: the rest gets 1 000 000 - 450 000 = 550 000, bob's 850 000 is over it:
-        the plugin answers PAYMENT_FAILED, and alice's one htlc of the payment still on the way (dave holds it 30 s) is
-        the 10 000 000 part with carol's fee: 10 450 000 msat."""
+        the plugin answers PAYMENT_FAILED — since upstream #11357 only once every htlc of the payment is resolved: the
+        10 000 000 part dave holds (30 s) is failed back first, so none is left on the way."""
         graph = copy.deepcopy(SQUARE)
         graph['bob']['channels']['dave'] = [_chan(local_base_fee_msat=850_000, local_fee_rate_millionths=0)]
         graph['carol']['channels']['dave'] = [_chan(local_base_fee_msat=450_000, local_fee_rate_millionths=0)]
@@ -810,7 +810,8 @@ class TestBudgetAndDeadline(test_lnpeer.TestPeer):
             self.assertEqual('PAYMENT_FAILED', response['error']['code'])
             plist = self.alice.get_payments(status=None).get(lnaddr.paymenthash, [])
             active = sorted(h.htlc.amount_msat for h in plist if h.status in ('settled', 'inflight'))
-            self.assertEqual([10_450_000], active)
+            # upstream #11357: the plugin answers once every htlc of the payment is resolved (dave's held part included)
+            self.assertEqual([], active)
             raise Done()
         await self._run(scenario)
 

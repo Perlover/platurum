@@ -681,7 +681,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
                 return None
             if spender in self._fs_justice_seen:
                 return (spender,) + self._fs_justice_seen[spender]
-            ctx = adb.get_transaction(spender)
+            ctx = adb.db.get_transaction(spender)
             if ctx is None:
                 return None
             found = ch.revoked_ctx_sweep(ctx)
@@ -902,7 +902,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         adb = self._wallet.wallet.adb
         cached = self._fs_to_local_prevout.get(txid)
         if cached is None:
-            ctx = adb.get_transaction(txid)
+            ctx = adb.db.get_transaction(txid)
             if ctx is None:
                 return None, False
             try:
@@ -917,7 +917,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if not prevout:
             return None, False
         spender = adb.get_spender(prevout)
-        tx = adb.get_transaction(spender) if spender else None
+        tx = adb.db.get_transaction(spender) if spender else None
         if tx is None:
             return None, False
         branch = to_local_branch(tx, prevout, script)
@@ -937,7 +937,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if adb.get_tx_height(txid).conf <= 0:
             return None
         spender = adb.get_spender(prevout)
-        tx = adb.get_transaction(spender) if spender else None
+        tx = adb.db.get_transaction(spender) if spender else None
         if tx is not None and to_local_branch(tx, prevout, script) == 'delayed' and adb.get_tx_height(spender).conf > 0:
             return 'justice_missed'
         return 'justice'
@@ -988,7 +988,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             return 'sent', 0, '', False
         if spender is not None:
             return '', 0, '', False  # another tx closed the channel: not ours to report
-        local = adb.get_transaction(txid) is not None and adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL
+        local = adb.db.get_transaction(txid) is not None and adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL
         if state in ('signed', 'sent', 'not_accepted'):
             if proven:
                 return 'proven', 0, '', False

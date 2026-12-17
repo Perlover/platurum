@@ -1625,7 +1625,8 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
         with mock.patch('electrum.network.Network.async_send_http_on_proxy', service):
             await pi._do_resolve(on_finished=lambda _pi: done.set())
         self.assertEqual(PaymentIdentifierState.LNURLW_FINALIZE, pi.state)
-        get_logger('electrum.gui.qml.qeapp').debug(f'received intent: {"lightning:" + link!r}')  # as qeapp.py logs it
+        # as qeapp.py logs it (upstream-490 D3, upstream #11384: the scheme only)
+        get_logger('electrum.gui.qml.qeapp').debug(f"received intent: scheme={'lightning'!r}")
 
         # ... and the first request refused by the service (the link as plain https in the error)
         async def refusing(method, url, **kwargs):
@@ -1648,23 +1649,22 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
         w.resolve_next(v.view, d)
 
         log = self._log()
-        # the controls: these lines are logged today, with the secrets in them (the writers are not this track's)
-        for control in (f" | payment_identifier.PaymentIdentifier | LNURL data: LNURL3Data(callback_url="
-                        f"'https://service.example/cb/{WITHDRAW_PATH}', k1='{WITHDRAW_K1}'",
-                        f"url='https://service.example/w/{WITHDRAW_PATH}?t=1'",
-                        ' | wizard | configuring proxy: {', ' | wizard | configuring server: {',
-                        "'password': " + repr(PROXY_PASSWORD)):
+        # the controls: these lines are logged (upstream-490: since upstream 4.9.0, #11384 and #11395, their writers name
+        # no secret — the log itself holds none, before any cut)
+        for control in (" | payment_identifier.PaymentIdentifier | LNURL data: LNURL3Data(service.example, "
+                        "default_description='gift', min_withdrawable_sat=1, max_withdrawable_sat=2)",
+                        "LNURLError('LNURL server returned HTTP status 503')",
+                        ' | wizard | configuring proxy: ', ' | wizard | configuring server: server=',
+                        " | gui.qml.qeapp | received intent: scheme='lightning'"):
             self.assertIn(control, log)
-        self.assertEqual(2, log.count(repr(PROXY_PASSWORD)))  # the two lines above (this way has no third)
+        self.assertEqual(0, log.count(repr(PROXY_PASSWORD)))
         file = mark_secrets_in_full_log(log)
         for name, secret in (('the link', link), ('the path of the link', WITHDRAW_PATH), ('k1', WITHDRAW_K1),
                              ('the password of the proxy', PROXY_PASSWORD),
                              ('the password, as Python prints it', repr(PROXY_PASSWORD)[1:-1])):
-            with self.subTest(secret=name):
-                self.assertNotIn(secret.lower(), file.lower())
-        self.assertIn("callback_url='https://service.example/<lnurl removed>', k1=<lnurl secret removed>", file)
-        self.assertEqual(2, file.count("'user': 'bob', 'password': '<password removed>'"))
-        self.assertIn("received intent: '<lnurl removed>'", file)
+            for where, text in (('log', log), ('file', file)):
+                with self.subTest(secret=name, where=where):
+                    self.assertNotIn(secret.lower(), text.lower())
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1681,8 +1681,6 @@ _NOT_IN_THE_APP = ('electrum/gui/qt/', 'electrum/gui/text', 'electrum/gui/stdio'
 REVIEWED_NAMES = {
     "electrum/gui/qml/qebitcoin.py :: self._logger.debug('generating seed of type ' + str(seed_type))": 'the type',
     "electrum/gui/qml/qedaemon.py :: self._logger.info(f'use single password: {self._use_single_password}')": 'a flag',
-    "electrum/gui/qml/qetxfinalizer.py :: self._logger.debug(f'sweep: {len(self._txins[0])} inputs found')":
-        'a number (BR-95: it printed the keys)',
     'electrum/lnpeer.py :: self.logger.error( f"channel_reestablish ({chan.get_id_for_log()}): " f"(DLP) local PCS '
     'mismatch: {our_pcs.hex()} != {their_claim_of_our_last_per_commitment_secret.hex()}")':
         'the secret of a commitment we already revoked, which the peer has',
@@ -1696,15 +1694,14 @@ REVIEWED_NAMES = {
     'electrum/plugins/trezor/clientbase.py :: self.logger.info(f"Opened {self._session} '
     '({features.passphrase_protection=}, on_device={passphrase is PassphraseSetting.ON_DEVICE})")':
         'two flags: whether the device asks for a passphrase, and where it is typed',
-    "electrum/submarine_swaps.py :: self.logger.info(f'found preimage: {public_preimage.hex()}')":
-        'a preimage that is already public on the chain',
+    "electrum/submarine_swaps.py :: self.logger.info(f'found preimage: {preimage.hex()}')":
+        'a preimage that is already public on the chain (upstream #11358 moved the line)',
     "electrum/wizard.py :: self._logger.debug('creating keystore from %s seed' % data['seed_type'])":
         'the type of the seed',
     "electrum/wizard.py :: self._logger.debug(f'seed verified: {seed_valid}, type={seed_type!r}, "
     "validation_message={validation_message}')": 'the verdict and the type',
-    "electrum/wizard.py :: self._logger.debug(f'configuring server: {wizard_data!r}')":
-        'the data of the network wizard, the password of a proxy in it: cut out of the full file',
-    "electrum/wizard.py :: self._logger.debug(f'enabling autoconnect: {wizard_data!r}')": 'the same',
+    'electrum/wizard.py :: self._logger.debug(f"configuring server: server={wizard_data.get(\'server\')!r}, {autoconnect=}, {oneserver=}")':
+        'the server and two flags (upstream #11384: no longer the wizard data with a proxy password)',
     "electrum/wizard.py :: self._logger.warn('failed to parse server %s' % wizard_data.get('server', ''))": 'a server',
 }
 
@@ -1728,8 +1725,10 @@ REVIEWED_WHOLE_OBJECTS = {
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'requesting {permissionFqcn=}')": 'a permission',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'on_request_permissions_result, len={len(permissions)}, "
     "p={repr(permissions)}, g={repr(grant_results)}')": 'permissions',
-    "electrum/gui/qml/qeapp.py :: self.logger.debug(f'received intent: {repr(data)}')":
-        'the link the app was opened with; a LNURL link is cut out of the full file',
+    "electrum/gui/qml/qeapp.py :: self.logger.debug(f'received intent: scheme={str(data).split(\":\", 1)[0].lower()!r}')":
+        'the scheme of the link the app was opened with (upstream-490 D3)',
+    "electrum/gui/qml/qeapp.py :: self.logger.error(f'exception caught by crash reporter {repr(exc_info[1])}', "
+    "exc_info=exc_info)": 'an error (upstream #11172)',
     'electrum/gui/qml/qeapp.py :: self.logger.debug(f"_getSystemBarHeight: {height=}, {height_dp=}, {bar_type=}")':
         'numbers',
     'electrum/gui/qml/qeapp.py :: self.logger.error(repr(e))': 'an error',
@@ -1758,8 +1757,8 @@ REVIEWED_WHOLE_OBJECTS = {
     "electrum/gui/qml/qeinvoice.py :: self._logger.debug(f'{repr(self._lnurlData)}')": 'the same',
     "electrum/gui/qml/qeinvoice.py :: self._logger.debug(f'{repr(invoice)}')": 'an invoice',
     "electrum/gui/qml/qeinvoicelistmodel.py :: self._logger.error(f'{repr(e)}')": 'an error',
-    "electrum/gui/qml/qerequestdetails.py :: self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')":
-        'the callback and k1 of a withdrawal: cut out of the full file',
+    "electrum/gui/qml/qerequestdetails.py :: self._logger.debug(f'requesting lnurlw: {self._lnurlData!r}')":
+        'a withdrawal: LNURL3Data.__repr__ names neither k1 nor the path of the callback (upstream #11384)',
     'electrum/gui/qml/qetxdetails.py :: self._logger.debug(repr(txinfo))': 'a transaction',
     'electrum/gui/qml/qetxdetails.py :: self._logger.error(repr(e))': 'an error',
     "electrum/gui/qml/qewallet.py :: self._logger.error(f'{e!r}')": 'an error',
@@ -1774,10 +1773,7 @@ REVIEWED_WHOLE_OBJECTS = {
     'electrum/wallet.py :: self.logger.warning(f"transaction {txid=} has negative {fee=}")': 'a transaction',
     "electrum/wizard.py :: self._logger.debug(f'seed verified: {seed_valid}, type={seed_type!r}, "
     "validation_message={validation_message}')": 'the verdict and the type',
-    "electrum/wizard.py :: self._logger.debug(f'configuring proxy: {proxy_settings!r}')":
-        'the proxy with its password: cut out of the full file',
-    "electrum/wizard.py :: self._logger.debug(f'configuring server: {wizard_data!r}')": 'the same data',
-    "electrum/wizard.py :: self._logger.debug(f'enabling autoconnect: {wizard_data!r}')": 'the same data',
+    'electrum/wizard.py :: self._logger.debug(f"configuring server: server={wizard_data.get(\'server\')!r}, {autoconnect=}, {oneserver=}")': 'the server and two flags',
     'electrum/wizard.py :: self._logger.debug(repr(nv))':
         'what a handler of the wizard answers: the name of the next view (every handler answers a text today)',
 }
@@ -1810,7 +1806,6 @@ REVIEWED_CONSOLE = {
         "console.log('M3: no Material 3 QML (qml_m3/' + loader + ') for plugin ' + name + ', its QML is not loaded')",
         "console.log('Could not find/parse PluginLoader for plugin ' + name)",
         'console.log(comp.errorString())',
-        "console.log('uri received (main): ' + uri)",  # a LNURL link in it is cut out of the full file
         "console.log('auth using method ' + method)",
         "console.log('unknown auth method ' + method)",
         'console.log( "richtext_sanity_label failed check: expected PlainText, " + "got " + '

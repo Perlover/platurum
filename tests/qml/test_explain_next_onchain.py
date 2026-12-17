@@ -54,7 +54,7 @@ class _Onchain(ElectrumTestCase):
         self.assertEqual('onchain', m.get('kind'), m)
         self.assertEqual(expected, {k: m[k] for k in expected})
         drawn = m['home'] + m['unconf'] - m['frozenUser'] - m['frozenAuto'] - m['immature'] - m['unconfOff'] \
-            - m['reserveHeld']
+            - m['held'] - m['reserveHeld']  # upstream-490 E7: the coins the tx batcher holds
         self.assertEqual(m['total'], drawn)
         # BR-303: the «Frozen» row's figure is summed in Python; the window only shows it and compares it with 0
         self.assertEqual(m['frozenUser'] + m['frozenAuto'], m['frozen'])

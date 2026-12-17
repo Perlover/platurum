@@ -683,7 +683,7 @@ class TestWalletFile(ElectrumTestCase):
         self.assertEqual(([aes, aes], grown[0]), (stored, grown[1]))
 
     def test_unknown_top_level_dict_is_kept(self):
-        data = {'seed_version': 74, 'platurum_lnurl_pay_records': {'ab' * 32: A},
+        data = {'seed_version': 75, 'platurum_lnurl_pay_records': {'ab' * 32: A},  # upstream-490: FINAL is 75
                 'some_future_dict': {'k': {'nested': [1, 'x/y']}}}
         db = WalletDB(json.dumps(data), storage=None, upgrade=False)
         out = json.loads(db.dump())

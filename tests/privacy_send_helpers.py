@@ -96,6 +96,18 @@ class _Response:
     async def text(self):
         return self._body
 
+    @property
+    def content(self):
+        """the body as aiohttp's StreamReader gives it to read_http_body (upstream #11396: the default reader of
+        async_send_http_on_proxy reads bytes, capped)"""
+        body = self._body.encode('utf-8') if isinstance(self._body, str) else bytes(self._body)
+
+        class Content:
+            async def iter_any(self):
+                if body:
+                    yield body
+        return Content()
+
     async def __aenter__(self):
         return self
 
@@ -127,5 +139,5 @@ class HttpStatus(contextlib.ExitStack):
                 return _Response(url, outer.status, outer.reason, outer.body)
 
         self.enter_context(mock.patch('electrum.network.make_aiohttp_session',
-                                      new=lambda proxy, timeout=None: Session()))
+                                      new=lambda proxy, timeout=None, middlewares=(): Session()))
         return self

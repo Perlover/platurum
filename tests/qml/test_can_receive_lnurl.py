@@ -113,8 +113,10 @@ def create_request(*, amount_sat, message, exp_delay, address):
     asked.append(amount_sat)
     raise Stop('the cell stops here')
 details = QERequestDetails()
-details._lnurlData = {'min_withdrawable_sat': P['min'], 'max_withdrawable_sat': P['max'], 'domain': 'example.org',
-                      'default_description': 'test', 'callback_url': 'https://example.org/cb', 'k1': '00'}
+from electrum.lnurl import LNURL3Data
+# upstream-490 D3: the object itself (upstream #11384), as on_pi_resolved keeps it
+details._lnurlData = LNURL3Data(callback_url='https://example.org/cb', k1='00', default_description='test',
+                                min_withdrawable_sat=P['min'], max_withdrawable_sat=P['max'])
 details._wallet = SimpleNamespace(wallet=SimpleNamespace(create_request=create_request), name='w')
 errors = []
 details.lnurlError.connect(lambda code, msg: errors.append(code))

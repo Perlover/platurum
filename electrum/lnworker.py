@@ -258,7 +258,8 @@ LNWALLET_FEATURES = (
 def node_announcement_carries_onion_messages(config: 'SimpleConfig') -> bool:
     """Platurum (BR-630): whether our node_announcement carries feature 39 — exactly when it did before BR-630, when the
     wallet set 39 only if it forwarded (payments or trampoline). init carries 39 always (LNWALLET_FEATURES); a node that
-    does not forward keeps it out of the gossip, where strangers pick their relays."""
+    does not forward keeps it out of the gossip, where strangers pick their relays. The config is read live, at each
+    announcement (before BR-630 the feature set fixed it at startup); the expression is the removed one, token for token."""
     return bool(config.EXPERIMENTAL_LN_FORWARD_PAYMENTS or config.EXPERIMENTAL_LN_FORWARD_TRAMPOLINE_PAYMENTS)
 
 

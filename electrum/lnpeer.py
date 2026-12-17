@@ -3909,7 +3909,10 @@ class Peer(Logger, EventListener):
     def on_onion_message(self, payload):
         # Platurum (BR-614): onion messages are accepted only as answers to our own requests, unless this wallet
         # forwards payments and the peer negotiated onion messages too. BR-630: every wallet announces them in init, so
-        # the negotiated feature alone opens nothing; the forwarding config is the gate.
+        # the negotiated feature alone opens nothing; the forwarding config is the gate - read live (before BR-630 the
+        # negotiated 39 made it a startup snapshot). Deliberately EXPERIMENTAL_LN_FORWARD_PAYMENTS only, never
+        # node_announcement_carries_onion_messages(): a wallet that forwards trampoline only answers only its own
+        # requests, as before BR-630 (no cell measures that half: trampoline cells are not written in Platurum).
         if not self._onion_message_allowed():
             self.logger.debug('onion message dropped: rate limit')
             return

@@ -1,0 +1,12 @@
+{
+ "id": "s25-no-offer-page",
+ "layer": "qml",
+ "scenario": "S25",
+ "check": "s25.window",
+ "br": "BR-632",
+ "why": "BR-632 (review B of bolt12-offer, F4): PaymentFlow's handler of invoiceParser.offerResolved no longer matches the signal's name — the Connections has ignoreUnknownSignals: true, so the pasted offer opens nothing and no error is logged (the rename the brief names)",
+ "target": "electrum/gui/qml/components_m3/PaymentFlow.qml",
+ "old": "        function onOfferResolved(pi) {\n            openOfferPage(pi)\n        }\n",
+ "new": "        function onOfferPicked(pi) {  /* PLATURUM-FAULT s25-no-offer-page */\n            openOfferPage(pi)\n        }\n",
+ "expect": "after Paste the Send page stays: no offer window (no offerPay) within 30 s"
+}

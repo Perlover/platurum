@@ -1051,7 +1051,9 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's17-first-states': 1, 's17-away-no-round': 1, 's18-no-persist': 1, 's19-no-allowance': 1,
                           's20-says-saved': 1, 's21-no-pending': 1, 's21-later-keeps': 1, 's22-no-justice': 1,
                           's23-old-ctn': 1, 's23-ack-free': 1,
-                          's24-no-conversion': 1, 's24-fraction-as-sat': 1}, got)   # BR-618 (track amount-btc)
+                          's24-no-conversion': 1, 's24-fraction-as-sat': 1,   # BR-618 (track amount-btc)
+                          's25-no-offer-page': 1, 's25-bip21-amount-sign': 1, 's25-outcome-silent': 1,
+                          's25-total-plus-sat': 1}, got)   # BR-632 (track emu-offer)
 
 
 class _LogDev:
@@ -1592,7 +1594,7 @@ class TestContainerFlagsLinter(unittest.TestCase):
                           'stand.sh pemu-$RUN-cli': [], 'stand.sh pemu-$RUN-gossip': [], 'stand.sh pemu-$RUN-seed': [],
                           'stand.sh pemu-$RUN-bmk': [], 'stand.sh pemu-$RUN-b': [], 'stand.sh pemu-$RUN-w1': [],
                           'stand.sh pemu-$RUN-handover': [], 'stand.sh pemu-$RUN-cmk': [], 'stand.sh pemu-$RUN-c$i': [],
-                          'stand.sh pemu-$RUN-dec': []}, found)
+                          'stand.sh pemu-$RUN-dec': [], 'stand.sh pemu-$RUN-cln': []}, found)   # BR-632: CLN
 
 
 class TestCleanLeavesLiveRuns(unittest.TestCase):

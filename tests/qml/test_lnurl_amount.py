@@ -43,7 +43,8 @@ parser keeps the old address, no longer showing it). Every estimate's thread is 
 estimates started per job and every note sent (maxAmountMessage) are recorded. Every change of the parser's entered amount is recorded with the thread it was made on.
 BR-626: a request whose minSendable is below 1 sat (0 or 500 msat; the range given in msat and parsed by the REAL
 lnurl._parse_lnurl6_response, which floors it to 0 sat), the window alone: its field emptied, «00015» typed (no amount,
-BR-618) or an amount typed, «Pay...» clicked (a click on a disabled button asks nothing); a fixed-amount request beside.
+BR-618), a lone «.» typed, nothing typed (the window's own «0») or an amount typed, «Pay...» clicked (a click on a
+disabled button asks nothing); fixed-amount requests beside, one of them whose both ends floor to 0 sat.
 """
 import json
 import os
@@ -844,7 +845,8 @@ JOBS = [
 ]
 # BR-626: a request whose minSendable is below 1 sat — 0 msat (z0*) and 500 msat (z5*), maxSendable 100 000 000 msat,
 # parsed by the real lnurl._parse_lnurl6_response — the window alone: its field emptied (z*e), «00015» typed (z*z), «1000»
-# typed (z*k); a fixed-amount request, 900 000 msat both ends (zf), its amount left
+# typed (z*k), a lone «.» typed (z0d), nothing typed (z0o); a fixed-amount request, 900 000 msat both ends (zf), its
+# amount left; a fixed-amount request below 1 sat, 500 msat both ends (zf0), its amount left
 Z_MAX = 100_000_000
 SUBSAT_JOBS = [
     dict(name='z0e', page=False, rangeMsat=[0, Z_MAX], dialogCleared=True, reply='now', shortWait=True),
@@ -854,6 +856,9 @@ SUBSAT_JOBS = [
     dict(name='z5z', page=False, rangeMsat=[500, Z_MAX], dialogTyped='00015', reply='now', shortWait=True),
     dict(name='z5k', page=False, rangeMsat=[500, Z_MAX], dialogTyped='1000', reply='now'),
     dict(name='zf', page=False, rangeMsat=[900_000, 900_000], reply='now'),
+    dict(name='z0d', page=False, rangeMsat=[0, Z_MAX], dialogTyped='.', reply='now', shortWait=True),
+    dict(name='z0o', page=False, rangeMsat=[0, Z_MAX], reply='now', shortWait=True),
+    dict(name='zf0', page=False, rangeMsat=[500, 500], reply='now', shortWait=True),
 ]
 MAX_JOBS = ['m1', 'm2', 'm3', 'm4', 'mb', 'mb2']
 ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
@@ -1069,16 +1074,16 @@ class TestLnurlAmount(unittest.TestCase):
 
     def test_subsat_premise(self):
         """the scene's premise: 0 msat and 500 msat both reach the window as a minimum of 0 sat — it opens showing «0»,
-        editable"""
-        for name in ('z0e', 'z0z', 'z0k', 'z5e', 'z5z', 'z5k'):
+        editable, with «Pay...» disabled (0 sat is never asked for)"""
+        for name in ('z0e', 'z0z', 'z0d', 'z0o', 'z0k', 'z5e', 'z5z', 'z5k'):
             with self.subTest(job=name):
                 d = self.out[name]['dialogOpened']
-                self.assertEqual(('0', False), (d['fieldText'], d['readOnly']))
+                self.assertEqual(('0', False, False), (d['fieldText'], d['readOnly'], d['payEnabled']))
 
     def test_subsat_no_amount_pay_disabled(self):
-        """acceptance: the field emptied or holding «00015» (no amount, BR-618) — «Pay...» is disabled, a click on it
-        asks the service nothing and the window stays"""
-        for name, text in (('z0e', ''), ('z0z', '00015'), ('z5e', ''), ('z5z', '00015')):
+        """acceptance: the field emptied, holding «00015» (no amount, BR-618) or a lone «.» (no digit) — «Pay...» is
+        disabled, a click on it asks the service nothing and the window stays"""
+        for name, text in (('z0e', ''), ('z0z', '00015'), ('z0d', '.'), ('z5e', ''), ('z5z', '00015')):
             with self.subTest(job=name):
                 r = self.out[name]
                 d = r['dialogBeforePay']
@@ -1096,6 +1101,18 @@ class TestLnurlAmount(unittest.TestCase):
                 self.assertEqual((('1000', True), [1_000_000], [[1000, 1_000_000, None]], [1_000_000], []),
                                  ((d['fieldText'], d['payEnabled']), r['asked'], r['checks'], r['sent'],
                                   r['lnurlErrors']))
+
+    def test_subsat_zero_never_asked(self):
+        """the service is never asked for 0 sat: the window opened with a minimum of 0 msat and nothing typed (its own
+        «0», editable), and a fixed-amount request whose both ends are 500 msat (its «0» read-only) — «Pay...» is
+        disabled, a click on it asks the service nothing and the window stays"""
+        for name, read_only in (('z0o', False), ('zf0', True)):
+            with self.subTest(job=name):
+                r = self.out[name]
+                d = r['dialogBeforePay']
+                self.assertEqual((('0', read_only, False, False), [], [], [], []),
+                                 ((d['fieldText'], d['readOnly'], d['valid'], d['payEnabled']), r['asked'],
+                                  r['events'], r['checks'], r['sent']))
 
     def test_fixed_amount_as_before(self):
         """acceptance: a fixed-amount request (900 000 msat both ends) behaves as before — the window shows «900»

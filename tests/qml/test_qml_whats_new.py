@@ -845,7 +845,7 @@ class TestTheTreesVersion(_NewsBase):
     # the lines of 1.4.0, written here by hand: en and ru are the coordinator's texts of BR-634 (notes/tracks/notes-140,
     # en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words and between 0 and sat, as there)
     EN_1_4_0 = [
-        'You can now pay BOLT12 offers: paste, scan or open a payment link.',
+        'You can now pay BOLT12 offers: paste or scan one, or open a payment link.',
         'The offer page shows the issuer, the expiry and the amount, or a field to enter it.',
         "Before connecting directly to an offer's issuer, the wallet asks you.",
         'LNURL-pay no longer asks the service for 0 sat while no amount is entered.',

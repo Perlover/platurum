@@ -76,6 +76,7 @@ catalog is small and leaves many strings in English), the usual term of Norwegia
 | bump fee | Øk gebyr | catalog |
 | exchange rate (fiat) | valutakurs | "Historic rates" = historiske kurser |
 | invoice | faktura (fakturaen, fakturaer) | catalog |
+| offer (BOLT12) | tilbud | BOLT12 offer (BR-631); «Lightning-tilbud», «Betaling av tilbud»; not «faktura» |
 | payment request | betalingsforespørsel | catalog |
 | paid / unpaid | betalt / ubetalt | invoice statuses |
 | expired / expiry | utløpt / utløp | catalog "Utløpt"; label "Expiry" = "Utløp" |

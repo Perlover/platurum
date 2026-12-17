@@ -86,6 +86,7 @@ Polish wallet apps.
 | partially signed | częściowo podpisana | |
 | sweep | Opróżnij / opróżnić (środki) | catalog "Opróżnij klucze prywatne" |
 | invoice | rachunek | catalog "Rachunki" |
+| offer (BOLT12) | oferta | BOLT12 offer (BR-631); «opłacić ofertę», «Płatność za ofertę»; not «rachunek» |
 | Lightning invoice | rachunek Lightning | |
 | payment request | żądanie płatności | catalog |
 | paid / unpaid | Zapłacone / Niezapłacone | catalog "Zapłacone"; catalog "Niewydane" for Unpaid is wrong |

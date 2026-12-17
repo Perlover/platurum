@@ -1572,6 +1572,12 @@ msgstr "Valida Lightning-fakturo detektita, sed Lightning ne estas ŝaltita por 
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Valida Lightning-fakturo detektita, sed ne estas malfermitaj kanaloj"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Tio estas Lightning-oferto, sed Lightning ne estas ŝaltita en ĉi tiu monujo."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Tio estas Lightning-oferto, sed la monujo ne havas malfermitan Lightning-kanalon."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "La mapo de la Lightning-reto ŝargiĝas."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Konektita al {0} nodo."
 msgstr[1] "Konektita al {0} nodoj."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Neniu el viaj kanalaj kunuloj aŭ konektitaj nodoj povis plusendi la peton al la ricevonto."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "La peto pri fakturo ne povis esti sendita al la ricevonto."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "La ricevonto ne respondis al la peto pri fakturo. Reprovu poste."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "La fakturo de la ricevonto ne trapasis la kontrolojn, do nenio estis pagita."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "La ricevonto rifuzis eldoni fakturon."
+
+msgid "This offer has expired."
+msgstr "Ĉi tiu oferto eksvalidiĝis."
+
+msgid "The payment could not be made."
+msgstr "La pago ne povis esti farita."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Vi ne permesis rektan konekton al la ricevonto."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Ĉi tiu oferto estas por alia Bitcoin-reto ol tiu de ĉi tiu monujo."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Ĉi tiu oferto estas difektita kaj ne legeblas."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "La aplikaĵo ne povas pagi ĉi tiun oferton: ĝia prezo estas en valuto, ne kiel sumo da bitmono."
+
 msgid "Error parsing URI"
 msgstr "Eraro dum analizo de URI"
 
@@ -5669,6 +5708,9 @@ msgstr "La servilo de la ricevonto respondis per eraro:"
 
 msgid "The recipient's server answered with an error."
 msgstr "La servilo de la ricevonto respondis per eraro."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Pagi BOLT12-ofertojn ankoraŭ ne eblas en la komputila versio."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Montri"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Pago de oferto"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Ĉu konektiĝi rekte al la ricevonto?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "La nodo de la ricevonto vidos vian IP-adreson."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Konekti"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Eldonita de"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Valida ĝis"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Prezo po ero"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Kvanto"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Maksimume %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Ĉi tiu kvanto ne estas permesata."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Entute"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Mesaĝo al la ricevonto (nedeviga)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 el %2 signoj"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Maksimume %1 signoj, sen stirsignoj."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Pago al ĉi tiu ricevonto ankoraŭ okazas."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Tio estas pli ol vi nun povas sendi per Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Pagante…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Petante fakturon de la ricevonto…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Preta"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Kaŝi"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Malfermi Lightning-kanalon"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Ĉu importi kanalan savkopion?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Skanu fakturon, adreson, LNURL, PSBT aŭ kanalan savkopion"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Skanu fakturon, oferton, adreson, LNURL, PSBT aŭ kanalan savkopion"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

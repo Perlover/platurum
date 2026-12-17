@@ -1572,6 +1572,12 @@ msgstr "Foi detetada uma fatura Lightning válida, mas a Lightning não está at
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Foi detetada uma fatura Lightning válida, mas não há canais abertos"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "É uma oferta Lightning, mas a Lightning não está ativada nesta carteira."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "É uma oferta Lightning, mas esta carteira não tem nenhum canal Lightning aberto."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "O mapa da rede Lightning está a carregar."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Conectado a {0} nó."
 msgstr[1] "Conectado a {0} nós."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Nenhum dos seus pares de canal nem nós conectados conseguiu passar o pedido ao destinatário."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Não foi possível enviar ao destinatário o pedido de fatura."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "O destinatário não respondeu ao pedido de fatura. Tente novamente mais tarde."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "A fatura do destinatário não passou na verificação, por isso nada foi pago."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "O destinatário recusou-se a emitir uma fatura."
+
+msgid "This offer has expired."
+msgstr "Esta oferta caducou."
+
+msgid "The payment could not be made."
+msgstr "Não foi possível efetuar o pagamento."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Não permitiu uma conexão direta ao destinatário."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Esta oferta é de outra rede Bitcoin, diferente da desta carteira."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Esta oferta está danificada e não pode ser lida."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "A aplicação não pode pagar esta oferta: o preço está numa moeda, não numa quantia de bitcoin."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5669,6 +5708,9 @@ msgstr "O servidor do destinatário respondeu com um erro:"
 
 msgid "The recipient's server answered with an error."
 msgstr "O servidor do destinatário respondeu com um erro."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Pagar ofertas BOLT12 ainda não é possível na versão para computador."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Mostrar"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Pagar uma oferta"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Conectar diretamente ao destinatário?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "O nó do destinatário verá o seu endereço IP."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Conectar"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Emitida por"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Válida até"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Preço por artigo"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Quantidade"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "No máximo %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Esta quantidade não é permitida."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Total"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Mensagem para o destinatário (opcional)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 de %2 caracteres"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "No máximo %1 caracteres, sem caracteres de controlo."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Ainda está em curso um pagamento a este destinatário."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Isto é mais do que pode enviar agora pela Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "A pagar…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "A pedir uma fatura ao destinatário…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Concluído"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Ocultar"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Abrir canal Lightning"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Importar a cópia de segurança do canal?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Leia uma fatura, um endereço, um LNURL, uma PSBT ou uma cópia de segurança de canal"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Leia uma fatura, uma oferta, um endereço, um LNURL, uma PSBT ou uma cópia de segurança de canal"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

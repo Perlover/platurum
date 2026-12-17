@@ -1591,6 +1591,12 @@ msgstr "Atrasts derīgs Lightning rēķins, bet šim maciņam Lightning nav akti
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Atrasts derīgs Lightning rēķins, bet nav atvērtu kanālu"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Šis ir Lightning piedāvājums, bet šim maciņam Lightning nav aktivizēts."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Šis ir Lightning piedāvājums, bet šim maciņam nav atvērta Lightning kanāla."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Notiek Lightning tīkla kartes ielāde."
 
@@ -5664,6 +5670,39 @@ msgstr[0] "Savienots ar {0} mezglu."
 msgstr[1] "Savienots ar {0} mezgliem."
 msgstr[2] "Savienots ar {0} mezgliem."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Neviens no jūsu kanālu dalībniekiem vai savienotajiem mezgliem nevarēja nodot pieprasījumu saņēmējam."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Rēķina pieprasījumu neizdevās nosūtīt saņēmējam."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Saņēmējs neatbildēja uz rēķina pieprasījumu. Mēģiniet vēlāk."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Saņēmēja rēķins neizturēja pārbaudes, tāpēc nekas netika samaksāts."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Saņēmējs atteicās izrakstīt rēķinu."
+
+msgid "This offer has expired."
+msgstr "Šī piedāvājuma termiņš ir beidzies."
+
+msgid "The payment could not be made."
+msgstr "Maksājumu neizdevās veikt."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Jūs neatļāvāt tiešu savienojumu ar saņēmēju."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Šis piedāvājums ir citam Bitcoin tīklam, nevis šī maciņa tīklam."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Šis piedāvājums ir bojāts, un to nevar nolasīt."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Lietotne nevar samaksāt šo piedāvājumu: tā cena ir norādīta valūtā, nevis kā bitcoin summa."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5688,6 +5727,9 @@ msgstr "Saņēmēja serveris atbildēja ar kļūdu:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Saņēmēja serveris atbildēja ar kļūdu."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Datora versijā BOLT12 piedāvājumu apmaksa vēl netiek atbalstīta."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10457,6 +10499,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Rādīt"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Piedāvājuma apmaksa"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Savienoties ar saņēmēju tieši?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Saņēmēja mezgls redzēs jūsu IP adresi."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Savienot"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Izdevējs"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Derīgs līdz"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Cena par vienību"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Daudzums"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Ne vairāk kā %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Šāds daudzums nav atļauts."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Kopā"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Ziņa saņēmējam (nav obligāta)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 no %2 rakstzīmēm"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Ne vairāk kā %1 rakstzīmes, bez vadības rakstzīmēm."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Maksājums šim saņēmējam vēl notiek."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Tas ir vairāk, nekā pašlaik var nosūtīt caur Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Maksā…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Pieprasa rēķinu no saņēmēja…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Gatavs"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Paslēpt"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Atvērt Lightning kanālu"
@@ -10667,8 +10792,8 @@ msgid "Import Channel Backup?"
 msgstr "Importēt kanāla rezerves kopiju?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Skenējiet rēķinu, adresi, LNURL, PSBT vai kanāla rezerves kopiju"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Skenējiet rēķinu, piedāvājumu, adresi, LNURL, PSBT vai kanāla rezerves kopiju"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

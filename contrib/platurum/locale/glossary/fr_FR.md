@@ -78,6 +78,7 @@ French wallet apps.
 | bump fee | augmenter les frais | catalog "Impossible d'augmenter les frais"; button "Augmenter les frais..." |
 | fee estimates | estimations de frais | |
 | invoice | facture | catalog |
+| offer (BOLT12) | offre | BOLT12 offer (BR-631); «offre Lightning», «Paiement d'une offre»; not «facture» |
 | payment request | demande de paiement | catalog |
 | request (receive) | demande | catalog |
 | label (user note) | libellé | catalog; "<no label>" = "<aucun libellé>" |

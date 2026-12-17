@@ -81,6 +81,7 @@ erróneo, el término habitual de las apps de carteras en España (se indica en 
 | bump fee | Incrementar comisión | catálogo |
 | mempool | mempool (femenino: "la mempool") | catálogo deja "Mempool" |
 | invoice | factura | catálogo |
+| offer (BOLT12) | oferta | BOLT12 offer (BR-631); «oferta Lightning», «Pago de una oferta»; not «factura» |
 | payment request | solicitud de pago | catálogo |
 | request (noun) | solicitud | catálogo |
 | preimage | preimagen | catálogo |

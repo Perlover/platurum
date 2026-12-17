@@ -94,6 +94,7 @@
 | submarine swap | مبادلة غوّاصة | |
 | reverse / forward swap | مبادلة عكسية / مبادلة أمامية | |
 | invoice | فاتورة (мн. ч. فواتير) | как в каталоге |
+| offer (BOLT12) | عرض | BOLT12 offer (BR-631); plural «عروض»; «عرض Lightning», «دفع عرض»; not «فاتورة» |
 | payment request | طلب الدفع | как в каталоге |
 | payment | دفعة (мн. ч. مدفوعات) | |
 | pay / paid / unpaid | دفع / مدفوع / غير مدفوع | |

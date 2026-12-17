@@ -77,6 +77,7 @@ usual term of Portuguese (Portugal) wallet apps.
 | sign / verify | assinar / verificar | catalog |
 | sweep | varrer / varrimento | catalog |
 | invoice | fatura | catalog |
+| offer (BOLT12) | oferta | BOLT12 offer (BR-631); «oferta Lightning», «Pagar uma oferta»; not «fatura» |
 | payment request / request | pedido de pagamento / pedido | catalog |
 | paid / unpaid | pago / não pago | catalog |
 | expired / expiry | caducou / validade | catalog "Caducou"; "Expiry" is the label |

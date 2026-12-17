@@ -79,6 +79,7 @@ inconsistent, the usual term of Turkish wallet apps (noted).
 | can send / can receive | gönderilebilir / alınabilir | labels next to an amount |
 | you can send / you can receive | gönderebileceğiniz / alabileceğiniz | |
 | invoice | fatura | catalog |
+| offer (BOLT12) | teklif | BOLT12 offer (BR-631); «Lightning teklifi», «Teklif ödemesi»; not «fatura» |
 | payment request / request | ödeme talebi / talep | catalog "Ödeme Talebi" |
 | paid / unpaid | ödendi / ödenmedi | invoice status |
 | expired / expiry | süresi doldu / geçerlilik süresi | catalog "Süresi dolmuş" |

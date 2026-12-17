@@ -393,6 +393,8 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Unknown invoice	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found.	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but there are no open channels	1	regex		MONEY_RE: invoice
+	This is a Lightning offer, but Lightning is not enabled in this wallet.	0	implementer		refusal before any request: the wallet has no Lightning; nothing is paid or sent
+	This is a Lightning offer, but this wallet has no open Lightning channel.	0	implementer		refusal before any request: no open channel; nothing is paid or sent
 	The map of the Lightning Network is loading.	0	agent		network map loading
 	The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	1	regex		MONEY_RE: payments
 	The map of the Lightning Network is still downloading. Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	1	regex		MONEY_RE: payments
@@ -632,6 +634,17 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Disconnected	0	agent		connection status
 	Connecting	0	agent		connection status
 	Connected to {0} node.	0	agent		connected node count
+	None of your channel partners or connected nodes could pass the request on to the recipient.	1	implementer	the outcome of one press of Pay (BR-616)	outcome of a payment press: why nothing was paid
+	The request for an invoice could not be sent to the recipient.	1	regex		MONEY_RE: invoice
+	The recipient did not answer the request for an invoice. Try again later.	1	regex		MONEY_RE: invoice
+	The recipient's invoice did not pass the checks, so nothing was paid.	1	regex		MONEY_RE: invoice
+	The recipient refused to issue an invoice.	1	regex		MONEY_RE: invoice
+	This offer has expired.	1	implementer	the outcome of one press of Pay (BR-616)	refusal and outcome of a payment press (offer expired): nothing was paid
+	The payment could not be made.	1	regex		MONEY_RE: payment
+	You did not allow a direct connection to the recipient.	1	implementer	the outcome of one press of Pay (BR-616)	outcome of a payment press: the person declined the direct connection, nothing was paid
+	This offer is for another Bitcoin network than this wallet.	1	regex		MONEY_RE: Bitcoin
+	This offer is damaged and cannot be read.	0	implementer		refusal before any request: the offer cannot be read
+	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	1	regex		MONEY_RE: pay
 	Error parsing URI	0	agent		parse error
 	Error parsing LNURL	0	agent		parse error
 	This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet.	0	implementer		BR-567: the desktop has no login window; no amount, no direction of money
@@ -640,6 +653,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	The service answered with a different kind of request than this link names, so it was not opened.	0	implementer		BR-566: an LUD-17 link whose service answered with another kind of request was not opened; no amount
 	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
 	The recipient's server answered with an error.	0	agent	the first request of a Lightning address (BR-249 F2)	the recipient's server answered the first request with an error and gave no reason; no amount, no direction of money
+	Paying BOLT12 offers is not supported on the desktop yet.	0	implementer		desktop refusal: the feature is absent there
 SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
 SuccessAction	The app does not know this kind of reply.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
@@ -1536,6 +1550,7 @@ LnurlAuthWordsDialog|	Enable login on sites	0	implementer		BR-599: logging in to
 LnurlAuthWordsDialog|	Enter the BIP39 seed words this wallet was restored from.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 LnurlAuthWordsDialog|	If the wallet was restored with a BIP39 passphrase, enter it. Otherwise leave the field empty.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 WCHaveSeed|	Enter your seed	0	agent		seed entry
+WCEnterExt|	Enter your custom word(s)	0	agent		seed extension
 LnurlAuthWordsDialog|	The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites.	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
 Wizard|	Back	0	agent		navigation
 Wizard|	Next	0	agent		navigation
@@ -1617,6 +1632,26 @@ SuccessAction|	Message from %1	0	implementer		BR-193: the reply block / snackbar
 SuccessAction|	Link from %1	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 SuccessAction|	Code from %1	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 SuccessAction|	Show	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+OfferPayPage|	Pay an offer	1	regex		MONEY_RE: Pay
+OfferPayPage|	Connect to the recipient directly?	0	implementer		privacy question (IP address), no money
+OfferPayPage|	Their node will see your IP address.	0	implementer		privacy statement (IP address), no money
+OfferPayPage|	Connect	0	implementer		button of the privacy question
+OfferPayPage|	Issued by	0	implementer		label: who issued the offer
+OfferPayPage|	Valid until	0	implementer		label: the expiry date of the offer
+OfferPayPage|	Price per item	1	regex		MONEY_RE: Price
+OfferPayPage|	Quantity	1	implementer	quantity of items (Total = price per item x quantity)	the multiplier of the price: a quantity read as an amount changes what is paid
+OfferPayPage|	At most %1	1	implementer	quantity of items (Total = price per item x quantity)	the largest quantity (%1 = number of items, not an amount)
+OfferPayPage|	This quantity is not allowed.	0	implementer		field error: the quantity is outside the offer limits; nothing is paid
+OfferPayPage|	Total	1	regex		MONEY_RE: Total
+OfferPayPage|	Note to the recipient (optional)	0	implementer		label of the free text sent to the recipient
+OfferPayPage|	%1 of %2 characters	0	implementer		character counter of the note
+OfferPayPage|	At most %1 characters, without control characters.	0	implementer		limit of the note text
+OfferPayPage|	A payment to this recipient is still in progress.	1	regex		MONEY_RE: payment
+OfferPayPage|	This is more than you can send over Lightning right now.	1	regex		MONEY_RE: more
+OfferPayPage|	Paying…	1	implementer	the payment in progress (BR-616)	status: the payment is being made now (money is leaving)
+OfferPayPage|	Requesting an invoice from the recipient…	1	regex		MONEY_RE: invoice
+OfferPayPage|	Done	0	implementer		button that closes the page after the payment; the outcome text says what happened
+OfferPayPage|	Hide	1	implementer	the payment in progress (BR-616)	button while the payment runs: it only hides the page, the payment goes on (never Cancel)
 OpenChannelDialog|	Open Lightning Channel	1	agent	action	opening channel commits funds
 OpenChannelDialog|	%1 channel	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
 OpenChannelDialog|	channel open	0	agent		node mark
@@ -1667,7 +1702,7 @@ PasswordDialog|	Ok	0	agent		generic button
 PasswordDialog|	Cancel	0	agent		generic button
 SendDialog|	Cannot import Channel Backup, Lightning not enabled.	0	agent		backup import error
 SendDialog|	Import Channel Backup?	0	agent		backup import
-SendDialog|	Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup	1	regex		MONEY_RE: Invoice
+SendDialog|	Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup	1	regex		MONEY_RE: Invoice
 SendDialog|	Scan an Invoice, an Address, an LNURL or a PSBT	1	regex		MONEY_RE: Invoice
 WalletMainView|	Insufficient balance to pay over Lightning. Pay on-chain instead?	1	regex		MONEY_RE: Insufficient
 WalletMainView|	Warning: Some data (prev txs / "full utxos") was left out of the QR code as it would not fit.	0	agent		QR size warning
@@ -2066,7 +2101,6 @@ WCEnterExt|	Your seed extension must be saved together with your seed.	0	agent		
 WCEnterExt|	Note that this is NOT your encryption password.	0	agent		seed extension
 WCEnterExt|	Do not enable it unless you know what it does!	0	agent		seed extension warning
 WCEnterExt|	Extend seed with custom words	0	agent		seed extension
-WCEnterExt|	Enter your custom word(s)	0	agent		seed extension
 WCHaveMasterKey|	Error: invalid master key	0	agent		master key error
 WCHaveMasterKey|	Error: duplicate master public key	0	agent		xpub error
 WCHaveMasterKey|	Error: master public key types do not match	0	agent		xpub error

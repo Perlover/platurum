@@ -1572,6 +1572,12 @@ msgstr "Fant en gyldig Lightning-faktura, men Lightning er ikke aktivert for lom
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Fant en gyldig Lightning-faktura, men det finnes ingen åpne kanaler"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Dette er et Lightning-tilbud, men Lightning er ikke aktivert i denne lommeboken."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Dette er et Lightning-tilbud, men denne lommeboken har ingen åpen Lightning-kanal."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Kartet over Lightning-nettverket lastes inn."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Koblet til {0} node."
 msgstr[1] "Koblet til {0} noder."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Ingen av kanalmotpartene dine eller de tilkoblede nodene kunne videresende forespørselen til mottakeren."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Forespørselen om faktura kunne ikke sendes til mottakeren."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Mottakeren svarte ikke på forespørselen om faktura. Prøv igjen senere."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Mottakerens faktura besto ikke kontrollen, så ingenting ble betalt."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Mottakeren nektet å utstede en faktura."
+
+msgid "This offer has expired."
+msgstr "Dette tilbudet er utløpt."
+
+msgid "The payment could not be made."
+msgstr "Betalingen kunne ikke gjennomføres."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Du tillot ikke en direkte tilkobling til mottakeren."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Dette tilbudet er for et annet Bitcoin-nettverk enn denne lommeboken."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Dette tilbudet er skadet og kan ikke leses."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Appen kan ikke betale dette tilbudet: prisen er oppgitt i en valuta, ikke som et beløp i bitcoin."
+
 msgid "Error parsing URI"
 msgstr "Feil ved tolking av URI"
 
@@ -5669,6 +5708,9 @@ msgstr "Mottakerens server svarte med en feil:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Mottakerens server svarte med en feil."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Betaling av BOLT12-tilbud støttes ennå ikke i PC-versjonen."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Vis"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Betaling av tilbud"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Koble direkte til mottakeren?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Mottakerens node vil se IP-adressen din."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Koble til"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Utstedt av"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Gyldig til"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Pris per stykk"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Antall"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Høyst %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Dette antallet er ikke tillatt."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Totalt"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Melding til mottakeren (valgfritt)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 av %2 tegn"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Høyst %1 tegn, uten kontrolltegn."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "En betaling til denne mottakeren pågår fortsatt."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Dette er mer enn du kan sende via Lightning akkurat nå."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Betaler…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Ber mottakeren om en faktura…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Ferdig"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Skjul"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Åpne Lightning-kanal"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Importere kanalsikkerhetskopi?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Skann en faktura, en adresse, en LNURL, en PSBT eller en kanalsikkerhetskopi"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Skann en faktura, et tilbud, en adresse, en LNURL, en PSBT eller en kanalsikkerhetskopi"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

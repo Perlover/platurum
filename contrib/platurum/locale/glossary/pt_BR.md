@@ -69,6 +69,7 @@ usual term of Brazilian wallet apps.
 | sign | assinar | |
 | sweep | importar fundos | catalog ("Importar", "Importar fundos de chaves privadas") |
 | invoice | fatura | catalog |
+| offer (BOLT12) | oferta | BOLT12 offer (BR-631); «oferta Lightning», «Pagar uma oferta»; not «fatura» |
 | payment request | pedido de pagamento | catalog |
 | recipient | destinatário | |
 | payee | beneficiário | catalog |

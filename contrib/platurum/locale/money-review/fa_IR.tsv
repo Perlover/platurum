@@ -1082,3 +1082,24 @@ HomeTab|	To receive your first funds, tap the button with this icon above.	both	
 	Withdrawal from {site} failed: {error}	both	0e1be9e5ee5e482a6c56de2a7bd18e28b9a1908a58740a2b0fa2abc7bda7d08e	fork	OK		Withdrawal from {site} was unsuccessful: {error}
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	both	514289aa655fff581ea2ef15ca5a04124bbc1b2a10f44bbd144ca4fb96a06734	fork	OK		The withdrawal of {amount} from {site} did not arrive and its invoice expired.
 LnurlWithdrawRequestDialog|	Waiting for payment from %1…	both	af2a36eb50f9398bc72ed3c3f36a74bfdc90d4682279180a55a1f4308d8595d8	fork	OK		Waiting for payment from %1…
+	None of your channel partners or connected nodes could pass the request on to the recipient.	both	7d112e44d4dfb735449f03891a645d820a78b6cbeb4e26c23b5bdca8011028ee	fork	OK	the outcome of one press of Pay (BR-616)	None of the peers of your channels or the connected nodes could deliver the request to the recipient.
+	The request for an invoice could not be sent to the recipient.	both	c3c1542c4aa9211e04e6d389f7f659769168531acfb9f0eb7224a9a198b2bd91	fork	OK		Sending the invoice/bill [صورت‌حساب] request to the recipient was not possible.
+	The recipient did not answer the request for an invoice. Try again later.	both	ed3bc6a948b179d46839eb7c082cfd0513d699aed8110b8f7c7c180214afb61c	fork	OK		The recipient did not respond to the invoice/bill [صورت‌حساب] request. Try again later.
+	The recipient's invoice did not pass the checks, so nothing was paid.	both	9570eb4e653eef80f43c5d44f8daeafaba9fe5979ad1afdd7ae714daaf89c91c	fork	OK		The recipient's invoice/bill [صورت‌حساب] did not get through the checks, so nothing was paid.
+	The recipient refused to issue an invoice.	both	f5b3428deddf9cf76807162dd49ef29fb4cae2b3c9194c96afbf3ecf42b181fa	fork	OK		The recipient refrained from issuing an invoice/bill [صورت‌حساب].
+	This offer has expired.	both	ee7c72833efacd426e432ff76e2284ffe3afaa49aebe4a195621924d066ee8fd	fork	OK	the outcome of one press of Pay (BR-616)	This proposal/offer [پیشنهاد] has expired.
+	The payment could not be made.	both	03ada37923860e53361517909bd8e7777aca49af1bbba3a0eee9693494876a92	fork	OK		The payment was not done.
+	You did not allow a direct connection to the recipient.	both	1666e603ade71ba31cefd4f59336404e0fa8dd985e1a2f44c79619f146b85bb7	fork	OK	the outcome of one press of Pay (BR-616)	You did not give permission for a direct connection to the recipient.
+	This offer is for another Bitcoin network than this wallet.	both	fddcf1adf4fe21fcb4101d7593f8ed9ab876dc11d3d9f1bf68f2fa9c2ff0fbe0	fork	OK		This proposal/offer [پیشنهاد] is for another Bitcoin network, not the network of this wallet.
+	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	both	4681c5d590b4275217241f6fa1dbeb908404d3a896ac439a2ad096331ebe4495	fork	OK		The program cannot pay this proposal/offer [پیشنهاد]: its price is set in a currency, not in an amount of bitcoin.
+OfferPayPage|	Pay an offer	both	9410d567a22501ce2a08efb9152e412b1ba686e831dd769d506541ae82c763cd	fork	OK		Paying a proposal/offer [پیشنهاد]
+OfferPayPage|	Price per item	both	ecc796ff7fa5a3e80ec481ade6522a66bb5e7d9ff204305c7d501fdc092b3eb8	fork	OK		Price of each item
+OfferPayPage|	Quantity	both	8453cbdcb655a239ded93aeb5069344f0166d99bc6752e9a08e855cbc85d7f03	fork	OK	quantity of items (Total = price per item x quantity)	Number / Quantity
+OfferPayPage|	At most %1	both	42316c38f5608a49e0bbabfd56c0e90af0bfd8d3e9e807099645e3d3be487e80	fork	OK	quantity of items (Total = price per item x quantity)	Maximum %1
+OfferPayPage|	Total	both	12bbf5abeb73051250a791976fe7bca3d72f567afccceebce8fc4ded407bae38	fork	OK		Grand total
+OfferPayPage|	A payment to this recipient is still in progress.	both	e09b4906c0cb5b08a1942dcffa0b1503dccff5eede7e3a7ef83a15dfa0978a40	fork	OK		A payment to this recipient is still in progress.
+OfferPayPage|	This is more than you can send over Lightning right now.	both	0b432b29f91eafe8b65e40666035412f883dfc0825439c9ac40e71a26661d3c4	fork	OK		This is more than the amount you can now send via Lightning.
+OfferPayPage|	Paying…	both	af3284affc4877db53dba743caaacc0006709426ea7085fa5c576f8df36eb2ca	fork	OK	the payment in progress (BR-616)	Paying (in progress)…
+OfferPayPage|	Requesting an invoice from the recipient…	both	bb7fee92d932b4155cf06a071f9405edf686ba8734dacacf1d7cc6b7a264afac	fork	OK		Requesting an invoice/bill [صورت‌حساب] from the recipient (in progress)…
+OfferPayPage|	Hide	both	9e215f6dae56a5066e03c405ed18f185c8e18a3e3428cc265eb178a231a98026	fork	OK	the payment in progress (BR-616)	Hiding / Hide
+SendDialog|	Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup	both	fb74516fc1c1d5b48c82cd9dfd193e89927405817d02549f11b54b6ec4cfd470	fork	OK		Scan an invoice/bill [صورت‌حساب], proposal/offer [پیشنهاد], address, LNURL, PSBT or channel backup

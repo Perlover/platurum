@@ -81,6 +81,7 @@ Swedish wallet apps.
 | fee methods: ETA / Mempool / Feerate / Fixed | ETA / Mempool / Avgiftsnivå / FAST | |
 | historic rates | historiska växelkurser | fiat exchange rates; catalog "växlingskurs" |
 | invoice | faktura (pl. fakturor) | catalog |
+| offer (BOLT12) | erbjudande | BOLT12 offer (BR-631); «Lightning-erbjudande», «Betalning av erbjudande»; not «faktura» |
 | payment request / request | betalningsbegäran / begäran (pl. begäranden) | catalog "requests" = "begäran" |
 | paid / unpaid | betald / obetald | invoice statuses |
 | expiry / expired / expires | giltighetstid / förfallen / förfaller | catalog "Förfallen", "Förfaller" |

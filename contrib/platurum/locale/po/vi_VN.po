@@ -1553,6 +1553,12 @@ msgstr "Đã phát hiện hoá đơn Lightning hợp lệ, nhưng ví chưa bậ
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Đã phát hiện hoá đơn Lightning hợp lệ, nhưng không có kênh nào đang mở"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Đây là offer Lightning, nhưng ví này chưa bật Lightning."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Đây là offer Lightning, nhưng ví này không có kênh Lightning nào đang mở."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Bản đồ mạng Lightning đang tải."
 
@@ -5623,6 +5629,39 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "Đã kết nối với {0} nút."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Không có đối tác kênh hay nút đã kết nối nào của bạn chuyển được yêu cầu tới người nhận."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Không thể gửi yêu cầu hoá đơn tới người nhận."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Người nhận không trả lời yêu cầu hoá đơn. Hãy thử lại sau."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Hoá đơn của người nhận không qua được kiểm tra, nên không có gì được thanh toán."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Người nhận từ chối xuất hoá đơn."
+
+msgid "This offer has expired."
+msgstr "Offer này đã hết hạn."
+
+msgid "The payment could not be made."
+msgstr "Không thể thực hiện thanh toán."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Bạn đã không cho phép kết nối trực tiếp tới người nhận."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Offer này thuộc một mạng Bitcoin khác với mạng của ví này."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Offer này bị hỏng và không đọc được."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Ứng dụng không thanh toán được offer này: giá ghi bằng một loại tiền tệ, không phải bằng bitcoin."
+
 msgid "Error parsing URI"
 msgstr "Lỗi khi phân tích URI"
 
@@ -5647,6 +5686,9 @@ msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Bản cho máy tính chưa hỗ trợ thanh toán offer BOLT12."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10365,6 +10407,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Xem"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Thanh toán offer"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Kết nối trực tiếp tới người nhận?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Nút của người nhận sẽ thấy địa chỉ IP của bạn."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Kết nối"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Bên phát hành"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Có hiệu lực đến"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Đơn giá"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Số lượng"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Tối đa %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Số lượng này không được phép."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Tổng"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Lời nhắn cho người nhận (không bắt buộc)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1/%2 kí tự"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Tối đa %1 kí tự, không có kí tự điều khiển."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Khoản thanh toán tới người nhận này vẫn đang diễn ra."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Số tiền này vượt quá mức bạn có thể gửi qua Lightning lúc này."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Đang thanh toán…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Đang yêu cầu hoá đơn từ người nhận…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Xong"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Ẩn"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Mở kênh Lightning"
@@ -10571,8 +10696,8 @@ msgid "Import Channel Backup?"
 msgstr "Nhập bản sao lưu kênh?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Quét hoá đơn, địa chỉ, LNURL, PSBT hoặc bản sao lưu kênh"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Quét hoá đơn, offer, địa chỉ, LNURL, PSBT hoặc bản sao lưu kênh"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

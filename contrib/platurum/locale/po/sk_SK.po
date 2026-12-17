@@ -1591,6 +1591,12 @@ msgstr "Zistila sa platná faktúra Lightning, ale Lightning nie je v peňaženk
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "Zistila sa platná faktúra Lightning, ale nie sú otvorené žiadne kanály"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Toto je ponuka Lightning, ale Lightning nie je v tejto peňaženke zapnutý."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Toto je ponuka Lightning, ale táto peňaženka nemá otvorený kanál Lightning."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Mapa siete Lightning sa načítava."
 
@@ -5667,6 +5673,39 @@ msgstr[0] "Pripojené k {0} uzlu."
 msgstr[1] "Pripojené k {0} uzlom."
 msgstr[2] "Pripojené k {0} uzlom."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Žiadny z partnerov vašich kanálov ani pripojených uzlov nedokázal odovzdať príjemcovi požiadavku."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Požiadavku na faktúru sa nepodarilo odoslať príjemcovi."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Príjemca neodpovedal na požiadavku na faktúru. Skúste to neskôr."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Faktúra príjemcu neprešla kontrolou, preto sa nič nezaplatilo."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Príjemca odmietol vystaviť faktúru."
+
+msgid "This offer has expired."
+msgstr "Platnosť tejto ponuky vypršala."
+
+msgid "The payment could not be made."
+msgstr "Platbu sa nepodarilo vykonať."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Nepovolili ste priame pripojenie k príjemcovi."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Táto ponuka je z inej siete Bitcoin, ako používa táto peňaženka."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Táto ponuka je poškodená a nedá sa prečítať."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Aplikácia nemôže zaplatiť túto ponuku: jej cena je uvedená v mene, nie ako suma v bitcoinoch."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5691,6 +5730,9 @@ msgstr "Server príjemcu odpovedal chybou:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Server príjemcu odpovedal chybou."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Verzia pre počítač zatiaľ platenie ponúk BOLT12 nepodporuje."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10454,6 +10496,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Zobraziť"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Zaplatenie ponuky"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Pripojiť sa k príjemcovi priamo?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Uzol príjemcu uvidí vašu IP adresu."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Pripojiť"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Vystaviteľ"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Platí do"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Cena za kus"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Množstvo"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Najviac %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Toto množstvo nie je povolené."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Spolu"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Správa pre príjemcu (nepovinné)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 z %2 znakov"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Najviac %1 znakov, bez riadiacich znakov."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Platba tomuto príjemcovi ešte prebieha."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "To je viac, než sa dá teraz odoslať cez Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Platí sa…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Žiadame príjemcu o faktúru…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Hotovo"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Skryť"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Otvoriť kanál Lightning"
@@ -10664,8 +10789,8 @@ msgid "Import Channel Backup?"
 msgstr "Importovať zálohu kanála?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Naskenujte faktúru, adresu, LNURL, PSBT alebo zálohu kanála"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Naskenujte faktúru, ponuku, adresu, LNURL, PSBT alebo zálohu kanála"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

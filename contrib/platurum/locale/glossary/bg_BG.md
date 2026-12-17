@@ -80,6 +80,7 @@
 | coins | монети | каталогът |
 | amount | сума | каталогът |
 | invoice | фактура | каталогът („Lightning фактура“); „Invoices“ → „Отчети“ в каталога е грешка |
+| offer (BOLT12) | оферта | BOLT12 offer (BR-631); «Lightning оферта», «Плащане на оферта»; not «фактура» |
 | payment request | заявка за плащане | каталогът |
 | request (receive) | заявка | |
 | expiry | срок на валидност | каталогът: Expires — Валидност |

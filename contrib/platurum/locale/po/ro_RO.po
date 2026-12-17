@@ -1591,6 +1591,12 @@ msgstr "A fost detectată o factură Lightning validă, dar Lightning nu este ac
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr "A fost detectată o factură Lightning validă, dar nu există canale deschise"
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "E o ofertă Lightning, dar Lightning nu e activat în acest portofel."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "E o ofertă Lightning, dar acest portofel nu are niciun canal Lightning deschis."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Harta rețelei Lightning se încarcă."
 
@@ -5667,6 +5673,39 @@ msgstr[0] "Conectat la {0} nod."
 msgstr[1] "Conectat la {0} noduri."
 msgstr[2] "Conectat la {0} de noduri."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Niciun partener de canal și niciun nod conectat nu a putut transmite cererea destinatarului."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Cererea de factură nu a putut fi trimisă destinatarului."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Destinatarul nu a răspuns la cererea de factură. Încearcă din nou mai târziu."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Factura destinatarului nu a trecut verificările, așa că nu s-a plătit nimic."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Destinatarul a refuzat să emită o factură."
+
+msgid "This offer has expired."
+msgstr "Această ofertă a expirat."
+
+msgid "The payment could not be made."
+msgstr "Plata nu a putut fi efectuată."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Nu ai permis conectarea directă la destinatar."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Această ofertă este pentru altă rețea Bitcoin decât a acestui portofel."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Această ofertă este deteriorată și nu poate fi citită."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Aplicația nu poate plăti această ofertă: prețul e stabilit într-o monedă, nu ca sumă în bitcoin."
+
 msgid "Error parsing URI"
 msgstr "Eroare la analizarea URI"
 
@@ -5691,6 +5730,9 @@ msgstr "Serverul destinatarului a răspuns cu o eroare:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Serverul destinatarului a răspuns cu o eroare."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Plata ofertelor BOLT12 nu e încă posibilă în versiunea pentru computer."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10463,6 +10505,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Arată"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Plata unei oferte"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Conectare directă la destinatar?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Nodul destinatarului îți va vedea adresa IP."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Conectează"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Emisă de"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Valabilă până la"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Preț pe bucată"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Cantitate"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Cel mult %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Această cantitate nu este permisă."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Total"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Mesaj pentru destinatar (opțional)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "Caractere: %1 din %2"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Cel mult %1 caractere, fără caractere de control."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "O plată către acest destinatar este încă în curs."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Este mai mult decât poți trimite acum prin Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Se plătește…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Se cere o factură de la destinatar…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Gata"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Ascunde"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Deschide canal Lightning"
@@ -10673,8 +10798,8 @@ msgid "Import Channel Backup?"
 msgstr "Vrei să imporți copia de rezervă a canalului?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Scanează o factură, o adresă, un LNURL, un PSBT sau o copie de rezervă a canalului"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Scanează o factură, o ofertă, o adresă, un LNURL, un PSBT sau o copie de rezervă a canalului"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

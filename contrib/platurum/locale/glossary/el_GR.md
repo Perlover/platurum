@@ -98,6 +98,7 @@ Greek wallet apps.
 | exchange rate / historic rates | συναλλαγματική ισοτιμία / ιστορικές ισοτιμίες | fiat exchange rates |
 | fiat | τοπικό νόμισμα | |
 | invoice | παραστατικό | catalog ("Invoices" = "Παραστατικά") |
+| offer (BOLT12) | προσφορά | BOLT12 offer (BR-631); «προσφορά Lightning», «Πληρωμή προσφοράς»; not «παραστατικό» |
 | Lightning invoice | παραστατικό Lightning | |
 | payment request / request | αίτηση πληρωμής / αίτηση | catalog |
 | paid / unpaid | Πληρωμένα (catalog) / Απλήρωτο | invoice statuses |

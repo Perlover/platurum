@@ -78,6 +78,7 @@ Rules of this language (follow STYLE.md first):
 | payment | 付款 | |
 | Paid / Unpaid | 已支付 / 未支付 | Electrum catalog 已支付 |
 | invoice | 發票 | Electrum catalog |
+| offer (BOLT12) | 報價 | BOLT12 offer (BR-631); «Lightning 報價», «支付報價»; not 發票 |
 | payment request / request | 支付請求 / 請求 | Electrum catalog |
 | Expiry / Expired | 到期時間 / 已過期 | |
 | recipient / payee | 收款方 | |

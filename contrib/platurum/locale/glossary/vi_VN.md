@@ -52,6 +52,7 @@ none, or where it is plainly wrong (marked "catalog wrong"), the usual term of V
 | exchange rate | tỷ giá | |
 | Manual (fee method) | Thủ công | set by hand |
 | invoice | hoá đơn | |
+| offer (BOLT12) | offer | BOLT12 offer (BR-631): kept in Latin letters like «on-chain», «gossip», «preimage» — «đề nghị» reads as a request next to «yêu cầu thanh toán», «báo giá» is a price quote; «offer Lightning», «Thanh toán offer» |
 | payment request | yêu cầu thanh toán | catalog |
 | Paid / Unpaid | Đã thanh toán / Chưa thanh toán | invoice statuses |
 | Expired | Đã hết hạn | catalog |

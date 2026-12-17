@@ -78,6 +78,7 @@ lipsește sau este greșit, termenul obișnuit al aplicațiilor-portofel române
 | relay fee | comision minim de retransmitere | |
 | mempool | mempool | |
 | invoice | factură | catalog |
+| offer (BOLT12) | ofertă | BOLT12 offer (BR-631); «ofertă Lightning», «Plata unei oferte»; not «factură» |
 | payment request / request | cerere de plată / cerere | catalog |
 | preimage | preimagine | |
 | address | adresă | catalog |

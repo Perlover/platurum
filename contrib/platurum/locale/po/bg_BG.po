@@ -1572,6 +1572,12 @@ msgstr ""
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr ""
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "Това е Lightning оферта, но Lightning не е включен в този портфейл."
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "Това е Lightning оферта, но този портфейл няма отворен Lightning канал."
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Картата на Lightning мрежата се зарежда."
 
@@ -5645,6 +5651,39 @@ msgid_plural "Connected to {0} nodes."
 msgstr[0] "Свързан към {0} възел."
 msgstr[1] "Свързан към {0} възела."
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "Никой от партньорите ви по канали и от свързаните възли не успя да предаде искането на получателя."
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "Искането за фактура не можа да се изпрати на получателя."
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "Получателят не отговори на искането за фактура. Опитайте по-късно."
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Фактурата на получателя не мина проверките, затова нищо не е платено."
+
+msgid "The recipient refused to issue an invoice."
+msgstr "Получателят отказа да издаде фактура."
+
+msgid "This offer has expired."
+msgstr "Тази оферта е изтекла."
+
+msgid "The payment could not be made."
+msgstr "Плащането не можа да се извърши."
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "Не разрешихте пряка връзка с получателя."
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "Тази оферта е за друга Bitcoin мрежа, не за мрежата на този портфейл."
+
+msgid "This offer is damaged and cannot be read."
+msgstr "Тази оферта е повредена и не може да се прочете."
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "Приложението не може да плати тази оферта: цената ѝ е посочена във валута, а не като сума в биткойни."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5669,6 +5708,9 @@ msgstr "Сървърът на получателя отговори с греш�
 
 msgid "The recipient's server answered with an error."
 msgstr "Сървърът на получателя отговори с грешка."
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "Плащането на BOLT12 оферти още не се поддържа във версията за компютър."
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10414,6 +10456,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "Покажи"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "Плащане на оферта"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "Пряко свързване с получателя?"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "Възелът на получателя ще види IP адреса ви."
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "Свържи"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "Издадена от"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "Валидна до"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "Цена за брой"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "Количество"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "Най-много %1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "Това количество не е позволено."
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "Общо"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "Бележка за получателя (по избор)"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%1 от %2 знака"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "Най-много %1 знака, без управляващи знаци."
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Плащане към този получател още се извършва."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Това е повече, отколкото сега може да се изпрати през Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Плащане…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Искане на фактура от получателя…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Скрий"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Отваряне на Lightning канал"
@@ -10622,8 +10747,8 @@ msgid "Import Channel Backup?"
 msgstr "Импортиране на резервно копие на канала?"
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "Сканирайте фактура, адрес, LNURL, PSBT или резервно копие на канал"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "Сканирайте фактура, оферта, адрес, LNURL, PSBT или резервно копие на канал"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

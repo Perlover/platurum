@@ -1545,6 +1545,12 @@ msgstr ""
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr ""
 
+msgid "This is a Lightning offer, but Lightning is not enabled in this wallet."
+msgstr "これはライトニングのオファーですが、このウォレットではライトニングが有効になっていません。"
+
+msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
+msgstr "これはライトニングのオファーですが、このウォレットにはオープンなライトニングチャネルがありません。"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "ライトニングネットワークのマップを読み込み中です。"
 
@@ -5612,6 +5618,39 @@ msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 msgstr[0] "{0}個のノードに接続しました。"
 
+msgid "None of your channel partners or connected nodes could pass the request on to the recipient."
+msgstr "チャネルのピアや接続中のノードのいずれも、要求を受取人に転送できませんでした。"
+
+msgid "The request for an invoice could not be sent to the recipient."
+msgstr "請求書の要求を受取人に送信できませんでした。"
+
+msgid "The recipient did not answer the request for an invoice. Try again later."
+msgstr "受取人が請求書の要求に応答しませんでした。後でもう一度お試しください。"
+
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "受取人の請求書が検証に通らなかったため、何も支払われていません。"
+
+msgid "The recipient refused to issue an invoice."
+msgstr "受取人が請求書の発行を拒否しました。"
+
+msgid "This offer has expired."
+msgstr "このオファーは有効期限が切れています。"
+
+msgid "The payment could not be made."
+msgstr "支払いを実行できませんでした。"
+
+msgid "You did not allow a direct connection to the recipient."
+msgstr "受取人への直接接続を許可しませんでした。"
+
+msgid "This offer is for another Bitcoin network than this wallet."
+msgstr "このオファーは、このウォレットとは別のビットコインネットワーク用です。"
+
+msgid "This offer is damaged and cannot be read."
+msgstr "このオファーは破損していて読み取れません。"
+
+msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
+msgstr "このアプリではこのオファーを支払えません：価格がビットコインの金額ではなく、通貨で指定されています。"
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5636,6 +5675,9 @@ msgstr "受取人のサーバーがエラーを返しました："
 
 msgid "The recipient's server answered with an error."
 msgstr "受取人のサーバーがエラーを返しました。"
+
+msgid "Paying BOLT12 offers is not supported on the desktop yet."
+msgstr "デスクトップ版ではBOLT12オファーの支払いにまだ対応していません。"
 
 #, python-brace-format
 msgctxt "SuccessAction"
@@ -10326,6 +10368,89 @@ msgctxt "SuccessAction|"
 msgid "Show"
 msgstr "表示"
 
+msgctxt "OfferPayPage|"
+msgid "Pay an offer"
+msgstr "オファーの支払い"
+
+msgctxt "OfferPayPage|"
+msgid "Connect to the recipient directly?"
+msgstr "受取人に直接接続しますか？"
+
+msgctxt "OfferPayPage|"
+msgid "Their node will see your IP address."
+msgstr "受取人のノードにあなたのIPアドレスが見えます。"
+
+msgctxt "OfferPayPage|"
+msgid "Connect"
+msgstr "接続"
+
+msgctxt "OfferPayPage|"
+msgid "Issued by"
+msgstr "発行者"
+
+msgctxt "OfferPayPage|"
+msgid "Valid until"
+msgstr "有効期限"
+
+msgctxt "OfferPayPage|"
+msgid "Price per item"
+msgstr "1個あたりの価格"
+
+msgctxt "OfferPayPage|"
+msgid "Quantity"
+msgstr "数量"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1"
+msgstr "最大%1"
+
+msgctxt "OfferPayPage|"
+msgid "This quantity is not allowed."
+msgstr "この数量は指定できません。"
+
+msgctxt "OfferPayPage|"
+msgid "Total"
+msgstr "合計"
+
+msgctxt "OfferPayPage|"
+msgid "Note to the recipient (optional)"
+msgstr "受取人へのメモ（任意）"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "%1 of %2 characters"
+msgstr "%2文字中%1文字"
+
+#, qt-format
+msgctxt "OfferPayPage|"
+msgid "At most %1 characters, without control characters."
+msgstr "最大%1文字、制御文字は使用できません。"
+
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "この受取人への支払いがまだ進行中です。"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "現在ライトニングで送信できる額を超えています。"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "支払い中…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "受取人に請求書を要求しています…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "完了"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "非表示"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10532,8 +10657,8 @@ msgid "Import Channel Backup?"
 msgstr ""
 
 msgctxt "SendDialog|"
-msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
-msgstr "請求書、アドレス、LNURL、PSBT、またはチャネルバックアップをスキャン"
+msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
+msgstr "請求書、オファー、アドレス、LNURL、PSBT、またはチャネルバックアップをスキャン"
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"

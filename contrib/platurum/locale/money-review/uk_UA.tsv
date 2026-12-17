@@ -1117,3 +1117,24 @@ ReceiveRequests|	To access this list from the main screen, press and hold the Re
 LnurlWithdrawRequestDialog|	Waiting for payment from %1…	both	25bda04216b1c632bb4be6c60389bba96d42d2a132f79220905eb270ccfdf5bc	fork	OK		Waiting for a payment from %1…
 	Withdrawal from {site} failed: {error}	both	4354e95bb54cb26c44cc370fcba18215c6d125b1eb0f0f425d54536c94e0db91	fork	OK		Failed to withdraw funds from {site}: {error}
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	both	07b4eae536741d9263a86daa9154559c3b18300b262e893f4293f23b51f88461	fork	OK		The withdrawal of {amount} from {site} has not come in, and the validity period of its invoice has ended.
+	None of your channel partners or connected nodes could pass the request on to the recipient.	both	1a84c953dba99c584cf8a2c9d3f7b76b9796b885b0de7b886ebfc6da8f4fa209	fork	OK	the outcome of one press of Pay (BR-616)	Not one of your channel partners and connected nodes was able to pass the request to the recipient.
+	The request for an invoice could not be sent to the recipient.	both	be733803a24805b2b573da21111a096b186a91f89317bb17811b83bfc40872c9	fork	OK		Could not send the invoice [рахунок] request to the recipient.
+	The recipient did not answer the request for an invoice. Try again later.	both	bd74e9fe0ce43f36f94a84bb72603e413b02616f0fc87eaab349a362b1a8e58e	fork	OK		The recipient did not answer the invoice [рахунок] request. Try later.
+	The recipient's invoice did not pass the checks, so nothing was paid.	both	dd9f3608d625369ba7860ee75740652cd2ab96e0d76e3d89b246e92d7e4ba1f6	fork	OK		The recipient's invoice [рахунок] did not pass the check, therefore nothing has been paid.
+	The recipient refused to issue an invoice.	both	592ce2751dc31c5c548e21d4763670882f24c15a091c6d5de5a453a8f0316171	fork	OK		The recipient refused to issue an invoice [рахунок].
+	This offer has expired.	both	ef8a84ae938d16efc14b664168ccd7446f9645b93ede4cb6ef8afb9d0edca215	fork	OK	the outcome of one press of Pay (BR-616)	The validity period of this offer [офер, loan] has ended.
+	The payment could not be made.	both	6bb8928c64a5b1a5802c40bb7cec9d79f7f5c7ec997a00ae76b3e005b2a0a398	fork	OK		Could not carry out the payment.
+	You did not allow a direct connection to the recipient.	both	ef0385e6ac67f7d7fa891a18e639cda31123295687587b562ca5095682202b85	fork	OK	the outcome of one press of Pay (BR-616)	You did not allow a direct connection to the recipient.
+	This offer is for another Bitcoin network than this wallet.	both	2097b93cc4734d017deecdf8e1ca8be0eb844d59a1c6582554b81c39a891b438	fork	OK		This offer [офер, loan] is from another Bitcoin network, not from this wallet's network.
+	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	both	f2737fbbb4ad0b71bd7688786f5ed158b85c26fd572cafef31f9c37dd715453a	fork	OK		The app cannot pay this offer [офер, loan]: its price is stated in a currency, not as an amount in bitcoins.
+OfferPayPage|	Pay an offer	both	e4c72152a26d4741e715a044c753d5474fd3462f1802199fec22a064ec38dd4a	fork	OK		Payment of an offer [офер, loan]
+OfferPayPage|	Price per item	both	d63a3f90fa2fb5dc372bd0d91e6a171658c953d2c47407cee7de8aeb9c9db688	fork	OK		Price per piece
+OfferPayPage|	Quantity	both	da4775078b0b7f3c1ee56c1f8a254077122d4cc1aea046ec605a8eaaf6a17810	fork	OK	quantity of items (Total = price per item x quantity)	Quantity
+OfferPayPage|	At most %1	both	1c36304534608df1d619dcd23448fd44dc563e3b4766208130bafa1b046625e2	fork	OK	quantity of items (Total = price per item x quantity)	No more than %1
+OfferPayPage|	Total	both	08b4bc92f9281cd6f64b5684e01401c728cbcda18bfb41de74a38a97cb52ea15	fork	OK		Total
+OfferPayPage|	A payment to this recipient is still in progress.	both	8805400de02d34ea7d33631d67272235d8e8c9293b4997f22f3263f0a0ddd412	fork	OK		A payment to this recipient is still being carried out.
+OfferPayPage|	This is more than you can send over Lightning right now.	both	aa89673511f01caab48ffa45ff5e1ee3db10efa09dbf02e8c5e892fadffa2f0a	fork	OK		This is more than can be sent via Lightning right now.
+OfferPayPage|	Paying…	both	4919e3603e4d187d356d49f67d2742ad44bb6ec39041809a31c7537b729c9c3a	fork	OK	the payment in progress (BR-616)	Payment…
+OfferPayPage|	Requesting an invoice from the recipient…	both	fe462ec91945767349b8856f06ababb203bf2be07e6c6f7090d970d7e9d1a028	fork	OK		Requesting an invoice [рахунок] from the recipient…
+OfferPayPage|	Hide	both	1f8387e820b9df3bfe914e023109842e445a6f49a11b69b7b57fcc8c92cdac3c	fork	OK	the payment in progress (BR-616)	Hide
+SendDialog|	Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup	both	be9c93e7465012c84dfd509c033bbd7517ccd9a9e1e7b7ec644d673474523ffa	fork	OK		Scan (infinitive) an invoice [рахунок], an offer [офер, loan], an address, an LNURL, a PSBT or a channel backup

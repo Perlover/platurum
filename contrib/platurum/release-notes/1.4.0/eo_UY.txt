@@ -1,4 +1,5 @@
-• Nun vi povas pagi BOLT12-ofertojn: algluu aŭ skanu oferton, aŭ malfermu pagoligilon, kiu enhavas ĝin.
-• La paĝo de oferto montras la eldoninton, la daton de eksvalidiĝo kaj la sumon aŭ kampon por enigi ĝin; vi povas aldoni mesaĝon kaj, se la oferto permesas, elekti la kvanton.
+• Nun vi povas pagi BOLT12-ofertojn: algluu aŭ skanu oferton, aŭ malfermu pagoligilon.
+• La paĝo de oferto montras la eldoninton, la daton de eksvalidiĝo kaj la sumon aŭ kampon por enigi ĝin.
 • Antaŭ ol rekte konektiĝi al la eldoninto de oferto, la monujo petas vian permeson.
 • LNURL-pay ne plu petas de la servo 0 sat, dum neniu sumo estas enigita.
+• Korektoj pri sekureco kaj fidindeco por la monujo kaj Lightning.

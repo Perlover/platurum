@@ -1,4 +1,5 @@
-• Artık BOLT12 tekliflerini ödeyebilirsiniz: teklifi yapıştırabilir, tarayabilir ya da teklif içeren bir ödeme bağlantısını açabilirsiniz.
-• Teklif sayfası teklifi yayınlayanı, geçerlilik süresini ve miktarı ya da miktarı girmek için bir alanı gösterir; alıcıya not ekleyebilir, teklif izin veriyorsa adet seçebilirsiniz.
+• Artık BOLT12 tekliflerini yapıştırarak, tarayarak ya da bir ödeme bağlantısını açarak ödeyebilirsiniz.
+• Teklif sayfası teklifi yayınlayanı, geçerlilik süresini ve miktarı ya da miktarı girmek için bir alanı gösterir.
 • Cüzdan, teklifi yayınlayana doğrudan bağlanmadan önce sizden izin ister.
 • LNURL-pay, henüz miktar girilmemişken hizmetten artık 0 sat istemiyor.
+• Cüzdan ve Lightning için güvenlik ve güvenilirlik düzeltmeleri.

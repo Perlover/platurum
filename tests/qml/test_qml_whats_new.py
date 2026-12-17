@@ -842,22 +842,21 @@ class TestTheTreesVersion(_NewsBase):
     QENews with nothing passed in — the app's version from electrum/version.py and the notes of the source tree
     (contrib/platurum/release-notes; the APK's copy is absent here) — takes 1.4.0 as current and shows its notes"""
 
-    # the lines of 1.4.0, written here by hand: en is the coordinator's text of BR-634 (notes/tracks/release-140,
-    # en-draft.txt), ru the track's approved file (U+00A0 after the one-letter words and between 0 and sat, as there)
+    # the lines of 1.4.0, written here by hand: en and ru are the coordinator's texts of BR-634 (notes/tracks/notes-140,
+    # en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words and between 0 and sat, as there)
     EN_1_4_0 = [
-        'You can now pay BOLT12 offers: paste or scan one, or open a payment link that carries one.',
-        'The offer page shows the issuer, the expiry and the amount, or a field to enter it; '
-        'set a quantity if allowed and add a note.',
+        'You can now pay BOLT12 offers: paste, scan or open a payment link.',
+        'The offer page shows the issuer, the expiry and the amount, or a field to enter it.',
         "Before connecting directly to an offer's issuer, the wallet asks you.",
         'LNURL-pay no longer asks the service for 0 sat while no amount is entered.',
+        'Security and reliability fixes for the wallet and Lightning.',
     ]
     RU_1_4_0 = [
-        'Теперь можно оплачивать офферы BOLT12: вставить или отсканировать оффер либо открыть платёжную ссылку '
-        'с\u00a0ним.',
-        'Страница оффера показывает, кем он выставлен, срок действия и\u00a0сумму или поле для её ввода; '
-        'можно добавить сообщение получателю, а\u00a0если продавец разрешает — указать количество.',
+        'Теперь можно оплачивать офферы BOLT12: вставить или отсканировать оффер либо открыть платёжную ссылку.',
+        'Страница оффера показывает, кем он выставлен, срок действия и\u00a0сумму или поле для её ввода.',
         'Кошелёк спрашивает разрешения, прежде чем подключиться напрямую к\u00a0тому, кем выставлен оффер.',
         'LNURL-pay: пока сумма не введена, сервису больше не уходит запрос на 0\u00a0sat.',
+        'Исправления безопасности и\u00a0надёжности в\u00a0кошельке и\u00a0Lightning.',
     ]
     # the lines of 1.3.1 (BR-628), written here by hand from the coordinator's approved files of BR-628 (en and ru;
     # U+00A0 after the one-letter words and before "же", as there)
@@ -911,7 +910,7 @@ class TestTheTreesVersion(_NewsBase):
         return QENews(cfg, debug_build=False, language=lang)
 
     def test_an_update_from_1_3_1_seen(self):
-        # BR-634 acceptance: after 1.3.1 the sheet shows the four lines of 1.4.0, and 1.3.1 sits below them behind
+        # BR-634 acceptance: after 1.3.1 the sheet shows the five lines of 1.4.0, and 1.3.1 sits below them behind
         # "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.3.1'}, platurum_whatsnew_from='1.3.0')

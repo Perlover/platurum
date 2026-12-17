@@ -1,4 +1,5 @@
-• You can now pay BOLT12 offers: paste or scan one, or open a payment link that carries one.
-• The offer page shows the issuer, the expiry and the amount, or a field to enter it; set a quantity if allowed and add a note.
+• You can now pay BOLT12 offers: paste, scan or open a payment link.
+• The offer page shows the issuer, the expiry and the amount, or a field to enter it.
 • Before connecting directly to an offer's issuer, the wallet asks you.
 • LNURL-pay no longer asks the service for 0 sat while no amount is entered.
+• Security and reliability fixes for the wallet and Lightning.

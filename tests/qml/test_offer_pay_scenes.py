@@ -1,0 +1,263 @@
+"""Platurum, track bolt12-offer (BR-616, plan v2 Р4, Р5, Р8; acceptance 2, 4, 5): the REAL OfferPayPage.qml in each of
+its states, over the stand-in of its object (offer_pay_scene: what the page reads, set by the cell; pay / answerConsent
+recorded).
+
+Scenes as the app runs them on a phone: offscreen Qt in a subprocess, the Material style, Roboto, the fixed font PT Mono
+(test_qml_max_switch_swipe's scene script, as test_qml_amounts_never_cut loads the fonts), its stand-ins of Config (the
+BTC unit; formatMilliSats written here by hand: the amount in BTC with 11 decimals) and of the wallet («Can send»
+250 000 sat, Lightning on). Expected values are literals written here by hand: the texts of plan v2 Г, the amounts, the
+date of the offer's expiry (2030-01-01 12:00 UTC: the same day in any time zone within 11 hours).
+- P1 an offer with an amount: its amount read-only (no field), «Issued by», the description, «Valid until»; no quantity.
+- P2 an offer without one and with a maximum quantity: the amount field with «Can send» under it, the quantity with
+  «At most 5», the total; no «Issued by», no «Valid until» (the offer has neither).
+- P3 a quantity not allowed: its error line.
+- P4 / P5 the payment running: the button gives way to the progress and its sentence; «Cancel» reads «Hide».
+- P6 a failure: its sentence, «Pay...» back. P7 paid: «Done», no «Cancel».
+- P8 another page pays this offer: its sentence, «Pay...» off. P9 more than «Can send»: its sentence.
+- Q1-Q5 the question about a direct connection: «Connect» and «Cancel» (filled: the default), the sentence about the IP
+  address; withdrawn (the invoice came first) — closed, no answer; Cancel — "no"; Connect — "yes"; closed by back —
+  "no".
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from .offer_pay_scene import with_stub
+from .test_qml_max_switch_swipe import _SCRIPT
+from .test_qml_keyboard_tap import M3, ROOT
+
+T_REQUESTING = 'Requesting an invoice from the recipient…'
+T_PAYING = 'Paying…'
+T_UNAVAILABLE = 'The recipient is unavailable right now or cannot receive this amount. Try again later.'
+T_ELSEWHERE = 'A payment to this recipient is still in progress.'
+T_OVER = 'This is more than you can send over Lightning right now.'
+EXPIRY = 1893499200   # 2030-01-01 12:00:00 UTC
+
+NAMES = ['offerIssuer', 'offerDescription', 'offerValidUntil', 'offerAmount', 'offerAmountField', 'amountLimitSend',
+         'offerQuantity', 'offerTotal', 'offerNote', 'offerStatus', 'offerProgress', 'offerProgressText', 'offerPay',
+         'offerCancel']
+
+_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: 412
+    height: 860
+    visible: true
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: zone
+    Item { id: zone; anchors.fill: parent; property string state: ''; property bool held: false }
+
+    OfferPayPage { id: page; anchors.fill: parent }
+
+    function _all(item, pred, acc) {
+        if (!item)
+            return acc
+        if (pred(item))
+            acc.push(item)
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++)
+            _all(kids[i], pred, acc)
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            _all(item.contentItem, pred, acc)
+        return acc
+    }
+    function _named(name) {
+        var l = _all(app.contentItem.parent, function(x) { return x.objectName === name }, [])
+        return l.length ? l[0] : null
+    }
+    function _shown(item) {
+        for (var p = item; p; p = p.parent)
+            if (!p.visible)
+                return false
+        return true
+    }
+    // the question is a Popup: found by the page's own handle (a Popup is no Item of the tree), its buttons inside it
+    function _question() { return page._question }
+    function _inQuestion(name) {
+        var q = _question()
+        var l = q ? _all(q.contentItem.parent, function(x) { return x.objectName === name }, []) : []
+        return l.length ? l[0] : null
+    }
+    function click(name) { (_inQuestion(name) || _named(name)).clicked() }
+    function closeQuestion() { _question().close() }
+    function state() {
+        var r = {}
+        var names = %NAMES%
+        for (var i = 0; i < names.length; i++) {
+            var it = _named(names[i])
+            r[names[i]] = it === null ? null : {
+                shown: _shown(it), text: it.text === undefined ? '' : '' + it.text, enabled: it.enabled,
+                // what is read: the text without its markup and its spaces (an amount drawn by m3.satsMarkupLine)
+                read: it.text === undefined ? '' : ('' + it.text).replace(/<[^>]*>/g, '').replace(/&nbsp;|\s|[\u2066-\u2069]/g, ''),
+                supporting: it.supportingText === undefined ? '' : it.supportingText,
+                error: it.errorText === undefined ? '' : it.errorText,
+                variant: it.variant === undefined ? '' : it.variant }
+        }
+        var q = _question()
+        r.question = q === null || !q.visible ? null : {
+            title: q.title, text: q.contentItem.text, name: q.objectName,
+            connect: [_inQuestion('questionConnect').text, _inQuestion('questionConnect').variant],
+            cancel: [_inQuestion('questionCancel').text, _inQuestion('questionCancel').variant] }
+        return JSON.stringify(r)
+    }
+}
+'''
+
+_TAIL = r'''
+stub = STUBS[0]
+results = []
+for step in args['steps']:
+    del CALLS[:]
+    if 'set' in step:
+        stub.set(step['set'])
+    for _ in range(30):
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+    if 'click' in step:
+        w.click(step['click'])
+    if step.get('closeQuestion'):
+        w.closeQuestion()
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 0.4:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+    r = json.loads(w.state())
+    r['calls'] = [list(x) for x in CALLS if x[0] in ('pay', 'answer')]
+    results.append(r)
+print('JSON ' + json.dumps({'results': results}), flush=True)
+os._exit(0)
+'''
+
+_STAND_INS = (
+    # the wallet: Lightning on, «Can send» 250 000 sat, the signal the page listens to
+    ('    @pyqtProperty(QEAmount, constant=True)\n    def lightningCanSend(self): return QEAmount(parent=self)',
+     '    balanceChanged = pyqtSignal()\n'
+     '    @pyqtProperty(bool, constant=True)\n    def isLightning(self): return True\n'
+     '    @pyqtProperty(QEAmount, constant=True)\n'
+     '    def lightningCanSend(self): return QEAmount(amount_sat=250000, parent=self)'),
+    # Config: msat amounts, written by hand (BTC, 11 decimals)
+    ("    @pyqtSlot('QVariant', result=str)\n    def satsToUnits(self, v): return ''",
+     "    @pyqtSlot('QVariant', result=str)\n    def satsToUnits(self, v): return ''\n"
+     "    thousandsSeparatorChanged = pyqtSignal()\n"
+     "    @pyqtSlot('QVariant', result=str)\n    @pyqtSlot('QVariant', bool, result=str)\n"
+     "    def formatMilliSats(self, v, with_unit=False): return '%.11f' % (v.msatsInt / 1e11)"),
+)
+
+
+def run(steps):
+    script = _SCRIPT
+    for old, new in _STAND_INS:
+        assert script.count(old) == 1, old
+        script = script.replace(old, new)
+    script = with_stub(script[:script.index('results = []')]) + _TAIL
+    f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
+    try:
+        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)))
+        f.close()
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        args = {'setting': 100, 'phone': 1.0, 'ru': [], 'steps': steps}
+        proc = subprocess.run([sys.executable, '-c', script, M3, f.name, json.dumps(args), ROOT],
+                              capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
+    finally:
+        os.unlink(f.name)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'scene failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-3000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'])
+    print('OFFER-SCENES', json.dumps(out['results']))
+    return out['results']
+
+
+def shown(r, name):
+    return r[name]['shown']
+
+
+class TestOfferPayPage(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run([
+            {'set': dict(hasFixedAmount=True, fixedMsat=1_000_000, issuer='Stand Coffee Shop', description='coffee',
+                         expiry=EXPIRY, canPay=True)},                                                         # P1
+            {'set': dict(hasFixedAmount=False, issuer='', description='tips', expiry=0, quantityShown=True,
+                         quantityMax=5, totalKnown=True, totalMsat=3_000_000, canPay=False)},                  # P2
+            {'set': dict(quantityValid=False)},                                                                 # P3
+            {'set': dict(quantityValid=True, state='requesting')},                                              # P4
+            {'set': dict(state='paying')},                                                                      # P5
+            {'set': dict(state='done', outcomeText=T_UNAVAILABLE, canPay=True)},                                # P6
+            {'set': dict(paid=True, outcomeText='Payment sent.', canPay=False)},                                # P7
+            {'set': dict(paid=False, state='edit', outcomeText='', busyElsewhere=True)},                        # P8
+            {'set': dict(busyElsewhere=False, overCanSend=True)},                                               # P9
+            {'set': dict(overCanSend=False, state='requesting', asking=True)},                                 # Q1
+            {'set': dict(asking=False)},                                                                        # Q2
+            {'set': dict(asking=True), 'click': 'questionCancel'},                                              # Q3
+            {'set': dict(asking=False)},
+            {'set': dict(asking=True), 'click': 'questionConnect'},                                             # Q4
+            {'set': dict(asking=False)},
+            {'set': dict(asking=True), 'closeQuestion': True},                                                  # Q5
+            {'set': dict(asking=False)},
+        ])
+
+    def test_p1_an_offer_with_an_amount(self):
+        r = self.r[0]
+        self.assertEqual(('0.00001000000BTC', False, False, False),
+                         (r['offerAmount']['read'], shown(r, 'offerAmountField'), shown(r, 'offerQuantity'),
+                          shown(r, 'offerTotal')))
+        self.assertEqual(('Stand Coffee Shop', 'coffee'), (r['offerIssuer']['text'], r['offerDescription']['text']))
+        self.assertEqual((True, True, True), (shown(r, 'offerIssuer'), shown(r, 'offerDescription'),
+                                              shown(r, 'offerValidUntil')))
+        self.assertEqual('2030-01-01', r['offerValidUntil']['text'][:10])
+        self.assertEqual((True, True, 'Pay...', 'Cancel', False, False),
+                         (shown(r, 'offerPay'), r['offerPay']['enabled'], r['offerPay']['text'], r['offerCancel']['text'],
+                          shown(r, 'offerProgress'), shown(r, 'offerStatus')))
+
+    def test_p2_an_offer_without_an_amount_with_a_quantity(self):
+        r = self.r[1]
+        self.assertEqual((True, False, True, True), (shown(r, 'offerAmountField'), shown(r, 'offerAmount'),
+                                                     shown(r, 'amountLimitSend'), shown(r, 'offerQuantity')))
+        self.assertIn('250', r['amountLimitSend']['text'])
+        self.assertTrue(r['amountLimitSend']['text'].startswith('Can send: '), r['amountLimitSend'])
+        self.assertEqual(('At most 5', '', '0.00003000000BTC'),
+                         (r['offerQuantity']['supporting'], r['offerQuantity']['error'], r['offerTotal']['read']))
+        self.assertEqual((False, False, True, False), (shown(r, 'offerIssuer'), shown(r, 'offerValidUntil'),
+                                                       shown(r, 'offerDescription'), r['offerPay']['enabled']))
+        self.assertEqual('0 of 64 characters', r['offerNote']['supporting'])
+
+    def test_p3_a_quantity_not_allowed(self):
+        self.assertEqual('This quantity is not allowed.', self.r[2]['offerQuantity']['error'])
+
+    def test_p4_p5_running(self):
+        got = [(shown(r, 'offerProgress'), r['offerProgressText']['text'], shown(r, 'offerPay'), r['offerCancel']['text'])
+               for r in self.r[3:5]]
+        self.assertEqual([(True, T_REQUESTING, False, 'Hide'), (True, T_PAYING, False, 'Hide')], got)
+
+    def test_p6_p7_the_outcome(self):
+        failed, paid = self.r[5], self.r[6]
+        self.assertEqual((True, T_UNAVAILABLE, True, 'Pay...', True),
+                         (shown(failed, 'offerStatus'), failed['offerStatus']['text'], shown(failed, 'offerPay'),
+                          failed['offerPay']['text'], failed['offerPay']['enabled']))
+        self.assertEqual(('Payment sent.', 'Done', True, False),
+                         (paid['offerStatus']['text'], paid['offerPay']['text'], paid['offerPay']['enabled'],
+                          shown(paid, 'offerCancel')))
+
+    def test_p8_p9_why_pay_is_off(self):
+        self.assertEqual([(T_ELSEWHERE, False), (T_OVER, False)],
+                         [(r['offerStatus']['text'], r['offerPay']['enabled']) for r in self.r[7:9]])
+
+    def test_q_the_question(self):
+        q1 = self.r[9]
+        self.assertEqual({'title': 'Connect to the recipient directly?', 'text': 'Their node will see your IP address.',
+                          'name': 'directConnectionQuestion', 'connect': ['Connect', 'text'],
+                          'cancel': ['Cancel', 'filled']}, q1['question'])
+        self.assertEqual([], q1['calls'])
+        got = [(r['question'], r['calls']) for r in (self.r[10], self.r[11], self.r[13], self.r[15])]
+        self.assertEqual([(None, []), (None, [['answer', False]]), (None, [['answer', True]]), (None, [['answer', False]])],
+                         got)

@@ -276,6 +276,8 @@ _CALLS = {
     'LnurlPayDialog.qml': (3, 0, 3),   # BR-273: + 1 in a sentence, «Can send: %1»
     'LnurlWithdrawDialog.qml': (6, 0, 6),
     'NostrSwapServersDialog.qml': (3, 3, 0),
+    # BR-616: the offer's amount and the total alone on their rows (m3.satsMarkupLine); «Can send: %1» in a sentence
+    'OfferPayPage.qml': (3, 2, 1),
     'PaymentFlow.qml': (1, 0, 1),
     'ReceivePage.qml': (3, 2, 1),   # BR-290: + 1 in a sentence, «Can receive at most %1 in one payment»
     'ReceiveRequestDialog.qml': (4, 0, 4),   # BR-273: + 1 in a sentence, «Can receive: %1»; BR-290: + 2 in a sentence,

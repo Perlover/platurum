@@ -21,6 +21,7 @@ from electrum.util import (
 from electrum.lnutil import MIN_JIT_CHANNEL_REQUEST_SAT, PaymentFeeBudget
 from electrum.lnutil import channel_backup_body, is_keyed_channel_backup_body, CHANNEL_BACKUP_KEYED_MIN_LEN
 from electrum.lnchannel import ChannelState
+from electrum import offer_pay
 from electrum.plugin import run_hook
 from electrum.wallet import Multisig_Wallet
 from electrum.crypto import pw_decode_with_version_and_mac
@@ -671,6 +672,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @event_listener
     def on_event_payment_failed(self, wallet, key, reason):
         if wallet == self.wallet:
+            # Platurum (BR-616, plan v2 Р7): a payment hash of an offer payment ends in that payment's ONE outcome
+            # (electrum/offer_pay.py), shown by its page or, the page gone, by this signal — never here: the first
+            # invoice's failure comes while the payment goes on to a second invoice
+            if offer_pay.is_offer_payment_hash(key):
+                self._logger.debug('payment_failed of an offer payment: told by its outcome')
+                return
             # Platurum (BR-17): "No path found" while the network map is still loading says so
             self.paymentFailed.emit(key, explain_payment_failure(self.wallet.network, reason))
 
@@ -980,6 +987,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     def lightningCanSend(self):
         return self._money_figure(self._lightningcansend, lambda m: m.can_send.total)
 
+    def lightning_can_send_msat(self) -> int:
+        """Platurum (BR-616, plan check E3): the wallet's «Can send» in msat — what lightningCanSend shows before it is
+        floored to the sat (the same snapshot); 0 without Lightning. The offer page and the choice of a BIP21 offer."""
+        snap = self._money_snapshot() if self.isLightning else None
+        return int(snap.can_send.total * 1000) if snap else 0
+
     def lightning_can_send_one_channel_msat(self) -> Optional[int]:
         """Platurum (BR-286, plan invoice-can-send v2 D1, D3): what ONE channel can send (msat), from the same snapshot as
         lightningCanSend; None without Lightning"""
@@ -1256,6 +1269,63 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
     def ln_auth_rejected(self):
         self.paymentAuthRejected.emit()
+
+    # --- Platurum (BR-616, plan v2 Р5 + check E2, E4): «Pay» of an offer page ---
+    def request_offer_payment(self, offerpay) -> bool:
+        """the press of «Pay» on an offer page (QEOfferPay.pay): the authentication of every payment here, then
+        pay_bolt12_offer. False when it cannot be asked now (another authentication is pending on this wallet)."""
+        self._offer_auth_pending = offerpay
+        try:
+            self.pay_bolt12_offer(offerpay)
+        except Exception as e:
+            self._offer_auth_pending = None
+            self._logger.info(f'offer payment: authentication not asked: {type(e).__name__}')
+            return False
+        return True
+
+    def offer_auth_rejected(self):
+        """the authentication of an offer payment was cancelled: nothing starts, its page goes back to editing"""
+        offerpay, self._offer_auth_pending = getattr(self, '_offer_auth_pending', None), None
+        if offerpay is not None:
+            try:
+                offerpay.auth_rejected()
+            except RuntimeError:
+                pass  # the page is gone
+
+    @auth_protect(message=_('Pay lightning invoice?'), reject='offer_auth_rejected')
+    def pay_bolt12_offer(self, offerpay):
+        """after the authentication: one OfferPayment for this press, unless a live one holds the offer (then nothing
+        starts and no payment hold is noted); under the payment hold until its call returns"""
+        self._offer_auth_pending = None
+        try:
+            session = offerpay.make_session()
+        except RuntimeError:
+            return  # the page is gone: nothing starts
+        if session is None:
+            return
+        if not session.try_start():
+            offerpay.refused_live()
+            return
+        hold, token = None, None
+        try:
+            hold = PaymentHold.instance()
+            if hold is not None:
+                token = hold.note_payment(self.wallet)
+        except Exception as e:
+            self._logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
+        def payment_done():
+            try:
+                if token is not None:
+                    hold.payment_done(token)
+            except Exception as e:
+                self._logger.warning(f'payment hold: {type(e).__name__}: {e}')
+        session.on_returned = payment_done
+        try:
+            asyncio.run_coroutine_threadsafe(session.run(), get_asyncio_loop())
+        except BaseException as e:
+            session.never_scheduled(e)  # the press ends, the registry and the hold are freed
+            raise
 
     @auth_protect(message=_('Pay lightning invoice?'), reject='ln_auth_rejected')
     def pay_lightning_invoice(self, invoice: 'Invoice', amount_msat: int | None = None):

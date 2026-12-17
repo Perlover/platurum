@@ -1345,6 +1345,9 @@ class TestBitcoinFractionLinters(unittest.TestCase):
             ('LnurlWithdrawDialog.qml', 'Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)'),
             ('LnurlWithdrawDialog.qml', 'Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)'),
             ('OpenChannelDialog.qml', 'Config.formatSatsForEditing(channelopener.amount.satsInt)'),
+            # BR-616: whole sats — the tap on «Can send», the BIP21 amount of an offer without one
+            ('OfferPayPage.qml', 'Config.formatSatsForEditing(root._limitSat)'),
+            ('OfferPayPage.qml', 'Config.formatSatsForEditing(offerPay.uriAmountSat)'),
             ('ReceiveRequestDialog.qml',
              'Config.formatSatsForEditing(Daemon.currentWallet.lightningCanReceiveParts.satsInt)')]), sorted(got))
         page = self._read('InvoicePage.qml')

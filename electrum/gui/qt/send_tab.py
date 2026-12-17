@@ -479,8 +479,9 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         amount_valid = is_spk_script or bool(self.amount_e.get_amount())
 
         self.send_button.setEnabled(pi_usable and amount_valid and not pi.has_expired())
-        self.save_button.setEnabled(pi_usable and not is_spk_script and not pi.has_expired() and \
-                                    pi.type not in [PaymentIdentifierType.LNURLP, PaymentIdentifierType.LNADDR])
+        self.save_button.setEnabled(pi_usable and not is_spk_script and not pi.has_expired() and pi.type not in [ \
+            PaymentIdentifierType.LNURLP, PaymentIdentifierType.LNADDR, PaymentIdentifierType.BOLT12_OFFER
+        ])
 
         self.invoice_error.setText(_('Expired') if pi.has_expired() else '')
 

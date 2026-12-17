@@ -210,6 +210,8 @@ class TestPlaces(unittest.TestCase):
         (C + 'OpenChannelDialog.qml', ['visible: channelopener.searchBusy', 'running: visible',
                                        'Layout.alignment: Qt.AlignHCenter', 'Layout.preferredWidth: 32',
                                        'Layout.preferredHeight: 32']),
+        # BR-616: the offer page's line in place of «Pay» while its payment runs (the line's own `visible`)
+        (C + 'OfferPayPage.qml', ['Layout.preferredWidth: 24', 'Layout.preferredHeight: 24', 'running: parent.visible']),
         (C + 'OtpDialog.qml', ['anchors.centerIn: parent', 'width: 40', 'height: 40', 'visible: _waiting',
                                'running: _waiting']),
         (C + 'SendPage.qml', ['Layout.preferredWidth: 24', 'Layout.preferredHeight: 24', 'running: root.busy']),

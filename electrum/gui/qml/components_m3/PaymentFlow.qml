@@ -229,6 +229,28 @@ Item {
         })
     }
 
+    // Platurum (BR-616, plan v2 Р2): the page of an offer the wallet can pay (invoiceParser.onOfferResolved); it takes the
+    // place of SendPage as the invoice page does (_showPage). BR-256: the link is over when the page stands (as
+    // _openParsedInvoice). Each offer gets its own page and its own OfferPay object: an offer opened again while its
+    // payment runs shows that payment is still in progress (qeofferpay.py busyElsewhere).
+    function openOfferPage(pi) {
+        var asked = {}
+        _linkPageAsked = asked
+        _showPage(Qt.resolvedUrl('OfferPayPage.qml'), { flow: mainView, pi: pi }, function(page) {
+            if (_linkPageAsked !== asked)
+                return
+            _linkPageAsked = null
+            if (app.stack.busy)
+                _linkPageMoving = true
+            else
+                _endExternalLink()
+        })
+        Qt.callLater(function() {
+            if (_linkPageAsked === asked)
+                _endExternalLink()
+        })
+    }
+
     Connections {
         target: app.stack
         function onBusyChanged() {
@@ -296,8 +318,9 @@ Item {
 
     // M3: the hint of the classic scanner (SendDialog.qml:103-105)
     function scanHint() {
+        // Platurum (BR-616, F12): a Lightning wallet also pays offers
         return Daemon.currentWallet.isLightning
-            ? qsTranslate('SendDialog', 'Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup')
+            ? qsTranslate('SendDialog', 'Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup')
             : qsTranslate('SendDialog', 'Scan an Invoice, an Address, an LNURL or a PSBT')
     }
 
@@ -601,6 +624,16 @@ Item {
                 text: message
             })
             dialog.open()
+        }
+    }
+
+    // Platurum (BR-616): a BOLT12 offer the wallet can pay. A Connections, not a handler on InvoiceParser: the stand-in
+    // parsers of the scenes that load this file have no such signal (ignoreUnknownSignals)
+    Connections {
+        target: invoiceParser
+        ignoreUnknownSignals: true
+        function onOfferResolved(pi) {
+            openOfferPage(pi)
         }
     }
 

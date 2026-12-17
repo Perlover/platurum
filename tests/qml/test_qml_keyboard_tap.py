@@ -250,6 +250,21 @@ _GESTURES = r'''
                 return p
         return null
     }
+    // (BR-627) M3KeyboardFollower has nothing in flight: none of its own objects (the settle Timer, the scroll
+    // NumberAnimation) running, no run deferred to a hold's end; null when those two are not found (never «idle» blind)
+    function _followerIdle() {
+        var l = _follower.resources, found = 0, busy = false
+        for (var i = 0; i < l.length; i++) {
+            if (l[i].running === undefined)
+                continue
+            found++
+            if (l[i].running === true)
+                busy = true
+        }
+        if (found !== 2)
+            return null
+        return !busy && _follower._deferred !== true
+    }
     function _mid(item) { return item.mapToItem(app.contentItem, item.width / 2, item.height / 2) }
     // (BR-618 fix round 1) the field's top, the badge line's bottom and its pill, in the coordinates of the field's
     // Flickable, and the bottom of the part above the keyboard (vb)
@@ -330,13 +345,19 @@ _GESTURES = r'''
         tc.wait(400)
         _keyboardFreeZone.heightChanged.disconnect(sampleOpen)
         if (g.pressAtRow) {
+            // (BR-627) first the follower idle — its settle timer and its scroll not running, no run of its own
+            // deferred: a press landing inside its work defers that run to the lift, and the run (keeping the badge's
+            // line in view, keptInViewBelow) would bring the line in by itself — the field's deferred run unmeasured
+            for (var w = 0; w < 200 && _followerIdle() !== true; w++)
+                tc.wait(5)
+            var idle = _followerIdle()
             // (BR-618 fix round 2, review B N4) each character put in through the field's validator, as a key's is,
             // with no turn of the event loop: the press follows the character that shows the badge's line at once, so
             // the line's own run (a timer of the field) can come only after the press began — whatever the clock
             var bf = f.btcfield
             for (var k = 0; k < g.amount.length && f.badgeRowShown !== true; k++)
                 bf.insert(bf.cursorPosition, g.amount[k])
-            return { ownMargin: ownMargin, minOnOpen: minOnOpen, flick: flick, typed: f.text }
+            return { ownMargin: ownMargin, minOnOpen: minOnOpen, flick: flick, typed: f.text, followerIdle: idle }
         }
         for (var i = 0; i < (g.amount || '').length; i++)
             tc.keyClick(g.amount[i])
@@ -368,7 +389,8 @@ _GESTURES = r'''
                   watchEnabled: watch ? watch.enabled : null, state: '' + _keyboardFreeZone.state,
                   zone: _keyboardFreeZone.height,
                   // (track rtl-mirror) the button's own mirroring: the page it stands on is laid out mirrored
-                  mirrored: b && b.LayoutMirroring ? b.LayoutMirroring.enabled === true : null }
+                  mirrored: b && b.LayoutMirroring ? b.LayoutMirroring.enabled === true : null,
+                  followerIdleAtPress: pre.followerIdle === undefined ? null : pre.followerIdle }
         var p = b ? _mid(b) : null
         var fl = b ? _flickOf(b) : pre.flick
         if (g.kind === 'two') {   // a finger down elsewhere first, then the button's finger; the first lifted
@@ -1094,9 +1116,11 @@ class TestTheBadgeLineInView(unittest.TestCase):
     def test_a_run_inside_a_hold_waits_for_the_lift(self):
         # BR-427 (the keyboard rule): the line shown at the press, the press held, and while the finger is down (laid
         # out by then) its pill still below the view (the run had work to do); nothing moves while the finger is down;
-        # after the lift the deferred run brings the pill and the line into view, the field's top still in view
+        # after the lift the deferred run brings the pill and the line into view, the field's top still in view.
+        # (BR-627) the follower idle when the characters went in: no run of its own after the lift brings the line in
         r = self.held
         g, after = r['badgeGeoAtWait'], r['badgeGeoAfter']
+        self.assertIs(True, r['followerIdleAtPress'], r)
         self.assertEqual((True, True, True), (r['badgeRowAtPress'], r['atPress']['held'], g['pillBottom'] > g['vb'] + 0.5),
                          r)
         self.assertEqual(r['contentY'], r['contentYAtWait'], r)

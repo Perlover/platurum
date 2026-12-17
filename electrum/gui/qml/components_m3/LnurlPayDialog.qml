@@ -30,8 +30,13 @@ M3Dialog {
     // textAsSats itself: another field's parse deletes the object the field holds (null until the field parses again,
     // the text still showing the amount) — as onTextAsSatsChanged skips that null, so does the check
     property var _amountSat: null
+    // Platurum (BR-626): the service is never asked for 0 sat. It is asked for the amount in whole sats
+    // (qeinvoice.lnurlGetInvoice: amountOverride.satsInt, the same parse as _amountSat) and lnurl.py floors minSendable to
+    // whole sats, so a minimum below 1 sat reads 0: the lower bound is never below 1 sat. Every amount of 0 sat stays
+    // invalid — the window's own «0», «0» typed, the field emptied, a text that is no amount («00015», BR-618; a lone
+    // decimal sign: each parsed to the empty amount) and a fixed request whose both ends floor to 0
     property bool amountValid: _amountSat !== null
-        && _amountSat >= parseInt(invoiceParser.lnurlData['min_sendable_sat'])
+        && _amountSat >= Math.max(1, parseInt(invoiceParser.lnurlData['min_sendable_sat']))
         && _amountSat <= parseInt(invoiceParser.lnurlData['max_sendable_sat'])
     property bool valid: commentValid && amountValid
 

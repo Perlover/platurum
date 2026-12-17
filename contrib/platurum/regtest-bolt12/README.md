@@ -42,7 +42,8 @@ make -C contrib/platurum/regtest-bolt12 request   # the tree's wallet requests i
 
 The tree's own wallet W runs in the stand (a daemon started through `wx.py`, as `../regtest-mpp/rx.py` does it, on a
 snapshot of the tree's `electrum/` taken at the start) and asks CLN nodes for BOLT12 invoices over onion messages with
-the product's `LNWallet.request_bolt12_invoice`. W does not announce onion messages (no feature 38/39). `request.py`
+the product's `LNWallet.request_bolt12_invoice`. W announces onion messages in its `init` (feature 39, BR-630) and
+forwards none; M8 asks whether a peer names W the introduction node of its blinded paths. `request.py`
 says the topology and the measurements; M0 comes first and, when the answer does not reach W, the run stops (exit 3).
 The expected values are CLN's `decode` of every invoice W received. W's lightning key is derived from a synthetic
 constant (`wx.py`, STAND_LN_ROOTSEED), so a recorded invoice can be checked by a cell with the same key:

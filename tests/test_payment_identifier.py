@@ -801,3 +801,139 @@ class TestLud08KindIsHeld(ElectrumTestCase):
         pi = PaymentIdentifier(None, lnurl_of(url))
         self.assertEqual((_T.LNURL, _S.NEED_RESOLVE, url, False, None),
                          (pi.type, pi.state, pi.lnurl, pi.bolt11 is not None, pi.error))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Platurum, track bolt12-offer (board item BR-616, plan v2 Р1-Р3 + checks E6, N7): an offer typed, pasted, scanned or
+# carried by BIP21 `lno=`. Expected values are literals written here by hand: the sentences of plan v2 Р2 (English),
+# the amounts of the URIs, the types and states. The offers are made here (an issuer key, no paths), mainnet as the
+# class; the one of another network gets its chains written past the constructor's check.
+
+_RUSTY_ADDR = '1RustyRX2oai4EYYDpQGWvEL62BBGqN9T'
+
+
+def _issuer_id() -> bytes:
+    from electrum_ecc import ECPrivkey
+    return ECPrivkey(bytes([1]) * 32).get_public_key_bytes()
+
+
+def _offer(**fields) -> str:
+    from electrum.bolt12 import BOLT12Offer
+    chains = fields.pop('chains', None)
+    o = BOLT12Offer(offer_issuer_id=_issuer_id(), **fields)
+    if chains is not None:
+        object.__setattr__(o, 'offer_chains', chains)   # past __post_init__ (another network)
+    return o.encode(as_bech32=True)
+
+
+class TestBolt12OfferIdentifier(ElectrumTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path, 'decimal_point': 5})
+        self.wallet2_path = os.path.join(self.electrum_path, 'somewallet2')
+
+    def test_other_prefixes_are_no_offer(self):
+        # N4 (BR-610): the same data under the prefix of an invoice or an invoice request is not an offer
+        offer = _offer(offer_amount=12000, offer_description='coffee')
+        for text in ('lni1' + offer[4:], 'lnr1' + offer[4:], 'lightning:lni1' + offer[4:]):
+            pi = PaymentIdentifier(None, text)
+            self.assertNotEqual(PaymentIdentifierType.BOLT12_OFFER, pi.type)
+            self.assertEqual(PaymentIdentifierState.INVALID, pi.state)
+            self.assertTrue(pi.error.startswith('Unknown payment identifier'), pi.error)
+
+    def test_an_offer_the_wallet_can_pay(self):
+        offer = _offer(offer_amount=12000, offer_description='coffee', offer_quantity_max=5)
+        for text in (offer, f'lightning:{offer}', offer.upper()):
+            pi = PaymentIdentifier(None, text)
+            self.assertEqual((PaymentIdentifierType.BOLT12_OFFER, PaymentIdentifierState.BOLT12_OFFER_FINALIZE, None),
+                             (pi.type, pi.state, pi.error))
+            self.assertEqual((12000, 5), (pi.bolt12_offer.offer_amount, pi.bolt12_offer.offer_quantity_max))
+            self.assertTrue(pi.is_lightning())
+            self.assertFalse(pi.is_onchain())
+
+    def test_refused_offers_say_why(self):
+        cases = [
+            (_offer(offer_amount=12000, offer_description='old', offer_absolute_expiry=1_000_000_000),
+             'This offer has expired.'),
+            (_offer(offer_amount=500, offer_description='five dollars', offer_currency='USD'),
+             'The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.'),
+            (_offer(offer_amount=500, offer_description='btc as a currency', offer_currency='BTC'),
+             'The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.'),
+            (_offer(offer_description='testnet', chains=[bytes.fromhex(
+                '43497fd7f826957108f4a30fd9cec3aeba79972084e90ead01ea330900000000')]),
+             'This offer is for another Bitcoin network than this wallet.'),
+            (_offer(offer_description='cut')[:-7], 'This offer is damaged and cannot be read.'),
+        ]
+        for text, sentence in cases:
+            pi = PaymentIdentifier(None, text)
+            self.assertEqual((PaymentIdentifierType.BOLT12_OFFER, PaymentIdentifierState.INVALID, sentence, None),
+                             (pi.type, pi.state, pi.error, pi.bolt12_offer), text)
+
+    def test_an_offer_split_by_plus_and_a_line_break(self):
+        # N7: the offer goes first through the multiline parse, whose error is not the offer's
+        offer = _offer(offer_amount=12000, offer_description='coffee')
+        pi = PaymentIdentifier(None, offer[:40] + '+\n' + offer[40:])
+        self.assertEqual((PaymentIdentifierType.BOLT12_OFFER, PaymentIdentifierState.BOLT12_OFFER_FINALIZE, None),
+                         (pi.type, pi.state, pi.error))
+
+    def test_bip21_lno(self):
+        fixed = _offer(offer_amount=12000, offer_description='coffee')
+        free = _offer(offer_description='tips')
+        expired = _offer(offer_amount=12000, offer_description='old', offer_absolute_expiry=1_000_000_000)
+        # the offer alone
+        pi = PaymentIdentifier(None, f'bitcoin:?lno={fixed}')
+        self.assertEqual((PaymentIdentifierType.BOLT12_OFFER, PaymentIdentifierState.BOLT12_OFFER_FINALIZE, 12000),
+                         (pi.type, pi.state, pi.bolt12_offer.offer_amount))
+        pi = PaymentIdentifier(None, f'bitcoin:?amount=0.00002500&lno={free}')
+        self.assertEqual((PaymentIdentifierType.BOLT12_OFFER, 2500, None),
+                         (pi.type, pi.bip21.get('amount'), pi.bolt12_offer.offer_amount))
+        # with an address: the URI, carrying the offer
+        pi = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?lno={fixed}')
+        self.assertEqual((PaymentIdentifierType.BIP21, PaymentIdentifierState.AVAILABLE, 12000),
+                         (pi.type, pi.state, pi.bolt12_offer.offer_amount))
+        # the URI's amount and the offer's: within 1 sat (12 and 13 sat) or refused (14 sat, 0.0001 BTC)
+        for amount, ok in (('0.00000012', True), ('0.00000013', True), ('0.00000014', False), ('0.0001', False)):
+            pi = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?amount={amount}&lno={fixed}')
+            if ok:
+                self.assertEqual((PaymentIdentifierState.AVAILABLE, 12000), (pi.state, pi.bolt12_offer.offer_amount))
+            else:
+                self.assertEqual((PaymentIdentifierState.INVALID, "Error parsing URI:\nInconsistent lno field in bip21: amount"),
+                                 (pi.state, pi.error), amount)
+        # an offer the wallet cannot pay: on-chain with an address, the refusal without one
+        pi = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?amount=0.001&lno={expired}')
+        self.assertEqual((PaymentIdentifierType.BIP21, PaymentIdentifierState.AVAILABLE, None, None),
+                         (pi.type, pi.state, pi.bolt12_offer, pi.error))
+        pi = PaymentIdentifier(None, f'bitcoin:?lno={expired}')
+        self.assertEqual((PaymentIdentifierType.BOLT12_OFFER, PaymentIdentifierState.INVALID, 'This offer has expired.'),
+                         (pi.type, pi.state, pi.error))
+
+    def test_bip21_lightning_invoice_wins_over_lno(self):
+        offer = _offer(offer_description='tips')
+        b11 = 'lnbc1ps9zprzpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqsp5zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygsdqq9qypqszpyrpe4tym8d3q87d43cgdhhlsrt78epu7u99mkzttmt2wtsx0304rrw50addkryfrd3vn3zy467vxwlmf4uz7yvntuwjr2hqjl9lw5cqwtp2dy'
+        pi = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?lightning={b11}&lno={offer}')
+        self.assertEqual((PaymentIdentifierType.BIP21, True, None),
+                         (pi.type, pi.bolt11 is not None, pi.bolt12_offer))
+
+    def test_an_offer_in_a_web_link_is_not_taken(self):
+        offer = _offer(offer_description='tips')
+        pi = PaymentIdentifier(None, f'https://shop.example/r?lightning={offer}')
+        self.assertEqual((PaymentIdentifierState.INVALID, None), (pi.state, pi.bolt12_offer))
+        self.assertTrue(pi.error.startswith('Unknown payment identifier'), pi.error)
+
+    async def test_bip21_with_an_address_and_lno_pays_on_chain_on_the_desktop(self):
+        # E6: is_lightning() counts the offer only for an offer itself; the desktop's Send tab gets an on-chain invoice
+        text = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+        wallet2 = restore_wallet_from_text__for_unittest(text, path=self.wallet2_path, config=self.config)['wallet']
+        pi = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?amount=0.00001&lno={_offer(offer_description="tips")}')
+        self.assertFalse(pi.is_lightning())
+        invoice = invoice_from_payment_identifier(pi, wallet2, 1000)
+        self.assertEqual((False, 1000 * 1000, _RUSTY_ADDR),
+                         (invoice.is_lightning(), invoice.amount_msat, invoice.outputs[0].address))
+
+    def test_the_desktop_refuses_to_finalize_an_offer(self):
+        pi = PaymentIdentifier(None, _offer(offer_amount=12000, offer_description='coffee'))
+        seen = []
+        pi.finalize(amount_sat=12, on_finished=seen.append)
+        self.assertEqual(([pi], PaymentIdentifierState.ERROR, 'Paying BOLT12 offers is not supported on the desktop yet.'),
+                         (seen, pi.state, pi.error))

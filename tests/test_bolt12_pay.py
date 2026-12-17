@@ -1152,6 +1152,94 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertNotIn(h.hex(), db.get_dict('invoices'))
 
 
+    # -- Platurum, track bolt12-offer (BR-616, plan v2 Р6, Р9а): the hook of the offer window, the question's race --
+
+    async def test_r1_1_the_first_invoice_refused_through_the_call(self):
+        """R1-1 (left by part 3): the FIRST invoice is refused by pay_invoice before any htlc (expired: made 7300 s ago,
+        expiry 7200 s). Expected: the call raises that refusal as it is (InvoiceError 'This invoice has expired'), one
+        request, no htlc."""
+        self._setup(DIRECT)
+        self._fake_requests()
+        self.invoices = [self.invoice([blinded_path(self.ip, payinfo())], created_at=int(time.time()) - 7300,
+                                      relative_expiry=7200)]
+        result = await self._pay(self.offer_pay)
+        self.assertIsInstance(result, InvoiceError)
+        self.assertEqual('This invoice has expired', str(result))
+        self.assertEqual((1, []), (self.requests, self.sent))
+
+    async def test_h1_on_invoice_comes_before_anything_is_sent_for_each_invoice(self):
+        """Р6: the first invoice used up, a second one paid (as r5). Expected order: the hook with the first hash, then
+        its pay_invoice, then the hook with the second hash, then its pay_invoice."""
+        self._setup(DIRECT)
+        self._fake_requests()
+        first, second = self.invoice([blinded_path(self.ip, payinfo())]), self.invoice([blinded_path(self.ip, payinfo())])
+        self.invoices = [first, second]
+        self._answers(('fail', OnionFailureCode.INVALID_ONION_BLINDING), ('fulfill',))
+        order = []
+        orig_pay_invoice = self.alice.pay_invoice
+
+        async def pay_invoice(invoice, **kwargs):
+            order.append(('pay', invoice.payment_hash))
+            return await orig_pay_invoice(invoice, **kwargs)
+        self.alice.pay_invoice = pay_invoice
+        result = await self._pay(partial(self.offer_pay, on_invoice=lambda inv: order.append(('hook', inv.payment_hash))))
+        self.assertEqual(True, result[0])
+        h1, h2 = first[0].invoice_payment_hash, second[0].invoice_payment_hash
+        self.assertEqual([('hook', h1), ('pay', h1), ('hook', h2), ('pay', h2)], order)
+
+    async def test_h2_a_hook_that_raises_ends_the_call_before_any_htlc(self):
+        self._setup(DIRECT)
+        self._fake_requests()
+        self.invoices = [self.invoice([blinded_path(self.ip, payinfo())])]
+
+        def hook(inv):
+            raise RuntimeError('the hook')
+        result = await self._pay(partial(self.offer_pay, on_invoice=hook))
+        self.assertEqual((RuntimeError, 'the hook', []), (type(result), str(result), self.sent))
+
+    async def _consent_race(self, *, answer_first: bool):
+        """the request's own wait resolved while the question is open (answer_first False), or the question answered
+        "Connect" first (True); request_with_reply replaced by one that asks the question, then lets the invoice in"""
+        self._setup(DIRECT)
+        asked, cancelled, granted = [], [], []
+
+        async def ask(node_id, address):
+            asked.append(node_id)
+            try:
+                if answer_first:
+                    return True
+                await asyncio.sleep(60)
+                return True
+            except asyncio.CancelledError:
+                cancelled.append(node_id)
+                raise
+
+        async def request_with_reply(*, wait, direct_consent, **kwargs):
+            task = asyncio.ensure_future(direct_consent(b'\x02' * 33, None))
+            await asyncio.sleep(0)   # the question is open
+            if not answer_first:
+                wait.future.set_result(('INVOICE', b'TLV'))
+            granted.append(await task)
+            if not wait.future.done():
+                wait.future.set_result(('INVOICE', b'TLV'))
+        self.alice.onion_message_manager.request_with_reply = request_with_reply
+        offer = BOLT12Offer(offer_description='coffee', offer_chains=[constants.net.rev_genesis_bytes()],
+                            offer_issuer_id=ECPrivkey(ISSUER_PRIV).get_public_key_bytes())
+        got = await self.alice.request_bolt12_invoice(offer, amount_msat=1000, direct_consent=ask)
+        return got, asked, cancelled, granted
+
+    async def test_c1_the_invoice_first_withdraws_the_question(self):
+        """Р9а: the invoice arrives while the person is asked. Expected: the question's coroutine is cancelled, the core
+        gets "no" (False), the invoice is returned."""
+        got, asked, cancelled, granted = await self._consent_race(answer_first=False)
+        self.assertEqual((('INVOICE', b'TLV'), [b'\x02' * 33], [b'\x02' * 33], [False]),
+                         (got, asked, cancelled, granted))
+
+    async def test_c2_an_answer_first_is_the_answer(self):
+        got, asked, cancelled, granted = await self._consent_race(answer_first=True)
+        self.assertEqual((('INVOICE', b'TLV'), [b'\x02' * 33], [], [True]), (got, asked, cancelled, granted))
+
+
 class TestBolt12InvoiceDecode(ElectrumTestCase):
     """E6: the real guards in front of _check_bolt12_invoice — an lni whose amount is not the one requested, or which
     requires an unknown feature, is no Invoice at all"""

@@ -1,0 +1,325 @@
+"""Platurum, track bolt12-offer (BR-616, plan v2 Р4-Р8 + checks E2-E4, check-2 E2 cell; acceptance 2, 4-6): the REAL
+object of the offer page (QEOfferPay) over the REAL QEWallet of a mock Lightning wallet (testnet), its payment the real
+offer_pay.OfferPayment, the core's call LNWallet.pay_bolt12_offer replaced by a script (what the core would do), the
+authentication answered as main.qml answers it (QEWallet.authProceed / authCancel), the payment hold counted
+(PaymentHold.instance). Expected values: literals by hand (the amounts of plan v2 Р4 and check E3, the sentences of Г).
+
+- the payment_failed filter (Р7): an offer payment's hash is never the general dialog's; any other still is;
+- one press, one call: a second tap, a cancelled authentication, a live session at the authentication's end (0 holds);
+- the payment hold: one note and one end per press, on a return, an exception and a call never scheduled (E4);
+- the outcome once: on the page while it is there, in the general dialog when it is gone (a success: nothing more);
+- the question: asked on the page, answered there; the page gone, "no";
+- the amounts: total × quantity in msat, «Can send» compared in msat (E3), the field's "no amount" (BR-626).
+"""
+import asyncio
+import types
+from unittest import mock
+
+from electrum import offer_pay, constants, util
+from electrum.bolt12 import BOLT12Offer
+from electrum_ecc import ECPrivkey
+from electrum.gui.qml import qewallet as qewallet_module
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qeofferpay import QEOfferPay
+from electrum.gui.qml.qepaymenthold import PaymentHold
+from electrum.gui.qml.qetypes import QEAmount
+from electrum.gui.qml.qewallet import QEWallet
+from electrum.lnutil import RecipientUnavailable
+from electrum.lnworker import LNWallet
+from electrum.payment_identifier import PaymentIdentifier
+from electrum.wallet import Abstract_Wallet
+
+from .qt_util import delete_qobject
+from .test_qml_privacy_send import _Labels
+
+T_SENT = 'Payment sent.'
+T_UNAVAILABLE = 'The recipient is unavailable right now or cannot receive this amount. Try again later.'
+T_GENERAL = 'The payment could not be made.'
+
+
+def offer_text(**fields) -> str:
+    fields.setdefault('offer_description', 'coffee')
+    return BOLT12Offer(offer_issuer_id=ECPrivkey(bytes([9]) * 32).get_public_key_bytes(),
+                       offer_chains=[constants.net.rev_genesis_bytes()], **fields).encode(as_bech32=True)
+
+
+class FakeInvoice:
+    def __init__(self, n):
+        self.payment_hash = bytes([n]) * 32
+
+
+class Hold:
+    def __init__(self):
+        self.notes, self.ends = 0, 0
+
+    def note_payment(self, wallet):
+        self.notes += 1
+        return self.notes
+
+    def payment_done(self, token):
+        self.ends += 1
+
+
+class TestOfferPayObject(_Labels):
+
+    def setUp(self):
+        super().setUp()
+        offer_pay._sessions.clear()
+        offer_pay._offer_hashes.clear()
+
+    async def make(self, text, *, can_send_msat=10 ** 9, script=None):
+        """(QEWallet, QEOfferPay, record) — record: the general dialogs (paymentFailed), the authentications asked, the
+        core's calls (their kwargs), the hold"""
+        qw = QEWallet(self.wallet())
+        self.addCleanup(delete_qobject, qw)
+        self.addCleanup(qw.unregister_callbacks)
+        rec = types.SimpleNamespace(failed=[], auth=[], calls=[], hold=Hold())
+        qw.paymentFailed.connect(lambda key, reason: rec.failed.append((key, reason)))
+        qw.authRequired.connect(lambda method, message: rec.auth.append(method))
+
+        async def pay_bolt12_offer(lnworker, offer, **kwargs):
+            rec.calls.append(kwargs)
+            if script is None:
+                return True, []
+            return await script(lnworker, kwargs)
+        for p in (mock.patch.object(QEWallet, 'lightning_can_send_msat', new=lambda self: can_send_msat),
+                  mock.patch.object(QEWallet, 'isLightning', new=property(lambda self: True)),
+                  mock.patch.object(LNWallet, 'pay_bolt12_offer', new=pay_bolt12_offer),
+                  mock.patch.object(PaymentHold, 'instance', new=lambda: rec.hold)):
+            p.start()
+            self.addCleanup(p.stop)
+        op = QEOfferPay()
+        self.addCleanup(delete_qobject, op)
+        op.wallet = qw
+        op.pi = PaymentIdentifier(qw.wallet, text)
+        return qw, op, rec
+
+    @staticmethod
+    async def settle():
+        for _ in range(20):
+            await asyncio.sleep(0)
+
+    # -- the amounts (plan v2 Р4, check E3) --
+
+    async def test_total_and_quantity(self):
+        qw, op, rec = await self.make(offer_text(offer_amount=1_000_000, offer_quantity_max=5))
+        self.assertEqual((True, 5, True), (op.quantityShown, op.quantityMax, op.hasFixedAmount))
+        op.quantityText = '3'
+        self.assertEqual((True, 3_000_000, True), (op.totalKnown, op.total.msatsInt, op.canPay))
+        for text in ('6', '0', '', 'x', '٣'):
+            op.quantityText = text
+            self.assertEqual((False, False), (op.quantityValid, op.canPay), text)
+
+    async def test_amount_free_offer(self):
+        qw, op, rec = await self.make(offer_text(offer_quantity_max=0))
+        self.assertEqual((False, False), (op.hasFixedAmount, op.canPay))   # an empty field
+        op.amount = QEAmount(amount_sat=2500, amount_msat=2_500_000)
+        op.quantityText = '2'
+        self.assertEqual((5_000_000, True), (op.total.msatsInt, op.canPay))
+        op.amountIsNoAmount = True   # «00015» (BR-626): no amount, whatever the field held before
+        self.assertEqual((False, False), (op.totalKnown, op.canPay))
+
+    async def test_texts_that_are_no_amount(self):
+        # BR-626/627 (the coordinator's note): «.», «0», «00015» and '' parse to no amount (the REAL
+        # QEConfig.unitsToSats, the base unit sat); the total is then unknown and «Pay» off, whatever the text; «1500»
+        # is 1 500 sat
+        qw, op, rec = await self.make(offer_text())
+        qw.wallet.config.BTC_AMOUNTS_DECIMAL_POINT = 0
+        saved = QEConfig.instance   # a singleton: restored after (as test_explain_money_b)
+        QEConfig.instance = None
+        qc = QEConfig(qw.wallet.config)
+        self.addCleanup(setattr, QEConfig, 'instance', saved)
+        self.addCleanup(delete_qobject, qc)
+        got = {}
+        for text in ('.', '0', '00015', '', '1500'):
+            op.amount = qc.unitsToSats(text)
+            got[text] = (op.totalKnown, op.canPay)
+        self.assertEqual({'.': (False, False), '0': (False, False), '00015': (False, False), '': (False, False),
+                          '1500': (True, True)}, got)
+        self.assertEqual(1_500_000, op.total.msatsInt)
+
+    async def test_can_send_in_msat(self):
+        # E3: 1 800 msat can be sent; an offer of 1 500 msat is payable, though «Can send» floors to 1 sat
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), can_send_msat=1_800)
+        self.assertEqual((True, False), (op.canPay, op.overCanSend))
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), can_send_msat=1_400)
+        self.assertEqual((False, True), (op.canPay, op.overCanSend))
+
+    async def test_the_wallets_can_send_in_msat(self):
+        # E3, the source: 1.8 sat in the wallet's snapshot is 1 800 msat (lightningCanSend shows 1 sat)
+        qw = QEWallet(self.wallet())
+        self.addCleanup(delete_qobject, qw)
+        self.addCleanup(qw.unregister_callbacks)
+        snap = types.SimpleNamespace(can_send=types.SimpleNamespace(total=1.8))
+        with mock.patch.object(QEWallet, '_money_snapshot', new=lambda self: snap), \
+                mock.patch.object(QEWallet, 'isLightning', new=property(lambda self: True)):
+            self.assertEqual(1_800, qw.lightning_can_send_msat())
+        with mock.patch.object(QEWallet, 'isLightning', new=property(lambda self: False)):
+            self.assertEqual(0, qw.lightning_can_send_msat())
+
+    async def test_note(self):
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500))
+        op.note = 'x' * 65
+        self.assertEqual((False, False), (op.noteValid, op.canPay))
+        op.note = 'thanks'
+        self.assertEqual((True, True), (op.noteValid, op.canPay))
+
+    # -- one press, one call (E2) --
+
+    async def test_a_second_tap_starts_nothing(self):
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500))
+        op.note = 'thanks'
+        op.pay()
+        op.pay()
+        self.assertEqual((['payment_auth'], 'auth', False), (rec.auth, op.state, op.canPay))
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual(1, len(rec.calls))
+        self.assertEqual((1_500, None, 'thanks'), (rec.calls[0]['amount_msat'], rec.calls[0]['quantity'],
+                                                   rec.calls[0]['payer_note']))
+        self.assertEqual((1, 1), (rec.hold.notes, rec.hold.ends))
+
+    async def test_cancelled_authentication(self):
+        text = offer_text(offer_amount=1_500)
+        qw, op, rec = await self.make(text)
+        op.pay()
+        qw.authCancel()
+        await self.settle()
+        self.assertEqual(('edit', True, [], 0, {}), (op.state, op.canPay, rec.calls, rec.hold.notes, offer_pay._sessions))
+        other = QEOfferPay()
+        self.addCleanup(delete_qobject, other)
+        other.wallet = qw
+        other.pi = PaymentIdentifier(qw.wallet, text)
+        self.assertEqual((True, False), (other.canPay, other.busyElsewhere))
+
+    async def test_a_live_session_at_the_end_of_the_authentication(self):
+        # check-2 E2: another page started this offer's payment while this one was asked to authenticate: 0 holds
+        text = offer_text(offer_amount=1_500)
+        qw, op, rec = await self.make(text)
+        op.pay()
+        elsewhere = offer_pay.OfferPayment(qw.wallet, op.pi.bolt12_offer, amount_msat=1_500, quantity=None,
+                                           payer_note=None)
+        self.assertTrue(elsewhere.try_start())
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual(([], 0, 'edit', True, False), (rec.calls, rec.hold.notes, op.state, op.busyElsewhere,
+                                                         op.canPay))
+
+    # -- the payment hold (E4) --
+
+    async def test_hold_on_an_exception(self):
+        async def script(ln, kw):
+            raise RecipientUnavailable()
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual((1, 1, 'done', T_UNAVAILABLE, False), (rec.hold.notes, rec.hold.ends, op.state,
+                                                               op.outcomeText, op.paid))
+        self.assertEqual([], rec.failed)   # on the page, not in the general dialog
+        self.assertTrue(op.canPay)          # a new press may follow
+
+    async def test_hold_when_never_scheduled(self):
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500))
+        op.pay()
+        with mock.patch.object(qewallet_module.asyncio, 'run_coroutine_threadsafe', side_effect=RuntimeError('no')):
+            with self.assertRaises(RuntimeError):
+                qw.authProceed()
+        await self.settle()
+        self.assertEqual((1, 1, {}, 'done', T_GENERAL), (rec.hold.notes, rec.hold.ends, offer_pay._sessions,
+                                                         op.state, op.outcomeText))
+
+    # -- the outcome, once --
+
+    async def test_paid_on_the_page(self):
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500))
+        with mock.patch.object(Abstract_Wallet, 'save_invoice') as save_invoice:   # acceptance 7: nothing saved
+            op.pay()
+            qw.authProceed()
+            await self.settle()
+        self.assertEqual(('done', True, T_SENT, False, []), (op.state, op.paid, op.outcomeText, op.canPay, rec.failed))
+        self.assertEqual(0, save_invoice.call_count)
+
+    async def test_the_page_gone(self):
+        go = asyncio.Event()
+
+        async def script(ln, kw):
+            await go.wait()
+            raise RecipientUnavailable()
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual('requesting', op.state)
+        op.leave()
+        go.set()
+        await self.settle()
+        self.assertEqual([('', T_UNAVAILABLE)], rec.failed)   # the general dialog, once
+        self.assertEqual('requesting', op.state)              # the page was not told
+
+    async def test_the_page_gone_paid_says_nothing_more(self):
+        go = asyncio.Event()
+
+        async def script(ln, kw):
+            await go.wait()
+            return True, []
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        op.leave()
+        go.set()
+        await self.settle()
+        self.assertEqual([], rec.failed)
+
+    # -- the filter of payment_failed (Р7) --
+
+    async def test_payment_failed_of_an_offer_payment_is_not_the_general_dialog(self):
+        inv = FakeInvoice(1)
+
+        async def script(ln, kw):
+            kw['on_invoice'](inv)
+            util.trigger_callback('payment_failed', qw.wallet, inv.payment_hash.hex(), 'invoice one used up')
+            return False, []
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual([], rec.failed)
+        self.assertEqual(('done', 'invoice one used up'), (op.state, op.outcomeText))
+        util.trigger_callback('payment_failed', qw.wallet, '77' * 32, 'Payment failed: test')   # a BOLT11 payment
+        await self.settle()
+        self.assertEqual([('77' * 32, 'Payment failed: test')], rec.failed)
+
+    # -- the question (Р8) --
+
+    async def test_the_question_on_the_page(self):
+        answers = []
+
+        async def script(ln, kw):
+            answers.append(await kw['direct_consent'](b'\x02' * 33, None))
+            answers.append(await kw['direct_consent'](b'\x03' * 33, None))
+            return True, []
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual((True, []), (op.asking, answers))
+        op.answerConsent(True)
+        await self.settle()
+        self.assertEqual((False, [True, True]), (op.asking, answers))
+
+    async def test_the_page_gone_answers_no(self):
+        answers = []
+
+        async def script(ln, kw):
+            answers.append(await kw['direct_consent'](b'\x02' * 33, None))
+            return True, []
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertTrue(op.asking)
+        op.leave()
+        await self.settle()
+        self.assertEqual([False], answers)

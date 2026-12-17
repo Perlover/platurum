@@ -41,6 +41,9 @@ mn, moff, monon, mexc) and two addresses in a row — pasted (mre), or saved and
 one — keep the switch's own behaviour; minv: an identifier the parser refuses arrives while the estimate runs (the
 parser keeps the old address, no longer showing it). Every estimate's thread is joined before the state is read; the
 estimates started per job and every note sent (maxAmountMessage) are recorded. Every change of the parser's entered amount is recorded with the thread it was made on.
+BR-626: a request whose minSendable is below 1 sat (0 or 500 msat; the range given in msat and parsed by the REAL
+lnurl._parse_lnurl6_response, which floors it to 0 sat), the window alone: its field emptied, «00015» typed (no amount,
+BR-618) or an amount typed, «Pay...» clicked (a click on a disabled button asks nothing); a fixed-amount request beside.
 """
 import json
 import os
@@ -327,6 +330,16 @@ def lnurl_pi(lo, hi):
     pi.set_state(PaymentIdentifierState.LNURLP_FINALIZE)
     return pi
 
+def lnurl_pi_msat(lo_msat, hi_msat):
+    """BR-626: the same request, its range given by the service in msat and parsed by the REAL
+    lnurl._parse_lnurl6_response (its rounding to sat included)"""
+    from electrum.lnurl import _parse_lnurl6_response
+    pi = lnurl_pi(0, 0)
+    pi.lnurl_data = _parse_lnurl6_response({'callback': 'https://pay.coffee.example/cb', 'minSendable': lo_msat,
+                                            'maxSendable': hi_msat,
+                                            'metadata': json.dumps([['text/plain', 'coffee']])})
+    return pi
+
 def override():
     return None if invoice.amountOverride.isEmpty else invoice.amountOverride.satsInt
 
@@ -508,10 +521,13 @@ for job in args['jobs']:
                 settle(0.3)
             r['page'] = json.loads(w.pageState())
         r['overrideBefore'] = override()
-    invoice.fromResolvedPaymentIdentifier(lnurl_pi(*job['range']))
+    invoice.fromResolvedPaymentIdentifier(lnurl_pi_msat(*job['rangeMsat']) if job.get('rangeMsat')
+                                          else lnurl_pi(*job['range']))
     settle(0.8)   # the window's enter
     r['dialogOpened'] = json.loads(w.dialogState())
     r['overrideOpened'] = override()
+    if job.get('dialogCleared'):   # (BR-626) the window's field emptied
+        type_into('dfield', '')
     if job.get('dialogTyped'):
         type_into('dfield', job['dialogTyped'])
     if job.get('max') and job['release'] == 'window':   # the estimate ends while the window stands, before «Pay...»
@@ -532,8 +548,9 @@ for job in args['jobs']:
             r['pageBetween'] = json.loads(w.pageState())
         if service['gate'] is not None:
             loop.call_soon_threadsafe(service['gate'].set_result, None)
-    wait(lambda: 'answer' in events or lnurl_errors, 20)
-    wait(lambda: len(sent) > 0, 5)
+    # (shortWait, BR-626: a job whose «Pay...» should ask nothing — the answer, if one comes, is waited for 3 s)
+    wait(lambda: 'answer' in events or lnurl_errors, 3 if job.get('shortWait') else 20)
+    wait(lambda: len(sent) > 0, 1 if job.get('shortWait') else 5)
     settle(0.8)
     if job.get('max') and job['release'] == 'after':   # the estimate ends after the answer was paid
         release_max(job['max'])
@@ -691,7 +708,7 @@ ApplicationWindow {
     function dialogState() {
         var f = fieldOf(dlg.contentItem), pf = page ? fieldOf(page) : null
         return JSON.stringify({ fieldText: f.text, sats: f.textAsSats ? f.textAsSats.satsInt : null,
-                                valid: dlg.valid, payEnabled: dialogPay().enabled,
+                                valid: dlg.valid, payEnabled: dialogPay().enabled, readOnly: f.readOnly,
                                 pageFocus: pf ? pf.btcfield.activeFocus : null,
                                 pageSats: pf ? (pf.textAsSats ? pf.textAsSats.satsInt : null) : null })
     }
@@ -825,6 +842,19 @@ JOBS = [
          refuse='not a payment identifier'),
     dict(name='moffon', alone='max', text='addrM16', max=(50_000, None), offBefore=True, onAfter=(45_000, None)),
 ]
+# BR-626: a request whose minSendable is below 1 sat — 0 msat (z0*) and 500 msat (z5*), maxSendable 100 000 000 msat,
+# parsed by the real lnurl._parse_lnurl6_response — the window alone: its field emptied (z*e), «00015» typed (z*z), «1000»
+# typed (z*k); a fixed-amount request, 900 000 msat both ends (zf), its amount left
+Z_MAX = 100_000_000
+SUBSAT_JOBS = [
+    dict(name='z0e', page=False, rangeMsat=[0, Z_MAX], dialogCleared=True, reply='now', shortWait=True),
+    dict(name='z0z', page=False, rangeMsat=[0, Z_MAX], dialogTyped='00015', reply='now', shortWait=True),
+    dict(name='z0k', page=False, rangeMsat=[0, Z_MAX], dialogTyped='1000', reply='now'),
+    dict(name='z5e', page=False, rangeMsat=[500, Z_MAX], dialogCleared=True, reply='now', shortWait=True),
+    dict(name='z5z', page=False, rangeMsat=[500, Z_MAX], dialogTyped='00015', reply='now', shortWait=True),
+    dict(name='z5k', page=False, rangeMsat=[500, Z_MAX], dialogTyped='1000', reply='now'),
+    dict(name='zf', page=False, rangeMsat=[900_000, 900_000], reply='now'),
+]
 MAX_JOBS = ['m1', 'm2', 'm3', 'm4', 'mb', 'mb2']
 ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
 
@@ -841,7 +871,7 @@ class TestLnurlAmount(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.out = _run(JOBS, _texts())
+        cls.out = _run(JOBS + SUBSAT_JOBS, _texts())
         if os.environ.get('LNURL_AMOUNT_DUMP'):
             with open(os.environ['LNURL_AMOUNT_DUMP'], 'w') as f:
                 json.dump(cls.out, f, indent=1)
@@ -1034,3 +1064,44 @@ class TestLnurlAmount(unittest.TestCase):
         r = self.out['moffon']
         self.assertEqual((True, {'checked': True, 'fieldText': '45\u00a0000', 'noteShown': False}, True, 45_000, 2),
                          (self.out['moffon_second'], r['state'], r['isMax'], r['override'], r['started']))
+
+    # --- BR-626: a request whose minimum is below 1 sat (lnurl.py floors it to 0 sat) ---
+
+    def test_subsat_premise(self):
+        """the scene's premise: 0 msat and 500 msat both reach the window as a minimum of 0 sat — it opens showing «0»,
+        editable"""
+        for name in ('z0e', 'z0z', 'z0k', 'z5e', 'z5z', 'z5k'):
+            with self.subTest(job=name):
+                d = self.out[name]['dialogOpened']
+                self.assertEqual(('0', False), (d['fieldText'], d['readOnly']))
+
+    def test_subsat_no_amount_pay_disabled(self):
+        """acceptance: the field emptied or holding «00015» (no amount, BR-618) — «Pay...» is disabled, a click on it
+        asks the service nothing and the window stays"""
+        for name, text in (('z0e', ''), ('z0z', '00015'), ('z5e', ''), ('z5z', '00015')):
+            with self.subTest(job=name):
+                r = self.out[name]
+                d = r['dialogBeforePay']
+                self.assertEqual(((text, False, False), [], [], [], []),
+                                 ((d['fieldText'], d['valid'], d['payEnabled']), r['asked'], r['events'], r['checks'],
+                                  r['sent']))
+
+    def test_subsat_amount_asked(self):
+        """acceptance: «1000» typed — «Pay...» enabled, the service asked for exactly 1 000 000 msat (1000 sat, by
+        hand), that invoice checked and paid"""
+        for name in ('z0k', 'z5k'):
+            with self.subTest(job=name):
+                r = self.out[name]
+                d = r['dialogBeforePay']
+                self.assertEqual((('1000', True), [1_000_000], [[1000, 1_000_000, None]], [1_000_000], []),
+                                 ((d['fieldText'], d['payEnabled']), r['asked'], r['checks'], r['sent'],
+                                  r['lnurlErrors']))
+
+    def test_fixed_amount_as_before(self):
+        """acceptance: a fixed-amount request (900 000 msat both ends) behaves as before — the window shows «900»
+        read-only, «Pay...» enabled, the service asked for 900 000 msat, that invoice checked and paid"""
+        r = self.out['zf']
+        o, d = r['dialogOpened'], r['dialogBeforePay']
+        self.assertEqual((('900', True), ('900', True, True), [900_000], [[900, 900_000, None]], [900_000]),
+                         ((o['fieldText'], o['readOnly']), (d['fieldText'], d['readOnly'], d['payEnabled']),
+                          r['asked'], r['checks'], r['sent']))

@@ -30,7 +30,11 @@ M3Dialog {
     // textAsSats itself: another field's parse deletes the object the field holds (null until the field parses again,
     // the text still showing the amount) — as onTextAsSatsChanged skips that null, so does the check
     property var _amountSat: null
+    // Platurum (BR-626): a text that is no amount — the field emptied, or a sat text with a leading zero before another
+    // digit («00015», BR-618: textIsNoAmount) — is parsed to the empty amount, 0 sat; with a minimum below 1 sat
+    // (lnurl.py floors minSendable to whole sats) that 0 would pass the range and ask the service for 0 sat
     property bool amountValid: _amountSat !== null
+        && amountBtc.text !== '' && !amountBtc.textIsNoAmount
         && _amountSat >= parseInt(invoiceParser.lnurlData['min_sendable_sat'])
         && _amountSat <= parseInt(invoiceParser.lnurlData['max_sendable_sat'])
     property bool valid: commentValid && amountValid

@@ -18,6 +18,9 @@
 #                    encrypts with the digits password 135791, stand/handover.py verifies a scratch copy of that file
 #                    (address, encryption, ctns = B's) and gives its sha256; only then `w1`; the CLI's data dir removed
 #   gossip_db        stand/mkgossip.py: invented nodes for S4's node search
+#   pemu-<run>-cln   BR-632 (track emu-offer): CLN (REF's pinned CLN_IMAGE), lightning 127.0.0.1:9750 (the app:
+#                    10.0.2.2:9750), its RPC the unix socket <work>/stand/cln/regtest/lightning-rpc; no funds, no channel
+#                    (S25 opens one from the app); `cln.json` says its image, port, or why it did not start
 # BR-462 (track emu-safety-1, plan v2 D1, D3, D6, D7 + checks E7, E8):
 #   top-up           0.08 BTC to W1's second receiving address once Ф1's channel is OPEN (S11 opens channels; §2h)
 #   Ф6               peers C1–C5 (pemu-<run>-c<i>: REF's daemon, lightning_listen 127.0.0.1:973<5+i>, RPC 772<i>), each
@@ -78,6 +81,32 @@ ex_up() { docker logs "pemu-$RUN-ex" 2>&1 | grep -c 'TCP server listening' >/dev
 for _ in $(seq 1 60); do ex_up && break; sleep 1; done
 ex_up || die "electrumx did not start"
 say "bitcoind and electrumx up"
+
+# BR-632 (track emu-offer): CLN, the recipient of S25's offers — started here, never waited for: its RPC is S25's to
+# wait for (emutest/cln.py), and a CLN that cannot start fails S25 alone (a harness error naming `cln.json`), never the
+# stand of the other scenarios. The image is the one REF pins for its CLN stands (REF's regtest-mpp/images.env, read
+# from REF's tree; never repeated here), by ID; no funds, no channel: the app opens its channel to CLN in S25. Its gRPC
+# plugin is disabled: it listens on 9736 by default (v26.06.10), C1's Lightning port — measured 17.12: the stand then
+# failed «W1 could not open the channel to C1».
+CLN_PORT=9750
+CLN_IMAGE=$(sed -n 's/^CLN_IMAGE=//p' "$W/ref/contrib/platurum/regtest-mpp/images.env" 2>/dev/null | tail -n 1 || true)
+cln_json() { python3 -I -c 'import json,sys; json.dump({"image": sys.argv[1], "port": int(sys.argv[2]), "error": sys.argv[3] or None}, open(sys.argv[4], "w"))' "$CLN_IMAGE" "$CLN_PORT" "$1" "$S/cln.json"; }
+if [ -z "$CLN_IMAGE" ]; then
+  cln_json "REF pins no CLN_IMAGE (contrib/platurum/regtest-mpp/images.env)"
+elif [ "$(docker image inspect -f '{{.Id}}' "$CLN_IMAGE" 2>/dev/null || true)" != "$CLN_IMAGE" ]; then
+  cln_json "the pinned CLN image $CLN_IMAGE is not on this machine"
+else
+  mkdir -p "$S/cln"
+  if docker run -d --name "pemu-$RUN-cln" "${COMMON[@]}" --pull never --entrypoint lightningd "$CLN_IMAGE" \
+      --network=regtest --lightning-dir=/work/cln --bitcoin-rpcconnect=127.0.0.1 --bitcoin-rpcport=18443 \
+      --bitcoin-rpcuser=u --bitcoin-rpcpassword=p --addr=127.0.0.1:$CLN_PORT --log-level=debug \
+      --log-file=/work/cln/log --alias=pemucln --force-feerates=2500 --disable-plugin=cln-grpc >/dev/null; then
+    cln_json ""
+    say "CLN started (127.0.0.1:$CLN_PORT, the app: 10.0.2.2:$CLN_PORT)"
+  else
+    cln_json "CLN's container did not start"
+  fi
+fi
 
 # the seed (D8'), then W1 offline: REF's CLI; the seed lives only under /dev/shm
 docker run --rm --name "pemu-$RUN-seed" "${OFFLINE[@]}" -w /tmp "$STAND_IMAGE" \

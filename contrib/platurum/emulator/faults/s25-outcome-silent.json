@@ -1,0 +1,12 @@
+{
+ "id": "s25-outcome-silent",
+ "layer": "py",
+ "scenario": "S25",
+ "check": "s25.outcome",
+ "br": "BR-632",
+ "why": "BR-632 acceptance 3 (the press's outcome): the hub never hands the payment's one outcome to the page that is still open (qeofferpay._Hub._on_outcome) — CLN is paid, the page keeps «Paying…» and shows nothing",
+ "target": "electrum/gui/qml/qeofferpay.py",
+ "old": "        if view is not None:\n            try:\n                view._show_outcome(paid, text)\n                return\n",
+ "new": "        if view is not None:\n            try:\n                _fault = 'PLATURUM-FAULT s25-outcome-silent'\n                return\n",
+ "expect": "the page shows no «Payment sent.» and no «Done» (CLN paid all the same)"
+}

@@ -1,0 +1,4 @@
+• Możesz teraz opłacać oferty BOLT12: wklej lub zeskanuj ofertę albo otwórz link płatniczy, który ją zawiera.
+• Strona oferty pokazuje wystawcę, termin ważności i kwotę albo pole do jej wpisania; możesz dodać wiadomość dla odbiorcy, a jeśli oferta na to pozwala, także ustawić ilość.
+• Zanim portfel połączy się bezpośrednio z wystawcą oferty, zapyta cię o zgodę.
+• LNURL-pay nie prosi już usługi o 0 sat, dopóki nie wpiszesz kwoty.

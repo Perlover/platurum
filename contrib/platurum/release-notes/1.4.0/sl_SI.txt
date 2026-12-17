@@ -1,0 +1,4 @@
+• Zdaj lahko plačujete ponudbe BOLT12: ponudbo prilepite, skenirate ali odprete plačilno povezavo, v kateri je ponudba.
+• Stran ponudbe prikaže izdajatelja, rok veljavnosti in znesek ali polje za vnos zneska; prejemniku lahko napišete sporočilo, količino pa lahko nastavite, če jo ponudba dopušča.
+• Preden se denarnica neposredno poveže z izdajateljem ponudbe, vas vpraša za dovoljenje.
+• Pri LNURL-pay denarnica od storitve ne zahteva več 0 sat, dokler znesek ni vnesen.

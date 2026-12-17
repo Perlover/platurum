@@ -1,0 +1,4 @@
+• Teraz môžete platiť ponuky BOLT12: prilepte alebo naskenujte ponuku, prípadne otvorte platobný odkaz, ktorý ju obsahuje.
+• Stránka ponuky zobrazuje vystaviteľa, platnosť a sumu alebo pole na jej zadanie; môžete pridať správu pre príjemcu a ak to ponuka povoľuje, aj nastaviť množstvo.
+• Pred priamym pripojením k vystaviteľovi ponuky vás peňaženka požiada o súhlas.
+• Pri LNURL-pay peňaženka už nežiada od služby 0 sat, kým nie je zadaná suma.

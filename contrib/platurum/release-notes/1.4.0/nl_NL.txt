@@ -1,0 +1,4 @@
+• Je kunt nu een BOLT12-aanbod betalen: plak of scan het, of open een betaallink waarin het staat.
+• De aanbodpagina toont de uitgever, tot wanneer het geldig is en het bedrag of een veld om het in te vullen; stel een aantal in als dat mag en voeg een bericht toe.
+• Voordat de portemonnee rechtstreeks verbinding maakt met de uitgever van een aanbod, vraagt hij je om toestemming.
+• LNURL-pay vraagt de dienst niet meer om 0 sat zolang er geen bedrag is ingevuld.

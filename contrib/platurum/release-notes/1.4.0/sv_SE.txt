@@ -1,0 +1,4 @@
+• Nu kan du betala BOLT12-erbjudanden: klistra in eller skanna ett, eller öppna en betallänk som innehåller ett.
+• Sidan för erbjudandet visar utfärdaren, giltighetstiden och beloppet eller ett fält för beloppet; du kan skriva ett meddelande till mottagaren och välja antal om erbjudandet tillåter det.
+• Plånboken frågar dig om lov innan den ansluter direkt till utfärdaren av ett erbjudande.
+• LNURL-pay ber inte längre tjänsten om 0 sat medan inget belopp är angivet.

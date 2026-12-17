@@ -4424,6 +4424,7 @@ class LNWallet(Logger):
             direct_consent: Optional[Callable[[bytes, LNPeerAddr], Awaitable[bool]]] = None,
             direct_target: Optional[bytes] = None,
             budget: Optional[PaymentFeeBudget] = None,
+            on_invoice: Optional[Callable[['Invoice'], None]] = None,
     ) -> Tuple[bool, List[HtlcLog]]:
         """Platurum (BR-615, plan v2 A4, the owner's order BR-605): pay a BOLT12 offer: request an invoice
         (request_bolt12_invoice, whose errors are raised as they are) and pay it (pay_invoice: one blinded path after
@@ -4431,7 +4432,10 @@ class LNWallet(Logger):
         invoice has resolved (paid: the payment succeeded), ONE new invoice is requested and paid; if that one cannot be
         requested, is refused by pay_invoice or is used up too, or the htlcs of the first do not resolve within
         PAYMENT_TIMEOUT, RecipientUnavailable. Otherwise as pay_invoice: (success, log). Never pays two invoices: the
-        second is requested only when the first can no longer be paid. The invoices are not saved."""
+        second is requested only when the first can no longer be paid. The invoices are not saved.
+        on_invoice (Platurum, BR-616, plan v2 Р6): called with each invoice, on this thread, after it arrived and BEFORE
+        anything is sent for it, so a caller knows the payment hashes of this call before any event about them;
+        an exception it raises ends the call before that invoice is paid."""
         async def request() -> BOLT12Invoice:
             invoice_, invoice_tlv_ = await self.request_bolt12_invoice(
                 bolt12_offer, amount_msat=amount_msat, payer_note=payer_note, quantity=quantity,
@@ -4440,6 +4444,8 @@ class LNWallet(Logger):
         invoice = await request()
         for attempt in (1, 2):
             payment_hash = invoice.payment_hash
+            if on_invoice is not None:
+                on_invoice(invoice)
             try:
                 success, log = await self.pay_invoice(invoice, amount_msat=amount_msat, budget=budget)
             except (InvoiceError, IncompatibleLightningFeatures, PaymentFailure) as e:
@@ -9498,6 +9504,21 @@ class LNWallet(Logger):
 
         request = PendingBolt12InvoiceRequest(payer_id=invreq_signing_key.get_public_key_bytes())
         self._pending_bolt12_invoice_requests[path_id] = request
+
+        consent = direct_consent
+        if direct_consent is not None:
+            async def consent(node_id: bytes, address: LNPeerAddr) -> bool:
+                # Platurum (BR-616, plan v2 Р9а): the question races the invoice; when the invoice arrives first the
+                # question is withdrawn (its coroutine cancelled) and the answer is "no" — no direct connection is
+                # needed any more, and the request does not wait for a person who may never answer
+                ask = asyncio.ensure_future(direct_consent(node_id, address))
+                try:
+                    await asyncio.wait([ask, request.future], return_when=asyncio.FIRST_COMPLETED)
+                    return ask.result() if ask.done() else False
+                finally:
+                    if not ask.done():
+                        ask.cancel()
+                        await asyncio.wait([ask])  # its window closes the question before the request goes on
         self.logger.debug(f"sending bolt 12 invoice request")
         try:
             await self.onion_message_manager.request_with_reply(
@@ -9506,7 +9527,7 @@ class LNWallet(Logger):
                 path_id=path_id,
                 on_reply=self.on_bolt12_invoice,
                 wait=request,
-                direct_consent=direct_consent,
+                direct_consent=consent,
                 direct_target=direct_target,
                 avoid=[bolt12_offer.offer_issuer_id] if bolt12_offer.offer_issuer_id else [],
             )

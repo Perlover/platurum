@@ -22,7 +22,8 @@ from electrum.lnonion import (
 from electrum.crypto import get_ecdh, privkey_to_pubkey
 from electrum.lntransport import LNPeerAddr
 from electrum.lnutil import (LnFeatures, Keypair, MIN_FINAL_CLTV_DELTA_ACCEPTED, REMOTE,
-                             MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE)
+                             MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE, list_enabled_bits)
+from electrum.lnworker import LNGOSSIP_FEATURES
 from electrum.onion_message import (
     create_blinded_path, OnionMessageManager, NoRouteFound, Timeout,
     create_route_to_introduction_point, get_blinded_paths_to_me, NoOnionMessagePeers, send_onion_message_to,
@@ -1451,9 +1452,9 @@ class TestOnionMessageGate(ElectrumTestCase):
 
     INVOICE = {'invoice': {'invoice': b'an invoice'}}
 
-    async def test_default_wallet_announces_no_onion_messages(self):
-        """G0: a wallet with the default config sets neither 38 nor 39"""
-        self.assertEqual(0, int(self.lnw.features) & ((1 << 38) | (1 << 39)))
+    async def test_default_wallet_announces_39_not_38(self):
+        """G0 (BR-630): a wallet with the default config sets 39 (onion messages, optional), not 38 (required)"""
+        self.assertEqual(1 << 39, int(self.lnw.features) & ((1 << 38) | (1 << 39)))
 
     async def test_answer_on_our_reply_path_accepted(self):
         """G7: our pending path_id, final, an invoice: handled once"""
@@ -1595,3 +1596,135 @@ class TestOnionMessageGate(ElectrumTestCase):
         self.assertNotIn(path_id.hex(), text)
         self.assertNotIn(repr(path_id)[2:-1], text)
         self.assertEqual([self.INVOICE], self.handled)
+
+    # --- Platurum (BR-630): the wallet announces onion messages (39) in init, and still answers only its own requests --
+
+    # The init feature bits of the stand's wallet W as its peers decoded them on the wire, recorded by the regtest BOLT12
+    # stand on 43893f7c8 (request mode, M7: CLN r's listpeers 0x800000000000000000000000009000084a5121 and LND l's listpeers,
+    # the same bits; a pair sets only its even bit in init), without 17 (MockLNWallet turns basic_mpp off,
+    # tests/lnhelpers.py MockLNWallet.__init__) and with 39 (BR-630).
+    INIT_BITS_DEFAULT_WALLET = [0, 5, 8, 12, 14, 19, 22, 27, 39, 44, 47, 151]
+
+    async def connect_to_wallet(self, group: OldTaskGroup) -> tuple[Peer, Peer]:
+        """our Peer and the remote's, after init was exchanged over the transport: the features are negotiated by
+        Peer.on_init, as in production (the remote: another wallet with the default config)"""
+        remote = self.create_mock_lnwallet(name='remote')
+        transport, remote_transport = transport_pair(self.lnw.node_keypair, remote.node_keypair, 'us->them', 'them->us')
+        ours = PeerInTests(self.lnw, remote.node_keypair.pubkey, transport)
+        theirs = PeerInTests(remote, self.lnw.node_keypair.pubkey, remote_transport)
+        await group.spawn(ours._message_loop())
+        await group.spawn(theirs._message_loop())
+        await ours.initialized
+        await theirs.initialized
+        return ours, theirs
+
+    def foreign_forward_payload(self) -> dict:
+        """an onion message for which we are a hop, to be passed on to another node (not ours to answer)"""
+        other = privkey_to_pubkey(b'\x72' * 32)
+        path = create_blinded_path(os.urandom(32), [self.lnw.node_keypair.pubkey, other], {'path_id': {'data': b'p'}})
+        payloads = [{'encrypted_recipient_data': {'encrypted_recipient_data': h.encrypted_recipient_data}}
+                    for h in path.path]
+        payloads[-1]['message'] = {'text': b'pass it on'}
+        hops = [OnionHopsDataSingle(tlv_stream_name='onionmsg_tlv', payload=p) for p in payloads]
+        packet = new_onion_packet([h.blinded_node_id for h in path.path], os.urandom(32), hops, onion_message=True).to_bytes()
+        self.lnw.lnpeermgr._peers[other] = MockPeer(other, on_send_message=lambda *a, **kw: self.handled.append(kw))
+        return {'path_key': path.first_path_key, 'len': len(packet), 'onion_message_packet': packet}
+
+    async def test_init_as_sent_carries_39(self):
+        """G14 (BR-630, acceptance 1): the init a default wallet sends, as the remote decoded it: exactly the recorded bits
+        and 39 — not 38, not 24/25, not 66/67"""
+        async with OldTaskGroup() as group:
+            ours, theirs = await self.connect_to_wallet(group)
+            self.assertEqual(self.INIT_BITS_DEFAULT_WALLET, list(list_enabled_bits(theirs.their_features)))
+            await group.cancel_remaining()
+
+    async def test_lngossip_features_unchanged(self):
+        """G15 (BR-630, acceptance 1): LNGossip's init features stay without onion messages (step 2 is BR-620). Expected:
+        BOLT 9 numbers of data_loss_protect 1, upfront_shutdown_script 5, gossip_queries 6 (set as required: its 7 is
+        not sent), var_onion 9, static_remotekey 13, payment_secret 15, anchors 23, channel_type 45"""
+        self.assertEqual([1, 5, 6, 9, 13, 15, 23, 45], list(list_enabled_bits(LNGOSSIP_FEATURES.for_init_message())))
+
+    async def test_39_negotiated_foreign_forward_not_forwarded(self):
+        """G13a (BR-630, acceptance 3): 39 negotiated by init, a request pending: a message to pass on to another node is
+        not forwarded and goes the reply_only way"""
+        self.register(os.urandom(32))
+        async with OldTaskGroup() as group:
+            ours, _ = await self.connect_to_wallet(group)
+            self.assertEqual(1 << 39, int(ours.features) & (1 << 39))
+            ours.on_onion_message(self.foreign_forward_payload())
+            self.assertEqual([{'reply_only': True}], self.calls)
+            self.assertEqual(0, self.mgr.forward_queue.qsize())
+            self.assertEqual([], self.handled)
+            await group.cancel_remaining()
+
+    async def test_39_negotiated_foreign_final_not_processed(self):
+        """G13b (BR-630, acceptance 3): 39 negotiated by init, a request pending: a text for us on a path_id we did not give
+        out is not processed (no unsolicited handling), and goes the reply_only way"""
+        self.register(os.urandom(32))
+        unsolicited = []
+        self.mgr.on_onion_message_received_unsolicited = lambda *a: unsolicited.append(a)
+        async with OldTaskGroup() as group:
+            ours, _ = await self.connect_to_wallet(group)
+            self.assertEqual(1 << 39, int(ours.features) & (1 << 39))
+            ours.on_onion_message(self.answer_through_relay(self.our_reply_path(os.urandom(32)), {'message': {'text': b'hi'}}))
+            self.assertEqual([{'reply_only': True}], self.calls)
+            self.assertEqual(([], []), (self.handled, unsolicited))
+            await group.cancel_remaining()
+
+    async def test_39_negotiated_nothing_pending_not_decrypted(self):
+        """G13c (BR-630, acceptance 3): 39 negotiated by init, nothing of ours pending: the manager is not called at all"""
+        async with OldTaskGroup() as group:
+            ours, _ = await self.connect_to_wallet(group)
+            self.assertEqual(1 << 39, int(ours.features) & (1 << 39))
+            ours.on_onion_message(self.answer_through_relay(self.our_reply_path(os.urandom(32)), self.INVOICE))
+            self.assertEqual(([], []), (self.calls, self.handled))
+            await group.cancel_remaining()
+
+    async def test_39_negotiated_foreign_messages_rate_limited(self):
+        """G13d (BR-630, acceptance 3): 39 negotiated by init, the clock stands still: 11 foreign messages, 10 reach the
+        manager"""
+        self.register(os.urandom(32))
+        payload = self.answer_through_relay(self.our_reply_path(os.urandom(32)), {'message': {'text': b'hi'}})
+        async with OldTaskGroup() as group:
+            ours, _ = await self.connect_to_wallet(group)
+            self.assertEqual(1 << 39, int(ours.features) & (1 << 39))
+            with patch.object(lnpeer, 'onion_message_clock', lambda: 1000.0):
+                for _ in range(11):
+                    ours.on_onion_message(payload)
+            self.assertEqual([{'reply_only': True}] * 10, self.calls)
+            await group.cancel_remaining()
+
+    async def test_39_negotiated_our_answer_accepted(self):
+        """G13e (BR-630, acceptance 3): 39 negotiated by init: the answer on our own reply path is handled once"""
+        path_id = os.urandom(32)
+        self.register(path_id)
+        async with OldTaskGroup() as group:
+            ours, _ = await self.connect_to_wallet(group)
+            self.assertEqual(1 << 39, int(ours.features) & (1 << 39))
+            ours.on_onion_message(self.answer_through_relay(self.our_reply_path(path_id), self.INVOICE))
+            self.assertEqual([{'reply_only': True}], self.calls)
+            self.assertEqual([self.INVOICE], self.handled)
+            await group.cancel_remaining()
+
+    async def _node_announcement_features(self) -> int:
+        sent = []
+        async with OldTaskGroup() as group:
+            ours, _ = await self.connect_to_wallet(group)
+            self.assertEqual(1 << 39, int(ours.features) & (1 << 39))  # negotiated: only the announcement may drop it
+            ours.transport.send_bytes = sent.append
+            ours.send_node_announcement('w', '000000')
+            await group.cancel_remaining()
+        self.assertEqual(1, len(sent))
+        name, payload = decode_msg(sent[0])
+        self.assertEqual('node_announcement', name)
+        return int.from_bytes(payload['features'], 'big')
+
+    async def test_node_announcement_without_39(self):
+        """G16a (BR-630, D4): a wallet that does not forward keeps 39 out of its node announcement, as on base, though 39
+        is negotiated with the peer"""
+        self.assertEqual(0, await self._node_announcement_features() & (1 << 39))
+
+    async def test_forwarding_wallet_node_announcement_with_39(self):
+        """G16b (BR-630, D4): a wallet that forwards payments announces 39 in its node announcement, as on base"""
+        self.lnw.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS = True
+        self.assertEqual(1 << 39, await self._node_announcement_features() & (1 << 39))

@@ -247,7 +247,20 @@ LNWALLET_FEATURES = (
     | LnFeatures.OPTION_SCID_ALIAS_OPT
     | LnFeatures.OPTION_SUPPORT_LARGE_CHANNEL_OPT
     | LnFeatures.OPTION_CHANNEL_TYPE_REQ
+    # Platurum (BR-630): onion messages, optional, in init to every peer, so that a peer which relays only for nodes that
+    # announced it (LND) carries our invoice requests and their answers. We still forward none unless the wallet forwards
+    # payments (lnpeer.Peer.on_onion_message). Not in lnutil.LN_FEATURES_IMPLEMENTED: only even bits are read there, and
+    # 38 (required) stays unknown to us (upstream PR #10671 commit 05 adds 38/39 there: BR-606).
+    | LnFeatures.OPTION_ONION_MESSAGE_OPT
 )
+
+
+def node_announcement_carries_onion_messages(config: 'SimpleConfig') -> bool:
+    """Platurum (BR-630): whether our node_announcement carries feature 39 — exactly when it did before BR-630, when the
+    wallet set 39 only if it forwarded (payments or trampoline). init carries 39 always (LNWALLET_FEATURES); a node that
+    does not forward keeps it out of the gossip, where strangers pick their relays."""
+    return bool(config.EXPERIMENTAL_LN_FORWARD_PAYMENTS or config.EXPERIMENTAL_LN_FORWARD_TRAMPOLINE_PAYMENTS)
+
 
 LNGOSSIP_FEATURES = (
     BASE_FEATURES
@@ -2454,8 +2467,6 @@ class LNWallet(Logger):
             features = LNWALLET_FEATURES
             if self.config.OPEN_ZEROCONF_CHANNELS:
                 features |= LnFeatures.OPTION_ZEROCONF_OPT
-            if self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS or self.config.EXPERIMENTAL_LN_FORWARD_TRAMPOLINE_PAYMENTS:
-                features |= LnFeatures.OPTION_ONION_MESSAGE_OPT
             if self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS and self.config.LIGHTNING_USE_GOSSIP:
                 features |= LnFeatures.GOSSIP_QUERIES_OPT  # signal we have gossip to fetch
         self.lock = threading.RLock()

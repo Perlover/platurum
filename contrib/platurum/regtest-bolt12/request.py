@@ -1,6 +1,7 @@
 """Platurum (BR-614): the regtest BOLT12 stand, request mode — the tree's wallet W (a daemon of the tree, through wx.py)
-asks CLN nodes for invoices over onion messages, without announcing onion messages itself (no feature 38/39), and the
-stand records who relayed what. The expected values are CLN's: its `decode` of every invoice W received.
+asks CLN nodes for invoices over onion messages, announcing onion messages in its init (feature 39, not 38; BR-630)
+without forwarding them, and the stand records who relayed what. The expected values are CLN's: its `decode` of every
+invoice W received.
 
 Topology (one internal Docker network, nothing published, images by the IDs pinned in ../emulator/images.env
 (STAND_IMAGE: bitcoind, electrumx, Electrum's dependencies) and ../regtest-mpp/images.env (CLN_IMAGE, LND_IMAGE)):
@@ -9,18 +10,25 @@ Topology (one internal Docker network, nothing published, images by the IDs pinn
                   c (CLN, --payment-fronting-node=r) ◄──channels──► r    (its offer: blinded paths through r)
                   x (CLN) ◄──channels──► a                               (no channel with W; M6's recipient)
                   l (LND) ──channel──► a                                 (no channel with W; M5 opens W→l)
+    W ──channel──► p (CLN)                                               (started for M8: W→p is p's only channel)
 
 Measurements, in this order (M0 first: when it fails, nothing else is measured — exit 3):
     M0  a's offer with an amount, W choosing its relay itself (its only peer: r): does r deliver the answer to W, which
-        does not announce 38/39? Evidence: r's log about W, W's log of the arriving onion message.
+        does not forward onion messages? Evidence: r's log about W, W's log of the arriving onion message.
     M1  a's offers with and without an amount (the amount given): the invoice against CLN's decode (amount, node id,
         paths); the received invoice is recorded for the cell (tests/bolt12_cln_invoice_test.json).
     M2  c's offer (blinded paths through r), W choosing its relay itself.
     M3  x as the relay, a new connection without a channel (forced in wx.py); M4 the same with l (LND).
-    M5  l as the relay over a channel W opens to it.
+    M5  l as the relay over a channel W opens to it (step 1 only through l, step 3 empty: no new connection by the
+        harness's construction; the evidence is every sent[].via == [l], ok and equal_to_cln).
     M6  no relay left: step 4, a direct connection to the node x's offer is addressed to — without consent (expected:
         consent needed), then with it.
-    M7  W's features as r, x and l saw them in its init: 38/39 not set; W's own features the same.
+    M7  W's features as r and l saw them in its init: 39 set, 38 not (BR-630); W's own features the same. x's view is
+        not observable after M3 (W's connection to x is closed by then).
+    M8  (BR-630) does a peer name W, which announces 39 but does not forward, as the introduction node of its blinded
+        paths? The offer's paths (CLN decode) and the invoice_paths of an invoice from the same node, which W requests
+        through that node: r (a sample: it has other peers), then p (the decisive topology: a CLN node whose only
+        channel is W→p, private as W opens it). W among them: the owner's question before merge.
 
 usage: python3 -I -B request.py --run <id> --work <dir> --out <evidence dir> --tree <the tree>
 Writes <out>/request.json, <out>/stand.log and every node's log. Exit 0: every measurement ran (their results are in
@@ -248,9 +256,30 @@ class RequestStand(Stand):
         self.measure('M6_no_consent', offer=x_offer, amount_msat=10000, relay=nobody, addresses=addrs)
         self.measure('M6_consent', offer=x_offer, amount_msat=10000, relay=nobody, addresses=addrs, consent=True)
         self.results['M7_after'] = dict(w=self.w('stand_om_state'), seen=self.features_seen())
+        # M8 (BR-630): r is a sample; p, whose only channel is W→p, decides
+        self.m8('r')
+        self.start_cln('p')
+        self.wait('W opens to p', lambda: bool(self.w(
+            'open_channel', f'{self.node["p"]}@{self.ip["p"]}:9735', str(Decimal(CHANNEL_SAT) / 100_000_000))),
+            tries=15, delay=3)
+        self.mine(6)
+        self.wait('W-p channel open', lambda: sum(c['state'] == 'OPEN' for c in self.w('list_channels')) >= 3, tries=60)
+        self.m8('p')
+
+    def m8(self, short):
+        """the introduction nodes a peer names in its offer's paths and in its invoice's paths; is W among them?"""
+        offer = self.offer(short, 'amount=10000msat', f'description=Platurum stand: M8 {short}')
+        dec = self.cln(short, 'decode', f'string={offer}')
+        res = self.measure(f'M8_{short}_invoice', offer=offer, amount_msat=10000, relay=self.node[short])
+        offer_intro = [p.get('first_node_id') or p.get('first_scid') for p in dec.get('offer_paths', [])]
+        invoice_intro = res['check']['expected']['paths'] if res.get('check') else None
+        w_named = self.node['w'] in offer_intro + (invoice_intro or [])
+        self.results[f'M8_{short}'] = dict(offer=offer, offer_decode=dec, offer_paths_first=offer_intro,
+                                           invoice_paths_first=invoice_intro, w_named=w_named)
+        self.say(f'M8 {short}: offer paths {offer_intro}, invoice paths {invoice_intro}, W named: {w_named}')
 
     def collect_logs(self):
-        for short in ('btc', 'ex', 'w', 'a', 'r', 'x', 'c', 'l'):
+        for short in ('btc', 'ex', 'w', 'a', 'r', 'x', 'c', 'l', 'p'):
             p = self.docker('logs', self.name(short), check=False, timeout=60)
             if p.returncode == 0:
                 with open(os.path.join(self.out, f'log-{short}.txt'), 'w') as f:
@@ -277,7 +306,7 @@ def main():
     try:
         st.up()
         if not st.m0():
-            st.say('M0 FAILED: the answer did not reach W, which does not announce onion messages; stopping')
+            st.say('M0 FAILED: the answer did not reach W, which does not forward onion messages; stopping')
             rc = 3
         else:
             st.rest()

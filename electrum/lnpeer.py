@@ -2121,9 +2121,12 @@ class Peer(Logger, EventListener):
 
     def send_node_announcement(self, alias:str, color_hex:str):
         from .channel_db import NodeInfo
+        from .lnworker import node_announcement_carries_onion_messages
         timestamp = int(time.time())
         node_id = privkey_to_pubkey(self.privkey)
         features = self.features.for_node_announcement()
+        if not node_announcement_carries_onion_messages(self.config):  # Platurum (BR-630): 39 is for init only
+            features &= ~LnFeatures.OPTION_ONION_MESSAGE_OPT
         flen = lnutil.int_min_byte_len(features)
         rgb_color = bytes.fromhex(color_hex)
         alias = bytes(alias, 'utf8')
@@ -3905,7 +3908,8 @@ class Peer(Logger, EventListener):
 
     def on_onion_message(self, payload):
         # Platurum (BR-614): onion messages are accepted only as answers to our own requests, unless this wallet
-        # forwards payments (and so announces onion messages) and the peer negotiated them too.
+        # forwards payments and the peer negotiated onion messages too. BR-630: every wallet announces them in init, so
+        # the negotiated feature alone opens nothing; the forwarding config is the gate.
         if not self._onion_message_allowed():
             self.logger.debug('onion message dropped: rate limit')
             return

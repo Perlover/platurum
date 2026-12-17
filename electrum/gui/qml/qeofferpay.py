@@ -13,7 +13,7 @@ import threading
 import weakref
 from typing import Optional, TYPE_CHECKING
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
 from electrum import offer_pay
 from electrum.i18n import _
@@ -24,6 +24,12 @@ from .qetypes import QEAmount
 
 if TYPE_CHECKING:
     from .qewallet import QEWallet
+
+
+# Platurum (BR-616 fix round 1, review A4): BOLT12's tu64 fields (up to 2**64 - 1) reach QML as 'qint64'; a value past
+# what the page can show is shown as its absence — the meaning the page gives 0 (no expiry; no upper bound)
+EXPIRY_SHOWN_MAX = 253402300799    # 9999-12-31 23:59:59 UTC: the last time 'yyyy-MM-dd HH:mm' can write
+QUANTITY_SHOWN_MAX = 999_999_999   # the quantity field takes nine digits: a larger maximum bounds nothing typed
 
 
 class _Link(offer_pay.OfferPaymentHooks):
@@ -212,13 +218,17 @@ class QEOfferPay(QObject):
         self.piChanged.emit()
         self._refresh()
 
-    @pyqtProperty(QEAmount, notify=changed)
+    # QVariant, as every amount QML writes into the app's objects (QEInvoice.amountOverride, QEChannelOpener.amount):
+    # a QEAmount-typed property refuses the QEAmount Python made (Config.unitsToSats) — "Cannot assign QObject* to
+    # QPyQmlObject…*" (fix round 1: the amount typed for an offer without one never reached this object)
+    @pyqtProperty(QVariant, notify=changed)
     def amount(self):
         return self._entered
 
     @amount.setter
     def amount(self, amount):
         """the entered amount of an offer without one (M3AmountField.textAsSats, read in msat)"""
+        assert amount is None or isinstance(amount, QEAmount), f'unexpected type for amount: {type(amount)}'
         self._entered.copyFrom(amount if amount is not None else QEAmount())  # the same object (QML holds it)
         self._refresh()
 
@@ -264,8 +274,10 @@ class QEOfferPay(QObject):
 
     @pyqtProperty('qint64', notify=piChanged)
     def expiry(self):
-        """the time the offer is valid until (seconds since the epoch), 0 when it has none"""
-        return (self._offer.offer_absolute_expiry or 0) if self._offer else 0
+        """the time the offer is valid until (seconds since the epoch), 0 when it has none or one past
+        EXPIRY_SHOWN_MAX (review A4)"""
+        expiry = (self._offer.offer_absolute_expiry or 0) if self._offer else 0
+        return expiry if expiry <= EXPIRY_SHOWN_MAX else 0
 
     @pyqtProperty(bool, notify=piChanged)
     def hasFixedAmount(self):
@@ -288,8 +300,10 @@ class QEOfferPay(QObject):
 
     @pyqtProperty('qint64', notify=piChanged)
     def quantityMax(self):
-        """the offer's maximum quantity; 0: no upper bound"""
-        return (self._offer.offer_quantity_max or 0) if self.quantityShown else 0
+        """the offer's maximum quantity as the page shows it; 0: no upper bound — also for a maximum past
+        QUANTITY_SHOWN_MAX (review A4; the offer's own maximum still rules the quantity: _quantity)"""
+        most = (self._offer.offer_quantity_max or 0) if self.quantityShown else 0
+        return most if most <= QUANTITY_SHOWN_MAX else 0
 
     @pyqtProperty(int, constant=True)
     def noteMax(self):
@@ -315,6 +329,10 @@ class QEOfferPay(QObject):
             return None
         return offer_pay.total_msat(self._offer, entered_msat=self._entered_msat(), quantity=q)
 
+    def _sent_note(self) -> str:
+        """the note as the press sends it — and as it is checked (review A5: one rule for both)"""
+        return self._note.strip()
+
     def _can_send_msat(self) -> int:
         """«Can send» in msat from the wallet's snapshot, as QEInvoice._lightning_can_send_msat (plan check E3)"""
         return self._wallet.lightning_can_send_msat() if self._wallet is not None else 0
@@ -325,7 +343,12 @@ class QEOfferPay(QObject):
 
     @pyqtProperty(bool, notify=changed)
     def noteValid(self):
-        return offer_pay.payer_note_allowed(self._note)
+        return offer_pay.payer_note_allowed(self._sent_note())
+
+    @pyqtProperty(int, notify=changed)
+    def noteLength(self):
+        """the characters of the note that is sent (its counter on the page)"""
+        return len(self._sent_note())
 
     @pyqtProperty(bool, notify=changed)
     def totalKnown(self):
@@ -359,7 +382,7 @@ class QEOfferPay(QObject):
         if self._state not in (self.EDIT, self.DONE) or self._paid:
             return False
         total = self._total_msat()
-        if total is None or total > self._can_send_msat() or not offer_pay.payer_note_allowed(self._note):
+        if total is None or total > self._can_send_msat() or not offer_pay.payer_note_allowed(self._sent_note()):
             return False
         return offer_pay.live_session(self._wallet.wallet, self._offer) is None
 
@@ -424,7 +447,7 @@ class QEOfferPay(QObject):
         return offer_pay.OfferPayment(
             self._wallet.wallet, self._offer, amount_msat=total,
             quantity=self._quantity() if self.quantityShown else None,
-            payer_note=self._note.strip() or None, hooks=self._link)
+            payer_note=self._sent_note() or None, hooks=self._link)
 
     def auth_rejected(self) -> None:
         self._set_state(self.EDIT)
@@ -443,7 +466,8 @@ class QEOfferPay(QObject):
 
     @pyqtSlot()
     def leave(self):
-        """the page leaves: a question is answered "no", the outcome goes to the general dialog"""
+        """the page leaves: a question is closed and answered "no", the outcome goes to the general dialog"""
+        self._set_asking(False)  # review A3: the page closes its question (a dialog of the app, not of the page)
         link = self._link
         if link is None:
             return

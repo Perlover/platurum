@@ -16,7 +16,8 @@ class OfferPayStub(QObject):  # the stand-in of QEOfferPay (qeofferpay.py): its 
     piChanged = pyqtSignal()
     walletChanged = pyqtSignal()
     VALUES = dict(valid=True, issuer='', description='', expiry=0, hasFixedAmount=False, uriAmountSat=0,
-                  quantityShown=False, quantityMax=0, noteMax=64, quantityValid=True, noteValid=True, totalKnown=False,
+                  quantityShown=False, quantityMax=0, noteMax=64, noteLength=0, quantityValid=True, noteValid=True,
+                  totalKnown=False,
                   overCanSend=False, busyElsewhere=False, canPay=False, state='edit', paid=False, outcomeText='',
                   asking=False)
 
@@ -104,6 +105,8 @@ class OfferPayStub(QObject):  # the stand-in of QEOfferPay (qeofferpay.py): its 
     def quantityValid(self): return self.v['quantityValid']
     @pyqtProperty(bool, notify=changed)
     def noteValid(self): return self.v['noteValid']
+    @pyqtProperty(int, notify=changed)
+    def noteLength(self): return self.v['noteLength']   # (fix round 1, A5) the counter reads the object
     @pyqtProperty(bool, notify=changed)
     def totalKnown(self): return self.v['totalKnown']
     @pyqtProperty(bool, notify=changed)

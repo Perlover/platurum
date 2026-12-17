@@ -937,3 +937,46 @@ class TestBolt12OfferIdentifier(ElectrumTestCase):
         pi.finalize(amount_sat=12, on_finished=seen.append)
         self.assertEqual(([pi], PaymentIdentifierState.ERROR, 'Paying BOLT12 offers is not supported on the desktop yet.'),
                          (seen, pi.state, pi.error))
+
+    def test_bip21_with_an_address_and_lno_keeps_its_own_fields(self):
+        # fix round 1, A2 = B-F3: a URI with an address that carries an offer is the URI on the desktop's Send tab —
+        # its label and address, its amount, its message (not the offer's issuer, amount and description); an offer
+        # itself keeps the offer's (upstream 23)
+        offer = _offer(offer_amount=12000, offer_description='coffee', offer_issuer='Mallory')
+        uri = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?amount=0.00000012&label=Shop&message=Order1&lno={offer}')
+        alone = PaymentIdentifier(None, offer)
+        from decimal import Decimal
+        self.assertEqual([(f'Shop <{_RUSTY_ADDR}>', 12, 'Order1'), ('Mallory', Decimal('12'), 'coffee')],
+                         [(f.recipient, f.amount, f.description)
+                          for f in (uri.get_fields_for_GUI(), alone.get_fields_for_GUI())])
+
+    def test_an_expired_bip21_uri_with_lno_is_expired(self):
+        # fix round 1, A2 = B-F3: the URI's own expiry rules a URI with an address that carries an offer: one made at
+        # 1 000 000 000 for 60 s has expired; one made now for an hour has not
+        import time
+        offer = _offer(offer_description='tips')
+        old = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?amount=0.00001&time=1000000000&exp=60&lno={offer}')
+        new = PaymentIdentifier(None, f'bitcoin:{_RUSTY_ADDR}?amount=0.00001&time={int(time.time())}&exp=3600&lno={offer}')
+        self.assertEqual((PaymentIdentifierType.BIP21, True, False), (old.type, old.has_expired(), new.has_expired()))
+
+    def test_the_desktop_never_saves_an_offer(self):
+        # fix round 1, B-F2: the desktop's Send tab leaves «Save» off for an offer (it would save no invoice: the
+        # assertion of invoice_from_payment_identifier), alone or as `bitcoin:?lno=`; a URI with an address and `lno=`
+        # is saved as the on-chain invoice it pays (E6), as a plain URI is. SendTab.update_fields over a stand-in tab
+        # (its widgets mocks; a Lightning wallet), the PaymentIdentifier real
+        from unittest import mock
+        from electrum.gui.qt.send_tab import SendTab
+        offer = _offer(offer_amount=12000, offer_description='coffee')
+        got = {}
+        for name, text in (('offer', offer), ('bitcoin:?lno=', f'bitcoin:?lno={offer}'),
+                           ('address and lno', f'bitcoin:{_RUSTY_ADDR}?amount=0.00000012&lno={offer}'),
+                           ('address', f'bitcoin:{_RUSTY_ADDR}?amount=0.00000012')):
+            tab = mock.MagicMock()
+            tab.payto_e.payment_identifier = PaymentIdentifier(None, text)
+            tab.wallet.has_lightning.return_value = True
+            tab.amount_e.text.return_value = ''
+            tab._is_pi_usable = lambda pi, tab=tab: SendTab._is_pi_usable(tab, pi)
+            SendTab.update_fields(tab)
+            got[name] = [c.args for c in tab.save_button.setEnabled.call_args_list]
+        self.assertEqual({'offer': [(False,)], 'bitcoin:?lno=': [(False,)], 'address and lno': [(True,)],
+                          'address': [(True,)]}, got)

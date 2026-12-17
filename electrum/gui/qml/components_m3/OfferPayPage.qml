@@ -61,7 +61,7 @@ M3Page {
         root._limitText = qsTranslate('AmountLimit', 'Can send: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
     }
     function _putLimit() {
-        if (root._limitSat > 0 && !root._running)
+        if (root._limitSat > 0 && !root._running && !offerPay.paid)   // (fix round 1) a paid page's field stays
             amountBtc.text = Config.formatSatsForEditing(root._limitSat)
     }
     Connections {
@@ -204,7 +204,8 @@ M3Page {
                     color: m3.surfaceContainer
                     M3DetailRow {
                         objectName: 'offerAmount'
-                        label: qsTranslate('InvoiceDialog', 'Amount to send')
+                        // (fix round 1, review A8) with a quantity it is the price of one item; «Total» is what is sent
+                        label: offerPay.quantityShown ? qsTr('Price per item') : qsTranslate('InvoiceDialog', 'Amount to send')
                         textFormat: Text.StyledText   // the app's look of an amount (m3.satsMarkupLine)
                         text: offerPay.hasFixedAmount
                             ? m3.satsMarkupLine('', Config.formatMilliSats(offerPay.fixedAmount), Config.baseUnit, '') : ''
@@ -229,7 +230,7 @@ M3Page {
                         M3AmountLimit {
                             objectName: 'amountLimitSend'
                             text: root._limitText
-                            enabled: root._limitSat > 0 && !root._running
+                            enabled: root._limitSat > 0 && !root._running && !offerPay.paid
                             onClicked: root._putLimit()
                         }
                     ]
@@ -270,7 +271,8 @@ M3Page {
                     Layout.fillWidth: true
                     readOnly: root._running || offerPay.paid
                     label: qsTr('Note to the recipient (optional)')
-                    supportingText: qsTr('%1 of %2 characters').arg(noteField.text.length).arg(offerPay.noteMax)
+                    // (fix round 1, review A5) the characters of the note that is sent (without the spaces around it)
+                    supportingText: qsTr('%1 of %2 characters').arg(offerPay.noteLength).arg(offerPay.noteMax)
                     errorText: offerPay.noteValid ? '' : qsTr('At most %1 characters, without control characters.').arg(offerPay.noteMax)
                 }
 

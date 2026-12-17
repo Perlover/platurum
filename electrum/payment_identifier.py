@@ -883,7 +883,9 @@ class PaymentIdentifier(Logger):
         elif self.bolt11:
             recipient, amount, description = self._get_bolt11_fields()
 
-        elif self.bolt12_offer:
+        # Platurum (BR-616 fix round 1, review A2 = B-F3): the offer's fields only for an offer itself, as is_lightning()
+        # (check E6) — a BIP21 URI that carries one beside its address keeps its own fields below (it pays on-chain)
+        elif self._type == PaymentIdentifierType.BOLT12_OFFER and self.bolt12_offer:
             offer_amount = self.bolt12_offer.offer_amount
             if offer_amount:
                 amount = Decimal(offer_amount) / 1000  # msat->sat
@@ -951,7 +953,7 @@ class PaymentIdentifier(Logger):
     def has_expired(self):
         if self.bolt11:
             return self.bolt11.has_expired()
-        elif self.bolt12_offer:
+        elif self._type == PaymentIdentifierType.BOLT12_OFFER and self.bolt12_offer:  # (fix round 1, A2: as above)
             return self.bolt12_offer.is_expired
         elif self.bip21:
             expires = self.bip21.get('exp') + self.bip21.get('time') if self.bip21.get('exp') else 0

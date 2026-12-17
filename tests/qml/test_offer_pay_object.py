@@ -10,6 +10,9 @@ authentication answered as main.qml answers it (QEWallet.authProceed / authCance
 - the outcome once: on the page while it is there, in the general dialog when it is gone (a success: nothing more);
 - the question: asked on the page, answered there; the page gone, "no";
 - the amounts: total × quantity in msat, «Can send» compared in msat (E3), the field's "no amount" (BR-626).
+- fix round 1 (reviews A and B): what one press hands to the core — the total and the quantity (A1 = B-F1); the
+  question closed when the page leaves (A3); an expiry and a maximum past what the page shows (A4); the note checked
+  as it is sent (A5).
 """
 import asyncio
 import types
@@ -323,3 +326,77 @@ class TestOfferPayObject(_Labels):
         op.leave()
         await self.settle()
         self.assertEqual([False], answers)
+
+    # -- fix round 1 (reviews A and B of the track) --
+
+    async def test_the_press_requests_total_and_quantity(self):
+        # A1 = B-F1, brief acceptance 2: an offer of 1 000 sat, quantity 3 typed — the press asks the core for
+        # 3 000 000 msat with the quantity 3 (the total is requested, never multiplied again)
+        qw, op, rec = await self.make(offer_text(offer_amount=1_000_000, offer_quantity_max=5))
+        op.quantityText = '3'
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual([(3_000_000, 3)], [(c['amount_msat'], c['quantity']) for c in rec.calls])
+
+    async def test_the_press_of_an_offer_without_an_amount(self):
+        # A1 = B-F1, plan v2 Р4: 2 500 sat entered for one item, quantity 2 — 5 000 000 msat with the quantity 2
+        qw, op, rec = await self.make(offer_text(offer_quantity_max=0))
+        op.amount = QEAmount(amount_sat=2500, amount_msat=2_500_000)
+        op.quantityText = '2'
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual([(5_000_000, 2)], [(c['amount_msat'], c['quantity']) for c in rec.calls])
+
+    async def test_leaving_closes_the_question(self):
+        # A3: the page leaves while the question is open — the question closes (the page closes its dialog when
+        # `asking` goes false) and the core gets "no"
+        answers = []
+
+        async def script(ln, kw):
+            answers.append(await kw['direct_consent'](b'\x02' * 33, None))
+            return True, []
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertTrue(op.asking)
+        op.leave()
+        await self.settle()
+        self.assertEqual((False, [False]), (op.asking, answers))
+
+    async def test_an_offer_past_what_the_page_can_show(self):
+        # A4: an expiry and a maximum quantity past what the page can show (tu64 up to 2**64 - 1) never reach the
+        # 'qint64' properties: «Valid until» hidden and the quantity unbounded (0, as for an offer without them); the
+        # last values it can show stay (the year 9999's last second; nine digits, what the quantity field takes); the
+        # offer's own maximum still rules the quantity
+        qw, op, rec = await self.make(offer_text(offer_amount=1_000, offer_absolute_expiry=2 ** 64 - 1,
+                                                 offer_quantity_max=2 ** 64 - 1))
+        got = [(op.expiry, op.quantityMax, op.quantityShown)]
+        for expiry, most in ((253402300800, 1_000_000_000), (253402300799, 999_999_999)):
+            other = QEOfferPay()
+            self.addCleanup(delete_qobject, other)
+            other.wallet = qw
+            other.pi = PaymentIdentifier(qw.wallet, offer_text(offer_amount=1_000, offer_absolute_expiry=expiry,
+                                                               offer_quantity_max=most))
+            got.append((other.expiry, other.quantityMax, other.quantityShown))
+        self.assertEqual([(0, 0, True), (0, 0, True), (253402300799, 999_999_999, True)], got)
+        self.assertEqual((0, 0), (op.property('expiry'), op.property('quantityMax')))   # as QML reads them
+        op.quantityText = '3'
+        self.assertEqual((True, 3_000, True), (op.quantityValid, op.total.msatsInt, op.canPay))
+
+    async def test_the_note_is_checked_as_it_is_sent(self):
+        # A5: one rule for the check and the press — the note without the spaces around it: 64 characters with a
+        # space on each side are allowed and sent as the 64; 65 are not; a tab and a line break around a note go
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500))
+        got = []
+        for note in ('x' * 64, ' ' + 'x' * 64 + ' ', 'x' * 65, '\tthanks\n'):
+            op.note = note
+            got.append((op.noteValid, op.canPay))
+        self.assertEqual([(True, True), (True, True), (False, False), (True, True)], got)
+        op.note = ' ' + 'x' * 64 + ' '
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual(['x' * 64], [c['payer_note'] for c in rec.calls])

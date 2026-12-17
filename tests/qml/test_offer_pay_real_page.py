@@ -1,6 +1,7 @@
 """Platurum, track bolt12-offer, fix round 1 (review B F5, with A3, A5, A8 at the page; acceptance 2, 4, 5): the REAL
-OfferPayPage.qml over its REAL object (QEOfferPay, qeofferpay.py), opened as PaymentFlow.openOfferPage opens it — the
-parser's signal carries the PaymentIdentifier, the page is pushed onto the app's stack with it — and used as a person
+OfferPayPage.qml over its REAL object (QEOfferPay, qeofferpay.py), opened by a plain push of the page with its pi (NOT
+PaymentFlow.openOfferPage's own path, which the release smoke covers, BR-632) — the parser's signal carries the
+PaymentIdentifier, the page is pushed onto the app's stack with it — and used as a person
 uses it: keys typed into the fields, the buttons clicked, back = the stack popped (as main.qml's onClosing pops it).
 
 The wallet is test_qml_max_switch_swipe's stand-in with Lightning on and «Can send» 250 000 sat (test_offer_pay_scenes'
@@ -139,7 +140,7 @@ ApplicationWindow {
         anchors.fill: parent
         initialItem: Item {}
     }
-    // as PaymentFlow.openOfferPage: the offer the parser resolved opens its page, its pi given at the creation
+    // a plain push standing in for PaymentFlow.openOfferPage: the offer the parser resolved opens its page, its pi given
     Connections {
         target: standInParser
         function onOfferResolved(pi) { stackView.push(Qt.resolvedUrl('OfferPayPage.qml'), { pi: pi }) }

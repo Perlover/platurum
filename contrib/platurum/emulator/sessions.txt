@@ -9,3 +9,6 @@ S13 S14 S15 S16 S17 S18 S19 S20
 S21 S22 S23
 # S24 (BR-618) stands alone: its diagnostic R7 leaves the device's locale Russian.
 S24
+# S25 (BR-632) stands alone: it stops C1–C5 and opens a channel from the app to the stand's CLN (its own stand; a prove
+# of it runs alone anyway, so the smoke's state is the prove's).
+S25

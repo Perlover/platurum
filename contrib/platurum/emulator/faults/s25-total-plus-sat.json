@@ -1,0 +1,12 @@
+{
+ "id": "s25-total-plus-sat",
+ "layer": "py",
+ "scenario": "S25",
+ "check": "s25.cln.received",
+ "br": "BR-632",
+ "why": "the track's own break (cell rule 6, not on the brief's list): the amount an offer payment requests and pays is one sat more than the offer's price (offer_pay.total_msat) — the page still shows the offer's own amount and says «Payment sent.»; only the recipient's view tells",
+ "target": "electrum/offer_pay.py",
+ "old": "    if unit is None or unit <= 0:\n        return None\n    return unit * quantity\n",
+ "new": "    if unit is None or unit <= 0:\n        return None\n    _fault = 'PLATURUM-FAULT s25-total-plus-sat'\n    return unit * quantity + 1000\n",
+ "expect": "CLN's invoice of the offer is paid with 10 001 000 msat, not 10 000 000"
+}

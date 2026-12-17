@@ -1,0 +1,12 @@
+{
+ "id": "s25-bip21-amount-sign",
+ "layer": "qml",
+ "scenario": "S25",
+ "check": "s25.bip21",
+ "br": "BR-632",
+ "why": "BR-632 addition N3 (re-review A of bolt12-offer): OfferPayPage never puts the BIP21 amount into the field of an offer without one (the condition `uriAmountSat > 0` turned into `< 0`) — the field stays empty, «Pay» off",
+ "target": "electrum/gui/qml/components_m3/OfferPayPage.qml",
+ "old": "        if (offerPay.uriAmountSat > 0)\n            amountBtc.text = Config.formatSatsForEditing(offerPay.uriAmountSat)\n",
+ "new": "        if (offerPay.uriAmountSat < 0)  /* PLATURUM-FAULT s25-bip21-amount-sign */\n            amountBtc.text = Config.formatSatsForEditing(offerPay.uriAmountSat)\n",
+ "expect": "the window of bitcoin:?amount=0.000025&lno=<an offer without amount> opens with an empty field and «Pay» disabled"
+}

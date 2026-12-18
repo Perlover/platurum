@@ -29,12 +29,10 @@ from contextlib import contextmanager
 from collections import defaultdict
 import concurrent
 from concurrent import futures
-import urllib.parse
 import itertools
 import dataclasses
 from math import ceil
 
-import aiohttp
 import dns.asyncresolver
 import dns.exception
 from electrum_ecc import ECPrivkey, ECPubkey
@@ -51,10 +49,10 @@ from . import bitcoin
 from . import crandom
 from .keystore import BIP32_KeyStore
 from .util import (
-    profiler, OldTaskGroup, ESocksProxy, NetworkRetryManager, JsonRPCClient, NotEnoughFunds, EventListener,
+    profiler, OldTaskGroup, ESocksProxy, NetworkRetryManager, NotEnoughFunds, EventListener,
     event_listener, bfh, InvoiceError, resolve_dns_srv, is_ip_address, log_exceptions, ignore_exceptions,
-    make_aiohttp_session, random_shuffled_copy, is_private_netaddress,
-    UnrelatedTransactionException, LightningHistoryItem, get_asyncio_loop,
+    random_shuffled_copy,
+    UnrelatedTransactionException, UnverifiedTxSignature, LightningHistoryItem, get_asyncio_loop,
 )
 from .fee_policy import (
     FeePolicy, FEERATE_FALLBACK_STATIC_FEE, FEE_LN_ETA_TARGET, FEE_LN_LOW_ETA_TARGET,
@@ -2692,46 +2690,6 @@ class LNWallet(Logger):
     def diagnostic_name(self):
         return self.wallet.diagnostic_name()
 
-    @ignore_exceptions
-    @log_exceptions
-    async def sync_with_remote_watchtower(self):
-        self.watchtower_ctns = {}
-        while True:
-            # periodically poll if the user updated 'watchtower_url'
-            await asyncio.sleep(5)
-            watchtower_url = self.config.WATCHTOWER_CLIENT_URL
-            if not watchtower_url:
-                continue
-            parsed_url = urllib.parse.urlparse(watchtower_url)
-            if not (parsed_url.scheme == 'https' or is_private_netaddress(parsed_url.hostname)):
-                self.logger.warning(f"got watchtower URL for remote tower but we won't use it! "
-                                    f"can only use HTTPS (except if private IP): not using {watchtower_url!r}")
-                continue
-            # try to sync with the remote watchtower
-            try:
-                async with make_aiohttp_session(proxy=self.network.proxy) as session:
-                    watchtower = JsonRPCClient(session, watchtower_url)
-                    watchtower.add_method('get_ctn')
-                    watchtower.add_method('add_sweep_tx')
-                    for chan in self.channels.values():
-                        await self.sync_channel_with_watchtower(chan, watchtower)
-            except aiohttp.ClientError:
-                self.logger.info(f'could not contact remote watchtower {watchtower_url}')
-
-    def get_watchtower_ctn(self, channel_point):
-        return self.watchtower_ctns.get(channel_point)
-
-    async def sync_channel_with_watchtower(self, chan: Channel, watchtower):
-        outpoint = chan.funding_outpoint.to_str()
-        addr = chan.get_funding_address()
-        current_ctn = chan.get_oldest_unrevoked_ctn(REMOTE)
-        watchtower_ctn = await watchtower.get_ctn(outpoint, addr)
-        for ctn in range(watchtower_ctn + 1, current_ctn):
-            sweeptxs = chan.create_sweeptxs_for_watchtower(ctn)
-            for tx in sweeptxs:
-                await watchtower.add_sweep_tx(outpoint, ctn, tx.inputs()[0].prevout.to_str(), tx.serialize())
-            self.watchtower_ctns[outpoint] = ctn
-
     async def main_loop(self):
         self.logger.info("starting taskgroup.")
         try:
@@ -2753,7 +2711,6 @@ class LNWallet(Logger):
 
         coros = [
             self.reestablish_peers_and_channels(),
-            self.sync_with_remote_watchtower(),
             self._ss_load_tick(),  # Platurum (BR-270, plan v4 D7): a deadline that passed while the app was closed
         ]
         # Platurum (BR-135): the penalties of our channels, for the check in the background (channel_watch.py)
@@ -3294,7 +3251,15 @@ class LNWallet(Logger):
                 if not funding_tx.is_complete():
                     gate.abandon(chan)  # no keys to sign: nothing to hold, as upstream ("sign and broadcast")
                     return chan, funding_tx
-                self.wallet.adb.add_transaction(funding_tx)  # the signed tx replaces the unsigned copy in the db
+                try:
+                    self.wallet.adb.add_transaction(funding_tx)  # the signed tx replaces the unsigned copy in the db
+                except UnverifiedTxSignature as e:
+                    # upstream-490 E10: upstream 4.9.0 checks the inputs that spend our coins with a script interpreter
+                    # (#11115); a signed funding tx it refuses is never sent. The unsigned copy added above would stay
+                    # as a local tx holding our coins: it goes, and so does the gate's mark
+                    self.logger.warning(f'open_channel: the signed funding tx failed the script check: {type(e).__name__}')
+                    self.wallet.adb.remove_transaction(funding_tx.txid())
+                    gate.unverified(chan)  # raises ChannelOpeningNotSent
                 # amendment A1 of plan v2 (brief item 2, design §10 Д1): the SIGNED tx is saved before anything waits or
                 # is sent — the regtest stand (R5) killed in `saving` found the mark on disk but no funding tx, since
                 # no other save followed (slice 1 had reserved the package's number before the tx was added)
@@ -6520,7 +6485,7 @@ class LNWallet(Logger):
     def can_get_zeroconf_channel(self) -> bool:
         if not self.config.OPEN_ZEROCONF_CHANNELS:
             return False
-        if self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS or self.config.EXPERIMENTAL_LN_FORWARD_TRAMPOLINE_PAYMENTS:
+        if self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS:
             return False
         node_id = self.trusted_zeroconf_node_id
         if not node_id:
@@ -8353,7 +8318,7 @@ class LNWallet(Logger):
         """(value sat, address, confirmations) of the funding output, or None when the funding tx is not in this wallet"""
         adb = self.wallet.adb
         txid = cb.funding_outpoint.txid
-        tx = adb.get_transaction(txid)
+        tx = adb.db.get_transaction(txid)
         if tx is None:
             return None
         outputs = tx.outputs()
@@ -8786,7 +8751,12 @@ class LNWallet(Logger):
             added = self.wallet.adb.add_transaction(tx)
         except UnrelatedTransactionException:
             added = None  # not a conflict: broadcast without a local copy (as _force_close_channel)
-        if added is False and self.wallet.adb.get_transaction(txid) is None:
+        except UnverifiedTxSignature as e:
+            # upstream-490 D5: the script interpreter (upstream #11115) could not verify, or refused, the spend of the
+            # funding output; as for an unrelated tx, no local copy: the network judges the broadcast
+            self.logger.info(f'saved state: no local copy of the commitment: {type(e).__name__}')
+            added = None
+        if added is False and self.wallet.adb.db.get_transaction(txid) is None:
             self._ss_withdraw(cb, 'closed')  # F12: a conflicting tx in the mempool or the chain
             return SavedStateOutcome(txid=txid, refusal='closed', state='withdrawn')
         # 12
@@ -8808,7 +8778,7 @@ class LNWallet(Logger):
 
     def _ss_remove_local(self, txid: str) -> None:
         adb = self.wallet.adb
-        if adb.get_transaction(txid) is not None and adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL:
+        if adb.db.get_transaction(txid) is not None and adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL:
             adb.remove_transaction(txid)
 
     def _ss_withdraw(self, cb: ChannelBackup, reason: str) -> None:
@@ -9229,9 +9199,7 @@ class LNWallet(Logger):
             fw_payment_key: str,
     ) -> None:
 
-        forwarding_enabled = self.network.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS
-        forwarding_trampoline_enabled = self.network.config.EXPERIMENTAL_LN_FORWARD_TRAMPOLINE_PAYMENTS
-        if not (forwarding_enabled and forwarding_trampoline_enabled):
+        if not self.config.EXPERIMENTAL_LN_FORWARD_TRAMPOLINE_PAYMENTS:
             self.logger.info(f"trampoline forwarding is disabled. failing htlc.")
             raise OnionRoutingFailure(code=OnionFailureCode.PERMANENT_CHANNEL_FAILURE, data=b'')
         payload = any_trampoline_onion.hop_data.payload

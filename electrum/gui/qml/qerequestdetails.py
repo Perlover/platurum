@@ -85,7 +85,7 @@ class QERequestDetails(QObject, QtEventListener):
         self._timer = None
         self._amount = None
 
-        self._lnurlData = None  # type: Optional[dict]
+        self._lnurlData = None  # type: Optional[LNURL3Data]
         self._busy = False
         # Platurum (BR-595, plan withdraw-wait v2 D5′): the window attached by the last tap (None: none, or the classic
         # dialog, which names no window) and its attempt — one shared object for every window of PaymentFlow, so the
@@ -273,8 +273,19 @@ class QERequestDetails(QObject, QtEventListener):
         return self._req.get_bip21_URI() if self._req else ''
 
     @pyqtProperty('QVariantMap', notify=detailsChanged)
-    def lnurlData(self) -> Optional[dict]:
-        return self._lnurlData
+    def lnurlData(self) -> dict:
+        if not self._lnurlData:
+            return {}
+        return {
+            'domain': urlparse(self._lnurlData.callback_url).netloc,
+            # Platurum (BR-566, plan pay-parse v1 D6 + N1): the host the withdrawal window's title names — of the
+            # callback (the service that pays), without userinfo or port, in ASCII. Upstream #11384: neither the
+            # callback URL nor k1 is in this map (QML never needed them; the callback below reads the object)
+            'service_host': ascii_host(host_of_url(self._lnurlData.callback_url)),
+            'min_withdrawable_sat': self._lnurlData.min_withdrawable_sat,
+            'max_withdrawable_sat': self._lnurlData.max_withdrawable_sat,
+            'default_description': self._lnurlData.default_description,
+        }
 
     @pyqtProperty(bool, notify=busyChanged)
     def busy(self):
@@ -343,17 +354,7 @@ class QERequestDetails(QObject, QtEventListener):
             self._withdraw_detach(close_open=True)
             lnurldata = resolved_pi.lnurl_data
             assert isinstance(lnurldata, LNURL3Data), "Expected LNURL3Data type"
-            self._lnurlData = {
-                'domain': urlparse(lnurldata.callback_url).netloc,
-                # Platurum (BR-566, plan pay-parse v1 D6 + N1): the host the withdrawal window's title names — of the
-                # callback (the service that pays), without userinfo or port, in ASCII
-                'service_host': ascii_host(host_of_url(lnurldata.callback_url)),
-                'callback_url': lnurldata.callback_url,
-                'min_withdrawable_sat': lnurldata.min_withdrawable_sat,
-                'max_withdrawable_sat': lnurldata.max_withdrawable_sat,
-                'default_description': lnurldata.default_description,
-                'k1': lnurldata.k1,
-            }
+            self._lnurlData = lnurldata
             self.needsLNURLUserInput.emit()
         else:
             raise NotImplementedError("Cannot request withdrawal for this payment identifier type")
@@ -377,11 +378,12 @@ class QERequestDetails(QObject, QtEventListener):
         # (`opened` cannot tell: it is false in the enter transition as well; withdrawClosing is set from the close only)
         if window is not None and window.property('withdrawClosing') is True:
             return
-        self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')
+        # upstream #11384: LNURL3Data's repr names neither the callback's path nor k1
+        self._logger.debug(f'requesting lnurlw: {self._lnurlData!r}')
 
         try:
             key, b11_invoice = lnurl_withdraw_invoice(self._wallet.wallet, amount_sat,
-                                                      self._lnurlData.get('default_description', ''), self._logger)
+                                                      self._lnurlData.default_description or '', self._logger)
         except Exception as e:
             self._logger.exception('')
             text = _("Failed to create payment request for withdrawal: {}").format(str(e))
@@ -394,14 +396,14 @@ class QERequestDetails(QObject, QtEventListener):
 
         from .qeapp import LnurlWithdrawals  # (qeapp imports this module)
         record = LnurlWithdrawals.instance()
-        record.start(self._wallet.wallet, key, self._lnurlData.get('service_host') or '', amount_sat, self)
+        record.start(self._wallet.wallet, key, ascii_host(host_of_url(self._lnurlData.callback_url)), amount_sat, self)
         if window is not None:
             self._withdraw_attach(window, self._wallet.wallet, key)
             self._withdraw_set('waiting', '', busy=True)
 
         coro = request_lnurl_withdraw_callback(
-            callback_url=self._lnurlData['callback_url'],
-            k1=self._lnurlData['k1'],
+            callback_url=self._lnurlData.callback_url,
+            k1=self._lnurlData.k1,
             bolt_11=b11_invoice,
         )
         try:

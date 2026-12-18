@@ -544,7 +544,7 @@ class TestBeforeTheHistory(_Case):
         cid = own.channel_id
         cb = lw.channel_backups[cid]
         self.assertTrue(lw.wallet.adb.is_mine(cb.get_funding_address()))
-        self.assertIsNone(lw.wallet.adb.get_transaction(cb.funding_outpoint.txid))  # the history holds no funding tx
+        self.assertIsNone(lw.wallet.adb.db.get_transaction(cb.funding_outpoint.txid))  # the history holds no funding tx
         await self.check(lw, cb)
         self.assertEqual(ChannelState.OPENING, cb.get_state())
         self.assertIn(cid, dict(lw.wallet_channel_backup_records()))  # it stays in the wallet's package

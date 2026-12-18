@@ -45,7 +45,7 @@ from .. import channel_backup_vectors as V
 from ..channel_backup_helpers import wallet_from_text, wallet_from_bip39, ELECTRUM_WORDS, CHANNEL_SEED
 from ..lnhelpers import create_test_channels
 from ..test_lnchannel import pay_alice_to_bob
-from .qt_util import create_qcoreapplication, delete_qobject
+from .qt_util import create_qcoreapplication, delete_qobject, receive_incoming_tx
 
 NODE_A = bytes([2]) + b'\x0a' * 32
 NODE_B = bytes([3]) + b'\x0b' * 32
@@ -1639,6 +1639,51 @@ class TestTheOpenGate(_Case):
         view = b.state_view()
         self.assertEqual((1, ['gate_cancel']), (view.number, [x['action'] for x in view.buttons]))
         self.assertTrue(gm.held(lw.wallet, chan, self.store(lw)))
+
+    async def test_upstream490_e10_the_interpreter_refuses_the_signed_opening(self):  # upstream-490 E10 (A2)
+        """upstream-490 E10, the person's half (fix round 1 of the track, cold review A's A2): the core's opening
+        (lnworker._open_channel_coroutine, the real one; the peer's part returns the channel and the funding tx) with
+        the real gate. The wallet's script check of upstream 4.9.0 (#11115) refuses the SIGNED funding tx: the
+        interpreter is mocked to refuse, as in E10's cell of tests/test_lnwallet.py. Expected by hand (E10 of the plan
+        check): the gate's mark was saved when the check ran and is gone after it; the person reads «The opening
+        transaction did not pass its signature check and was not sent. Your funds have not moved.»; the funding tx is
+        gone from the wallet; nothing is sent"""
+        from electrum.bitcoin import script_to_p2wsh
+        from electrum.fee_policy import FeePolicy
+        from electrum.script_interpreter import ScriptError, ScriptVerificationError
+        from electrum.transaction import PartialTxOutput
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw)
+        cid = chan.channel_id.hex()
+        receive_incoming_tx(lw.wallet, 'e1', [(lw.wallet.get_receiving_address(), 200_000)])
+        funding_tx = lw.wallet.make_unsigned_transaction(
+            coins=lw.wallet.get_spendable_coins(None),
+            outputs=[PartialTxOutput.from_address_and_value(script_to_p2wsh(b'\x51'), 100_000)],
+            fee_policy=FeePolicy('feerate:2000'))
+        txid = funding_tx.txid()
+        marked = []
+
+        def refuse(*args, **kwargs):
+            marked.append(cid in self.store(lw)['gate'])  # the mark as the check runs
+            raise ScriptVerificationError(ScriptError.EVAL_FALSE, 0)
+
+        async def flow(**kw):  # the peer's part of the opening: funding_signed received
+            return chan, funding_tx
+        peer = types.SimpleNamespace(channel_establishment_flow=flow)
+        err = None
+        with mock.patch('electrum.address_synchronizer.verify_input', refuse):
+            try:
+                await asyncio.wait_for(lw._open_channel_coroutine(
+                    peer=peer, funding_tx=funding_tx, funding_sat=100_000, push_sat=0, public=False, password=None,
+                    gate=g), 10)
+            except Exception as e:
+                err = e
+        self.assertEqual(
+            (gm.ChannelOpeningNotSent,
+             'The opening transaction did not pass its signature check and was not sent. Your funds have not moved.',
+             [True], False, None, []),
+            (type(err), str(err), marked, cid in self.store(lw)['gate'], lw.wallet.db.get_transaction(txid),
+             self.ends(log)))
 
     async def test_a_stopped_wallet_never_sends(self):  # Ц15 (V15)
         lw = self.alice()

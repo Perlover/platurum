@@ -60,8 +60,8 @@ class TestJustice(_Justice):
         prevout, script, value = self.peer_to_local(self.old)
         from electrum_ecc import ECPrivkey
         txin = found[1].txin
-        self.assertEqual((prevout, 'to_local_for_revoked_ctx', False, script, script[2:35], value),
-                         (found[0], found[1].name, found[1].can_be_batched, bytes(txin.witness_script),
+        self.assertEqual((prevout, 'to_local_for_revoked_ctx', True, script, script[2:35], value),
+                         (found[0], found[1].name, found[1].can_be_contested, bytes(txin.witness_script),
                           ECPrivkey(txin.privkey).get_public_key_bytes(compressed=True), txin.value_sats()))
         self.assertEqual(0xffffffff - 2, txin.nsequence)
 
@@ -138,7 +138,7 @@ class TestJustice(_Justice):
         from electrum.lnutil import ShachainElement
         for bk, s, i in rec.revocation_buckets:
             store.buckets[bk] = ShachainElement(s, i)
-        secret = store.retrieve_secret(RevocationStore.START_INDEX - self.old_ctn)
+        secret = store.get_secret(self.old_ctn)
         lines = []
 
         class H(logging.Handler):
@@ -431,8 +431,13 @@ class TestBR322TheDeleteRule(_Justice):
         the funding's 2-of-2 signatures of both), serialized as the chain sees it"""
         from electrum_ecc import ecdsa_der_sig_from_ecdsa_sig64
         from electrum.transaction import Sighash
-        our_sig, tx = self.mine.make_closing_tx(mine_script, their_script, fee_sat=fee_sat)
-        their_sig, their_tx = self.theirs.make_closing_tx(their_script, mine_script, fee_sat=fee_sat)
+        from unittest import mock
+        from electrum.lnchannel import ChannelState
+        # upstream #11371: a closing tx is signed in SHUTDOWN only (as the negotiation does)
+        with mock.patch.object(self.mine, 'get_state', return_value=ChannelState.SHUTDOWN), \
+                mock.patch.object(self.theirs, 'get_state', return_value=ChannelState.SHUTDOWN):
+            our_sig, tx = self.mine.make_closing_tx(mine_script, their_script, fee_sat=fee_sat)
+            their_sig, their_tx = self.theirs.make_closing_tx(their_script, mine_script, fee_sat=fee_sat)
         self.assertEqual(tx.txid(), their_tx.txid())
         for side, sig in ((LOCAL, our_sig), (REMOTE, their_sig)):
             tx.add_signature_to_txin(txin_idx=0, signing_pubkey=self.mine.config[side].multisig_key.pubkey,

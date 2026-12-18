@@ -171,7 +171,7 @@ class TestTheSharedFunction(_Sites):
     async def test_false_takes_a_200_as_before(self):
         self.a.routes['/ok'] = (200, {}, b'"fine"')
         got = await Network.async_send_http_on_proxy('get', self.a.url('/ok'), allow_redirects=False)
-        self.assertEqual(('"fine"', 1), (got, self.a.count('/ok')))
+        self.assertEqual((b'"fine"', 1), (got, self.a.count('/ok')))  # upstream #11396: bytes
 
     async def test_false_passes_a_400_to_on_finish(self):
         # review B-F2, the range's upper bound: a 400 is not a redirect, even with a Location; on get and both posts it
@@ -214,7 +214,8 @@ class TestTheSharedFunction(_Sites):
             '300': await Network.async_send_http_on_proxy('get', self.a.url('/300')),
             '302-bare': await Network.async_send_http_on_proxy('get', self.a.url('/302-bare')),
         }
-        self.assertEqual(({'302': '"target"', '300': '"body of 300"', '302-bare': '"body of a bare 302"'}, (1, 1, 1, 1)),
+        # upstream #11396: the default reader returns the (capped) body as bytes
+        self.assertEqual(({'302': b'"target"', '300': b'"body of 300"', '302-bare': b'"body of a bare 302"'}, (1, 1, 1, 1)),
                          (got, self.counts((self.a, '/302'), (self.a, '/300'), (self.a, '/302-bare'), (self.b, '/t'))))
 
     async def test_the_default_as_today_on_post(self):
@@ -229,7 +230,7 @@ class TestTheSharedFunction(_Sites):
                 before = len(self.b.methods)
                 answer = await Network.async_send_http_on_proxy('post', self.a.url(f'/s{status}'), **kwargs)
                 got[(status, form)] = (answer, self.b.methods[before:])
-        as_get, as_post = ('"target"', [('GET', '/t')]), ('"target"', [('POST', '/t')])
+        as_get, as_post = (b'"target"', [('GET', '/t')]), (b'"target"', [('POST', '/t')])  # upstream #11396: bytes
         self.assertEqual({(301, 'json'): as_get, (301, 'body'): as_get, (302, 'json'): as_get, (302, 'body'): as_get,
                           (303, 'json'): as_get, (303, 'body'): as_get, (307, 'json'): as_post, (307, 'body'): as_post,
                           (308, 'json'): as_post, (308, 'body'): as_post}, got)

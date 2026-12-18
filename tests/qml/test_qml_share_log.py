@@ -88,7 +88,7 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
                 electrum_logging.set_file_logging(config, False)
         lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
         self.assertIn('Platurum version: 1.4.0', lines)
-        self.assertIn('Electrum version: 4.8.4 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
+        self.assertIn('Electrum version: 4.9.0 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
 
     def test_the_shared_file_names_the_test_package(self):
         """BR-226 (track invoice-test-label): the shared file of a test build (its package name given by a stand-in for

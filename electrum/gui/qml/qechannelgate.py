@@ -67,6 +67,11 @@ def _cancelled_text() -> str:
     return _('Opening cancelled. Your funds have not moved.', context='ChannelBackup')
 
 
+def _unverified_text() -> str:
+    return _('The opening transaction did not pass its signature check and was not sent. Your funds have not moved.',
+             context='ChannelBackup')
+
+
 def _notsent_text() -> str:
     return _('The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your '
              'funds have not moved.', context='ChannelBackup')
@@ -355,6 +360,12 @@ class QEChannelGate(QObject):
 
     def refused(self, chan: 'Channel') -> None:
         raise ChannelOpeningNotSent(_notsent_text())
+
+    def unverified(self, chan: 'Channel') -> None:
+        """upstream-490 E10: the signed funding tx failed the wallet's script check (its local copy is gone already):
+        nothing to hold, nothing is sent"""
+        self.abandon(chan)
+        raise ChannelOpeningNotSent(_unverified_text())
 
     def end(self, chan: 'Channel') -> None:
         """edit E2: whatever ended the coroutine after begin(), the opening is released; one still held is handed to

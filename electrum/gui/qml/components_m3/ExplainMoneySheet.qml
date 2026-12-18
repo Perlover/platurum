@@ -465,6 +465,9 @@ M3BottomSheet {
                                      qsTranslate('ExplainMoney', 'mined coins can be spent after 100 blocks')]] : [])
           .concat(m.unconfOff > 0 ? [['explainOcUnconfOff', qsTranslate('ExplainMoney', 'Unconfirmed, not spent'), '−',
                                       m.unconfOff, qsTranslate('ExplainMoney', '“Spend unconfirmed” is off')]] : [])
+          // upstream-490 E7: coins a transaction of the wallet's own sweeps is signing or waiting on (upstream #11377)
+          .concat(m.held > 0 ? [['explainOcHeld', qsTranslate('ExplainMoney', 'Held for a pending transaction'), '−',
+                                 m.held, qsTranslate('ExplainMoney', 'until that transaction is signed or confirmed')]] : [])
           .concat(m.anchors ? [['explainOcReserve', qsTranslate('ExplainMoney', 'Channel protection reserve'), '−',
                                 m.reserveHeld, qsTranslate('ExplainMoney', 'while you have channels')]] : [])
         : []

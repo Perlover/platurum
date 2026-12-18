@@ -593,9 +593,11 @@ class TestWhoTheRepeatCloses(ElectrumTestCase):
 
     async def test_k6_busy_pending_change(self):
         await self.spent_and_paused()
-        htlc = _htlc(4)
-        self.bob.add_htlc(htlc)
-        self.alice.receive_htlc(htlc)  # proposed to alice, not yet signed
+        # a change proposed to alice, not yet signed. upstream-490: a fee update, not an HTLC — since upstream #11371
+        # an HTLC not yet irrevocably committed makes the first term true as well
+        feerate = self.alice.get_latest_feerate(lnworker.LOCAL) * 2
+        self.alice.update_fee(feerate, from_us=True)
+        self.bob.update_fee(feerate, from_us=False)
         self.assertEqual((False, True, False), self.terms())  # only the second term
         self.assertEqual(0, self.alice_lw.pause_peers())
         self.assertTrue(self.connected())
@@ -606,7 +608,8 @@ class TestWhoTheRepeatCloses(ElectrumTestCase):
         self.alice.add_htlc(htlc)
         self.bob.receive_htlc(htlc)
         self.bob.receive_new_commitment(*self.alice.sign_next_commitment())  # signed by alice, bob has not revoked
-        self.assertEqual((False, False, True), self.terms())  # only the third term
+        # upstream-490: the third term (our add not irrevocably removed) lies inside the first since upstream #11371
+        self.assertEqual((True, False, True), self.terms())
         self.assertEqual(0, self.alice_lw.pause_peers())
         self.assertTrue(self.connected())
 

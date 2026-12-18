@@ -417,7 +417,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             closing = cb.get_closing_height()
             if not closing:
                 return False
-            tx = self.lnworker.wallet.adb.get_transaction(closing[0])
+            tx = self.lnworker.wallet.adb.db.get_transaction(closing[0])
             return bool(tx) and bool(cb.create_sweeptxs_for_our_ctx(tx))
         except Exception:
             return False

@@ -100,6 +100,15 @@ class _LabelServer:
             async def json(self):
                 return self.data
 
+            @property
+            def content(self):  # the labels plugin reads the body with read_http_body (upstream #11396)
+                body = json.dumps(self.data).encode('utf-8')
+
+                class Content:
+                    async def iter_any(self):
+                        yield body
+                return Content()
+
         class Session:
             async def __aenter__(self):
                 return self

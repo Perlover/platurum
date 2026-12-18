@@ -1131,7 +1131,7 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
 
     async def test_d1_the_wallet_file_after_a_bolt12_payment(self):
         """acceptance 7: after a paid BOLT12 invoice the wallet file is opened again by WalletDB (no migration:
-        FINAL_SEED_VERSION is 74); its PaymentInfo is an int-valued tuple that PaymentInfo.validate (the base code's
+        FINAL_SEED_VERSION is 75 since upstream 4.9.0); its PaymentInfo is an int-valued tuple that PaymentInfo.validate (the base code's
         class, unchanged) accepts, with min_final_cltv_delta 0; no invoice of it is stored."""
         self._setup(DIRECT)
         self._fake_requests()
@@ -1139,7 +1139,7 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.invoices = [item]
         result = await self._pay(self.offer_pay)
         self.assertEqual(True, result[0])
-        self.assertEqual(74, FINAL_SEED_VERSION)
+        self.assertEqual(75, FINAL_SEED_VERSION)  # upstream-490: 4.9.0's upgrade 74 -> 75 (#11372)
         db = WalletDB(self.alice.wallet.db.dump(), storage=None, upgrade=True)
         h = item[0].invoice_payment_hash
         stored = db.get_dict('lightning_payments')[f'{h.hex()}:{int(SENT)}']

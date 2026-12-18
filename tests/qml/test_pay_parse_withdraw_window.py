@@ -26,9 +26,10 @@ from .test_can_receive_lnurl import _SCRIPT, ROOT
 REPLY = {'tag': 'withdrawRequest', 'callback': 'https://trusted.example@other.example:8443/cb', 'k1': K1,
          'minWithdrawable': 1000, 'maxWithdrawable': 2000000, 'defaultDescription': 'voucher'}
 
-_HAND_MADE = ("details._lnurlData = {'min_withdrawable_sat': P['min'], 'max_withdrawable_sat': P['max'], "
-              "'domain': 'example.org',\n"
-              "                      'default_description': 'test', 'callback_url': 'https://example.org/cb', 'k1': '00'}\n"
+_HAND_MADE = ("from electrum.lnurl import LNURL3Data\n"
+              "# upstream-490 D3: the object itself (upstream #11384), as on_pi_resolved keeps it\n"
+              "details._lnurlData = LNURL3Data(callback_url='https://example.org/cb', k1='00', default_description='test',\n"
+              "                                min_withdrawable_sat=P['min'], max_withdrawable_sat=P['max'])\n"
               "details._wallet = SimpleNamespace(wallet=SimpleNamespace(create_request=create_request), name='w')\n")
 _REAL = r'''
 import asyncio

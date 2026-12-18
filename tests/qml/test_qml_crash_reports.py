@@ -92,11 +92,11 @@ class TestTheShownReportNamesTheBuild(unittest.TestCase):
             data = QEAppController.crashData(reporter)
         shown = data['reportstring']
         self.assertIn('<li>Platurum version: 1.4.0</li>', shown)
-        self.assertIn('<li>Electrum version: 4.8.4</li>', shown)
+        self.assertIn('<li>Electrum version: 4.9.0</li>', shown)
         self.assertIn('ValueError: boom', shown)
         self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},
                          set(data['extra']))
-        self.assertEqual('4.8.4', data['extra']['app_version'])
+        self.assertEqual('4.9.0', data['extra']['app_version'])
 
     def test_the_shown_report_names_the_package(self):
         """BR-226 (track invoice-test-label): on a phone (its package name given by a stand-in) the shown text names the

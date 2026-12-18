@@ -35,9 +35,9 @@ from electrum.bolt11 import encode_bolt11_invoice, BOLT11Addr
 from electrum.bitcoin import sha256
 from electrum.transaction import Transaction
 from electrum.util import NetworkRetryManager, bfh, OldTaskGroup, EventListener, InvoiceError
-from electrum.lnpeer import Peer
+from electrum.lnpeer import Peer, LN_P2P_NETWORK_TIMEOUT
 from electrum.lnpeer import CoopCloseFailure
-from electrum.lntransport import LNPeerAddr
+from electrum.lntransport import LNPeerAddr, LNTransport, LNResponderTransport, LightningPeerConnectionClosed
 from electrum.crypto import privkey_to_pubkey, sha256d
 from electrum.lnutil import Keypair, PaymentFailure, LnFeatures, HTLCOwner, PaymentFeeBudget, RECEIVED
 from electrum.lnutil import MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE
@@ -50,7 +50,7 @@ from electrum.lnmsg import encode_msg, decode_msg
 from electrum import lnmsg
 from electrum.logging import console_stderr_handler, Logger, filter_log_for_sharing, redact_log_text
 from electrum.lnonion import OnionFailureCode, OnionRoutingFailure, OnionHopsDataSingle, OnionPacket, OnionParsingError
-from electrum.lnutil import LOCAL, REMOTE, UpdateAddHtlc, RecvMPPResolution, RevocationStore
+from electrum.lnutil import LOCAL, REMOTE, UpdateAddHtlc, RecvMPPResolution
 from electrum.invoices import PR_PAID, PR_UNPAID, PR_INFLIGHT, Invoice, PR_FAILED
 from electrum.interface import GracefulDisconnect
 from electrum.fee_policy import FeeTimeEstimates, FEE_ETA_TARGETS
@@ -391,6 +391,50 @@ class TestPeerUtils(TestPeer):
             alice, _ = graph.peers.values()
             self.assertTrue(alice.features.supports(LnFeatures.OPTION_ZEROCONF_OPT))
 
+    async def test_initialized_future_resolves_on_failed_connection(self):
+        """The self.initialized future should raise the reason why the connection failed, so consumers
+        awaiting it don't wait until their timeout if the connection failed"""
+        lnworker = self.create_mock_lnwallet(name='alice')
+        remote_key = ECPrivkey.generate_random_key()
+        remote_pubkey = remote_key.get_public_key_bytes()
+
+        async def assert_initialized_raises(expected_exception, *, port: int):
+            peer_addr = LNPeerAddr('127.0.0.1', port, remote_pubkey)
+            transport = LNTransport(lnworker.node_keypair.privkey, peer_addr, e_proxy=None)
+            peer = Peer(lnworker, remote_pubkey, transport)
+            main_loop_task = asyncio.create_task(peer.main_loop())
+            try:
+                async with timeout_after(LN_P2P_NETWORK_TIMEOUT // 5):
+                    with self.assertRaises(expected_exception):
+                        await peer.initialized
+                    await main_loop_task
+                self.assertTrue(peer.got_disconnected.is_set())
+            finally:
+                if not main_loop_task.done():
+                    main_loop_task.cancel()
+
+        async def start_remote(*, disconnect_after_handshake: bool) -> asyncio.Server:
+            async def cb(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+                await LNResponderTransport(remote_key.get_secret_bytes(), reader, writer).handshake()
+                if not disconnect_after_handshake:
+                    await reader.read()  # stay connected until they hang up, but never send init
+                writer.close()
+            return await asyncio.start_server(cb, '127.0.0.1', port=None)
+
+        with self.subTest("connection refused"):
+            await assert_initialized_raises(ConnectionRefusedError, port=lnhelpers.find_free_port())
+
+        with self.subTest("remote disconnects after the handshake"):
+            async with await start_remote(disconnect_after_handshake=True) as server:
+                port = server.sockets[0].getsockname()[1]
+                await assert_initialized_raises(LightningPeerConnectionClosed, port=port)
+
+        with self.subTest("remote never sends init"):
+            async with await start_remote(disconnect_after_handshake=False) as server:
+                port = server.sockets[0].getsockname()[1]
+                with mock.patch('electrum.lnpeer.LN_P2P_NETWORK_TIMEOUT', 0.2):
+                    await assert_initialized_raises(asyncio.TimeoutError, port=port)
+
 
 class TestPeerDirect(TestPeer):
 
@@ -509,7 +553,7 @@ class TestPeerDirect(TestPeer):
                 if last_rev_secret is None:
                     revnum_for_secret = oldest_unrevoked_remote_ctn % (2**48)
                     if revnum_delta <= 0:
-                        last_rev_secret = chan.revocation_store.retrieve_secret(RevocationStore.START_INDEX - revnum_for_secret + 1)
+                        last_rev_secret = chan.revocation_store.get_secret(revnum_for_secret - 1)
                     else:  # Alice is using *magic* here, i.e. cheating: she uses Bob's channel to learn future unrevealed secrets
                         last_rev_secret, _point = bob_channel.get_secret_and_point(LOCAL, revnum_for_secret - 1)
                 p1.send_message(
@@ -3637,7 +3681,9 @@ class TestPeerDirect(TestPeer):
                 graph = self.prepare_chans_and_peers_in_graph(self.GRAPH_DEFINITIONS['single_chan'])
                 p_our = graph.peers[('bob', 'alice')] if lnd_is_funder else graph.peers[('alice', 'bob')]
                 chan_our = graph.channels[('bob', 'alice')][0] if lnd_is_funder else graph.channels[('alice', 'bob')][0]
-                _sig, dummy_tx = chan_our.make_closing_tx(bytes(22), bytes(22), fee_sat=0)
+                # upstream #11371: a closing tx is signed in SHUTDOWN only (as the negotiation does)
+                with mock.patch.object(chan_our, 'get_state', return_value=ChannelState.SHUTDOWN):
+                    _sig, dummy_tx = chan_our.make_closing_tx(bytes(22), bytes(22), fee_sat=0)
                 our_fee, our_fee_range = p_our.get_shutdown_fee_range(chan_our, dummy_tx, True)
                 min_fee, max_fee = our_fee_range['min_fee_satoshis'], our_fee_range['max_fee_satoshis']
                 self.assertTrue(100 <= min_fee < our_fee < max_fee, (min_fee, our_fee, max_fee))
@@ -3782,6 +3828,49 @@ class TestPeerDirect(TestPeer):
         gath = asyncio.gather(close(), p1._message_loop(), p2._message_loop(), p1.htlc_switch(), p2.htlc_switch())
         with self.assertRaises(SuccessfulTest):
             await gath
+
+    async def test_shutdown_with_uncommitted_htlc(self):
+        """Bob sends update_add_htlc and then shutdown, without a commitment_signed in between.
+        Alice must not sign a closing tx before that htlc is resolved: Bob could still commit to the htlc
+        and have Alice fulfill it, while holding her signature for the balances from before the htlc.
+        """
+        graph = self.prepare_chans_and_peers_in_graph(self.GRAPH_DEFINITIONS['single_chan'])
+        p1, p2 = graph.peers.values()
+        w1, w2 = graph.workers.values()
+        w1.network.config.TEST_SHUTDOWN_FEE = w2.network.config.TEST_SHUTDOWN_FEE = 1000
+        alice_channel = graph.channels[('alice', 'bob')][0]
+        bob_channel = graph.channels[('bob', 'alice')][0]
+        alice_sat, bob_sat = alice_channel.balance(LOCAL) // 1000, alice_channel.balance(REMOTE) // 1000
+        lnaddr, pay_req = self.prepare_invoice(w1)
+        amount_sat = lnaddr.get_amount_msat() // 1000
+        async def close():
+            await util.wait_for2(p1.initialized, 1)
+            await util.wait_for2(p2.initialized, 1)
+            route = (await w2.create_routes_from_invoice(lnaddr.get_amount_msat(), decoded_invoice=lnaddr))[0][0].route
+            with (mock.patch.object(p2, 'maybe_send_commitment', return_value=False),
+                  mock.patch.object(bob_channel, 'has_pending_changes', return_value=False),
+                  mock.patch.object(p1, 'send_message', wraps=p1.send_message) as alice_send_message):
+                p2.pay(route=route,
+                       chan=bob_channel,
+                       amount_msat=lnaddr.get_amount_msat(),
+                       total_msat=lnaddr.get_amount_msat(),
+                       payment_hash=lnaddr.paymenthash,
+                       min_final_cltv_delta=lnaddr.get_min_final_cltv_delta(),
+                       payment_secret=lnaddr.payment_secret)
+                close_task = asyncio.create_task(p2.close_channel(bob_channel.channel_id))
+                while alice_channel.get_state() == ChannelState.OPEN:
+                    await asyncio.sleep(0.01)
+                self.assertTrue(alice_channel.has_unsettled_htlcs())
+                self.assertNotIn('closing_signed', [call.args[0] for call in alice_send_message.call_args_list])
+            # Bob now commits to the htlc. Alice fulfills it, and only then signs the closing tx.
+            await util.wait_for2(close_task, 5)
+            raise SuccessfulTest()
+        gath = asyncio.gather(close(), p1._message_loop(), p2._message_loop(), p1.htlc_switch(), p2.htlc_switch())
+        with self.assertRaises(SuccessfulTest):
+            await gath
+        self.assertEqual(PR_PAID, w1.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
+        closing_tx = w2.network.tx_queue.get_nowait()  # type: Transaction
+        self.assertEqual({alice_sat + amount_sat - 1000, bob_sat - amount_sat}, {o.value for o in closing_tx.outputs()})
 
     async def test_warning(self):
         graph = self.prepare_chans_and_peers_in_graph(self.GRAPH_DEFINITIONS['single_chan'])

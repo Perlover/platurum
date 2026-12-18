@@ -15,7 +15,9 @@ from electrum.gui import messages
 from electrum.gui.common_qt.util import ignore_if_destroyed
 from electrum.util import get_asyncio_loop, NotEnoughFunds
 from electrum.lnutil import MIN_FUNDING_SAT
-from electrum.lntransport import extract_nodeid, split_host_port, ConnStringFormatError, LNPeerAddr
+from electrum.lntransport import (extract_nodeid, split_host_port, ConnStringFormatError, LNPeerAddr, HandshakeFailed,
+                                  LightningPeerConnectionClosed)
+from electrum.interface import GracefulDisconnect
 from electrum.bitcoin import DummyAddress
 from electrum.lnworker import hardcoded_trampoline_nodes, ErrorAddingPeer
 from electrum.lnpeer import LN_P2P_NETWORK_TIMEOUT
@@ -677,9 +679,16 @@ class QEChannelOpener(QObject, AuthMixin):
             if init.cancelled() or not init.done():
                 return False, self._msg_no_answer()  # cancelled by the core, disconnected first, or our timeout
             if init.exception() is not None:
-                return False, self._msg_could_not_connect(init.exception())
+                e = init.exception()
+                # upstream-490 D6: since upstream 4.9.0 (#11316) the core puts every failure of the handshake and of
+                # the init exchange into this future (before, it was cancelled: "no answer"). The failures of the
+                # connection itself keep that text — never the str of an OSError, which names the node's IP and port
+                if isinstance(e, (OSError, TimeoutError, HandshakeFailed, LightningPeerConnectionClosed,
+                                  GracefulDisconnect)):
+                    return False, self._msg_no_answer()
+                return False, self._msg_could_not_connect(e)
             if init.result() is not True:
-                # unreachable from today's core (Peer.maybe_set_initialized sets only True); kept as the core's own
+                # unreachable from today's core (Peer.initialize sets only True); kept as the core's own
                 # Peer.is_initialized checks the same
                 return False, self._msg_no_answer()
         name = self._node_name(lnworker, peer.pubkey)

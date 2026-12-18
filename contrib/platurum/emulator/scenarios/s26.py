@@ -25,9 +25,9 @@ Named checks:
   s26.history  — the History's signed amounts are the hand values ← fault s26-history-empty [py];
   s26.channel  — one channel «Open» of «400 000», and a payment of AFTER_SAT over it to B succeeds (B: Paid, +AFTER_SAT)
                  ← fault s26-channels-lost [py] (the wallet's channels dropped when the file is loaded);
-  s26.request  — the request of «7 777» still listed, the list as before ← fault s26-requests-dropped [py];
+  s26.request  — the request of «7 777» still listed and still waiting to be paid («Expires in …»), the list as before ← fault s26-requests-dropped [py];
   s26.balance  — Home's on-chain amount is the hand value ← fault s26-balance-zero [py];
-  s26.backup   — the place's row still ticked as before, and its file written after the payment ← fault
+  s26.backup   — the place's row still ticked, the same file and the same answer on copying, its file written after the payment ← fault
                  s26-place-forgotten [py] (the backup's record dropped when the file is loaded).
 After a red s26.opens nothing else is read (the others `missing`). The premise that the app before the update IS the
 previous release (versionName and the code of its APK, version.pyc) is a harness error when it fails: S26 never passes

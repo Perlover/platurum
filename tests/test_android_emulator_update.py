@@ -54,7 +54,7 @@ class TestSeedAndKeys(unittest.TestCase):
         self.assertEqual((1626, True, True, False), (len(old), 'like' in old, 'wild' in old, 'zoo' in old))
 
     def test_a_drawn_seed_is_segwit_and_avoids_what_it_must(self):
-        """the draws a second implementation counted over the same Random(644) (a scratch loop of the review round: the
+        """linter (reads english.txt and old_mnemonic.py as the harness's input). The draws a second implementation counted over the same Random(644) (a scratch loop of the review round: the
         pool, twelve `randrange` picks a draw, hmac by hand), not this module's count"""
         rnd = random.Random(644)
         avoid = set(english()[:1000])

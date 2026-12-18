@@ -5,12 +5,16 @@ previous release's plumbing in emu.py (prepare's `previous`, the build records, 
 Expected values are typed here by hand or come from published test vectors: Electrum's own (tests/test_mnemonic.py
 SEED_TEST_CASES['english']) and BIP32's test vector 1. No emulator runs here — `make smoke|prove ONLY=S26` measures it.
 """
+import hashlib
+import io
 import os
 import random
 import subprocess
 import sys
+import tarfile
 import types
 import unittest
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
@@ -45,17 +49,19 @@ class TestSeedAndKeys(unittest.TestCase):
         self.assertEqual((f'wpkh({x}/0h/0/*)', f'wpkh({x}/0h/1/*)', 'tprv'), update.descriptors(WILD) + (x[:4],))
 
     def test_the_old_format_has_its_1626_words(self):
+        """linter: reads the product's electrum/old_mnemonic.py as TEXT (update.old_words parses it, never imports it)"""
         old = update.old_words(ROOT)
         self.assertEqual((1626, True, True, False), (len(old), 'like' in old, 'wild' in old, 'zoo' in old))
 
     def test_a_drawn_seed_is_segwit_and_avoids_what_it_must(self):
+        """the draws a second implementation counted over the same Random(644) (a scratch loop of the review round: the
+        pool, twelve `randrange` picks a draw, hmac by hand), not this module's count"""
         rnd = random.Random(644)
         avoid = set(english()[:1000])
         words, draws = update.draw_seed(english(), update.old_words(ROOT), avoid=avoid, below=rnd.randrange)
-        self.assertEqual((12, '100', set(), False),
+        self.assertEqual((12, '100', set(), False, 2235),
                          (len(words), update.seed_version(words)[:3], set(words) & avoid,
-                          all(w in update.old_words(ROOT) for w in words)))
-        self.assertGreater(draws, 0)
+                          all(w in update.old_words(ROOT) for w in words), draws))
 
     def test_a_list_of_old_words_alone_gives_no_seed(self):
         """every word in the old format: each draw would restore as an old seed — none is returned"""
@@ -148,12 +154,17 @@ class TestJudges(unittest.TestCase):
         }, got)
 
     def test_history(self):
+        """the third row: a row listed twice after the update (the same amounts as a set) is not the History of before"""
         want = ['+1 000 000', '-400 835', '-150 000', '+40 000']
         self.assertEqual([(True, ''), (False, "expected the History rows ['+1 000 000', '-400 835', '-150 000', "
                                               "'+40 000'] (by hand from the scenario's steps); after the update [], "
-                                              "before it ['+40 000']")],
+                                              "before it ['+40 000']"),
+                          (False, "expected the History rows ['+1 000 000', '-400 835', '-150 000', '+40 000'] (by hand "
+                                  "from the scenario's steps); after the update ['+1 000 000', '-400 835', '-150 000', "
+                                  "'+40 000', '-150 000'], before it ['+40 000']")],
                          [update.judge_history(['+40 000'], list(reversed(want)), want),
-                          update.judge_history(['+40 000'], [], want)])
+                          update.judge_history(['+40 000'], [], want),
+                          update.judge_history(['+40 000'], want + ['-150 000'], want)])
 
     def test_channel(self):
         paid = {'status': 3, 'before': 150_000, 'after': 210_000}
@@ -170,12 +181,38 @@ class TestJudges(unittest.TestCase):
                           (False, 'expected one channel row «Open» with the capacity «400 000»; got [[\'Closed\', '
                                   '\'400 000\']]')], got)
 
+    # the requests page's row of the saved request as the device showed it before the update (the red message of
+    # s26.request, prove fa57c8f18-20261218-011306)
+    SAVED = ['7 777', 'sat', 'Expires in about 24 hours']
+
     def test_request(self):
-        before = [['7 777', 'Unpaid'], ['40 000', 'Paid']]
-        self.assertEqual([True, False, False],
-                         [update.judge_request(before, list(before), 7777)[0],
-                          update.judge_request(before, [['40 000', 'Paid']], 7777)[0],
-                          update.judge_request(before, before + [['7 777', 'Unpaid']], 7777)[0]])
+        """the last row: one more request listed after the update (another amount) is not the list of before"""
+        before = [self.SAVED]
+        rows = {
+            'kept': [self.SAVED],
+            'kept, an hour on': [['7 777', 'sat', 'Expires in about 23 hours']],
+            'dropped': [],
+            'twice': [self.SAVED, self.SAVED],
+            'one more': [self.SAVED, ['5 000', 'sat', 'Expires in about 24 hours']],
+        }
+        msg = ("expected the saved request of 7 777 sat listed once, «Expires in …», and the list as before (1 rows: "
+               "[['7 777', 'sat', 'Expires in about 24 hours']]); after the update {}")
+        self.assertEqual({
+            'kept': (True, ''),
+            'kept, an hour on': (True, ''),
+            'dropped': (False, msg.format('0 rows: []')),
+            'twice': (False, msg.format("2 rows: [['7 777', 'sat', 'Expires in about 24 hours'], ['7 777', 'sat', "
+                                        "'Expires in about 24 hours']]")),
+            'one more': (False, msg.format("2 rows: [['7 777', 'sat', 'Expires in about 24 hours'], ['5 000', 'sat', "
+                                           "'Expires in about 24 hours']]")),
+        }, {k: update.judge_request(before, after, 7777) for k, after in rows.items()})
+
+    def test_request_still_waiting_to_be_paid(self):
+        """the request listed after the update but expired (the page lists every request not paid): not the saved one"""
+        self.assertEqual((False, "expected the saved request of 7 777 sat listed once, «Expires in …», and the list as "
+                                 "before (1 rows: [['7 777', 'sat', 'Expires in about 24 hours']]); after the update 1 "
+                                 "rows: [['7 777', 'sat', 'Expired']]"),
+                         update.judge_request([self.SAVED], [['7 777', 'sat', 'Expired']], 7777))
 
     def test_balance(self):
         self.assertEqual([(True, ''), (False, 'expected Home\'s on-chain «599 165» (by hand); Home shows [\'0\', \'sat\']')],
@@ -200,6 +237,34 @@ class TestJudges(unittest.TestCase):
                           update.judge_backup(row, row, 'f.txt', 'a', None),
                           update.judge_backup(row, none, 'f.txt', 'a', 'a'),
                           update.judge_backup(row, unticked, 'f.txt', 'a', 'b')])
+
+    def test_backup_keeps_the_answer_on_copying(self):
+        """the place's second line before the update as the device showed it (the red message of s26.backup, prove
+        fa57c8f18-20261217-233126); after it, the person's other answer (qechannelbackup._row_of's phone-only text, typed
+        here), the line gone, only the write time moved, the place being read back (place_status_text's text)"""
+        name = 'platurum-channels-932fe8f00de0.txt'
+
+        def place(*texts):
+            return {'rows': [{'checked': True, 'texts': [f'“{name}”', *texts]}]}
+        before = place('Phone memory · copied by Syncthing or another app · written 2026-12-18 00:02')
+        rows = {
+            'phone only now': place('Phone memory only: it does not protect against losing the phone. · written '
+                                    '2026-12-18 00:09'),
+            'the line gone': place(),
+            'written later': place('Phone memory · copied by Syncthing or another app · written 2026-12-18 00:09'),
+            'being read back': place('Phone memory · copied by Syncthing or another app · Checking the file…'),
+        }
+        was = ("[{'checked': True, 'texts': ['“platurum-channels-932fe8f00de0.txt”', 'Phone memory · copied by Syncthing "
+               "or another app · written 2026-12-18 00:02']}] before")
+        self.assertEqual({
+            'phone only now': (False, "the place's rows [{'checked': True, 'texts': ['“platurum-channels-932fe8f00de0.txt”', "
+                                      "'Phone memory only: it does not protect against losing the phone. · written "
+                                      "2026-12-18 00:09']}] after the update, " + was),
+            'the line gone': (False, "the place's rows [{'checked': True, 'texts': ['“platurum-channels-932fe8f00de0.txt”']}] "
+                                     "after the update, " + was),
+            'written later': (True, ''),
+            'being read back': (True, ''),
+        }, {k: update.judge_backup(before, after, name, 'a', 'b') for k, after in rows.items()})
 
 
 def _git(repo, *args):
@@ -314,6 +379,58 @@ class TestBuildRecords(unittest.TestCase):
             'elsewhere': ['not in the directory of REF\'s APK (the session mounts that one)'],
             'another commit': [f'the APK is of {"f" * 9}, not of the previous release {V131[:9]}'],
         }, got)
+
+
+def apk_packing(path, entries):
+    """an APK-shaped zip: assets/private.tar, a gzip tar of `entries` ({path in the tar: bytes})"""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode='w:gz') as t:
+        for name, data in entries.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+    with zipfile.ZipFile(path, 'w') as z:
+        z.writestr('assets/private.tar', buf.getvalue())
+
+
+class TestCheckPrevious(unittest.TestCase):
+    """`emu.py check-previous` on two build records that agree: the code each APK packs decides — the same
+    electrum/version.pyc in both would be REF's code under the previous release's name (a harness error, exit 3)"""
+
+    def check(self, old_pyc, new_pyc):
+        import contextlib
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            old = record(t, 'old')
+            new = record(t, 'new', commit='b' * 40, vc=45409004, vn='1.4.0')
+            for apk, pyc in ((old, old_pyc), (new, new_pyc)):
+                apk_packing(apk, {} if pyc is None else {'electrum/version.pyc': pyc})
+            with open(os.path.join(t, 'run.json'), 'w') as f:
+                json.dump({'previous': {'ref': 'v1.3.1', 'commit': V131}}, f)
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = emu.cmd_check_previous(types.SimpleNamespace(work=t, apk=old, ref_apk=new))
+            with open(os.path.join(t, 'run.json')) as f:
+                run = json.load(f)
+            with open(old, 'rb') as f:
+                apk_sha = hashlib.sha256(f.read()).hexdigest()
+        return code, err.getvalue().replace(t, '<t>'), run['previous'], apk_sha
+
+    def test_the_two_builds_must_pack_different_code(self):
+        rows = {'the same code': (b'\x00pyc 1.4.0', b'\x00pyc 1.4.0'), 'none in the previous': (None, b'\x00pyc 1.4.0'),
+                'two builds': (b'\x00pyc 1.3.1', b'\x00pyc 1.4.0')}
+        got = {k: self.check(*pycs) for k, pycs in rows.items()}
+        named = {'ref': 'v1.3.1', 'commit': V131}
+        self.assertEqual({
+            'the same code': (3, 'emulator: harness error: the two APKs pack the same electrum/version.pyc\n', named),
+            'none in the previous': (3, 'emulator: harness error: electrum/version.pyc is not packed in <t>/old.apk\n',
+                                     named),
+            'two builds': (0, '', {**named, 'apk': 'old.apk', 'sha256': got['two builds'][3], 'version_name': '1.3.1',
+                                   'version_code': 45408044, 'ref_version_name': '1.4.0', 'ref_version_code': 45409004,
+                                   'version_pyc': hashlib.sha256(b'\x00pyc 1.3.1').hexdigest(),
+                                   'ref_version_pyc': hashlib.sha256(b'\x00pyc 1.4.0').hexdigest()}),
+        }, {k: v[:3] for k, v in got.items()})
 
 
 if __name__ == '__main__':

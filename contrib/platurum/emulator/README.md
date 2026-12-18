@@ -7,7 +7,7 @@ probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
 make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # every scenario, in the sessions of sessions.txt; exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S23>  # one scenario per session, all its faults
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S23>  # one scenario per session, all its faults (never S26: below)
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
 make -C contrib/platurum/emulator smoke REF=<commit> ONLY=S26 [PREVIOUS=<ref>]  # BR-644: S26 updates over the previous release
                                                                       # (default: scenarios/s26.py PREVIOUS_RELEASE, v1.3.1)
@@ -43,9 +43,10 @@ same tree). What holds instead: an edit by accident or forgotten is caught, the 
 deliberate edit of this directory's code, a change reviewed and committed as any other.
 
 `ONLY=S<n>:<fault id>` (BR-462) proves one fault of the scenario in its own session, for a scenario whose faults do not
-fit one 45-minute session: entry.sh refuses (exit 2, before any queue) an id without its `faults/<id>.json`, a fault of
-another scenario, two ids, an empty id, or an id in `smoke`; the id reaches the runner as the work dir's
-`fault-only.txt`. **Sessions prove a scenario together only when their verdicts have the same `ref`, `apk.sha256`, every
+fit one 45-minute session — **S26 is proven only so** (`prove ONLY=S26:<fault>`, about 27 min each; its baseline and two
+runs per fault, 13 runs of about 6.5 min, are far over the bound: a whole `ONLY=S26` is killed there and writes no
+verdict): entry.sh refuses (exit 2, before any queue) an id without its `faults/<id>.json`, a fault of another scenario,
+two ids, an empty id, or an id in `smoke`; the id reaches the runner as the work dir's `fault-only.txt`. **Sessions prove a scenario together only when their verdicts have the same `ref`, `apk.sha256`, every
 `harness.*` hash and the same `images`** — otherwise each proves nothing for the other.
 
 ## Layout
@@ -123,7 +124,7 @@ the proof says how many (`expected_log_lines`). `allowlist.txt` would silence th
 | S23 restore-close-now-from-state | `s23.chain.close` ← `s23-old-ctn`; `s23.ack` ← `s23-ack-free` (qml) | Ф6 + Ф7: copies A then B imported; one Ci per run, its `remote_ctn` and balance read, then stopped by RPC (RPC and port refuse); the channel page by Ci's node id and its funding outpoint; «Close now from the saved state» → «Close from the copy» disabled until the acknowledgement → the password; the funding spent by the commitment of copy B's record (its txid by the pinned decoder; its ctn = Ci's remote ctn); after the record's `remote_delay` blocks our to_local swept to W1 |
 | S24 amount-btc-gboard | `s24.after_next` ← `s24-no-conversion` (qml); `s24.request.amount` ← `s24-fraction-as-sat` (py) (BR-618) | Ф1: app en_UK, unit sat; Receive → «0.0005» tapped on Gboard's keys → the badge «= 50 000 sat» (diagnostic) → Gboard's action key «Next»: right after it the field «50 000», no badge → Lightning → the bolt11 starts «lnbcrt500u1» (else red, unpaid), B pays it, B's side −50 000 (50 000 a run: B's side holds four of prove's payments); R7 (diagnostic, once): the device's locale ru-RU (adb root, setprop, reboot; the app's config language en_UK) — the same typing and «Следующая клавиша» |
 | S25 bolt12-offer-pay | `s25.window` ← `s25-no-offer-page` (qml); `s25.outcome` ← `s25-outcome-silent` (py); `s25.cln.received` ← `s25-total-plus-sat` (py, the track's own); `s25.bip21` ← `s25-bip21-amount-sign` (qml) (BR-632) | Ф1 + CLN, its own session: once per session C1–C5 stopped (each tried first eats 10 s of an invoice request's 60), a file place if none, the app's channel of 400 000 sat to CLN opened in its own window and mined until CLN says CHANNELD_NORMAL; a CLN offer of 10 000 sat typed into Send's Recipient field, select-all and copy by keys, the field emptied, «Paste»: the offer window (`offerPay`) with «Pay...» enabled, «10 000 sat», the run's description; «Pay...» → «Pay lightning invoice?» Yes → «Payment sent.» and «Done», no dialog; CLN: exactly one invoice of the offer paid, 10 000 000 msat received; then `bitcoin:?amount=0.000025&lno=<CLN's offer without amount>` by an intent: the field «2500» (sat, digits), «Pay...» enabled |
-| S26 update-over-previous-release | `s26.opens` ← `s26-fresh-install` (harness, the track's own); `s26.history` ← `s26-history-empty` (py); `s26.channel` ← `s26-channels-lost` (py); `s26.request` ← `s26-requests-dropped` (py); `s26.balance` ← `s26-balance-zero` (py); `s26.backup` ← `s26-place-forgotten` (py) (BR-644) | Ф1, its own session (F7): every run uninstalls the app and installs the previous release (PREVIOUS_RELEASE `v1.3.1`; `PREVIOUS=` overrides) fresh; its wizard restores W2, a seed drawn for the run; the stand pays W2 1 000 000 sat, a file place, a channel of 400 000 sat to B from the app's window, W2 pays B 150 000, B pays W2 40 000, a request of 7 777 left unpaid — all read on the old build against the hand values (a premise); `adb install -r` of REF; Android: REF's versionName, the same first install time; the wallet opens with its password; the History «+1 000 000», «−fee» (the opening: its fee alone, the coins stay the person's in the channel; the fee by bitcoind), «−150 000», «+40 000»; one channel «Open» «400 000» and W2 pays B 60 000 over it (B: Paid, +60 000); the request of «7 777» listed; Home's on-chain 600 000 − fee (bitcoind's UTXO set of W2 says the same); the place's row ticked as before and its file rewritten after the payment |
+| S26 update-over-previous-release | `s26.opens` ← `s26-fresh-install` (harness, the track's own); `s26.history` ← `s26-history-empty` (py); `s26.channel` ← `s26-channels-lost` (py); `s26.request` ← `s26-requests-dropped` (py); `s26.balance` ← `s26-balance-zero` (py); `s26.backup` ← `s26-place-forgotten` (py) (BR-644) | Ф1, its own session (F7): every run uninstalls the app and installs the previous release (PREVIOUS_RELEASE `v1.3.1`; `PREVIOUS=` overrides) fresh; its wizard restores W2, a seed drawn for the run; the stand pays W2 1 000 000 sat, a file place, a channel of 400 000 sat to B from the app's window, W2 pays B 150 000, B pays W2 40 000, a request of 7 777 left unpaid — all read on the old build against the hand values (a premise); `adb install -r` of REF; Android: REF's versionName, the same first install time; the wallet opens with its password; the History «+1 000 000», «−fee» (the opening: its fee alone, the coins stay the person's in the channel; the fee by bitcoind), «−150 000», «+40 000»; one channel «Open» «400 000» and W2 pays B 60 000 over it (B: Paid, +60 000); the request of «7 777» listed once and still «Expires in …» (the page lists an expired one too), the list as before; Home's on-chain 600 000 − fee (bitcoind's UTXO set of W2 says the same); the place's row as before — ticked, the file's name, and its second line without the write status: the person's answer whether another app copies the file — and its file rewritten after the payment |
 
 **Of the inventory's rows, taken otherwise or not on the device** (the rest of track emu-sessions' table is in its plan):
 
@@ -207,6 +208,10 @@ pid, and no app log of the host pid — else a harness error. Expected values co
 **The seed.** `stand/seedpick.py` draws REF's seeds until none of its words is a word of the app's interface strings
 (`qsTr`, `qsTranslate`'s text, `_()`, `ngettext`) or of the gossip aliases; any word of the run's seed seen on a polled
 screen is a verdict error (`seed_words_on_screens`), named by the item's class and index, never by the word.
+S26's W2 (drawn per run by `emutest/update.py`, none of W1's words) is not that seed: the detector (D8',
+`seed_words_on_screens`) and the per-word redaction know W1's words only (`stand.seed_words`), so one or two of W2's
+words on a screen or in a text are neither counted nor masked — only a run of three or more BIP39 words is; W2 is a
+throwaway regtest seed (the evidence records only its number of draws).
 
 ## Evidence
 
@@ -411,3 +416,13 @@ The emulator build of `e0c3c7dfd` (`…-072640-x86_64-e0c3c7dfd-emu.apk`), image
 
 Sessions: smoke S25 9.3 min (S25 189 s, of which 120 s the once-per-session setup: C1–C5 stopped, the place, the
 channel of 400 000 sat, 15 blocks to CHANNELD_NORMAL); `prove` S25 18.6 min (all four faults).
+
+## Measured 17.12.2026 by track emu-update (BR-644): S26
+
+REF `fa57c8f18`, the previous release `v1.3.1` (`fa18fde5b`), image `2725a5ee2970` (API 34); harness emutest
+`7bd082cf0c20`, the judges of `s26.request` and `s26.backup` as before review round 1 (the faults and the steps the same).
+Evidence: `.apk-build/emulator-runs/fa57c8f18-2026121{7,8}-*`.
+
+Sessions: smoke S26 13.2 min (S26 410 s, `…-222252-smoke`); `prove` one fault a session (`ONLY=S26:<fault>`):
+s26-fresh-install 25.7 min, s26-history-empty 27.3, s26-channels-lost 26.8, s26-requests-dropped 26.7, s26-balance-zero
+27.1, s26-place-forgotten 28.1 (each within the 45-minute bound; the six in one session would not be).

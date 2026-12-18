@@ -585,12 +585,17 @@ def amount_in(row, sat: int) -> bool:
     return br31.format_sat(sat) in row
 
 
+EXPIRES_IN = 'Expires in '   # invoices.get_status_str of an unpaid request with an expiry: «Expires» + util.age's «in about …»
+
+
 def judge_request(before: list, after: list, sat: int):
-    """the saved request of `sat` (unpaid) is listed after the update, and the list is the one of before"""
+    """the saved request of `sat` is listed after the update, still waiting to be paid — its row says «Expires in …»
+    (the page lists every request that is not paid, an expired one too: «Expired») — and the list is the one of before"""
     has = [r for r in after if amount_in(r, sat)]
-    ok = len(has) == 1 and len(after) == len(before)
-    return ok, '' if ok else (f'expected the saved request of {br31.format_sat(sat)} sat listed once and the list as '
-                              f'before ({len(before)} rows: {before}); after the update {len(after)} rows: {after}')
+    ok = len(has) == 1 and any(t.startswith(EXPIRES_IN) for t in has[0]) and len(after) == len(before)
+    return ok, '' if ok else (f'expected the saved request of {br31.format_sat(sat)} sat listed once, «{EXPIRES_IN}…», '
+                              f'and the list as before ({len(before)} rows: {before}); after the update {len(after)} rows: '
+                              f'{after}')
 
 
 def judge_balance(texts: list, want: str):
@@ -599,14 +604,19 @@ def judge_balance(texts: list, want: str):
 
 
 def place_key(rows: list) -> list:
-    """what a place's row says of the place itself: ticked, and its first line (the file's name). Its other lines carry the
-    time the file was last written (measured: «… · written 2026-12-17 18:03»), which a write between two reads changes"""
-    return [(r['checked'], r['texts'][:1]) for r in rows]
+    """what a place's row says of the place itself: ticked, its first line (the file's name), and its second line without
+    the write status the row ends it with. The second line is «<where> · <status>» (ChannelBackupPage.qml's `supporting`,
+    the same in v1.3.1): <where> is the person's answer whether another app copies the file («Phone memory · copied by
+    Syncthing or another app» or «Phone memory only: …», qechannelbackup._row_of); <status> changes with any write or
+    check between two reads (measured: «written 2026-12-17 18:03», prove fa57c8f18-20261217-181516; «will be written when
+    the first channel opens», prove fa57c8f18-20261217-174521; and by qechannelbackup.place_status_text «Checking the
+    file…» for a place not yet read back in this process) — the file's rewrite is judged by its sha256"""
+    return [(r['checked'], r['texts'][:1], [t.rpartition(' · ')[0] for t in r['texts'][1:2]]) for r in rows]
 
 
 def judge_backup(before: dict, after: dict, name: str, sha_before, sha_after):
-    """the place is still set — one row, ticked, naming the file `name`, as before the update — and its file was written
-    after the payment"""
+    """the place is still set — one row, ticked, naming the file `name`, the person's answer on its copying kept, as
+    before the update — and its file was written after the payment"""
     bad = []
     key = place_key(after['rows'])
     if len(key) != 1 or not key[0][0] or name not in ''.join(key[0][1]) or key != place_key(before['rows']):

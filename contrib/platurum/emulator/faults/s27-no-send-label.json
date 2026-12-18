@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-send-label",
+ "layer": "py",
+ "scenario": "S27",
+ "check": "s27.send",
+ "br": "BR-654",
+ "why": "BR-657: the finalizer does not set the label typed in the payment window",
+ "target": "electrum/gui/qml/qetxfinalizer.py",
+ "old": "            if label and txid:\n                self._wallet.wallet.set_label(txid, label)\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s27-no-send-label'\n",
+ "expect": "no History row labelled 74… after the payment and a force-stop"
+}

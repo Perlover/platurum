@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-write",
+ "layer": "py",
+ "scenario": "S27",
+ "check": "s27.label",
+ "br": "BR-654",
+ "why": "BR-654 (a): set_label writes nothing (the base behaviour): a label saved by ✓ is lost when the process ends without the wallet's stop",
+ "target": "electrum/wallet.py",
+ "old": "            if write_to_disk:\n                if threading.current_thread().daemon:\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s27-no-write'\n            if write_to_disk and not _platurum_fault:\n                if threading.current_thread().daemon:\n",
+ "expect": "no History row labelled 71… after ✓ and a force-stop"
+}

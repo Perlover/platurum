@@ -1055,7 +1055,9 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's25-no-offer-page': 1, 's25-bip21-amount-sign': 1, 's25-outcome-silent': 1,
                           's25-total-plus-sat': 1,   # BR-632 (track emu-offer)
                           's26-fresh-install': 'harness', 's26-history-empty': 1, 's26-channels-lost': 1,
-                          's26-requests-dropped': 1, 's26-place-forgotten': 1, 's26-balance-zero': 1}, got)   # BR-644
+                          's26-requests-dropped': 1, 's26-place-forgotten': 1, 's26-balance-zero': 1,   # BR-644
+                          's27-no-leave-writer': 1, 's27-no-write': 1, 's27-no-left-signal': 1, 's27-no-send-label': 1,
+                          's27-no-carry': 1}, got)   # BR-654 + BR-657 (track labels)
 
 
 class _LogDev:

@@ -28,6 +28,19 @@ M3FullScreenDialog {
     property bool showOptions: true
     property alias amountLabelText: amountLabel.text
     property alias sendButtonText: sendBar.text
+    // Platurum (BR-657, track labels plan v2 Р4 + Q1): the optional «Label» field under the amount — shown only by the
+    // payment's factory (PaymentFlow confirmPaymentDialog), never for a sweep or a channel opening. Prefilled with the
+    // URI's BIP21 `label`; while it is empty the line under it shows `labelDefault` (the invoice's message: the label the
+    // transaction gets when nothing is typed). takeLabel() is what the payment carries (PaymentFlow.payOnchain).
+    property bool labelShown: false
+    property string labelPrefill
+    property string labelDefault
+
+    // the typed label; the word the keyboard is still composing is committed first (check-2 E5)
+    function takeLabel() {
+        Qt.inputMethod.commit()
+        return labelField.text
+    }
 
     title: qsTranslate('ConfirmTxDialog', 'Transaction Fee')
     iconName: 'help'
@@ -223,6 +236,17 @@ M3FullScreenDialog {
                             updateAmountText()
                         }
                     }
+                }
+
+                // Platurum (BR-657): the label of the transaction, typed in the same window as the amount
+                M3TextField {
+                    id: labelField
+                    objectName: 'confirmTxLabelField'
+                    Layout.fillWidth: true
+                    visible: dialog.labelShown
+                    label: qsTranslate('TxDetails', 'Label')
+                    text: dialog.labelPrefill
+                    supportingText: displayText === '' ? dialog.labelDefault : ''
                 }
 
                 // --- fee (ConfirmTxDialog.qml:122-149) ---

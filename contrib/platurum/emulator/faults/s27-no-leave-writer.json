@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-leave-writer",
+ "layer": "py",
+ "scenario": "S27",
+ "check": "s27.leave",
+ "br": "BR-654",
+ "why": "BR-654 plan v2 Р2: the wallets are not written when the app leaves the screen (the signal leftScreen is still emitted): an in-memory change is lost at the force-stop after Home",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "                t0 = time.monotonic()\n                wallet.save_db()\n",
+ "new": "                t0 = time.monotonic()\n                _platurum_fault = 'PLATURUM-FAULT s27-no-leave-writer'\n",
+ "expect": "the option «Use multiple change addresses» not kept"
+}

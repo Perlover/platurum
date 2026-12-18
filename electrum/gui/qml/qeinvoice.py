@@ -172,6 +172,16 @@ class QEInvoice(QObject, QtEventListener):
     def message(self):
         return self._effectiveInvoice.message if self._effectiveInvoice else ''
 
+    # Platurum (BR-657, track labels plan v2 Р4 + Q1, check-2 E3): the BIP21 `label` of the URI this invoice came from —
+    # it prefills the label field of the payment window. '' here: a saved invoice (opened by its key) has no URI; the
+    # parser keeps the one of the recipient it validated (QEInvoiceParser._uri_label)
+    @pyqtProperty(str, notify=invoiceChanged)
+    def bip21Label(self):
+        return self._bip21_label()
+
+    def _bip21_label(self) -> str:
+        return ''
+
     @pyqtProperty('quint64', notify=invoiceChanged)
     def time(self):
         return self._effectiveInvoice.time if self._effectiveInvoice else 0
@@ -854,6 +864,7 @@ class QEInvoiceParser(QEInvoice):
 
         self._pi = None  # type: Optional[PaymentIdentifier]
         self._lnurlData = None
+        self._uri_label = ''  # BR-657 (check-2 E3): the BIP21 `label` of the recipient validated last
         self._busy = False
         self._lnurlFinished.connect(self._on_lnurl_finished)
 
@@ -880,9 +891,13 @@ class QEInvoiceParser(QEInvoice):
         return self._busy
 
     @pyqtSlot()
+    def _bip21_label(self) -> str:
+        return self._uri_label
+
     def clear(self):
         self.setInvoiceType(QEInvoice.Type.Invalid)
         self._lnurlData = None
+        self._uri_label = ''  # BR-657 (check-2 E3)
         self.canSave = False
         self.canPay = False
         self.set_userinfo('')
@@ -918,6 +933,7 @@ class QEInvoiceParser(QEInvoice):
         )
 
     def validateRecipient(self, pi: PaymentIdentifier):
+        self._uri_label = ''  # BR-657 (check-2 E3): a new recipient — the label of the old URI is not its
         if not pi:
             self.setInvoiceType(QEInvoice.Type.Invalid)
             return
@@ -1030,6 +1046,8 @@ class QEInvoiceParser(QEInvoice):
         outputs = [PartialTxOutput.from_address_and_value(bip21['address'], amount)]
         self._logger.debug(outputs)
         message = bip21.get('message', '')
+        label = bip21.get('label')
+        self._uri_label = label if isinstance(label, str) else ''  # BR-657: prefills the payment window's label field
         invoice = self.create_onchain_invoice(outputs=outputs, message=message, uri=bip21)
         self._logger.debug(repr(invoice))
         self.setValidOnchainInvoice(invoice)

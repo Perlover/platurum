@@ -3592,8 +3592,9 @@ class LNWallet(Logger):
             expiry_delay=LN_EXPIRY_NEVER,
             invoice_features=invoice_features,
         )
+        # Platurum (BR-654, track labels plan v2 E7): the label first, in memory — the write of save_payment_info carries it
+        self.wallet.set_label(key, description, write_to_disk=False)
         self.save_payment_info(info)
-        self.wallet.set_label(key, description)
         self.set_invoice_status(key, PR_INFLIGHT)
         if budget is None:
             budget = PaymentFeeBudget.from_invoice_amount(invoice_amount_msat=amount_to_pay, config=self.config)

@@ -436,6 +436,10 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         self._paid_invoice_keys_cache = set()  # type: Set[str]
         self._coin_price_cache = {}
         self._default_labels = {}
+        # Platurum (BR-654, track labels plan v2 E6): set by stop() before its last write; the deferred writes of the labels
+        # (set_label on a daemon thread, the label carried to a replacing tx) skip a stopped wallet, so a write can never
+        # land on a file the daemon has deleted or renamed after releasing the wallet
+        self._stopped = False
         self._accounting_addresses = set()  # addresses counted as ours after successful sweep
 
         self.taskgroup = None
@@ -626,6 +630,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                     self.taskgroup = None
                 await self.adb.stop()
         finally:  # even if we get cancelled
+            self._stopped = True  # Platurum (BR-654, plan v2 E6): no deferred write after this last one
             if any([ks.is_requesting_to_be_rewritten_to_wallet_file for ks in self.get_keystores()]):
                 self.save_keystore()
             self.db.prune_uninstalled_plugin_data(self.config.get_installed_plugins())
@@ -678,6 +683,16 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         self.clear_tx_parents_cache()
         self._update_invoices_and_reqs_touched_by_tx(tx)
         util.trigger_callback('new_transaction', self, tx)
+
+    @event_listener
+    def on_event_adb_replaced_tx(self, adb, txid: str, replaced_txids: Sequence[str]):
+        """Platurum (BR-654 (b), track labels plan v2 Р3 + E4): `txid` was added and removed its direct conflicts. The
+        label moves in memory here (inline on the asyncio thread, under adb.lock: no I/O), its write follows on the next
+        turn of the loop"""
+        if self.adb != adb or self._stopped:
+            return
+        if self.carry_label_to_replacement(txid, replaced_txids, write_to_disk=False):
+            self._save_db_later()
 
     @event_listener
     def on_event_adb_removed_tx(self, adb, txid: str, tx: Transaction):
@@ -808,11 +823,59 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             util.trigger_callback('label_changed', self, key, value)
         return changed
 
-    def set_label(self, name: str, text: str | None = None) -> bool:
+    def set_label(self, name: str, text: str | None = None, *, write_to_disk: bool = True) -> bool:
+        """Platurum (BR-654, track labels plan v2 Р1): a changed label is written to the wallet file at once, as invoices
+        and requests are — before, it stayed in memory until a write of another cause, and a process that ended without
+        the wallet's stop (Android: the task removed from Recents, an update, the system's kill) lost it.
+        On a daemon thread (JsonDB refuses it: the OTP thread of 2FA signing) the write is handed to the asyncio loop.
+        A failed write never escapes: it is logged and the label stays in memory, for the next write to take.
+        A stopped wallet keeps the label in memory only."""
         text = self._normalize_label(text)
         if changed := self._set_label(name, text):
+            if write_to_disk:
+                if threading.current_thread().daemon:
+                    self._save_db_later()
+                else:
+                    self._save_db_if_alive()
             run_hook('set_label', self, name, text)
         return changed
+
+    def _save_db_if_alive(self) -> None:
+        """Platurum (BR-654, plan v2 Р1, E3, E6): the write of a label — skipped once the wallet is stopped; an error is
+        logged, never raised (the label stays in memory)"""
+        if self._stopped:
+            self.logger.info('label kept in memory: the wallet is stopped')
+            return
+        try:
+            self.save_db()
+        except Exception as e:
+            self.logger.exception(f'could not write the wallet file after a label change: {type(e).__name__}: {e}')
+
+    def _save_db_later(self) -> None:
+        """Platurum (BR-654, plan v2 Р1, Р3): the write of a label on a later turn of the asyncio loop — never inline, so
+        never under a lock its caller holds (add_transaction) nor on a daemon thread. A closed loop (shutdown): logged, the
+        label stays in memory."""
+        try:
+            util.get_asyncio_loop().call_soon_threadsafe(self._save_db_if_alive)
+        except RuntimeError as e:
+            self.logger.warning(f'label kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
+
+    def carry_label_to_replacement(self, new_txid: str, replaced_txids: Iterable[str], *,
+                                   write_to_disk: bool = True) -> bool:
+        """Platurum (BR-654 (b), track labels plan v2 Р3): a transaction that replaced ours («Bump fee», «Cancel», a
+        sender's bump of a payment to us) takes the label of the replaced ones, unless it has its own explicit label.
+        Only explicit labels are carried (a default label is computed from outputs); one replaced label — that one;
+        several different — joined by ', ' in the order of their txids. The replaced ones keep their labels."""
+        if not new_txid or self._labels.get(new_txid):
+            return False
+        labels = []
+        for txid in sorted(set(replaced_txids)):
+            label = self._labels.get(txid)
+            if label and label not in labels:
+                labels.append(label)
+        if not labels:
+            return False
+        return self.set_label(new_txid, ', '.join(labels), write_to_disk=write_to_disk)
 
     def import_labels(self, path):
         data = read_json_file(path)
@@ -822,7 +885,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         ):
             raise FileImportFailed(_("Invalid label format"))
         for key, value in data.items():
-            self.set_label(key, value)
+            self.set_label(key, value, write_to_disk=False)
+        self.save_db()  # Platurum (BR-654, plan v2 Р1): one write for the whole file
 
     def export_labels(self, path):
         write_json_file(path, self.get_all_labels())
@@ -4197,7 +4261,7 @@ class Imported_Wallet(Simple_Wallet):
                 self.adb._remove_transaction(tx_hash)
             # rm label for addr
             # TODO rm label for txids?
-            self.set_label(address, None)
+            self.set_label(address, None, write_to_disk=False)  # Platurum (BR-654): written by the save_db below
             # rm receive requests for addr
             if req := self.get_request_by_addr(address):
                 self.delete_request(req.get_id())

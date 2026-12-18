@@ -1,0 +1,209 @@
+"""BR-654 (track labels, plan v2 Р2 + E1 of the first check, E2 of the second): when the app leaves the screen, what is
+being typed is saved and the open wallets are written — the second belt after set_label's own write, for every change
+that only lives in memory (Android freezes the process after Home and kills it without a word: Recents, an update).
+
+- TestWalletFilesOnLeave (w1-w5): the follower (qeapp.WalletFilesOnLeave) over real wallets in encrypted files, each
+  with a change in memory only (a label set with write_to_disk=False): Suspended and Hidden write every loaded wallet
+  that has one (the file opened again holds it); Inactive and Active write nothing; a wallet with nothing to write is
+  not written; a wallet whose write fails is logged and the next one is still written; `left_screen` comes before the
+  first write.
+- TestOnTheRealController (w6): the REAL QEAppController.__init__ in a subprocess (a stand-in of QGuiApplication that
+  keeps a state, as test_front_state.py does; the stand-in of QEDaemon gives a real wallet in an encrypted file):
+  Qt stores Suspended and emits — AppController.leftScreen is emitted while the wallet still has its change in memory
+  (before its write), then the file holds the label; Inactive alone writes nothing.
+Expected values: literals written here (the labels, the order of the events).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from PyQt6.QtCore import Qt
+
+from electrum import SimpleConfig
+from electrum.daemon import Daemon
+from electrum.gui.qml import qeapp
+
+from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+KEYS = ['p2wpkh:cN9spWsvaxA8taS7DFMxnk1yJD2gaF2PX1npuTpy3vuZFJdwavaw',
+        'p2wpkh:cQUdWZehnGDwGn7CSc911cJBcWTAcnyzpLoJYTsFNYW1w6iaq7Nw']
+PASSWORD = '1234'
+ACTIVE = Qt.ApplicationState.ApplicationActive
+INACTIVE = Qt.ApplicationState.ApplicationInactive
+SUSPENDED = Qt.ApplicationState.ApplicationSuspended
+HIDDEN = Qt.ApplicationState.ApplicationHidden
+
+
+class TestWalletFilesOnLeave(ElectrumTestCase):
+    TESTNET = True
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.paths = [os.path.join(self.electrum_path, 'w%d' % i) for i in range(len(KEYS))]
+        self.wallets = [restore_wallet_from_text__for_unittest(k, path=p, config=self.config, password=PASSWORD)['wallet']
+                        for k, p in zip(KEYS, self.paths)]
+        for w in self.wallets:
+            w.save_db()
+        self.events = []
+
+    def follower(self):
+        return qeapp.WalletFilesOnLeave(wallets=lambda: self.wallets,
+                                        left_screen=lambda: self.events.append(
+                                            ('left', [w.db.modified() for w in self.wallets])))
+
+    def in_memory(self, i, label):
+        self.assertTrue(self.wallets[i].set_label(self.wallets[i].get_addresses()[0], label, write_to_disk=False))
+
+    def in_file(self, i):
+        w = Daemon._load_wallet(self.paths[i], PASSWORD, config=self.config)
+        return w.get_label_for_address(w.get_addresses()[0])
+
+    async def test_w1_suspended_writes_every_changed_wallet(self):
+        self.in_memory(0, 'zero')
+        self.in_memory(1, 'one')
+        self.follower().on_application_state(SUSPENDED)
+        self.assertEqual(['zero', 'one'], [self.in_file(0), self.in_file(1)])
+        self.assertEqual([('left', [True, True])], self.events)  # leftScreen before any write
+
+    async def test_w2_hidden_writes_too(self):
+        self.in_memory(0, 'zero')
+        self.follower().on_application_state(HIDDEN)
+        self.assertEqual('zero', self.in_file(0))
+
+    async def test_w3_inactive_and_active_write_nothing(self):
+        self.in_memory(0, 'zero')
+        f = self.follower()
+        f.on_application_state(INACTIVE)
+        f.on_application_state(ACTIVE)
+        self.assertEqual(('', [], True), (self.in_file(0), self.events, self.wallets[0].db.modified()))
+
+    async def test_w4_a_wallet_with_nothing_to_write_is_not_written(self):
+        writes = []
+        for i, w in enumerate(self.wallets):
+            real = w.save_db
+            w.save_db = (lambda real, i: lambda: writes.append(i) or real())(real, i)
+        self.in_memory(1, 'one')
+        self.follower().on_application_state(SUSPENDED)
+        self.assertEqual([1], writes)
+
+    async def test_w5_one_failed_write_the_others_still_written(self):
+        self.in_memory(0, 'zero')
+        self.in_memory(1, 'one')
+
+        def fails():
+            raise OSError('disk full')
+        self.wallets[0].save_db = fails
+        with self.assertLogs('electrum', level='ERROR') as logs:
+            self.follower().on_application_state(SUSPENDED)
+        self.assertTrue(any('could not be written' in line for line in logs.output), logs.output)
+        self.assertEqual(['', 'one'], [self.in_file(0), self.in_file(1)])
+
+
+_DRIVER = r'''
+import json, os, sys, time, types
+sys.path.insert(0, sys.argv[1])
+from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtSignal
+from electrum import constants, util
+constants.BitcoinTestnet.set_as_network()
+from electrum.simple_config import SimpleConfig
+from electrum.daemon import Daemon as RealDaemon
+from electrum.gui.qml import qeapp
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.wallet import restore_wallet_from_text
+
+ACTIVE = Qt.ApplicationState.ApplicationActive
+INACTIVE = Qt.ApplicationState.ApplicationInactive
+SUSPENDED = Qt.ApplicationState.ApplicationSuspended
+app = QCoreApplication(sys.argv[:1])
+config = SimpleConfig({'electrum_path': sys.argv[2]})
+
+
+class GuiApp(QObject):  # stands for QGuiApplication: a state and its signal
+    applicationStateChanged = pyqtSignal(Qt.ApplicationState)
+    aboutToQuit = pyqtSignal()
+    the = None
+    state = ACTIVE
+
+    @classmethod
+    def instance(cls):
+        return cls.the
+
+    @classmethod
+    def applicationState(cls):
+        return cls.state
+
+
+def qt_sets(state):  # as Qt: the state stored, then the signal
+    GuiApp.state = state
+    GuiApp.the.applicationStateChanged.emit(state)
+
+
+GuiApp.the = GuiApp()
+qeapp.QGuiApplication = GuiApp
+QEConfig(config)
+loop, stop_loop, loop_thread = util.create_and_start_event_loop()
+
+path = os.path.join(sys.argv[2], 'w')
+w = restore_wallet_from_text(sys.argv[3], path=path, config=config, password=sys.argv[4])['wallet']
+w.save_db()
+
+
+class Daemon(QObject):
+    walletLoaded = pyqtSignal()
+    currentWallet = None
+    daemon = types.SimpleNamespace(get_wallets=lambda: {path: w})
+
+
+qeapp.QEDaemon.instance = Daemon()
+qeapp.notification = types.SimpleNamespace(notify=lambda *a, **k: None)
+controller = qeapp.QEAppController(types.SimpleNamespace(), types.SimpleNamespace(plugins={}))
+events = []
+controller.leftScreen.connect(lambda: events.append(['leftScreen', w.db.modified()]))
+
+
+def label_in_file():
+    again = RealDaemon._load_wallet(path, sys.argv[4], config=config)
+    return again.get_label_for_address(again.get_addresses()[0])
+
+
+out = {}
+w.set_label(w.get_addresses()[0], 'inactive', write_to_disk=False)
+qt_sets(INACTIVE)
+out['inactive'] = [list(events), w.db.modified(), label_in_file()]
+w.set_label(w.get_addresses()[0], 'suspended', write_to_disk=False)
+qt_sets(SUSPENDED)
+out['suspended'] = [list(events), w.db.modified(), label_in_file()]
+print('JSON ' + json.dumps(out), flush=True)
+os._exit(0)
+'''
+
+
+class TestOnTheRealController(unittest.TestCase):
+    """w6: through the REAL QEAppController.__init__ (see the module's docblock)"""
+
+    @classmethod
+    def setUpClass(cls):
+        path = tempfile.mkdtemp(prefix='labels-leave-')
+        try:
+            env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+            env.pop('ANDROID_DATA', None)
+            proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, path, KEYS[0], PASSWORD],
+                                  capture_output=True, text=True, env=env, timeout=240)
+        finally:
+            shutil.rmtree(path, ignore_errors=True)
+        lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+        if not lines:
+            raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-4000:]}')
+        cls.out = json.loads(lines[-1][5:])
+
+    def test_w6_inactive_writes_nothing(self):
+        self.assertEqual([[], True, ''], self.out['inactive'])
+
+    def test_w6_suspended_left_screen_first_then_the_file(self):
+        self.assertEqual([[['leftScreen', True]], False, 'suspended'], self.out['suspended'])

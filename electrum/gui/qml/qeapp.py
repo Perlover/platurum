@@ -451,6 +451,43 @@ def follow_application_state(slot) -> bool:
     return True
 
 
+class WalletFilesOnLeave(Logger):
+    """Platurum (BR-654, track labels plan v2 Р2 + E1): when the app leaves the screen (Suspended; Hidden — on Android only
+    a service sets it), first `left_screen()` (AppController.leftScreen: a page saves what is being typed, e.g. an open
+    label field of the transaction page, as on Back), then every loaded wallet with changes not yet in its file is
+    written, on the GUI thread, now: after Home Android freezes the process within seconds and kills it without a word
+    (Recents, an update, the system) — the wallet's own stop never runs then. Best effort: Qt hands Suspended over
+    asynchronously and stops its dispatchers soon after, so the write is as early as the state reaches Python. Inactive
+    (the shade, a dialog over the app) writes nothing. A wallet whose write fails is logged, the others are written; a
+    wallet without a file (db.storage None) has nothing to write. A write already running on the asyncio thread holds
+    db.lock: this one waits and finds nothing left to write (JsonDB.write_and_force_consolidation checks modified())."""
+
+    LEFT = (Qt.ApplicationState.ApplicationSuspended, Qt.ApplicationState.ApplicationHidden)
+
+    def __init__(self, *, wallets: Callable[[], list], left_screen: Callable[[], None]):
+        Logger.__init__(self)
+        self._wallets = wallets
+        self._left_screen = left_screen
+
+    def on_application_state(self, state) -> None:
+        if state not in self.LEFT:
+            return
+        try:
+            self._left_screen()
+        except Exception:
+            self.logger.exception('left screen: a page could not save what was being typed')
+        for wallet in list(self._wallets()):
+            try:
+                db = wallet.db
+                if db.storage is None or not db.modified():
+                    continue
+                t0 = time.monotonic()
+                wallet.save_db()
+                self.logger.info(f'left screen: {wallet.diagnostic_name()} written in {int((time.monotonic() - t0) * 1000)} ms')
+            except Exception:
+                self.logger.exception('left screen: a wallet file could not be written')
+
+
 class IncomingChannelNotifier(Logger):
     """Platurum (BR-78, plan v2 R7'; BR-259 plan v2 Р-О): a system notification for a channel another node opened to a
     loaded wallet, while the app is not in front. Its input is the event 'channel_backup_incoming' (wallet, channel id,
@@ -1402,6 +1439,8 @@ class QEAppController(BaseCrashReporter, QObject):
     wantCloseChanged = pyqtSignal()
     pluginLoaded = pyqtSignal(str)
     startupFinished = pyqtSignal()
+    # Platurum (BR-654, track labels plan v2 E1): the app left the screen — pages save what is being typed (WalletFilesOnLeave)
+    leftScreen = pyqtSignal()
 
     instance = None  # type: Optional[QEAppController]
 
@@ -1485,6 +1524,11 @@ class QEAppController(BaseCrashReporter, QObject):
         # Platurum (BR-270, track state-restore, plan v4 D7, D10): on each return to the screen the wallets' deadlines
         # of «close it yourself from the saved state» are looked at — posted to the asyncio loop, nothing waits here
         follow_application_state(self._on_state_for_saved_state)
+
+        # Platurum (BR-654, track labels plan v2 Р2 + E1): on leaving the screen, what is being typed is saved and the open
+        # wallets are written (kept as an attribute — the state source holds a bound method weakly)
+        self._wallet_files_on_leave = WalletFilesOnLeave(wallets=self._loaded_wallets, left_screen=self.leftScreen.emit)
+        follow_application_state(self._wallet_files_on_leave.on_application_state)
 
         # Platurum (BR-302, plan v2 D9′, D10′): what a deadline run did is told to the person (kept as an attribute — the
         # registry holds it weakly; in front it takes the hand-over of the transactions' notifier), and while the app is

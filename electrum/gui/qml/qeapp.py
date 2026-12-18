@@ -453,16 +453,21 @@ def follow_application_state(slot) -> bool:
 
 class WalletFilesOnLeave(Logger):
     """Platurum (BR-654, track labels plan v2 Р2 + E1): when the app leaves the screen (Suspended; Hidden — on Android only
-    a service sets it), first `left_screen()` (AppController.leftScreen: a page saves what is being typed, e.g. an open
-    label field of the transaction page, as on Back), then every loaded wallet with changes not yet in its file is
-    written, on the GUI thread, now: after Home Android freezes the process within seconds and kills it without a word
-    (Recents, an update, the system) — the wallet's own stop never runs then. Best effort: Qt hands Suspended over
-    asynchronously and stops its dispatchers soon after, so the write is as early as the state reaches Python. Inactive
-    (the shade, a dialog over the app) writes nothing. A wallet whose write fails is logged, the others are written; a
-    wallet without a file (db.storage None) has nothing to write. A write already running on the asyncio thread holds
-    db.lock: this one waits and finds nothing left to write (JsonDB.write_and_force_consolidation checks modified())."""
+    a service sets it), first `left_screen()` on the GUI thread (AppController.leftScreen: a page saves what is being
+    typed, e.g. an open label field of the transaction page, as on Back), then every loaded wallet with changes not yet in
+    its file is written: after Home Android freezes the process within seconds and kills it without a word (Recents, an
+    update, the system) — the wallet's own stop never runs then. Best effort: Qt hands Suspended over asynchronously and
+    stops its dispatchers soon after, so the write is as early as the state reaches Python. Inactive (the shade, a dialog
+    over the app) writes nothing. A wallet whose write fails is logged, the others are written; a wallet without a file
+    (db.storage None) has nothing to write.
+    The write runs on the asyncio thread (review A 2 of round 1): that thread updates a wallet in synchronous chunks of
+    several steps (add_transaction, a channel's update), each step under db.lock alone — a write from another thread
+    could catch such a chunk half done; on the asyncio thread it runs between two chunks. The GUI thread waits for it
+    WAIT_S at most (then logs; the write still runs when the asyncio thread gets to it). No running loop (shutdown), or
+    called on the asyncio thread itself: written in place — no chunk of that thread can be under way then."""
 
     LEFT = (Qt.ApplicationState.ApplicationSuspended, Qt.ApplicationState.ApplicationHidden)
+    WAIT_S = 2.0  # s: the GUI thread's bound on its wait for the write on the asyncio thread
 
     def __init__(self, *, wallets: Callable[[], list], left_screen: Callable[[], None]):
         Logger.__init__(self)
@@ -476,7 +481,39 @@ class WalletFilesOnLeave(Logger):
             self._left_screen()
         except Exception:
             self.logger.exception('left screen: a page could not save what was being typed')
-        for wallet in list(self._wallets()):
+        wallets = list(self._wallets())
+        self._on_the_asyncio_thread(partial(self._write, wallets))
+
+    def _on_the_asyncio_thread(self, write: Callable[[], None]) -> None:
+        try:
+            loop = get_asyncio_loop()
+        except Exception:
+            loop = None
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if loop is None or running is loop or not loop.is_running():
+            write()
+            return
+        done = threading.Event()
+
+        def on_loop():
+            try:
+                write()
+            finally:
+                done.set()
+        try:
+            loop.call_soon_threadsafe(on_loop)
+        except RuntimeError:  # the loop closed meanwhile: no chunk of it can be under way
+            write()
+            return
+        if not done.wait(self.WAIT_S):
+            self.logger.warning(f'left screen: the asyncio thread has not written the wallets within {self.WAIT_S} s; '
+                                f'it writes them when it gets to it')
+
+    def _write(self, wallets: list) -> None:
+        for wallet in wallets:
             try:
                 db = wallet.db
                 if db.storage is None or not db.modified():

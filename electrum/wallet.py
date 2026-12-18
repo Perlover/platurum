@@ -853,11 +853,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
     def _save_db_later(self) -> None:
         """Platurum (BR-654, plan v2 Р1, Р3): the write of a label on a later turn of the asyncio loop — never inline, so
-        never under a lock its caller holds (add_transaction) nor on a daemon thread. A closed loop (shutdown): logged, the
-        label stays in memory."""
+        never under a lock its caller holds (add_transaction) nor on a daemon thread. A closed loop (shutdown: RuntimeError)
+        or none at all (util.get_asyncio_loop raises a bare Exception; review A 5): logged, the label stays in memory."""
         try:
             util.get_asyncio_loop().call_soon_threadsafe(self._save_db_if_alive)
-        except RuntimeError as e:
+        except Exception as e:
             self.logger.warning(f'label kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
 
     def carry_label_to_replacement(self, new_txid: str, replaced_txids: Iterable[str], *,

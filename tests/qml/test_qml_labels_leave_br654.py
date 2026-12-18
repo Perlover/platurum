@@ -2,23 +2,30 @@
 being typed is saved and the open wallets are written — the second belt after set_label's own write, for every change
 that only lives in memory (Android freezes the process after Home and kills it without a word: Recents, an update).
 
-- TestWalletFilesOnLeave (w1-w5): the follower (qeapp.WalletFilesOnLeave) over real wallets in encrypted files, each
-  with a change in memory only (a label set with write_to_disk=False): Suspended and Hidden write every loaded wallet
-  that has one (the file opened again holds it); Inactive and Active write nothing; a wallet with nothing to write is
-  not written; a wallet whose write fails is logged and the next one is still written; `left_screen` comes before the
-  first write.
+- TestWalletFilesOnLeave (w1-w5, w7): the follower (qeapp.WalletFilesOnLeave) over real wallets in encrypted files, each
+  with a change in memory only (a label set with write_to_disk=False), called — as Qt calls it on its GUI thread — from
+  a thread of its own (neither the asyncio thread nor a daemon one) while the test's asyncio loop runs: Suspended and
+  Hidden write every loaded wallet that has one (the file opened again holds it), on the asyncio thread; Inactive and
+  Active write nothing; a wallet with nothing to write is not written; a wallet whose write fails is logged and the next
+  one is still written; `left_screen` comes before the first write. w7 (fix round 1, review A 2): the asyncio thread is
+  in the middle of a synchronous chunk of two steps when the GUI thread asks for the write — the write lands after the
+  chunk's second step, never between the two.
 - TestOnTheRealController (w6): the REAL QEAppController.__init__ in a subprocess (a stand-in of QGuiApplication that
-  keeps a state, as test_front_state.py does; the stand-in of QEDaemon gives a real wallet in an encrypted file):
-  Qt stores Suspended and emits — AppController.leftScreen is emitted while the wallet still has its change in memory
-  (before its write), then the file holds the label; Inactive alone writes nothing.
-Expected values: literals written here (the labels, the order of the events).
+  keeps a state, as test_front_state.py does; the stand-in of QEDaemon gives a real wallet in an encrypted file; the
+  asyncio loop on its own thread, as the app's): Qt stores Suspended and emits — AppController.leftScreen is emitted
+  while the wallet still has its change in memory (before its write), then the wallet is written on the asyncio thread
+  and the file holds the label; Inactive alone writes nothing.
+Expected values: literals written here (the labels, the order of the events, the thread of a write).
 """
+import asyncio
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 
 from PyQt6.QtCore import Qt
@@ -57,6 +64,31 @@ class TestWalletFilesOnLeave(ElectrumTestCase):
                                         left_screen=lambda: self.events.append(
                                             ('left', [w.db.modified() for w in self.wallets])))
 
+    def as_the_gui(self, fn, *args) -> asyncio.Future:
+        """`fn(*args)` started now on a thread of its own, as Qt's GUI thread calls the follower — not the asyncio
+        thread (the test's coroutine runs there) and not a daemon thread; awaited, the loop runs meanwhile"""
+        loop = asyncio.get_running_loop()
+        done = loop.create_future()
+
+        def run():
+            try:
+                result = fn(*args)
+            except BaseException as e:
+                loop.call_soon_threadsafe(done.set_exception, e)
+            else:
+                loop.call_soon_threadsafe(done.set_result, result)
+        threading.Thread(target=run, name='gui', daemon=False).start()
+        return done
+
+    def thread_of_writes(self, i, into):
+        """each save_db of wallet i appends the thread it ran on: 'asyncio' (the test's loop) or its name"""
+        loop_thread, real = threading.current_thread(), self.wallets[i].save_db
+
+        def save_db():
+            into.append('asyncio' if threading.current_thread() is loop_thread else threading.current_thread().name)
+            real()
+        self.wallets[i].save_db = save_db
+
     def in_memory(self, i, label):
         self.assertTrue(self.wallets[i].set_label(self.wallets[i].get_addresses()[0], label, write_to_disk=False))
 
@@ -65,22 +97,26 @@ class TestWalletFilesOnLeave(ElectrumTestCase):
         return w.get_label_for_address(w.get_addresses()[0])
 
     async def test_w1_suspended_writes_every_changed_wallet(self):
+        threads = []
+        self.thread_of_writes(0, threads)
+        self.thread_of_writes(1, threads)
         self.in_memory(0, 'zero')
         self.in_memory(1, 'one')
-        self.follower().on_application_state(SUSPENDED)
+        await self.as_the_gui(self.follower().on_application_state, SUSPENDED)
         self.assertEqual(['zero', 'one'], [self.in_file(0), self.in_file(1)])
         self.assertEqual([('left', [True, True])], self.events)  # leftScreen before any write
+        self.assertEqual(['asyncio', 'asyncio'], threads)
 
     async def test_w2_hidden_writes_too(self):
         self.in_memory(0, 'zero')
-        self.follower().on_application_state(HIDDEN)
+        await self.as_the_gui(self.follower().on_application_state, HIDDEN)
         self.assertEqual('zero', self.in_file(0))
 
     async def test_w3_inactive_and_active_write_nothing(self):
         self.in_memory(0, 'zero')
         f = self.follower()
-        f.on_application_state(INACTIVE)
-        f.on_application_state(ACTIVE)
+        await self.as_the_gui(f.on_application_state, INACTIVE)
+        await self.as_the_gui(f.on_application_state, ACTIVE)
         self.assertEqual(('', [], True), (self.in_file(0), self.events, self.wallets[0].db.modified()))
 
     async def test_w4_a_wallet_with_nothing_to_write_is_not_written(self):
@@ -89,7 +125,7 @@ class TestWalletFilesOnLeave(ElectrumTestCase):
             real = w.save_db
             w.save_db = (lambda real, i: lambda: writes.append(i) or real())(real, i)
         self.in_memory(1, 'one')
-        self.follower().on_application_state(SUSPENDED)
+        await self.as_the_gui(self.follower().on_application_state, SUSPENDED)
         self.assertEqual([1], writes)
 
     async def test_w5_one_failed_write_the_others_still_written(self):
@@ -100,13 +136,41 @@ class TestWalletFilesOnLeave(ElectrumTestCase):
             raise OSError('disk full')
         self.wallets[0].save_db = fails
         with self.assertLogs('electrum', level='ERROR') as logs:
-            self.follower().on_application_state(SUSPENDED)
+            await self.as_the_gui(self.follower().on_application_state, SUSPENDED)
         self.assertTrue(any('could not be written' in line for line in logs.output), logs.output)
         self.assertEqual(['', 'one'], [self.in_file(0), self.in_file(1)])
 
+    async def test_w7_a_write_asked_in_the_middle_of_a_chunk_lands_after_it(self):
+        w = self.wallets[0]
+        first, second = w.get_addresses()[0], '2b' * 32  # an address's label, a transaction's label
+        mid = threading.Event()
+        at_write = []  # the second step's label as each write of the wallet saw it
+        real = w.save_db
+
+        def save_db():
+            at_write.append(w.get_all_labels().get(second))
+            real()
+        w.save_db = save_db
+        f = self.follower()
+
+        def gui():
+            self.assertTrue(mid.wait(10))
+            f.on_application_state(SUSPENDED)
+        gui_done = self.as_the_gui(gui)
+        # a synchronous chunk of the asyncio thread (the test's coroutine runs there): two steps, each under the wallet's
+        # and the db's locks alone, as add_transaction's; the GUI thread asks for the write between them
+        w.set_label(first, 'first', write_to_disk=False)
+        mid.set()
+        time.sleep(0.5)
+        w.set_label(second, 'second', write_to_disk=False)
+        await gui_done
+        self.assertEqual(['second'], at_write)
+        in_file = Daemon._load_wallet(self.paths[0], PASSWORD, config=self.config).get_all_labels()
+        self.assertEqual(['first', 'second'], [in_file.get(first), in_file.get(second)])
+
 
 _DRIVER = r'''
-import json, os, sys, time, types
+import json, os, sys, threading, time, types
 sys.path.insert(0, sys.argv[1])
 from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtSignal
 from electrum import constants, util
@@ -165,6 +229,15 @@ qeapp.notification = types.SimpleNamespace(notify=lambda *a, **k: None)
 controller = qeapp.QEAppController(types.SimpleNamespace(), types.SimpleNamespace(plugins={}))
 events = []
 controller.leftScreen.connect(lambda: events.append(['leftScreen', w.db.modified()]))
+_real_save = w.save_db
+
+
+def save_db():  # each write of the wallet, with the thread it runs on
+    events.append(['write', 'asyncio' if threading.current_thread() is loop_thread else threading.current_thread().name])
+    _real_save()
+
+
+w.save_db = save_db
 
 
 def label_in_file():
@@ -206,4 +279,4 @@ class TestOnTheRealController(unittest.TestCase):
         self.assertEqual([[], True, ''], self.out['inactive'])
 
     def test_w6_suspended_left_screen_first_then_the_file(self):
-        self.assertEqual([[['leftScreen', True]], False, 'suspended'], self.out['suspended'])
+        self.assertEqual([[['leftScreen', True], ['write', 'asyncio']], False, 'suspended'], self.out['suspended'])

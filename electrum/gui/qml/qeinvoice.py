@@ -890,10 +890,10 @@ class QEInvoiceParser(QEInvoice):
     def busy(self):
         return self._busy
 
-    @pyqtSlot()
     def _bip21_label(self) -> str:
         return self._uri_label
 
+    @pyqtSlot()
     def clear(self):
         self.setInvoiceType(QEInvoice.Type.Invalid)
         self._lnurlData = None

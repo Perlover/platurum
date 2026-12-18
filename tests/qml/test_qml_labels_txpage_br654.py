@@ -1,7 +1,8 @@
 """BR-654 (е) (track labels, plan v2 Р5 + E1 of the first check, E5 of the second): the label field of the REAL
 TxDetailsPage.qml keeps what was typed on every way out — Enter saves as ✓ does, Back with the field open saves it,
 the app leaving the screen (AppController.leftScreen: Home, Recents, an authentication over the app) saves it; ✕ alone
-drops it. Each save closes the field.
+drops it — also when a way out follows it (leaving the screen, Back). ✓ (pressed by its objectName) saves. Each save
+closes the field.
 
 Behaviour (offscreen Qt in a subprocess, Material style): the scene of tests/qml/test_qml_close_first.py (the REAL
 WalletMainView.qml with the REAL PaymentFlow.qml and the REAL routes; the REAL TxDetailsPage.qml opened as
@@ -11,7 +12,9 @@ close_first's REAL QETxDetails with its wallet and txid replaced, and here its l
 `set_label(txid, label)` — so the page's REAL QETxDetails.setLabel runs, and what it hands the wallet is read.
 Keys are real key events (QTest) into the focused field: Ctrl+A, then the letters (the field held the label).
 What a cell reads: the labels handed to the wallet, in order; whether the field is still open; the page on top.
-Expected values: literals written here (the typed words, the scene's txid).
+After Back the page is opened again from History (fix round 1, review B PROOF-1 and PROOF-2): ✓; then ✕ followed by
+leaving the screen; then ✕ followed by Back — each of the last two reads what was handed since the step before it.
+Expected values: literals written here (the typed words, the scene's txid; `[]` — nothing handed).
 """
 import os
 import unittest
@@ -68,6 +71,7 @@ _SCENE_JS = r'''
     function _labelButton(name) { return _named(stackView.currentItem, name) }
     function labelOpen() { _labelButton('txLabelEditOpen').clicked(); return labelFieldState() }
     function labelCancel() { _labelButton('txLabelCancel').clicked(); return labelFieldState() }
+    function labelSave() { _labelButton('txLabelSave').clicked(); return labelFieldState() }
     function labelBack() { stackView.pop(); return labelFieldState() }
     function labelFieldState() {
         var page = stackView.currentItem
@@ -93,7 +97,13 @@ class TestTxPageLabelField(_CloseFirst):
              ['q', ['labelOpen']], ['type', 'xx'], ['q', ['labelCancel']], ['handed', None],     # 8-11 ✕
              ['q', ['labelOpen']], ['type', 'home'], ['leave', None], ['handed', None],          # 12-15 leave screen
              ['q', ['labelFieldState']],                                                               # 16
-             ['q', ['labelOpen']], ['type', 'back'], ['q', ['labelBack']], ['handed', None]]          # 17-20 Back
+             ['q', ['labelOpen']], ['type', 'back'], ['q', ['labelBack']], ['handed', None],          # 17-20 Back
+             ['q', ['fromHistory', TXID]], ['settle', 0.6],                                           # 21-22 again
+             ['q', ['labelOpen']], ['type', 'ok'], ['q', ['labelSave']], ['handed', None],       # 23-26 ✓
+             ['q', ['labelOpen']], ['type', 'xx'], ['q', ['labelCancel']], ['leave', None],      # 27-30 ✕, leave
+             ['handed', None], ['q', ['labelFieldState']],                                            # 31-32
+             ['q', ['labelOpen']], ['type', 'yy'], ['q', ['labelCancel']], ['q', ['labelBack']],  # 33-36 ✕, Back
+             ['handed', None]]                                                                         # 37
 
     @classmethod
     def setUpClass(cls):
@@ -127,6 +137,19 @@ class TestTxPageLabelField(_CloseFirst):
     def test_e2_back_with_the_field_open_saves(self):
         self.assertEqual([[TXID, 'rent'], [TXID, 'home'], [TXID, 'back']], self.r[20])
         self.assertEqual('M3WalletMainView', self.r[19]['top'])
+
+    def test_e5_the_check_button_saves_and_closes(self):
+        self.assertEqual([[TXID, 'rent'], [TXID, 'home'], [TXID, 'back'], [TXID, 'ok']], self.r[26])
+        self.assertFalse(self.r[25]['open'])
+
+    def test_e6_cancel_then_leaving_the_screen_saves_nothing(self):
+        self.assertFalse(self.r[29]['open'])  # the premise: ✕ closed the field
+        self.assertEqual([], self.r[31][len(self.r[26]):])
+        self.assertFalse(self.r[32]['open'])
+
+    def test_e7_cancel_then_back_saves_nothing(self):
+        self.assertEqual('M3WalletMainView', self.r[36]['top'])  # the premise: Back left the page
+        self.assertEqual([], self.r[37][len(self.r[31]):])
 
     def test_the_page_says_nothing(self):
         self.assertEqual([], [x for x in self.said if 'TxDetailsPage.qml' in x])

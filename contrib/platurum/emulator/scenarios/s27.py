@@ -101,8 +101,10 @@ def field_value(its, name):
 
 
 def type_into(ctx, name, text, tap_first=False):
-    """the field `name` emptied (Ctrl+A, Delete, End, Delete — as restore.py), `text` typed through adb (left as
-    Gboard's composing text: the product commits it, check-2 E5); read back by its displayText"""
+    """the field `name` emptied (Ctrl+A, Delete, End, Delete — as restore.py), `text` typed through adb; read back by its
+    displayText. The run's texts are digits, which Gboard commits at once: no composing word is left at ✓ / HOME / Pay,
+    so check-2 E5 (`Qt.inputMethod.commit()` before each save) is NOT measured by S27 — falsifier: a label typed by
+    Gboard key taps, left composing, then ✓ / Pay (review B PROOF-3 of round 1)"""
     for attempt in range(3):
         its = ctx.tree()
         idx = find(its, name=name)

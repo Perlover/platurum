@@ -15,7 +15,7 @@ the base for the causes (a1, a2, b1, b2) and GREEN for the controls; after the c
       import_labels: one write at the end; write_to_disk=False: none; a daemon thread: the write is handed to
       the asyncio loop; delete_address: the label of the deleted address is gone from the file          a5-a8
       a failed write never escapes (logged, the label in memory); a stopped wallet never writes again;
-      a closed loop at shutdown: the label kept in memory                                            x1-x3
+      a closed loop at shutdown, or no loop at all: the label kept in memory                         x1-x4
   (b) RBF bump / cancel: the replacement takes the label of the replaced tx (plan v2 Р3)                  b1, b2
       CPFP: the parent keeps its label, nothing moves                                                     b3
       a chain of bumps, the replacement's own label, no label, the original back, the replaced label kept,
@@ -383,6 +383,33 @@ class TestLabelWriteFailures(LabelLossBase):
                 t.start()
                 t.join()
         self.assertEqual([], errors)
+        self.assertTrue(any('cannot take its write' in line for line in logs.output), logs.output)
+        self.assertEqual(LABEL, wallet.get_label_for_txid(sent.txid()))
+
+    async def test_x4_no_loop_at_all_keeps_the_label_in_memory(self):
+        """review A 5 of fix round 1: with no asyncio loop (the global one dropped at shutdown, after the label's callback
+        and before its write's hand-off) util.get_asyncio_loop() raises a bare Exception, not RuntimeError — the hand-off
+        catches it too: logged, never raised, the label in memory. The state is the real one: the global loop unset while
+        the hand-off is called on a daemon thread, as set_label calls it there (a thread with no running loop of its own)"""
+        wallet, sent = self.wallet_with_sent_tx(mined=True)
+        self.assertTrue(wallet.set_label(sent.txid(), LABEL, write_to_disk=False))
+        raised = []
+
+        def on_daemon_thread():
+            try:
+                wallet._save_db_later()
+            except Exception as e:
+                raised.append(str(e))
+
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            loop, util._asyncio_event_loop = util._asyncio_event_loop, None
+            try:
+                t = threading.Thread(target=on_daemon_thread, daemon=True)
+                t.start()
+                t.join()
+            finally:
+                util._asyncio_event_loop = loop
+            self.assertEqual([], raised)
         self.assertTrue(any('cannot take its write' in line for line in logs.output), logs.output)
         self.assertEqual(LABEL, wallet.get_label_for_txid(sent.txid()))
 

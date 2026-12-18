@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-carry",
+ "layer": "py",
+ "scenario": "S27",
+ "check": "s27.bump",
+ "br": "BR-654",
+ "why": "BR-654 (b): the label of a replaced tx is carried neither by the transaction page nor by the core (both call carry_label_to_replacement)",
+ "target": "electrum/wallet.py",
+ "old": "        if not new_txid or self._labels.get(new_txid):\n            return False\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s27-no-carry'\n        return False\n",
+ "expect": "the label not on the replacing tx after «Bump fee»"
+}

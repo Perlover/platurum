@@ -37,6 +37,9 @@ class QETxDetails(QObject, QtEventListener):
         self._txid = ''
         self._rawtx = ''
         self._label = ''
+        # Platurum (BR-654, track labels plan v2 Р5): the wallet the shown tx was loaded from — labels are written there
+        # only, even when the `wallet` binding (Daemon.currentWallet) has changed before the page is left
+        self._label_wallet = None
         self._error = ''
 
         self._tx = None  # type: Optional[Transaction]
@@ -133,6 +136,7 @@ class QETxDetails(QObject, QtEventListener):
     def txid(self, txid: str):
         if self._txid != txid:
             self._logger.debug(f'txid set -> {txid}')
+            self._label_wallet = self._wallet.wallet if self._wallet else None
             self._txid = txid
             self.txidChanged.emit()
             self.update(from_txid=True)
@@ -148,6 +152,8 @@ class QETxDetails(QObject, QtEventListener):
             self._rawtx = rawtx
             if not rawtx:
                 return
+            self._label_wallet = self._wallet.wallet if self._wallet else None
+            old_txid = self._txid
             try:
                 self._error = ''
                 self._tx = tx_from_any(rawtx, deserialize=True)
@@ -160,8 +166,25 @@ class QETxDetails(QObject, QtEventListener):
                 self.detailsChanged.emit()
             else:
                 self._txid = self._tx.txid()
+                self._carry_label_from(old_txid)
                 self.txidChanged.emit()
                 self.update()
+
+    def _carry_label_from(self, old_txid: str) -> None:
+        """Platurum (BR-654 (b), track labels plan v2 Р3): «Bump fee» / «Cancel» put the new tx on this page
+        (TxDetailsPage.qml BumpFeeDialog / CancelTxDialog onAccepted) before it is signed and sent: when it replaces the tx
+        shown so far (a conflict — never a CPFP child), it takes that tx's label now (the core carries it again when the
+        replacement enters the history; the rule is the same, Abstract_Wallet.carry_label_to_replacement)"""
+        wallet = self._label_wallet
+        if wallet is None or not old_txid or not self._txid or old_txid == self._txid:
+            return
+        try:
+            conflicts = wallet.adb.get_conflicting_transactions(self._tx)
+        except Exception as e:
+            self._logger.warning(f'no label carried: the conflicts of the new tx are unknown: {type(e).__name__}: {e}')
+            return
+        if old_txid in conflicts:
+            wallet.carry_label_to_replacement(self._txid, [old_txid])
 
     labelChanged = pyqtSignal()
     @pyqtProperty(str, notify=labelChanged)
@@ -171,7 +194,11 @@ class QETxDetails(QObject, QtEventListener):
     @pyqtSlot(str)
     def setLabel(self, label: str):
         if label != self._label:
-            self._wallet.wallet.set_label(self._txid, label)
+            wallet = self._label_wallet  # BR-654 (plan v2 Р5): the tx's own wallet, not the binding's current one
+            if wallet is None:
+                return
+            if self._txid:  # else (legacy inputs, not signed yet) kept here until the txid is known (update())
+                wallet.set_label(self._txid, label)  # written to the file at once (Abstract_Wallet.set_label, BR-654)
             self._label = label
             self.labelChanged.emit()
 
@@ -413,8 +440,8 @@ class QETxDetails(QObject, QtEventListener):
             # a tx with legacy inputs only gets a txid once it is fully signed
             self._txid = txid
             self.txidChanged.emit()
-            if txid and self._label:  # entered while the txid was unknown, so not saved yet
-                self._wallet.wallet.set_label(txid, self._label)
+            if txid and self._label and self._label_wallet:  # entered while the txid was unknown, so not saved yet
+                self._label_wallet.set_label(txid, self._label)
 
         self._error = ''
 

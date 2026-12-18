@@ -39,6 +39,28 @@ M3Page {
         closed()
     }
 
+    // Platurum (BR-654 (е), track labels plan v2 Р5 + E1): an open label field is saved as ✓ does — on Enter, when the page
+    // is left (Back, the arrow, a page over it) and when the app leaves the screen (Home, Recents, an authentication over
+    // the app: AppController.leftScreen); ✕ alone drops what was typed. The word the keyboard is still composing is
+    // committed first (check-2 E5)
+    function _saveOpenLabel() {
+        if (!labelEditRow.editmode)
+            return
+        Qt.inputMethod.commit()
+        labelEditRow.editmode = false
+        txdetails.setLabel(labelEdit.text)
+    }
+
+    StackView.onDeactivating: root._saveOpenLabel()
+
+    Connections {
+        target: AppController
+        ignoreUnknownSignals: true  // a scene's stand-in of AppController may not have it
+        function onLeftScreen() {
+            root._saveOpenLabel()
+        }
+    }
+
     title: qsTranslate('TxDetails', 'On-chain Transaction')
 
     readonly property bool _wide: root.width >= 600
@@ -313,6 +335,7 @@ M3Page {
                         text: txdetails.label
                         actions: [
                             M3IconButton {
+                                objectName: 'txLabelEditOpen'
                                 tooltip: qsTr('Edit')
                                 iconName: 'edit'
                                 onClicked: {
@@ -342,20 +365,21 @@ M3Page {
 
                             M3TextField {
                                 id: labelEdit
+                                objectName: 'txLabelEdit'
                                 Layout.fillWidth: true
                                 label: qsTranslate('TxDetails', 'Label')
                                 text: txdetails.label
+                                onAccepted: root._saveOpenLabel()  // BR-654 (е): Enter saves as ✓
                             }
                             M3IconButton {
+                                objectName: 'txLabelSave'
                                 tooltip: qsTr('Save')
                                 iconName: 'check'
                                 icon.color: m3.primary
-                                onClicked: {
-                                    labelEditRow.editmode = false
-                                    txdetails.setLabel(labelEdit.text)
-                                }
+                                onClicked: root._saveOpenLabel()
                             }
                             M3IconButton {
+                                objectName: 'txLabelCancel'
                                 tooltip: qsTr('Cancel')
                                 iconName: 'close'
                                 onClicked: labelEditRow.editmode = false

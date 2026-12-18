@@ -451,6 +451,80 @@ def follow_application_state(slot) -> bool:
     return True
 
 
+class WalletFilesOnLeave(Logger):
+    """Platurum (BR-654, track labels plan v2 Р2 + E1): when the app leaves the screen (Suspended; Hidden — on Android only
+    a service sets it), first `left_screen()` on the GUI thread (AppController.leftScreen: a page saves what is being
+    typed, e.g. an open label field of the transaction page, as on Back), then every loaded wallet with changes not yet in
+    its file is written: after Home Android freezes the process within seconds and kills it without a word (Recents, an
+    update, the system) — the wallet's own stop never runs then. Best effort: Qt hands Suspended over asynchronously and
+    stops its dispatchers soon after, so the write is as early as the state reaches Python. Inactive (the shade, a dialog
+    over the app) writes nothing. A wallet whose write fails is logged, the others are written; a wallet without a file
+    (db.storage None) has nothing to write.
+    The write runs on the asyncio thread (review A 2 of round 1): that thread updates a wallet in synchronous chunks of
+    several steps (add_transaction, a channel's update), each step under db.lock alone — a write from another thread
+    could catch such a chunk half done; on the asyncio thread it runs between two chunks. The GUI thread waits for it
+    WAIT_S at most (then logs; the write still runs when the asyncio thread gets to it). No running loop (shutdown), or
+    called on the asyncio thread itself: written in place — no chunk of that thread can be under way then."""
+
+    LEFT = (Qt.ApplicationState.ApplicationSuspended, Qt.ApplicationState.ApplicationHidden)
+    WAIT_S = 2.0  # s: the GUI thread's bound on its wait for the write on the asyncio thread
+
+    def __init__(self, *, wallets: Callable[[], list], left_screen: Callable[[], None]):
+        Logger.__init__(self)
+        self._wallets = wallets
+        self._left_screen = left_screen
+
+    def on_application_state(self, state) -> None:
+        if state not in self.LEFT:
+            return
+        try:
+            self._left_screen()
+        except Exception:
+            self.logger.exception('left screen: a page could not save what was being typed')
+        wallets = list(self._wallets())
+        self._on_the_asyncio_thread(partial(self._write, wallets))
+
+    def _on_the_asyncio_thread(self, write: Callable[[], None]) -> None:
+        try:
+            loop = get_asyncio_loop()
+        except Exception:
+            loop = None
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if loop is None or running is loop or not loop.is_running():
+            write()
+            return
+        done = threading.Event()
+
+        def on_loop():
+            try:
+                write()
+            finally:
+                done.set()
+        try:
+            loop.call_soon_threadsafe(on_loop)
+        except RuntimeError:  # the loop closed meanwhile: no chunk of it can be under way
+            write()
+            return
+        if not done.wait(self.WAIT_S):
+            self.logger.warning(f'left screen: the asyncio thread has not written the wallets within {self.WAIT_S} s; '
+                                f'it writes them when it gets to it')
+
+    def _write(self, wallets: list) -> None:
+        for wallet in wallets:
+            try:
+                db = wallet.db
+                if db.storage is None or not db.modified():
+                    continue
+                t0 = time.monotonic()
+                wallet.save_db()
+                self.logger.info(f'left screen: {wallet.diagnostic_name()} written in {int((time.monotonic() - t0) * 1000)} ms')
+            except Exception:
+                self.logger.exception('left screen: a wallet file could not be written')
+
+
 class IncomingChannelNotifier(Logger):
     """Platurum (BR-78, plan v2 R7'; BR-259 plan v2 Р-О): a system notification for a channel another node opened to a
     loaded wallet, while the app is not in front. Its input is the event 'channel_backup_incoming' (wallet, channel id,
@@ -1402,6 +1476,8 @@ class QEAppController(BaseCrashReporter, QObject):
     wantCloseChanged = pyqtSignal()
     pluginLoaded = pyqtSignal(str)
     startupFinished = pyqtSignal()
+    # Platurum (BR-654, track labels plan v2 E1): the app left the screen — pages save what is being typed (WalletFilesOnLeave)
+    leftScreen = pyqtSignal()
 
     instance = None  # type: Optional[QEAppController]
 
@@ -1485,6 +1561,11 @@ class QEAppController(BaseCrashReporter, QObject):
         # Platurum (BR-270, track state-restore, plan v4 D7, D10): on each return to the screen the wallets' deadlines
         # of «close it yourself from the saved state» are looked at — posted to the asyncio loop, nothing waits here
         follow_application_state(self._on_state_for_saved_state)
+
+        # Platurum (BR-654, track labels plan v2 Р2 + E1): on leaving the screen, what is being typed is saved and the open
+        # wallets are written (kept as an attribute — the state source holds a bound method weakly)
+        self._wallet_files_on_leave = WalletFilesOnLeave(wallets=self._loaded_wallets, left_screen=self.leftScreen.emit)
+        follow_application_state(self._wallet_files_on_leave.on_application_state)
 
         # Platurum (BR-302, plan v2 D9′, D10′): what a deadline run did is told to the person (kept as an attribute — the
         # registry holds it weakly; in front it takes the hand-over of the transactions' notifier), and while the app is

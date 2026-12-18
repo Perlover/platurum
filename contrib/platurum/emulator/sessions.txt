@@ -16,3 +16,5 @@ S25
 # install), then REF over it — after the first uninstall the stand's W1 is gone from the device (F7), and a prove of it
 # runs alone anyway.
 S26
+# S27 (BR-654 + BR-657) stands alone: its five faults are proven one per session (prove ONLY=S27:<fault>).
+S27

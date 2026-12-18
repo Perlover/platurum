@@ -444,6 +444,33 @@ class QETxFinalizer(TxFeeSlider):
         self._effectiveAmount = QEAmount()
         self._extraFee = QEAmount()
         self._canRbf = False
+        # Platurum (BR-657, track labels plan v2 Р4): the label typed in the payment window, set on the tx once its txid
+        # is final (on_signed_tx, saveOrShow); '' = none (the tx keeps its default label: the invoice's message)
+        self._label = ''
+
+    labelChanged = pyqtSignal()
+    @pyqtProperty(str, notify=labelChanged)
+    def label(self):
+        return self._label
+
+    @label.setter
+    def label(self, label: str):
+        label = label or ''
+        if self._label != label:
+            self._label = label
+            self.labelChanged.emit()
+
+    def _apply_label(self, tx) -> None:
+        """BR-657 (plan v2 Р4, E3): the typed label on the tx, written at once (Abstract_Wallet.set_label; on the OTP
+        daemon thread of 2FA the write is deferred to the asyncio loop). Never raises: the payment's `finished` must come
+        whatever happens here. A tx with legacy inputs has no txid before it is fully signed: no label then."""
+        try:
+            label = self._label.strip()
+            txid = tx.txid() if tx is not None else None
+            if label and txid:
+                self._wallet.wallet.set_label(txid, label)
+        except Exception as e:
+            self._logger.exception(f'the typed label could not be set: {type(e).__name__}: {e}')
 
     addressChanged = pyqtSignal()
     @pyqtProperty(str, notify=addressChanged)
@@ -597,6 +624,7 @@ class QETxFinalizer(TxFeeSlider):
         if self._tx.txid():
             if self._wallet.save_tx(self._tx):
                 saved = True
+        self._apply_label(self._tx)  # BR-657
 
         self.finished.emit(False, saved, self._tx.is_complete())
 
@@ -622,6 +650,7 @@ class QETxFinalizer(TxFeeSlider):
 
     def on_signed_tx(self, save: bool, tx: Transaction):
         self._logger.debug('on_signed_tx')
+        self._apply_label(tx)  # BR-657: before `finished`, never blocking it
         saved = False
         if save and self._tx.txid():
             if self._wallet.save_tx(self._tx):

@@ -351,6 +351,7 @@ class AddressSynchronizer(Logger, EventListener):
             # either keep this txn and remove all conflicting (along with dependencies)
             #     or drop this txn
             conflicting_txns = self.get_conflicting_transactions(tx)
+            replaced_txns = set()  # Platurum (BR-654, track labels plan v2 Р3): the direct conflicts this tx removed
             if conflicting_txns:
                 existing_mempool_txn = any(
                     self.get_tx_height(tx_hash2).height() in (TX_HEIGHT_UNCONFIRMED, TX_HEIGHT_UNCONF_PARENT)
@@ -369,6 +370,7 @@ class AddressSynchronizer(Logger, EventListener):
                 # keep this txn and remove all conflicting
                 for tx_hash2 in conflicting_txns:
                     self.remove_transaction(tx_hash2)
+                replaced_txns = set(conflicting_txns)
             # add inputs
             txi_changed = False
             def add_value_from_prev_output():
@@ -431,6 +433,9 @@ class AddressSynchronizer(Logger, EventListener):
             elif txi_changed:
                 # adb_updated_tx: we learned of more is_mine inputs of an already known tx
                 util.trigger_callback('adb_updated_tx', self, tx_hash, tx)
+            if replaced_txns:
+                # Platurum (BR-654 (b), plan v2 Р3 + E4): the last step — the wallet carries the replaced txs' label
+                util.trigger_callback('adb_replaced_tx', self, tx_hash, sorted(replaced_txns))
             return True
 
     def _verify_new_inputs(self, tx: Transaction, *, is_new_witness: bool) -> None:

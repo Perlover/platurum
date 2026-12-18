@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-left-signal",
+ "layer": "py",
+ "scenario": "S27",
+ "check": "s27.typed",
+ "br": "BR-654",
+ "why": "BR-654 plan v2 E1: AppController.leftScreen is not emitted: an open label field is not saved when the app leaves the screen",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        try:\n            self._left_screen()\n",
+ "new": "        try:\n            _platurum_fault = 'PLATURUM-FAULT s27-no-left-signal'\n",
+ "expect": "no History row labelled 72… after typing, HOME and a force-stop"
+}

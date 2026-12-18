@@ -400,10 +400,15 @@ Item {
                 satoshis: invoice.amountOverride.isEmpty
                     ? invoice.amount
                     : invoice.amountOverride,
-                message: invoice.message
+                message: invoice.message,
+                // Platurum (BR-657, track labels plan v2 Р4 + Q1): the label field, prefilled by the URI's BIP21 `label`
+                labelShown: true,
+                labelPrefill: invoice.bip21Label,
+                labelDefault: invoice.message
         })
         var canComplete = !Daemon.currentWallet.isWatchOnly && Daemon.currentWallet.canSignWithoutCosigner
         dialog.accepted.connect(function() {
+            dialog.finalizer.label = dialog.takeLabel()  // BR-657: set on the tx once its txid is final
             if (invoice.canSave)
                 if (!invoice.saveInvoice())
                     return

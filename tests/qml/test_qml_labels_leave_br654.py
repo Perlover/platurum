@@ -9,13 +9,17 @@ that only lives in memory (Android freezes the process after Home and kills it w
   Active write nothing; a wallet with nothing to write is not written; a wallet whose write fails is logged and the next
   one is still written; `left_screen` comes before the first write. w7 (fix round 1, review A 2): the asyncio thread is
   in the middle of a synchronous chunk of two steps when the GUI thread asks for the write — the write lands after the
-  chunk's second step, never between the two.
+  chunk's second step, never between the two. p5, p6 (fix round 2, review A): the two other ways out of the hand-off —
+  p5: the asyncio thread is busy for longer than the GUI thread's bounded wait: the call returns at the end of that
+  wait with the change still in memory and a warning in the log, and the write runs once the asyncio thread is free;
+  p6: the loop the app holds is not running (shutdown): the write runs at once on the thread that called.
 - TestOnTheRealController (w6): the REAL QEAppController.__init__ in a subprocess (a stand-in of QGuiApplication that
   keeps a state, as test_front_state.py does; the stand-in of QEDaemon gives a real wallet in an encrypted file; the
   asyncio loop on its own thread, as the app's): Qt stores Suspended and emits — AppController.leftScreen is emitted
   while the wallet still has its change in memory (before its write), then the wallet is written on the asyncio thread
   and the file holds the label; Inactive alone writes nothing.
-Expected values: literals written here (the labels, the order of the events, the thread of a write).
+Expected values: literals written here (the labels, the order of the events, the thread of a write, the bounds of the
+GUI thread's wait).
 """
 import asyncio
 import json
@@ -27,6 +31,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from PyQt6.QtCore import Qt
 
@@ -167,6 +172,47 @@ class TestWalletFilesOnLeave(ElectrumTestCase):
         self.assertEqual(['second'], at_write)
         in_file = Daemon._load_wallet(self.paths[0], PASSWORD, config=self.config).get_all_labels()
         self.assertEqual(['first', 'second'], [in_file.get(first), in_file.get(second)])
+
+    async def test_p5_a_busy_asyncio_thread_is_waited_for_a_bounded_time(self):
+        threads = []
+        self.thread_of_writes(0, threads)
+        self.in_memory(0, 'zero')
+        f = self.follower()
+
+        def gui():  # what the GUI thread sees when the call returns
+            t0 = time.monotonic()
+            f.on_application_state(SUSPENDED)
+            return time.monotonic() - t0, self.wallets[0].db.modified(), list(threads)
+        loop = asyncio.get_running_loop()
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            # a synchronous step of the asyncio thread, longer than the GUI thread's wait: queued before anything the
+            # GUI thread posts, it runs as soon as this coroutine yields
+            loop.call_soon(time.sleep, 3.0)
+            elapsed, modified, written = await self.as_the_gui(gui)
+            self.assertTrue(1.8 <= elapsed < 2.8, f'the GUI thread returned after {elapsed:.3f} s')
+            self.assertEqual((True, []), (modified, written))  # returned with the change still in memory only
+        self.assertTrue(any('has not written the wallets within' in line for line in logs.output), logs.output)
+        # the asyncio thread is free again (this coroutine runs on it): the write it was handed has run there
+        self.assertEqual(('zero', ['asyncio'], False), (self.in_file(0), threads, self.wallets[0].db.modified()))
+
+    async def test_p6_no_running_loop_the_write_runs_on_the_calling_thread(self):
+        threads = []
+        self.thread_of_writes(0, threads)
+        self.in_memory(0, 'zero')
+        f = self.follower()
+        never_run = asyncio.new_event_loop()  # the app's loop at shutdown: there, not running
+
+        def gui():
+            t0 = time.monotonic()
+            f.on_application_state(SUSPENDED)
+            return time.monotonic() - t0
+        try:
+            with mock.patch.object(qeapp, 'get_asyncio_loop', lambda: never_run):
+                elapsed = await self.as_the_gui(gui)
+        finally:
+            never_run.close()
+        self.assertEqual((['gui'], 'zero'), (threads, self.in_file(0)))  # written in place, on the calling thread
+        self.assertLess(elapsed, 1.0)
 
 
 _DRIVER = r'''

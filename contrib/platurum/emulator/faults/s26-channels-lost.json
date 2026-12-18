@@ -1,0 +1,12 @@
+{
+ "id": "s26-channels-lost",
+ "layer": "py",
+ "scenario": "S26",
+ "check": "s26.channel",
+ "br": "BR-644",
+ "why": "the brief's example «the update loses the channel»: a migration that drops the wallet's channels when the file is loaded",
+ "target": "electrum/wallet_db.py",
+ "old": "    dbu = WalletDBUpgrader(data)\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s26-channels-lost'\n    data.pop('channels', None)\n    dbu = WalletDBUpgrader(data)\n",
+ "expect": "no channel row «Open» of «400 000» after the update, no payment"
+}

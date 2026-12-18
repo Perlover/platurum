@@ -1,0 +1,12 @@
+{
+ "id": "s26-place-forgotten",
+ "layer": "py",
+ "scenario": "S26",
+ "check": "s26.backup",
+ "br": "BR-644",
+ "why": "a migration that drops the record of the channel backup (qechannelbackup.STORE_KEY): the place the person chose is forgotten",
+ "target": "electrum/wallet_db.py",
+ "old": "    dbu = WalletDBUpgrader(data)\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s26-place-forgotten'\n    data.pop('platurum_channel_backup', None)\n    dbu = WalletDBUpgrader(data)\n",
+ "expect": "no place row after the update, the file not written after the payment"
+}

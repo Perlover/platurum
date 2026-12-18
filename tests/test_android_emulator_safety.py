@@ -218,9 +218,9 @@ class TestSettleInFinally(unittest.TestCase):
             if calls:
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
-                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25'],
+                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26'],
                           # BR-618 (track amount-btc): S24's request is paid by B; BR-632 (track emu-offer): S25 pays CLN,
-                          # never B
+                          # never B; BR-644 (track emu-update): S26 pays B over its own channel, read by its own Peer
                           ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24']), (sids, settled))
 
 
@@ -995,7 +995,7 @@ class TestMemoWordsLinter(unittest.TestCase):
             for memo in re.findall(r"""MEMO\s*=\s*['"]([^'"]*)['"]|memo=['"]([^'"]*)['"]""", text):
                 m = memo[0] or memo[1]
                 got[f'{n}: {m}'] = sorted(w for w in re.findall(r'[a-z]+', m.lower()) if w in bip39)
-        self.assertEqual({'s7.py: s7 xqz': []}, got)
+        self.assertEqual({'s26.py: s26 xqz': [], 's7.py: s7 xqz': []}, got)   # BR-644: S26's memo of B's requests
 
 
 class TestPinnedDecoderLinter(unittest.TestCase):

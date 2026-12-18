@@ -23,34 +23,48 @@ die() { echo "emulator: REFUSED: $*" >&2; exit 2; }
 
 TK_SHA=$(cd "$HERE/testkit" && find . -maxdepth 1 -type f -name '*.py' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
 ours() { grep -qx "emulator: yes  testkit sha256: $TK_SHA" "$1"; }   # the build record names this copy's probe
+# the emulator APK of a commit: the newest one built with this copy's probe whose sha256 is its record's (GOT), else built
+# here (GOT; its log `<log>`). BR-644: REF's and, for a part that installs one, the previous release's
+GOT=""
+apk_of() {   # <commit> <log>
+    local c=$1 log=$2 txt cand out
+    GOT=""
+    for txt in $(ls -t "$BUILD_DIR"/out/Platurum-test-*-x86_64-"${c:0:9}"-emu.txt 2>/dev/null); do
+        cand="${txt%.txt}.apk"
+        [ -f "$cand" ] || continue
+        grep -qE "^ref: .*  commit: $c  with-diff: none  arch: x86_64  variant: play\$" "$txt" || continue
+        ours "$txt" || continue
+        [ "$(sed -n 's/^size bytes: [0-9]*  sha256: //p' "$txt")" = "$(sha256sum "$cand" | cut -c1-64)" ] || continue
+        GOT="$cand"; say "reusing $GOT"; return 0
+    done
+    [ -d "$BUILD_DIR/src/.buildozer_qml" ] || die "no build cache in $BUILD_DIR/src: a cold build takes hours and is not run inside the test queue"
+    say "building the emulator APK of $c"
+    out=$(PLATURUM_LOCK_WAIT=3600 bash "$REPO/contrib/platurum/build-test-apk.sh" x86_64 --emulator --ref "$c" 2>&1 | tee "$log") \
+        || die "the emulator build failed (log: $log)"
+    GOT=$(sed -n 's/^apk: //p' <<<"$out" | tail -n1)
+    [ -f "$GOT" ] || die "the build printed no APK"
+    # build-test-apk.sh takes the probe from the live tree, the run from its copy: edited in between, they differ
+    ours "${GOT%.apk}.txt" || { echo "emulator: the APK was built with another probe (testkit/) than this run's copy" >&2; exit 3; }
+}
 APK=""
 if [ -f "$APK_FILE" ]; then
     read -r WANT APK < "$APK_FILE"
     [ -f "$APK" ] && [ "$(sha256sum "$APK" | cut -c1-64)" = "$WANT" ] || die "the APK of this run's first session is gone or changed: $APK"
-fi
-[ -n "$APK" ] || for txt in $(ls -t "$BUILD_DIR"/out/Platurum-test-*-x86_64-"${COMMIT:0:9}"-emu.txt 2>/dev/null); do
-    cand="${txt%.txt}.apk"
-    [ -f "$cand" ] || continue
-    grep -qE "^ref: .*  commit: $COMMIT  with-diff: none  arch: x86_64  variant: play\$" "$txt" || continue
-    ours "$txt" || continue
-    [ "$(sed -n 's/^size bytes: [0-9]*  sha256: //p' "$txt")" = "$(sha256sum "$cand" | cut -c1-64)" ] || continue
-    APK="$cand"; break
-done
-if [ -n "$APK" ]; then
     say "reusing $APK"
 else
-    [ -d "$BUILD_DIR/src/.buildozer_qml" ] || die "no build cache in $BUILD_DIR/src: a cold build takes hours and is not run inside the test queue"
-    say "building the emulator APK of $COMMIT"
-    out=$(PLATURUM_LOCK_WAIT=3600 bash "$REPO/contrib/platurum/build-test-apk.sh" x86_64 --emulator --ref "$COMMIT" 2>&1 | tee "$EVID/build.log") \
-        || die "the emulator build failed (log: $EVID/build.log)"
-    APK=$(sed -n 's/^apk: //p' <<<"$out" | tail -n1)
-    [ -f "$APK" ] || die "the build printed no APK"
-    # build-test-apk.sh takes the probe from the live tree, the run from its copy: edited in between, they differ
-    ours "${APK%.apk}.txt" || { echo "emulator: the APK was built with another probe (testkit/) than this run's copy" >&2; exit 3; }
+    apk_of "$COMMIT" "$EVID/build.log"
+    APK=$GOT
 fi
 [ -f "$APK_FILE" ] || echo "$(sha256sum "$APK" | cut -c1-64) $APK" > "$APK_FILE"
 echo "$APK" > "$EVID/apk.txt"
 python3 -I -B "$HERE/emu.py" check-apk --apk "$APK" --faults "$W/faults"
+# BR-644: the previous release a scenario of this part installs before REF (S26): its APK found or built as REF's, then
+# checked against REF's (the same package, key, probe and directory, a versionCode not above REF's) and named in run.json
+PREV=$(python3 -I -B "$HERE/emu.py" previous --work "$W")
+if [ -n "$PREV" ]; then
+    apk_of "$PREV" "$EVID/build-previous.log"
+    python3 -I -B "$HERE/emu.py" check-previous --work "$W" --apk "$GOT" --ref-apk "$APK"
+fi
 
 say "session (heavy-work lock, at most 45 min)"
 set +e

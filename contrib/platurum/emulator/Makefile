@@ -10,20 +10,24 @@
 #
 # API: the Android version of the run — a level images.env pins a system image for (34, 35); empty: its EMU_API_DEFAULT.
 # An unknown level is refused here, before entry.sh and any queue.
+# PREVIOUS (BR-644): the previous release a scenario installs before REF (S26: the update over it) — a git ref; empty: the
+# scenario's own PREVIOUS_RELEASE. Refused before any queue when the ref is unknown.
 
 REF ?=
 ONLY ?=
 EVIDENCE ?=
 API ?=
+PREVIOUS ?=
 NOCACHE ?=
 
 .PHONY: help smoke prove verdict clean image
 
 help:
-	@sed -n '1,12p' Makefile
+	@sed -n '1,14p' Makefile
 
 smoke prove:
-	PLATURUM_EMU_API=$$(bash api.sh "$(API)") && export PLATURUM_EMU_API && bash entry.sh $@ "$(REF)" "$(ONLY)"
+	PLATURUM_EMU_API=$$(bash api.sh "$(API)") && export PLATURUM_EMU_API && \
+	    PLATURUM_EMU_PREVIOUS="$(PREVIOUS)" bash entry.sh $@ "$(REF)" "$(ONLY)"
 
 verdict:
 	python3 -I -B emu.py verdict --evidence "$(EVIDENCE)"

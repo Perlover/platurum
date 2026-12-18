@@ -271,9 +271,10 @@ def type_into(ctx, page, idx_of, text, masked=False):
     raise HarnessError(f'Ф7 wizard: the field on {page} never held the text typed')
 
 
-def restore_wizard(ctx):
+def restore_wizard(ctx, words=None):
     """WCWalletName (w1) → WCWalletType → WCKeystoreType («I already have a seed») → WCHaveSeed (the seed, in its window)
-    → WCEnterExt → WCWalletPassword (twice) → Finish; ends when the restored wallet shows Home or the restore step"""
+    → WCEnterExt → WCWalletPassword (twice) → Finish; ends when the restored wallet shows Home or the restore step.
+    `words`: the seed typed (BR-644, S26: a seed of its own run); None — the stand's W1"""
     from .runner import WALLET
     wait_page(ctx, 'WCWalletName')
     type_into(ctx, 'WCWalletName', lambda its: field(its, 'WCWalletName'), WALLET)
@@ -290,7 +291,7 @@ def restore_wizard(ctx):
     tap_wizard(ctx, 'Next')
     with seed_window(ctx):
         wait_page(ctx, 'WCHaveSeed')
-        type_seed(ctx)
+        type_seed(ctx, words)
         tap_wizard(ctx, 'Next')
         wait_page(ctx, 'WCEnterExt')
         tap_wizard(ctx, 'Next')
@@ -356,11 +357,11 @@ def chip(its, word):
     return None
 
 
-def type_seed(ctx):
+def type_seed(ctx, words=None):
     """the stand's seed on the app's keyboard: each word's letters by their keys, closed by its chip; the field read back
     after each word (≤ 2 tries a word, the word removed by «word» before a retry); the window flag checked after the
     first word"""
-    words = list(ctx.stand.seed_words)
+    words = list(ctx.stand.seed_words if words is None else words)
     its = ctx.tree()
     keys = keyboard(its)
     if len(keys) < 26:

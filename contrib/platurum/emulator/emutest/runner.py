@@ -902,7 +902,9 @@ def run(args):
     fault_ids = sorted(ctx.faults)
     v = {
         'format': verdict.FORMAT, 'target': args.target, 'run': args.run, 'ref': args.ref,
-        'apk': {'path': args.apk, 'sha256': args.apk_sha256},
+        'apk': {'path': args.apk, 'sha256': args.apk_sha256,
+                # BR-644: the previous release's APK a scenario installed before REF (emu.py check-previous)
+                **({'previous': args.previous} if getattr(args, 'previous', None) else {})},
         'images': {'emulator': args.emu_image, 'stand': args.stand_image},
         'harness': {**verdict.harness_record(HERE, args.scenarios, fault_ids), 'commit': args.harness_commit},
         'device': device, 'measurements': ctx.measure, 'errors': errors,

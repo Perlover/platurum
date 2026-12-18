@@ -1,0 +1,12 @@
+{
+ "id": "s26-requests-dropped",
+ "layer": "py",
+ "scenario": "S26",
+ "check": "s26.request",
+ "br": "BR-644",
+ "why": "a migration that deletes the payment requests (4.9.0's migration 75 deletes requests with impossible dates or a broken BOLT11 — this one deletes them all)",
+ "target": "electrum/wallet_db.py",
+ "old": "    dbu = WalletDBUpgrader(data)\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s26-requests-dropped'\n    data.pop('payment_requests', None)\n    dbu = WalletDBUpgrader(data)\n",
+ "expect": "the request of «7 777» no longer listed"
+}

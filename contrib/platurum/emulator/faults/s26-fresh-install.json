@@ -1,0 +1,12 @@
+{
+ "id": "s26-fresh-install",
+ "layer": "harness",
+ "scenario": "S26",
+ "check": "s26.opens",
+ "br": "BR-644",
+ "why": "the track's own break (cell rule 6): the update done as an uninstall and a fresh install of REF — the data gone; S26 must not pass when the wallet of the previous release is not what REF opens",
+ "harness": {
+  "update": "fresh"
+ },
+ "expect": "the first install time changes and the wizard opens instead of «Open Wallet»"
+}

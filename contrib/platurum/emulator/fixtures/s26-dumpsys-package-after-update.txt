@@ -1,0 +1,60 @@
+Packages:
+  Package [app.platurum.test.electrum] (666156f):
+    appId=10193
+    pkg=Package{6d9227c app.platurum.test.electrum}
+    codePath=/data/app/~~Rh4ybnvZHOjhRuv2NUZYWw==/app.platurum.test.electrum-FCvLTTKqVMmp61NqEMi9jw==
+    resourcePath=/data/app/~~Rh4ybnvZHOjhRuv2NUZYWw==/app.platurum.test.electrum-FCvLTTKqVMmp61NqEMi9jw==
+    legacyNativeLibraryDir=/data/app/~~Rh4ybnvZHOjhRuv2NUZYWw==/app.platurum.test.electrum-FCvLTTKqVMmp61NqEMi9jw==/lib
+    extractNativeLibs=true
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=45408044 minSdk=26 targetSdk=36
+    minExtensionVersions=[]
+    versionName=1.4.0
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=2
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE [redacted]_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    dataDir=/data/user/0/app.platurum.test.electrum
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-12-17 16:42:48
+    lastUpdateTime=2026-12-17 16:42:49
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    appMetadataFilePath=null
+    signatures=PackageSignatures{65aa7fe version:2, signatures:[2145775e], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE [redacted]_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.CAMERA
+      android.permission.WRITE_EXTERNAL_STORAGE
+      android.permission.POST_NOTIFICATIONS
+      android.permission.USE_BIOMETRIC
+      android.permission.[redacted]
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+      android.permission.FOREGROUND_SERVICE
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.WAKE_LOCK
+      android.permission.READ_EXTERNAL_STORAGE
+    install permissions:
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC: granted=true
+      android.permission.[redacted]: granted=true
+      android.permission.USE_BIOMETRIC: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=327923 installed=[redacted] suspended=false distractionFlags=0 stopped=true notLaunched=false enabled=0 instant=[redacted]
+      installReason=0
+      firstInstallTime=2026-12-17 16:37:57

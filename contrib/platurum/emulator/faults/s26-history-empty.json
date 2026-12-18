@@ -1,0 +1,12 @@
+{
+ "id": "s26-history-empty",
+ "layer": "py",
+ "scenario": "S26",
+ "check": "s26.history",
+ "br": "BR-644",
+ "why": "the brief's example «the history is empty after the update»: the History's model builds no row of the wallet's history",
+ "target": "electrum/gui/qml/qetransactionlistmodel.py",
+ "old": "        txs = [self.tx_to_model(tx) for key, tx in reversed(history.items())]\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s26-history-empty'\n        txs = []\n",
+ "expect": "the History lists no row after the update"
+}

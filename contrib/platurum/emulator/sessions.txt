@@ -12,3 +12,7 @@ S24
 # S25 (BR-632) stands alone: it stops C1–C5 and opens a channel from the app to the stand's CLN (its own stand; a prove
 # of it runs alone anyway, so the smoke's state is the prove's).
 S25
+# S26 (BR-644) stands alone: every run uninstalls the app and installs the previous release (another version, a fresh
+# install), then REF over it — after the first uninstall the stand's W1 is gone from the device (F7), and a prove of it
+# runs alone anyway.
+S26

@@ -106,8 +106,11 @@ for ((k = 1; k <= N; k++)); do
     [ "$TARGET" != smoke ] || SMOKE=(--run "$RUN" --part "$k" --parts "$(paste -sd';' <<<"$SCEN")")
     [ "$TARGET" != smoke ] || [ -z "$ONLY" ] || SMOKE+=(--only)
     # shellcheck disable=SC2086
+    # BR-644: PLATURUM_EMU_PREVIOUS (`make … PREVIOUS=<ref>`, empty: a scenario's own PREVIOUS_RELEASE) reaches the copy
+    # through `exec`; prepare resolves it only for a part whose scenario installs a previous release (run.json `previous`)
     python3 -I -B "$HERE/emu.py" prepare --repo "$REPO" --ref "$COMMIT" --target "$TARGET" --scenarios ${PARTS[k-1]} \
-        --out "$W/faults" --evidence "$(evid "$k")" --harness-commit "$MARK" "${SMOKE[@]}"
+        --out "$W/faults" --evidence "$(evid "$k")" --harness-commit "$MARK" --previous "${PLATURUM_EMU_PREVIOUS:-}" \
+        "${SMOKE[@]}"
 done
 
 # The parts, one after another (plan v2 D4 + edit F4). A part runs in the background and is waited for, so a signal to

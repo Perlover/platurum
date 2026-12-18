@@ -122,6 +122,10 @@ def validate(v: dict) -> list:
 def text(v: dict) -> str:
     out = [f'emulator verdict: {v["result"].upper()} (exit {v["exit"]}) — target {v["target"]}, run {v["run"]}',
            f'REF {v["ref"]}  APK {os.path.basename(v["apk"]["path"])} sha256 {v["apk"]["sha256"]}']
+    prev = v['apk'].get('previous')
+    if prev:
+        out.append(f'previous release {prev.get("ref")} ({prev.get("version_name")}) APK {prev.get("apk")} sha256 '
+                   f'{prev.get("sha256")}')
     for e in v.get('errors', []):
         out.append(f'HARNESS ERROR: {e}')
     for s in v['scenarios']:

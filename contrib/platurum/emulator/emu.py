@@ -5,6 +5,9 @@
   snapshot   host, before any queue: the copy of this directory the run executes, and the commit it is (BR-553)
   prepare    host, before any queue or emulator: check every fault of the run on REF's own files (stale → exit 4)
   check-apk  host, after the build or its reuse: the APK's QML fault targets equal REF's (E13); the APK's sha256
+  previous   host, run.sh: the commit of the previous release this part installs before REF (BR-644), or nothing
+  check-previous host, run.sh: the previous release's APK against REF's (BR-644): the same package, debug key, probe and
+             directory, a versionCode not above REF's; its name, sha256, versions and the packed version.pyc of both into run.json
   run        inside the emulator container (session.sh): the scenarios, `prove`, the verdict
   verdict    host: print a verdict (or the parts of a smoke's run) and validate its form
   smoke-result host, the end of `make smoke`: the run's parts judged together (smoke.txt, exit 0 only when all are green)
@@ -172,11 +175,117 @@ def cmd_prepare(a):
     with open(os.path.join(a.out, 'index.json'), 'w') as f:
         json.dump(metas, f, indent=1)
     run = {'ref': a.ref, 'target': a.target, 'scenarios': a.scenarios, 'harness_commit': a.harness_commit}
+    try:
+        prev = previous_of(a.repo, [load_scenario(sid) for sid in a.scenarios], a.previous)
+    except Refused as e:
+        print(f'emulator: REFUSED: {e}', file=sys.stderr)
+        with open(os.path.join(a.evidence, 'refused.txt'), 'w') as f:
+            f.write(str(e) + '\n')
+        return 2
+    if prev:
+        run['previous'] = prev
     if a.target == 'smoke':
         run['smoke'] = {'run': a.run, 'part': a.part, 'parts': [p.split() for p in a.parts.split(';')], 'only': a.only}
     with open(os.path.join(os.path.dirname(a.out), 'run.json'), 'w') as f:
         json.dump(run, f)
     print(f'emulator: faults checked on {a.ref[:9]}: {", ".join(metas) or "none"}')
+    return 0
+
+
+def previous_of(repo: str, scenarios, given: str):
+    """BR-644: {'ref', 'commit'} of the previous release a scenario of the part installs before REF (its
+    PREVIOUS_RELEASE, or `given` — `make … PREVIOUS=<ref>`); None when no scenario of the part does. Refused: an unknown
+    ref, or two scenarios of one part naming different releases"""
+    refs = sorted({given or s.PREVIOUS_RELEASE for s in scenarios if getattr(s, 'PREVIOUS_RELEASE', None)})
+    if not refs:
+        return None
+    if len(refs) > 1:
+        raise Refused(f'the scenarios of one session name different previous releases: {refs}')
+    try:
+        commit = git_out(repo, 'rev-parse', '--verify', '--quiet', refs[0] + '^{commit}').decode().strip()
+    except Refused:
+        raise Refused(f'the previous release {refs[0]!r} is no commit of this repository')
+    return {'ref': refs[0], 'commit': commit}
+
+
+def cmd_previous(a):
+    r = json.load(open(os.path.join(a.work, 'run.json')))
+    print((r.get('previous') or {}).get('commit', ''))
+    return 0
+
+
+def build_record(apk: str) -> dict:
+    """what build-test-apk.sh recorded beside an APK (<apk>.txt): the package, versions, the certificate, the probe"""
+    out = {}
+    with open(apk[:-len('.apk')] + '.txt', encoding='utf-8') as f:
+        for line in f:
+            m = re.match(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", line)
+            if m and 'package' not in out:
+                out.update(package=m.group(1), version_code=int(m.group(2)), version_name=m.group(3))
+            m = re.match(r'^apk cert sha256: ([0-9a-f]{64})$', line.strip())
+            if m:
+                out['cert'] = m.group(1)
+            m = re.match(r'^(emulator: .*)$', line.strip())
+            if m:
+                out['probe'] = m.group(1)
+            m = re.match(r'^ref: .*  commit: ([0-9a-f]{40})  ', line)
+            if m:
+                out['commit'] = m.group(1)
+    return out
+
+
+def previous_problems(old: dict, new: dict, old_apk: str, new_apk: str, commit: str) -> list:
+    """why the previous APK cannot be installed and updated by REF's in a session (empty: it can)"""
+    bad = []
+    for k in ('package', 'version_code', 'version_name', 'cert', 'probe', 'commit'):
+        if not old.get(k) or not new.get(k):
+            bad.append(f'{k} missing in a build record')
+    if bad:
+        return bad
+    if old['commit'] != commit:
+        bad.append(f'the APK is of {old["commit"][:9]}, not of the previous release {commit[:9]}')
+    if old['package'] != new['package']:
+        bad.append(f'package {old["package"]} vs REF\'s {new["package"]}')
+    if old['cert'] != new['cert']:
+        bad.append('another signing key than REF\'s APK: `adb install -r` would refuse the update')
+    # Android refuses only a LOWER versionCode (INSTALL_FAILED_VERSION_DOWNGRADE); an equal one is an update: a test build's
+    # versionCode follows ELECTRUM_VERSION (get_apk_versioncode.py), which two releases of the fork may share (1.3.1, 1.4.0)
+    if old['version_code'] > new['version_code']:
+        bad.append(f'versionCode {old["version_code"]} above REF\'s {new["version_code"]}: `adb install -r` would refuse a '
+                   f'downgrade')
+    if old['probe'] != new['probe'] or not old['probe'].startswith('emulator: yes'):
+        bad.append(f'another probe: «{old["probe"]}» vs REF\'s «{new["probe"]}»')
+    if os.path.dirname(os.path.abspath(old_apk)) != os.path.dirname(os.path.abspath(new_apk)):
+        bad.append('not in the directory of REF\'s APK (the session mounts that one)')
+    return bad
+
+
+def cmd_check_previous(a):
+    from emutest import faults
+    from emutest.update import VERSION_PYC
+    run_path = os.path.join(a.work, 'run.json')
+    r = json.load(open(run_path))
+    old, new = build_record(a.apk), build_record(a.ref_apk)
+    bad = previous_problems(old, new, a.apk, a.ref_apk, r['previous']['commit'])
+    if bad:
+        print('emulator: harness error: the previous release\'s APK: ' + '; '.join(bad), file=sys.stderr)
+        return 3
+    pyc = {}
+    for k, apk in (('version_pyc', a.apk), ('ref_version_pyc', a.ref_apk)):
+        b = faults.tar_member(faults.private_tar(apk), VERSION_PYC)
+        if b is None:
+            print(f'emulator: harness error: {VERSION_PYC} is not packed in {apk}', file=sys.stderr)
+            return 3
+        pyc[k] = faults.sha256(b)
+    if pyc['version_pyc'] == pyc['ref_version_pyc']:
+        print(f'emulator: harness error: the two APKs pack the same {VERSION_PYC}', file=sys.stderr)
+        return 3
+    r['previous'].update(apk=os.path.basename(a.apk), sha256=hashlib.sha256(open(a.apk, 'rb').read()).hexdigest(),
+                         version_name=old['version_name'], version_code=old['version_code'],
+                         ref_version_name=new['version_name'], ref_version_code=new['version_code'], **pyc)
+    json.dump(r, open(run_path, 'w'))
+    print(f'emulator: the previous release {r["previous"]["ref"]} ({old["version_name"]}, versionCode '
+          f'{old["version_code"]}) under REF ({new["version_name"]}, {new["version_code"]}): {os.path.basename(a.apk)}')
     return 0
 
 
@@ -206,6 +315,7 @@ def cmd_run(a):
     a.apk_sha256 = r.get('apk_sha256', '')
     a.harness_commit = r.get('harness_commit', '')
     a.smoke = r.get('smoke')
+    a.previous = r.get('previous')
     a.emu_image = env.get('EMU_IMAGE')
     a.stand_image = env.get('STAND_IMAGE')
     return runner.run(a)
@@ -529,6 +639,12 @@ def main():
     s.add_argument('--part', type=int, default=0)
     s.add_argument('--parts', default='')
     s.add_argument('--only', action='store_true')
+    s.add_argument('--previous', default='')
+    s = sub.add_parser('previous')
+    s.add_argument('--work', required=True)
+    s = sub.add_parser('check-previous')
+    for k in ('--work', '--apk', '--ref-apk'):
+        s.add_argument(k, required=True)
     s = sub.add_parser('check-apk')
     s.add_argument('--apk', required=True)
     s.add_argument('--faults', required=True)
@@ -550,7 +666,8 @@ def main():
     for k in ('--src', '--dst', '--seed', '--wordlist'):
         s.add_argument(k, required=True)
     a = p.parse_args()
-    return {'sessions': cmd_sessions, 'snapshot': cmd_snapshot, 'smoke-result': cmd_smoke_result, 'prepare': cmd_prepare, 'check-apk': cmd_check_apk, 'run': cmd_run, 'verdict': cmd_verdict,
+    return {'sessions': cmd_sessions, 'snapshot': cmd_snapshot, 'smoke-result': cmd_smoke_result, 'prepare': cmd_prepare, 'check-apk': cmd_check_apk,
+            'previous': cmd_previous, 'check-previous': cmd_check_previous, 'run': cmd_run, 'verdict': cmd_verdict,
             'smoke-gate': cmd_smoke_gate, 'redact-log': cmd_redact_log}[a.cmd](a)
 
 

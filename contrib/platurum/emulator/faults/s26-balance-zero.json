@@ -1,0 +1,12 @@
+{
+ "id": "s26-balance-zero",
+ "layer": "py",
+ "scenario": "S26",
+ "check": "s26.balance",
+ "br": "BR-644",
+ "why": "the on-chain coins the wallet holds are not shown after the update: Home's confirmed on-chain amount is 0",
+ "target": "electrum/gui/qml/qewallet.py",
+ "old": "        self._confirmedbalance.satsInt = c+x\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s26-balance-zero'\n        self._confirmedbalance.satsInt = 0\n",
+ "expect": "Home shows «0», not the hand value"
+}

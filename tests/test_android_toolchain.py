@@ -18,6 +18,9 @@ p4a would write another Python or OpenSSL into the shared build cache.
 - TestCopyListLinter (LINTER: the guard's function is cut out of the script TEXT and run with bash): the COPY sources it
   reads from the tree's real contrib/android/Dockerfile, from a Dockerfile with the four COPY lines of the base (602bc0ba5),
   and a Dockerfile copying an unlisted file in the continuation form (refused); one version line per recipe.
+- TestP4aArgs (behaviour, review PB-1; one LINTER method reading the spec): both scripts refuse a build whose log's p4a
+  commands lack the spec's p4a.extra_args (--skip-prebuilt, --no-optimize-python), on p4a command lines recorded from
+  real builds (tests/fixtures_android/p4a_run_lines/).
 
 Expected values are literals: the names of plan v3 D5′ (today's shared ones, `electrum-android-builder-img-platurum`,
 `electrum-android-builder-cont-platurum`), the five COPY sources of upstream 4.9.0's Dockerfile and the four of the base
@@ -91,9 +94,13 @@ TOOLCHAIN = {
 OLDER = {
     'the Dockerfile': ('contrib/android/Dockerfile', TOOLCHAIN['contrib/android/Dockerfile'] + 'RUN true\n',
                        'contrib/android/Dockerfile'),
+    # review B I2: every one of the five COPY sources has its row
+    'apt.sources.list': ('contrib/android/apt.sources.list', 'deb snapshot b\n', 'contrib/android/apt.sources.list'),
     'apt.preferences': ('contrib/android/apt.preferences', 'Package: other\n', 'contrib/android/apt.preferences'),
     'the Gradle metadata': ('contrib/android/gradle-verification-metadata.xml', '<other/>\n',
                             'contrib/android/gradle-verification-metadata.xml'),
+    'requirements-build-base': ('contrib/deterministic-build/requirements-build-base.txt', 'pip==0\n',
+                                'contrib/deterministic-build/requirements-build-base.txt'),
     'requirements-build-android': ('contrib/deterministic-build/requirements-build-android.txt', 'build==0\n',
                                    'contrib/deterministic-build/requirements-build-android.txt'),
     'python3 3.11.16': ('contrib/android/p4a_recipes/python3/__init__.py', _recipe('3.11.16'),
@@ -162,9 +169,9 @@ class TestBuilderNames(unittest.TestCase):
 
 class _GuardRepo:
     """a temporary repository: TOOLCHAIN committed as c1 (with an `older` change) and c2 (TOOLCHAIN itself, HEAD); its
-    contrib/android/build.sh a stand-in writing `ran` to the canary and failing"""
+    contrib/android/build.sh a stand-in writing `ran` to the canary and failing (or, given, `build_sh_body`)"""
 
-    def __init__(self, tmp, older, *, build_sh_reads_override=True):
+    def __init__(self, tmp, older, *, build_sh_reads_override=True, build_sh_body=None):
         self.tmp = tmp
         self.repo = os.path.join(tmp, 'repo')
         self.canary = os.path.join(tmp, 'canary')
@@ -172,8 +179,8 @@ class _GuardRepo:
         files['contrib/android/make_apk.sh'] = '#!/bin/bash\nexport APP_PACKAGE_DOMAIN=app.platurum.test\n    export APP_PACKAGE_NAME=wallet\n'
         files['contrib/android/build.sh'] = (
             '#!/bin/bash\n# electrum-android-builder-cont-platurum'
-            + (' PLATURUM_BUILDER_TAG' if build_sh_reads_override else '') +
-            f'\necho ran >> "{self.canary}"\nexit 7\n')
+            + (' PLATURUM_BUILDER_TAG' if build_sh_reads_override else '') + '\n'
+            + (f'echo ran >> "{self.canary}"\nexit 7\n' if build_sh_body is None else build_sh_body))
         files['contrib/platurum/locale/po/ru_RU.po'] = ''
         files['electrum/version.py'] = "ELECTRUM_VERSION = '4.9.0'\nPLATURUM_VERSION = '1.2.3'\n"
         with open(os.path.join(ROOT, 'contrib', 'android', 'get_apk_versioncode.py'), encoding='utf-8') as f:
@@ -291,6 +298,7 @@ def _toolchain_lines_function():
 class TestCopyListLinter(unittest.TestCase):
     """LINTER: build-test-apk.sh's toolchain_lines, cut out of the script text, run with bash on trees holding a
     Dockerfile (the same function text stands in build-release-apk.sh: compared below)"""
+    maxDiff = None
 
     def lines_of(self, tree):
         r = subprocess.run(['bash', '-c', _toolchain_lines_function() + '\ntoolchain_lines "$1"', 'x', tree],
@@ -319,10 +327,17 @@ class TestCopyListLinter(unittest.TestCase):
         self.assertEqual((0, sorted(UPSTREAM_COPIES[:4]), ''), self.copied(base))
 
     def test_an_unlisted_source_in_the_continuation_form_is_refused(self):
-        text = TOOLCHAIN['contrib/android/Dockerfile'] + 'COPY --chown=user contrib/android/extra.txt \\\n    /opt/extra.txt\n'
-        rc, _, err = self.copied(text)
-        self.assertEqual((1, 'contrib/android/Dockerfile copies contrib/android/extra.txt, which the toolchain check does not compare'),
-                         (rc, err))
+        rows = {
+            'the unlisted source on the COPY line, its destination on the next':
+                'COPY --chown=user contrib/android/extra.txt \\\n    /opt/extra.txt\n',
+            # review B I1: a listed source on the COPY line and the unlisted one on a continuation line — seen only when
+            # the continuation lines are joined into the instruction
+            'a listed source on the COPY line, the unlisted one on a continuation line':
+                'COPY --chown=user contrib/android/apt.preferences \\\n    contrib/android/extra.txt \\\n    /opt/extra/\n',
+        }
+        got = {name: self.copied(TOOLCHAIN['contrib/android/Dockerfile'] + copy)[::2] for name, copy in rows.items()}
+        self.assertEqual({name: (1, 'contrib/android/Dockerfile copies contrib/android/extra.txt, which the toolchain '
+                                    'check does not compare') for name in rows}, got)
 
     def test_one_version_line_per_recipe(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -416,8 +431,7 @@ class TestToolchainVerdicts(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 for name, (out, rc, text) in _toolchain_rows(rec).items():
                     r = TestReleaseAabVerifyOnly._run(None, os.path.realpath(tmp), out, args)
-                    got[f'{kind}: {name}'] = (r.returncode, text.replace('@K@', kind).replace(
-                        'toolchain: cpython', 'toolchain: cpython') in r.stdout + r.stderr)
+                    got[f'{kind}: {name}'] = (r.returncode, text.replace('@K@', kind) in r.stdout + r.stderr)
                     want[f'{kind}: {name}'] = (rc, True)
         self.assertEqual(want, got)
 
@@ -514,6 +528,113 @@ class TestToolchainSectionLinter(unittest.TestCase):
         got['no dexdump'] = self.run_section({'classes.dex': b'Lkotlin/Unit;'}, dexdump=False)['kotlin_missing']
         got['no dex'] = self.run_section({'assets/x': b''})['kotlin_missing']
         self.assertEqual({**{k: w for k, (_, w) in rows.items()}, 'no dexdump': 'none', 'no dex': 'none'}, got)
+
+
+P4A_RUN_LINES = os.path.join(ROOT, 'tests', 'fixtures_android', 'p4a_run_lines')
+SPEC = os.path.join(ROOT, 'contrib', 'android', 'buildozer_qml.spec')
+P4A_STEP = 'check the p4a arguments in the build log (BR-640)'
+# the end of every recorded line: the spec's p4a.extra_args, which buildozer appends to a p4a command last
+RECORDED_EXTRA = ", '--no-optimize-python', '--skip-prebuilt']"
+
+
+def _recorded_p4a_lines(name):
+    """the three p4a command lines recorded from a real build's log (tests/fixtures_android/README.md): the `aab -h`
+    probe, create, apk"""
+    with open(os.path.join(P4A_RUN_LINES, name), encoding='utf-8') as f:
+        return f.read().splitlines()
+
+
+def _p4a_outcome(out, rc):
+    """(the step the run failed at, and the refusal's text when it is the p4a check's), or ('OK', the exit code)"""
+    m = re.search(r"FAILED at step '([^']*)': (.*)", out)
+    if m is None:
+        return ('OK', rc)
+    return (m.group(1), m.group(2) if m.group(1) == P4A_STEP else None)
+
+
+class TestP4aArgs(unittest.TestCase):
+    """behaviour (review of track android-490, PB-1): the spec's p4a.extra_args (--skip-prebuilt: without it p4a installs
+    a wheel pip finds for a requirement instead of building the pinned recipe, no hash checked; --no-optimize-python)
+    are refused by both build scripts when a p4a command of the build's log lacks them. The real build-test-apk.sh
+    (the guard's temporary repository, a stand-in build.sh printing the log and ending 0: a pass reaches `locate APK`,
+    where it fails with no APK) and the real build-release-apk.sh (tests/test_android_release_id.py's _ClonePrep: a pass
+    ends OK), each on the p4a command lines recorded from a real build of its own (tests/fixtures_android/p4a_run_lines/),
+    changed one way per row. Expected values: the check's step and refusal texts, typed."""
+    maxDiff = None
+    PASSES = {'test': ('locate APK', None), 'release': ('OK', 0)}
+
+    def run_test_script(self, log_text):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            g = _GuardRepo(tmp, None, build_sh_body='cat "$STANDIN_P4A_LOG"\nexit 0\n')
+            _write(os.path.join(g.repo, 'contrib', 'platurum', 'build-test-apk.sh'), open(TEST_SCRIPT).read())
+            area = os.path.join(tmp, 'area')
+            os.makedirs(area)
+            open(os.path.join(area, 'android_debug.keystore'), 'w').close()
+            log = os.path.join(tmp, 'p4a.log')
+            _write(log, log_text)
+            r = subprocess.run(['bash', os.path.join(g.repo, 'contrib', 'platurum', 'build-test-apk.sh'), 'x86_64',
+                                '--ref', g.c1], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL,
+                               env=g.env(PLATURUM_BUILD_DIR=area, STANDIN_P4A_LOG=log))
+            return _p4a_outcome(r.stdout + r.stderr, r.returncode)
+
+    def run_release_script(self, log_text):
+        from tests.test_android_release_id import _ClonePrep
+        with tempfile.TemporaryDirectory() as tmp:
+            c = _ClonePrep(os.path.realpath(tmp))
+            log = os.path.join(c.t, 'p4a.log')
+            _write(log, log_text)
+            r = c.run(env={'STANDIN_P4A_LOG': log})
+            return _p4a_outcome(r.stdout + r.stderr, r.returncode)
+
+    def test_the_recorded_lines_changed_one_way_each(self):
+        def without(line, flag):
+            self.assertEqual(1, line.count(f", '{flag}'"), line[:120])
+            return line.replace(f", '{flag}'", '')
+        lack = '{} of the p4a command lines in the build log lack {} (contrib/android/buildozer_qml.spec p4a.extra_args)'
+        got, want = {}, {}
+        for script, name, run in (('test', 'test-arm64-v8a.log', self.run_test_script),
+                                  ('release', 'release-arm64-v8a.log', self.run_release_script)):
+            lines = _recorded_p4a_lines(name)
+            self.assertEqual(["aab', '-h", 'create', 'apk'],
+                             [re.search(r"'pythonforandroid\.toolchain', '(aab', '-h|[a-z]+)'", l).group(1) for l in lines])
+            probe, create, package = lines
+            rows = {
+                'as recorded': ([probe, create, package], None),
+                'without --skip-prebuilt (the spec without it)': ([without(l, '--skip-prebuilt') for l in lines],
+                                                                  lack.format(2, '--skip-prebuilt')),
+                'without --no-optimize-python': ([without(l, '--no-optimize-python') for l in lines],
+                                                 lack.format(2, '--no-optimize-python')),
+                '--skip-prebuilt on the create line only': ([probe, create, without(package, '--skip-prebuilt')],
+                                                            lack.format(1, '--skip-prebuilt')),
+                'no create line': ([probe, package], 'the build log holds no p4a create command line'),
+                'only the probe of the package command': ([probe, create],
+                                                          'the build log holds no p4a apk or aab command line'),
+            }
+            for row, (log_lines, refusal) in rows.items():
+                got[(script, row)] = run('\n'.join(log_lines) + '\n')
+                want[(script, row)] = self.PASSES[script] if refusal is None else (P4A_STEP, refusal)
+        self.assertEqual(want, got)
+
+    def test_the_tree_s_spec_reaches_the_log_with_both(self):
+        """LINTER (it reads contrib/android/buildozer_qml.spec): the recorded lines with their spec part replaced by the
+        tree's p4a.extra_args as buildozer passes them — split by shlex and appended to every p4a command last
+        (buildozer/targets/android.py:117-118 and 132 in the builder image electrum-android-builder-img-platurum-br640,
+        buildozer 6c4a4de), the list printed with repr — pass both scripts: the spec without a flag makes every build
+        refuse its own log"""
+        import configparser
+        import shlex
+        spec = configparser.ConfigParser(allow_no_value=True, interpolation=None)
+        spec.read(SPEC, encoding='utf-8')
+        words = shlex.split(spec.get('app', 'p4a.extra_args', fallback=''))
+
+        def from_spec(name):
+            lines = _recorded_p4a_lines(name)
+            self.assertEqual([True] * 3, [l.endswith(RECORDED_EXTRA) for l in lines])
+            return ''.join(l[:-len(RECORDED_EXTRA)] + ''.join(', ' + repr(w) for w in words) + ']\n' for l in lines)
+        got = {'test': self.run_test_script(from_spec('test-arm64-v8a.log')),
+               'release': self.run_release_script(from_spec('release-arm64-v8a.log'))}
+        self.assertEqual(self.PASSES, got)
 
 
 if __name__ == '__main__':

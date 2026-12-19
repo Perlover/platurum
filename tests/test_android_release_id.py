@@ -384,10 +384,14 @@ bound_methods 0
 ### toolchain (BR-640)
 cpython 3.14.10
 openssl 3.5.9
+kotlin_referenced 899
 kotlin_missing 0
 """
 # (BR-640, track android-490, plan v3 D6: the toolchain section added by hand, its values those of plan v3 D1 — the
-# trees of these cells carry the python3 and openssl recipes with them, toolchain_recipes below)
+# trees of these cells carry the python3 and openssl recipes with them, toolchain_recipes below; review B I4: its
+# kotlin_referenced line typed from the record of the track's real release APK, 19.12.2026 — 899
+# (release/out/2026-12-19-130333-07a48bbb7/Platurum-1.4.1-arm64-v8a-release-unsigned.txt; the bundle's universal APK of
+# 2026-12-19-130708-07a48bbb7 printed the same 899))
 # (BR-458, track emu-harness, plan v1 P10 + check E9/E10/E17: the harness section as the scripts print it for a build
 # without the probe, added by hand; scan_control = the lines carrying ELECTRUM_VERSION (review round 1 R5): 10, measured
 # 06.12.2026 on the test APK …-210824-arm64-v8a-ec9dd25fb)
@@ -614,6 +618,10 @@ STANDIN_DIST = (
     '"    implementation files(\'src/main/libs/Qt6AndroidQuick.jar\')" "}" > "$P/dists/wallet/build.gradle"\n'
     'for j in Qt6Android Qt6AndroidQuick; do echo "arm64 $j" > "$P/build/libs_collections/wallet/jar/$j.jar"; '
     'cp "$P/build/libs_collections/wallet/jar/$j.jar" "$P/dists/wallet/src/main/libs/$j.jar"; done\n')
+# BR-640 (review of track android-490, PB-1): the p4a command lines a release build's log holds, recorded from a real
+# release APK build (tests/fixtures_android/README.md): build-release-apk.sh refuses a log whose p4a commands lack the
+# spec's p4a.extra_args
+STANDIN_P4A_LINES = os.path.join(ROOT, 'tests', 'fixtures_android', 'p4a_run_lines', 'release-arm64-v8a.log')
 
 
 class _ClonePrep:
@@ -670,12 +678,14 @@ class _ClonePrep:
             f.write(self.clone + '\n')
 
     def write_build_sh(self, extra):
-        """the stand-in build.sh: the wallet dist of this ABI as p4a leaves it (STANDIN_DIST: build.gradle packing two
-        jars, equal to those of the collection), $extra (shell, run in the clone), then a fresh APK in dist/ and the Qt
-        jar line"""
+        """the stand-in build.sh: the p4a command lines buildozer logs (BR-640, review PB-1: those of a real release
+        build, STANDIN_P4A_LINES, or the file $STANDIN_P4A_LOG names), the wallet dist of this ABI as p4a leaves it
+        (STANDIN_DIST: build.gradle packing two jars, equal to those of the collection), $extra (shell, run in the
+        clone), then a fresh APK in dist/ and the Qt jar line"""
         p = os.path.join(self.repo, 'contrib', 'android', 'build.sh')
         with open(p, 'w', encoding='utf-8') as f:
-            f.write('#!/bin/bash\nset -e\ncd "$(dirname "$0")/../.."\n' + STANDIN_DIST + extra +
+            f.write('#!/bin/bash\nset -e\ncd "$(dirname "$0")/../.."\n'
+                    f'cat "${{STANDIN_P4A_LOG:-{STANDIN_P4A_LINES}}}"\n' + STANDIN_DIST + extra +
                     '\nmkdir -p dist\necho fresh > dist/Platurum-1.2.3-arm64-v8a-release-unsigned.apk\n'
                     'echo "--add-jar build-arm64-v8a/build/libs_collections/wallet/jar/Qt6Android.jar"\n')
         os.chmod(p, 0o755)

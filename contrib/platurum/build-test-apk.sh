@@ -39,7 +39,8 @@
 # The build is ./contrib/android/build.sh qml ARCH debug in the clone (Docker image
 # electrum-android-builder-img-platurum). Everything after taking the lock runs under it (the cache copy too).
 # BR-640: before it, the clone's toolchain (the builder image's inputs, the versions of the python3, hostpython3 and
-# openssl recipes) must be this tree's: an older ref with another toolchain is refused, never built by its own build.sh.
+# openssl recipes) must be this tree's: an older ref with another toolchain is refused, never built by its own build.sh;
+# after it, the p4a commands of its log must carry the spec's p4a.extra_args (--skip-prebuilt, --no-optimize-python).
 # Fails loudly on any step: "build-test-apk: FAILED at step '<step>': <reason>", non-zero exit.
 #
 # Rules for test builds (the owner's):
@@ -141,6 +142,28 @@ print('\n'.join(lines))
 PY
 }
 
+# BR-640 (review of track android-490, PB-1): the p4a commands of build log $1 carry the spec's p4a.extra_args. buildozer
+# (log_level 2) logs every command it runs as "# Run [<argv as a Python list>]" and appends p4a.extra_args to every p4a
+# command (buildozer/targets/android.py :117-118, :132; buildozer 6c4a4de of the builder image). Every `create` line
+# (the recipes and the requirements) and every `apk` or `aab` line (the package; not buildozer's `aab -h` probe) must
+# carry --skip-prebuilt (without it p4a installs a wheel pip finds for a requirement instead of building the pinned
+# recipe, and checks no hash) and --no-optimize-python (asserts kept), each as an argument of its own; a log with no
+# create or no package line is refused too, never passed as one without p4a commands
+check_p4a_args() {
+    local log="$1" runs n f
+    runs=$({ grep -a -E "# Run \[.*'pythonforandroid\.toolchain', '(create|apk|aab)', " "$log" || true; } \
+        | { grep -v -E "'pythonforandroid\.toolchain', '(apk|aab)', '-h'" || true; })
+    n=$({ grep -c -E "'pythonforandroid\.toolchain', 'create', " <<<"$runs" || true; })
+    [ "$n" -ge 1 ] || die "the build log holds no p4a create command line"
+    n=$({ grep -c -E "'pythonforandroid\.toolchain', '(apk|aab)', " <<<"$runs" || true; })
+    [ "$n" -ge 1 ] || die "the build log holds no p4a apk or aab command line"
+    for f in --skip-prebuilt --no-optimize-python; do
+        n=$({ grep -c -v -F "'$f'" <<<"$runs" || true; })
+        [ "$n" = 0 ] || die "$n of the p4a command lines in the build log lack $f (contrib/android/buildozer_qml.spec p4a.extra_args)"
+    done
+    echo "p4a: --skip-prebuilt and --no-optimize-python on all $(wc -l <<<"$runs") command lines (create, package)"
+}
+
 # BR-640: the version = "…" of recipe $2 (python3, openssl) of tree $1; nothing printed and exit 1 unless exactly one
 recipe_version() {
     local f="$1/contrib/android/p4a_recipes/$2/__init__.py" v
@@ -161,7 +184,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --emulator) EMULATOR=1; shift ;;
-        -h|--help) sed -n '2,51p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,52p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -333,6 +356,9 @@ echo "build exit code: $BUILD_RC, ${BUILD_SECS}s"
 [ "$BUILD_RC" = 0 ] || { tail -n 40 "$LOG" >&2; die "build.sh exited $BUILD_RC (log: $LOG)"; }
 bad_owner=$(find "$CLONE" -xdev ! -user "$(id -u)" -print -quit)
 [ -z "$bad_owner" ] || die "build left files not owned by uid $(id -u), e.g. $bad_owner"
+
+step "check the p4a arguments in the build log (BR-640)"
+check_p4a_args "$LOG"
 
 step "locate APK"
 # exactly one APK of this arch, made by this build (the clone's dist/ was removed before it)

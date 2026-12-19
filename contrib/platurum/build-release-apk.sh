@@ -45,7 +45,8 @@
 # link, and what the container printed (and what the verification containers print, stdout and stderr) reaches the
 # terminal as printable ASCII only. No builder container may exist when it starts. BR-640: the clone's toolchain (the
 # builder image's inputs, the versions of the python3, hostpython3 and openssl recipes) must be this tree's, checked
-# before the build: an older ref with another toolchain is refused, never built by its own build.sh.
+# before the build: an older ref with another toolchain is refused, never built by its own build.sh; after it, the p4a
+# commands of its log must carry the spec's p4a.extra_args (--skip-prebuilt, --no-optimize-python).
 # Nothing here signs: signing is a separate step (contrib/platurum/release/). The checks (offline container, read-only):
 # first, for the APK and the bundle's universal APK (BR-458): the emulator probe and the harness's fault marker are not
 # packed (testkit, testkit_marker, fault_markers 0 on the decompressed archive and the dex; scan_control >= 1);
@@ -238,6 +239,28 @@ print('\n'.join(lines))
 PY
 }
 
+# BR-640 (review of track android-490, PB-1): the p4a commands of build log $1 carry the spec's p4a.extra_args. buildozer
+# (log_level 2) logs every command it runs as "# Run [<argv as a Python list>]" and appends p4a.extra_args to every p4a
+# command (buildozer/targets/android.py :117-118, :132; buildozer 6c4a4de of the builder image). Every `create` line
+# (the recipes and the requirements) and every `apk` or `aab` line (the package; not buildozer's `aab -h` probe) must
+# carry --skip-prebuilt (without it p4a installs a wheel pip finds for a requirement instead of building the pinned
+# recipe, and checks no hash) and --no-optimize-python (asserts kept), each as an argument of its own; a log with no
+# create or no package line is refused too, never passed as one without p4a commands
+check_p4a_args() {
+    local log="$1" runs n f
+    runs=$({ grep -a -E "# Run \[.*'pythonforandroid\.toolchain', '(create|apk|aab)', " "$log" || true; } \
+        | { grep -v -E "'pythonforandroid\.toolchain', '(apk|aab)', '-h'" || true; })
+    n=$({ grep -c -E "'pythonforandroid\.toolchain', 'create', " <<<"$runs" || true; })
+    [ "$n" -ge 1 ] || die "the build log holds no p4a create command line"
+    n=$({ grep -c -E "'pythonforandroid\.toolchain', '(apk|aab)', " <<<"$runs" || true; })
+    [ "$n" -ge 1 ] || die "the build log holds no p4a apk or aab command line"
+    for f in --skip-prebuilt --no-optimize-python; do
+        n=$({ grep -c -v -F "'$f'" <<<"$runs" || true; })
+        [ "$n" = 0 ] || die "$n of the p4a command lines in the build log lack $f (contrib/android/buildozer_qml.spec p4a.extra_args)"
+    done
+    echo "p4a: --skip-prebuilt and --no-optimize-python on all $(wc -l <<<"$runs") command lines (create, package)"
+}
+
 # ---------- arguments ----------
 ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; VERIFY_ONLY=""; AAB=0; VARIANT=play
 while [ $# -gt 0 ]; do
@@ -248,7 +271,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --verify-only) [ $# -ge 2 ] || die "--verify-only needs a file"; VERIFY_ONLY="$2"; shift 2 ;;
-        -h|--help) sed -n '2,68p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,69p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -861,6 +884,9 @@ if [ -d "$TEST_SRC/.buildozer_qml" ]; then
     touched=$(find "$TEST_SRC/.buildozer_qml" -maxdepth 5 -newermt "@$T0" -print -quit)
     [ -z "$touched" ] || die "the test build cache changed during this build: $touched"
 fi
+
+step "check the p4a arguments in the build log (BR-640)"
+check_p4a_args "$LOG"
 
 step "check the Qt jars came from this ABI's wallet dist"
 grep -q -- "build-$ARCH/build/libs_collections/wallet/jar/Qt6Android.jar" "$LOG" \

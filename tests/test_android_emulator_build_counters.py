@@ -89,6 +89,8 @@ class TestTestScriptVerdicts(unittest.TestCase):
         for i in range(34):  # fork_catalogs 34 in the recording
             open(os.path.join(po, f'l{i:02d}_XX.po'), 'w').close()
         shutil.copy(TEST_SCRIPT, os.path.join(self.tree, 'contrib', 'platurum', 'build-test-apk.sh'))
+        from tests.test_android_release_id import toolchain_recipes
+        toolchain_recipes(self.tree)   # BR-640: the recipes the script reads its expected toolchain from
         for cmd in (['git', 'init', '-q'], ['git', 'add', '-A'],
                     ['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 't']):
             subprocess.run(cmd, cwd=self.tree, check=True, capture_output=True, timeout=60)

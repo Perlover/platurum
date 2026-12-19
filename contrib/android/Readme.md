@@ -80,6 +80,24 @@ Having a several months old build cache might also cause confusing build failure
 in such a case, worth a try clearing it.
 
 
+### The build fails with "Dependency verification failed". What now?
+Gradle checks everything it downloads against the hashes in `gradle-verification-metadata.xml`.
+If the gradle or android gradle plugin version of python-for-android has changed, or the Google Play variant's
+dependency (`electrum/gui/qml/play/gradle.dependencies`), regenerate the file (Platurum: it covers both variants and the
+Google Play bundle, and the script holds the machine's heavy-work lock; `PLATURUM_BUILDER_TAG` names the builder image):
+```
+$ ./contrib/android/update_gradle_verification_metadata.sh
+```
+Otherwise a download does not match its pinned hash. Find out why, instead of regenerating the file.
+
+### Platurum: the builder's names and the toolchain check (BR-640)
+`build.sh` builds the image `PLATURUM_BUILDER_TAG` (default `electrum-android-builder-img-platurum`) and runs the container
+`PLATURUM_BUILDER_CONTAINER` (default `electrum-android-builder-cont-platurum`); a track that changes the toolchain sets
+its own, so the shared image is never retagged. `contrib/platurum/build-{test,release}-apk.sh` refuse to build a ref
+whose builder image inputs (this Dockerfile and the files it copies) or Python/OpenSSL recipe versions differ from the
+tree the script is in: that ref's own `build.sh` would retag the shared image and write another Python into the cache.
+
+
 ### How do I deploy on connected phone for quick testing?
 Assuming `adb` is installed:
 ```

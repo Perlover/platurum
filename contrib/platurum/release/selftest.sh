@@ -37,7 +37,10 @@ REPO=$(git -C "$SELF_DIR" rev-parse --show-toplevel 2>/dev/null) \
     || fatal "$SELF_DIR is not inside a git work tree; run the selftest from a checkout of the repository"
 COMMON_DIR=$(git -C "$SELF_DIR" rev-parse --path-format=absolute --git-common-dir)
 BUILD_DIR="${PLATURUM_BUILD_DIR:-$(dirname "$COMMON_DIR")/.apk-build}"   # as build-test-apk.sh
-IMAGE=electrum-android-builder-img-platurum:latest
+# the builder image (BR-640: PLATURUM_BUILDER_TAG names another one, a track's own; default the shared tag)
+IMAGE="${PLATURUM_BUILDER_TAG:-electrum-android-builder-img-platurum}:latest"
+# the image the Makefile's SIGN_IMAGE names when none is given (release/Makefile, a literal: spelled here independently)
+DEFAULT_SIGN_IMAGE=electrum-android-builder-img-platurum:latest
 # the key image, spelled here independently of the product (its RepoDigest read on 26.11.2026)
 KEY_REF=eclipse-temurin@sha256:7a65df4b22d2de92d4e04056e884f3b9122d70b21e2847fd66084278bd0ce037
 KEY_TAG=platurum-release-jre:7a65df4b22d2
@@ -59,6 +62,8 @@ REAL_DOCKER=$(command -v docker)
 # the image ID the product must pin and run by, read here independently of the product
 PIN_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) || fatal "image $IMAGE not found"
 [[ "$PIN_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || fatal "unexpected image ID form: $PIN_ID"
+DEFAULT_SIGN_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$DEFAULT_SIGN_IMAGE" 2>/dev/null) || fatal "image $DEFAULT_SIGN_IMAGE not found"
+[[ "$DEFAULT_SIGN_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || fatal "unexpected image ID form: $DEFAULT_SIGN_ID"
 KEY_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$KEY_REF" 2>/dev/null) || fatal "key image $KEY_REF not found (release-key.sh image)"
 [[ "$KEY_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || fatal "unexpected image ID form: $KEY_ID"
 [ "$KEY_ID" != "$PIN_ID" ] || fatal "the key image and the builder image are one image"
@@ -1083,8 +1088,9 @@ rk x1a sign --keystore "$X/developer.p12" --name developer --expect "$X/develope
 ok_eq X1 "no pin: exit code, the message naming pin, no OUT, no container" \
     "$RC $(grep -c "^release-key: refused: image pin $X/developer.image-id is not a regular file; pin the reviewed signing image first: release-key.sh pin (README \"The image pin\")\$" "$T/io/x1a.err") $(absent "$T/out/x1a.apk") $(( $(shim_runs) - R0 ))" \
     "1 1 absent 0"
-mk x1p pin KEY_DIR="$X" REVIEWED_ID="$PIN_ID"
-ok_eq X1 "make pin: exit code, the pin" "$RC $(cat -- "$X/developer.image-id" 2>&1)" "0 $PIN_ID"
+# make pin without SIGN_IMAGE pins the Makefile's default image (= PIN_ID unless PLATURUM_BUILDER_TAG names another builder)
+mk x1p pin KEY_DIR="$X" REVIEWED_ID="$DEFAULT_SIGN_ID"
+ok_eq X1 "make pin: exit code, the pin" "$RC $(cat -- "$X/developer.image-id" 2>&1)" "0 $DEFAULT_SIGN_ID"
 rk x1b sign --keystore "$X/developer.p12" --name developer --expect "$X/developer.cert-sha256" --password-file "$X/developer.password" \
     "$APK" "$T/out/x1b.apk"
 ok_eq X1 "after the pin: sign exit code, signer digest (own apksigner) == own keytool digest of the key" \
@@ -6230,7 +6236,10 @@ stub_id, pu_mode, pu_image = sys.argv[12:15]
 PU_NET = ('container:' + stub_id) if pu_mode == 'stub' else 'bridge'
 # the token image and the selftest's images committed from it or from the builder image (F, G40, GX)
 TOKEN_IDS = {token_id} | set(derived.split())
-SIGN_IDS = {image} | ({z_id} if z_id else set()) | TOKEN_IDS
+# BR-640: X1 pins the image the Makefile's SIGN_IMAGE names by default (DEFAULT_SIGN_ID, = image unless
+# PLATURUM_BUILDER_TAG names another builder), and X's signings run it
+import os
+SIGN_IDS = {image} | ({z_id} if z_id else set()) | TOKEN_IDS | ({os.environ['C5_DEFAULT_SIGN_ID']} if os.environ.get('C5_DEFAULT_SIGN_ID') else set())
 IMAGES = {'create': {key_id}, 'check': {key_id}, 'precheck': SIGN_IDS, 'sign': SIGN_IDS, 'verify': SIGN_IDS,
           'pin': SIGN_IDS | {key_id}, 'tprobe': TOKEN_IDS, 'tcheck': TOKEN_IDS, 'tsign': TOKEN_IDS,
           'typrobe': TOKEN_IDS, 'tyimport': TOKEN_IDS, 'tykman': TOKEN_IDS, 'tyslot': TOKEN_IDS, 'pepk': {key_id},
@@ -6334,7 +6343,7 @@ print('play %d playup %d' % (counts.get('play', 0), counts.get('playup', 0)))
 print('playimg %d' % counts.get('playimg', 0))
 for b in bad[:5]: print('  ' + b)
 EOF
-SHIM=$(python3 -I "$T/c5.py" "$SHIM_LOG" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" "$KEY_ID" "$(cat -- "$T/z-id" 2>/dev/null)" "$KEY_TAG" \
+SHIM=$(C5_DEFAULT_SIGN_ID="$DEFAULT_SIGN_ID" python3 -I "$T/c5.py" "$SHIM_LOG" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" "$KEY_ID" "$(cat -- "$T/z-id" 2>/dev/null)" "$KEY_TAG" \
     "$TOKEN_ID" "${DERIVED[*]}" "$PU_STUB_ID" stub "$KEY_ID")
 while IFS= read -r l; do echo "selftest: shim: $l"; done <<<"$SHIM"
 ok_eq C5 "shim saw runs of every container kind (each >= 1)" \

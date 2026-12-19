@@ -1,0 +1,116 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+buildscript {
+    repositories {
+       google()
+       mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.1.0'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+
+apply plugin: 'com.android.application'
+
+
+android {
+    namespace 'app.platurum.test.electrum'
+    compileSdkVersion 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        minSdkVersion 26
+        targetSdkVersion 36
+        versionCode 45409003
+        versionName '1.4.1'
+        manifestPlaceholders = [:]
+    }
+
+    // find aars
+    repositories {
+        flatDir {
+            dirs 'libs' // Points to the libs directory
+        }
+    }
+	
+	packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        doNotStrip '**/*.so'
+        
+	}
+	
+
+    signingConfigs {
+        debug {
+            storeFile file(System.getenv("P4A_DEBUG_KEYSTORE"))
+            keyAlias System.getenv("P4A_DEBUG_KEYALIAS")
+            storePassword System.getenv("P4A_DEBUG_KEYSTORE_PASSWD")
+            keyPassword System.getenv("P4A_DEBUG_KEYALIAS_PASSWD")
+        }
+        
+    }
+
+    
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDir 'libs'
+            java {srcDir '/home/user/wspace/electrum/electrum/gui/qml/java_classes'}
+        }
+    }
+
+    androidResources {
+        noCompress "tflite", 'rcc'
+    }
+
+    dependenciesInfo {
+        // Disables dependency metadata when building APKs.
+        includeInApk = false
+        // Disables dependency metadata when building Android App Bundles.
+        includeInBundle = false
+    }
+
+    lint {
+        // By default, release builds run the lint checks for fatal errors, which is the only
+        // reason for gradle to download lint and its dependencies.
+        // https://developer.android.com/reference/tools/gradle-api/9.1/com/android/build/api/dsl/Lint#checkReleaseBuilds()
+        checkReleaseBuilds = false
+    }
+
+}
+
+dependencies {
+    implementation files('src/main/libs/Qt6AndroidQuick.jar')
+    implementation files('src/main/libs/Qt6AndroidNetwork.jar')
+    implementation files('src/main/libs/Qt6AndroidMultimedia.jar')
+    implementation files('src/main/libs/Qt6Android.jar')
+    implementation files('src/main/libs/Qt6AndroidNetworkInformationBackend.jar')
+    
+}

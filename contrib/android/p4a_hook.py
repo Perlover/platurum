@@ -16,6 +16,8 @@ splash sticky (add_sticky_splash), so that the app hides it after the first fram
 LaunchMotion (add_launch_motion), which sets the mark of that splash in motion (BR-94).
 Platurum (BR-393): and it keeps the app's data on the phone: data extraction rules that exclude every domain from the
 cloud backup and from the transfer to a new phone (add_data_extraction_rules, write_data_extraction_rules).
+Platurum (BR-640): and it asks the Gradle build for the BuildConfig class (add_build_config), which the rebased
+python-for-android of Electrum 4.9.0 no longer asks for.
 """
 import os
 
@@ -144,6 +146,19 @@ EXTRACTION_RULES = ('<?xml version="1.0" encoding="utf-8"?>\n'
                     '</data-extraction-rules>\n')
 
 
+# BR-640 (track android-490, the coordinator's decision A of 19.12.2026): python-for-android electrum_202701 (7347c85b)
+# dropped `buildFeatures { buildConfig = true }` from its build.tmpl.gradle (09f4e218 had it), and the Android Gradle
+# Plugin generates <package>.BuildConfig only when asked. The app reads BuildConfig.DEBUG at start
+# (electrum/util.py is_android_debug_apk, called by electrum/logging.py configure_logging) and build-release-apk.sh checks
+# that the release carries the class: the dist's build.gradle asks for it again, in the block the old template had.
+BUILD_GRADLE_ANDROID = '\nandroid {\n'
+BUILD_FEATURES = '''    buildFeatures {
+        buildConfig = true
+    }
+
+'''
+
+
 def _read(path):
     with open(path, encoding='utf-8') as f:
         return f.read()
@@ -199,6 +214,13 @@ def add_data_extraction_rules(manifest: str) -> str:
     return manifest.replace(ALLOW_BACKUP_ATTR, ALLOW_BACKUP_ATTR + '\n' + indent + EXTRACTION_RULES_ATTR)
 
 
+def add_build_config(gradle: str) -> str:
+    assert gradle.count(BUILD_GRADLE_ANDROID) == 1, "expected exactly one 'android {' block in build.gradle"
+    assert 'buildFeatures' not in gradle, "build.gradle already has buildFeatures"
+    at = gradle.index(BUILD_GRADLE_ANDROID) + len(BUILD_GRADLE_ANDROID)
+    return gradle[:at] + BUILD_FEATURES + gradle[at:]
+
+
 def write_data_extraction_rules():
     """res/xml/platurum_data_extraction_rules.xml (cwd: the dist dir; p4a renders res fresh from res_initial on every
     build, so the file is never there before the hook)"""
@@ -237,3 +259,6 @@ def after_apk_build(toolchain):
     write_data_extraction_rules()
     _write(path, manifest)
     brand_resources()
+    gradle = add_build_config(_read('build.gradle'))
+    with open('build.gradle', 'w', encoding='utf-8') as f:  # the dist's own, at the top of the cwd
+        f.write(gradle)

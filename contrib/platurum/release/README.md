@@ -911,7 +911,10 @@ selftest never builds one and uses no network) and a test APK, creates throwaway
 a temporary directory and deletes them at the end (a few minutes). Its default test APK lies in the `.apk-build`
 directory next to the clone's main git directory; from another clone give that directory in the environment,
 `PLATURUM_BUILD_DIR=/path/to/.apk-build make -C contrib/platurum/release selftest` (the directory that holds the test
-APK and its `.txt` from `build-test-apk.sh`). Every run gets a temporary HOME, so the real
+APK and its `.txt` from `build-test-apk.sh`). The builder image is `electrum-android-builder-img-platurum:latest`, or the one
+`PLATURUM_BUILDER_TAG` names (BR-640: a track with its own builder image runs the selftest on it, after building its token
+image from a throwaway key pinned to it); `make pin` without `SIGN_IMAGE` (cell X1) always pins the Makefile's default,
+the shared tag's image. Every run gets a temporary HOME, so the real
 default `KEY_DIR` is never touched. It signs a copy of a test APK (default: a test build in the build area of
 `contrib/platurum/build-test-apk.sh`) and generated AABs, and checks the shape of a key, the make targets (the
 default directory, refusals, a second `make key`, variables from the environment ignored), `check` against broken key

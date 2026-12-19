@@ -70,7 +70,9 @@ for img in "$EMU_IMAGE" "$STAND_IMAGE"; do
     [ "$(docker image inspect -f '{{.Id}}' "$img" 2>/dev/null)" = "$img" ] || die "the pinned image $img is not on this machine (images.env)"
 done
 
-EVID="$MAIN/.apk-build/emulator-runs/${RUN%-*}-$TARGET"
+# BR-640: the evidence lives in the build area the run builds in (PLATURUM_BUILD_DIR, as run.sh; default the main checkout's
+# .apk-build — the area the release gate reads)
+EVID="${PLATURUM_BUILD_DIR:-$MAIN/.apk-build}/emulator-runs/${RUN%-*}-$TARGET"
 # the run's evidence dir is its own (review A, Ф3): the name holds the second, not the pid, so a run of the same commit
 # started in the same second is refused here, before any queue — it would mix its parts' logs into this one's and take
 # their `started` for its own

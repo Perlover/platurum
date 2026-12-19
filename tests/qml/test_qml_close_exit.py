@@ -22,6 +22,8 @@ electrum/ as text. It is not behaviour coverage (the Java runs only on the devic
 import asyncio
 import concurrent.futures
 import concurrent.futures.thread
+import hashlib
+import importlib.util
 import json
 import logging
 import os
@@ -57,6 +59,48 @@ def _end_loop_like_sys_exit(loop, stop_loop, loop_thread):
     """what run_electrum's sys_exit does before sys.exit: stop the loop, join its thread for at most 1 s"""
     loop.call_soon_threadsafe(stop_loop.set_result, 1)
     loop_thread.join(timeout=1)
+
+
+# BR-640 (review B I3): Lib/concurrent/futures/thread.py of the Python-3.14.10.tgz the python3 recipe pins (sha512
+# 78e34663…), recorded byte for byte with its sha256 (tests/fixtures_android/README.md)
+CPYTHON_3_14_THREAD = os.path.join(ROOT, 'tests', 'fixtures_android', 'cpython-3.14.10', 'thread.py')
+CPYTHON_3_14_THREAD_SHA256 = '7f95079dda8064cd372c9c0ea60c7e172b34c8f2aa0c3d9213e85b8584aa033c'
+
+
+def _load_thread_module(path):
+    """the file as a module of its own (not concurrent.futures.thread; its `from concurrent.futures import _base` is this
+    Python's). Its ThreadPoolExecutor() asks os.process_cpu_count, which Python 3.13 added: on an older Python the
+    module's `os` answers it with os.cpu_count"""
+    spec = importlib.util.spec_from_file_location('platurum_test_cpython_thread', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.os = types.SimpleNamespace(process_cpu_count=getattr(os, 'process_cpu_count', os.cpu_count))
+    return module
+
+
+def _on_thread_pool(module):
+    """DaemonThreadPoolExecutor's own functions — their code objects as they are — in a class of the same body whose
+    base is `module`.ThreadPoolExecutor and whose global `concurrent.futures` is `module`'s pool (electrum.util's other
+    globals kept; super() bound to the new class)"""
+    pool = types.SimpleNamespace(futures=types.SimpleNamespace(thread=module, ThreadPoolExecutor=module.ThreadPoolExecutor))
+    g = dict(vars(util), concurrent=pool)
+    cell = types.CellType()
+    body = {}
+    for name, value in vars(DaemonThreadPoolExecutor).items():
+        if name in ('__dict__', '__weakref__'):
+            continue
+        wrap = type(value) if isinstance(value, (classmethod, staticmethod)) else None
+        f = value.__func__ if wrap else value
+        if isinstance(f, types.FunctionType):
+            assert set(f.__code__.co_freevars) <= {'__class__'}, f.__code__.co_freevars
+            nf = types.FunctionType(f.__code__, g, f.__name__, f.__defaults__,
+                                    tuple(cell for _ in f.__code__.co_freevars) or None)
+            nf.__kwdefaults__, nf.__qualname__, nf.__doc__ = f.__kwdefaults__, f.__qualname__, f.__doc__
+            value = wrap(nf) if wrap else nf
+        body[name] = value
+    cls = type(DaemonThreadPoolExecutor.__name__, (module.ThreadPoolExecutor,), body)
+    cell.cell_contents = cls
+    return cls
 
 
 class TestDaemonDefaultExecutor(unittest.TestCase):
@@ -158,6 +202,39 @@ class TestDaemonDefaultExecutor(unittest.TestCase):
         finally:
             loop.close()
 
+    def test_the_thread_pool_of_cpython_3_14(self):
+        # BR-640 (track android-490, plan v3 D2a; review B I3): the thread pool of the phone's Python is the REAL
+        # Lib/concurrent/futures/thread.py of the pinned Python-3.14.10.tgz (tests/fixtures_android/README.md: its
+        # `_worker(executor_reference, ctx, work_queue)`, `_create_worker_context` set on each EXECUTOR in __init__, not on
+        # the class, `submit()` calling `_adjust_thread_count`), loaded as a module of its own on this image's Python;
+        # DaemonThreadPoolExecutor's own code runs on it (_on_thread_pool). Installed, it runs a job through that file's
+        # real worker on a daemon thread named asyncio_0, which the module's exit join does not know. The loop is a
+        # stand-in: this Python's asyncio accepts only its own ThreadPoolExecutor as the default executor
+        with open(CPYTHON_3_14_THREAD, 'rb') as f:
+            self.assertEqual(CPYTHON_3_14_THREAD_SHA256, hashlib.sha256(f.read()).hexdigest())
+        pool = _load_thread_module(CPYTHON_3_14_THREAD)
+        cls = _on_thread_pool(pool)
+        loop = types.SimpleNamespace(_default_executor=None)
+        loop.set_default_executor = lambda executor: setattr(loop, '_default_executor', executor)
+        got = {'install': cls.install(loop)}
+        executor = loop._default_executor
+        threads = []
+        try:
+            try:
+                got['job'] = executor.submit(lambda: threads.append(threading.current_thread()) or 'ran').result(HANG_GUARD)
+            except Exception as e:  # e.g. an AttributeError of submit(), or the hang guard's TimeoutError: compared below
+                got['job'] = repr(e)
+            got['workers'] = [(t.name, t.daemon, t in pool._threads_queues) for t in threads]
+            # the real worker, its queue empty again, reports itself idle through the executor its weak reference names
+            got['worker idle'] = executor is not None and executor._idle_semaphore.acquire(timeout=HANG_GUARD)
+            self.assertEqual({'install': None, 'job': 'ran', 'workers': [('asyncio_0', True, False)], 'worker idle': True},
+                             got)
+        finally:
+            if executor is not None:
+                executor.shutdown(wait=True)  # wakes the worker, never waits
+                for t in list(executor._threads):
+                    t.join(HANG_GUARD)
+
 
 class TestDefaultExecutorCannotWriteAWallet(unittest.TestCase):
     """C3: a job of the installed default executor runs on a daemon thread, from which json_db refuses to write; the
@@ -231,9 +308,15 @@ class TestTheEndWithAWorkerWaking(unittest.TestCase):
     exit code 0, no signal, for every offset of the sweep. Observed, not computed: while finalization is held open
     by a __del__, the process loses exactly the worker's thread (/proc/self/task before and after the hold), and the
     worker runs no Python after its wake-up (its line after the sleep is never written). Runs the Python of the
-    image that runs the cells; this cell does not run CPython 3.11, the phone's. There take_gil checks
-    _PyThreadState_MustExit first (ceval_gil.h:200-207 of the 3.11.16 source in the p4a build tree), and review B of
-    track close-exit ran the same probe with p4a's hostpython 3.11.16: the threads went from two to one there too."""
+    image that runs the cells; this cell does not run the phone's CPython. On 3.11 (the phone's up to 1.4.1) take_gil
+    checks _PyThreadState_MustExit first (ceval_gil.h:200-207 of the 3.11.16 source in the p4a build tree), and review B
+    of track close-exit ran the same probe with p4a's hostpython 3.11.16: the threads went from two to one there too.
+    BR-640 (track android-490, plan v3 D2b): CPython 3.14, the phone's from 1.4.2, HANGS a thread that wakes while the
+    interpreter finalizes instead of ending it (gh-87135): the same mechanism, with this script's executor class taken
+    from electrum/util.py and run on p4a's hostpython 3.14.10 (.track/probe-314-d2.txt of the track, 19.12.2026), printed
+    `del 1 2 2` and exit code 0 for every offset of the sweep, twice — the worker's thread stays until the process ends,
+    still running no Python after its wake-up. A measure of the stdlib on the phone's Python, not a cell: this cell's
+    literal stays the image's (3.12)."""
 
     def test_the_sweep(self):
         for d in (0.3, 0.45, 0.6, 0.75):

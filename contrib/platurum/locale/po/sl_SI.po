@@ -1114,6 +1114,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Odpiranje preklicano. Vaša sredstva se niso premaknila."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Transakcija odprtja ni prestala preverjanja podpisov in ni bila poslana. Vaša sredstva se niso premaknila."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transakcija odprtja ni bila poslana: tega kanala ni več mogoče odpreti. Prekličite odpiranje: vaša sredstva se niso premaknila."
 
@@ -3893,6 +3897,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5205,6 +5213,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "inicializirano"
 
@@ -5719,6 +5733,10 @@ msgstr "Plačila ni bilo mogoče izvesti."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Niste dovolili neposredne povezave s prejemnikom."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Plačilo je uspelo"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Ta ponudba je za drugo omrežje Bitcoin kot ta denarnica."
 
@@ -5839,6 +5857,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 ni seznanjen. Ponovno ga povežite in poskusite znova."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5953,126 +5974,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Ta naprava ne razkrije xpub-ov za neutrjene (non-hardened) poti"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Napaka v komunikaciji z napravo. Izklopite in znova priklopite svoj Digital Bitbox."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Vnesite geslo, uporabljeno pri ustvarjanju varnostne kopije:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Geslo mora imeti vsaj 4 znake."
-
-msgid "Enter password:"
-msgstr "Vnesite geslo:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Geslo mora imeti manj kot 64 znakov."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Zaznan je neinicializiran Digital Bitbox."
-
-msgid "Enter a new password below."
-msgstr "Spodaj vnesite novo geslo."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "ZAPOMNITE SI GESLO!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Brez gesla ne morete dostopati do svojih kovancev ali varnostne kopije."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Pri ustvarjanju nove denarnice se varnostna kopija shrani samodejno."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Vnesite geslo za Digital Bitbox:"
-
-msgid "Incorrect password entered."
-msgstr "Vneseno geslo je napačno."
-
-msgid "Unexpected error occurred."
-msgstr "Prišlo je do nepričakovane napake."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox že ima seme. Izberite možnost:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Ustvari denarnico s trenutnim semenom"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Izbriši Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Polna 2FA je vklopljena. To še ni podprto."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Izberite, kako inicializirati Digital Bitbox:"
-
-msgid "Generate a new random wallet"
-msgstr "Ustvari novo naključno denarnico"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Naloži denarnico s kartice micro SD"
-
-msgid "Do not pair"
-msgstr "Ne seznani"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Uvozi seznanitev iz namizne aplikacije Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "Možnosti seznanjanja z mobilno napravo"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Ali res želite izbrisati Digital Bitbox?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Za nadaljevanje se 3 sekunde dotikajte lučke na napravi Digital Bitbox."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Za preklic se na kratko dotaknite lučke ali počakajte, da poteče čas."
-
-msgid "Choose a backup file:"
-msgstr "Izberite datoteko varnostne kopije:"
-
-msgid "Loading backup..."
-msgstr "Nalagam varnostno kopijo..."
-
-msgid "Could not sign message."
-msgstr "Sporočila ni bilo mogoče podpisati."
-
-msgid "Signing message ..."
-msgstr "Podpisujem sporočilo ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Za nadaljevanje se 3 sekunde dotikajte utripajoče lučke na napravi Digital Bitbox."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Za preklic se na kratko dotaknite utripajoče lučke ali počakajte, da poteče čas."
-
-msgid "Could not sign message"
-msgstr "Sporočila ni bilo mogoče podpisati"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Podpisujem veliko transakcijo. Prosimo, potrpite ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Dotik {} od {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Ta funkcija je na voljo šele, ko {} seznanite z mobilno napravo."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Ta funkcija je pri uporabi {} na voljo samo za shrambe ključev p2pkh."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6678,42 +6579,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Na napravi {} izberite, kje boste vnesli dodatno frazo"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Ne glede na dejansko dolžino vašega semena boste morali vnesti 24 besed.  Če besedo vnesete napačno ali se zatipkate, je ne morete spremeniti ali se vrniti - začeti boste morali znova od začetka.\n"
-"\n"
-"Zato besede vnašajte pazljivo!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6885,6 +6750,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Dokončajte postopek inicializacije na svoji napravi {}"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Na napravi {} izberite, kje boste vnesli dodatno frazo"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Vnesite dodatno frazo na napravi {}"
 
@@ -6930,6 +6799,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6954,7 +6827,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6972,6 +6858,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Ne glede na dejansko dolžino vašega semena boste morali vnesti 24 besed.  Če besedo vnesete napačno ali se zatipkate, je ne morete spremeniti ali se vrniti - začeti boste morali znova od začetka.\n"
+"\n"
+"Zato besede vnašajte pazljivo!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Vnesite kodo Google Authenticator:"
@@ -7471,8 +7366,12 @@ msgstr "izberite ponudnika zamenjav, če ga želite poslati na Lightning"
 msgid "Total swap costs are insane."
 msgstr "Skupni stroški zamenjave so nesmiselno visoki."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Predplačilo rudarske provizije, ki ga zahteva ponudnik zamenjav, je nesmiselno visoko."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Predplačilo rudarske provizije, ki ga zahteva ponudnik zamenjav, je previsoko: {} (največ: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Izberite drugega ponudnika zamenjav."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Znesek zamenjave je zunaj omejitev ponudnika"
@@ -7501,9 +7400,6 @@ msgstr "Komunikacija za zamenjavo ni uspela."
 msgid "Insufficient funds"
 msgstr "Nezadostna sredstva"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Provizija za transakcijo je višja od sredstev, pridobljenih z njo."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Dinamične ocene provizij niso na voljo"
 
@@ -7515,6 +7411,9 @@ msgstr "Transakcija ni povezana s to denarnico."
 
 msgid "Transaction has an invalid signature."
 msgstr "Transakcija ima neveljaven podpis."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Podpisov te transakcije ni mogoče preveriti."
 
 msgid "Failed to import from file."
 msgstr "Uvoz iz datoteke ni uspel."
@@ -7697,6 +7596,9 @@ msgstr "Ohrani plačilo"
 
 msgid "Decrease payment"
 msgstr "Zmanjšaj plačilo"
+
+msgid "Invalid label format"
+msgstr "Neveljavna oblika oznak"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8970,6 +8872,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Znesek za pošiljanje"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Oznaka"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9456,6 +9362,14 @@ msgstr "Nepotrjeno se ne porabi"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Porabi nepotrjeno“ je izklopljeno"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zadržano za čakajočo transakcijo"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "dokler ta transakcija ni podpisana ali potrjena"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11647,10 +11561,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr "Datum"
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Oznaka"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Uredi"
@@ -12365,10 +12275,6 @@ msgid "Close Platurum?"
 msgstr "Želite zapreti Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Plačilo je uspelo"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Neveljavno geslo"
 
@@ -12870,6 +12776,123 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Ta naprava ne razkrije xpub-ov za neutrjene (non-hardened) poti"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Napaka v komunikaciji z napravo. Izklopite in znova priklopite svoj Digital Bitbox."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Vnesite geslo, uporabljeno pri ustvarjanju varnostne kopije:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Geslo mora imeti vsaj 4 znake."
+
+#~ msgid "Enter password:"
+#~ msgstr "Vnesite geslo:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Geslo mora imeti manj kot 64 znakov."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Zaznan je neinicializiran Digital Bitbox."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Spodaj vnesite novo geslo."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "ZAPOMNITE SI GESLO!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Brez gesla ne morete dostopati do svojih kovancev ali varnostne kopije."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Pri ustvarjanju nove denarnice se varnostna kopija shrani samodejno."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Vnesite geslo za Digital Bitbox:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Vneseno geslo je napačno."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Prišlo je do nepričakovane napake."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox že ima seme. Izberite možnost:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Ustvari denarnico s trenutnim semenom"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Izbriši Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Polna 2FA je vklopljena. To še ni podprto."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Izberite, kako inicializirati Digital Bitbox:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Ustvari novo naključno denarnico"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Naloži denarnico s kartice micro SD"
+
+#~ msgid "Do not pair"
+#~ msgstr "Ne seznani"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Uvozi seznanitev iz namizne aplikacije Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Možnosti seznanjanja z mobilno napravo"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Ali res želite izbrisati Digital Bitbox?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Za nadaljevanje se 3 sekunde dotikajte lučke na napravi Digital Bitbox."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Za preklic se na kratko dotaknite lučke ali počakajte, da poteče čas."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Izberite datoteko varnostne kopije:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Nalagam varnostno kopijo..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Sporočila ni bilo mogoče podpisati."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Podpisujem sporočilo ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Za nadaljevanje se 3 sekunde dotikajte utripajoče lučke na napravi Digital Bitbox."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Za preklic se na kratko dotaknite utripajoče lučke ali počakajte, da poteče čas."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Sporočila ni bilo mogoče podpisati"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Podpisujem veliko transakcijo. Prosimo, potrpite ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Dotik {} od {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Ta funkcija je na voljo šele, ko {} seznanite z mobilno napravo."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Ta funkcija je pri uporabi {} na voljo samo za shrambe ključev p2pkh."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Provizija za transakcijo je višja od sredstev, pridobljenih z njo."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

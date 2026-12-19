@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "திறப்பு ரத்து செய்யப்பட்டது. உங்கள் நிதி நகரவில்லை."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "திறப்புப் பரிவர்த்தனை கையொப்பச் சரிபார்ப்பில் தோல்வியடைந்தது, அனுப்பப்படவில்லை. உங்கள் நிதி நகரவில்லை."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "திறப்புப் பரிவர்த்தனை அனுப்பப்படவில்லை: இந்தச் சேனலை இனி திறக்க முடியாது. திறப்பை ரத்து செய்யவும்: உங்கள் நிதி நகரவில்லை."
 
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "தொடக்க அமைப்பு முடிந்தது"
 
@@ -5675,6 +5689,10 @@ msgstr "பணம் செலுத்த முடியவில்லை."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "பெறுநருடன் நேரடி இணைப்புக்கு நீங்கள் அனுமதிக்கவில்லை."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "பணம் செலுத்துதல் வெற்றியடைந்தது"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "இந்த ஆஃபர் இந்த வாலட்டுக்கு அல்ல, வேறொரு Bitcoin நெட்வொர்க்குக்கானது."
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 ஜோடியாக்கப்படவில்லை. அதை மறுபடி இணைத்து மீண்டும் முயலவும்."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "இந்தச் சாதனம் hardened அல்லாத பாதைகளுக்கான xpub-களை வெளிப்படுத்தாது"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "சாதனத் தொடர்புப் பிழை. உங்கள் Digital Bitbox-ஐத் துண்டித்து மீண்டும் செருகவும்."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "காப்புப்பிரதி உருவாக்கப்பட்டபோது பயன்படுத்திய கடவுச்சொல்லை உள்ளிடவும்:"
-
-msgid "Password must have at least 4 characters."
-msgstr "கடவுச்சொல்லில் குறைந்தது 4 எழுத்துகள் இருக்க வேண்டும்."
-
-msgid "Enter password:"
-msgstr "கடவுச்சொல்லை உள்ளிடவும்:"
-
-msgid "Password must have less than 64 characters."
-msgstr "கடவுச்சொல்லில் 64-க்கும் குறைவான எழுத்துகள் இருக்க வேண்டும்."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "தொடக்க அமைப்பு செய்யப்படாத Digital Bitbox கண்டறியப்பட்டது."
-
-msgid "Enter a new password below."
-msgstr "கீழே புதிய கடவுச்சொல்லை உள்ளிடவும்."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "கடவுச்சொல்லை நினைவில் வைத்திருங்கள்!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "கடவுச்சொல் இல்லாமல் உங்கள் நாணயங்களையோ காப்புப்பிரதியையோ அணுக முடியாது."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "புதிய வாலட்டை உருவாக்கும்போது காப்புப்பிரதி தானாகவே சேமிக்கப்படும்."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "உங்கள் Digital Bitbox கடவுச்சொல்லை உள்ளிடவும்:"
-
-msgid "Incorrect password entered."
-msgstr "தவறான கடவுச்சொல் உள்ளிடப்பட்டது."
-
-msgid "Unexpected error occurred."
-msgstr "எதிர்பாராத பிழை ஏற்பட்டது."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox-இல் ஏற்கெனவே சீட் உள்ளது. ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்:"
-
-msgid "Create a wallet using the current seed"
-msgstr "தற்போதைய சீட்டைப் பயன்படுத்தி வாலட்டை உருவாக்கு"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Digital Bitbox-ஐ அழி"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "முழு 2FA இயக்கப்பட்டுள்ளது. இது இன்னும் ஆதரிக்கப்படவில்லை."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "உங்கள் Digital Bitbox-ஐ எப்படித் தொடக்க அமைப்பு செய்வது என்பதைத் தேர்ந்தெடுக்கவும்:"
-
-msgid "Generate a new random wallet"
-msgstr "புதிய சீரற்ற வாலட்டை உருவாக்கு"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "micro SD கார்டிலிருந்து வாலட்டை ஏற்று"
-
-msgid "Do not pair"
-msgstr "இணைக்க வேண்டாம்"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Digital Bitbox டெஸ்க்டாப் பயன்பாட்டிலிருந்து இணைப்பை இறக்குமதி செய்"
-
-msgid "Mobile pairing options"
-msgstr "மொபைல் இணைப்பு விருப்பங்கள்"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Digital Bitbox-ஐ அழிக்க விரும்புகிறீர்களா?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "தொடர, Digital Bitbox-இன் விளக்கை 3 வினாடிகள் தொடவும்."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "ரத்துசெய்ய, விளக்கைச் சுருக்கமாகத் தொடவும் அல்லது நேரம் முடியும் வரை காத்திருக்கவும்."
-
-msgid "Choose a backup file:"
-msgstr "காப்புப்பிரதிக் கோப்பைத் தேர்ந்தெடுக்கவும்:"
-
-msgid "Loading backup..."
-msgstr "காப்புப்பிரதியை ஏற்றுகிறது..."
-
-msgid "Could not sign message."
-msgstr "செய்தியைக் கையொப்பமிட முடியவில்லை."
-
-msgid "Signing message ..."
-msgstr "செய்தியைக் கையொப்பமிடுகிறது ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "தொடர, Digital Bitbox-இன் ஒளிரும் விளக்கை 3 வினாடிகள் தொடவும்."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "ரத்துசெய்ய, ஒளிரும் விளக்கைச் சுருக்கமாகத் தொடவும் அல்லது நேரம் முடியும் வரை காத்திருக்கவும்."
-
-msgid "Could not sign message"
-msgstr "செய்தியைக் கையொப்பமிட முடியவில்லை"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "பெரிய பரிவர்த்தனையைக் கையொப்பமிடுகிறது. பொறுமையாக இருக்கவும் ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(தொடுதல் {} / {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "உங்கள் {} ஐ மொபைல் சாதனத்துடன் இணைத்த பிறகே இந்தச் செயல்பாடு கிடைக்கும்."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "{} ஐப் பயன்படுத்தும்போது இந்தச் செயல்பாடு p2pkh கீஸ்டோர்களுக்கு மட்டுமே கிடைக்கும்."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "உங்கள் கடவுச்சொற்றொடரை எங்கே உள்ளிடுவது என்பதை உங்கள் {} சாதனத்தில் தேர்ந்தெடுக்கவும்"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"உங்கள் சீட்டின் உண்மையான நீளம் எதுவாக இருந்தாலும் 24 சொற்களை உள்ளிடுமாறு கேட்கப்படுவீர்கள்.  ஒரு சொல்லைத் தவறாக உள்ளிட்டாலோ எழுத்துப்பிழையுடன் உள்ளிட்டாலோ, அதை மாற்றவோ பின்செல்லவோ முடியாது - மீண்டும் தொடக்கத்திலிருந்து தொடங்க வேண்டும்.\n"
-"\n"
-"எனவே சொற்களைக் கவனமாக உள்ளிடவும்!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "உங்கள் {} சாதனத்தில் தொடக்க அமைப்புச் செயல்முறையை நிறைவுசெய்யவும்"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "உங்கள் கடவுச்சொற்றொடரை எங்கே உள்ளிடுவது என்பதை உங்கள் {} சாதனத்தில் தேர்ந்தெடுக்கவும்"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "{} சாதனத்தில் உங்கள் கடவுச்சொற்றொடரை உள்ளிடவும்"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"உங்கள் சீட்டின் உண்மையான நீளம் எதுவாக இருந்தாலும் 24 சொற்களை உள்ளிடுமாறு கேட்கப்படுவீர்கள்.  ஒரு சொல்லைத் தவறாக உள்ளிட்டாலோ எழுத்துப்பிழையுடன் உள்ளிட்டாலோ, அதை மாற்றவோ பின்செல்லவோ முடியாது - மீண்டும் தொடக்கத்திலிருந்து தொடங்க வேண்டும்.\n"
+"\n"
+"எனவே சொற்களைக் கவனமாக உள்ளிடவும்!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "உங்கள் Google Authenticator குறியீட்டை உள்ளிடவும்:"
@@ -7427,8 +7322,12 @@ msgstr "அதை Lightning-க்கு அனுப்ப விரும்�
 msgid "Total swap costs are insane."
 msgstr "மொத்த ஸ்வாப் செலவுகள் அளவுக்கு மீறியவை."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "ஸ்வாப் வழங்குநர் கோரும் முன்கூட்டிய மைனிங் கட்டணம் அளவுக்கு மீறியது."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "ஸ்வாப் வழங்குநர் கோரும் முன்கூட்டிய மைனிங் கட்டணம் அளவுக்கு மீறி அதிகம்: {} (அதிகபட்சம்: {})."
+
+msgid "Please select a different swap provider."
+msgstr "வேறொரு ஸ்வாப் வழங்குநரைத் தேர்ந்தெடுக்கவும்."
 
 msgid "Swap amount outside of providers limits"
 msgstr "ஸ்வாப் தொகை வழங்குநரின் வரம்புகளுக்கு வெளியே உள்ளது"
@@ -7457,9 +7356,6 @@ msgstr "ஸ்வாப் போக்குவரத்து தோல்வ�
 msgid "Insufficient funds"
 msgstr "போதுமான நிதி இல்லை"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "பரிவர்த்தனையின் கட்டணம் அதிலிருந்து கிடைக்கும் நிதியை விட அதிகம்."
-
 msgid "Dynamic fee estimates not available"
 msgstr "டைனமிக் கட்டண மதிப்பீடுகள் கிடைக்கவில்லை"
 
@@ -7471,6 +7367,9 @@ msgstr "பரிவர்த்தனை இந்த வாலட்டுட�
 
 msgid "Transaction has an invalid signature."
 msgstr "பரிவர்த்தனையில் தவறான கையொப்பம் உள்ளது."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "இந்தப் பரிவர்த்தனையின் கையொப்பங்களைச் சரிபார்க்க முடியாது."
 
 msgid "Failed to import from file."
 msgstr "கோப்பிலிருந்து இறக்குமதி செய்ய முடியவில்லை."
@@ -7629,6 +7528,9 @@ msgstr "அனுப்பும் தொகையைத் தக்கவை"
 
 msgid "Decrease payment"
 msgstr "அனுப்பும் தொகையைக் குறை"
+
+msgid "Invalid label format"
+msgstr "தவறான லேபிள் வடிவம்"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "அனுப்ப வேண்டிய தொகை"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "லேபிள்"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr "கட்டணம்"
@@ -9370,6 +9276,14 @@ msgstr "உறுதிப்படுத்தப்படாதவை, செ�
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“உறுதிப்படுத்தப்படாதவற்றைச் செலவழி” முடக்கப்பட்டுள்ளது"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "நிலுவையிலுள்ள பரிவர்த்தனைக்காக நிறுத்திவைக்கப்பட்டது"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "அந்தப் பரிவர்த்தனை கையொப்பமிடப்படும் அல்லது உறுதிப்படுத்தப்படும் வரை"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "லேபிள்"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "திருத்து"
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Platurum-ஐ மூடவா?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "பணம் செலுத்துதல் வெற்றியடைந்தது"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "தவறான கடவுச்சொல்"
 
@@ -12758,6 +12664,123 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "இந்தச் சாதனம் hardened அல்லாத பாதைகளுக்கான xpub-களை வெளிப்படுத்தாது"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "சாதனத் தொடர்புப் பிழை. உங்கள் Digital Bitbox-ஐத் துண்டித்து மீண்டும் செருகவும்."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "காப்புப்பிரதி உருவாக்கப்பட்டபோது பயன்படுத்திய கடவுச்சொல்லை உள்ளிடவும்:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "கடவுச்சொல்லில் குறைந்தது 4 எழுத்துகள் இருக்க வேண்டும்."
+
+#~ msgid "Enter password:"
+#~ msgstr "கடவுச்சொல்லை உள்ளிடவும்:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "கடவுச்சொல்லில் 64-க்கும் குறைவான எழுத்துகள் இருக்க வேண்டும்."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "தொடக்க அமைப்பு செய்யப்படாத Digital Bitbox கண்டறியப்பட்டது."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "கீழே புதிய கடவுச்சொல்லை உள்ளிடவும்."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "கடவுச்சொல்லை நினைவில் வைத்திருங்கள்!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "கடவுச்சொல் இல்லாமல் உங்கள் நாணயங்களையோ காப்புப்பிரதியையோ அணுக முடியாது."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "புதிய வாலட்டை உருவாக்கும்போது காப்புப்பிரதி தானாகவே சேமிக்கப்படும்."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "உங்கள் Digital Bitbox கடவுச்சொல்லை உள்ளிடவும்:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "தவறான கடவுச்சொல் உள்ளிடப்பட்டது."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "எதிர்பாராத பிழை ஏற்பட்டது."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox-இல் ஏற்கெனவே சீட் உள்ளது. ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "தற்போதைய சீட்டைப் பயன்படுத்தி வாலட்டை உருவாக்கு"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Digital Bitbox-ஐ அழி"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "முழு 2FA இயக்கப்பட்டுள்ளது. இது இன்னும் ஆதரிக்கப்படவில்லை."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "உங்கள் Digital Bitbox-ஐ எப்படித் தொடக்க அமைப்பு செய்வது என்பதைத் தேர்ந்தெடுக்கவும்:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "புதிய சீரற்ற வாலட்டை உருவாக்கு"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "micro SD கார்டிலிருந்து வாலட்டை ஏற்று"
+
+#~ msgid "Do not pair"
+#~ msgstr "இணைக்க வேண்டாம்"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Digital Bitbox டெஸ்க்டாப் பயன்பாட்டிலிருந்து இணைப்பை இறக்குமதி செய்"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "மொபைல் இணைப்பு விருப்பங்கள்"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Digital Bitbox-ஐ அழிக்க விரும்புகிறீர்களா?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "தொடர, Digital Bitbox-இன் விளக்கை 3 வினாடிகள் தொடவும்."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "ரத்துசெய்ய, விளக்கைச் சுருக்கமாகத் தொடவும் அல்லது நேரம் முடியும் வரை காத்திருக்கவும்."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "காப்புப்பிரதிக் கோப்பைத் தேர்ந்தெடுக்கவும்:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "காப்புப்பிரதியை ஏற்றுகிறது..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "செய்தியைக் கையொப்பமிட முடியவில்லை."
+
+#~ msgid "Signing message ..."
+#~ msgstr "செய்தியைக் கையொப்பமிடுகிறது ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "தொடர, Digital Bitbox-இன் ஒளிரும் விளக்கை 3 வினாடிகள் தொடவும்."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "ரத்துசெய்ய, ஒளிரும் விளக்கைச் சுருக்கமாகத் தொடவும் அல்லது நேரம் முடியும் வரை காத்திருக்கவும்."
+
+#~ msgid "Could not sign message"
+#~ msgstr "செய்தியைக் கையொப்பமிட முடியவில்லை"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "பெரிய பரிவர்த்தனையைக் கையொப்பமிடுகிறது. பொறுமையாக இருக்கவும் ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(தொடுதல் {} / {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "உங்கள் {} ஐ மொபைல் சாதனத்துடன் இணைத்த பிறகே இந்தச் செயல்பாடு கிடைக்கும்."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "{} ஐப் பயன்படுத்தும்போது இந்தச் செயல்பாடு p2pkh கீஸ்டோர்களுக்கு மட்டுமே கிடைக்கும்."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "பரிவர்த்தனையின் கட்டணம் அதிலிருந்து கிடைக்கும் நிதியை விட அதிகம்."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

@@ -278,6 +278,7 @@ ChannelBackup	Close the channel from the saved copy?	1	implementer	closing a cha
 	Close Lightning channel?	1	agent	action	close channel with funds
 	Could not close channel: 	1	agent	action	close channel failure
 ChannelBackup	Opening cancelled. Your funds have not moved.	1	regex		MONEY_RE: funds
+ChannelBackup	The opening transaction did not pass its signature check and was not sent. Your funds have not moved.	1	regex		MONEY_RE: sent
 ChannelBackup	The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved.	1	regex		MONEY_RE: sent
 ChannelBackup	Channel backup	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row: a label
 ChannelBackup	First choose where to keep it. Until then you cannot connect or open a channel.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.none: nothing opens until a place is chosen
@@ -642,6 +643,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	This offer has expired.	1	implementer	the outcome of one press of Pay (BR-616)	refusal and outcome of a payment press (offer expired): nothing was paid
 	The payment could not be made.	1	regex		MONEY_RE: payment
 	You did not allow a direct connection to the recipient.	1	implementer	the outcome of one press of Pay (BR-616)	outcome of a payment press: the person declined the direct connection, nothing was paid
+main|	Payment succeeded	1	regex		MONEY_RE: Payment
 	This offer is for another Bitcoin network than this wallet.	1	regex		MONEY_RE: Bitcoin
 	This offer is damaged and cannot be read.	0	implementer		refusal before any request: the offer cannot be read
 	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	1	regex		MONEY_RE: pay
@@ -673,6 +675,7 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Could not automatically pair with device for given keystore.	0	agent		device pairing
 	Please select which {} device to use:	0	agent		device selection
 	Or click cancel to skip this keystore instead.	0	agent		device selection
+	The BitBox02 is not paired. Please reconnect it and try again.	0	implementer		hardware device pairing error; no amount, nothing is sent
 	Failed to register multisig\naccount configuration on BitBox02	0	agent		multisig registration error
 	Missing previous tx.	0	agent		device signing error
 	Invalid input script type: {} is not supported by the BitBox02	0	agent		device limitation
@@ -687,44 +690,6 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Error showing address	0	agent		device error
 	Make sure you have imported the correct wallet description file on the device for this multisig wallet.	0	agent		multisig device advice
 	This function is only available for standard wallets when using {}.	0	agent		device limitation
-	This device does not reveal xpubs corresponding to non-hardened paths	0	agent		device limitation
-	Device communication error. Please unplug and replug your Digital Bitbox.	0	agent		device error
-	Enter the password used when the backup was created:	0	agent		password prompt
-	Password must have at least 4 characters.	1	regex		MONEY_RE: at least
-	Enter password:	0	agent		password prompt
-	Password must have less than 64 characters.	1	regex		MONEY_RE: less
-	An uninitialized Digital Bitbox is detected.	0	agent		device state
-	Enter a new password below.	0	agent		password prompt
-	REMEMBER THE PASSWORD!	0	agent		password warning
-	You cannot access your coins or a backup without the password.	0	agent		password warning
-	A backup is saved automatically when generating a new wallet.	0	agent		backup notice
-	Enter your Digital Bitbox password:	0	agent		password prompt
-	Incorrect password entered.	0	agent		password error
-	Unexpected error occurred.	0	agent		generic error
-	The Digital Bitbox is already seeded. Choose an option:	0	agent		device setup
-	Create a wallet using the current seed	0	agent		device setup
-	Erase the Digital Bitbox	0	agent		device setup
-	Full 2FA enabled. This is not supported yet.	0	agent		device setup
-	Choose how to initialize your Digital Bitbox:	0	agent		device setup
-	Generate a new random wallet	0	agent		device setup
-	Load a wallet from the micro SD card	0	agent		device setup
-	Do not pair	0	agent		device pairing
-	Import pairing from the Digital Bitbox desktop app	0	agent		device pairing
-	Mobile pairing options	0	agent		device pairing
-	Are you sure you want to erase the Digital Bitbox?	0	agent		device erase confirm
-	To continue, touch the Digital Bitbox's light for 3 seconds.	0	agent		device prompt
-	To cancel, briefly touch the light or wait for the timeout.	0	agent		device prompt
-	Choose a backup file:	0	agent		backup file prompt
-	Loading backup...	0	agent		backup progress
-	Could not sign message.	0	agent		message signing error
-	Signing message ...	0	agent		message signing progress
-	To continue, touch the Digital Bitbox's blinking light for 3 seconds.	0	agent		device prompt
-	To cancel, briefly touch the blinking light or wait for the timeout.	0	agent		device prompt
-	Could not sign message	0	agent		message signing error
-	Signing large transaction. Please be patient ...	0	agent		signing progress
-	(Touch {} of {})	0	agent		device touch counter
-	This function is only available after pairing your {} with a mobile device.	0	agent		device limitation
-	This function is only available for p2pkh keystores when using {}.	0	agent		device limitation
 	Encryption and decryption are not implemented by {}	0	agent		device limitation
 	Please confirm signing the message with your Jade device...	0	agent		message signing prompt
 	Preparing to sign transaction ...	0	agent		signing progress
@@ -778,13 +743,13 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Cannot have witness v1+ in p2sh	0	agent		script type error
 	Unable to sign this transaction	0	agent		signing error
 	Unable to deserialize the transaction:	0	agent		transaction parse error
-	Choose on your {} device where to enter your passphrase	0	agent		passphrase prompt
-	You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n\nSo please enter the words carefully!	1	regex		MONEY_RE: change
 	Complete the initialization process on your {} device	0	agent		device setup
+	Choose on your {} device where to enter your passphrase	0	agent		passphrase prompt
 	Please enter your passphrase on the {} device	0	agent		passphrase prompt
 	Enter 6-digit pairing code:	0	agent		pairing code prompt
 	The PIN cannot be longer than {} characters.	0	agent		PIN length error
 	Enter passphrase on device?	0	agent		passphrase prompt
+	You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n\nSo please enter the words carefully!	1	regex		MONEY_RE: change
 	Please enter your Google Authenticator code:	0	agent		2FA code prompt
 	Error connecting to server	0	agent		server connection error
 	Invalid one-time password.	0	agent		2FA error
@@ -893,7 +858,8 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	the configured swap provider is not available	1	regex		MONEY_RE: swap
 	select a swap provider if you want to send it to Lightning	1	regex		MONEY_RE: swap
 	Total swap costs are insane.	1	regex		MONEY_RE: Total
-	Mining fee prepayment requested by the swap provider is insane.	1	regex		MONEY_RE: fee
+	Mining fee prepayment requested by the swap provider is too high: {} (maximum: {}).	1	regex		MONEY_RE: fee
+	Please select a different swap provider.	1	regex		MONEY_RE: swap
 	Swap amount outside of providers limits	1	regex		MONEY_RE: Swap
 	min	1	regex		MONEY_RE: min
 	max	1	regex		MONEY_RE: max
@@ -903,11 +869,11 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Refund transaction	1	regex		MONEY_RE: Refund
 	Swap transport failed.	1	regex		MONEY_RE: Swap
 	Insufficient funds	1	regex		MONEY_RE: Insufficient
-	The fee for the transaction is higher than the funds gained from it.	1	regex		MONEY_RE: fee
 	Dynamic fee estimates not available	1	regex		MONEY_RE: fee
 	Incorrect password	0	agent		password error
 	Transaction is unrelated to this wallet.	0	agent		generic transaction error
 	Transaction has an invalid signature.	0	agent		signature error
+	The signatures of this transaction cannot be verified.	0	implementer		the wallet refuses to add a transaction whose signatures it could not verify; the text names no amount and no outcome of money (the transaction is not taken in, whatever the reading)
 	Failed to import from file.	0	agent		file error
 	Failed to export to file.	0	agent		file error
 	No Data	1	agent	amount	shown instead of fiat value
@@ -948,6 +914,7 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Wallet file corruption detected. Please restore your wallet from seed, and compare the addresses in both files	0	agent		wallet file error
 	Preserve payment	1	regex		MONEY_RE: payment
 	Decrease payment	1	regex		MONEY_RE: payment
+	Invalid label format	0	implementer		refusal of a labels file (notes on transactions); no amount, nothing is sent or spent
 	Invalid bitcoin address: {}	1	regex		MONEY_RE: bitcoin
 	Address not in wallet: {}	0	agent		address error
 	{} confirmation	1	agent	status	transaction confirmation status
@@ -1266,6 +1233,7 @@ CloseChannelDialog|	Channel closed. You may need to wait at least %1 block, beca
 CloseChannelDialog|	Channel closed	1	agent	status	channel closed status
 ConfirmTxDialog|	Transaction Fee	1	regex		MONEY_RE: Fee
 ConfirmTxDialog|	Amount to send	1	regex		MONEY_RE: Amount
+TxDetails|	Label	0	agent		user label row
 ConfirmTxDialog|	Fee	1	regex		MONEY_RE: Fee
 ConfirmTxDialog|	Extra fee	1	regex		MONEY_RE: fee
 ConfirmTxDialog|	Options	1	agent	label	payment confirm options
@@ -1375,6 +1343,8 @@ ExplainMoney|	Not mature yet	1	agent		BR-164: a sentence, a row name or a word t
 ExplainMoney|	mined coins can be spent after 100 blocks	1	regex		MONEY_RE: spent
 ExplainMoney|	Unconfirmed, not spent	1	regex		MONEY_RE: spent
 ExplainMoney|	“Spend unconfirmed” is off	1	regex		MONEY_RE: Spend
+ExplainMoney|	Held for a pending transaction	1	implementer	the on-chain balance sheet: coins held back from the spendable amount	a minus row of the sheet that explains the on-chain balance (ExplainMoneySheet): names an amount the person cannot spend now; read wrongly (as spent, lost or frozen by the person) it changes what the person believes about their money
+ExplainMoney|	until that transaction is signed or confirmed	1	implementer	when the held coins become spendable again	the subtitle of that money row: says until when the amount stays held (signed or confirmed); a lost condition changes when the money is spendable
 ExplainMoney|	Channel protection reserve	1	regex		MONEY_RE: reserve
 ExplainMoney|	while you have channels	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
 ExplainMoney|	by you %1, by the wallet %2	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
@@ -1896,7 +1866,6 @@ TxDetails|	Transaction fee rate	1	regex		MONEY_RE: fee
 TxDetails|	Status	1	agent	status	transaction status row near fees
 TxDetails|	Mempool depth	1	agent	label	mempool position, fee-related row
 TxDetails|	Date	0	agent		date row
-TxDetails|	Label	0	agent		user label row
 TxDetailsPage|	Edit	0	agent		edit label
 TxDetailsPage|	Save	0	agent		save label
 TxDetailsPage|	Cancel	0	agent		cancel label edit
@@ -2072,7 +2041,6 @@ WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
 main|	Network	0	agent		network menu
 main|	Error	0	agent		generic error
 main|	Close Platurum?	0	agent		close app question
-main|	Payment succeeded	1	regex		MONEY_RE: Payment
 main|	Invalid Password	0	agent		password error
 WCHaveSeed|	Here is your master public key. Please share it with your cosigners	0	agent		xpub sharing
 WCHaveSeed|	Master public key	0	agent		xpub

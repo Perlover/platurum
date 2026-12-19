@@ -288,7 +288,7 @@ msgid "Once the funding transaction has one confirmation, your wallet will broad
 msgstr "Assim que a transação de financiamento tiver uma confirmação, sua carteira transmitirá uma transação de reivindicação como segunda etapa do pagamento. Essa transação de reivindicação gasta a saída de financiamento para o endereço do beneficiário."
 
 msgid "Warning:"
-msgstr "Aviso:"
+msgstr ""
 
 msgid "The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead."
 msgstr "A transação de financiamento não é visível para o beneficiário. Ele só verá uma transação pendente na mempool depois que sua carteira transmitir a transação de reivindicação. Como a confirmação da transação de financiamento pode levar mais de 30 minutos, evite usar os pagamentos submarinos quando o beneficiário espera ver a transação dentro de um prazo limitado (por exemplo, no checkout de uma loja online). Em vez disso, use um pagamento on-chain comum."
@@ -1088,6 +1088,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Abertura cancelada. Seus fundos não foram movimentados."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "A transação de abertura não passou na verificação das assinaturas e não foi enviada. Seus fundos não foram movimentados."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "A transação de abertura não foi enviada: este canal não pode mais ser aberto. Cancele a abertura: seus fundos não foram movimentados."
 
@@ -1508,7 +1512,7 @@ msgid "Problem deleting wallet"
 msgstr ""
 
 msgid "Error renaming wallet:\n"
-msgstr "Erro ao renomear a carteira:\n"
+msgstr ""
 
 msgid "This invoice has expired"
 msgstr ""
@@ -1683,7 +1687,7 @@ msgid "Confirm Lightning swap?"
 msgstr ""
 
 msgid "Invalid transaction"
-msgstr "Transação inválida"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
@@ -1697,7 +1701,7 @@ msgid "removed"
 msgstr ""
 
 msgid "Transaction not found"
-msgstr "Transação não encontrada"
+msgstr ""
 
 msgid "Are you sure you want to remove this transaction?"
 msgstr ""
@@ -1746,7 +1750,7 @@ msgid "Combined feerate should be greater than the parent tx feerate"
 msgstr "A taxa combinada deve ser maior que a taxa da transação-pai"
 
 msgid "Network error"
-msgstr "Erro de rede"
+msgstr ""
 
 msgid "Not enough funds"
 msgstr ""
@@ -1794,7 +1798,7 @@ msgid "Error creating payment request"
 msgstr ""
 
 msgid "Sign message?"
-msgstr "Assinar mensagem?"
+msgstr ""
 
 msgid "Weak"
 msgstr ""
@@ -3843,6 +3847,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5155,6 +5163,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5664,6 +5678,10 @@ msgstr "Não foi possível fazer o pagamento."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Você não permitiu uma conexão direta com o destinatário."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr ""
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Esta oferta é de outra rede Bitcoin, diferente da desta carteira."
 
@@ -5781,6 +5799,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "O BitBox02 não está pareado. Reconecte-o e tente novamente."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5893,126 +5914,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr ""
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr ""
-
-msgid "Password must have at least 4 characters."
-msgstr ""
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr ""
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr ""
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr ""
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr ""
-
-msgid "Incorrect password entered."
-msgstr ""
-
-msgid "Unexpected error occurred."
-msgstr ""
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr ""
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr ""
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr ""
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr ""
-
-msgid "Generate a new random wallet"
-msgstr ""
-
-msgid "Load a wallet from the micro SD card"
-msgstr ""
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr ""
-
-msgid "Mobile pairing options"
-msgstr ""
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr ""
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr ""
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr ""
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr ""
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr ""
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr ""
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr ""
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6615,39 +6516,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr ""
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6819,6 +6687,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr ""
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr ""
 
@@ -6864,6 +6736,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6888,7 +6764,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6905,6 +6794,12 @@ msgid "Choose how you want to initialize your {}."
 msgstr ""
 
 msgid "Trezor Pairing"
+msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
 msgstr ""
 
 msgid "Please enter your Google Authenticator code:"
@@ -7387,8 +7282,12 @@ msgstr "selecione um provedor de swap se quiser enviá-lo para a Lightning"
 msgid "Total swap costs are insane."
 msgstr "Os custos totais do swap são absurdos."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "O pré-pagamento da taxa de mineração solicitado pelo provedor de swap é absurdo."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "O pré-pagamento da taxa de mineração solicitado pelo provedor de swap é alto demais: {} (máximo: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Selecione outro provedor de swap."
 
 msgid "Swap amount outside of providers limits"
 msgstr ""
@@ -7417,9 +7316,6 @@ msgstr "Falha no transporte do swap."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr ""
-
 msgid "Dynamic fee estimates not available"
 msgstr ""
 
@@ -7431,6 +7327,9 @@ msgstr ""
 
 msgid "Transaction has an invalid signature."
 msgstr "A transação tem uma assinatura inválida."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Não é possível verificar as assinaturas desta transação."
 
 msgid "Failed to import from file."
 msgstr ""
@@ -7589,6 +7488,9 @@ msgstr ""
 
 msgid "Decrease payment"
 msgstr ""
+
+msgid "Invalid label format"
+msgstr "Formato de rótulos inválido"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -7870,15 +7772,15 @@ msgstr ""
 
 msgctxt "About|"
 msgid "Protocol version"
-msgstr ""
+msgstr "Versão do protocolo"
 
 msgctxt "About|"
 msgid "Qt Version"
-msgstr ""
+msgstr "Versão do Qt"
 
 msgctxt "About|"
 msgid "PyQt Version"
-msgstr ""
+msgstr "Versão do PyQt"
 
 msgctxt "About|"
 msgid "License"
@@ -8843,6 +8745,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr ""
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9323,6 +9229,14 @@ msgstr "Não confirmado, não gasto"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Gastar não confirmado” desativado"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Retido para uma transação pendente"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "até que essa transação seja assinada ou confirmada"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11491,10 +11405,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
@@ -12203,10 +12113,6 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Fechar o Platurum?"
-
-msgctxt "main|"
-msgid "Payment succeeded"
-msgstr ""
 
 msgctxt "main|"
 msgid "Invalid Password"

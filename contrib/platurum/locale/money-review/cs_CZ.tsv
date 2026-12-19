@@ -1127,3 +1127,12 @@ OfferPayPage|	Paying…	both	228a9d3ea61c9b8ce998a2ee22af5c82b78e6c54ed534077a71
 OfferPayPage|	Requesting an invoice from the recipient…	both	1087a79eefad23a951948066816be0e5ce2aadc385243cb5e6a13e425df8eb91	fork	OK		We are asking the recipient for an invoice…
 OfferPayPage|	Hide	both	0c7321e6a1718b5cc5a4004051ace25d80d446c5d99f1ac8af7f0bd168ca49bd	fork	OK	the payment in progress (BR-616)	Hide
 SendDialog|	Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup	both	d01cf160115f12e4c8a3f78b9f1f468ed5ab6b383a814f885d5b7cc9fdca97f2	fork	OK		Scan an invoice, offer, address, LNURL, PSBT or backup of the channel
+ChannelBackup	The opening transaction did not pass its signature check and was not sent. Your funds have not moved.	both	b85f505744c69844bfd1371955ce36d9c6e378cda03dd80f281d6fd8f401f925	fork	OK		The transaction of opening did not pass the signature check and was not sent. Your funds stayed in place.
+	Set the value of the change output so that it has similar precision to the other outputs.	both	647f4fa974080e2a4eb3f14d495c3dfbcc99f76b05c72d22e059b672f771bf19	electrum	OK		Set the value of the returned small-change output so that it has a similar precision as the other outputs.
+	Send change to Lightning	both	aaa730a3fdf714d87fe1f0bea845deff8fa8812c5ed74c241d7366014bfa93bc	electrum	OK		Send small change to Lightning [loan]
+	Mining fee prepayment requested by the swap provider is too high: {} (maximum: {}).	both	057b1eac0a285610c72de789567a6021a8c5b5c9711fff7296fc0e33131b8a76	electrum	OK		The prepayment for mining that the swap [loan] provider requires is too high {} (maximum: {}).
+	Please select a different swap provider.	both	8f1b59c604d3c2b320f9072845d66c3df8c1aeceef93e5b6a2ae91ab33a426a1	electrum	OK		Please choose another swap [loan] provider.
+Addresses|	change addresses	both	94c1651171ddf90d40a8f52f1ee0fb2ad7525ab602a4c3d08fe4a52b83cdd54b	electrum	OK		small-change addresses
+ConfirmTxDialog|	Use multiple change addresses	both	8a8671ace3a96c04cb2fcdb9b52672314128c5b7039e5904814e626baa103344	electrum	OK		Use multiple addresses for small change
+ExplainMoney|	Held for a pending transaction	both	9f949c7fe1698310b25e9a908c5d09d8a022385880a26dcfd5c4206a3de9a469	fork	OK	the on-chain balance sheet: coins held back from the spendable amount	Withheld for pending transaction
+ExplainMoney|	until that transaction is signed or confirmed	both	e07382d7ab04ddc6663ccf33e394223343d162be4965ea63bea577b7a5f26b65	fork	OK	when the held coins become spendable again	until this transaction is signed or confirmed

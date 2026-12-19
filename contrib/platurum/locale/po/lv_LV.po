@@ -1105,6 +1105,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Atvēršana atcelta. Jūsu līdzekļi nav pārvietoti."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Atvēršanas transakcija neizturēja parakstu pārbaudi un netika nosūtīta. Jūsu līdzekļi nav pārvietoti."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Atvēršanas transakcija netika nosūtīta: šo kanālu vairs nevar atvērt. Atceliet atvēršanu: jūsu līdzekļi nav pārvietoti."
 
@@ -3872,6 +3876,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5184,6 +5192,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5694,6 +5708,10 @@ msgstr "Maksājumu neizdevās veikt."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Jūs neatļāvāt tiešu savienojumu ar saņēmēju."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Maksājums izdevās"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Šis piedāvājums ir citam Bitcoin tīklam, nevis šī maciņa tīklam."
 
@@ -5814,6 +5832,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 nav savienots pārī. Pievienojiet to no jauna un mēģiniet vēlreiz."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5928,126 +5949,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Šī ierīce neatklāj xpub, kas atbilst nenostiprinātiem ceļiem"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Ierīces sakaru kļūda. Lūdzu, atvienojiet un atkal pievienojiet savu Digital Bitbox."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Ievadiet paroli, kas tika izmantota, veidojot rezerves kopiju:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Parolei jābūt vismaz 4 rakstzīmes garai."
-
-msgid "Enter password:"
-msgstr "Ievadiet paroli:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Parolei jābūt īsākai par 64 rakstzīmēm."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Konstatēta neinicializēta Digital Bitbox ierīce."
-
-msgid "Enter a new password below."
-msgstr "Zemāk ievadiet jaunu paroli."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "ATCERIETIES PAROLI!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Bez paroles jūs nevarat piekļūt savām monētām vai rezerves kopijai."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Ģenerējot jaunu maciņu, rezerves kopija tiek saglabāta automātiski."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Ievadiet savu Digital Bitbox paroli:"
-
-msgid "Incorrect password entered."
-msgstr "Ievadīta nepareiza parole."
-
-msgid "Unexpected error occurred."
-msgstr "Radās neparedzēta kļūda."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox jau ir sēkla. Izvēlieties opciju:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Izveidot maciņu, izmantojot pašreizējo sēklu"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Dzēst Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Aktivizēta pilna 2FA. Tā pagaidām netiek atbalstīta."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Izvēlieties, kā inicializēt savu Digital Bitbox:"
-
-msgid "Generate a new random wallet"
-msgstr ""
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Ielādēt maciņu no micro SD kartes"
-
-msgid "Do not pair"
-msgstr "Neveidot pāri"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Importēt savienošanu pārī no Digital Bitbox datora lietotnes"
-
-msgid "Mobile pairing options"
-msgstr "Mobilās savienošanas pārī opcijas"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Vai tiešām vēlaties dzēst Digital Bitbox?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Lai turpinātu, pieskarieties Digital Bitbox gaismai un turiet 3 sekundes."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Lai atceltu, īsi pieskarieties gaismai vai gaidiet noildzi."
-
-msgid "Choose a backup file:"
-msgstr "Izvēlieties rezerves kopijas failu:"
-
-msgid "Loading backup..."
-msgstr "Notiek rezerves kopijas ielāde..."
-
-msgid "Could not sign message."
-msgstr "Neizdevās parakstīt ziņojumu."
-
-msgid "Signing message ..."
-msgstr "Notiek ziņojuma parakstīšana ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Lai turpinātu, pieskarieties Digital Bitbox mirgojošajai gaismai un turiet 3 sekundes."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Lai atceltu, īsi pieskarieties mirgojošajai gaismai vai gaidiet noildzi."
-
-msgid "Could not sign message"
-msgstr "Neizdevās parakstīt ziņojumu"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Notiek lielas transakcijas parakstīšana. Lūdzu, esiet pacietīgi ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Pieskāriens {} no {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Šī funkcija ir pieejama tikai pēc tam, kad {} ir savienots pārī ar mobilo ierīci."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr ""
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6653,42 +6554,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Izvēlieties savā {} ierīcē, kur ievadīt paroles frāzi"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Jums tiks lūgts ievadīt 24 vārdus neatkarīgi no jūsu sēklas faktiskā garuma.  Ja ievadīsiet vārdu nepareizi vai kļūdaini, jūs nevarēsiet to labot vai atgriezties - būs jāsāk no paša sākuma.\n"
-"\n"
-"Tāpēc, lūdzu, ievadiet vārdus uzmanīgi!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6860,6 +6725,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Pabeidziet inicializēšanu savā {} ierīcē"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Izvēlieties savā {} ierīcē, kur ievadīt paroles frāzi"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Lūdzu, ievadiet paroles frāzi {} ierīcē"
 
@@ -6905,6 +6774,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6929,7 +6802,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6947,6 +6833,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Jums tiks lūgts ievadīt 24 vārdus neatkarīgi no jūsu sēklas faktiskā garuma.  Ja ievadīsiet vārdu nepareizi vai kļūdaini, jūs nevarēsiet to labot vai atgriezties - būs jāsāk no paša sākuma.\n"
+"\n"
+"Tāpēc, lūdzu, ievadiet vārdus uzmanīgi!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Lūdzu, ievadiet savu Google autentifikatora kodu:"
@@ -7446,8 +7341,12 @@ msgstr "izvēlieties apmaiņas pakalpojuma sniedzēju, ja vēlaties to sūtīt u
 msgid "Total swap costs are insane."
 msgstr "Kopējās apmaiņas izmaksas ir nesaprātīgi lielas."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Apmaiņas pakalpojuma sniedzēja pieprasītā ieguves komisijas maksas priekšapmaksa ir nesaprātīgi liela."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Apmaiņas pakalpojuma sniedzēja pieprasītā ieguves komisijas maksas priekšapmaksa ir pārāk liela: {} (maksimums: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Izvēlieties citu apmaiņas pakalpojuma sniedzēju."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Apmaiņas summa ir ārpus pakalpojuma sniedzēja robežām"
@@ -7476,9 +7375,6 @@ msgstr "Apmaiņas datu pārraide neizdevās."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Transakcijas komisijas maksa ir lielāka par līdzekļiem, kas no tās iegūti."
-
 msgid "Dynamic fee estimates not available"
 msgstr ""
 
@@ -7490,6 +7386,9 @@ msgstr "Transakcija nav saistīta ar šo maciņu."
 
 msgid "Transaction has an invalid signature."
 msgstr "Transakcijai ir nederīgs paraksts."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Šīs transakcijas parakstus nevar pārbaudīt."
 
 msgid "Failed to import from file."
 msgstr ""
@@ -7660,6 +7559,9 @@ msgstr "Saglabāt maksājumu"
 
 msgid "Decrease payment"
 msgstr "Samazināt maksājumu"
+
+msgid "Invalid label format"
+msgstr "Nederīgs etiķešu formāts"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8924,6 +8826,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Sūtāmā summa"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9407,6 +9313,14 @@ msgstr "Neapstiprinātās netiek tērētas"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Tērēt neapstiprinātās monētas“ izslēgts"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Aizturēts gaidošai transakcijai"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "kamēr šī transakcija nav parakstīta vai apstiprināta"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11588,10 +11502,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
@@ -12304,10 +12214,6 @@ msgid "Close Platurum?"
 msgstr "Aizvērt Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Maksājums izdevās"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nederīga parole"
 
@@ -12808,6 +12714,117 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Šī ierīce neatklāj xpub, kas atbilst nenostiprinātiem ceļiem"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Ierīces sakaru kļūda. Lūdzu, atvienojiet un atkal pievienojiet savu Digital Bitbox."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Ievadiet paroli, kas tika izmantota, veidojot rezerves kopiju:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Parolei jābūt vismaz 4 rakstzīmes garai."
+
+#~ msgid "Enter password:"
+#~ msgstr "Ievadiet paroli:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Parolei jābūt īsākai par 64 rakstzīmēm."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Konstatēta neinicializēta Digital Bitbox ierīce."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Zemāk ievadiet jaunu paroli."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "ATCERIETIES PAROLI!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Bez paroles jūs nevarat piekļūt savām monētām vai rezerves kopijai."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Ģenerējot jaunu maciņu, rezerves kopija tiek saglabāta automātiski."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Ievadiet savu Digital Bitbox paroli:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Ievadīta nepareiza parole."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Radās neparedzēta kļūda."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox jau ir sēkla. Izvēlieties opciju:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Izveidot maciņu, izmantojot pašreizējo sēklu"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Dzēst Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Aktivizēta pilna 2FA. Tā pagaidām netiek atbalstīta."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Izvēlieties, kā inicializēt savu Digital Bitbox:"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Ielādēt maciņu no micro SD kartes"
+
+#~ msgid "Do not pair"
+#~ msgstr "Neveidot pāri"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Importēt savienošanu pārī no Digital Bitbox datora lietotnes"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Mobilās savienošanas pārī opcijas"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Vai tiešām vēlaties dzēst Digital Bitbox?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Lai turpinātu, pieskarieties Digital Bitbox gaismai un turiet 3 sekundes."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Lai atceltu, īsi pieskarieties gaismai vai gaidiet noildzi."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Izvēlieties rezerves kopijas failu:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Notiek rezerves kopijas ielāde..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Neizdevās parakstīt ziņojumu."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Notiek ziņojuma parakstīšana ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Lai turpinātu, pieskarieties Digital Bitbox mirgojošajai gaismai un turiet 3 sekundes."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Lai atceltu, īsi pieskarieties mirgojošajai gaismai vai gaidiet noildzi."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Neizdevās parakstīt ziņojumu"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Notiek lielas transakcijas parakstīšana. Lūdzu, esiet pacietīgi ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Pieskāriens {} no {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Šī funkcija ir pieejama tikai pēc tam, kad {} ir savienots pārī ar mobilo ierīci."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Transakcijas komisijas maksa ir lielāka par līdzekļiem, kas no tās iegūti."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

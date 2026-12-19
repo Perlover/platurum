@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Åbningen er annulleret. Dine midler er ikke flyttet."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Åbningstransaktionen bestod ikke signaturkontrollen og blev ikke sendt. Dine midler er ikke flyttet."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Åbningstransaktionen blev ikke sendt: denne kanal kan ikke længere åbnes. Annullér åbningen: dine midler er ikke flyttet."
 
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "initialiseret"
 
@@ -5675,6 +5689,10 @@ msgstr "Betalingen kunne ikke gennemføres."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Du tillod ikke en direkte forbindelse til modtageren."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Betalingen lykkedes"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Dette tilbud er til et andet Bitcoin-netværk end denne tegnebog."
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 er ikke parret. Tilslut den venligst på ny, og prøv igen."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Denne enhed udleverer ikke xpubs svarende til ikke-hærdede stier"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Fejl i kommunikationen med enheden. Tag stikket ud af din Digital Bitbox, og sæt det i igen."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Indtast den adgangskode, der blev brugt, da backuppen blev oprettet:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Adgangskoden skal have mindst 4 tegn."
-
-msgid "Enter password:"
-msgstr "Indtast adgangskode:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Adgangskoden skal have færre end 64 tegn."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Der er fundet en ikke-initialiseret Digital Bitbox."
-
-msgid "Enter a new password below."
-msgstr "Indtast en ny adgangskode nedenfor."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "HUSK ADGANGSKODEN!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Du kan ikke få adgang til dine coins eller en backup uden adgangskoden."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Der gemmes automatisk en backup, når der oprettes en ny tegnebog."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Indtast adgangskoden til din Digital Bitbox:"
-
-msgid "Incorrect password entered."
-msgstr "Der blev indtastet en forkert adgangskode."
-
-msgid "Unexpected error occurred."
-msgstr "Der opstod en uventet fejl."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Din Digital Bitbox har allerede et seed. Vælg en mulighed:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Opret en tegnebog med det nuværende seed"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Slet din Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Fuld 2FA er aktiveret. Det understøttes endnu ikke."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Vælg, hvordan din Digital Bitbox skal initialiseres:"
-
-msgid "Generate a new random wallet"
-msgstr "Opret en ny tilfældig tegnebog"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Indlæs en tegnebog fra micro SD-kortet"
-
-msgid "Do not pair"
-msgstr "Parr ikke"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Importér parring fra Digital Bitbox-skrivebordsappen"
-
-msgid "Mobile pairing options"
-msgstr "Muligheder for parring med mobil"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Er du sikker på, at du vil slette din Digital Bitbox?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Rør ved lyset på din Digital Bitbox i 3 sekunder for at fortsætte."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Rør kort ved lyset, eller vent på, at tiden løber ud, for at annullere."
-
-msgid "Choose a backup file:"
-msgstr "Vælg en backupfil:"
-
-msgid "Loading backup..."
-msgstr "Indlæser backup..."
-
-msgid "Could not sign message."
-msgstr "Kunne ikke signere beskeden."
-
-msgid "Signing message ..."
-msgstr "Signerer besked ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Rør ved det blinkende lys på din Digital Bitbox i 3 sekunder for at fortsætte."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Rør kort ved det blinkende lys, eller vent på, at tiden løber ud, for at annullere."
-
-msgid "Could not sign message"
-msgstr "Kunne ikke signere beskeden"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Signerer stor transaktion. Vær tålmodig ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Berøring {} af {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Denne funktion er kun tilgængelig, efter at du har parret din {} med en mobilenhed."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Denne funktion er kun tilgængelig for p2pkh-nøglelagre, når du bruger {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Vælg på din {}-enhed, hvor du vil indtaste din adgangssætning"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Du bliver bedt om at indtaste 24 ord, uanset hvor langt dit seed faktisk er.  Hvis du indtaster et ord forkert eller staver det forkert, kan du ikke rette det eller gå tilbage – du skal starte forfra.\n"
-"\n"
-"Indtast derfor ordene omhyggeligt!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Gennemfør initialiseringen på din {}-enhed"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Vælg på din {}-enhed, hvor du vil indtaste din adgangssætning"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Indtast venligst din adgangssætning på {}-enheden"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Du bliver bedt om at indtaste 24 ord, uanset hvor langt dit seed faktisk er.  Hvis du indtaster et ord forkert eller staver det forkert, kan du ikke rette det eller gå tilbage – du skal starte forfra.\n"
+"\n"
+"Indtast derfor ordene omhyggeligt!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Indtast venligst din Google Authenticator-kode:"
@@ -7427,8 +7322,12 @@ msgstr "vælg en swap-udbyder, hvis du vil sende dem til Lightning"
 msgid "Total swap costs are insane."
 msgstr "De samlede swap-omkostninger er urimeligt høje."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Den forudbetaling af minegebyr, som swap-udbyderen kræver, er urimeligt høj."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Den forudbetaling af minegebyr, som swap-udbyderen kræver, er for høj: {} (maksimum: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Vælg venligst en anden swap-udbyder."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Swap-beløbet er uden for udbyderens grænser"
@@ -7457,9 +7356,6 @@ msgstr "Swap-forbindelsen mislykkedes."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Gebyret for transaktionen er højere end de midler, den giver."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Dynamiske gebyrestimater er ikke tilgængelige"
 
@@ -7471,6 +7367,9 @@ msgstr "Transaktionen er ikke relateret til denne tegnebog."
 
 msgid "Transaction has an invalid signature."
 msgstr "Transaktionen har en ugyldig signatur."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Signaturerne i denne transaktion kan ikke verificeres."
 
 msgid "Failed to import from file."
 msgstr "Kunne ikke importere fra fil."
@@ -7629,6 +7528,9 @@ msgstr "Bevar betalingen"
 
 msgid "Decrease payment"
 msgstr "Reducér betalingen"
+
+msgid "Invalid label format"
+msgstr "Ugyldigt mærkatformat"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Beløb, der sendes"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Mærkat"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9370,6 +9276,14 @@ msgstr "Ubekræftede, bruges ikke"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "»Brug ubekræftede midler« er slået fra"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Tilbageholdt til afventende transaktion"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "indtil den transaktion er signeret eller bekræftet"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Mærkat"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Redigér"
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Luk Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Betalingen lykkedes"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Ugyldig adgangskode"
 
@@ -12758,6 +12664,123 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Denne enhed udleverer ikke xpubs svarende til ikke-hærdede stier"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Fejl i kommunikationen med enheden. Tag stikket ud af din Digital Bitbox, og sæt det i igen."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Indtast den adgangskode, der blev brugt, da backuppen blev oprettet:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Adgangskoden skal have mindst 4 tegn."
+
+#~ msgid "Enter password:"
+#~ msgstr "Indtast adgangskode:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Adgangskoden skal have færre end 64 tegn."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Der er fundet en ikke-initialiseret Digital Bitbox."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Indtast en ny adgangskode nedenfor."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "HUSK ADGANGSKODEN!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Du kan ikke få adgang til dine coins eller en backup uden adgangskoden."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Der gemmes automatisk en backup, når der oprettes en ny tegnebog."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Indtast adgangskoden til din Digital Bitbox:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Der blev indtastet en forkert adgangskode."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Der opstod en uventet fejl."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Din Digital Bitbox har allerede et seed. Vælg en mulighed:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Opret en tegnebog med det nuværende seed"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Slet din Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Fuld 2FA er aktiveret. Det understøttes endnu ikke."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Vælg, hvordan din Digital Bitbox skal initialiseres:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Opret en ny tilfældig tegnebog"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Indlæs en tegnebog fra micro SD-kortet"
+
+#~ msgid "Do not pair"
+#~ msgstr "Parr ikke"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Importér parring fra Digital Bitbox-skrivebordsappen"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Muligheder for parring med mobil"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Er du sikker på, at du vil slette din Digital Bitbox?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Rør ved lyset på din Digital Bitbox i 3 sekunder for at fortsætte."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Rør kort ved lyset, eller vent på, at tiden løber ud, for at annullere."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Vælg en backupfil:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Indlæser backup..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Kunne ikke signere beskeden."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Signerer besked ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Rør ved det blinkende lys på din Digital Bitbox i 3 sekunder for at fortsætte."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Rør kort ved det blinkende lys, eller vent på, at tiden løber ud, for at annullere."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Kunne ikke signere beskeden"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Signerer stor transaktion. Vær tålmodig ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Berøring {} af {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Denne funktion er kun tilgængelig, efter at du har parret din {} med en mobilenhed."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Denne funktion er kun tilgængelig for p2pkh-nøglelagre, når du bruger {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Gebyret for transaktionen er højere end de midler, den giver."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

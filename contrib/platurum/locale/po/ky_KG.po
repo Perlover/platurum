@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Ачуу жокко чыгарылды. Каражатыңыз ордунан жылган жок."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Ачуу транзакциясы кол тамга текшерүүсүнөн өтпөй, жөнөтүлгөн жок. Каражатыңыз ордунан жылган жок."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Ачуу транзакциясы жөнөтүлгөн жок: бул каналды мындан ары ачуу мүмкүн эмес. Ачууну жокко чыгарыңыз: каражатыңыз ордунан жылган жок."
 
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "инициализацияланган"
 
@@ -5675,6 +5689,10 @@ msgstr "Төлөмдү аткаруу мүмкүн болгон жок."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Сиз алуучуга түз туташууга уруксат берген жоксуз."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Төлөм ийгиликтүү аткарылды"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Бул сунуш бул капчыктын эмес, башка Bitcoin тармагына тиешелүү."
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 жупташтырылган эмес. Аны кайра туташтырып, кайталап көрүңүз."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Бул түзмөк катууланбаган жолдорго туура келген xpub-тарды ачыкка чыгарбайт"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Түзмөк менен байланыш катасы. Digital Bitbox түзмөгүңүздү ажыратып, кайра туташтырыңыз."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Камдык көчүрмө түзүлгөндө колдонулган сырсөздү киргизиңиз:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Сырсөз жок дегенде 4 белгиден турушу керек."
-
-msgid "Enter password:"
-msgstr "Сырсөздү киргизиңиз:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Сырсөз 64 белгиден аз болушу керек."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Инициализациялана элек Digital Bitbox табылды."
-
-msgid "Enter a new password below."
-msgstr "Төмөндө жаңы сырсөз киргизиңиз."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "СЫРСӨЗДҮ ЭСИҢИЗДЕ САКТАҢЫЗ!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Сырсөзсүз монеталарыңызга же камдык көчүрмөгө кире албайсыз."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Жаңы капчык түзүлгөндө камдык көчүрмө автоматтык түрдө сакталат."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Digital Bitbox сырсөзүңүздү киргизиңиз:"
-
-msgid "Incorrect password entered."
-msgstr "Туура эмес сырсөз киргизилди."
-
-msgid "Unexpected error occurred."
-msgstr "Күтүлбөгөн ката кетти."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox-та Seed буга чейин бар. Вариантты тандаңыз:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Учурдагы Seed менен капчык түзүү"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Digital Bitbox-ту тазалоо"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Толук 2FA күйгүзүлгөн. Бул азырынча колдоого алынбайт."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Digital Bitbox-ту кантип инициализациялоону тандаңыз:"
-
-msgid "Generate a new random wallet"
-msgstr "Жаңы кокустук капчык түзүү"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Капчыкты micro SD картасынан жүктөө"
-
-msgid "Do not pair"
-msgstr "Жупташтырбоо"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Жупташтырууну Digital Bitbox компьютердик колдонмосунан импорттоо"
-
-msgid "Mobile pairing options"
-msgstr "Мобилдик жупташтыруу параметрлери"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Digital Bitbox-ту чын эле тазалайсызбы?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Улантуу үчүн Digital Bitbox-тун жарыгын 3 секунд басып туруңуз."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Жокко чыгаруу үчүн жарыкты кыска басыңыз же күтүү убактысы бүткөнчө күтүңүз."
-
-msgid "Choose a backup file:"
-msgstr "Камдык көчүрмө файлын тандаңыз:"
-
-msgid "Loading backup..."
-msgstr "Камдык көчүрмө жүктөлүүдө..."
-
-msgid "Could not sign message."
-msgstr "Билдирүүгө кол коюу мүмкүн болгон жок."
-
-msgid "Signing message ..."
-msgstr "Билдирүүгө кол коюлууда ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Улантуу үчүн Digital Bitbox-тун жылмылдаган жарыгын 3 секунд басып туруңуз."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Жокко чыгаруу үчүн жылмылдаган жарыкты кыска басыңыз же күтүү убактысы бүткөнчө күтүңүз."
-
-msgid "Could not sign message"
-msgstr "Билдирүүгө кол коюу мүмкүн болгон жок"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Чоң транзакцияга кол коюлууда. Сабыр кылыңыз ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Басуу: {} / {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Бул функция {} түзмөгүңүздү мобилдик түзмөк менен жупташтыргандан кийин гана жеткиликтүү."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Бул функция {} колдонулганда p2pkh ачкыч сактагычтары үчүн гана жеткиликтүү."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Кошумча сырсөздү кайда киргизүүнү {} түзмөгүңүздө тандаңыз"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Seed-иңиздин чыныгы узундугуна карабастан сизден 24 сөз киргизүү суралат.  Сөздү туура эмес киргизсеңиз же ката жазсаңыз, аны өзгөртө же артка кайта албайсыз - баарын башынан баштоого туура келет.\n"
-"\n"
-"Ошондуктан сөздөрдү кылдат киргизиңиз!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "{} түзмөгүңүздө инициализация процессин аягына чыгарыңыз"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Кошумча сырсөздү кайда киргизүүнү {} түзмөгүңүздө тандаңыз"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "{} түзмөгүндө кошумча сырсөзүңүздү киргизиңиз"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Seed-иңиздин чыныгы узундугуна карабастан сизден 24 сөз киргизүү суралат.  Сөздү туура эмес киргизсеңиз же ката жазсаңыз, аны өзгөртө же артка кайта албайсыз - баарын башынан баштоого туура келет.\n"
+"\n"
+"Ошондуктан сөздөрдү кылдат киргизиңиз!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Google Authenticator кодуңузду киргизиңиз:"
@@ -7427,8 +7322,12 @@ msgstr "аны Lightning-ге жөнөткүңүз келсе, своп пров
 msgid "Total swap costs are insane."
 msgstr "Своптун жалпы чыгымдары акылга сыйбайт."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Своп провайдери талап кылган майнинг комиссиясынын алдын ала төлөмү акылга сыйбайт."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Своп провайдери талап кылган майнинг комиссиясынын алдын ала төлөмү өтө жогору: {} (максимум: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Башка своп провайдерин тандаңыз."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Своп суммасы провайдердин чектеринен тышкары"
@@ -7457,9 +7356,6 @@ msgstr "Своп транспорту ишке ашкан жок."
 msgid "Insufficient funds"
 msgstr "Каражат жетишсиз"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Транзакциянын комиссиясы андан түшкөн каражаттан жогору."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Динамикалык комиссия баалоолору жеткиликсиз"
 
@@ -7471,6 +7367,9 @@ msgstr "Транзакция бул капчыкка тиешелүү эмес."
 
 msgid "Transaction has an invalid signature."
 msgstr "Транзакциянын колу жараксыз."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Бул транзакциянын кол тамгаларын текшерүү мүмкүн эмес."
 
 msgid "Failed to import from file."
 msgstr "Файлдан импорттоо ишке ашкан жок."
@@ -7629,6 +7528,9 @@ msgstr "Төлөмдү сактап калуу"
 
 msgid "Decrease payment"
 msgstr "Төлөмдү азайтуу"
+
+msgid "Invalid label format"
+msgstr "Белгилердин форматы туура эмес"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Жөнөтүлүүчү сумма"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Белги"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr "Комиссия"
@@ -9370,6 +9276,14 @@ msgstr "Тастыкталбагандар сарпталбайт"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "«Тастыкталбаган монеталарды сарптоо» өчүрүлгөн"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Күтүүдөгү транзакция үчүн кармалган"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "бул транзакцияга кол коюлмайынча же тастыкталмайынча"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Белги"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Түзөтүү"
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Platurum жабылсынбы?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Төлөм ийгиликтүү аткарылды"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Сырсөз туура эмес"
 
@@ -12758,6 +12664,123 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Бул түзмөк катууланбаган жолдорго туура келген xpub-тарды ачыкка чыгарбайт"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Түзмөк менен байланыш катасы. Digital Bitbox түзмөгүңүздү ажыратып, кайра туташтырыңыз."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Камдык көчүрмө түзүлгөндө колдонулган сырсөздү киргизиңиз:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Сырсөз жок дегенде 4 белгиден турушу керек."
+
+#~ msgid "Enter password:"
+#~ msgstr "Сырсөздү киргизиңиз:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Сырсөз 64 белгиден аз болушу керек."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Инициализациялана элек Digital Bitbox табылды."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Төмөндө жаңы сырсөз киргизиңиз."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "СЫРСӨЗДҮ ЭСИҢИЗДЕ САКТАҢЫЗ!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Сырсөзсүз монеталарыңызга же камдык көчүрмөгө кире албайсыз."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Жаңы капчык түзүлгөндө камдык көчүрмө автоматтык түрдө сакталат."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Digital Bitbox сырсөзүңүздү киргизиңиз:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Туура эмес сырсөз киргизилди."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Күтүлбөгөн ката кетти."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox-та Seed буга чейин бар. Вариантты тандаңыз:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Учурдагы Seed менен капчык түзүү"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Digital Bitbox-ту тазалоо"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Толук 2FA күйгүзүлгөн. Бул азырынча колдоого алынбайт."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Digital Bitbox-ту кантип инициализациялоону тандаңыз:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Жаңы кокустук капчык түзүү"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Капчыкты micro SD картасынан жүктөө"
+
+#~ msgid "Do not pair"
+#~ msgstr "Жупташтырбоо"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Жупташтырууну Digital Bitbox компьютердик колдонмосунан импорттоо"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Мобилдик жупташтыруу параметрлери"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Digital Bitbox-ту чын эле тазалайсызбы?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Улантуу үчүн Digital Bitbox-тун жарыгын 3 секунд басып туруңуз."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Жокко чыгаруу үчүн жарыкты кыска басыңыз же күтүү убактысы бүткөнчө күтүңүз."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Камдык көчүрмө файлын тандаңыз:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Камдык көчүрмө жүктөлүүдө..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Билдирүүгө кол коюу мүмкүн болгон жок."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Билдирүүгө кол коюлууда ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Улантуу үчүн Digital Bitbox-тун жылмылдаган жарыгын 3 секунд басып туруңуз."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Жокко чыгаруу үчүн жылмылдаган жарыкты кыска басыңыз же күтүү убактысы бүткөнчө күтүңүз."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Билдирүүгө кол коюу мүмкүн болгон жок"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Чоң транзакцияга кол коюлууда. Сабыр кылыңыз ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Басуу: {} / {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Бул функция {} түзмөгүңүздү мобилдик түзмөк менен жупташтыргандан кийин гана жеткиликтүү."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Бул функция {} колдонулганда p2pkh ачкыч сактагычтары үчүн гана жеткиликтүү."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Транзакциянын комиссиясы андан түшкөн каражаттан жогору."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

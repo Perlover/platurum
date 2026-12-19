@@ -5,7 +5,7 @@ the English expiry output stays byte for byte as before the track — the litera
 d5f241aca, typed by hand from the bucket rules of util.delta_time_str; the channel state words are the brief's
 decision 4, one per core value of lnchannel.ChannelState / PeerState / 'FORCE-CLOSING', written here); the company
 name is the key DN's spelling (contrib/platurum/release/release-key.sh); the Electrum label "Expires" per language is
-Electrum's catalog at the submodule commit 553395f04 (a recorded text: the tests run without Electrum's catalog, so a
+Electrum's catalog at the submodule commit 687a38c82 (a recorded text: the tests run without Electrum's catalog, so a
 stand-in catalog holding only that entry plays Electrum's part). NOT from outside: the Russian and the per-language
 phrases are the reviewed catalog's own texts pinned as of this track (a regression trap that turns red on any change of
 the text, not a proof of its meaning; the meaning rests on the track's readers and blind back translation, recorded
@@ -33,6 +33,9 @@ Behaviour (the real code):
 - TestTermsNotAskedAgain: a config that accepted version 1 reads as accepted (QEConfig.termsOfUseAccepted): the new
   publisher's name does not ask again.
 - TestAboutDeveloperInEveryLanguage: About|Developer is translated in every language of the catalog.
+- TestUnverifiedOpeningInEveryLanguage (BR-666, locale-490): the real qechannelgate._unverified_text through the real
+  loader over the shipped fork catalog: the English as typed here, the languages the brief names as the track approved
+  them, and no language of the catalog shows the English.
 
 Linters (they read product sources as text): TestDetailsPageStateRow — the State row of ChannelDetailsPage.qml cut out
 as text and run over a stand-in channeldetails (the page needs the whole app); TestNoOldPublisher — no 'Gracias' in
@@ -128,11 +131,11 @@ EN_EDGES = [
     (1839600 * 60, True, 'in over 4 years', 'over 4 years ago'),  # 3.5 years: round(3.5) = 4
 ]
 
-# Electrum's label "Expires" at the submodule commit 553395f04 (electrum/locale/locale/<lang>/electrum.po), recorded;
+# Electrum's label "Expires" at the submodule commit 687a38c82 (electrum/locale/locale/<lang>/electrum.po), recorded;
 # None: Electrum's catalog has none (the fork's own entry, or English, shows)
 EXPIRES_ELECTRUM = {
     'ar_SA': 'ينتهي', 'bg_BG': 'Валидност', 'cs_CZ': 'Expiruje', 'da_DK': 'Udløber', 'de_DE': 'Läuft ab', 'el_GR': 'Λήγει',
-    'eo_UY': None, 'es_ES': 'Expira', 'fa_IR': None, 'fr_FR': 'Expire', 'hu_HU': 'Lejárat', 'hy_AM': 'Լրանում է',
+    'eo_UY': None, 'es_ES': 'Expira', 'fa_IR': 'انقضا', 'fr_FR': 'Expire', 'hu_HU': 'Lejárat', 'hy_AM': 'Լրանում է',
     'id_ID': 'Kedaluwarsa', 'it_IT': 'Scade', 'ja_JP': '有効期限', 'ky_KG': None, 'lv_LV': 'Beidzas', 'nb_NO': 'Utløper',
     'nl_NL': 'Verloopt', 'pl_PL': 'Wygasa', 'pt_BR': 'Expira', 'pt_PT': 'Caduca', 'ro_RO': 'Expiră', 'ru_RU': 'Истекает',
     'sk_SK': 'Platnosť vyprší', 'sl_SI': None, 'sv_SE': 'Förfaller', 'ta_IN': None, 'th_TH': None, 'tr_TR': 'Sona eriyor',
@@ -557,6 +560,46 @@ class TestAboutDeveloperInEveryLanguage(LoaderStateMixin):
                 self.assertTrue(_fork_has('About|', 'Developer'))
                 self.assertEqual(_fork_text('About|', 'Developer'), i18n._('Developer', context='About'))
                 self.assertNotEqual('', i18n._('Developer', context='About'))
+
+
+# BR-666 (locale-490): the refusal of a channel opening whose transaction failed the wallet's own signature check
+# (qechannelgate._unverified_text). The English is the code's msgid typed here; the four languages the brief names are
+# the texts the track approved (ru written by the track's author, de/ja/ar by its translators; each back-translated blind
+# and judged OK, money-review/<lang>.tsv): a regression trap of the catalog, the meaning rests on that check.
+UNVERIFIED_EN = ('The opening transaction did not pass its signature check and was not sent. Your funds have not '
+                 'moved.')
+UNVERIFIED = {
+    'ru_RU': 'Транзакция открытия не прошла проверку подписей и не отправлена. Средства на месте.',
+    'de_DE': 'Die Eröffnungstransaktion bestand die Signaturprüfung nicht und wurde nicht gesendet. Ihr Guthaben wurde '
+             'nicht bewegt.',
+    'ja_JP': 'オープンのトランザクションは署名の検証に失敗し、送信されていません。資金は移動していません。',
+    'ar_SA': 'لم تجتز حوالة الفتح التحقق من التواقيع ولم تُرسَل. لم تتحرك أموالك.',
+}
+
+
+class TestUnverifiedOpeningInEveryLanguage(LoaderStateMixin):
+    """the real text function through the real loader over the shipped fork catalog (no Electrum catalog: Electrum has
+    no such key)"""
+
+    def test_english(self):
+        from electrum.gui.qml.qechannelgate import _unverified_text
+        i18n.set_language('en_UK')
+        self.assertEqual(UNVERIFIED_EN, _unverified_text())
+
+    def test_the_languages_the_brief_names(self):
+        from electrum.gui.qml.qechannelgate import _unverified_text
+        for lang, text in UNVERIFIED.items():
+            self.install_shipped_fork(lang)
+            with self.subTest(lang=lang):
+                self.assertEqual(text, _unverified_text())
+
+    def test_no_language_of_the_catalog_shows_the_english(self):
+        from electrum.gui.qml.qechannelgate import _unverified_text
+        shown = {}
+        for lang in CATALOG_LANGUAGES:
+            self.install_shipped_fork(lang)
+            shown[lang] = _unverified_text()
+        self.assertEqual([], sorted(lang for lang, text in shown.items() if text == UNVERIFIED_EN))
 
 
 class TestNoOldPublisher(unittest.TestCase):

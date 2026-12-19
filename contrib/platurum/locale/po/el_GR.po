@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Το άνοιγμα ακυρώθηκε. Τα κεφάλαιά σας δεν μετακινήθηκαν."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Η συναλλαγή ανοίγματος δεν πέρασε τον έλεγχο υπογραφών και δεν στάλθηκε. Τα κεφάλαιά σας δεν μετακινήθηκαν."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Η συναλλαγή ανοίγματος δεν στάλθηκε: αυτό το κανάλι δεν μπορεί πλέον να ανοίξει. Ακυρώστε το άνοιγμα: τα κεφάλαιά σας δεν μετακινήθηκαν."
 
@@ -1516,7 +1520,7 @@ msgid "Problem deleting wallet"
 msgstr "Πρόβλημα κατά τη διαγραφή του πορτοφολιού"
 
 msgid "Error renaming wallet:\n"
-msgstr "Σφάλμα μετονομασίας πορτοφολιού:\n"
+msgstr ""
 
 msgid "This invoice has expired"
 msgstr "Αυτό το παραστατικό έχει λήξει"
@@ -1685,7 +1689,7 @@ msgid "Timeout"
 msgstr "Λήξη χρονικού ορίου"
 
 msgid "You are offline."
-msgstr "Είστε εκτός σύνδεσης."
+msgstr ""
 
 msgid "Confirm Lightning swap?"
 msgstr "Επιβεβαίωση ανταλλαγής Lightning;"
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "αρχικοποιημένη"
 
@@ -5525,7 +5539,7 @@ msgid "Destination node"
 msgstr "Κόμβος προορισμού"
 
 msgid "No path found"
-msgstr "Δεν βρέθηκε διαδρομή"
+msgstr ""
 
 msgid "The recipient is unavailable right now or cannot receive this amount. Try again later."
 msgstr "Ο παραλήπτης δεν είναι διαθέσιμος αυτή τη στιγμή ή δεν μπορεί να λάβει αυτό το ποσό. Δοκιμάστε ξανά αργότερα."
@@ -5675,6 +5689,10 @@ msgstr "Δεν ήταν δυνατή η πληρωμή."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Δεν επιτρέψατε την απευθείας σύνδεση με τον παραλήπτη."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Η πληρωμή ολοκληρώθηκε με επιτυχία"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Αυτή η προσφορά είναι για άλλο δίκτυο Bitcoin από αυτό του πορτοφολιού."
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "Το BitBox02 δεν έχει συζευχθεί. Επανασυνδέστε το και δοκιμάστε ξανά."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Αυτή η συσκευή δεν αποκαλύπτει xpub που αντιστοιχούν σε μη ενισχυμένες διαδρομές"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Σφάλμα επικοινωνίας με τη συσκευή. Αποσυνδέστε και επανασυνδέστε το Digital Bitbox σας."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Εισαγάγετε τον κωδικό πρόσβασης που χρησιμοποιήθηκε κατά τη δημιουργία του αντιγράφου ασφαλείας:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 4 χαρακτήρες."
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "Ο κωδικός πρόσβασης πρέπει να έχει λιγότερους από 64 χαρακτήρες."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Εντοπίστηκε μη αρχικοποιημένο Digital Bitbox."
-
-msgid "Enter a new password below."
-msgstr "Εισαγάγετε νέο κωδικό πρόσβασης παρακάτω."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr ""
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Χωρίς τον κωδικό πρόσβασης δεν μπορείτε να αποκτήσετε πρόσβαση στα νομίσματά σας ή σε αντίγραφο ασφαλείας."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Ένα αντίγραφο ασφαλείας αποθηκεύεται αυτόματα κατά τη δημιουργία νέου πορτοφολιού."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Εισαγάγετε τον κωδικό πρόσβασης του Digital Bitbox σας:"
-
-msgid "Incorrect password entered."
-msgstr "Εισαγάγατε λανθασμένο κωδικό πρόσβασης."
-
-msgid "Unexpected error occurred."
-msgstr "Παρουσιάστηκε μη αναμενόμενο σφάλμα."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Το Digital Bitbox έχει ήδη λέξεις ανάκτησης. Επιλέξτε μία από τις επιλογές:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Δημιουργία πορτοφολιού με τις τρέχουσες λέξεις ανάκτησης"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Διαγραφή του Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Ενεργοποιήθηκε πλήρες 2FA. Αυτό δεν υποστηρίζεται ακόμη."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Επιλέξτε πώς θα αρχικοποιηθεί το Digital Bitbox σας:"
-
-msgid "Generate a new random wallet"
-msgstr "Δημιουργία νέου τυχαίου πορτοφολιού"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Φόρτωση πορτοφολιού από την κάρτα micro SD"
-
-msgid "Do not pair"
-msgstr "Χωρίς σύζευξη"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Εισαγωγή σύζευξης από την εφαρμογή υπολογιστή του Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "Επιλογές σύζευξης με κινητό"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Είστε βέβαιοι ότι θέλετε να διαγράψετε το Digital Bitbox;"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Για να συνεχίσετε, αγγίξτε τη φωτεινή ένδειξη του Digital Bitbox για 3 δευτερόλεπτα."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Για να ακυρώσετε, αγγίξτε σύντομα τη φωτεινή ένδειξη ή περιμένετε να λήξει το χρονικό όριο."
-
-msgid "Choose a backup file:"
-msgstr "Επιλέξτε αρχείο αντιγράφου ασφαλείας:"
-
-msgid "Loading backup..."
-msgstr ""
-
-msgid "Could not sign message."
-msgstr "Δεν ήταν δυνατή η υπογραφή του μηνύματος."
-
-msgid "Signing message ..."
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Για να συνεχίσετε, αγγίξτε τη φωτεινή ένδειξη που αναβοσβήνει στο Digital Bitbox για 3 δευτερόλεπτα."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Για να ακυρώσετε, αγγίξτε σύντομα τη φωτεινή ένδειξη που αναβοσβήνει ή περιμένετε να λήξει το χρονικό όριο."
-
-msgid "Could not sign message"
-msgstr "Δεν ήταν δυνατή η υπογραφή του μηνύματος"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Υπογραφή μεγάλης συναλλαγής. Κάντε υπομονή ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Άγγιγμα {} από {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Αυτή η λειτουργία είναι διαθέσιμη μόνο αφού συζεύξετε το {} σας με μια κινητή συσκευή."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Αυτή η λειτουργία είναι διαθέσιμη μόνο για χώρους αποθήκευσης κλειδιών p2pkh όταν χρησιμοποιείτε {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Επιλέξτε στη συσκευή {} σας πού θα εισαγάγετε τη συνθηματική φράση"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Θα σας ζητηθεί να εισαγάγετε 24 λέξεις, ανεξάρτητα από το πραγματικό πλήθος των λέξεων ανάκτησής σας.  Αν εισαγάγετε μια λέξη λανθασμένα ή με ορθογραφικό λάθος, δεν μπορείτε να την αλλάξετε ή να επιστρέψετε - θα πρέπει να ξεκινήσετε ξανά από την αρχή.\n"
-"\n"
-"Γι' αυτό εισαγάγετε τις λέξεις προσεκτικά!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Ολοκληρώστε τη διαδικασία αρχικοποίησης στη συσκευή {} σας"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Επιλέξτε στη συσκευή {} σας πού θα εισαγάγετε τη συνθηματική φράση"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Εισαγάγετε τη συνθηματική φράση σας στη συσκευή {}"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Θα σας ζητηθεί να εισαγάγετε 24 λέξεις, ανεξάρτητα από το πραγματικό πλήθος των λέξεων ανάκτησής σας.  Αν εισαγάγετε μια λέξη λανθασμένα ή με ορθογραφικό λάθος, δεν μπορείτε να την αλλάξετε ή να επιστρέψετε - θα πρέπει να ξεκινήσετε ξανά από την αρχή.\n"
+"\n"
+"Γι' αυτό εισαγάγετε τις λέξεις προσεκτικά!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Εισαγάγετε τον κωδικό του Google Authenticator:"
@@ -7427,8 +7322,12 @@ msgstr "επιλέξτε πάροχο ανταλλαγών αν θέλετε ν�
 msgid "Total swap costs are insane."
 msgstr "Το συνολικό κόστος της ανταλλαγής είναι παράλογο."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Η προπληρωμή χρέωσης εξόρυξης που ζητά ο πάροχος ανταλλαγών είναι παράλογη."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Η προπληρωμή χρέωσης εξόρυξης που ζητά ο πάροχος ανταλλαγών είναι υπερβολικά υψηλή: {} (μέγιστο: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Επιλέξτε άλλον πάροχο ανταλλαγών."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Το ποσό της ανταλλαγής είναι εκτός των ορίων του παρόχου"
@@ -7457,9 +7356,6 @@ msgstr "Η μεταφορά της ανταλλαγής απέτυχε."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Η χρέωση της συναλλαγής είναι υψηλότερη από τα κεφάλαια που αποφέρει."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Δεν υπάρχουν διαθέσιμες δυναμικές εκτιμήσεις χρέωσης"
 
@@ -7472,6 +7368,9 @@ msgstr "Η συναλλαγή δεν σχετίζεται με αυτό το π�
 msgid "Transaction has an invalid signature."
 msgstr "Η συναλλαγή έχει μη έγκυρη υπογραφή."
 
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Δεν είναι δυνατή η επαλήθευση των υπογραφών αυτής της συναλλαγής."
+
 msgid "Failed to import from file."
 msgstr ""
 
@@ -7483,7 +7382,7 @@ msgstr "Δεν υπάρχουν δεδομένα"
 
 #, python-brace-format
 msgid "{} ago"
-msgstr "πριν από {}"
+msgstr ""
 
 #, python-brace-format
 msgid "{} second"
@@ -7492,7 +7391,7 @@ msgstr[0] "{} δευτερόλεπτο"
 msgstr[1] "{} δευτερόλεπτα"
 
 msgid "less than a minute"
-msgstr "λιγότερο από ένα λεπτό"
+msgstr ""
 
 #, python-brace-format
 msgid "about {} minute"
@@ -7501,7 +7400,7 @@ msgstr[0] "περίπου {} λεπτό"
 msgstr[1] "περίπου {} λεπτά"
 
 msgid "about 1 hour"
-msgstr "περίπου 1 ώρα"
+msgstr ""
 
 #, python-brace-format
 msgid "about {} hour"
@@ -7510,7 +7409,7 @@ msgstr[0] "περίπου {} ώρα"
 msgstr[1] "περίπου {} ώρες"
 
 msgid "about 1 day"
-msgstr "περίπου 1 ημέρα"
+msgstr ""
 
 #, python-brace-format
 msgid "about {} day"
@@ -7519,7 +7418,7 @@ msgstr[0] "περίπου {} ημέρα"
 msgstr[1] "περίπου {} ημέρες"
 
 msgid "about 1 month"
-msgstr "περίπου 1 μήνα"
+msgstr ""
 
 #, python-brace-format
 msgid "about {} month"
@@ -7588,7 +7487,7 @@ msgstr[0] "σε πάνω από {} χρόνο"
 msgstr[1] "σε πάνω από {} χρόνια"
 
 msgid "Invalid JSON code."
-msgstr "Μη έγκυρος κώδικας JSON."
+msgstr ""
 
 msgid "Not yet available"
 msgstr "Δεν είναι ακόμη διαθέσιμο"
@@ -7629,6 +7528,9 @@ msgstr "Διατήρηση πληρωμής"
 
 msgid "Decrease payment"
 msgstr "Μείωση πληρωμής"
+
+msgid "Invalid label format"
+msgstr "Μη έγκυρη μορφή ετικετών"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -7921,11 +7823,11 @@ msgstr "Έκδοση πρωτοκόλλου"
 
 msgctxt "About|"
 msgid "Qt Version"
-msgstr ""
+msgstr "Έκδοση Qt"
 
 msgctxt "About|"
 msgid "PyQt Version"
-msgstr ""
+msgstr "Έκδοση PyQt"
 
 msgctxt "About|"
 msgid "License"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Ποσό προς αποστολή"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9370,6 +9276,14 @@ msgstr "Ανεπιβεβαίωτα, δεν ξοδεύονται"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "η «Δαπάνη ανεπιβεβαίωτων» είναι απενεργοποιημένη"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Δεσμευμένο για εκκρεμή συναλλαγή"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "μέχρι να υπογραφεί ή να επιβεβαιωθεί αυτή η συναλλαγή"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Κλείσιμο του Platurum;"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Η πληρωμή ολοκληρώθηκε με επιτυχία"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""
 
@@ -12758,6 +12664,111 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Αυτή η συσκευή δεν αποκαλύπτει xpub που αντιστοιχούν σε μη ενισχυμένες διαδρομές"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Σφάλμα επικοινωνίας με τη συσκευή. Αποσυνδέστε και επανασυνδέστε το Digital Bitbox σας."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Εισαγάγετε τον κωδικό πρόσβασης που χρησιμοποιήθηκε κατά τη δημιουργία του αντιγράφου ασφαλείας:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 4 χαρακτήρες."
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Ο κωδικός πρόσβασης πρέπει να έχει λιγότερους από 64 χαρακτήρες."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Εντοπίστηκε μη αρχικοποιημένο Digital Bitbox."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Εισαγάγετε νέο κωδικό πρόσβασης παρακάτω."
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Χωρίς τον κωδικό πρόσβασης δεν μπορείτε να αποκτήσετε πρόσβαση στα νομίσματά σας ή σε αντίγραφο ασφαλείας."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Ένα αντίγραφο ασφαλείας αποθηκεύεται αυτόματα κατά τη δημιουργία νέου πορτοφολιού."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Εισαγάγετε τον κωδικό πρόσβασης του Digital Bitbox σας:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Εισαγάγατε λανθασμένο κωδικό πρόσβασης."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Παρουσιάστηκε μη αναμενόμενο σφάλμα."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Το Digital Bitbox έχει ήδη λέξεις ανάκτησης. Επιλέξτε μία από τις επιλογές:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Δημιουργία πορτοφολιού με τις τρέχουσες λέξεις ανάκτησης"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Διαγραφή του Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Ενεργοποιήθηκε πλήρες 2FA. Αυτό δεν υποστηρίζεται ακόμη."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Επιλέξτε πώς θα αρχικοποιηθεί το Digital Bitbox σας:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Δημιουργία νέου τυχαίου πορτοφολιού"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Φόρτωση πορτοφολιού από την κάρτα micro SD"
+
+#~ msgid "Do not pair"
+#~ msgstr "Χωρίς σύζευξη"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Εισαγωγή σύζευξης από την εφαρμογή υπολογιστή του Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Επιλογές σύζευξης με κινητό"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Είστε βέβαιοι ότι θέλετε να διαγράψετε το Digital Bitbox;"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Για να συνεχίσετε, αγγίξτε τη φωτεινή ένδειξη του Digital Bitbox για 3 δευτερόλεπτα."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Για να ακυρώσετε, αγγίξτε σύντομα τη φωτεινή ένδειξη ή περιμένετε να λήξει το χρονικό όριο."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Επιλέξτε αρχείο αντιγράφου ασφαλείας:"
+
+#~ msgid "Could not sign message."
+#~ msgstr "Δεν ήταν δυνατή η υπογραφή του μηνύματος."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Για να συνεχίσετε, αγγίξτε τη φωτεινή ένδειξη που αναβοσβήνει στο Digital Bitbox για 3 δευτερόλεπτα."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Για να ακυρώσετε, αγγίξτε σύντομα τη φωτεινή ένδειξη που αναβοσβήνει ή περιμένετε να λήξει το χρονικό όριο."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Δεν ήταν δυνατή η υπογραφή του μηνύματος"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Υπογραφή μεγάλης συναλλαγής. Κάντε υπομονή ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Άγγιγμα {} από {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Αυτή η λειτουργία είναι διαθέσιμη μόνο αφού συζεύξετε το {} σας με μια κινητή συσκευή."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Αυτή η λειτουργία είναι διαθέσιμη μόνο για χώρους αποθήκευσης κλειδιών p2pkh όταν χρησιμοποιείτε {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Η χρέωση της συναλλαγής είναι υψηλότερη από τα κεφάλαια που αποφέρει."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

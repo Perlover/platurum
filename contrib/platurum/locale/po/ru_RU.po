@@ -59,7 +59,7 @@ msgid "FIXED"
 msgstr "Фиксированная"
 
 msgid "Feerate"
-msgstr "Ставка комиссии"
+msgstr ""
 
 msgid "ETA"
 msgstr ""
@@ -163,7 +163,7 @@ msgid "Electrum will not be responsible in case of theft, loss of funds or priva
 msgstr "Electrum не несёт ответственности за кражу, потерю средств или нарушение конфиденциальности в результате использования сторонних плагинов."
 
 msgid "To install this plugin, please enter your plugin authorization password"
-msgstr "Чтобы установить этот плагин, введите пароль авторизации плагинов"
+msgstr ""
 
 msgid ""
 "Another instance of this wallet (same seed) has an open channel with the same remote node. If you create this channel, you will not be able to use both wallets at the same time.\n"
@@ -219,7 +219,7 @@ msgstr[1] "После того как транзакция финансиров�
 msgstr[2] "После того как транзакция финансирования попадёт в блок, сервер раскроет прообраз, необходимый для исполнения ожидающих входящих HTLC Lightning. Срок HTLC истекает через {} блоков. Вам нужно быть в сети после подтверждения транзакции финансирования, но до истечения срока HTLC, чтобы получить свои деньги. Если вы уйдёте из сети на несколько дней, пока обмен не завершён, вы рискуете потерять сумму обмена!"
 
 msgid "The funding transaction has been detected."
-msgstr "Транзакция финансирования обнаружена."
+msgstr ""
 
 msgid "Your claiming transaction will be broadcast when the funding transaction is confirmed."
 msgstr "Ваша транзакция получения будет отправлена в сеть, когда транзакция финансирования будет подтверждена."
@@ -246,7 +246,7 @@ msgid "If you remain offline for more than {} blocks, the swap will be cancelled
 msgstr "Если вы будете не в сети дольше {} блоков, обмен будет отменён и вы потеряете заранее оплаченные комиссии майнерам."
 
 msgid "You do not have enough on-chain funds to protect your Lightning channels."
-msgstr "У вас недостаточно ончейн-средств для защиты ваших каналов Lightning."
+msgstr ""
 
 #, python-brace-format
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
@@ -268,10 +268,10 @@ msgid "Auto-connect"
 msgstr ""
 
 msgid "Manual server selection"
-msgstr "Ручной выбор сервера"
+msgstr ""
 
 msgid "Connect only to a single server"
-msgstr "Подключаться только к одному серверу"
+msgstr ""
 
 msgid "Electrum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr "Electrum подключается к одному серверу, чтобы получать историю ваших транзакций. Этот сервер узнает адреса вашего кошелька."
@@ -446,7 +446,7 @@ msgid "Sending crash reports is turned off in Platurum."
 msgstr "Отправка отчётов о сбоях в Platurum отключена."
 
 msgid "Confirm your identity"
-msgstr "Подтвердите свою личность"
+msgstr ""
 
 msgid "Not a master key"
 msgstr "Это не мастер-ключ"
@@ -455,7 +455,7 @@ msgid "Wrong key type"
 msgstr ""
 
 msgid "Unsupported wallet type"
-msgstr "Неподдерживаемый тип кошелька"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Google Drive"
@@ -1105,6 +1105,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Открытие отменено. Средства на месте."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Транзакция открытия не прошла проверку подписей и не отправлена. Средства на месте."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Транзакция открытия не отправлена: этот канал уже не открыть. Отмените открытие — средства на месте."
 
@@ -1535,7 +1539,7 @@ msgid "Problem deleting wallet"
 msgstr ""
 
 msgid "Error renaming wallet:\n"
-msgstr "Ошибка переименования кошелька:\n"
+msgstr ""
 
 msgid "This invoice has expired"
 msgstr "Срок действия этого счёта истёк"
@@ -1550,7 +1554,7 @@ msgid "broadcasting"
 msgstr "отправляется в сеть"
 
 msgid "broadcast successfully"
-msgstr "успешно отправлено в сеть"
+msgstr ""
 
 msgid "waiting for confirmation"
 msgstr "ожидает подтверждения"
@@ -1583,7 +1587,7 @@ msgid "Connecting to Lightning peer..."
 msgstr "Подключение к узлу Lightning..."
 
 msgid "Unknown invoice"
-msgstr "Неизвестный счёт"
+msgstr ""
 
 msgid "Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found."
 msgstr "Обнаружен действительный счёт Lightning, но Lightning в этом кошельке не включён и резервный адрес не найден."
@@ -1654,7 +1658,7 @@ msgstr "Не удалось обработать"
 
 #, python-brace-format
 msgid "Failed to create payment request for withdrawal: {}"
-msgstr "Не удалось создать запрос на оплату для вывода средств: {}"
+msgstr ""
 
 msgid "Expired"
 msgstr "Срок действия истёк"
@@ -1711,7 +1715,7 @@ msgid "Confirm Lightning swap?"
 msgstr "Подтвердить обмен Lightning?"
 
 msgid "Invalid transaction"
-msgstr "Недействительная транзакция"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
@@ -1722,10 +1726,10 @@ msgid "Waiting for the channel backup: not sent yet."
 msgstr "Ждёт копии каналов — в сеть ещё не отправлена."
 
 msgid "removed"
-msgstr "удалено"
+msgstr ""
 
 msgid "Transaction not found"
-msgstr "Транзакция не найдена"
+msgstr ""
 
 msgid "Are you sure you want to remove this transaction?"
 msgstr ""
@@ -1751,7 +1755,7 @@ msgid "Base transaction has been mined"
 msgstr "Базовая транзакция уже попала в блок"
 
 msgid "Base transaction disappeared"
-msgstr "Базовая транзакция исчезла"
+msgstr ""
 
 msgid "Cannot determine dynamic fees, not connected"
 msgstr ""
@@ -1817,13 +1821,13 @@ msgid "All your addresses are used in pending requests."
 msgstr "Все ваши адреса используются в ожидающих запросах."
 
 msgid "To see the list, press and hold the Receive button."
-msgstr "Чтобы увидеть список, нажмите и удерживайте кнопку «Получить»."
+msgstr ""
 
 msgid "Error creating payment request"
 msgstr ""
 
 msgid "Sign message?"
-msgstr "Подписать сообщение?"
+msgstr ""
 
 msgid "Weak"
 msgstr ""
@@ -3458,7 +3462,7 @@ msgid "Electrum will now exit."
 msgstr ""
 
 msgid "Funding transaction"
-msgstr "Транзакция финансирования"
+msgstr ""
 
 msgid "Lightning funds were not received."
 msgstr ""
@@ -3872,6 +3876,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -4002,7 +4010,7 @@ msgid "BIP39 checksum failed"
 msgstr ""
 
 msgid "Unknown BIP39 wordlist"
-msgstr "Неизвестный список слов BIP39"
+msgstr ""
 
 msgid "Valid."
 msgstr ""
@@ -5184,6 +5192,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5340,7 +5354,7 @@ msgid "[Save]"
 msgstr ""
 
 msgid "[Pay]"
-msgstr "[Оплатить]"
+msgstr ""
 
 msgid "No more unused address"
 msgstr "Неиспользованных адресов больше нет"
@@ -5372,7 +5386,7 @@ msgid "Only OP_RETURN scripts, with one constant push, are supported."
 msgstr "Поддерживаются только скрипты OP_RETURN с одной константой."
 
 msgid "Only OP_RETURN scripts are supported."
-msgstr "Поддерживаются только скрипты OP_RETURN."
+msgstr ""
 
 msgid "Amount for OP_RETURN output must be zero."
 msgstr "Сумма выхода OP_RETURN должна быть нулевой."
@@ -5392,7 +5406,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Show address on {}"
-msgstr "Показать адрес на {}"
+msgstr ""
 
 msgid "Default"
 msgstr ""
@@ -5431,7 +5445,7 @@ msgid "The transaction was rejected because it is too large (in bytes)."
 msgstr ""
 
 msgid "Some of the outputs pay to a non-standard script."
-msgstr "Некоторые выходы отправляют средства на нестандартный скрипт."
+msgstr ""
 
 msgid ""
 "Transaction could not be broadcast due to dust outputs.\n"
@@ -5564,7 +5578,7 @@ msgid ".onion address, but no proxy configured"
 msgstr "адрес .onion, но прокси не настроен"
 
 msgid "Hostname does not resolve (getaddrinfo failed)"
-msgstr "Имя хоста не разрешается (ошибка getaddrinfo)"
+msgstr ""
 
 msgid "Your channels cannot send this amount right now: not enough room in them for it with the fees, or a channel is not ready."
 msgstr "Ваши каналы сейчас не могут отправить эту сумму: в них не хватает места для неё вместе с комиссиями, или один из каналов не готов."
@@ -5582,7 +5596,7 @@ msgid "The reason is unknown: the app was closed while the payment was on the wa
 msgstr "Причина неизвестна: приложение было закрыто, пока платёж был в пути."
 
 msgid "Outdated channel backups"
-msgstr "Устаревшие резервные копии каналов"
+msgstr ""
 
 msgid "This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum."
 msgstr "В этом кошельке есть старые (v0) резервные копии каналов, которые позволяют восстановить средства каналов лишь в некоторых случаях. Они были экспортированы старой версией Electrum."
@@ -5600,7 +5614,7 @@ msgid "Please export new channel backups and store them in a safe place."
 msgstr "Экспортируйте новые резервные копии каналов и храните их в надёжном месте."
 
 msgid "Unusable channel backups"
-msgstr "Непригодные резервные копии каналов"
+msgstr ""
 
 msgid "This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum."
 msgstr "В этом кошельке есть старые (v2) резервные копии каналов, с которыми нельзя запросить принудительное закрытие, потому что они были экспортированы старой версией Electrum."
@@ -5648,7 +5662,7 @@ msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "You already have a newer version of this backup in your wallet."
-msgstr "В вашем кошельке уже есть более новая версия этой резервной копии."
+msgstr ""
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Импортированную резервную копию канала нельзя использовать, чтобы запросить принудительное закрытие. Создайте новую резервную копию. Если вы потеряли данные кошелька, сообщите о проблеме на GitHub."
@@ -5696,6 +5710,10 @@ msgstr "Не удалось выполнить платёж."
 
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Вы не разрешили прямое подключение к получателю."
+
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr ""
 
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Этот оффер — из другой сети Bitcoin, не из сети этого кошелька."
@@ -5763,7 +5781,7 @@ msgid "This file can be edited with Regedit"
 msgstr "Этот файл можно изменить в Regedit"
 
 msgid "The file must have root permissions"
-msgstr "Файл должен иметь права root"
+msgstr ""
 
 msgid "To set it you can also use the Auto-Setup or run the following terminal command"
 msgstr "Для этого можно также воспользоваться автонастройкой или выполнить следующую команду в терминале"
@@ -5803,7 +5821,7 @@ msgid "Please select which {} device to use:"
 msgstr "Выберите, какое устройство {} использовать:"
 
 msgid "Or click cancel to skip this keystore instead."
-msgstr "Или нажмите «Отмена», чтобы пропустить это хранилище ключей."
+msgstr ""
 
 msgid "Audio Modem Settings"
 msgstr ""
@@ -5817,6 +5835,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr ""
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5825,7 +5846,7 @@ msgstr ""
 "учётной записи с мультиподписью на BitBox02"
 
 msgid "Missing previous tx."
-msgstr "Отсутствует предыдущая транзакция."
+msgstr ""
 
 #, python-brace-format
 msgid "Invalid input script type: {} is not supported by the BitBox02"
@@ -5837,7 +5858,7 @@ msgstr "При подписании транзакции получен непо
 
 #, python-brace-format
 msgid "The BitBox02 does not support signing messages for this address type: {}"
-msgstr "BitBox02 не поддерживает подписание сообщений для этого типа адреса: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "Message encryption, decryption and signing are currently not supported for {}"
@@ -5931,126 +5952,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Это устройство не выдаёт xpub для неусиленных путей"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Ошибка связи с устройством. Отключите и снова подключите Digital Bitbox."
-
-msgid "Enter the password used when the backup was created:"
-msgstr ""
-
-msgid "Password must have at least 4 characters."
-msgstr ""
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "Пароль должен содержать менее 64 символов."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr ""
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr ""
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Резервная копия сохраняется автоматически при создании нового кошелька."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr ""
-
-msgid "Incorrect password entered."
-msgstr "Введён неверный пароль."
-
-msgid "Unexpected error occurred."
-msgstr ""
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "В Digital Bitbox уже есть сид-фраза. Выберите вариант:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Создать кошелёк с текущей сид-фразой"
-
-msgid "Erase the Digital Bitbox"
-msgstr ""
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Полная двухфакторная аутентификация включена. Это ещё не поддерживается."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Выберите, как инициализировать ваш Digital Bitbox:"
-
-msgid "Generate a new random wallet"
-msgstr "Сгенерировать новый случайный кошелёк"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Загрузить кошелёк с карты microSD"
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Импортировать сопряжение из настольного приложения Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "Параметры сопряжения с мобильным устройством"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Чтобы продолжить, коснитесь индикатора Digital Bitbox и удерживайте 3 секунды."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Чтобы отменить, коротко коснитесь индикатора или дождитесь окончания времени ожидания."
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr ""
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Чтобы продолжить, коснитесь мигающего индикатора Digital Bitbox и удерживайте 3 секунды."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Чтобы отменить, коротко коснитесь мигающего индикатора или дождитесь окончания времени ожидания."
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Подписание большой транзакции. Пожалуйста, подождите ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Касание {} из {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr ""
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6372,7 +6273,7 @@ msgid "Error connecting to {} server"
 msgstr ""
 
 msgid "LabelSync Plugin"
-msgstr "Плагин LabelSync"
+msgstr ""
 
 msgid "Labels uploaded"
 msgstr "Метки выгружены"
@@ -6412,7 +6313,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Unsupported derivation path: {}"
-msgstr "Неподдерживаемый путь деривации: {}"
+msgstr ""
 
 msgid "Coinbase not supported"
 msgstr ""
@@ -6425,7 +6326,7 @@ msgid "Cannot have witness v1+ in p2sh"
 msgstr "Witness версии 1+ не может быть внутри p2sh"
 
 msgid "Unable to sign this transaction"
-msgstr "Не удалось подписать эту транзакцию"
+msgstr ""
 
 msgid "Ledger Status"
 msgstr ""
@@ -6656,42 +6557,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr ""
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Вам нужно будет ввести 24 слова независимо от фактической длины вашей сид-фразы. Если вы введёте слово неверно или с опечаткой, исправить его или вернуться назад будет нельзя — придётся начать сначала.\n"
-"\n"
-"Поэтому вводите слова внимательно!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6863,15 +6728,19 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr ""
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr ""
 
 msgid "Enter 6-digit pairing code:"
-msgstr "Введите 6-значный код сопряжения:"
+msgstr ""
 
 #, python-brace-format
 msgid "The PIN cannot be longer than {} characters."
-msgstr "PIN-код не может быть длиннее {} символов."
+msgstr ""
 
 msgid "Enter passphrase on device?"
 msgstr "Ввести кодовую фразу на устройстве?"
@@ -6908,6 +6777,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6932,7 +6805,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6950,6 +6836,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Вам нужно будет ввести 24 слова независимо от фактической длины вашей сид-фразы. Если вы введёте слово неверно или с опечаткой, исправить его или вернуться назад будет нельзя — придётся начать сначала.\n"
+"\n"
+"Поэтому вводите слова внимательно!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr ""
@@ -6970,7 +6865,7 @@ msgid "No auth code"
 msgstr "Нет кода аутентификации"
 
 msgid "Service Error"
-msgstr "Ошибка сервиса"
+msgstr ""
 
 msgid "Waiting for TrustedCoin server to sign transaction..."
 msgstr ""
@@ -7101,7 +6996,7 @@ msgid "Enter the seed for your 2-factor wallet:"
 msgstr "Введите сид-фразу кошелька с двухфакторной аутентификацией:"
 
 msgid "The QR detection library is not available."
-msgstr "Библиотека распознавания QR-кодов недоступна."
+msgstr ""
 
 msgid "Select server automatically"
 msgstr ""
@@ -7110,7 +7005,7 @@ msgid "If auto-connect is enabled, Electrum will always use a server that is on 
 msgstr "Если автоматическое подключение включено, Electrum всегда использует сервер, находящийся на самой длинной цепочке блоков. Если оно выключено, сервер нужно выбрать самостоятельно. Electrum предупредит вас, если ваш сервер отстаёт."
 
 msgid "Only connect to one server (full trust)"
-msgstr "Подключаться только к одному серверу (полное доверие)"
+msgstr ""
 
 msgid ""
 "This is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.\n"
@@ -7150,7 +7045,7 @@ msgid "If enabled, at most 100 satoshis might be lost due to this, per transacti
 msgstr "Если включено, из-за этого может теряться не более 100 сатоши на каждую транзакцию."
 
 msgid "Send change to Lightning"
-msgstr "Отправлять сдачу в Lightning"
+msgstr ""
 
 msgid "When possible, send transaction change to your Lightning balance using a swap. Swap fees apply. Otherwise, change stays on-chain."
 msgstr "По возможности отправлять сдачу транзакции на ваш баланс Lightning через обмен. Взимается комиссия обмена. Иначе сдача остаётся ончейн."
@@ -7281,7 +7176,7 @@ msgid "For hardware device; include xpubs"
 msgstr "Для аппаратного устройства: включить xpub"
 
 msgid "Show inputs and outputs"
-msgstr "Показывать входы и выходы"
+msgstr ""
 
 msgid "Edit fees manually"
 msgstr "Изменять комиссию вручную"
@@ -7380,7 +7275,7 @@ msgid "Invalid mnemonic padding."
 msgstr "Неверное дополнение мнемонической фразы."
 
 msgid "No valid shares."
-msgstr "Нет действительных долей."
+msgstr ""
 
 #, python-brace-format
 msgid "Share #{} is not part of the current set."
@@ -7395,14 +7290,14 @@ msgid "Completed {} of {} groups needed"
 msgstr "Собрано {} из {} нужных групп"
 
 msgid "Some shares are invalid."
-msgstr "Некоторые доли недействительны."
+msgstr ""
 
 msgid "The set is complete!"
 msgstr "Набор собран!"
 
 #, python-brace-format
 msgid "{} shares from group {}"
-msgstr "{} долей из группы {}"
+msgstr ""
 
 #, python-brace-format
 msgid "{} of {} shares needed from group {}"
@@ -7449,8 +7344,12 @@ msgstr "выберите провайдера обмена, если хотит�
 msgid "Total swap costs are insane."
 msgstr "Общие затраты на обмен неразумно высоки."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Предоплата комиссии майнерам, запрошенная провайдером обмена, неразумно высока."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Предоплата комиссии майнерам, запрошенная провайдером обмена, слишком велика: {} (максимум: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Выберите другого провайдера обмена."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Сумма обмена выходит за лимиты провайдера"
@@ -7468,7 +7367,7 @@ msgid "Claim transaction"
 msgstr "Транзакция получения"
 
 msgid "waiting for funding tx confirmation"
-msgstr "ожидание подтверждения транзакции финансирования"
+msgstr ""
 
 msgid "Refund transaction"
 msgstr "Транзакция возврата"
@@ -7478,9 +7377,6 @@ msgstr "Сбой связи с провайдером обмена."
 
 msgid "Insufficient funds"
 msgstr ""
-
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Комиссия за транзакцию больше, чем средства, полученные от неё."
 
 msgid "Dynamic fee estimates not available"
 msgstr "Динамическая оценка комиссии недоступна"
@@ -7493,6 +7389,9 @@ msgstr ""
 
 msgid "Transaction has an invalid signature."
 msgstr "У транзакции неверная подпись."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Не удаётся проверить подписи этой транзакции."
 
 msgid "Failed to import from file."
 msgstr ""
@@ -7641,7 +7540,7 @@ msgid "Unsupported script-type ({}) for sweeping."
 msgstr "Тип скрипта ({}) не поддерживается для перевода средств с закрытых ключей."
 
 msgid "No inputs found."
-msgstr "Входы не найдены."
+msgstr ""
 
 msgid "Not enough funds on address."
 msgstr ""
@@ -7659,10 +7558,13 @@ msgid "Wallet file corruption detected. Please restore your wallet from seed, an
 msgstr "Обнаружено повреждение файла кошелька. Восстановите кошелёк из сид-фразы и сравните адреса в обоих файлах"
 
 msgid "Preserve payment"
-msgstr "Сохранить платёж"
+msgstr ""
 
 msgid "Decrease payment"
 msgstr "Уменьшить платёж"
+
+msgid "Invalid label format"
+msgstr "Неверный формат меток"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -7684,7 +7586,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Local (future: {})"
-msgstr "Локально (в будущем: {})"
+msgstr ""
 
 #, python-brace-format
 msgid "in {} block"
@@ -7748,10 +7650,10 @@ msgid "Invalid Public key"
 msgstr "Неверный открытый ключ"
 
 msgid "The fee could not be verified!"
-msgstr "Не удалось проверить комиссию!"
+msgstr ""
 
 msgid "Some inputs use non-default sighash flags, which might affect the fee."
-msgstr "Некоторые входы используют нестандартные флаги sighash, что может повлиять на комиссию."
+msgstr ""
 
 msgid ""
 "The input amounts could not be verified as the previous transactions are missing.\n"
@@ -7778,7 +7680,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Input {} is using an unknown sighash."
-msgstr "Вход {} использует неизвестный sighash."
+msgstr ""
 
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_NONE."
@@ -7793,10 +7695,10 @@ msgid "Input {} is marked SIGHASH_ANYONECANPAY."
 msgstr "Вход {} помечен SIGHASH_ANYONECANPAY."
 
 msgid "Fatal"
-msgstr "Критическая ошибка"
+msgstr ""
 
 msgid "Danger! This transaction uses non-default sighash flags!"
-msgstr "Опасно! Эта транзакция использует нестандартные флаги sighash!"
+msgstr ""
 
 msgid "below relay fee"
 msgstr "ниже минимальной комиссии ретрансляции"
@@ -7806,14 +7708,14 @@ msgstr ""
 
 #, python-brace-format
 msgid "({}% of amount)"
-msgstr "({}% от суммы)"
+msgstr ""
 
 msgid "high fee ratio"
 msgstr ""
 
 #, python-brace-format
 msgid "(feerate: {})"
-msgstr "(ставка комиссии: {})"
+msgstr ""
 
 msgid "high fee rate"
 msgstr ""
@@ -7869,23 +7771,23 @@ msgstr[2] "{} новых транзакций:"
 
 #, python-brace-format
 msgid "Total amount sent {}"
-msgstr "Всего отправлено {}"
+msgstr ""
 
 #, python-brace-format
 msgid "Total amount received {}"
-msgstr "Всего получено {}"
+msgstr ""
 
 #, python-brace-format
 msgid "Total balance change: {}"
-msgstr "Общее изменение баланса: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "sent {}"
-msgstr "отправлено {}"
+msgstr ""
 
 #, python-brace-format
 msgid "received {}"
-msgstr "получено {}"
+msgstr ""
 
 #, python-brace-format
 msgid "New transaction: {}"
@@ -7902,7 +7804,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Unknown wallet type: {}"
-msgstr "Неизвестный тип кошелька: {}"
+msgstr ""
 
 msgid "Unable to tell wallet type. Is this even a wallet file?"
 msgstr "Не удаётся определить тип кошелька. Это вообще файл кошелька?"
@@ -7923,7 +7825,7 @@ msgstr "Разнотипные мастер-ключи"
 
 #, python-brace-format
 msgid "File already exists at path: {}"
-msgstr "Файл уже существует по пути: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "Importing individual private keys of type '{}' is not supported."
@@ -7931,7 +7833,7 @@ msgstr "Импорт отдельных закрытых ключей типа �
 
 #, python-brace-format
 msgid "Wrong key type {}"
-msgstr "Неверный тип ключа {}"
+msgstr ""
 
 msgid "Multisig wallet needs to have homogeneous xpub types."
 msgstr "В кошельке с мультиподписью все xpub должны быть одного типа."
@@ -7967,7 +7869,7 @@ msgstr "Версия PyQt"
 
 msgctxt "About|"
 msgid "License"
-msgstr "Лицензия"
+msgstr ""
 
 msgctxt "About|"
 msgid "MIT License"
@@ -8075,15 +7977,15 @@ msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Tap to show private key"
-msgstr "Нажмите, чтобы показать закрытый ключ"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Unfreeze address"
-msgstr "Разморозить адрес"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Freeze address"
-msgstr "Заморозить адрес"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Sign/Verify"
@@ -8115,11 +8017,11 @@ msgstr ""
 
 msgctxt "Addresses|"
 msgid "Both"
-msgstr "Оба"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "Show Used"
-msgstr "Показывать использованные"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "search"
@@ -8135,7 +8037,7 @@ msgstr ""
 
 msgctxt "Addresses|"
 msgid "receive addresses"
-msgstr "адреса получения"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "change addresses"
@@ -8143,7 +8045,7 @@ msgstr "адреса сдачи"
 
 msgctxt "Addresses|"
 msgid "imported addresses"
-msgstr "импортированные адреса"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "addresses"
@@ -8175,11 +8077,11 @@ msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "script type"
-msgstr "тип скрипта"
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "derivation path"
-msgstr "путь деривации"
+msgstr ""
 
 msgctxt "Wizard|"
 msgid "Cancel"
@@ -8263,7 +8165,7 @@ msgstr "Lightning (заморожено)"
 
 msgctxt "BalanceDetails|"
 msgid "Total"
-msgstr "Всего"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Frozen"
@@ -8271,7 +8173,7 @@ msgstr "Заморожено"
 
 msgctxt "BalanceDetails|"
 msgid "Lightning Liquidity"
-msgstr "Ликвидность Lightning"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Can send"
@@ -8303,15 +8205,15 @@ msgstr "Способ"
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Old fee"
-msgstr "Прежняя комиссия"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Old fee rate"
-msgstr "Прежняя ставка комиссии"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "New fee"
-msgstr "Новая комиссия"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Options"
@@ -8331,15 +8233,15 @@ msgstr "Неподтверждённая транзакция отменяетс
 
 msgctxt "RbfCancelDialog|"
 msgid "Old fee"
-msgstr "Прежняя комиссия"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "Old fee rate"
-msgstr "Прежняя ставка комиссии"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "New fee"
-msgstr "Новая комиссия"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "Ok"
@@ -8604,7 +8506,7 @@ msgstr "н/д (закрывается)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (channel not open)"
-msgstr "н/д (канал не открыт)"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
@@ -8632,7 +8534,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "State"
-msgstr "Состояние"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Capacity and ratio"
@@ -8644,7 +8546,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Local balance"
-msgstr "Локальный баланс"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Can send"
@@ -8664,15 +8566,15 @@ msgstr "Короткий ID канала"
 
 msgctxt "ChannelDetails|"
 msgid "Local SCID alias"
-msgstr "Локальный псевдоним SCID"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Remote SCID alias"
-msgstr "Удалённый псевдоним SCID"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Initiator"
-msgstr "Инициатор"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Channel type"
@@ -8684,7 +8586,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Backup type"
-msgstr "Тип резервной копии"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "imported"
@@ -8700,11 +8602,11 @@ msgstr "Копия"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
-msgstr "ID удалённого узла"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Channel node ID"
-msgstr "ID узла канала"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Funding Outpoint"
@@ -8720,7 +8622,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
-msgstr "Транзакция закрытия канала"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Retry"
@@ -8784,7 +8686,7 @@ msgstr "Lightning можно включить в разделе «Сведени
 
 msgctxt "WalletMainView|"
 msgid "Wallet details"
-msgstr "Сведения о кошельке"
+msgstr ""
 
 #, qt-format
 msgctxt "Channels|"
@@ -8824,15 +8726,15 @@ msgstr ""
 
 msgctxt "Channels|"
 msgid "Lightning Channels"
-msgstr "Каналы Lightning"
+msgstr ""
 
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
-msgstr "В этом кошельке пока нет каналов Lightning"
+msgstr ""
 
 msgctxt "Channels|"
 msgid "Channel backups"
-msgstr "Резервные копии каналов"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Close Channel"
@@ -8848,7 +8750,7 @@ msgstr "Короткий ID канала"
 
 msgctxt "CloseChannelDialog|"
 msgid "Remote node ID"
-msgstr "ID удалённого узла"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Choose closing method"
@@ -8864,7 +8766,7 @@ msgstr "Запрос принудительного закрытия"
 
 msgctxt "CloseChannelDialog|"
 msgid "Local Force-close"
-msgstr "Локальное принудительное закрытие"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Close now from the saved state"
@@ -8892,7 +8794,7 @@ msgstr "Вернётся в этот кошелёк за вычетом коми
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
-msgstr "Закрытие..."
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "I understand: if the copy is out of date, I can lose everything in this channel"
@@ -8930,13 +8832,17 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr ""
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Extra fee"
-msgstr "Дополнительная комиссия"
+msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Options"
@@ -8960,7 +8866,7 @@ msgstr "Завершить..."
 
 msgctxt "ConfirmTxDialog|"
 msgid "Pay..."
-msgstr "Оплатить..."
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Bump Fee"
@@ -8984,7 +8890,7 @@ msgstr "Предлагаемая комиссия рассчитывается �
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Child tx fee"
-msgstr "Комиссия дочерней транзакции"
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Target total"
@@ -9012,7 +8918,7 @@ msgstr "Общая комиссия"
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Total fee rate"
-msgstr "Общая ставка комиссии"
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
@@ -9072,7 +8978,7 @@ msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Local balance"
-msgstr "Локальный баланс"
+msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -9413,6 +9319,14 @@ msgstr "Неподтверждённые не тратятся"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "выключено «Тратить неподтверждённые средства»"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Удержано для ожидающей транзакции"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "пока эта транзакция не будет подписана или подтверждена"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -9877,7 +9791,7 @@ msgstr "Импорт дополнительных ключей"
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Enter, paste or scan additional addresses"
-msgstr "Введите, вставьте или отсканируйте дополнительные адреса"
+msgstr ""
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Enter, paste or scan additional private keys"
@@ -9885,7 +9799,7 @@ msgstr "Введите, вставьте или отсканируйте доп�
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "You can add multiple, each on a separate line."
-msgstr "Можно добавить несколько, каждый с новой строки."
+msgstr ""
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Paste"
@@ -9913,7 +9827,7 @@ msgstr "Ончейн-счёт"
 
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
-msgstr "Счёт Lightning"
+msgstr ""
 
 #, qt-format
 msgctxt "AmountLimit|"
@@ -9970,7 +9884,7 @@ msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Routing hints"
-msgstr "Подсказки маршрутизации"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Fallback address"
@@ -9982,7 +9896,7 @@ msgstr "Готово"
 
 msgctxt "InvoiceDialog|"
 msgid "Pay..."
-msgstr "Оплатить..."
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Save"
@@ -10014,7 +9928,7 @@ msgstr ""
 
 msgctxt "Invoices|"
 msgid "To access this list from the main screen, press and hold the Send button"
-msgstr "Чтобы открыть этот список с главного экрана, нажмите и удерживайте кнопку «Отправить»"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Lightning payment details"
@@ -10026,11 +9940,11 @@ msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Amount received"
-msgstr "Полученная сумма"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Amount sent"
-msgstr "Отправленная сумма"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Date"
@@ -10169,11 +10083,11 @@ msgstr "Запрос на оплату LNURL"
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
 msgid "Amount must be between %1 and %2 %3"
-msgstr "Сумма должна быть от %1 до %2 %3"
+msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
-msgstr "Провайдер"
+msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
@@ -10197,7 +10111,7 @@ msgstr[2] "Осталось %1 символов"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
-msgstr "Оплатить..."
+msgstr ""
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10221,7 +10135,7 @@ msgstr "Можно получить: %1"
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Minimum withdrawal amount: %1"
-msgstr "Минимальная сумма вывода: %1"
+msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Do a submarine swap in the 'Channels' tab to get more incoming liquidity."
@@ -10230,12 +10144,12 @@ msgstr "Сделайте подводный обмен на вкладке «К�
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Amount must be between %1 and %2 %3"
-msgstr "Сумма должна быть от %1 до %2 %3"
+msgstr ""
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "The maximum withdrawable amount (%1) is larger than what your channels can receive (%2)."
-msgstr "Максимальная сумма вывода (%1) больше, чем могут принять ваши каналы (%2)."
+msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "You may need to do a submarine swap to increase your incoming liquidity."
@@ -10243,7 +10157,7 @@ msgstr "Возможно, понадобится подводный обмен, 
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Provider"
-msgstr "Провайдер"
+msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
@@ -10316,7 +10230,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Local Height:"
-msgstr "Локальная высота:"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Server Height:"
@@ -10324,7 +10238,7 @@ msgstr "Высота на сервере:"
 
 msgctxt "NetworkOverview|"
 msgid "Mempool fees"
-msgstr "Комиссии в мемпуле"
+msgstr ""
 
 msgctxt "NetworkPage|"
 msgid "No fee data"
@@ -10472,7 +10386,7 @@ msgstr ""
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Last seen"
-msgstr "Последняя активность"
+msgstr ""
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Max Forward"
@@ -10654,7 +10568,7 @@ msgstr "Сканировать QR-код"
 
 msgctxt "OpenChannelDialog|"
 msgid "Scan a node-id or a connect string"
-msgstr "Отсканируйте ID узла или строку подключения"
+msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Connecting…"
@@ -10702,7 +10616,7 @@ msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Channel capacity"
-msgstr "Ёмкость канала"
+msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel"
@@ -10759,7 +10673,7 @@ msgstr "Trustedcoin"
 
 msgctxt "OtpDialog|"
 msgid "Enter Authenticator code"
-msgstr "Введите код аутентификатора"
+msgstr ""
 
 msgctxt "OtpDialog|"
 msgid "Cancel"
@@ -10894,7 +10808,7 @@ msgstr "Транзакция создана, но ещё не подписана
 
 msgctxt "WalletMainView|"
 msgid "Could not sign tx"
-msgstr "Не удалось подписать транзакцию"
+msgstr ""
 
 msgctxt "ProxyConfigDialog|"
 msgid "Proxy settings"
@@ -11038,7 +10952,7 @@ msgstr ""
 
 msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
-msgstr "Чтобы открыть этот список с главного экрана, нажмите и удерживайте кнопку «Получить»"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Wait one day"
@@ -11050,11 +10964,11 @@ msgstr "Подождать 7 дней"
 
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
-msgstr "Отсканируйте QR-код."
+msgstr ""
 
 msgctxt "SendDialog|"
 msgid "Recipient"
-msgstr "Получатель"
+msgstr ""
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -11062,7 +10976,7 @@ msgstr ""
 
 msgctxt "SendDialog|"
 msgid "Clipboard is empty"
-msgstr "Буфер обмена пуст"
+msgstr ""
 
 msgctxt "SendPage|"
 msgid "Scan"
@@ -11090,7 +11004,7 @@ msgstr ""
 
 msgctxt "Preferences|"
 msgid "Failed to enable biometric authentication: "
-msgstr "Не удалось включить биометрическую аутентификацию: "
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Appearance"
@@ -11167,19 +11081,19 @@ msgstr "Источник курса"
 
 msgctxt "Preferences|"
 msgid "Security"
-msgstr "Безопасность"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
-msgstr "Запрашивать аутентификацию для платежей"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Biometric authentication"
-msgstr "Биометрическая аутентификация"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Unavailable"
-msgstr "Недоступно"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Cannot activate biometric authentication because you have wallets with different passwords."
@@ -11195,7 +11109,7 @@ msgstr "Защищать секретные данные от снимков э�
 
 msgctxt "Preferences|"
 msgid "Wallet behavior"
-msgstr "Поведение кошелька"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Spend unconfirmed"
@@ -11364,7 +11278,7 @@ msgstr "Неверна!"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message signature"
-msgstr "Подпись сообщения"
+msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Sign"
@@ -11492,7 +11406,7 @@ msgstr[2] "Эта транзакция полностью подписана, н
 
 msgctxt "TxDetails|"
 msgid "This transaction is fully signed, but has not been broadcast yet."
-msgstr "Эта транзакция полностью подписана, но ещё не отправлена в сеть."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "This transaction should be signed. Present this QR code to the signing device"
@@ -11548,7 +11462,7 @@ msgstr "Эта транзакция подписана не полностью, 
 
 msgctxt "TxDetails|"
 msgid "This transaction is not fully signed."
-msgstr "Эта транзакция подписана не полностью."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Present this transaction to the signing wallet."
@@ -11594,10 +11508,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
@@ -11616,7 +11526,7 @@ msgstr "Технические сведения"
 
 msgctxt "TxDetails|"
 msgid "Mined at"
-msgstr "Включена в блок"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction ID"
@@ -11636,11 +11546,11 @@ msgstr "Отправить в сеть"
 
 msgctxt "TxDetails|"
 msgid "Bump fee..."
-msgstr "Повысить комиссию..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Cancel Tx..."
-msgstr "Отменить транзакцию..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Share..."
@@ -11652,7 +11562,7 @@ msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Remove..."
-msgstr "Удалить..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction added to wallet history."
@@ -11668,15 +11578,15 @@ msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction was broadcast successfully"
-msgstr "Транзакция успешно отправлена в сеть"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Broadcast of transaction failed"
-msgstr "Не удалось отправить транзакцию в сеть"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction fee updated."
-msgstr "Комиссия транзакции обновлена."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "You still need to sign and broadcast this transaction."
@@ -11688,7 +11598,7 @@ msgstr "Транзакция CPFP для повышения комиссии с�
 
 msgctxt "TxDetails|"
 msgid "Cancel transaction created."
-msgstr "Транзакция отмены создана."
+msgstr ""
 
 #, qt-format
 msgctxt "TxIoSection|"
@@ -11738,7 +11648,7 @@ msgstr "Скрыть"
 
 msgctxt "WalletDetails|"
 msgid "Wallet details"
-msgstr "Сведения о кошельке"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "More options"
@@ -11746,7 +11656,7 @@ msgstr "Другие действия"
 
 msgctxt "WalletDetails|"
 msgid "Enable Lightning for this wallet?"
-msgstr "Включить Lightning для этого кошелька?"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "HD"
@@ -11754,7 +11664,7 @@ msgstr "HD"
 
 msgctxt "WalletDetails|"
 msgid "Watch only"
-msgstr "Только просмотр"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Encrypted"
@@ -11802,7 +11712,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Remaining TX"
-msgstr "Осталось транзакций"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "unknown"
@@ -11834,19 +11744,19 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Imported addresses"
-msgstr "Импортированные адреса"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Imported keys"
-msgstr "Импортированные ключи"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Derivation prefix"
-msgstr "Префикс деривации"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "BIP32 fingerprint"
-msgstr "Отпечаток BIP32"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Master Public Key"
@@ -11870,7 +11780,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Delete Wallet..."
-msgstr "Удалить кошелёк..."
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Enter new password"
@@ -11902,7 +11812,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "The new password needs to match the password of any other existing wallet."
-msgstr "Новый пароль должен совпадать с паролем любого другого существующего кошелька."
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "You need to use the password of any other existing wallet."
@@ -11914,7 +11824,7 @@ msgstr "Разные пароли для кошельков не поддерж�
 
 msgctxt "WalletDetails|"
 msgid "Biometric Authentication"
-msgstr "Биометрическая аутентификация"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Biometric authentication disabled. You can enable it again in the settings."
@@ -11986,7 +11896,7 @@ msgstr "Прошлые версии"
 
 msgctxt "AddressDelegate|"
 msgid "<no label>"
-msgstr "<без метки>"
+msgstr ""
 
 msgctxt "AddressDelegate|"
 msgid "tx"
@@ -12041,11 +11951,11 @@ msgstr "Ставка"
 
 msgctxt "FeeMethodComboBox|"
 msgid "Manual"
-msgstr "Вручную"
+msgstr ""
 
 msgctxt "FeePicker|"
 msgid "Rate"
-msgstr "Ставка"
+msgstr ""
 
 msgctxt "FeePicker|"
 msgid "Total"
@@ -12057,7 +11967,7 @@ msgstr ""
 
 msgctxt "HistoryItemDelegate|"
 msgid "<no label>"
-msgstr "<без метки>"
+msgstr ""
 
 #, qt-format
 msgctxt "M3HistoryDelegate|"
@@ -12129,7 +12039,7 @@ msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Authentication"
-msgstr "Аутентификация"
+msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Username"
@@ -12157,15 +12067,15 @@ msgstr ""
 
 msgctxt "ServerConnectModeComboBox|"
 msgid "Manual server selection"
-msgstr "Ручной выбор сервера"
+msgstr ""
 
 msgctxt "ServerConnectModeComboBox|"
 msgid "Connect only to a single server"
-msgstr "Подключаться только к одному серверу"
+msgstr ""
 
 msgctxt "ServerConfig|"
 msgid "Connection mode"
-msgstr "Режим подключения"
+msgstr ""
 
 msgctxt "ServerConfig|"
 msgid "Server"
@@ -12227,7 +12137,7 @@ msgstr "Другие действия"
 
 msgctxt "TxInput|"
 msgid "mine"
-msgstr "мой"
+msgstr ""
 
 msgctxt "TxInput|"
 msgid "swap"
@@ -12247,7 +12157,7 @@ msgstr ""
 
 msgctxt "TxOutput|"
 msgid "reserve"
-msgstr "резерв"
+msgstr ""
 
 msgctxt "TxOutput|"
 msgid "accounting"
@@ -12255,7 +12165,7 @@ msgstr "учётный"
 
 msgctxt "TxOutput|"
 msgid "mine"
-msgstr "мой"
+msgstr ""
 
 msgctxt "TxOutput|"
 msgid "swap"
@@ -12267,7 +12177,7 @@ msgstr "оплата сервиса"
 
 msgctxt "TxOutput|"
 msgid "Tx Output"
-msgstr "Выход транзакции"
+msgstr ""
 
 msgctxt "main|"
 msgid "Screen unavailable"
@@ -12287,7 +12197,7 @@ msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Verify Message"
-msgstr "Проверить сообщение"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Sign/Verify Message"
@@ -12308,10 +12218,6 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Закрыть Platurum?"
-
-msgctxt "main|"
-msgid "Payment succeeded"
-msgstr ""
 
 msgctxt "main|"
 msgid "Invalid Password"
@@ -12660,7 +12566,7 @@ msgstr ""
 
 msgctxt "WCWalletPassword|"
 msgid "Use the password of any existing wallet."
-msgstr "Используйте пароль любого существующего кошелька."
+msgstr ""
 
 msgctxt "WCWalletPassword|"
 msgid "Creating new wallets with different passwords is not supported."
@@ -12676,7 +12582,7 @@ msgstr "Кошелёк какого типа вы хотите создать?"
 
 msgctxt "WCWalletType|"
 msgid "Standard Wallet"
-msgstr "Стандартный кошелёк"
+msgstr ""
 
 msgctxt "WCWalletType|"
 msgid "Wallet with two-factor authentication"
@@ -12692,7 +12598,7 @@ msgstr "Импортировать биткоин-адреса или закры
 
 msgctxt "WCWelcome|"
 msgid "Network Configuration"
-msgstr "Настройка сети"
+msgstr ""
 
 msgctxt "WCWelcome|"
 msgid "Optional settings to customize your network connection"
@@ -12773,7 +12679,7 @@ msgstr "Восстановить кошелёк с 2ФА"
 
 msgctxt "KeepDisable|"
 msgid "Keep"
-msgstr "Оставить"
+msgstr ""
 
 msgctxt "KeepDisable|"
 msgid "Disable"
@@ -12813,7 +12719,67 @@ msgstr "Запросить секретный ключ OTP"
 
 msgctxt "Terms|"
 msgid "Terms and conditions"
-msgstr "Условия использования"
+msgstr ""
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Это устройство не выдаёт xpub для неусиленных путей"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Ошибка связи с устройством. Отключите и снова подключите Digital Bitbox."
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Пароль должен содержать менее 64 символов."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Резервная копия сохраняется автоматически при создании нового кошелька."
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Введён неверный пароль."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "В Digital Bitbox уже есть сид-фраза. Выберите вариант:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Создать кошелёк с текущей сид-фразой"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Полная двухфакторная аутентификация включена. Это ещё не поддерживается."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Выберите, как инициализировать ваш Digital Bitbox:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Сгенерировать новый случайный кошелёк"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Загрузить кошелёк с карты microSD"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Импортировать сопряжение из настольного приложения Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Параметры сопряжения с мобильным устройством"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Чтобы продолжить, коснитесь индикатора Digital Bitbox и удерживайте 3 секунды."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Чтобы отменить, коротко коснитесь индикатора или дождитесь окончания времени ожидания."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Чтобы продолжить, коснитесь мигающего индикатора Digital Bitbox и удерживайте 3 секунды."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Чтобы отменить, коротко коснитесь мигающего индикатора или дождитесь окончания времени ожидания."
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Подписание большой транзакции. Пожалуйста, подождите ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Касание {} из {})"
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Комиссия за транзакцию больше, чем средства, полученные от неё."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

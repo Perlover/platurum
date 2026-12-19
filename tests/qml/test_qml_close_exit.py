@@ -158,6 +158,40 @@ class TestDaemonDefaultExecutor(unittest.TestCase):
         finally:
             loop.close()
 
+    def test_the_thread_pool_of_cpython_3_14(self):
+        # BR-640 (track android-490, plan v3 D2a; check E11: read in the pinned Python-3.14.10.tgz, sha512 78e34663…, its
+        # Lib/concurrent/futures/thread.py: `def _worker(executor_reference, ctx, work_queue)` :97, the executor's
+        # `_create_worker_context` :185, `_adjust_thread_count` passing (weakref.ref(self, …), self._create_worker_context(),
+        # self._work_queue) :233-236, called by submit() :215): CPython 3.14's worker takes the context made by the
+        # executor's _create_worker_context(); here both stand in on this image's Python (3.12). The worker of the installed executor is a daemon thread named asyncio_0,
+        # called with a weak reference to that executor, the context and the executor's work queue
+        loop = asyncio.new_event_loop()
+        ctx = object()
+        calls = []
+        started = threading.Event()
+
+        def worker_3_14(executor_reference, ctx, work_queue):
+            calls.append((threading.current_thread(), executor_reference(), ctx, work_queue))
+            started.set()
+
+        try:
+            with mock.patch.object(concurrent.futures.thread, '_worker', worker_3_14), \
+                    mock.patch.object(concurrent.futures.ThreadPoolExecutor, '_create_worker_context',
+                                      lambda self: ctx, create=True):
+                self.assertIsNone(DaemonThreadPoolExecutor.install(loop))
+                executor = loop._default_executor
+                executor.submit(lambda: None)
+                started.wait(HANG_GUARD)  # hang guard only
+            self.assertEqual(1, len(calls))
+            thread, ref_target, got_ctx, queue = calls[0]
+            self.assertEqual(('asyncio_0', True), (thread.name, thread.daemon))
+            self.assertIs(executor, ref_target)
+            self.assertIs(ctx, got_ctx)
+            self.assertIs(executor._work_queue, queue)
+            self.assertNotIn(thread, concurrent.futures.thread._threads_queues)
+        finally:
+            loop.close()
+
 
 class TestDefaultExecutorCannotWriteAWallet(unittest.TestCase):
     """C3: a job of the installed default executor runs on a daemon thread, from which json_db refuses to write; the
@@ -231,9 +265,15 @@ class TestTheEndWithAWorkerWaking(unittest.TestCase):
     exit code 0, no signal, for every offset of the sweep. Observed, not computed: while finalization is held open
     by a __del__, the process loses exactly the worker's thread (/proc/self/task before and after the hold), and the
     worker runs no Python after its wake-up (its line after the sleep is never written). Runs the Python of the
-    image that runs the cells; this cell does not run CPython 3.11, the phone's. There take_gil checks
-    _PyThreadState_MustExit first (ceval_gil.h:200-207 of the 3.11.16 source in the p4a build tree), and review B of
-    track close-exit ran the same probe with p4a's hostpython 3.11.16: the threads went from two to one there too."""
+    image that runs the cells; this cell does not run the phone's CPython. On 3.11 (the phone's up to 1.4.1) take_gil
+    checks _PyThreadState_MustExit first (ceval_gil.h:200-207 of the 3.11.16 source in the p4a build tree), and review B
+    of track close-exit ran the same probe with p4a's hostpython 3.11.16: the threads went from two to one there too.
+    BR-640 (track android-490, plan v3 D2b): CPython 3.14, the phone's from 1.4.2, HANGS a thread that wakes while the
+    interpreter finalizes instead of ending it (gh-87135): the same mechanism, with this script's executor class taken
+    from electrum/util.py and run on p4a's hostpython 3.14.10 (.track/probe-314-d2.txt of the track, 19.12.2026), printed
+    `del 1 2 2` and exit code 0 for every offset of the sweep, twice — the worker's thread stays until the process ends,
+    still running no Python after its wake-up. A measure of the stdlib on the phone's Python, not a cell: this cell's
+    literal stays the image's (3.12)."""
 
     def test_the_sweep(self):
         for d in (0.3, 0.45, 0.6, 0.75):

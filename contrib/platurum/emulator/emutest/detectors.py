@@ -24,6 +24,13 @@ _APPLOG = re.compile(r'^\S+ \|\s*([A-Z]+) \| ([^|]+) \| (.*)$')
 _QML_LOC = re.compile(r'\.qml:\d+(?::\d+)?:? ')
 _QML_ERROR_WORDS = ('TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'is not a function', 'is not defined',
                     'Cannot read propert', 'Unable to assign', 'Cannot assign', 'Error:')
+# BR-640 (track android-490, plan v3 D10): the app runs without a part it must have — asyncio's executor of daemon workers
+# (BR-110: run_electrum logs `default executor: <daemon workers, or why the stock executor stayed>`; a new CPython whose
+# thread pool the class does not know keeps the stock one) or the Google Drive glue of the play build
+# (electrum/gui/qml/play/__init__.py: `cloud: the Java glue is missing, no cloud: <error>`)
+_EXECUTOR_LINE = 'default executor: '
+_EXECUTOR_OK = 'daemon workers'
+_CLOUD_GLUE_MISSING = 'cloud: the Java glue is missing'
 
 
 def load_allowlist(path_or_lines) -> list:
@@ -118,7 +125,8 @@ def traceback_final(block) -> str:
 
 def scan_applog(lines, allowlist):
     """hits in the app's log: (kind, line) — 'error' (an ERROR line), 'traceback', 'qml' (a QML error with its .qml
-    location, logged by the GUI as a warning).
+    location, logged by the GUI as a warning), 'executor' (the app kept asyncio's stock executor: any `default executor:`
+    record but `daemon workers`), 'cloud_glue' (the play build found no Java glue of its Google Drive place).
     BR-462 (amendment A1): a traceback is judged by its BLOCK — the header and the lines up to the next record (a
     chained traceback is one block) — and passes only when `traceback: <its final exception line>` matches an
     allowlist entry (the allowlist's `^traceback: ` entries name an exception class; no log line starts so)"""
@@ -142,7 +150,11 @@ def scan_applog(lines, allowlist):
         if not m:
             continue
         level, _logger, msg = m.groups()
-        if level in ('ERROR', 'CRITICAL'):
+        if msg.startswith(_EXECUTOR_LINE) and msg[len(_EXECUTOR_LINE):].strip() != _EXECUTOR_OK:
+            hits.append(('executor', line))
+        elif msg.startswith(_CLOUD_GLUE_MISSING):
+            hits.append(('cloud_glue', line))
+        elif level in ('ERROR', 'CRITICAL'):
             hits.append(('error', line))
         elif _QML_LOC.search(msg) and any(w in msg for w in _QML_ERROR_WORDS):
             hits.append(('qml', line))

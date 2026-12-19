@@ -339,6 +339,49 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(str(ctx.exception), "values/apptheme.xml is not the bootstrap's")
 
 
+class TestP4aHookBuildConfig(unittest.TestCase):
+    """BR-640 (track android-490, the coordinator's decision A of 19.12.2026): the rebased p4a (7347c85b) renders
+    build.gradle without `buildFeatures { buildConfig = true }`, which its predecessor 09f4e218 wrote (build.tmpl.gradle
+    :45-47); the hook puts the block back into the `android {` block, so the APK carries <package>.BuildConfig, which
+    electrum/util.py is_android_debug_apk reads at start. The expected block is typed from the old template; the
+    fixture's build.gradle is the new p4a's (tests/fixtures_android/README.md)."""
+
+    EXPECTED_BLOCK = 'android {\n    buildFeatures {\n        buildConfig = true\n    }\n\n    namespace '
+
+    def setUp(self):
+        super().setUp()
+        prepare_dist(self)
+        self.path = os.path.join(self.dist, 'build.gradle')
+
+    def test_the_block_is_added_once_and_nothing_else_changes(self):
+        before = read(self.path)
+        self.assertEqual((0, 1), (before.count('buildFeatures'), before.count('\nandroid {\n')))
+        self.hook.after_apk_build(None)
+        after = read(self.path)
+        self.assertEqual(1, after.count(self.EXPECTED_BLOCK))
+        self.assertEqual(before, after.replace('    buildFeatures {\n        buildConfig = true\n    }\n\n', '', 1))
+
+    def _refused(self, text, message):
+        with open(self.path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        with self.assertRaises(AssertionError) as ctx:
+            self.hook.after_apk_build(None)
+        self.assertEqual(message, str(ctx.exception))
+        self.assertEqual(text, read(self.path))
+
+    def test_refuses_two_android_blocks(self):
+        text = read(self.path)
+        self._refused(text + '\nandroid {\n}\n', "expected exactly one 'android {' block in build.gradle")
+
+    def test_refuses_no_android_block(self):
+        self._refused(read(self.path).replace('\nandroid {\n', '\nandroidx {\n'),
+                      "expected exactly one 'android {' block in build.gradle")
+
+    def test_refuses_a_build_gradle_that_already_has_build_features(self):
+        text = read(self.path).replace('\nandroid {\n', '\nandroid {\n    buildFeatures {\n        aidl = true\n    }\n')
+        self._refused(text, 'build.gradle already has buildFeatures')
+
+
 class TestP4aHookDataExtractionRules(unittest.TestCase):
     """BR-393 (audit A-05, track build-guards plan v1 D3): nothing of the app's data leaves the phone — the hook writes the
     data extraction rules and names them on <application>, next to android:allowBackup="false", which stays"""

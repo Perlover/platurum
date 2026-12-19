@@ -43,6 +43,7 @@ no network, e.g.:
     docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e LD_LIBRARY_PATH=/qt/lib \
         -e QSB=/qt/bin/qsb -v <hostqt6/install>:/qt:ro -v "$PWD":/work -w /work \
         electrum-android-builder-img-platurum python3 contrib/platurum/make_icons.py --vectors-only
+(the shared builder image; a track that builds its own names it in PLATURUM_BUILDER_TAG, contrib/android/build.sh)
 Without a baker the shader is left as it is, and the run is refused if the baked file in the tree was not baked from
 the source in the tree (the two sha256 written at the last baking must be those of the two files).
 """

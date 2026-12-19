@@ -6,6 +6,9 @@
 #
 # Platurum: the image and the container are named ...-platurum, so this build never collides with other
 # Electrum builds on the same machine.
+# - PLATURUM_BUILDER_TAG: the builder image's tag (default electrum-android-builder-img-platurum)
+# - PLATURUM_BUILDER_CONTAINER: the build container's name (default electrum-android-builder-cont-platurum)
+#   (BR-640: a track that changes the toolchain builds under its own names, never retagging the shared image)
 
 set -e
 
@@ -38,6 +41,14 @@ case "$PLATURUM_VARIANT" in
     *) fail "PLATURUM_VARIANT must be play or libre, got '$PLATURUM_VARIANT'" ;;
 esac
 
+# Platurum (BR-640): the builder image's tag and the container's name, checked here before docker sees them
+PLATURUM_BUILDER_TAG="${PLATURUM_BUILDER_TAG:-electrum-android-builder-img-platurum}"
+PLATURUM_BUILDER_CONTAINER="${PLATURUM_BUILDER_CONTAINER:-electrum-android-builder-cont-platurum}"
+for n in "$PLATURUM_BUILDER_TAG" "$PLATURUM_BUILDER_CONTAINER"; do
+    [[ "$n" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || fail "PLATURUM_BUILDER_TAG and PLATURUM_BUILDER_CONTAINER must match ^[a-z0-9][a-z0-9._-]*\$, got '$n'"
+done
+info "builder image: $PLATURUM_BUILDER_TAG, container: $PLATURUM_BUILDER_CONTAINER"
+
 # create symlink
 rm -f ${PROJECT_ROOT}/.buildozer
 mkdir -p "${PROJECT_ROOT}/.buildozer_$1"
@@ -57,7 +68,7 @@ fi
 info "building docker image."
 docker build \
     $DOCKER_BUILD_FLAGS \
-    -t electrum-android-builder-img-platurum \
+    -t "$PLATURUM_BUILDER_TAG" \
     --file "$CONTRIB_ANDROID/Dockerfile" \
     "$PROJECT_ROOT"
 
@@ -108,13 +119,13 @@ if [ ! -z "$ELECBUILD_COMMIT" ] ; then  # fresh clone (reproducible build)
     fi
 fi
 docker run --rm \
-    --name electrum-android-builder-cont-platurum \
+    --name "$PLATURUM_BUILDER_CONTAINER" \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/home/user/wspace/electrum \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT"/.buildozer/.gradle:/home/user/.gradle \
     -e PLATURUM_VARIANT="$PLATURUM_VARIANT" \
     $DOCKER_RUN_FLAGS \
     --workdir /home/user/wspace/electrum \
-    electrum-android-builder-img-platurum \
+    "$PLATURUM_BUILDER_TAG" \
     ./contrib/android/make_apk.sh "$@"
 
 # make sure resulting binary location is independent of fresh_clone

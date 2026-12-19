@@ -89,8 +89,24 @@ def load_versioncode_module():
     return module
 
 
+# BR-640 (plan v3 D6): the versions plan v3 D1 sets, typed here: the build scripts judge an artefact's `### toolchain`
+# lines against the python3 and openssl recipes of the tree
+TOOLCHAIN_RECIPES = {'python3': '3.14.10', 'openssl': '3.5.9'}
+
+
+def toolchain_recipes(tree):
+    """the two recipe files of `tree` the build scripts read their expected Python and OpenSSL from (only the line
+    they read)"""
+    for name, version in TOOLCHAIN_RECIPES.items():
+        d = os.path.join(tree, 'contrib', 'android', 'p4a_recipes', name)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, '__init__.py'), 'w', encoding='utf-8') as f:
+            f.write(f'class Recipe:\n    version = "{version}"\n')
+
+
 def version_tree(tmp, *, electrum_version='4.8.4', platurum_version='1.2.3'):
-    """a tree with the real get_apk_versioncode.py and its own electrum/version.py"""
+    """a tree with the real get_apk_versioncode.py and its own electrum/version.py (and, BR-640, the two recipe
+    files of toolchain_recipes)"""
     os.makedirs(os.path.join(tmp, 'contrib', 'android'))
     os.makedirs(os.path.join(tmp, 'electrum'))
     target = os.path.join(tmp, 'contrib', 'android', 'get_apk_versioncode.py')
@@ -104,6 +120,7 @@ def version_tree(tmp, *, electrum_version='4.8.4', platurum_version='1.2.3'):
     os.chmod(target, 0o755)
     with open(os.path.join(tmp, 'electrum', 'version.py'), 'w', encoding='utf-8') as f:
         f.write(f"ELECTRUM_VERSION = '{electrum_version}'\nPLATURUM_VERSION = '{platurum_version}'\n")
+    toolchain_recipes(tmp)
     return os.path.join(tmp, 'contrib', 'android')
 
 
@@ -364,7 +381,13 @@ fault_markers 0
 scan_control 10
 ### pyjnius (BR-426)
 bound_methods 0
+### toolchain (BR-640)
+cpython 3.14.10
+openssl 3.5.9
+kotlin_missing 0
 """
+# (BR-640, track android-490, plan v3 D6: the toolchain section added by hand, its values those of plan v3 D1 — the
+# trees of these cells carry the python3 and openssl recipes with them, toolchain_recipes below)
 # (BR-458, track emu-harness, plan v1 P10 + check E9/E10/E17: the harness section as the scripts print it for a build
 # without the probe, added by hand; scan_control = the lines carrying ELECTRUM_VERSION (review round 1 R5): 10, measured
 # 06.12.2026 on the test APK …-210824-arm64-v8a-ec9dd25fb)

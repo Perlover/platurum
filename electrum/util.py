@@ -1890,9 +1890,18 @@ class DaemonThreadPoolExecutor(concurrent.futures.ThreadPoolExecutor):
     wakes them but never waits. A daemon thread cannot write a wallet file (json_db refuses it), so a job cut by the
     end of the process writes nothing.
 
-    _adjust_thread_count is CPython's own (concurrent/futures/thread.py, 3.11 and 3.12), less the registration for the
-    exit's join, with daemon=True; install() checks that this Python's thread pool is the one it was copied from.
+    _adjust_thread_count is CPython's own (concurrent/futures/thread.py, 3.11 and 3.12; BR-640: and 3.14's, which hands
+    the worker a context instead of the initializer), less the registration for the exit's join, with daemon=True;
+    install() checks that this Python's thread pool has one of the two shapes it was copied from.
     """
+
+    # BR-640: the thread pools this class knows, each as the parameters of concurrent.futures.thread._worker and the
+    # executor's attributes the worker's arguments come from (CPython 3.11-3.13; CPython 3.14). A worker of one shape
+    # with the attributes of the other is no known pool
+    _POOL_SHAPES = {
+        ('executor_reference', 'work_queue', 'initializer', 'initargs'): ('_initializer', '_initargs'),
+        ('executor_reference', 'ctx', 'work_queue'): ('_create_worker_context',),
+    }
 
     @classmethod
     def install(cls, loop: asyncio.AbstractEventLoop) -> Optional[str]:
@@ -1906,21 +1915,26 @@ class DaemonThreadPoolExecutor(concurrent.futures.ThreadPoolExecutor):
         return None
 
     @staticmethod
-    def _thread_pool_is_known() -> bool:
+    def _worker_parameters() -> Optional[tuple]:
         worker = getattr(concurrent.futures.thread, '_worker', None)
-        if worker is None or not isinstance(getattr(concurrent.futures.thread, '_threads_queues', None),
-                                            weakref.WeakKeyDictionary):
-            return False
+        if worker is None:
+            return None
         try:
-            params = list(inspect.signature(worker).parameters)
+            return tuple(inspect.signature(worker).parameters)
         except (TypeError, ValueError):
+            return None
+
+    @classmethod
+    def _thread_pool_is_known(cls) -> bool:
+        if not isinstance(getattr(concurrent.futures.thread, '_threads_queues', None), weakref.WeakKeyDictionary):
             return False
-        if params != ['executor_reference', 'work_queue', 'initializer', 'initargs']:
+        shape_attributes = cls._POOL_SHAPES.get(cls._worker_parameters())
+        if shape_attributes is None:
             return False
         probe = concurrent.futures.ThreadPoolExecutor(max_workers=1)  # makes no thread until a job is submitted
         try:
             return all(hasattr(probe, a) for a in ('_idle_semaphore', '_work_queue', '_threads', '_max_workers',
-                                                    '_thread_name_prefix', '_initializer', '_initargs'))
+                                                    '_thread_name_prefix') + shape_attributes)
         finally:
             probe.shutdown(wait=False)
 
@@ -1936,10 +1950,12 @@ class DaemonThreadPoolExecutor(concurrent.futures.ThreadPoolExecutor):
         num_threads = len(self._threads)
         if num_threads < self._max_workers:
             thread_name = '%s_%d' % (self._thread_name_prefix or self, num_threads)
-            t = threading.Thread(name=thread_name, target=concurrent.futures.thread._worker,
-                                 args=(weakref.ref(self, weakref_cb), self._work_queue, self._initializer,
-                                       self._initargs),
-                                 daemon=True)
+            executor_reference = weakref.ref(self, weakref_cb)
+            if self._worker_parameters() == ('executor_reference', 'ctx', 'work_queue'):  # CPython 3.14
+                args = (executor_reference, self._create_worker_context(), self._work_queue)
+            else:
+                args = (executor_reference, self._work_queue, self._initializer, self._initargs)
+            t = threading.Thread(name=thread_name, target=concurrent.futures.thread._worker, args=args, daemon=True)
             t.start()
             self._threads.add(t)
             # not in concurrent.futures.thread._threads_queues: the interpreter's exit does not join this thread

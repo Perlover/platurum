@@ -31,9 +31,15 @@
 #                       would block updating an installed test build) and the results (out/)
 #   PLATURUM_LOCK       lock file shared with other heavy jobs (default: /tmp/electrum-material3-exclusive.lock)
 #   PLATURUM_LOCK_WAIT  seconds to wait for the lock (default: forever)
+#   PLATURUM_BUILDER_TAG, PLATURUM_BUILDER_CONTAINER  the builder image's tag and the build container's name (BR-640;
+#                       default electrum-android-builder-img-platurum and electrum-android-builder-cont-platurum):
+#                       handed to the clone's build.sh, which must read them (a clone whose build.sh does not is refused
+#                       when either is set: it would build under the shared names)
 #
 # The build is ./contrib/android/build.sh qml ARCH debug in the clone (Docker image
 # electrum-android-builder-img-platurum). Everything after taking the lock runs under it (the cache copy too).
+# BR-640: before it, the clone's toolchain (the builder image's inputs, the versions of the python3, hostpython3 and
+# openssl recipes) must be this tree's: an older ref with another toolchain is refused, never built by its own build.sh.
 # Fails loudly on any step: "build-test-apk: FAILED at step '<step>': <reason>", non-zero exit.
 #
 # Rules for test builds (the owner's):
@@ -50,7 +56,7 @@ set -Eeuo pipefail
 MIN_VERSIONCODE=45408043
 EXPECT_PACKAGE=app.platurum.test.electrum
 EXPECT_LABEL='Test Platurum'  # BR-226: the test build is told from the release on the launcher (make_apk.sh APP_TITLE)
-IMAGE=electrum-android-builder-img-platurum
+IMAGE="${PLATURUM_BUILDER_TAG:-electrum-android-builder-img-platurum}"
 BUILD_TOOLS=/opt/android/android-sdk/build-tools/36.0.0
 
 STEP="start"
@@ -68,6 +74,82 @@ check_versioncode_floor() {
     echo "versionCode $vc (floor $MIN_VERSIONCODE)"
 }
 
+# BR-640 (plan v3 D5′, check E7/E12): the inputs of the builder image — contrib/android/Dockerfile and the files it COPYs —
+# and the version of the python3, hostpython3 and openssl recipes, one line each ("<path> <sha256>|absent|version=<v>"),
+# of tree $1, and one "<Dockerfile> copies <source>" line per COPY or ADD source. A clone whose lines differ from this
+# script's tree is never built: its own build.sh would build another image under the same tag (and the shared tag is
+# every tree's), and its p4a would build another Python or OpenSSL into
+# the shared cache (p4a rebuilds python3 only for a new minor version, openssl never: the artefact check of
+# `### toolchain` judges the rest). Other recipe changes build as before (BR-426: an older ref without the pyjnius patch).
+# A COPY or ADD source of the Dockerfile outside the list below is refused: the list never falls behind the image.
+toolchain_lines() {
+    python3 -I - "$1" <<'PY'
+import hashlib, os, re, sys
+root = sys.argv[1]
+DOCKERFILE = 'contrib/android/Dockerfile'
+COPIED = ('contrib/android/apt.sources.list', 'contrib/android/apt.preferences',
+          'contrib/android/gradle-verification-metadata.xml',
+          'contrib/deterministic-build/requirements-build-base.txt',
+          'contrib/deterministic-build/requirements-build-android.txt')
+RECIPES = ('python3', 'hostpython3', 'openssl')
+
+def digest(rel):
+    p = os.path.join(root, rel)
+    if not os.path.lexists(p):
+        return 'absent'
+    if os.path.islink(p) or not os.path.isfile(p):
+        sys.exit(f'{rel} is not a regular file')
+    with open(p, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+def copy_sources(text):
+    """the sources of every COPY and ADD instruction (continuation lines joined; --flags dropped; the last word is the
+    destination)"""
+    out = []
+    for line in re.sub(r'\\\n', ' ', text).split('\n'):
+        w = line.split()
+        if not w or w[0].upper() not in ('COPY', 'ADD'):
+            continue
+        args = [a for a in w[1:] if not a.startswith('--')]
+        if len(args) < 2 or args[0].startswith('['):
+            sys.exit(f'{DOCKERFILE}: a {w[0]} instruction this check does not read: {line.strip()}')
+        out += args[:-1]
+    return out
+
+lines = [f'{DOCKERFILE} {digest(DOCKERFILE)}']
+if os.path.isfile(os.path.join(root, DOCKERFILE)):
+    with open(os.path.join(root, DOCKERFILE), encoding='utf-8') as f:
+        for src in copy_sources(f.read()):
+            if src not in COPIED:
+                sys.exit(f'{DOCKERFILE} copies {src}, which the toolchain check does not compare')
+            lines.append(f'{DOCKERFILE} copies {src}')
+lines += [f'{rel} {digest(rel)}' for rel in COPIED]
+for r in RECIPES:
+    rel = f'contrib/android/p4a_recipes/{r}/__init__.py'
+    p = os.path.join(root, rel)
+    if not os.path.lexists(p):
+        lines.append(f'{rel} absent')
+        continue
+    if os.path.islink(p) or not os.path.isfile(p):
+        sys.exit(f'{rel} is not a regular file')
+    with open(p, encoding='utf-8') as f:
+        versions = re.findall(r'^[ \t]+version = "([^"\n]*)"[ \t]*$', f.read(), re.M)
+    if len(versions) != 1:
+        sys.exit(f'{rel}: expected exactly one version = "..." line, found {len(versions)}')
+    lines.append(f'{rel} version={versions[0]}')
+print('\n'.join(lines))
+PY
+}
+
+# BR-640: the version = "…" of recipe $2 (python3, openssl) of tree $1; nothing printed and exit 1 unless exactly one
+recipe_version() {
+    local f="$1/contrib/android/p4a_recipes/$2/__init__.py" v
+    [ -f "$f" ] || return 1
+    v=$(sed -nE 's/^[[:space:]]+version = "([^"]*)"[[:space:]]*$/\1/p' "$f")
+    [ -n "$v" ] && [ "$(wc -l <<<"$v")" = 1 ] || return 1
+    printf '%s\n' "$v"
+}
+
 # ---------- arguments ----------
 ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; CHECK_BADGING=""; VARIANT="play"; VERIFY_ONLY=""; EMULATOR=0
 while [ $# -gt 0 ]; do
@@ -79,7 +161,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --emulator) EMULATOR=1; shift ;;
-        -h|--help) sed -n '2,45p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,51p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -103,6 +185,9 @@ fi
 step "check inputs"
 command -v docker >/dev/null || die "docker not found"
 command -v flock >/dev/null || die "flock not found"
+for n in "$IMAGE" "${PLATURUM_BUILDER_CONTAINER:-electrum-android-builder-cont-platurum}"; do
+    [[ "$n" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || die "PLATURUM_BUILDER_TAG and PLATURUM_BUILDER_CONTAINER must match ^[a-z0-9][a-z0-9._-]*\$, got '$n'"
+done
 SCRIPT_DIR=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
 # the tree this script is in: the clone is made from it (refs are shared by all trees of the repository);
 # the default build area is next to the main checkout (the parent of the common git dir)
@@ -208,6 +293,18 @@ grep -q '^export APP_PACKAGE_DOMAIN=app\.platurum\.test$' "$CLONE/contrib/androi
     || die "make_apk.sh in the build tree does not set APP_PACKAGE_DOMAIN=app.platurum.test (wrong ref?)"
 grep -q 'electrum-android-builder-cont-platurum' "$CLONE/contrib/android/build.sh" \
     || die "build.sh in the build tree does not use the -platurum container name (wrong ref?)"
+if [ -n "${PLATURUM_BUILDER_TAG:-}${PLATURUM_BUILDER_CONTAINER:-}" ]; then
+    grep -q 'PLATURUM_BUILDER_TAG' "$CLONE/contrib/android/build.sh" \
+        || die "PLATURUM_BUILDER_TAG/PLATURUM_BUILDER_CONTAINER are set, but build.sh in the build tree does not read them: it would build under the shared names"
+fi
+
+step "check the clone's toolchain is this tree's (BR-640)"
+TC_TREE=$(toolchain_lines "$REPO") || die "cannot read the toolchain of $REPO"
+TC_CLONE=$(toolchain_lines "$CLONE") || die "cannot read the toolchain of the build tree"
+if [ "$TC_TREE" != "$TC_CLONE" ]; then
+    TC_DIFF=$(diff <(echo "$TC_TREE") <(echo "$TC_CLONE") | sed -n 's/^> \([^ ]*\) .*/\1/p' | sort -u | tr '\n' ' ' || true)
+    die "the build tree's toolchain differs from this tree's (${TC_DIFF% }): a ref with another builder image or another Python/OpenSSL is not built here (BR-640)"
+fi
 
 step "place debug keystore"
 cp "$KEYSTORE" "$CLONE/contrib/android/android_debug.keystore"
@@ -305,6 +402,42 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         else
             echo "bound_methods none"
         fi
+        echo "### toolchain (BR-640)"
+        # the Python and the OpenSSL the file packs (the version token in lib/<abi>/libpython3.N.so, the "OpenSSL X.Y.Z"
+        # of lib/<abi>/libcrypto*.so) and the Kotlin types its dex files reference but no dex defines (less
+        # kotlin/Metadata, an annotation); a file absent, not exactly one, or no single version in it: none. No step
+        # stops the container: every line is judged outside
+        libs=$({ unzip -Z1 "/apk/$1" || true; } | { grep -E "^lib/[^/]+/(libpython3\.[0-9]+\.so|libcrypto[^/]*\.so)$" || true; })
+        py=$({ grep -E "/libpython3\.[0-9]+\.so$" <<<"$libs" || true; })
+        v=none
+        if [ -n "$py" ] && [ "$(wc -l <<<"$py")" = 1 ]; then
+            minor=${py##*/libpython3.}; minor=${minor%.so}
+            v=$({ unzip -p "/apk/$1" "$py" || true; } | tr -c "0-9." "\n" | { grep -xE "3\.$minor\.[0-9]+" || true; } | sort -u)
+            [ -n "$v" ] && [ "$(wc -l <<<"$v")" = 1 ] || v=none
+        fi
+        echo "cpython $v"
+        cr=$({ grep -E "/libcrypto[^/]*\.so$" <<<"$libs" || true; })
+        v=none
+        if [ -n "$cr" ] && [ "$(wc -l <<<"$cr")" = 1 ]; then
+            v=$({ unzip -p "/apk/$1" "$cr" || true; } | { grep -a -o -E "OpenSSL [0-9]+\.[0-9]+\.[0-9]+" || true; } | sed "s/^OpenSSL //" | sort -u)
+            [ -n "$v" ] && [ "$(wc -l <<<"$v")" = 1 ] || v=none
+        fi
+        echo "openssl $v"
+        k=none
+        if ls /tmp/dex/classes*.dex > /dev/null 2>&1 && [ -x "$BT/dexdump" ]; then
+            # the types the classes are declared and coded with (dexdump -d: supertypes, fields, methods, instructions;
+            # not the strings of Kotlin metadata annotations, which name Kotlin types compiled to Java ones)
+            dd_ok=1; : > /tmp/dexdump.txt
+            for f in /tmp/dex/classes*.dex; do "$BT/dexdump" -d "$f" >> /tmp/dexdump.txt 2> /dev/null || dd_ok=0; done
+            { grep -a -o -E "Lkotlin/[A-Za-z0-9_/\$]+;" /tmp/dexdump.txt || true; } | sort -u | { grep -vx "Lkotlin/Metadata;" || true; } > /tmp/kotlin_ref.txt
+            if [ "$dd_ok" = 1 ]; then
+                sed -n "s/^  Class descriptor  : .\(Lkotlin\/[^;]*;\).\$/\1/p" /tmp/dexdump.txt | sort -u > /tmp/kotlin_def.txt
+                k=$(comm -23 /tmp/kotlin_ref.txt /tmp/kotlin_def.txt | wc -l)
+                echo "kotlin_referenced $(wc -l < /tmp/kotlin_ref.txt)"
+                comm -23 /tmp/kotlin_ref.txt /tmp/kotlin_def.txt | head -n 5 | sed "s/^/kotlin_missing_type /"
+            fi
+        fi
+        echo "kotlin_missing $k"
         echo "### apksigner"
         "$BT/apksigner" verify --print-certs "/apk/$1"
         echo "### keytool"
@@ -384,6 +517,21 @@ else
     [ "$BOUND" = 0 ] || die "bound_methods $BOUND: the APK's jnius.so carries the marker of bound-methods.patch, the recipe does not list it"
 fi
 echo "pyjnius: bound_methods $BOUND"
+# BR-640 (plan v3 D6): the Python and the OpenSSL of the APK are its tree's recipes' (a cache that already holds a python3
+# or openssl build of the same minor version never rebuilds it: E6 of track upstream-490), compared as exact strings, and
+# no Kotlin type its dex files reference is missing (the rebased p4a keeps AGP's kotlin-stdlib out of the APK)
+WANT_PY=$(recipe_version "$PO_TREE" python3) || die "no single version line in the python3 recipe of $PO_TREE"
+WANT_SSL=$(recipe_version "$PO_TREE" openssl) || die "no single version line in the openssl recipe of $PO_TREE"
+for v in cpython openssl kotlin_missing; do
+    [ "$(grep -c "^$v " <<<"$VERIFY_OUT")" = 1 ] || die "the verification printed no single '$v' line"
+done
+[ "$(count cpython)" = "$WANT_PY" ] \
+    || die "cpython $(count cpython): the APK's Python is not the python3 recipe's $WANT_PY (a Python of another version in the build cache?)"
+[ "$(count openssl)" = "$WANT_SSL" ] \
+    || die "openssl $(count openssl): the APK's OpenSSL is not the openssl recipe's $WANT_SSL (an OpenSSL of another version in the build cache?)"
+[ "$(count kotlin_missing)" = 0 ] \
+    || die "kotlin_missing $(count kotlin_missing): the APK's dex files reference Kotlin types no dex defines (kotlin-stdlib kept out of the APK?)"
+echo "toolchain: cpython $WANT_PY, openssl $WANT_SSL, kotlin_missing 0"
 if [ -n "$VERIFY_ONLY" ]; then
     STEP="done"
     echo "build-test-apk: verify OK ($VARIANT): $VERIFY_ONLY"

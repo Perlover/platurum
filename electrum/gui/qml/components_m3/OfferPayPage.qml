@@ -103,6 +103,13 @@ M3Page {
             flickable.contentY = Math.min(want - flickable.height,
                                           Math.max(0, flickable.contentHeight - flickable.height))
     }
+    // (fix round 2, review N1) an outcome that came while another page covered this one (the stack hides it: nothing to
+    // measure) is brought into view when the page is back on top, before anything can be typed on it — never later,
+    // when the content grows under the person's typing
+    StackView.onActivated: {
+        if (_statusScrollPending)
+            _afterNextFrame()
+    }
 
     // the page leaves the stack (back, «Cancel», «Hide», another page in its place): its payment goes on without it
     StackView.onRemoved: offerPay.leave()

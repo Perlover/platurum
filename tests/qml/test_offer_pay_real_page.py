@@ -39,6 +39,11 @@ arrives.
 - S3 a failure arriving while the keyboard zone holds a press (BR-427): nothing scrolls under the finger (the content
   where it was, the outcome still below the view); once the press ends the outcome is brought into view, the button
   below the content where it was.
+Fix round 2 (review N1, N2): the outcome is brought into view ONCE, never later under the person's typing.
+- S4 (N1) a failure arriving while another page covers the offer page: on the page's return the outcome is in view;
+  then a quantity typed that grows the content (its error line) leaves the content where it was.
+- S5 (N2) a failure brought into view, the content scrolled back to its top by the person, then the same typed
+  quantity: the content stays at its top.
 """
 import json
 import os
@@ -243,11 +248,15 @@ ApplicationWindow {
     }
     // (pay-notice fix round 1, review F1) the outcome's box and the part of the page's Flickable in view, in the window;
     // its Flickable found by walking up from it; the «Pay...» / «Done» button's top
-    function outcomeGeometry() {
-        var st = _named('offerStatus')
-        var f = st.parent
+    function _flickOf(item) {
+        var f = item.parent
         while (f && !(f.contentY !== undefined && f.contentHeight !== undefined && f.originY !== undefined))
             f = f.parent
+        return f
+    }
+    function outcomeGeometry() {
+        var st = _named('offerStatus')
+        var f = _flickOf(st)
         var s = st.mapToItem(app.contentItem, 0, 0)
         var v = f.mapToItem(app.contentItem, 0, 0)
         return JSON.stringify({ shown: _shown(st), top: s.y, bottom: s.y + st.height, viewTop: v.y,
@@ -261,6 +270,11 @@ ApplicationWindow {
     }
     // a press the keyboard zone holds (M3KeyboardZone.held, BR-427), set and released by hand
     function setHeld(v) { zone.held = v }
+    // (fix round 2, review N1) another page pushed over the offer page (the stack hides the page under it); back pops it
+    Component { id: coverPage; Item {} }
+    function cover() { stackView.push(coverPage) }
+    // (review N2) the person scrolls the page's content back to its top
+    function toTop() { _flickOf(_named('offerStatus')).contentY = 0 }
 }
 '''
 
@@ -300,6 +314,10 @@ for step in args['steps']:
         PAGES[-1]._set_state(step['state'])
     if 'asking' in step:
         PAGES[-1]._set_asking(step['asking'])
+    if step.get('cover'):
+        w.cover()
+    if step.get('toTop'):
+        w.toTop()
     if 'hash' in step:   # an invoice of the press: the session lists its hash before paying it (OfferPayment._on_invoice)
         PAGES[-1]._session.hashes.append(step['hash'])
     if 'outcome' in step:
@@ -556,6 +574,21 @@ STEPS_SHORT = [
     {'open': 'fixed', 'click': 'offerPay'},                                             # 9
     {'held': True, 'outcome': [False, T_UNAVAILABLE], 'geometry': True},                # 10
     {'held': False, 'geometry': True},                                                  # 11
+    {'click': 'offerCancel'},                                                           # 12
+    # S4 (13-18)
+    {'open': 'free', 'click': 'amountLimitSend'},                                       # 13
+    {'click': 'offerPay'},                                                              # 14
+    {'cover': True},                                                                    # 15
+    {'outcome': [False, T_UNAVAILABLE]},                                                # 16 (covered)
+    {'back': True, 'geometry': True},                                                   # 17 the page back
+    {'type': ['offerQuantity', '0'], 'geometry': True},                                 # 18
+    {'click': 'offerCancel'},                                                           # 19
+    # S5 (20-24)
+    {'open': 'free', 'click': 'amountLimitSend'},                                       # 20
+    {'click': 'offerPay'},                                                              # 21
+    {'outcome': [False, T_UNAVAILABLE], 'geometry': True},                              # 22
+    {'toTop': True, 'geometry': True},                                                  # 23
+    {'type': ['offerQuantity', '0'], 'geometry': True},                                 # 24
 ]
 
 
@@ -584,3 +617,19 @@ class TestTheOutcomeInView(unittest.TestCase):
         self.assertEqual((0, True, True), (held['contentY'], held['shown'], held['bottom'] > held['viewBottom'] + 0.5),
                          held)
         self.assertEqual((True, True, True, held['pay']), in_view(released) + (released['pay'],), released)
+
+    def test_s4_a_covered_page_brings_its_outcome_in_on_its_return(self):
+        # N1: on the return the outcome is in view; a later growth of the content (the quantity's error line) does not
+        # move the content under the person's typing
+        back, typed = self.r[17]['geometry'], self.r[18]['geometry']
+        self.assertEqual((True, True, True, True, back['contentY']),
+                         in_view(back) + (typed['contentHeight'] > back['contentHeight'], typed['contentY']),
+                         (back, typed))
+
+    def test_s5_once_only(self):
+        # N2: brought into view once; the person's scroll to the top stays when the content grows later
+        shown, top, typed = self.r[22]['geometry'], self.r[23]['geometry'], self.r[24]['geometry']
+        self.assertEqual((True, True, True, 0, True, 0),
+                         in_view(shown) + (top['contentY'], typed['contentHeight'] > top['contentHeight'],
+                                           typed['contentY']),
+                         (shown, top, typed))

@@ -93,6 +93,13 @@ def declined_text() -> str:
     return _('You did not allow a direct connection to the recipient.')
 
 
+def paid_text() -> str:
+    """Platurum (BR-655, track pay-notice): the outcome of a paid offer, in the words the wallet uses for every paid
+    Lightning payment — main.qml's «Payment succeeded» notice, under its translation key (an existing catalog entry): in
+    Lightning paid means delivered (the preimage came back), never merely «sent»"""
+    return _('Payment succeeded', context='main|')
+
+
 def outcome_text(result: Tuple[str, Any], *, reason: Optional[str], declined: bool,
                  explain: Callable[[str], str]) -> str:
     """the failure sentence of a call that ended with `result` — ('ok', False) or ('exc', exception). `reason`: the
@@ -278,7 +285,7 @@ class OfferPayment:
 
     def _on_payment_succeeded(self, wallet, key: str) -> None:
         if self._mine(wallet, key):
-            self._decide(Outcome(paid=True, text=_('Payment sent.')))
+            self._decide(Outcome(paid=True, text=paid_text()))
 
     def _on_payment_failed(self, wallet, key: str, reason: str) -> None:
         if not self._mine(wallet, key):
@@ -320,10 +327,10 @@ class OfferPayment:
             result = self.result
             reason = self.reasons.get(last) if last else None
         if any(self.lnworker.get_payment_status(bytes.fromhex(k), direction=SENT) == PR_PAID for k in hashes):
-            self._decide(Outcome(paid=True, text=_('Payment sent.')))
+            self._decide(Outcome(paid=True, text=paid_text()))
         elif last is None or not self._unresolved(last):
             if result == ('ok', True):
-                self._decide(Outcome(paid=True, text=_('Payment sent.')))
+                self._decide(Outcome(paid=True, text=paid_text()))
             else:
                 self._decide(Outcome(paid=False, text=outcome_text(
                     result, reason=reason, declined=self._declined, explain=self.hooks.explain)))

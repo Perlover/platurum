@@ -25,8 +25,9 @@
   get_lightning_history): the block between the amount and the details.
 - snackbar (Q10, Q11): the real NotificationPopup: showPaymentSucceeded with a reply while another page is on top —
   the second line and «Show», a tap opens the payment page of THIS key once; a sideways swipe hides it without opening,
-  a short drag returns it, the next show is centred; the page of this very invoice on top -> plain; the page of another
-  key, or this key's superseded page -> with the line; no reply -> plain; a plain snackbar hides on a tap and does not
+  a short drag returns it, the next show is centred; the page of this very invoice on top -> nothing (BR-656, track
+  pay-notice: the page's green status is the notice), so is the offer page whose press attempted this key; an offer page
+  of other keys -> plain; the page of another key, or this key's superseded page -> with the line; no reply -> plain; a plain snackbar hides on a tap and does not
   move under a drag; the 5 s timer runs as for every snackbar. Round 1: the swipe to the left as to the right (B-1);
   another wallet opened before the tap -> the tap only hides it (B-7). A linter: main.qml calls showPaymentSucceeded
   with the key.
@@ -546,7 +547,10 @@ ApplicationWindow {
     function reset() { popup._hide = true; popup._dx = 0; log = []; return 'null' }
     function setTop(json) {
         var t = JSON.parse(json)
+        // BR-656: {offer: [keys]} — an offer page whose press attempted those payment hashes (OfferPayPage.paysKey)
         app.stack = { currentItem: t === null ? walletRoot
+                      : t.offer !== undefined ? { m3OfferPayPage: true,
+                                                  paysKey: function(k) { return t.offer.indexOf(k) >= 0 } }
                       : { m3InvoicePage: true, superseded: t.superseded === true, invoice: { key: t.key } } }
         return 'null'
     }
@@ -849,6 +853,11 @@ class TestSnackbar(unittest.TestCase):
             dict(how='payment', key=KEY, header=code, top=None, act='swipe', dx=-200),                       # 11
             dict(how='payment', key=KEY, header=code, top=None, act='swipe', dx=-40),                        # 12
             dict(how='payment', key=KEY, header=code, top=None, act='tap', switch='other'),                  # 13
+            # BR-656 (track pay-notice): the payment's own page on top shows its outcome itself — no snackbar
+            dict(how='payment', key=KEY, header={}, top={'key': KEY}),                                       # 14
+            dict(how='payment', key=KEY, header={}, top={'offer': ['other', KEY]}),                          # 15
+            dict(how='payment', key=KEY, header={}, top={'offer': ['other']}),                               # 16
+            dict(how='payment', key=KEY, header={}, top={'key': KEY, 'superseded': True}),                   # 17
         ]
         cls.out = _run('snackbar', jobs)
         cls.j = cls.out['jobs']
@@ -875,10 +884,27 @@ class TestSnackbar(unittest.TestCase):
         j = self.j[2]
         self.assertEqual(([], False, j['after']['centre']), (j['calls'], j['after']['hidden'], j['after']['x']))
 
-    def test_on_this_invoice_page_plain(self):
+    def test_on_this_invoice_page_nothing(self):
+        # BR-656 (track pay-notice): the page of this very invoice is on top — its green status and its reply block are
+        # the notice; no snackbar over its buttons (a tap where it would be opens nothing)
         j = self.j[3]
-        self.assertEqual((None, None), (j['shown']['line'], j['shown']['show']))
-        self.assertEqual(([], True), (j['calls'], j['after']['hidden']))
+        self.assertEqual((True, [], True), (j['shown']['hidden'], j['calls'], j['after']['hidden']))
+
+    def test_without_a_reply_on_this_invoice_page_nothing(self):
+        self.assertEqual(True, self.j[14]['shown']['hidden'])
+
+    def test_on_the_offer_page_that_paid_it_nothing(self):
+        # BR-656: the offer page whose press attempted this payment hash is on top: its green outcome is the notice
+        self.assertEqual(True, self.j[15]['shown']['hidden'])
+
+    def test_on_an_offer_page_of_another_payment_plain(self):
+        j = self.j[16]
+        self.assertEqual((False, 'Payment succeeded', None, None),
+                         (j['shown']['hidden'], j['shown']['message'], j['shown']['line'], j['shown']['show']))
+
+    def test_without_a_reply_on_a_superseded_page_plain(self):
+        j = self.j[17]
+        self.assertEqual((False, 'Payment succeeded', None), (j['shown']['hidden'], j['shown']['message'], j['shown']['line']))
 
     def test_on_another_invoice_page_with_the_line(self):
         j = self.j[4]

@@ -25,7 +25,7 @@ from electrum.onion_message import Bolt12RequestError, RequestFailure
 from . import ElectrumTestCase
 
 
-T_SENT = 'Payment sent.'
+T_SENT = 'Payment succeeded'  # BR-655 (track pay-notice): main.qml's words, by hand
 T_GENERAL = 'The payment could not be made.'
 T_DECLINED = 'You did not allow a direct connection to the recipient.'
 T_NO_ANSWER = 'The recipient did not answer the request for an invoice. Try again later.'
@@ -201,7 +201,7 @@ class TestOneOutcome(_Sessions):
 
     async def test_b_late_fulfil_after_recipient_unavailable_is_paid(self):
         """E1: the call ends with RecipientUnavailable while invoice 1's htlc is held; the htlc is then fulfilled in the
-        core's order (htlc_fulfilled while UNPAID, then PR_PAID and payment_succeeded): «Payment sent.», once"""
+        core's order (htlc_fulfilled while UNPAID, then PR_PAID and payment_succeeded): «Payment succeeded», once"""
         inv = FakeInvoice(1)
 
         async def script(ln, kw):

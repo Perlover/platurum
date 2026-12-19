@@ -509,6 +509,44 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertEqual([0], self.sent_paths(first[0].invoice_payment_hash))
         self.assertEqual([0], self.sent_paths(second[0].invoice_payment_hash))
 
+    def _record_succeeded(self) -> list:
+        """the keys of alice's wallet's `payment_succeeded` events, in order"""
+        keys = []
+
+        def on_succeeded(wallet, key):
+            if wallet is self.alice.wallet:
+                keys.append(key)
+        self._on_succeeded = on_succeeded  # (callbacks are held weakly)
+        util.register_callback(on_succeeded, ['payment_succeeded'])
+        self.addCleanup(util.unregister_callback, on_succeeded)
+        return keys
+
+    async def test_n1_a_paid_offer_tells_payment_succeeded_once(self):
+        """BR-655 (track pay-notice): the wallet's success notice (main.qml's onPaymentSucceeded) is the core's event
+        `payment_succeeded`; an offer paid through the real LNWallet.pay_bolt12_offer emits it exactly once, with the
+        paid invoice's payment hash as its key — so the notice can tell the offer's page from any other"""
+        self._setup(DIRECT)
+        self._fake_requests()
+        keys = self._record_succeeded()
+        self.invoices = [self.invoice([blinded_path(self.ip, payinfo())])]
+        paid = self.invoices[0][0].invoice_payment_hash.hex()
+        result = await self._pay(self.offer_pay)
+        self.assertEqual(True, result[0])
+        self.assertEqual([paid], keys)
+
+    async def test_n2_a_second_invoice_paid_tells_payment_succeeded_once_with_its_key(self):
+        """BR-655: as n1 when the first invoice's path is used up and a second invoice is paid (r5): one event, the
+        second invoice's key (the first invoice failed; its key never succeeds)"""
+        self._setup(DIRECT)
+        self._fake_requests()
+        keys = self._record_succeeded()
+        first, second = self.invoice([blinded_path(self.ip, payinfo())]), self.invoice([blinded_path(self.ip, payinfo())])
+        self.invoices = [first, second]
+        self._answers(('fail', OnionFailureCode.INVALID_ONION_BLINDING), ('fulfill',))
+        result = await self._pay(self.offer_pay)
+        self.assertEqual(True, result[0])
+        self.assertEqual([second[0].invoice_payment_hash.hex()], keys)
+
     async def test_r6_the_new_invoice_used_up_too_recipient_unavailable(self):
         """A4 arrow 6: both invoices' paths fail inside the blinded part. Expected: RecipientUnavailable, exactly two
         requests (never a third), one htlc of each invoice."""

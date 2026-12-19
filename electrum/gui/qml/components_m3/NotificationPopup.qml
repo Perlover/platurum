@@ -19,6 +19,10 @@ import "controls"
 // A new show() restarts the 5 s (closetimer.restart()): the classic calls start(), which does nothing on a running
 // Timer, so there a second notification is hidden 5 s after the FIRST one. A tap on the snackbar hides it at once
 // (the classic only swallows the tap; here the snackbar may lie over the bottom buttons of a page).
+// Platurum (BR-656, track pay-notice): showPaymentSucceeded() shows nothing while the payment's own page is on top — the
+// page of that invoice (its green «Paid!» status, and a service's reply in its own block) or the offer page that paid it
+// (its green «Payment succeeded»): that page is the one notice, and its bottom buttons stay free at once. Left, the
+// payment is told by the snackbar below, once.
 // Platurum (BR-193, design lnurl-success v2 §10 + §15 p.1, plan D9'): showPaymentSucceeded() — a payment whose service
 // sent a reply, while the page of that invoice is not on top: a second line «Message / Link / Code from <domain>» and
 // «Show»; then a tap anywhere on it opens the payment page, a sideways swipe (past 30 % of its width) only hides it, a
@@ -73,14 +77,13 @@ Item {
     }
 
     // Platurum (BR-193, plan D9'): `header` = QEWallet.successActionHeader(key) ({} or {kind, domain}); `message` is the
-    // caller's «Payment succeeded» (main.qml, its translation context). Plain when there is no reply, or when the page
-    // of this very invoice is on top (it shows the reply itself)
+    // caller's «Payment succeeded» (main.qml, its translation context). Plain when there is no reply.
+    // BR-656: nothing while the payment's own page is on top (paymentPageOnTop)
     function showPaymentSucceeded(wallet_name, key, header, message) {
-        var top = app.stack.currentItem
-        var onThisInvoice = !!top && top.m3InvoicePage === true && top.superseded !== true
-            && !!top.invoice && top.invoice.key === key
+        if (paymentPageOnTop(key))
+            return
         var kind = header && header.kind ? header.kind : ''
-        if (kind === '' || onThisInvoice) {
+        if (kind === '') {
             show(wallet_name, message)
             return
         }
@@ -98,6 +101,19 @@ Item {
             app.pushPage(app.routes.lightningPaymentDetails, { 'key': key })
         }
         _show(wallet_name, message)
+    }
+
+    // BR-656: is the page of the payment `key` on top of the stack — the page of that invoice (not one an edit replaced:
+    // `superseded`), or the offer page whose press paid it (OfferPayPage.paysKey)? It shows the outcome itself, in green
+    function paymentPageOnTop(key) {
+        var top = app.stack.currentItem
+        if (!top)
+            return false
+        if (top.m3InvoicePage === true)
+            return top.superseded !== true && !!top.invoice && top.invoice.key === key
+        if (top.m3OfferPayPage === true)
+            return top.paysKey(key) === true
+        return false
     }
 
     Rectangle {

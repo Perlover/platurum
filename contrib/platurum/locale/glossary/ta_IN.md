@@ -57,6 +57,7 @@ Rules of this language (follow STYLE.md first):
 | funding transaction | நிதியளிப்பு பரிவர்த்தனை | |
 | claim / refund transaction | கோரல் / பணத்திரும்பல் பரிவர்த்தனை | |
 | commitment transaction | கமிட்மென்ட் பரிவர்த்தனை | |
+| pair / not paired (hardware device) | ஜோடியாக்கு / ஜோடியாக்கப்படவில்லை | BR-666: «இணை…» also reads «connect» («இணைக்கப்படவில்லை» came back «not connected»); «reconnect» stays «மறுபடி இணை» |
 | input / output | உள்ளீடு / வெளியீடு | |
 | confirmation | உறுதிப்படுத்தல் | |
 | confirmed | உறுதிப்படுத்தப்பட்டது | |

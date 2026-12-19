@@ -1105,6 +1105,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Відкриття скасовано. Кошти на місці."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Транзакція відкриття не пройшла перевірку підписів, її не надіслано. Кошти на місці."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Транзакцію відкриття не надіслано: цей канал уже не відкрити. Скасуйте відкриття — кошти на місці."
 
@@ -3872,6 +3876,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5184,6 +5192,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5697,6 +5711,10 @@ msgstr "Не вдалося виконати платіж."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Ви не дозволили пряме підключення до одержувача."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Платіж успішний"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Цей офер — з іншої мережі Bitcoin, не з мережі цього гаманця."
 
@@ -5814,6 +5832,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "З BitBox02 не створено пару. Перепідключіть його та спробуйте ще раз."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5928,126 +5949,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Цей пристрій не розкриває xpub для шляхів без посиленої деривації"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr ""
-
-msgid "Password must have at least 4 characters."
-msgstr ""
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "Пароль має містити менше 64 символів."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr ""
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr ""
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr ""
-
-msgid "Incorrect password entered."
-msgstr ""
-
-msgid "Unexpected error occurred."
-msgstr ""
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr ""
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr ""
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr ""
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr ""
-
-msgid "Generate a new random wallet"
-msgstr ""
-
-msgid "Load a wallet from the micro SD card"
-msgstr ""
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr ""
-
-msgid "Mobile pairing options"
-msgstr ""
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr ""
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr ""
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr ""
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr ""
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr ""
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr ""
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr ""
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6650,39 +6551,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr ""
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6854,6 +6722,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Завершіть процес ініціалізації на пристрої {}"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr ""
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Будь ласка, введіть кодову фразу на пристрої {}"
 
@@ -6899,6 +6771,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6923,7 +6799,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6940,6 +6829,12 @@ msgid "Choose how you want to initialize your {}."
 msgstr ""
 
 msgid "Trezor Pairing"
+msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
 msgstr ""
 
 msgid "Please enter your Google Authenticator code:"
@@ -7440,8 +7335,12 @@ msgstr "виберіть провайдера обміну, якщо хочет�
 msgid "Total swap costs are insane."
 msgstr "Загальна вартість обміну неприйнятно висока."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Передоплата комісії майнера, запитана провайдером обміну, неприйнятно висока."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Передоплата комісії майнера, запитана провайдером обміну, надто висока: {} (максимум: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Виберіть іншого провайдера обміну."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Сума обміну поза межами лімітів провайдера"
@@ -7470,9 +7369,6 @@ msgstr "Збій транспорту обміну."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Комісія за транзакцію вища, ніж кошти, отримані від неї."
-
 msgid "Dynamic fee estimates not available"
 msgstr ""
 
@@ -7484,6 +7380,9 @@ msgstr ""
 
 msgid "Transaction has an invalid signature."
 msgstr "Транзакція має недійсний підпис."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Не вдається перевірити підписи цієї транзакції."
 
 msgid "Failed to import from file."
 msgstr ""
@@ -7654,6 +7553,9 @@ msgstr "Зберегти платіж"
 
 msgid "Decrease payment"
 msgstr "Зменшити платіж"
+
+msgid "Invalid label format"
+msgstr "Недійсний формат міток"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8921,6 +8823,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Сума до надсилання"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9404,6 +9310,14 @@ msgstr "Непідтверджені не витрачаються"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "вимкнено «Витрачати непідтверджені кошти»"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Утримано для незавершеної транзакції"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "доки цю транзакцію не буде підписано або підтверджено"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11585,10 +11499,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Редагувати"
@@ -12301,10 +12211,6 @@ msgid "Close Platurum?"
 msgstr "Закрити Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Платіж успішний"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Неправильний пароль"
 
@@ -12805,6 +12711,15 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Цей пристрій не розкриває xpub для шляхів без посиленої деривації"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Пароль має містити менше 64 символів."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Комісія за транзакцію вища, ніж кошти, отримані від неї."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

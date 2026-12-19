@@ -1087,6 +1087,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Đã huỷ mở kênh. Tiền của bạn không bị di chuyển."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Giao dịch mở kênh không vượt qua kiểm tra chữ kí và không được gửi. Tiền của bạn không bị di chuyển."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Giao dịch mở kênh không được gửi: không thể mở kênh này nữa. Hãy huỷ mở kênh: tiền của bạn không bị di chuyển."
 
@@ -3830,6 +3834,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5142,6 +5150,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "đã khởi tạo"
 
@@ -5653,6 +5667,10 @@ msgstr "Không thể thực hiện thanh toán."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Bạn đã không cho phép kết nối trực tiếp tới người nhận."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Thanh toán thành công"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Offer này thuộc một mạng Bitcoin khác với mạng của ví này."
 
@@ -5773,6 +5791,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 chưa được ghép nối. Vui lòng kết nối lại rồi thử lại."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5887,126 +5908,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Thiết bị này không tiết lộ xpub ứng với các đường dẫn không cứng hoá (non-hardened)"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Lỗi giao tiếp với thiết bị. Vui lòng rút ra và cắm lại Digital Bitbox của bạn."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Nhập mật khẩu đã dùng khi tạo bản sao lưu:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Mật khẩu phải có ít nhất 4 kí tự."
-
-msgid "Enter password:"
-msgstr "Nhập mật khẩu:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Mật khẩu phải có ít hơn 64 kí tự."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Đã phát hiện một Digital Bitbox chưa được khởi tạo."
-
-msgid "Enter a new password below."
-msgstr "Nhập mật khẩu mới bên dưới."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "HÃY NHỚ MẬT KHẨU!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Bạn không thể truy cập coin hoặc bản sao lưu nếu không có mật khẩu."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Bản sao lưu được lưu tự động khi tạo ví mới."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Nhập mật khẩu Digital Bitbox của bạn:"
-
-msgid "Incorrect password entered."
-msgstr "Mật khẩu đã nhập không đúng."
-
-msgid "Unexpected error occurred."
-msgstr "Đã xảy ra lỗi không mong đợi."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox đã có hạt giống. Chọn một tuỳ chọn:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Tạo ví bằng hạt giống hiện tại"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Xoá sạch Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Đã bật 2FA đầy đủ. Tính năng này chưa được hỗ trợ."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Chọn cách khởi tạo Digital Bitbox của bạn:"
-
-msgid "Generate a new random wallet"
-msgstr "Tạo ví ngẫu nhiên mới"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Tải ví từ thẻ micro SD"
-
-msgid "Do not pair"
-msgstr "Không ghép nối"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Nhập thông tin ghép nối từ ứng dụng Digital Bitbox trên máy tính"
-
-msgid "Mobile pairing options"
-msgstr "Tuỳ chọn ghép nối với điện thoại"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Bạn có chắc muốn xoá sạch Digital Bitbox không?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Để tiếp tục, hãy chạm vào đèn của Digital Bitbox trong 3 giây."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Để huỷ, hãy chạm nhanh vào đèn hoặc chờ hết thời gian."
-
-msgid "Choose a backup file:"
-msgstr "Chọn tệp sao lưu:"
-
-msgid "Loading backup..."
-msgstr "Đang tải bản sao lưu..."
-
-msgid "Could not sign message."
-msgstr "Không thể kí tin nhắn."
-
-msgid "Signing message ..."
-msgstr "Đang kí tin nhắn ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Để tiếp tục, hãy chạm vào đèn nhấp nháy của Digital Bitbox trong 3 giây."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Để huỷ, hãy chạm nhanh vào đèn nhấp nháy hoặc chờ hết thời gian."
-
-msgid "Could not sign message"
-msgstr "Không thể kí tin nhắn"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Đang kí giao dịch lớn. Vui lòng kiên nhẫn ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Chức năng này chỉ khả dụng sau khi ghép nối {} của bạn với một thiết bị di động."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Chức năng này chỉ khả dụng cho kho khoá p2pkh khi dùng {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6612,42 +6513,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Chọn trên thiết bị {} của bạn nơi nhập cụm mật khẩu"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Bạn sẽ được yêu cầu nhập 24 từ bất kể độ dài thực tế của hạt giống.  Nếu bạn nhập sai hoặc viết sai chính tả một từ, bạn không thể sửa hoặc quay lại - bạn sẽ phải bắt đầu lại từ đầu.\n"
-"\n"
-"Vì vậy, vui lòng nhập các từ thật cẩn thận!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6819,6 +6684,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Hoàn tất quá trình khởi tạo trên thiết bị {} của bạn"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Chọn trên thiết bị {} của bạn nơi nhập cụm mật khẩu"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Vui lòng nhập cụm mật khẩu trên thiết bị {}"
 
@@ -6864,6 +6733,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6888,7 +6761,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6906,6 +6792,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Bạn sẽ được yêu cầu nhập 24 từ bất kể độ dài thực tế của hạt giống.  Nếu bạn nhập sai hoặc viết sai chính tả một từ, bạn không thể sửa hoặc quay lại - bạn sẽ phải bắt đầu lại từ đầu.\n"
+"\n"
+"Vì vậy, vui lòng nhập các từ thật cẩn thận!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Vui lòng nhập mã Google Authenticator của bạn:"
@@ -7405,8 +7300,12 @@ msgstr "hãy chọn một nhà cung cấp hoán đổi nếu bạn muốn gửi 
 msgid "Total swap costs are insane."
 msgstr "Tổng chi phí hoán đổi cao vô lý."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Khoản trả trước phí đào mà nhà cung cấp hoán đổi yêu cầu cao vô lý."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Khoản trả trước phí đào mà nhà cung cấp hoán đổi yêu cầu quá cao: {} (tối đa: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Vui lòng chọn nhà cung cấp hoán đổi khác."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Số tiền hoán đổi nằm ngoài giới hạn của nhà cung cấp"
@@ -7435,9 +7334,6 @@ msgstr "Truyền tải dữ liệu hoán đổi thất bại."
 msgid "Insufficient funds"
 msgstr "Không đủ tiền"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Phí của giao dịch cao hơn số tiền thu được từ nó."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Không có ước tính phí động"
 
@@ -7449,6 +7345,9 @@ msgstr "Giao dịch không liên quan đến ví này."
 
 msgid "Transaction has an invalid signature."
 msgstr "Giao dịch có chữ kí không hợp lệ."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Không thể xác minh chữ kí của giao dịch này."
 
 msgid "Failed to import from file."
 msgstr "Nhập từ tệp thất bại."
@@ -7595,6 +7494,9 @@ msgstr "Giữ nguyên khoản thanh toán"
 
 msgid "Decrease payment"
 msgstr "Giảm khoản thanh toán"
+
+msgid "Invalid label format"
+msgstr "Định dạng nhãn không hợp lệ"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8850,6 +8752,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Số tiền gửi"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Nhãn"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9327,6 +9233,14 @@ msgstr "Chưa xác nhận, không chi tiêu"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Chi tiêu tiền chưa xác nhận” đang tắt"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Tạm giữ cho giao dịch đang chờ"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "cho đến khi giao dịch đó được kí hoặc xác nhận"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11488,10 +11402,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Nhãn"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Sửa"
@@ -12200,10 +12110,6 @@ msgid "Close Platurum?"
 msgstr "Đóng Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Thanh toán thành công"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Mật khẩu không đúng"
 
@@ -12702,6 +12608,120 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Thiết bị này không tiết lộ xpub ứng với các đường dẫn không cứng hoá (non-hardened)"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Lỗi giao tiếp với thiết bị. Vui lòng rút ra và cắm lại Digital Bitbox của bạn."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Nhập mật khẩu đã dùng khi tạo bản sao lưu:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Mật khẩu phải có ít nhất 4 kí tự."
+
+#~ msgid "Enter password:"
+#~ msgstr "Nhập mật khẩu:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Mật khẩu phải có ít hơn 64 kí tự."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Đã phát hiện một Digital Bitbox chưa được khởi tạo."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Nhập mật khẩu mới bên dưới."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "HÃY NHỚ MẬT KHẨU!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Bạn không thể truy cập coin hoặc bản sao lưu nếu không có mật khẩu."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Bản sao lưu được lưu tự động khi tạo ví mới."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Nhập mật khẩu Digital Bitbox của bạn:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Mật khẩu đã nhập không đúng."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Đã xảy ra lỗi không mong đợi."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox đã có hạt giống. Chọn một tuỳ chọn:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Tạo ví bằng hạt giống hiện tại"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Xoá sạch Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Đã bật 2FA đầy đủ. Tính năng này chưa được hỗ trợ."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Chọn cách khởi tạo Digital Bitbox của bạn:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Tạo ví ngẫu nhiên mới"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Tải ví từ thẻ micro SD"
+
+#~ msgid "Do not pair"
+#~ msgstr "Không ghép nối"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Nhập thông tin ghép nối từ ứng dụng Digital Bitbox trên máy tính"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Tuỳ chọn ghép nối với điện thoại"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Bạn có chắc muốn xoá sạch Digital Bitbox không?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Để tiếp tục, hãy chạm vào đèn của Digital Bitbox trong 3 giây."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Để huỷ, hãy chạm nhanh vào đèn hoặc chờ hết thời gian."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Chọn tệp sao lưu:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Đang tải bản sao lưu..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Không thể kí tin nhắn."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Đang kí tin nhắn ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Để tiếp tục, hãy chạm vào đèn nhấp nháy của Digital Bitbox trong 3 giây."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Để huỷ, hãy chạm nhanh vào đèn nhấp nháy hoặc chờ hết thời gian."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Không thể kí tin nhắn"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Đang kí giao dịch lớn. Vui lòng kiên nhẫn ..."
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Chức năng này chỉ khả dụng sau khi ghép nối {} của bạn với một thiết bị di động."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Chức năng này chỉ khả dụng cho kho khoá p2pkh khi dùng {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Phí của giao dịch cao hơn số tiền thu được từ nó."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

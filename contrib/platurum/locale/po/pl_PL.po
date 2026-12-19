@@ -1105,6 +1105,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Otwarcie anulowane. Twoje środki nie zostały przeniesione."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Transakcja otwierająca nie przeszła kontroli podpisów i nie została wysłana. Twoje środki nie zostały przeniesione."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transakcja otwierająca nie została wysłana: tego kanału nie da się już otworzyć. Anuluj otwarcie: twoje środki nie zostały przeniesione."
 
@@ -3872,6 +3876,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5184,6 +5192,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "zainicjalizowane"
 
@@ -5697,6 +5711,10 @@ msgstr "Nie udało się wykonać płatności."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Brak twojej zgody na bezpośrednie połączenie z odbiorcą."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Płatność powiodła się"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Ta oferta pochodzi z innej sieci Bitcoin niż ten portfel."
 
@@ -5814,6 +5832,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 nie jest sparowany. Podłącz go ponownie i spróbuj znowu."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5928,126 +5949,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "To urządzenie nie ujawnia xpubów odpowiadających ścieżkom nieutwardzonym (non-hardened)"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Wprowadź hasło użyte przy tworzeniu kopii zapasowej:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Hasło musi mieć co najmniej 4 znaki."
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "Hasło musi mieć mniej niż 64 znaki."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "ZAPAMIĘTAJ HASŁO!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Bez hasła nie uzyskasz dostępu do swoich monet ani do kopii zapasowej."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Wprowadź hasło do Digital Bitbox:"
-
-msgid "Incorrect password entered."
-msgstr "Wprowadzono nieprawidłowe hasło."
-
-msgid "Unexpected error occurred."
-msgstr "Wystąpił nieoczekiwany błąd."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox ma już ziarno. Wybierz opcję:"
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr "Wyczyść Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr ""
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Wybierz sposób inicjalizacji Digital Bitbox:"
-
-msgid "Generate a new random wallet"
-msgstr ""
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Wczytaj portfel z karty micro SD"
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Importuj parowanie z aplikacji Digital Bitbox na komputer"
-
-msgid "Mobile pairing options"
-msgstr "Opcje parowania z urządzeniem mobilnym"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Aby kontynuować, dotknij lampki Digital Bitbox przez 3 sekundy."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Aby anulować, krótko dotknij lampki lub zaczekaj na upływ limitu czasu."
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr "Wczytywanie kopii zapasowej..."
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr "Podpisywanie wiadomości ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Aby kontynuować, dotknij migającej lampki Digital Bitbox przez 3 sekundy."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Aby anulować, krótko dotknij migającej lampki lub zaczekaj na upływ limitu czasu."
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Podpisywanie dużej transakcji. Prosimy o cierpliwość ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Ta funkcja jest dostępna dopiero po sparowaniu {} z urządzeniem mobilnym."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Ta funkcja jest dostępna tylko dla przechowalni kluczy p2pkh podczas używania {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6653,42 +6554,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Wybierz na urządzeniu {}, gdzie wprowadzić tekst szyfrujący"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Zostaniesz poproszony o wprowadzenie 24 słów niezależnie od rzeczywistej długości twojego ziarna.  Jeśli wprowadzisz słowo niepoprawnie lub z literówką, nie możesz go zmienić ani się cofnąć – trzeba będzie zacząć od początku.\n"
-"\n"
-"Wprowadzaj więc słowa uważnie!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6860,6 +6725,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Wybierz na urządzeniu {}, gdzie wprowadzić tekst szyfrujący"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Wprowadź tekst szyfrujący na urządzeniu {}"
 
@@ -6905,6 +6774,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6929,7 +6802,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6947,6 +6833,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Zostaniesz poproszony o wprowadzenie 24 słów niezależnie od rzeczywistej długości twojego ziarna.  Jeśli wprowadzisz słowo niepoprawnie lub z literówką, nie możesz go zmienić ani się cofnąć – trzeba będzie zacząć od początku.\n"
+"\n"
+"Wprowadzaj więc słowa uważnie!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Wprowadź kod Google Authenticator:"
@@ -7446,8 +7341,12 @@ msgstr "wybierz dostawcę swapów, jeśli chcesz wysłać ją do Lightning"
 msgid "Total swap costs are insane."
 msgstr "Łączne koszty swapu są absurdalnie wysokie."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Przedpłata prowizji górniczej żądana przez dostawcę swapów jest absurdalnie wysoka."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Przedpłata prowizji górniczej żądana przez dostawcę swapów jest zbyt wysoka: {} (maksimum: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Wybierz innego dostawcę swapów."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Kwota swapu poza limitami dostawcy"
@@ -7476,9 +7375,6 @@ msgstr "Transport swapu nie powiódł się."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Prowizja za transakcję jest wyższa niż uzyskane z niej środki."
-
 msgid "Dynamic fee estimates not available"
 msgstr ""
 
@@ -7490,6 +7386,9 @@ msgstr "Transakcja nie jest związana z tym portfelem."
 
 msgid "Transaction has an invalid signature."
 msgstr "Transakcja ma nieprawidłowy podpis."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Nie można zweryfikować podpisów tej transakcji."
 
 msgid "Failed to import from file."
 msgstr "Import z pliku nie powiódł się."
@@ -7660,6 +7559,9 @@ msgstr "Zachowaj kwotę płatności"
 
 msgid "Decrease payment"
 msgstr "Zmniejsz kwotę płatności"
+
+msgid "Invalid label format"
+msgstr "Nieprawidłowy format etykiet"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8927,6 +8829,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Kwota do wysłania"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Etykieta"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9410,6 +9316,14 @@ msgstr "Niepotwierdzone nie są wydawane"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Wydawaj niepotwierdzone” jest wyłączone"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zablokowane dla oczekującej transakcji"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "dopóki ta transakcja nie zostanie podpisana lub potwierdzona"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11591,10 +11505,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Etykieta"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Edytuj"
@@ -12307,10 +12217,6 @@ msgid "Close Platurum?"
 msgstr "Zamknąć Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Płatność powiodła się"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nieprawidłowe hasło"
 
@@ -12811,6 +12717,81 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "To urządzenie nie ujawnia xpubów odpowiadających ścieżkom nieutwardzonym (non-hardened)"
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Wprowadź hasło użyte przy tworzeniu kopii zapasowej:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Hasło musi mieć co najmniej 4 znaki."
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Hasło musi mieć mniej niż 64 znaki."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "ZAPAMIĘTAJ HASŁO!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Bez hasła nie uzyskasz dostępu do swoich monet ani do kopii zapasowej."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Wprowadź hasło do Digital Bitbox:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Wprowadzono nieprawidłowe hasło."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Wystąpił nieoczekiwany błąd."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox ma już ziarno. Wybierz opcję:"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Wyczyść Digital Bitbox"
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Wybierz sposób inicjalizacji Digital Bitbox:"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Wczytaj portfel z karty micro SD"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Importuj parowanie z aplikacji Digital Bitbox na komputer"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Opcje parowania z urządzeniem mobilnym"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Aby kontynuować, dotknij lampki Digital Bitbox przez 3 sekundy."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Aby anulować, krótko dotknij lampki lub zaczekaj na upływ limitu czasu."
+
+#~ msgid "Loading backup..."
+#~ msgstr "Wczytywanie kopii zapasowej..."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Podpisywanie wiadomości ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Aby kontynuować, dotknij migającej lampki Digital Bitbox przez 3 sekundy."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Aby anulować, krótko dotknij migającej lampki lub zaczekaj na upływ limitu czasu."
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Podpisywanie dużej transakcji. Prosimy o cierpliwość ..."
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Ta funkcja jest dostępna dopiero po sparowaniu {} z urządzeniem mobilnym."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Ta funkcja jest dostępna tylko dla przechowalni kluczy p2pkh podczas używania {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Prowizja za transakcję jest wyższa niż uzyskane z niej środki."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

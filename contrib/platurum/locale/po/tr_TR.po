@@ -74,10 +74,10 @@ msgid "In the next block"
 msgstr ""
 
 msgid "Within one day"
-msgstr "Bir gün içinde"
+msgstr ""
 
 msgid "Within one week"
-msgstr "Bir hafta içinde"
+msgstr ""
 
 #, python-brace-format
 msgid "Within {} block"
@@ -296,7 +296,7 @@ msgid "Once the funding transaction has one confirmation, your wallet will broad
 msgstr "Fonlama işlemi bir onay aldığında, cüzdanınız ödemenin ikinci aşaması olarak bir tahsil işlemi yayınlar. Bu tahsil işlemi, fonlama çıktısını alıcının adresine harcar."
 
 msgid "Warning:"
-msgstr "Uyarı:"
+msgstr ""
 
 msgid "The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead."
 msgstr "Fonlama işlemi alıcı tarafından görülmez. Alıcı, yalnızca cüzdanınız tahsil işlemini yayınladıktan sonra bellek havuzunda bekleyen bir işlem görür. Fonlama işleminin onaylanması 30 dakikadan uzun sürebileceğinden, alıcı işlemi sınırlı bir süre içinde görmeyi bekliyorsa (ör. bir çevrimiçi mağaza ödemesi) Denizaltı Ödemeleri'ni kullanmaktan kaçının. Bunun yerine normal bir zincir üstü ödeme kullanın."
@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Açılış iptal edildi. Fonlarınız hareket etmedi."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Açılış işlemi imza kontrolünden geçemedi ve gönderilmedi. Fonlarınız hareket etmedi."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Açılış işlemi gönderilmedi: bu kanal artık açılamaz. Açılışı iptal edin: fonlarınız hareket etmedi."
 
@@ -1491,7 +1495,7 @@ msgid "Let the wallet close the channel by itself at the deadline?"
 msgstr "Cüzdan son tarihte kanalı kendiliğinden kapatsın mı?"
 
 msgid "File not found"
-msgstr "Dosya bulunamadı"
+msgstr ""
 
 msgid "Could not read/write file"
 msgstr ""
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5675,6 +5689,10 @@ msgstr "Ödeme yapılamadı."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Alıcıya doğrudan bağlanmaya izin vermediniz."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Ödeme başarılı"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Bu teklif, bu cüzdanınkinden farklı bir Bitcoin ağı için."
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 eşleştirilmemiş. Lütfen yeniden bağlayıp tekrar deneyin."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Bu cihaz, sertleştirilmemiş yollara karşılık gelen xpub'ları açıklamaz"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Yedek oluşturulurken kullanılan şifreyi girin:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Şifre en az 4 karakter olmalıdır."
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "Şifre 64 karakterden kısa olmalıdır."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr ""
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Şifre olmadan paralarınıza veya bir yedeğe erişemezsiniz."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr ""
-
-msgid "Incorrect password entered."
-msgstr ""
-
-msgid "Unexpected error occurred."
-msgstr ""
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox'a zaten tohum yüklenmiş. Bir seçenek belirleyin:"
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr ""
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Tam 2FA etkin. Bu henüz desteklenmiyor."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Digital Bitbox'ınızı nasıl başlatacağınızı seçin:"
-
-msgid "Generate a new random wallet"
-msgstr "Yeni bir rastgele cüzdan oluştur"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Micro SD karttan cüzdan yükle"
-
-msgid "Do not pair"
-msgstr "Eşleştirme yapma"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Eşleştirmeyi Digital Bitbox masaüstü uygulamasından içe aktar"
-
-msgid "Mobile pairing options"
-msgstr "Mobil eşleştirme seçenekleri"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Devam etmek için Digital Bitbox'ın ışığına 3 saniye dokunun."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "İptal etmek için ışığa kısaca dokunun veya zaman aşımını bekleyin."
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr "Yedek yükleniyor..."
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr "Mesaj imzalanıyor ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Devam etmek için Digital Bitbox'ın yanıp sönen ışığına 3 saniye dokunun."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "İptal etmek için yanıp sönen ışığa kısaca dokunun veya zaman aşımını bekleyin."
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Büyük işlem imzalanıyor. Lütfen sabırlı olun ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Dokunma {}/{})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Bu işlev yalnızca {} cihazınızı bir mobil cihazla eşleştirdikten sonra kullanılabilir."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Bu işlev, {} kullanılırken yalnızca p2pkh anahtar depolarında kullanılabilir."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Parolanızı nereye gireceğinizi {} cihazınızda seçin"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Tohumunuzun gerçek uzunluğundan bağımsız olarak 24 kelime girmeniz istenecek.  Bir kelimeyi yanlış girer veya yanlış yazarsanız, onu değiştiremez veya geri dönemezsiniz - en baştan yeniden başlamanız gerekir.\n"
-"\n"
-"Bu yüzden lütfen kelimeleri dikkatle girin!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Başlatma işlemini {} cihazınızda tamamlayın"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Parolanızı nereye gireceğinizi {} cihazınızda seçin"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Lütfen parolanızı {} cihazında girin"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Tohumunuzun gerçek uzunluğundan bağımsız olarak 24 kelime girmeniz istenecek.  Bir kelimeyi yanlış girer veya yanlış yazarsanız, onu değiştiremez veya geri dönemezsiniz - en baştan yeniden başlamanız gerekir.\n"
+"\n"
+"Bu yüzden lütfen kelimeleri dikkatle girin!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Lütfen Google Authenticator kodunuzu girin:"
@@ -7427,8 +7322,12 @@ msgstr "Lightning'e göndermek istiyorsanız bir takas sağlayıcısı seçin"
 msgid "Total swap costs are insane."
 msgstr "Toplam takas maliyetleri akıl almaz derecede yüksek."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Takas sağlayıcısının istediği madencilik ücreti ön ödemesi akıl almaz derecede yüksek."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Takas sağlayıcısının istediği madencilik ücreti ön ödemesi çok yüksek: {} (en fazla: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Lütfen başka bir takas sağlayıcısı seçin."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Takas miktarı sağlayıcının sınırları dışında"
@@ -7457,9 +7356,6 @@ msgstr "Takas aktarımı başarısız oldu."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "İşlemin ücreti, işlemden elde edilen paradan yüksek."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Dinamik ücret tahminleri kullanılamıyor"
 
@@ -7471,6 +7367,9 @@ msgstr "İşlem bu cüzdanla ilgili değil."
 
 msgid "Transaction has an invalid signature."
 msgstr "İşlemin imzası geçersiz."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Bu işlemin imzaları doğrulanamıyor."
 
 msgid "Failed to import from file."
 msgstr ""
@@ -7629,6 +7528,9 @@ msgstr "Ödemeyi koru"
 
 msgid "Decrease payment"
 msgstr "Ödemeyi azalt"
+
+msgid "Invalid label format"
+msgstr "Geçersiz etiket biçimi"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Gönderilecek miktar"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9370,6 +9276,14 @@ msgstr "Onaylanmamış, harcanmaz"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Onaylanmamış paraları harca” kapalı"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Bekleyen işlem için ayrılmış"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "o işlem imzalanana veya onaylanana kadar"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Platurum kapatılsın mı?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Ödeme başarılı"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""
 
@@ -12758,6 +12664,78 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Bu cihaz, sertleştirilmemiş yollara karşılık gelen xpub'ları açıklamaz"
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Yedek oluşturulurken kullanılan şifreyi girin:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Şifre en az 4 karakter olmalıdır."
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Şifre 64 karakterden kısa olmalıdır."
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Şifre olmadan paralarınıza veya bir yedeğe erişemezsiniz."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox'a zaten tohum yüklenmiş. Bir seçenek belirleyin:"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Tam 2FA etkin. Bu henüz desteklenmiyor."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Digital Bitbox'ınızı nasıl başlatacağınızı seçin:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Yeni bir rastgele cüzdan oluştur"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Micro SD karttan cüzdan yükle"
+
+#~ msgid "Do not pair"
+#~ msgstr "Eşleştirme yapma"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Eşleştirmeyi Digital Bitbox masaüstü uygulamasından içe aktar"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Mobil eşleştirme seçenekleri"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Devam etmek için Digital Bitbox'ın ışığına 3 saniye dokunun."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "İptal etmek için ışığa kısaca dokunun veya zaman aşımını bekleyin."
+
+#~ msgid "Loading backup..."
+#~ msgstr "Yedek yükleniyor..."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Mesaj imzalanıyor ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Devam etmek için Digital Bitbox'ın yanıp sönen ışığına 3 saniye dokunun."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "İptal etmek için yanıp sönen ışığa kısaca dokunun veya zaman aşımını bekleyin."
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Büyük işlem imzalanıyor. Lütfen sabırlı olun ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Dokunma {}/{})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Bu işlev yalnızca {} cihazınızı bir mobil cihazla eşleştirdikten sonra kullanılabilir."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Bu işlev, {} kullanılırken yalnızca p2pkh anahtar depolarında kullanılabilir."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "İşlemin ücreti, işlemden elde edilen paradan yüksek."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

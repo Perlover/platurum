@@ -1105,6 +1105,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Otvorenie zrušené. Vaše prostriedky neboli presunuté."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Otváracia transakcia neprešla kontrolou podpisov a nebola odoslaná. Vaše prostriedky neboli presunuté."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Otváracia transakcia nebola odoslaná: tento kanál už nemožno otvoriť. Zrušte otvorenie: vaše prostriedky neboli presunuté."
 
@@ -3872,6 +3876,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5184,6 +5192,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5697,6 +5711,10 @@ msgstr "Platbu sa nepodarilo vykonať."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Nepovolili ste priame pripojenie k príjemcovi."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Platba bola úspešná"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Táto ponuka je z inej siete Bitcoin, ako používa táto peňaženka."
 
@@ -5817,6 +5835,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 nie je spárovaný. Pripojte ho znova a skúste to ešte raz."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5931,126 +5952,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Toto zariadenie neposkytuje xpuby zodpovedajúce cestám bez hardened derivácie"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr ""
-
-msgid "Password must have at least 4 characters."
-msgstr ""
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr ""
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr ""
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr ""
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr ""
-
-msgid "Incorrect password entered."
-msgstr ""
-
-msgid "Unexpected error occurred."
-msgstr ""
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr ""
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr ""
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr ""
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr ""
-
-msgid "Generate a new random wallet"
-msgstr ""
-
-msgid "Load a wallet from the micro SD card"
-msgstr ""
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr ""
-
-msgid "Mobile pairing options"
-msgstr ""
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr ""
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr ""
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr ""
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr ""
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr ""
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr ""
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr ""
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6653,39 +6554,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr ""
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6857,6 +6725,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr ""
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr ""
 
@@ -6902,6 +6774,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6926,7 +6802,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6943,6 +6832,12 @@ msgid "Choose how you want to initialize your {}."
 msgstr ""
 
 msgid "Trezor Pairing"
+msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
 msgstr ""
 
 msgid "Please enter your Google Authenticator code:"
@@ -7443,8 +7338,12 @@ msgstr "ak ho chcete poslať do Lightning, vyberte poskytovateľa swapu"
 msgid "Total swap costs are insane."
 msgstr "Celkové náklady na swap sú absurdne vysoké."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Zálohová platba ťažobného poplatku požadovaná poskytovateľom swapu je absurdne vysoká."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Zálohová platba ťažobného poplatku požadovaná poskytovateľom swapu je príliš vysoká: {} (maximum: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Vyberte iného poskytovateľa swapu."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Suma swapu je mimo limitov poskytovateľa"
@@ -7473,9 +7372,6 @@ msgstr "Prenos swapu zlyhal."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Poplatok za transakciu je vyšší ako prostriedky, ktoré z nej získate."
-
 msgid "Dynamic fee estimates not available"
 msgstr ""
 
@@ -7487,6 +7383,9 @@ msgstr ""
 
 msgid "Transaction has an invalid signature."
 msgstr "Transakcia má neplatný podpis."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Podpisy tejto transakcie nemožno overiť."
 
 msgid "Failed to import from file."
 msgstr ""
@@ -7657,6 +7556,9 @@ msgstr "Zachovať platbu"
 
 msgid "Decrease payment"
 msgstr "Znížiť platbu"
+
+msgid "Invalid label format"
+msgstr "Neplatný formát menoviek"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8921,6 +8823,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Suma na odoslanie"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9404,6 +9310,14 @@ msgstr "Nepotvrdené sa nemíňajú"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Míňať nepotvrdené“ je vypnuté"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Zadržané pre čakajúcu transakciu"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "kým táto transakcia nebude podpísaná alebo potvrdená"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11585,10 +11499,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Upraviť"
@@ -12301,10 +12211,6 @@ msgid "Close Platurum?"
 msgstr "Zavrieť Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Platba bola úspešná"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nesprávne heslo"
 
@@ -12805,6 +12711,12 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Toto zariadenie neposkytuje xpuby zodpovedajúce cestám bez hardened derivácie"
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Poplatok za transakciu je vyšší ako prostriedky, ktoré z nej získate."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

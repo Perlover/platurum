@@ -8,5 +8,5 @@
  "target": "electrum/gui/qml/qeofferpay.py",
  "old": "        if view is not None:\n            try:\n                view._show_outcome(paid, text)\n                return\n",
  "new": "        if view is not None:\n            try:\n                _fault = 'PLATURUM-FAULT s25-outcome-silent'\n                return\n",
- "expect": "the page shows no «Payment sent.» and no «Done» (CLN paid all the same)"
+ "expect": "the page shows no «Payment succeeded» and no «Done» (CLN paid all the same)"
 }

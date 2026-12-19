@@ -44,6 +44,13 @@ M3Page {
             app.stack.pop()
     }
 
+    // Platurum (BR-656, track pay-notice): is `key` (a payment hash) an invoice this page's press paid or tried? While
+    // this page is on top, the wallet's «Payment succeeded» snackbar of that payment is not shown (NotificationPopup):
+    // the page's own green outcome is the notice
+    function paysKey(key) {
+        return offerPay.paysKey(key)
+    }
+
     // the page leaves the stack (back, «Cancel», «Hide», another page in its place): its payment goes on without it
     StackView.onRemoved: offerPay.leave()
     Component.onDestruction: offerPay.leave()
@@ -276,13 +283,17 @@ M3Page {
                     errorText: offerPay.noteValid ? '' : qsTr('At most %1 characters, without control characters.').arg(offerPay.noteMax)
                 }
 
-                // the state of the payment, the outcome, or why «Pay» is off
+                // the state of the payment, the outcome, or why «Pay» is off. BR-655 (track pay-notice): a paid outcome
+                // is green with its check (tone success), as the status of a paid invoice's page; a failure is unchanged
                 M3InfoText {
                     id: status
                     objectName: 'offerStatus'
                     Layout.fillWidth: true
                     compact: true
                     visible: text !== ''
+                    iconStyle: offerPay.state === 'done' && offerPay.paid
+                        ? M3InfoText.IconStyle.Done
+                        : M3InfoText.IconStyle.Info
                     text: offerPay.state === 'done'
                         ? offerPay.outcomeText
                         : offerPay.busyElsewhere

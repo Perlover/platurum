@@ -9,12 +9,15 @@ Expected values from bitcoind (D4): exactly one new transaction in the mempool, 
 = 50 000 sat — the amount of the request the stand made.
 Named check (D3): s6.chain.output_to_payee ← fault s6-finalizer-half [py] (qetxfinalizer.py: the transaction built with
 half the amount; ConfirmTx still shows 50 000). bitcoind answering with another value is an assertion (D13).
-Diagnostics: the fee rate by bitcoind (fee / vsize) in [5; 5.5) sat/vB; ConfirmTx showed «50 000».
+Diagnostics: the fee rate by bitcoind (fee / vsize) in [5; 5.5) sat/vB; ConfirmTx showed «50 000»; s6.notices (BR-656,
+track pay-notice: a measurement, not a verdict) — the snackbar texts seen from «Yes» until NOTICE_AFTER_OK_S s after
+«Payment sent.» Ok, with the buttons each lay over and whether a dialog was open then.
 """
 import time
 from decimal import Decimal
 
 from emutest import br31
+from emutest import away
 from emutest.away import back_home, tap_text, texts
 from emutest.device import PKG, HarnessError, find
 from emutest.runner import Check
@@ -27,6 +30,7 @@ STIMULI = ()
 AMOUNT_BTC = Decimal('0.0005')
 AMOUNT_SAT = 50_000
 WAIT_TX_S = 45
+NOTICE_AFTER_OK_S = 6.0          # s the screen is watched after «Payment sent.» Ok (a snackbar lasts 5 s)
 
 
 def mine(n=1):
@@ -39,6 +43,23 @@ def judge(new, paid) -> Check:
     return Check('s6.chain.output_to_payee', ok, '' if ok else
                  f'expected one new transaction paying the payee {AMOUNT_SAT} sat; got {len(new)} new, paying the '
                  f'payee {paid}')
+
+
+def notices(its) -> list:
+    """BR-656: the snackbars on the screen (NotificationPopup: an item of the window, its text an M3Text on
+    m3.inverseSurface; told by their texts: «New transaction…» of TxNotifier, «Payment succeeded»), each with the
+    enabled buttons it lies over and whether a dialog is open"""
+    def over(a, b):
+        return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+    out = []
+    for it in its:
+        text = it.get('text') or ''
+        if not (text.startswith('New transaction') or text == 'Payment succeeded'):
+            continue
+        under = [b.get('text') or b.get('name') or b.get('class') for b in its
+                 if 'Button' in b.get('class', '') and b.get('enabled', True) and over(it['rect'], b['rect'])]
+        out.append((text, under, bool(away.open_popups(its))))
+    return out
 
 
 def run(ctx):
@@ -62,7 +83,9 @@ def run(ctx):
     tap_text(ctx, 'Yes')                        # «Sign and send on-chain transaction?»
     t0 = time.time()
     new = []
+    seen = []
     while time.time() - t0 < WAIT_TX_S:
+        seen += [n for n in notices(ctx.tree()) if n not in seen]
         new = [t for t in rpc('getrawmempool') if t not in before]
         if new:
             time.sleep(2)
@@ -87,7 +110,14 @@ def run(ctx):
                         f'{rate:.3f} sat/vB (fee {btc_to_sat(e["fees"]["base"])} sat, vsize {e["vsize"]})',
                         diagnostic=True))
     mine()
-    if ctx.wait_for(lambda its: find(its, text='Payment sent.') or None, 10):
+    if ctx.wait_for(lambda its: (seen.extend(n for n in notices(its) if n not in seen)
+                                 or find(its, text='Payment sent.')) or None, 10):
         tap_text(ctx, 'Ok')
+        t1 = time.time()
+        while time.time() - t1 < NOTICE_AFTER_OK_S:
+            seen += [n for n in notices(ctx.tree()) if n not in seen]
+            time.sleep(0.3)
+    checks.append(Check('s6.notices', True, f'snackbars seen (text, buttons under it, a dialog open): {seen}',
+                        diagnostic=True))
     back_home(ctx)
     return checks

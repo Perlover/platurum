@@ -1054,6 +1054,7 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's24-no-conversion': 1, 's24-fraction-as-sat': 1,   # BR-618 (track amount-btc)
                           's25-no-offer-page': 1, 's25-bip21-amount-sign': 1, 's25-outcome-silent': 1,
                           's25-total-plus-sat': 1,   # BR-632 (track emu-offer)
+                          's25-snackbar-on-page': 1,   # BR-656 (track pay-notice)
                           's26-fresh-install': 'harness', 's26-history-empty': 1, 's26-channels-lost': 1,
                           's26-requests-dropped': 1, 's26-place-forgotten': 1, 's26-balance-zero': 1,   # BR-644
                           's27-no-leave-writer': 1, 's27-no-write': 1, 's27-no-left-signal': 1, 's27-no-send-label': 1,

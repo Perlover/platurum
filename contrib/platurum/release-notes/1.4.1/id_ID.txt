@@ -1,0 +1,4 @@
+• Label transaksi langsung disimpan dan tidak lagi hilang saat aplikasi ditutup atau diperbarui.
+• Saat pembayaran dipercepat dengan menaikkan biaya atau dibatalkan, labelnya pindah ke transaksi yang menggantikannya.
+• Di jendela konfirmasi pembayaran, Anda dapat mengetik label sebelum mengirim.
+• Di halaman transaksi, label yang diketik disimpan dengan tombol Enter dan saat Anda meninggalkan halaman.

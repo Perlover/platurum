@@ -1,0 +1,4 @@
+• En transaktions mærkat gemmes med det samme og går ikke længere tabt, når appen lukkes eller opdateres.
+• Når du fremskynder en betaling ved at forhøje gebyret, eller når du annullerer betalingen, flyttes dens mærkat til den transaktion, der erstatter den.
+• I vinduet til bekræftelse af betalingen kan du skrive en mærkat, før du sender.
+• På en transaktions side gemmes en indtastet mærkat med Enter, og når du forlader siden.

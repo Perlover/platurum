@@ -1,0 +1,4 @@
+• Een label bij een transactie wordt meteen opgeslagen en gaat niet meer verloren als de app wordt gesloten of bijgewerkt.
+• Als je een betaling versnelt met een hogere vergoeding of de betaling annuleert, gaat het label mee naar de vervangende transactie.
+• In het venster om de betaling te bevestigen kun je vóór het verzenden een label invullen.
+• Op de pagina van een transactie wordt een getypt label opgeslagen met Enter en bij het verlaten van de pagina.

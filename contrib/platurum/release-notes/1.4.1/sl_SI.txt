@@ -1,0 +1,4 @@
+• Oznaka transakcije se shrani takoj in se ne izgubi več, ko aplikacijo zaprete ali posodobite.
+• Ko plačilo pospešite s povišanjem provizije ali ga prekličete, njegova oznaka preide na transakcijo, ki ga nadomesti.
+• V oknu za potrditev plačila lahko pred pošiljanjem vnesete oznako.
+• Na strani transakcije se vnesena oznaka shrani s tipko Enter in ko zapustite stran.

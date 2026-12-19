@@ -1,0 +1,4 @@
+• Štítek transakce se ukládá ihned a už se neztratí při zavření ani aktualizaci aplikace.
+• Když platbu urychlíte navýšením poplatku nebo ji zrušíte, její štítek přejde na transakci, která ji nahradí.
+• V okně potvrzení platby můžete před odesláním zadat štítek.
+• Na stránce transakce se zadaný štítek uloží klávesou Enter i při opuštění stránky.

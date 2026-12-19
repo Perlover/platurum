@@ -1,0 +1,4 @@
+• En transaktions etikett sparas direkt och försvinner inte längre när appen stängs eller uppdateras.
+• Om du påskyndar en betalning med högre avgift eller avbryter betalningen, följer etiketten med till transaktionen som ersätter den.
+• I fönstret där du bekräftar en betalning kan du skriva en etikett innan den skickas.
+• På en transaktions sida sparas en inskriven etikett med Enter och när du lämnar sidan.

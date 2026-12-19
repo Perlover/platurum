@@ -1,0 +1,4 @@
+• O rótulo de uma transação é salvo na hora e não se perde mais quando o app é fechado ou atualizado.
+• Ao acelerar um pagamento aumentando a taxa, ou ao cancelá-lo, o rótulo passa para a transação que o substitui.
+• Na janela de confirmação do pagamento, você pode digitar um rótulo antes de enviar.
+• Na página da transação, o rótulo digitado é salvo com Enter e ao sair da página.

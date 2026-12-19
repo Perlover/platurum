@@ -1,0 +1,4 @@
+• Nhãn giao dịch được lưu ngay và không còn bị mất khi đóng hoặc cập nhật ứng dụng.
+• Khi bạn đẩy nhanh một khoản thanh toán bằng cách tăng phí, hoặc khi bạn huỷ khoản thanh toán đó, nhãn của nó được chuyển sang giao dịch thay thế.
+• Trong cửa sổ xác nhận thanh toán, bạn có thể nhập nhãn trước khi gửi.
+• Trên trang giao dịch, nhãn đã nhập được lưu khi nhấn Enter và khi bạn rời trang.

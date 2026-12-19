@@ -1,0 +1,4 @@
+• A transaction label is saved at once and is no longer lost when the app is closed or updated.
+• Speeding up or cancelling a payment keeps its label on the transaction that replaces it.
+• The payment confirmation window lets you type a label before sending.
+• On a transaction page, a typed label is saved by Enter and when you leave the page.

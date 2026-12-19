@@ -1,0 +1,4 @@
+• Die Beschreibung einer Transaktion wird sofort gespeichert und geht beim Schließen oder Aktualisieren der App nicht mehr verloren.
+• Wird eine Zahlung beschleunigt oder abgebrochen, geht ihre Beschreibung auf die Transaktion über, die sie ersetzt.
+• Im Fenster zur Bestätigung der Zahlung können Sie vor dem Senden eine Beschreibung eingeben.
+• Auf der Seite einer Transaktion wird eine eingegebene Beschreibung mit der Eingabetaste und beim Verlassen der Seite gespeichert.

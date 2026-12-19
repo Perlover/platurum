@@ -1,0 +1,4 @@
+• İşlem etiketi hemen kaydedilir ve uygulama kapatıldığında veya güncellendiğinde artık kaybolmaz.
+• Bir ödemeyi ücreti artırarak hızlandırdığınızda veya iptal ettiğinizde, etiketi ödemenin yerine geçen işleme aktarılır.
+• Ödeme onay penceresinde, göndermeden önce etiket yazabilirsiniz.
+• İşlem sayfasında, yazılan etiket Enter tuşuyla ve sayfadan çıktığınızda kaydedilir.

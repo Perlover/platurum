@@ -1,0 +1,4 @@
+• A etiqueta de uma transação é guardada de imediato e já não se perde quando a aplicação é fechada ou atualizada.
+• Ao acelerar um pagamento aumentando a taxa, ou ao cancelá-lo, a etiqueta passa para a transação que o substitui.
+• Na janela de confirmação do pagamento, pode escrever uma etiqueta antes de enviar.
+• Na página da transação, a etiqueta escrita é guardada com Enter e ao sair da página.

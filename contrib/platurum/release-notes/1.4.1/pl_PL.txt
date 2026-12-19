@@ -1,0 +1,4 @@
+• Etykieta transakcji jest zapisywana od razu i nie znika już po zamknięciu ani aktualizacji aplikacji.
+• Gdy przyspieszysz płatność, podbijając prowizję, albo ją anulujesz, etykieta przechodzi na transakcję, która zastępuje tę płatność.
+• W oknie potwierdzenia płatności możesz wpisać etykietę przed wysłaniem.
+• Na stronie transakcji wpisana etykieta zapisuje się po naciśnięciu Enter, a także po opuszczeniu strony.

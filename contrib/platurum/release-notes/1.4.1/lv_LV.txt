@@ -1,0 +1,4 @@
+• Transakcijas etiķete tiek saglabāta uzreiz un vairs nepazūd, kad lietotne tiek aizvērta vai atjaunināta.
+• Ja paātrināt maksājumu, palielinot komisijas maksu, vai atceļat maksājumu, tā etiķete pāriet uz transakciju, kas to aizstāj.
+• Maksājuma apstiprināšanas logā pirms nosūtīšanas varat ievadīt etiķeti.
+• Transakcijas lapā ievadītā etiķete tiek saglabāta, gan nospiežot Enter, gan atstājot lapu.

@@ -1,0 +1,4 @@
+• Eticheta unei tranzacții se salvează imediat și nu se mai pierde când aplicația este închisă sau actualizată.
+• Când accelerezi o plată crescând comisionul sau când o anulezi, eticheta ei trece pe tranzacția care o înlocuiește.
+• În fereastra de confirmare a plății poți scrie o etichetă înainte de trimitere.
+• Pe pagina tranzacției, eticheta scrisă se salvează la apăsarea tastei Enter și când părăsești pagina.

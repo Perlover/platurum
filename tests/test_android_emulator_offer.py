@@ -112,11 +112,24 @@ class TestS25Readings(unittest.TestCase):
                          {t: s25.seed_free(ctx, t) for t in ('lno1qgsq9velvet7xz', 'lno1qgsqvelvetx7', 'lno1harbor',
                                                              'lno1qz')})
 
+    def test_other_notices_skip_the_page_status_and_count_a_snackbar(self):
+        """BR-656 (track pay-notice): the page's status (M3InfoText `offerStatus`, its text item under it) reads «Payment
+        succeeded» twice in the tree and counts 0; a snackbar's text item elsewhere counts 1 (a tree written by hand, as
+        the probe's: depth-first, `depth`)"""
+        s25 = _s25()
+        page = [{'depth': 0, 'name': ''},
+                {'depth': 1, 'name': 'offerStatus', 'text': 'Payment succeeded'},
+                {'depth': 2, 'name': '', 'text': 'Payment succeeded'},
+                {'depth': 1, 'name': 'offerPay', 'text': 'Done'}]
+        snack = [{'depth': 1, 'name': ''}, {'depth': 2, 'name': '', 'text': 'Payment succeeded'}]
+        self.assertEqual((0, 1), (s25.other_notices(page), s25.other_notices(page + snack)))
+
     def test_the_faults_name_the_checks_of_the_scenario(self):
         s25 = _s25()
         with open(os.path.join(EMU, 'faults', 's25-total-plus-sat.json')) as f:
             own = json.load(f)
         self.assertEqual(({'s25-no-offer-page': 's25.window', 's25-outcome-silent': 's25.outcome',
+                           's25-snackbar-on-page': 's25.one-notice',   # BR-656 (track pay-notice)
                            's25-total-plus-sat': 's25.cln.received', 's25-bip21-amount-sign': 's25.bip21'},
                           ('S25', 's25.cln.received'), 10_000_000, '2500'),
                          (s25.FAULTS, (own['scenario'], own['check']), s25.FIXED_MSAT, s25.URI_DIGITS))

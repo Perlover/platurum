@@ -35,7 +35,7 @@ from electrum.wallet import Abstract_Wallet
 from .qt_util import delete_qobject
 from .test_qml_privacy_send import _Labels
 
-T_SENT = 'Payment sent.'
+T_SENT = 'Payment succeeded'  # BR-655 (track pay-notice): main.qml's words, by hand
 T_UNAVAILABLE = 'The recipient is unavailable right now or cannot receive this amount. Try again later.'
 T_GENERAL = 'The payment could not be made.'
 
@@ -293,6 +293,42 @@ class TestOfferPayObject(_Labels):
         util.trigger_callback('payment_failed', qw.wallet, '77' * 32, 'Payment failed: test')   # a BOLT11 payment
         await self.settle()
         self.assertEqual([('77' * 32, 'Payment failed: test')], rec.failed)
+
+    # -- BR-656 (track pay-notice): the page knows its own payment hashes --
+
+    async def test_pays_key_names_the_hashes_of_its_press(self):
+        """the hashes the core attempted for this page's press (on_invoice: two invoices, the first used up) are the
+        page's, before and after the outcome; a hash of another payment, and any hash before a press, are not; a new
+        press of the page names only its own"""
+        first, second, third = FakeInvoice(1), FakeInvoice(2), FakeInvoice(3)
+        scripts = []
+
+        async def script(ln, kw):
+            return await scripts.pop(0)(kw)
+
+        async def press_one(kw):
+            kw['on_invoice'](first)
+            kw['on_invoice'](second)
+            return False, []
+
+        async def press_two(kw):
+            kw['on_invoice'](third)
+            return False, []
+        scripts += [press_one, press_two]
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        h = lambda inv: inv.payment_hash.hex()
+        before = op.paysKey(h(first))
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual((False, True, True, False, False),
+                         (before, op.paysKey(h(first)), op.paysKey(h(second)), op.paysKey(h(third)),
+                          op.paysKey('77' * 32)))
+        self.assertEqual('done', op.state)
+        op.pay()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual((False, False, True), (op.paysKey(h(first)), op.paysKey(h(second)), op.paysKey(h(third))))
 
     # -- the question (Р8) --
 

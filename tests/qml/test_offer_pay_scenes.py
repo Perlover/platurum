@@ -12,7 +12,8 @@ date of the offer's expiry (2030-01-01 12:00 UTC: the same day in any time zone 
   «At most 5», the total; no «Issued by», no «Valid until» (the offer has neither).
 - P3 a quantity not allowed: its error line.
 - P4 / P5 the payment running: the button gives way to the progress and its sentence; «Cancel» reads «Hide».
-- P6 a failure: its sentence, «Pay...» back. P7 paid: «Done», no «Cancel».
+- P6 a failure: its sentence, «Pay...» back, the notice's tone info. P7 paid: «Payment succeeded» in green (tone success:
+  BR-655), «Done», no «Cancel».
 - P8 another page pays this offer: its sentence, «Pay...» off. P9 more than «Can send»: its sentence.
 - Q1-Q5 the question about a direct connection: «Connect» and «Cancel» (filled: the default), the sentence about the IP
   address; withdrawn (the invoice came first) — closed, no answer; Cancel — "no"; Connect — "yes"; closed by back —
@@ -97,7 +98,10 @@ ApplicationWindow {
                 read: it.text === undefined ? '' : ('' + it.text).replace(/<[^>]*>/g, '').replace(/&nbsp;|\s|[\u2066-\u2069]/g, ''),
                 supporting: it.supportingText === undefined ? '' : it.supportingText,
                 error: it.errorText === undefined ? '' : it.errorText,
-                variant: it.variant === undefined ? '' : it.variant }
+                variant: it.variant === undefined ? '' : it.variant,
+                // BR-655: the tone of a notice (M3InfoText) and the colour its container is drawn in
+                tone: it.tone === undefined ? '' : it.tone,
+                bg: it.backgroundColor === undefined ? '' : '' + it.backgroundColor }
         }
         var q = _question()
         r.question = q === null || !q.visible ? null : {
@@ -193,7 +197,7 @@ class TestOfferPayPage(unittest.TestCase):
             {'set': dict(quantityValid=True, state='requesting')},                                              # P4
             {'set': dict(state='paying')},                                                                      # P5
             {'set': dict(state='done', outcomeText=T_UNAVAILABLE, canPay=True)},                                # P6
-            {'set': dict(paid=True, outcomeText='Payment sent.', canPay=False)},                                # P7
+            {'set': dict(paid=True, outcomeText='Payment succeeded', canPay=False)},                            # P7
             {'set': dict(paid=False, state='edit', outcomeText='', busyElsewhere=True)},                        # P8
             {'set': dict(busyElsewhere=False, overCanSend=True)},                                               # P9
             {'set': dict(overCanSend=False, state='requesting', asking=True)},                                 # Q1
@@ -244,9 +248,17 @@ class TestOfferPayPage(unittest.TestCase):
         self.assertEqual((True, T_UNAVAILABLE, True, 'Pay...', True),
                          (shown(failed, 'offerStatus'), failed['offerStatus']['text'], shown(failed, 'offerPay'),
                           failed['offerPay']['text'], failed['offerPay']['enabled']))
-        self.assertEqual(('Payment sent.', 'Done', True, False),
+        self.assertEqual(('Payment succeeded', 'Done', True, False),
                          (paid['offerStatus']['text'], paid['offerPay']['text'], paid['offerPay']['enabled'],
                           shown(paid, 'offerCancel')))
+
+    def test_p6_p7_the_outcome_green_only_when_paid(self):
+        """BR-655 (track pay-notice): paid — the status is green with its check, as a paid invoice's status card (the
+        tone success; M3Theme's successContainer of the light scheme, #A3F5AC by hand); a failure stays as it was (info,
+        secondaryContainer #D7E3F7 by hand)"""
+        failed, paid = self.r[5], self.r[6]
+        self.assertEqual([('info', '#d7e3f7'), ('success', '#a3f5ac')],
+                         [(r['offerStatus']['tone'], r['offerStatus']['bg']) for r in (failed, paid)])
 
     def test_p8_p9_why_pay_is_off(self):
         self.assertEqual([(T_ELSEWHERE, False), (T_OVER, False)],

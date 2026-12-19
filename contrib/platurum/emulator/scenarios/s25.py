@@ -16,19 +16,25 @@ invoice?» Yes → the page's outcome; then CLN `offer amount=any` → `am start
 → the window of that offer → «Cancel».
 Expected values by hand: the offer's amount 10 000 sat (BR-31's form «10 000», the stand's unit sat: «10 000 sat»);
 0.000025 BTC = 2 500 sat, the field's text in sat holds the digits «2500» (spaces of any kind aside); CLN's view: exactly
-one invoice of the offer «paid» with 10 000 000 msat received; the page's outcome «Payment sent.» (BR-632's text) with
-the button «Done», no dialog open over it.
+one invoice of the offer «paid» with 10 000 000 msat received; the page's outcome «Payment succeeded» (BR-655: the words of
+the wallet's every paid Lightning payment, main.qml's notice) with the button «Done», no dialog open over it; the page's
+outcome the ONE notice of the payment (BR-656): no snackbar «Payment succeeded» besides it, nothing over «Done», which
+closes the page at once.
 Named checks:
   s25.window          — after «Paste» the offer window opened: «Pay...» enabled, «Amount to send» «10 000 sat», the
                         description this run gave CLN ← fault s25-no-offer-page [qml] (PaymentFlow's handler renamed: the
                         Connections ignores unknown signals, nothing opens);
-  s25.outcome         — the page shows «Payment sent.» and «Done», no dialog over it ← fault s25-outcome-silent [py]
+  s25.outcome         — the page shows «Payment succeeded» and «Done», no dialog over it ← fault s25-outcome-silent [py]
                         (the hub never hands the outcome to the page);
+  s25.one-notice      — (BR-656) for NOTICE_WATCH_S s after the outcome no text «Payment succeeded» is on the screen
+                        outside the page's own status (no snackbar), nothing lies over «Done», and «Done» tapped at once
+                        closes the page within DONE_CLOSES_S s ← fault s25-snackbar-on-page [qml] (NotificationPopup
+                        shows the snackbar while the payment's page is on top: its text, over «Done»);
   s25.cln.received    — CLN: exactly one invoice of this run's offer paid, 10 000 000 msat received ← fault
                         s25-total-plus-sat [py] (the track's own break: one sat more requested and paid);
   s25.bip21           — the BIP21 URI's window: the amount field holds «2500», «Pay...» enabled ← fault
                         s25-bip21-amount-sign [qml] (`uriAmountSat > 0` → `< 0`).
-After a red window nothing is pressed: s25.outcome and s25.cln.received are then `missing` (not reached).
+After a red window nothing is pressed: s25.outcome, s25.one-notice and s25.cln.received are then `missing` (not reached).
 Diagnostics: the progress texts seen after the press, the seconds from the press to the outcome, the copy method, the
 retypes, CLN's version, the setup's steps.
 """
@@ -37,13 +43,14 @@ import time
 
 from emutest import away, places, safety
 from emutest.cln import Cln
-from emutest.device import PKG, HarnessError, find
+from emutest.device import PKG, HarnessError, find, subtree
 from emutest.runner import Check
 from emutest.stand import port_open
 
 ID = 'S25'
 TITLE = 'bolt12-offer-pay'
 FAULTS = {'s25-no-offer-page': 's25.window', 's25-outcome-silent': 's25.outcome',
+          's25-snackbar-on-page': 's25.one-notice',
           's25-total-plus-sat': 's25.cln.received', 's25-bip21-amount-sign': 's25.bip21'}
 STIMULI = ()
 SETTLES_B = False
@@ -52,13 +59,15 @@ FIXED_MSAT = 10_000_000          # the offer's price: 10 000 sat
 SHOWN_FIXED = '10 000 sat'       # BR-31 (below 1 BTC: the sat part, groups of three) and the stand's unit
 URI_BTC = '0.000025'
 URI_DIGITS = '2500'              # 0.000025 BTC × 100 000 000 = 2 500 sat
-SENT = 'Payment sent.'
+SUCCEEDED = 'Payment succeeded'  # BR-655: main.qml's notice, by hand
 DONE = 'Done'
 PAY = 'Pay...'
 CONFIRM = 'Pay lightning invoice?'
 CLIP_EMPTY = 'Clipboard is empty'
 OUTCOME_BOUND = 120              # s: the request (≤ 10 s at B, then CLN) and the payment
 SILENT_GRACE = 20                # s the page gets to show the outcome once CLN says paid
+NOTICE_WATCH_S = 3.0             # s the screen is watched after the outcome for a second notice (a snackbar: 5 s)
+DONE_CLOSES_S = 3.0              # s «Done» gets to close the page
 _FORMAT_CHARS = re.compile('[\u200e\u200f\u202a-\u202e\u2066-\u2069]')
 _SPACES = re.compile('[ \u00a0\u202f\u2009]+')
 _COPY = (('ctrl+c', 'input keycombination 113 31'), ('copy key', 'input keyevent 278'))
@@ -276,6 +285,36 @@ def cln_paid(cln, offer_id, bound=30.0):
     return inv
 
 
+def other_notices(its) -> int:
+    """BR-656: the items reading «Payment succeeded» outside the page's own status (offerStatus — the M3InfoText and its
+    text item both carry the text: measured, smoke 34d6bd2d0-20261219-072843 counted 2 with no snackbar)"""
+    own = set()
+    for i in find(its, name='offerStatus'):
+        own |= set(range(i, i + 1 + len(subtree(its, i))))
+    return len([i for i in find(its, text=SUCCEEDED) if i not in own])
+
+
+def one_notice(ctx) -> dict:
+    """BR-656: the screen right after the page's outcome — the most texts «Payment succeeded» seen at once outside the
+    page's status (a snackbar) and the texts over «Done» within NOTICE_WATCH_S s, then «Done» tapped at once: did the
+    page close within DONE_CLOSES_S s"""
+    most, over, t0, done = 0, [], time.time(), None
+    while time.time() - t0 < NOTICE_WATCH_S:
+        its = ctx.tree()
+        most = max(most, other_notices(its))
+        idx = [i for i in find(its, name='offerPay') if its[i].get('text') == DONE]
+        if idx:
+            done = its[idx[0]]
+            over += [t for t in covering(its, done['rect']) if t != DONE and t not in over]  # (the button's label)
+        time.sleep(0.3)
+    if done is None:
+        return {'most': most, 'over_done': over, 'closed': False, 'seconds': None}
+    t1 = time.time()
+    ctx.tap_item(done)
+    closed = bool(ctx.wait_for(lambda its: not find(its, name='offerPay') or None, DONE_CLOSES_S, step=0.3))
+    return {'most': most, 'over_done': over, 'closed': closed, 'seconds': round(time.time() - t1, 1)}
+
+
 def leave(ctx):
     its = ctx.tree()
     for name in ('offerPay', 'offerCancel'):
@@ -318,6 +357,7 @@ def run(ctx):
         if not ok:
             c.evidence = ctx.save_evidence('s25-window')
             checks += [c, Check('s25.outcome', False, 'not reached: no offer window', kind='missing'),
+                       Check('s25.one-notice', False, 'not reached: no offer window', kind='missing'),
                        Check('s25.cln.received', False, 'not reached: no offer window', kind='missing')]
             away.back_home(ctx)
         else:
@@ -327,13 +367,27 @@ def run(ctx):
             w = out['window']
             m.setdefault('press', []).append({'progress': out['progress'], 'seconds': out['seconds'],
                                               'asked': out['asked']})
-            ok = w['status'] == SENT and w['pay_text'] == DONE and w['popups'] == []
+            ok = w['status'] == SUCCEEDED and w['pay_text'] == DONE and w['popups'] == []
             c = Check('s25.outcome', ok, '' if ok else
-                      f'expected the page\'s «{SENT}» with «{DONE}» and no dialog; got status {w["status"]!r}, the '
+                      f'expected the page\'s «{SUCCEEDED}» with «{DONE}» and no dialog; got status {w["status"]!r}, the '
                       f'button {w["pay_text"]!r}, progress {w["progress"]!r}, dialogs {w["popups"]} '
                       f'({out["seconds"]} s after the press, the question asked {out["asked"]} times)')
             if not ok:
                 c.evidence = ctx.save_evidence('s25-outcome')
+            checks.append(c)
+            if ok:
+                one = one_notice(ctx)
+                m.setdefault('notice', []).append(one)
+                ok = one['most'] == 0 and one['over_done'] == [] and one['closed']
+                c = Check('s25.one-notice', ok, '' if ok else
+                          f'expected the page\'s «{SUCCEEDED}» as the one notice (no such text outside its status), nothing '
+                          f'over «{DONE}» and the page closed by «{DONE}» at once; got at most {one["most"]} such texts '
+                          f'outside the status within '
+                          f'{NOTICE_WATCH_S} s, over «{DONE}» {one["over_done"]}, closed {one["closed"]}')
+                if not ok:
+                    c.evidence = ctx.save_evidence('s25-one-notice')
+            else:
+                c = Check('s25.one-notice', False, 'not reached: no outcome on the page', kind='missing')
             checks.append(c)
             inv = cln_paid(cln, offer['offer_id'])
             paid = [a for s, a in inv if s == 'paid']

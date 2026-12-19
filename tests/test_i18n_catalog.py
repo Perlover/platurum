@@ -17,6 +17,8 @@ C11 the Plural-Forms table covers exactly the selectable languages, and each for
 C12 the half of the tool that reads Electrum's catalogs (old/new rule counts, offenders, the proof through the real
     loader, the newly admitted list, the untranslated statistics) on a small sample catalog.
 C13 (linter) every ngettext() call of the shipped Python is formatted with its own count.
+C14 the paid outcome of an offer (electrum/offer_pay.py) in a language whose fork catalog has main.qml's notice entry
+    filled: that entry's translation (track pay-notice, fix round 1, review F2).
 Expected values are literals written by hand.
 """
 
@@ -457,6 +459,19 @@ class TestPythonSitesInRussian(LoaderStateMixin):  # C9
             i18n.set_language('en_UK')
             importlib.reload(messages)
         self.assertIn('The HTLCs expire in 432 blocks.', messages.MSG_FORWARD_SWAP_FUNDING_MEMPOOL)
+
+
+class TestOfferPaidWord(LoaderStateMixin):  # C14
+
+    def test_a_paid_offer_in_the_words_of_the_payment_notice(self):
+        # BR-655: the paid offer's outcome is the existing entry `main|Payment succeeded` (the key of main.qml's
+        # «Payment succeeded», no new msgid); the translations are the committed uk_UA.po and fr_FR.po entries
+        from electrum import offer_pay
+        got = []
+        for lang in ('uk_UA', 'fr_FR'):
+            self.install_shipped_fork(lang)
+            got.append(offer_pay.paid_text())
+        self.assertEqual(['Платіж успішний', 'Paiement réussi'], got)
 
 
 class TestCompileStrict(unittest.TestCase):  # closes the hole of mutation M2 (report: compile --strict disabled)

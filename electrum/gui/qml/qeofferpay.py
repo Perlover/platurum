@@ -6,7 +6,9 @@ quantity when the offer has a maximum, a note to the recipient) and the total, c
 starts an offer_pay.OfferPayment for this object. Everything the payment tells the page passes the hub (one object of the
 Qt thread), which decides on the Qt thread whether the page is still there: when it is gone, a question is answered "no"
 and a failure is shown by the wallet's general error dialog (QEWallet.paymentFailed), a success by the existing
-«Payment succeeded» notice. The page may be left at any time; the payment goes on.
+«Payment succeeded» notice. The page may be left at any time; the payment goes on. While the page is on top it is the
+one notice of its payment (BR-655/BR-656, track pay-notice): its outcome «Payment succeeded» in green, and the snackbar
+of that payment is not shown (paysKey, read by NotificationPopup).
 """
 import asyncio
 import threading
@@ -132,7 +134,7 @@ class _Hub(QObject):
             except RuntimeError:  # the page's object was deleted before it said it left
                 link.gone = True
         if paid:
-            return  # «Payment succeeded» is shown for every payment (main.qml)
+            return  # the page is gone: main.qml's «Payment succeeded» snackbar tells it (BR-656: only while it is gone)
         try:
             link.qewallet.paymentFailed.emit('', text)  # the page is gone: the general error dialog
         except RuntimeError:
@@ -179,6 +181,7 @@ class QEOfferPay(QObject):
         self._paid = False
         self._outcome = ''
         self._link = None  # type: Optional[_Link]
+        self._session = None  # type: Optional[offer_pay.OfferPayment]   # the last press's (BR-656: paysKey)
         self._fixed = QEAmount()
         self._total = QEAmount()
 
@@ -434,6 +437,13 @@ class QEOfferPay(QObject):
         if not self._wallet.request_offer_payment(self):
             self._set_state(self.EDIT)
 
+    @pyqtSlot(str, result=bool)
+    def paysKey(self, key: str) -> bool:
+        """Platurum (BR-656, track pay-notice): is `key` (a payment hash, hex) an invoice of this page's last press? The
+        session lists the hashes it attempted (OfferPayment.hashes, appended before an invoice is paid)"""
+        session = self._session
+        return session is not None and key in tuple(session.hashes)
+
     def make_session(self) -> Optional[offer_pay.OfferPayment]:
         """after the authentication (QEWallet): the session of this press, or None when the page no longer allows it"""
         if self._state != self.AUTH:
@@ -444,10 +454,11 @@ class QEOfferPay(QObject):
             return None
         self._link = link = _Link(self, self._wallet)
         self.destroyed.connect(lambda *args: setattr(link, 'gone', True))
-        return offer_pay.OfferPayment(
+        self._session = offer_pay.OfferPayment(
             self._wallet.wallet, self._offer, amount_msat=total,
             quantity=self._quantity() if self.quantityShown else None,
             payer_note=self._sent_note() or None, hooks=self._link)
+        return self._session
 
     def auth_rejected(self) -> None:
         self._set_state(self.EDIT)
@@ -455,6 +466,7 @@ class QEOfferPay(QObject):
     def refused_live(self) -> None:
         """another page started a payment of this offer during the authentication"""
         self._link = None
+        self._session = None
         self._set_state(self.EDIT)
 
     @pyqtSlot(bool)

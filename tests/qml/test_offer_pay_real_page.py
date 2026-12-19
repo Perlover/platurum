@@ -28,6 +28,17 @@ writes BTC with 11 decimals (by hand). Expected values are literals written here
   send» (A8), no quantity; its press requests 1 000 000 msat without a quantity; a failure shown, «Cancel»: the page
   left, the link gone.
 - R6 a note with a space before and after it: the counter counts what is sent (A5).
+
+Track pay-notice, fix round 1 (review F1, F4): the same page and object in a window as tall as a phone's page
+(HEIGHT_SHORT), where the outcome — the last item of the content — lies below the part of the Flickable in view when it
+arrives.
+- S1 (F4) the page's own paysKey — what NotificationPopup asks to stay silent (BR-656) — answers true for a hash the
+  press's session attempted and false for another, before and after the outcome.
+- S2 (F1) a paid outcome of an offer with every row (issuer, description, expiry, quantity) and of an offer without an
+  amount: its box whole inside the part of the Flickable in view.
+- S3 a failure arriving while the keyboard zone holds a press (BR-427): nothing scrolls under the finger (the content
+  where it was, the outcome still below the view); once the press ends the outcome is brought into view, the button
+  below the content where it was.
 """
 import json
 import os
@@ -124,7 +135,7 @@ _SCENE = r'''
 ApplicationWindow {
     id: app
     width: %WIDTH%
-    height: 860
+    height: %HEIGHT%
     visible: true
     property int statusBarHeight: 0
     property int navigationBarHeight: 0
@@ -230,6 +241,26 @@ ApplicationWindow {
         }
         return JSON.stringify({ texts: t, rows: rows })
     }
+    // (pay-notice fix round 1, review F1) the outcome's box and the part of the page's Flickable in view, in the window;
+    // its Flickable found by walking up from it; the «Pay...» / «Done» button's top
+    function outcomeGeometry() {
+        var st = _named('offerStatus')
+        var f = st.parent
+        while (f && !(f.contentY !== undefined && f.contentHeight !== undefined && f.originY !== undefined))
+            f = f.parent
+        var s = st.mapToItem(app.contentItem, 0, 0)
+        var v = f.mapToItem(app.contentItem, 0, 0)
+        return JSON.stringify({ shown: _shown(st), top: s.y, bottom: s.y + st.height, viewTop: v.y,
+                                viewBottom: v.y + f.height, contentY: f.contentY, contentHeight: f.contentHeight,
+                                pay: _named('offerPay').mapToItem(app.contentItem, 0, 0).y })
+    }
+    // (review F4) the page's own answer — OfferPayPage.paysKey, what NotificationPopup asks — for each key
+    function paysKeys(keys) {
+        var page = _page()
+        return JSON.stringify(JSON.parse(keys).map(function(k) { return page.paysKey(k) }))
+    }
+    // a press the keyboard zone holds (M3KeyboardZone.held, BR-427), set and released by hand
+    function setHeld(v) { zone.held = v }
 }
 '''
 
@@ -256,6 +287,8 @@ for step in args['steps']:
     del CALLS[:]
     if 'open' in step:
         PARSER.offerResolved.emit(PaymentIdentifier(None, args['offers'][step['open']]))
+    if 'held' in step:
+        w.setHeld(step['held'])
     for _ in range(30):
         app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
         time.sleep(0.005)
@@ -267,6 +300,8 @@ for step in args['steps']:
         PAGES[-1]._set_state(step['state'])
     if 'asking' in step:
         PAGES[-1]._set_asking(step['asking'])
+    if 'hash' in step:   # an invoice of the press: the session lists its hash before paying it (OfferPayment._on_invoice)
+        PAGES[-1]._session.hashes.append(step['hash'])
     if 'outcome' in step:
         PAGES[-1]._show_outcome(*step['outcome'])
     if step.get('back'):
@@ -278,6 +313,10 @@ for step in args['steps']:
     r = json.loads(w.state())
     if step.get('layout'):
         r['layout'] = json.loads(w.layout())
+    if step.get('geometry'):
+        r['geometry'] = json.loads(w.outcomeGeometry())
+    if 'paysKey' in step:
+        r['paysKey'] = json.loads(w.paysKeys(json.dumps(step['paysKey'])))
     r['calls'] = [list(x) for x in CALLS]
     r['presses'] = [list(x) if x else x for x in PRESSES]
     r['gone'] = [bool(link and link.gone) for link in LINKS]
@@ -289,7 +328,7 @@ os._exit(0)
 '''
 
 
-def run(steps):
+def run(steps, height=860):
     script = _SCRIPT
     for old, new in _STAND_INS + (_WALLET, _UNITS, _MSAT):
         assert script.count(old) == 1, old
@@ -307,7 +346,8 @@ def run(steps):
     script = script[:script.index('results = []')] + _TAIL
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
-        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(WIDTH)))
+        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(WIDTH))
+                .replace('%HEIGHT%', str(height)))
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [], 'steps': steps, 'offers': OFFERS}
@@ -341,7 +381,7 @@ STEPS = [
     {'type': ['offerQuantity', '2']},                                                   # 10
     {'type': ['offerAmountField', '0.001']},                                            # 11
     {'click': 'offerPay'},                                                              # 12
-    {'outcome': [True, 'Payment sent.']},                                               # 13
+    {'outcome': [True, 'Payment succeeded']},                                           # 13
     {'click': 'amountLimitSend'},                                                       # 14
     {'click': 'offerPay'},                                                              # 15
     # R3 (16-18)
@@ -494,3 +534,53 @@ class TestOfferPayPageWithItsObject(unittest.TestCase):
         # A5: ' thanks ' is sent as 'thanks' — six characters
         r = self.r[25]
         self.assertEqual((' thanks ', '6 of 64 characters'), (r['object']['note'], r['offerNote']['supporting']))
+
+
+# (pay-notice fix round 1) the window as tall as a phone's page; two payment hashes written by hand
+HEIGHT_SHORT = 640
+H1, H2 = '11' * 32, '22' * 32
+
+STEPS_SHORT = [
+    # S1, S2 — an offer with every row (0-4)
+    {'open': 'fixed'},                                                                  # 0
+    {'click': 'offerPay'},                                                              # 1
+    {'hash': H1, 'paysKey': [H1, H2]},                                                  # 2
+    {'outcome': [True, 'Payment succeeded'], 'geometry': True, 'paysKey': [H1, H2]},    # 3
+    {'click': 'offerPay'},                                                              # 4 «Done»
+    # S2 — an offer without an amount (5-8)
+    {'open': 'free', 'click': 'amountLimitSend'},                                       # 5
+    {'click': 'offerPay'},                                                              # 6
+    {'outcome': [True, 'Payment succeeded'], 'geometry': True},                         # 7
+    {'click': 'offerPay'},                                                              # 8 «Done»
+    # S3 (9-11)
+    {'open': 'fixed', 'click': 'offerPay'},                                             # 9
+    {'held': True, 'outcome': [False, T_UNAVAILABLE], 'geometry': True},                # 10
+    {'held': False, 'geometry': True},                                                  # 11
+]
+
+
+def in_view(g):
+    """the outcome shown, its top and its bottom inside the part of the Flickable in view"""
+    return g['shown'], g['top'] >= g['viewTop'] - 0.5, g['bottom'] <= g['viewBottom'] + 0.5
+
+
+class TestTheOutcomeInView(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run(STEPS_SHORT, height=HEIGHT_SHORT)
+
+    def test_s1_the_page_answers_for_the_hashes_of_its_press(self):
+        # F4: OfferPayPage.paysKey -> QEOfferPay.paysKey, while the press runs and once its outcome is shown
+        self.assertEqual(([True, False], [True, False]), (self.r[2]['paysKey'], self.r[3]['paysKey']))
+
+    def test_s2_a_paid_outcome_is_brought_into_view(self):
+        got = [(self.r[i]['offerStatus']['text'],) + in_view(self.r[i]['geometry']) for i in (3, 7)]
+        self.assertEqual([('Payment succeeded', True, True, True)] * 2, got,
+                         [self.r[i]['geometry'] for i in (3, 7)])
+
+    def test_s3_not_under_a_held_press(self):
+        held, released = self.r[10]['geometry'], self.r[11]['geometry']
+        self.assertEqual((0, True, True), (held['contentY'], held['shown'], held['bottom'] > held['viewBottom'] + 0.5),
+                         held)
+        self.assertEqual((True, True, True, held['pay']), in_view(released) + (released['pay'],), released)

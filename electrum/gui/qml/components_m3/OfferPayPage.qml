@@ -51,6 +51,59 @@ M3Page {
         return offerPay.paysKey(key)
     }
 
+    // Platurum (track pay-notice, fix round 1, review F1): the outcome is the last item of the content, below the part
+    // in view on a phone's page; when it arrives (paid or failed) its bottom is brought into view once, with the content's
+    // margin under it, as InvoicePage brings in a service's reply: measured after the next frame, when the column has
+    // placed it. Only the content moves; the buttons below it stay. Never under a press the keyboard zone holds (BR-427):
+    // a run that falls inside the hold waits for its end
+    property bool _statusScrollPending: false
+    Connections {
+        target: offerPay
+        function onStateChanged() {
+            root._statusScrollPending = offerPay.state === 'done'
+            if (root._statusScrollPending)
+                root._afterNextFrame()
+        }
+    }
+    Connections {
+        target: app.keyboardFreeZone || null
+        ignoreUnknownSignals: true  // (a zone without `held` has no heldChanged)
+        function onHeldChanged() {
+            // (the column placed the outcome long ago: a hold's end alone draws no frame to wait for)
+            if (!root._held() && root._statusScrollPending)
+                Qt.callLater(root._showStatus)
+        }
+    }
+    function _held() {
+        return !!app.keyboardFreeZone && app.keyboardFreeZone.held === true
+    }
+    function _afterNextFrame() {
+        var win = root.Window.window
+        if (!win) {
+            Qt.callLater(_showStatus)
+            return
+        }
+        var once = function() {
+            win.frameSwapped.disconnect(once)
+            Qt.callLater(root._showStatus)
+        }
+        win.frameSwapped.connect(once)
+    }
+    function _showStatus() {
+        if (!_statusScrollPending || _held())
+            return  // (held: again when the hold ends)
+        if (!status.visible || status.height <= 0)
+            return
+        var bottom = status.mapToItem(flickable.contentItem, 0, status.height).y
+        if (bottom > flickable.contentHeight)
+            return  // the content's height has not caught up with the outcome yet: again when it has
+        _statusScrollPending = false
+        var want = Math.min(bottom + m3.space16, flickable.contentHeight)
+        if (want > flickable.contentY + flickable.height)
+            flickable.contentY = Math.min(want - flickable.height,
+                                          Math.max(0, flickable.contentHeight - flickable.height))
+    }
+
     // the page leaves the stack (back, «Cancel», «Hide», another page in its place): its payment goes on without it
     StackView.onRemoved: offerPay.leave()
     Component.onDestruction: offerPay.leave()
@@ -156,6 +209,7 @@ M3Page {
             contentHeight: content.implicitHeight + 2 * m3.space16
             interactive: height < contentHeight
             boundsBehavior: Flickable.StopAtBounds
+            onContentHeightChanged: if (root._statusScrollPending) root._afterNextFrame()  // the outcome brought in
 
             ColumnLayout {
                 id: content

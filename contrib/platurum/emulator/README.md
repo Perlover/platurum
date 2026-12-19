@@ -146,7 +146,9 @@ stand's would look settled for nothing — so S19 and S20, which leave B such a 
 **The detectors** read the logcat and the app's log files over the scenario's window: of every process the app had in it,
 by the files' names (BR-553; before, the first and the last process only). A `FATAL EXCEPTION` counts for the app's
 processes — the package and `<package>:<name>` — by the `Process:` line Android writes after it; one with only `PID:` is
-no app's (`uiautomator`, G8), one with neither counts (BR-545).
+no app's (`uiautomator`, G8), one with neither counts (BR-545). BR-640 (D10) adds two, over every scenario: `executor` — an app-log record `default executor: …` other than
+`daemon workers` (the app kept asyncio's stock executor: BR-110, BR-640); `cloud_glue` — `cloud: the Java glue is missing`
+(the play build without its Google Drive glue).
 
 **Ф7 — the new phone inside a session** (track emu-restore, `emutest/restore.py`). The old phone is the emulator as the stand
 left it. Once per session, in the first Ф7 scenario and before any `pm clear`, two copies of W1's place file go to the shell's

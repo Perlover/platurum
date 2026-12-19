@@ -1,0 +1,4 @@
+• Menovka transakcie sa ukladá okamžite a už sa nestratí pri zatvorení ani aktualizácii aplikácie.
+• Keď platbu urýchlite navýšením poplatku alebo ju zrušíte, jej menovka prejde na transakciu, ktorá ju nahrádza.
+• V okne potvrdenia platby môžete pred odoslaním zadať menovku.
+• Na stránke transakcie sa zadaná menovka uloží klávesom Enter aj pri opustení stránky.

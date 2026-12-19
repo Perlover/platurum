@@ -1,0 +1,4 @@
+• L'etichetta di una transazione viene salvata subito e non si perde più quando chiudi o aggiorni l'app.
+• Se acceleri un pagamento aumentando la commissione o lo annulli, la sua etichetta passa alla transazione che lo sostituisce.
+• Nella finestra di conferma del pagamento puoi scrivere un'etichetta prima dell'invio.
+• Nella pagina di una transazione, l'etichetta scritta viene salvata con Invio e quando esci dalla pagina.

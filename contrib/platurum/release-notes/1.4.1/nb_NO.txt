@@ -1,0 +1,4 @@
+• En merkelapp på en transaksjon lagres med en gang og går ikke lenger tapt når appen lukkes eller oppdateres.
+• Når du fremskynder en betaling med høyere gebyr eller kansellerer den, følger merkelappen med til transaksjonen som erstatter den.
+• I vinduet for å bekrefte betalingen kan du skrive en merkelapp før du sender.
+• På transaksjonssiden lagres merkelappen du skriver når du trykker Enter og når du forlater siden.

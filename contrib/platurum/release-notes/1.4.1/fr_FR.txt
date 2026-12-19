@@ -1,0 +1,4 @@
+• Le libellé d'une transaction est enregistré aussitôt et ne se perd plus à la fermeture ou à la mise à jour de l'application.
+• Si vous accélérez un paiement en augmentant les frais, ou si vous l'annulez, son libellé passe à la transaction qui le remplace.
+• La fenêtre de confirmation du paiement permet de saisir un libellé avant l'envoi.
+• Sur la page d'une transaction, le libellé saisi est enregistré par la touche Entrée et quand vous quittez la page.

@@ -1,0 +1,4 @@
+• La etikedo de transakcio estas konservata tuj kaj ne plu perdiĝas, kiam la aplikaĵo estas fermita aŭ ĝisdatigita.
+• Kiam vi akcelas pagon per plialtigo de la honorario aŭ nuligas la pagon, ĝia etikedo transiras al la transakcio, kiu ĝin anstataŭas.
+• En la fenestro por konfirmi la pagon vi povas tajpi etikedon antaŭ la sendo.
+• En la paĝo de transakcio, tajpita etikedo estas konservata per la klavo Enter kaj kiam vi forlasas la paĝon.

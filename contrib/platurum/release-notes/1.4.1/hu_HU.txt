@@ -1,0 +1,4 @@
+• A tranzakció címkéje azonnal elmentődik, és már nem vész el, ha bezárod vagy frissíted az alkalmazást.
+• Ha egy fizetést felgyorsítasz a díj megemelésével, vagy törlöd a fizetést, a címkéje átkerül a helyébe lépő tranzakcióra.
+• A fizetést jóváhagyó ablakban küldés előtt címkét írhatsz be.
+• A tranzakció oldalán a beírt címke az Enter lenyomásakor és az oldal elhagyásakor is elmentődik.

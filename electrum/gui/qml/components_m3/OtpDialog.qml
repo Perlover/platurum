@@ -14,7 +14,7 @@ import "controls"
 // cleared; the busy indicator while waiting; the field is 6 characters wide and has the focus).
 // Differences: Material 3 look: the neutral `verified_user` glyph instead of the
 // colored trustedcoin icon, an outlined field, the error in m3.error; a Cancel text button, which does what the
-// Android back button does (doClose(), shown only when allowClose), disabled while the code is being submitted
+// Android back button does (doClose()), disabled while the code is being submitted (and the dialog not closable then, BR-665)
 // (the transaction goes on regardless, so it cannot promise a cancel); the width is that of M3Dialog (the factory
 // no longer sets 2/3); the content scrolls when the keyboard leaves too little height (the height formula of
 // PasswordDialog.qml), and what matters is scrolled into view: the code field with the focus, or, while the code
@@ -30,6 +30,10 @@ M3Dialog {
 
     property bool _waiting: false
     property string _otpError
+    // Platurum (BR-665, track send-outcome plan v2 E5 path 12): while the code is being submitted the dialog cannot be
+    // closed (Back included, not only Cancel): the payment goes on and its window waits for its outcome; a close then
+    // would tell PaymentFlow «cancelled» (QEWallet.cancelOtp) for a payment that is still being made
+    allowClose: !_waiting
     property string passwordCharacter: '8'
     focus: true
 
@@ -131,7 +135,6 @@ M3Dialog {
         M3Button {
             variant: 'text'
             text: qsTr('Cancel')
-            visible: dialog.allowClose
             // once the code is submitted the server co-signs and the wallet broadcasts: nothing left to cancel
             enabled: !dialog._waiting
             onClicked: dialog.doClose()

@@ -1,0 +1,12 @@
+{
+ "id": "s6-no-green-line",
+ "layer": "qml",
+ "scenario": "S6",
+ "check": "s6.outcome",
+ "br": "BR-665",
+ "why": "BR-665 (track send-outcome): the payment window never shows its outcome — the green line «Transaction sent» stays hidden after the payment was sent",
+ "target": "electrum/gui/qml/components_m3/ConfirmTxDialog.qml",
+ "old": "            visible: dialog.showsOutcome && dialog._sendState === 'sent'\n            color: m3.successContainer\n",
+ "new": "            visible: false  /* PLATURUM-FAULT s6-no-green-line */\n            color: m3.successContainer\n",
+ "expect": "no open «Confirm Payment» with «Transaction sent» and an enabled «Close»"
+}

@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Optional, TYPE_CHECKING, Callable, Mapping, Sequence
 from functools import partial
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, QVariant
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, QVariant, QThread, Qt
 
 from electrum.logging import get_logger
 from electrum.i18n import _
@@ -447,6 +447,99 @@ class QETxFinalizer(TxFeeSlider):
         # Platurum (BR-657, track labels plan v2 Р4): the label typed in the payment window, set on the tx once its txid
         # is final (on_signed_tx, saveOrShow); '' = none (the tx keeps its default label: the invoice's message)
         self._label = ''
+        # Platurum (BR-665, track send-outcome plan v2 D1 + edits N2, N5, N9 of its check): the outcome of signAndSend,
+        # owned here and shown by the payment window (ConfirmTxDialog.showsOutcome). '' — nothing broadcast (the tx may be
+        # partly signed in place: a 2FA code cancelled, a sign error); 'sending'; 'failed' — the signed tx was broadcast
+        # and refused: it is frozen, signAndSend re-broadcasts the SAME tx (no re-sign, no new authentication); 'sent'.
+        # Written on the GUI thread only (QEWallet's broadcast signals reach the slots below queued). The f_accept path
+        # (channel opening) never touches it.
+        self._send_state = ''
+        self._outcome_shown = False
+        self._attempt_from = ''  # the state the current attempt started from: only one from '' may go back to ''
+        self._sending_txid = ''
+        self._signed_tx = None  # type: Optional[Transaction]
+        self._detached = False  # the window closed while sending: the hold released, the outcome told elsewhere
+        self._listening = None  # type: Optional[QEWallet]
+        self._idleRequested.connect(self._back_to_idle, Qt.ConnectionType.QueuedConnection)
+
+    _idleRequested = pyqtSignal()
+
+    sendStateChanged = pyqtSignal()
+    @pyqtProperty(str, notify=sendStateChanged)
+    def sendState(self):
+        return self._send_state
+
+    def _set_send_state(self, state: str) -> None:
+        if self._send_state != state:
+            self._send_state = state
+            self.sendStateChanged.emit()
+
+    outcomeShownChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=outcomeShownChanged)
+    def outcomeShown(self):
+        return self._outcome_shown
+
+    @outcomeShown.setter
+    def outcomeShown(self, shown: bool):
+        shown = bool(shown)
+        if self._outcome_shown != shown:
+            self._outcome_shown = shown
+            self.outcomeShownChanged.emit()
+
+    sendSucceeded = pyqtSignal([str], arguments=['txid'])
+    sendFailed = pyqtSignal()
+
+    def _listen(self) -> None:
+        if self._listening is self._wallet:
+            return
+        if self._listening is not None:
+            try:
+                self._listening.broadcastSucceeded.disconnect(self._on_broadcast_succeeded)
+                self._listening.broadcastFailed.disconnect(self._on_broadcast_failed)
+            except (TypeError, RuntimeError):
+                pass
+        self._listening = self._wallet
+        self._wallet.broadcastSucceeded.connect(self._on_broadcast_succeeded)
+        self._wallet.broadcastFailed.connect(self._on_broadcast_failed)
+
+    @pyqtSlot(str)
+    def _on_broadcast_succeeded(self, txid: str) -> None:
+        if self._send_state != 'sending' or not txid or txid != self._sending_txid:
+            return
+        if self._detached:
+            self._wallet.release_notice_of(txid)  # check-2 N2: idempotent, closes the 2FA detach-before-hold race
+        elif self._outcome_shown:
+            self._wallet.quiet_notice_of(txid)  # D4: the window shows the green line — TxNotifier drops the tx
+        self._set_send_state('sent')
+        self.sendSucceeded.emit(txid)
+
+    @pyqtSlot(str, str, str)
+    def _on_broadcast_failed(self, txid: str, code: str, message: str) -> None:
+        if self._send_state != 'sending' or not txid or txid != self._sending_txid:
+            return
+        if self._outcome_shown:
+            self._wallet.release_notice_of(txid)  # (QEWallet released it already for a holding call; idempotent)
+        self._set_send_state('failed')
+        self.sendFailed.emit()
+
+    @pyqtSlot()
+    def _back_to_idle(self) -> None:
+        """check-2 N9: only an attempt that started from '' (a sign, an authentication) goes back to ''; a re-broadcast
+        from 'failed' never does — the frozen tx and the disabled window stay"""
+        if self._send_state == 'sending' and self._attempt_from == '':
+            self._set_send_state('')
+
+    def on_send_cancelled(self) -> None:
+        """the authentication or the 2FA code was declined: nothing signed for good, nothing broadcast"""
+        self._logger.debug('on_send_cancelled')
+        self._back_to_idle()
+
+    @pyqtSlot()
+    def releaseNotice(self):
+        """the window closed while sending (detached): the snackbar is the notice of whatever comes"""
+        self._detached = True
+        if self._sending_txid and self._wallet is not None:
+            self._wallet.release_notice_of(self._sending_txid)
 
     labelChanged = pyqtSignal()
     @pyqtProperty(str, notify=labelChanged)
@@ -638,7 +731,31 @@ class QETxFinalizer(TxFeeSlider):
             self.f_accept(self._tx)
             return
 
-        self._wallet.sign_and_broadcast(self._tx, on_success=partial(self.on_signed_tx, False), on_failure=self.on_sign_failed)
+        # Platurum (BR-665, plan v2 D1, D3 + E3, E5 of the first check): one attempt at a time; after a refusal the SAME
+        # signed tx is broadcast again
+        if self._send_state in ('sending', 'sent'):
+            self._logger.info(f'signAndSend ignored: {self._send_state}')
+            return
+        self._listen()
+        if self._send_state == 'failed' and self._signed_tx is not None:
+            self._attempt_from = 'failed'
+            self._detached = False
+            self._set_send_state('sending')
+            self._wallet.broadcast(self._signed_tx, hold_notice=self._outcome_shown)
+            return
+        self._attempt_from = ''
+        self._sending_txid = ''
+        self._signed_tx = None
+        self._detached = False
+        self._set_send_state('sending')
+        try:
+            self._wallet.sign_and_broadcast(self._tx, on_success=partial(self.on_signed_tx, False),
+                                            on_failure=self.on_sign_failed, on_cancel=self.on_send_cancelled,
+                                            hold_notice=self._outcome_shown)
+        except Exception as e:  # e.g. another authenticated call still pending (auth_protect raises)
+            self._logger.exception('signAndSend could not start')
+            self._back_to_idle()
+            self.signError.emit(str(e))
 
     @pyqtSlot()
     def sign(self):
@@ -650,6 +767,16 @@ class QETxFinalizer(TxFeeSlider):
 
     def on_signed_tx(self, save: bool, tx: Transaction):
         self._logger.debug('on_signed_tx')
+        if self._send_state == 'sending' and not save:
+            # BR-665: the txid the broadcast result is matched by (legacy inputs: known only now; QEWallet calls this
+            # before it schedules the broadcast). A tx that is not complete is not broadcast: the attempt is over
+            self._sending_txid = (tx.txid() or '') if tx is not None else ''
+            self._signed_tx = tx
+            if tx is None or not tx.is_complete():
+                if QThread.currentThread() is self.thread():
+                    self._back_to_idle()
+                else:  # 2FA: the OTP daemon thread — the state is written on the GUI thread
+                    self._idleRequested.emit()
         self._apply_label(tx)  # BR-657: before `finished`, never blocking it
         saved = False
         if save and self._tx.txid():
@@ -661,6 +788,7 @@ class QETxFinalizer(TxFeeSlider):
 
     def on_sign_failed(self, msg: str | None = None):
         self._logger.debug('on_sign_failed')
+        self._back_to_idle()  # BR-665
         self.signError.emit(msg)
 
     @pyqtSlot(result='QVariantList')

@@ -1,0 +1,12 @@
+{
+ "id": "s6-payment-sent-back",
+ "layer": "qml",
+ "scenario": "S6",
+ "check": "s6.no_modal",
+ "br": "BR-665",
+ "why": "BR-665 (track send-outcome): the modal «Payment sent.» comes back on the finalizer's success (two notices: it and the window's green line)",
+ "target": "electrum/gui/qml/components_m3/PaymentFlow.qml",
+ "old": "                if (invoicedialog && invoicedialog.m3InvoicePage === true)\n                    invoicedialog.close()\n",
+ "new": "                if (invoicedialog && invoicedialog.m3InvoicePage === true)\n                    invoicedialog.close()\n                app.messageDialog.createObject(app, { text: 'Payment sent.' }).open()  /* PLATURUM-FAULT s6-payment-sent-back */\n",
+ "expect": "«Payment sent.» on the screen"
+}

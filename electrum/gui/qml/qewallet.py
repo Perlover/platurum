@@ -532,6 +532,15 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._seed_passphrase = ''
 
         self._otp_on_submit = None  # type: Callable[[str], None]
+        self._otp_on_cancel = None  # type: Optional[Callable[[], None]]
+
+        # Platurum (BR-665, track send-outcome plan v2 D4): the txids whose «New transaction» notice the payment window
+        # that broadcast them may own — 'pending' from right before broadcast() until the window shows the outcome
+        # ('quiet': TxNotifier drops it) or the hold is released (failure, a window closed while sending: TxNotifier
+        # announces it). Written from the GUI, OTP and asyncio threads, read by TxNotifier on the asyncio thread; the lock
+        # never calls out.
+        self._notice_lock = threading.Lock()
+        self._notice_holds = {}  # type: dict[str, str]
 
         self.sync_progress_timer = QTimer(self)
         self.sync_progress_timer.setSingleShot(False)
@@ -1150,11 +1159,23 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self.isLightningChanged.emit()
         self.dataChanged.emit()
 
-    @auth_protect(message=_('Sign and send on-chain transaction?'))
+    @auth_protect(message=_('Sign and send on-chain transaction?'), reject='_sign_and_broadcast_cancelled')
     def sign_and_broadcast(self, tx, *,
                            on_success: Callable[[Transaction], None] = None,
-                           on_failure: Callable[[Optional[Any]], None] = None) -> None:
-        self.do_sign(tx, True, on_success, on_failure)
+                           on_failure: Callable[[Optional[Any]], None] = None,
+                           on_cancel: Callable[[], None] = None,
+                           hold_notice: bool = False) -> None:
+        # Platurum (BR-665, plan v2 D1, D4): on_cancel — the authentication (or the 2FA code) was declined, nothing was
+        # signed; hold_notice — the caller's window shows the outcome (hold_notice_of right before the broadcast)
+        self.do_sign(tx, True, on_success, on_failure, on_cancel=on_cancel, hold_notice=hold_notice)
+
+    def _sign_and_broadcast_cancelled(self):
+        """BR-665 (plan v2 D1): auth_protect's reject of sign_and_broadcast, called by authCancel while the pending call
+        is still stored: its on_cancel, if the caller gave one (others — qetxdetails._sign — give none: nothing happens)"""
+        _func, _args, kwargs, _reject = getattr(self, '__auth_fcall')
+        on_cancel = kwargs.get('on_cancel')
+        if on_cancel:
+            on_cancel()
 
     @auth_protect(message=_('Sign on-chain transaction?'))
     def sign(self, tx, *,
@@ -1162,10 +1183,11 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
              on_failure: Callable[[Optional[Any]], None] = None) -> None:
         self.do_sign(tx, False, on_success, on_failure)
 
-    def do_sign(self, tx, broadcast, on_success: Callable[[Transaction], None] = None, on_failure: Callable[[Optional[Any]], None] = None):
+    def do_sign(self, tx, broadcast, on_success: Callable[[Transaction], None] = None, on_failure: Callable[[Optional[Any]], None] = None,
+                *, on_cancel: Callable[[], None] = None, hold_notice: bool = False):
         # tc_sign_wrapper is only used by 2fa. don't pass on_failure handler, it is handled via otpFailed signal
         sign_hook = run_hook('tc_sign_wrapper', self.wallet, tx,
-                             partial(self.on_sign_complete, broadcast, on_success),
+                             partial(self.on_sign_complete, broadcast, on_success, hold_notice=hold_notice),
                              partial(self.on_sign_failed, None))
         try:
             # ignore_warnings=True, because UI checks and asks user confirmation itself
@@ -1184,6 +1206,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
         if sign_hook:
             self._logger.debug('plugin needs to sign tx too')
+            self._otp_on_cancel = on_cancel  # BR-665 (plan v2 D1): cancelOtp() calls it
             sign_hook(tx)
             return
 
@@ -1194,22 +1217,28 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             self._logger.debug('tx not complete')
             broadcast = False
 
-        if broadcast:
-            self.broadcast(tx)
-        else:
+        if not broadcast:
             # not broadcasted, so refresh history here
             self.historyModel.initModel(True)
 
-        if on_success:
-            on_success(tx)
+        # Platurum (BR-665, plan v2 D3 + N3 of its check): the caller learns the signed tx (its txid, the label written)
+        # BEFORE the broadcast is scheduled, as on_sign_complete (2FA) does; the broadcast happens even if on_success raises
+        try:
+            if on_success:
+                on_success(tx)
+        finally:
+            if broadcast:
+                self.broadcast(tx, hold_notice=hold_notice)
 
     # this assumes a 2fa wallet, but there are no other tc_sign_wrapper hooks, so that's ok
-    def on_sign_complete(self, broadcast, cb: Callable[[Transaction], None] = None, tx: Transaction = None):
+    def on_sign_complete(self, broadcast, cb: Callable[[Transaction], None] = None, tx: Transaction = None, *,
+                         hold_notice: bool = False):
+        self._otp_on_cancel = None
         self.otpSuccess.emit()
         if cb:
             cb(tx)
         if broadcast:
-            self.broadcast(tx)
+            self.broadcast(tx, hold_notice=hold_notice)
 
     # this assumes a 2fa wallet, but there are no other tc_sign_wrapper hooks, so that's ok
     def on_sign_failed(self, cb: Callable[[], None] | None = None, error: str | None = None):
@@ -1221,36 +1250,86 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._otp_on_submit = on_submit
         self.otpRequested.emit()
 
+    @pyqtSlot()
+    def cancelOtp(self):
+        """BR-665 (plan v2 D1): the 2FA code window closed before a code was sent — the signing that asked for it is
+        over: the caller's on_cancel (none for callers that gave none)"""
+        on_cancel, self._otp_on_cancel = self._otp_on_cancel, None
+        if on_cancel:
+            on_cancel()
+
     @pyqtSlot(str)
     def submitOtp(self, otp):
         def submit_otp_task():
             self._otp_on_submit(otp)
         threading.Thread(target=submit_otp_task, daemon=True).start()
 
-    def broadcast(self, tx):
+    # Platurum (BR-665, track send-outcome plan v2 D4): the holds of the notices of new transactions (see __init__)
+    def hold_notice_of(self, txid: str) -> None:
+        if txid:
+            with self._notice_lock:
+                self._notice_holds[txid] = 'pending'
+
+    def quiet_notice_of(self, txid: str) -> None:
+        """the window showed the outcome: TxNotifier drops the tx (only a hold still pending: a released one stays free)"""
+        with self._notice_lock:
+            if self._notice_holds.get(txid) == 'pending':
+                self._notice_holds[txid] = 'quiet'
+
+    def release_notice_of(self, txid: str) -> None:
+        """idempotent: the tx is announced as any other (a waiting one at TxNotifier's next tick)"""
+        with self._notice_lock:
+            self._notice_holds.pop(txid, None)
+
+    def notice_state_of(self, txid: str) -> Optional[str]:
+        """None, 'pending' or 'quiet' — read by TxNotifier on the asyncio thread"""
+        with self._notice_lock:
+            return self._notice_holds.get(txid)
+
+    def broadcast(self, tx, *, hold_notice: bool = False):
         assert tx.is_complete()
+        txid = tx.txid()
+        # Platurum (BR-665, plan v2 D4, D6 + E5, N4 of its checks): `hold_notice` — this call's window owns the notice:
+        # the hold is placed before anything is scheduled, released before a failure is told; a failure that told nothing
+        # until now (any other exception, a loop that cannot take the coroutine) is told by broadcastFailed only to such a
+        # call — every other caller (sweep, TxDetails) stays as it was
+        if hold_notice:
+            self.hold_notice_of(txid)
+
+        def failed(code: str, message: str, *, always: bool = True) -> None:
+            if hold_notice:
+                self.release_notice_of(txid)
+            if always or hold_notice:
+                self.broadcastFailed.emit(txid, code, message)
 
         async def broadcast_coro():
-            self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
             try:
+                self.wallet.set_broadcasting(tx, broadcasting_status=PR_BROADCASTING)
                 self._logger.info('broadcasting tx in coroutine')
                 await self.wallet.network.broadcast_transaction(tx)
             except TxBroadcastError as e:
                 self._logger.error(repr(e))
-                self.broadcastFailed.emit(tx.txid(), '', e.get_message_for_gui())
+                failed('', e.get_message_for_gui())
             except BestEffortRequestFailed as e:
                 self._logger.error(repr(e))
-                self.broadcastFailed.emit(tx.txid(), '', repr(e))
-            except Exception:
+                failed('', repr(e))
+            except Exception as e:
                 self._logger.exception("failed to broadcast tx")
+                failed('', repr(e), always=False)
             else:
                 self._logger.info('broadcast success')
-                self.broadcastSucceeded.emit(tx.txid())
+                self.broadcastSucceeded.emit(txid)
                 self.historyModel.requestRefresh.emit()  # via qt thread
             finally:
                 self.wallet.set_broadcasting(tx, broadcasting_status=None)
 
-        asyncio.run_coroutine_threadsafe(broadcast_coro(), get_asyncio_loop())
+        coro = broadcast_coro()
+        try:
+            asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
+        except Exception as e:
+            coro.close()
+            self._logger.exception("could not schedule the broadcast")
+            failed('', repr(e), always=False)
 
         # TODO: properly catch server side errors, e.g. bad-txns-inputs-missingorspent
 

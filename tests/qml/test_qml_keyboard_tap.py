@@ -52,6 +52,8 @@ move of 1 px (a finger is never still), the release.
   the badge moved 0, nothing accepted, the field keeps the focus); K25 the badge on the line under the field («0.00150000»
   does not fit beside the digits) and «Lightning» pressed with the keyboard open: one action with 150 000 sat, the
   button moved 0 (the badge's line, gone with the sats put in, is hidden only after the lift).
+- K26 (BR-669, track send-outcome, TestTheLabelField): InvoicePage's label field (under the amount) typed into with the
+  keyboard open, Pay... tapped once: one doPay that takes the typed label, the button moved 0.
 - TestTheBadgeLineInView (BR-618 fix round 1, review B F1, plan v2 N10): the four screens M3KeyboardFollower keeps above
   the keyboard (InvoicePage, Open Channel in both windows, and the REAL LnurlPayDialog / LnurlWithdrawDialog over
   stand-ins of their parser / details) — the badge's line under the field, shown while typing, stands whole above the
@@ -315,6 +317,8 @@ _GESTURES = r'''
             return _all(_screenRoot(), function(x) { return x.riseToTop === true }, [])[0].field
         if (name === 'message')
             return _all(_screenRoot(), function(x) { return x.label === 'Message' && x.field !== undefined }, [])[0].field
+        if (name === 'label')   // BR-669: the label field of InvoicePage's amount screen
+            return _all(_screenRoot(), function(x) { return x.objectName === 'invoiceLabelField' }, [])[0].field
         if (name === 'pw1' || name === 'pw2') {
             var label = name === 'pw1' ? 'Password' : 'Password (again)'
             return _all(_screenRoot(), function(x) { return x.label === label && x.echoMode !== undefined
@@ -609,6 +613,12 @@ _INVOICE = r'''
     }
     function _reopen() { }
 '''
+
+# BR-669 (track send-outcome plan v2 D8): the same page, PaymentFlow's recorder also taking the page's label (what
+# payOnchain hands the payment window)
+_DOPAY = "app.log = app.log.concat([['doPay', inv.amountOverride.satsInt]])"
+assert _INVOICE.count(_DOPAY) == 1
+_INVOICE_LABEL = _INVOICE.replace(_DOPAY, "app.log = app.log.concat([['doPay', inv.amountOverride.satsInt, p.takeLabel()]])")
 
 _OPEN_CHANNEL = r'''
     OpenChannelDialog { id: dialog; Component.onCompleted: open() }
@@ -1183,3 +1193,12 @@ class TestNotificationPopupLinter(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestTheLabelField(unittest.TestCase):
+    """BR-669 (track send-outcome plan v2 D8): the label field on InvoicePage's amount screen, above Pay...: one tap with
+    the keyboard open and «coffee» typed = one doPay that takes «coffee», the button not moved"""
+
+    def test_k26_one_tap_with_the_label_typed(self):
+        r = run(_INVOICE_LABEL, [tap('Pay...', 'coffee', focus='label')])[0]
+        self.assertEqual(([['doPay', 0, 'coffee']], 0, True), (r['log'], r['movedBy'], r['atPress']['held']), r)

@@ -35,6 +35,18 @@ M3FullScreenDialog {
     property bool labelShown: false
     property string labelPrefill
     property string labelDefault
+    // Platurum (BR-665, track send-outcome plan v2 D2): the window shows the outcome of the payment it sends — set by
+    // PaymentFlow.payOnchain for a wallet that signs and broadcasts by itself. «Pay...» then emits sendRequested() and
+    // the window stays: the finalizer's sendState ('' / 'sending' / 'failed' / 'sent', QETxFinalizer) drives the button,
+    // the content (editable only before anything was broadcast: after a refusal the signed tx is frozen) and the green
+    // line «Transaction sent»; «Close» closes. Off (sweep, channel opening, the other payments): doAccept() as before.
+    property bool showsOutcome: false
+    signal sendRequested()
+    // the finalizer's state; a finalizer without one (a scene's stand-in, a sweep) reads as '' (check v1 E6)
+    readonly property string _sendState: typeof finalizer.sendState === 'string' ? finalizer.sendState : ''
+    // told to the finalizer only when true (check-2 N7), once both are set (their order at creation is not given)
+    onShowsOutcomeChanged: if (showsOutcome && finalizer) finalizer.outcomeShown = true
+    onFinalizerChanged: if (showsOutcome && finalizer) finalizer.outcomeShown = true
 
     // the typed label; the word the keyboard is still composing is committed first (check-2 E5)
     function takeLabel() {
@@ -92,6 +104,8 @@ M3FullScreenDialog {
                 y: m3.space16
                 width: Math.min(m3.maxContentWidth, flickable.width - 2 * margin)
                 spacing: m3.space16
+                // BR-665 (plan v2 D2, E3 of the first check): nothing changes the tx once a broadcast was asked
+                enabled: !dialog.showsOutcome || dialog._sendState === ''
 
                 // --- amount (ConfirmTxDialog.qml:67-120) ---
                 ColumnLayout {
@@ -380,18 +394,71 @@ M3FullScreenDialog {
             }
         }
 
+        // Platurum (BR-665, plan v2 D2): the outcome, in the green of a paid Lightning invoice's status card
+        // (InvoicePage statusCard 'done'); between the content and the button, so the button does not move
+        Rectangle {
+            id: sentLine
+            objectName: 'confirmTxSent'
+            Layout.fillWidth: true
+            visible: dialog.showsOutcome && dialog._sendState === 'sent'
+            color: m3.successContainer
+            implicitHeight: sentRow.implicitHeight + 2 * m3.space12
+            RowLayout {
+                id: sentRow
+                readonly property int margin: m3.screenMargin(sentLine.width)
+                x: Math.max(margin, (sentLine.width - width) / 2)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(m3.maxContentWidth, sentLine.width - 2 * margin)
+                spacing: m3.space12
+                M3Icon {
+                    iconName: 'check_circle'
+                    color: m3.successContainerOn
+                    mono: true  // one colour on the green container (as the paid status card's)
+                }
+                M3Text {
+                    Layout.fillWidth: true
+                    role: 'titleMedium'
+                    color: m3.successContainerOn
+                    wrapMode: Text.Wrap
+                    text: qsTranslate('ConfirmTxDialog', 'Transaction sent')
+                }
+            }
+        }
+
         // ConfirmTxDialog.qml:281-294
         TxDialogButtonBar {
             id: sendBar
+            objectName: 'confirmTxSendBar'
             Layout.fillWidth: true
-            text: (Daemon.currentWallet.isWatchOnly || !Daemon.currentWallet.canSignWithoutCosigner)
-                    ? qsTranslate('ConfirmTxDialog', 'Finalize...')
-                    : qsTranslate('ConfirmTxDialog', 'Pay...')
-            iconName: 'send'
-            enabled: finalizer.valid
-            onClicked: doAccept()
+            text: dialog.showsOutcome && dialog._sendState === 'sent'
+                    ? qsTranslate('HelpDialog', 'Close')
+                    : (Daemon.currentWallet.isWatchOnly || !Daemon.currentWallet.canSignWithoutCosigner)
+                        ? qsTranslate('ConfirmTxDialog', 'Finalize...')
+                        : qsTranslate('ConfirmTxDialog', 'Pay...')
+            iconName: dialog.showsOutcome && dialog._sendState === 'sent' ? '' : 'send'
+            // BR-665: in the outcome mode off while sending (no second press), on for «Close» and for the retry of the
+            // same signed tx after a refusal
+            enabled: !dialog.showsOutcome
+                ? finalizer.valid
+                : dialog._sendState === 'sent' || dialog._sendState === 'failed'
+                    || (dialog._sendState === '' && finalizer.valid)
+            onClicked: {
+                if (!dialog.showsOutcome) {
+                    doAccept()
+                } else if (dialog._sendState === 'sent') {
+                    dialog.doReject()
+                } else {
+                    dialog.sendRequested()
+                }
+            }
         }
     }
 
+    // BR-665 (plan v2 D2, D4): closed while sending — the hold is released as the window starts to close, the snackbar
+    // tells what comes
+    onAboutToHide: {
+        if (showsOutcome && _sendState === 'sending')
+            finalizer.releaseNotice()
+    }
     onClosed: doReject()
 }

@@ -1,0 +1,6 @@
+• Sicherheitsupdates: OpenSSL 3.5 und Python 3.14.
+• Das Fenster, in dem Sie eine On-Chain-Zahlung bestätigen, zeigt jetzt, dass sie gesendet wurde.
+• Die Beschreibung einer On-Chain-Zahlung lässt sich jetzt auf dem Betragsbildschirm eingeben.
+• Beim Abbrechen einer Zahlung erhält die Ersatztransaktion die Rechnungsbeschreibung.
+• Ein bezahltes BOLT12-Angebot zeigt den Erfolg in Grün; Hinweise verdecken keine Schaltflächen mehr.
+• Bisher englische Texte sind jetzt übersetzt.

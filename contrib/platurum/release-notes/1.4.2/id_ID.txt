@@ -1,0 +1,6 @@
+• Pembaruan keamanan: OpenSSL 3.5 dan Python 3.14.
+• Status terkirim pembayaran on-chain kini tampil di jendela tempat Anda mengonfirmasinya.
+• Label pembayaran on-chain kini dapat diisi di layar jumlah.
+• Saat pembayaran dibatalkan, transaksi penggantinya diberi deskripsi tagihan sebagai label.
+• Penawaran BOLT12 yang dibayar menampilkan keberhasilan dengan warna hijau; notifikasi tak lagi menutupi tombol.
+• Teks yang sebelumnya masih berbahasa Inggris kini diterjemahkan.

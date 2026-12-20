@@ -1,0 +1,6 @@
+• Atualizações de segurança: OpenSSL 3.5 e Python 3.14.
+• A janela em que você confirma um pagamento on-chain agora mostra que ele foi enviado.
+• Agora você também pode digitar o rótulo de um pagamento on-chain na tela da quantidade.
+• Ao cancelar um pagamento, a transação que o substitui recebe a descrição da fatura como rótulo.
+• Uma oferta BOLT12 paga mostra o sucesso em verde; os avisos não cobrem mais os botões.
+• Textos que ficaram em inglês agora estão traduzidos.

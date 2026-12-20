@@ -1,0 +1,6 @@
+• Security updates: OpenSSL 3.5 and Python 3.14.
+• An on-chain payment now shows it was sent in the window where you confirm it.
+• An on-chain payment's label can now be typed on the amount screen.
+• Cancelling a payment labels its replacement with the invoice description.
+• A paid BOLT12 offer shows success in green; notices no longer hide buttons.
+• Texts left in English are now translated.

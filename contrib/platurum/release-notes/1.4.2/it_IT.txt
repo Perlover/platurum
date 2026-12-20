@@ -1,0 +1,6 @@
+• Aggiornamenti di sicurezza: OpenSSL 3.5 e Python 3.14.
+• Un pagamento on-chain ora risulta inviato nella stessa finestra in cui lo confermi.
+• L'etichetta di un pagamento on-chain ora si può scrivere nella schermata dell'importo.
+• La transazione che annulla un pagamento prende come etichetta la descrizione della fattura.
+• Un'offerta BOLT12 pagata mostra l'esito positivo in verde; gli avvisi non coprono più i pulsanti.
+• I testi rimasti in inglese ora sono tradotti.

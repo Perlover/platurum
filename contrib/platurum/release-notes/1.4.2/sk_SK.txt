@@ -1,0 +1,6 @@
+• Bezpečnostné aktualizácie: OpenSSL 3.5 a Python 3.14.
+• Okno, v ktorom potvrdzujete platbu on-chain, teraz samo ukáže, že platba bola odoslaná.
+• Menovku platby on-chain teraz môžete zadať aj na obrazovke so sumou.
+• Pri zrušení platby dostane transakcia, ktorá ju nahrádza, popis faktúry ako menovku.
+• Zaplatená ponuka BOLT12 zobrazí úspech zelenou farbou; oznámenia už nezakrývajú tlačidlá.
+• Texty, ktoré zostali v angličtine, sú teraz preložené.

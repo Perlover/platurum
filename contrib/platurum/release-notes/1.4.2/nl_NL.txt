@@ -1,0 +1,6 @@
+• Beveiligingsupdates: OpenSSL 3.5 en Python 3.14.
+• Het venster waarin je een on-chain betaling bevestigt, toont nu dat de betaling is verzonden.
+• Het label van een on-chain betaling kun je nu ook op het bedragscherm invullen.
+• Annuleer je een betaling, dan krijgt de vervangende transactie de factuurbeschrijving als label.
+• Een betaald BOLT12-aanbod toont het succes in het groen; meldingen bedekken geen knoppen meer.
+• Achtergebleven Engelse teksten zijn nu vertaald.

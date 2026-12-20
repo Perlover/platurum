@@ -1,0 +1,6 @@
+• Mises à jour de sécurité : OpenSSL 3.5 et Python 3.14.
+• La fenêtre où vous confirmez un paiement sur la chaîne montre qu'il est envoyé.
+• Le libellé d'un paiement sur la chaîne peut aussi se saisir sur l'écran du montant.
+• La transaction qui annule un paiement reçoit la description de la facture comme libellé.
+• Une offre BOLT12 payée affiche la réussite en vert ; les notifications ne masquent plus les boutons.
+• Les textes restés en anglais sont désormais traduits.

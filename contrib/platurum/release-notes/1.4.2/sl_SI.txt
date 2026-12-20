@@ -1,0 +1,6 @@
+• Varnostne posodobitve: OpenSSL 3.5 in Python 3.14.
+• Da je plačilo na verigi poslano, zdaj pokaže kar okno, kjer ga potrdite.
+• Oznako plačila na verigi lahko zdaj vnesete že na zaslonu z zneskom.
+• Ko prekličete plačilo, transakcija, ki ga nadomesti, dobi za oznako opis računa.
+• Plačana ponudba BOLT12 prikaže uspeh v zeleni barvi; obvestila ne prekrivajo več gumbov.
+• Besedila, ki so ostala v angleščini, so zdaj prevedena.

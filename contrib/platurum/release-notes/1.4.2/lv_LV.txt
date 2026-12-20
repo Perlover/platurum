@@ -1,0 +1,6 @@
+• Drošības atjauninājumi: OpenSSL 3.5 un Python 3.14.
+• Logā, kurā jūs apstiprināt maksājumu uz ķēdes, tagad redzams, ka maksājums ir nosūtīts.
+• Maksājuma uz ķēdes etiķeti tagad varat ievadīt arī summas ekrānā.
+• Atceļot maksājumu, transakcija, kas to aizstāj, saņem rēķina aprakstu kā etiķeti.
+• Apmaksāta BOLT12 piedāvājuma lapa zaļā krāsā rāda, ka maksājums izdevās; paziņojumi vairs neaizsedz pogas.
+• Teksti, kas bija palikuši angļu valodā, tagad ir iztulkoti.

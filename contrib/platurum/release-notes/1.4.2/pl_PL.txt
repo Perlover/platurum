@@ -1,0 +1,6 @@
+• Aktualizacje bezpieczeństwa: OpenSSL 3.5 i Python 3.14.
+• Okno, w którym potwierdzasz płatność on-chain, pokazuje teraz, że płatność wysłano.
+• Etykietę płatności on-chain możesz teraz wpisać także na ekranie kwoty.
+• Gdy anulujesz płatność, transakcja, która ją zastępuje, dostaje opis rachunku jako etykietę.
+• Opłacona oferta BOLT12 pokazuje sukces na zielono; powiadomienia nie zasłaniają już przycisków.
+• Teksty, które zostały po angielsku, są teraz przetłumaczone.

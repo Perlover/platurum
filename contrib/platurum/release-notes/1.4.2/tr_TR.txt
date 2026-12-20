@@ -1,0 +1,6 @@
+• Güvenlik güncellemeleri: OpenSSL 3.5 ve Python 3.14.
+• Zincir üstü bir ödemeyi onayladığınız pencere artık ödemenin gönderildiğini kendisi gösteriyor.
+• Zincir üstü ödemenin etiketi artık miktar ekranında da girilebiliyor.
+• Bir ödemeyi iptal ettiğinizde, onun yerine geçen işlem etiket olarak faturanın açıklamasını alıyor.
+• Ödenmiş bir BOLT12 teklifi başarıyı yeşille gösteriyor; bildirimler artık düğmeleri kapatmıyor.
+• İngilizce kalan metinler artık çevrildi.

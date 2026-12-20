@@ -1,0 +1,6 @@
+• Sekurecaj ĝisdatigoj: OpenSSL 3.5 kaj Python 3.14.
+• Surĉena pago nun montras, ke ĝi estis sendita, en la sama fenestro, kie vi konfirmas ĝin.
+• Vi nun povas tajpi la etikedon de surĉena pago jam en la ekrano de la sumo.
+• Nuligo de pago donas al la anstataŭa transakcio la priskribon de la fakturo kiel etikedon.
+• Pagita BOLT12-oferto montras la sukceson verde; sciigoj ne plu kaŝas butonojn.
+• Tekstoj, kiuj restis en la angla, nun estas tradukitaj.

@@ -26,6 +26,15 @@ Steps and named checks:
               field holds it (diagnostic s27.amount_label.carried) → Pay... → Yes → one new tx in the mempool →
               «Transaction sent» → «Close» → force-stop → open → a History row with that label
               ← fault s27-no-page-label [qml] (payOnchain prefills the window with the URI's label only);
+  s27.saved_label — (BR-673, track label-saved) `bitcoin:<payee>?message=<the run's description>` (no amount) → the
+              amount screen: the sats typed, the run's label into «Label (optional)» → «Save» → «Saved Invoices» →
+              force-stop → open → Home's «Send» pressed and held → «Saved Invoices» → the row with the run's description
+              → the invoice's page: «Label (optional)» shown holding the label (check s27.saved_label.reopened) → Pay...
+              → the window's field holds it (check s27.saved_label.window) → Pay... → Yes → one new tx in the mempool →
+              «Close» → force-stop → open → a History row with that label
+              ← fault s27-no-saved-label [qml] («Save» keeps '': all three red);
+              ← fault s27-no-saved-field [qml] (the reopened page shows no field: only .reopened red — the window still
+              gets the kept label through bip21Label, so the History row cannot measure the field);
   s27.bump  — that row → «Bump fee...» → Ok → «Sign and send…» Yes → bitcoind's mempool: the payment replaced by a new
               txid → force-stop → open → the row with the label is the NEW txid («Transaction ID» on its page)
               ← fault s27-no-carry [py] (carry_label_to_replacement returns at once: BOTH transfers — the page's and the
@@ -50,10 +59,12 @@ from emutest.stand import rpc
 ID = 'S27'
 TITLE = 'label-kept'
 FAULTS = {'s27-no-leave-writer': 's27.leave', 's27-no-write': 's27.label', 's27-no-left-signal': 's27.typed',
-          's27-no-send-label': 's27.send', 's27-no-carry': 's27.bump', 's27-no-page-label': 's27.amount_label'}
+          's27-no-send-label': 's27.send', 's27-no-carry': 's27.bump', 's27-no-page-label': 's27.amount_label',
+          's27-no-saved-label': 's27.saved_label', 's27-no-saved-field': 's27.saved_label.reopened'}
 STIMULI = ()
 SEND_BTC = Decimal('0.0003')
 TYPED_SAT = '30000'              # the amount typed on the amount screen (the stand's unit: sat)
+SAVED_SAT = '32000'              # the amount typed before «Save» (s27.saved_label)
 SAVED_S = 15
 QUIET_S = 6
 WAIT_TX_S = 45
@@ -324,6 +335,83 @@ def step_amount_label(ctx, payee, label, checks):
                                                               f'typed on the amount screen, the payment and a force-stop'))
 
 
+def amount_and_label(ctx, sat, label):
+    """the amount screen: the sats typed into its first field, `label` into «Label (optional)», the keyboard down"""
+    its = ctx.tree()
+    fields = [i for i, it in enumerate(its) if 'TextField' in it.get('class', '') and it.get('opacity', 1) > 0.01]
+    if not fields:
+        raise HarnessError('S27: no amount field on the amount screen')
+    ctx.tap_item(its[fields[0]])                 # the first field of the page: the sat field of the amount pair
+    time.sleep(0.8)
+    ctx.dev.input_text(sat)
+    time.sleep(0.8)
+    ctx.dev.keyevent('4')                        # the keyboard down
+    time.sleep(1.0)
+    type_into(ctx, 'invoiceLabelField', label, tap_first=True)
+    ctx.dev.keyevent('4')
+    time.sleep(1.0)
+
+
+def open_saved(ctx, description):
+    """Home's «Send» pressed and held (HomeTab: the list of saved invoices) → the row with `description`"""
+    ctx.ensure_home()
+    places.nav(ctx, 'Wallet')
+    its = ctx.tree()
+    send = find(its, name='homeSend')
+    if not send:
+        raise HarnessError('S27: no homeSend on Home')
+    x, y, w, h = its[send[0]]['rect']
+    px, py = ctx.mapper.physical(x + w / 2, y + h / 2)
+    ctx.dev.shell(f'input swipe {int(px)} {int(py)} {int(px)} {int(py)} 1500')
+    rows = ctx.wait_for(lambda its: [i for i in find(its, cls='M3InvoiceDelegate')
+                                     if description in [x.get('text') for x in subtree(its, i)]] or None, 20)
+    if not rows:
+        raise HarnessError(f'S27: no row {description} in «Saved Invoices» after a press and hold of «Send»')
+    ctx.tap_item(ctx.tree()[rows[0]])
+    if not ctx.wait_for(lambda its: find(its, text='Pay...') or None, 20):
+        raise HarnessError('S27: the saved invoice did not open (no «Pay...»)')
+    time.sleep(1.0)
+
+
+def step_saved_label(ctx, payee, description, label, checks):
+    """BR-673 (track label-saved): the label typed on the amount screen survives «Save», a force-stop, the invoice
+    opened from the list, and reaches the window and the transaction"""
+    before = set(rpc('getrawmempool'))
+    ctx.dev.shell(f"am start -a android.intent.action.VIEW -d 'bitcoin:{payee}?message={description}' {PKG}")
+    if not ctx.wait_for(lambda its: find(its, name='invoiceLabelField') and find(its, text='Save') or None, 30):
+        raise HarnessError('S27: no amount screen with «Label (optional)» and «Save» after the intent without an amount')
+    amount_and_label(ctx, SAVED_SAT, label)
+    tap_text(ctx, 'Save')
+    if not ctx.wait_for(lambda its: find(its, cls='M3InvoiceDelegate') or None, 20):
+        raise HarnessError('S27: «Saved Invoices» did not open after «Save»')
+    ctx.boot()                                   # force-stop between «Save» and opening the invoice (acceptance 2)
+    open_saved(ctx, description)
+    shown = field_value(ctx.tree(), 'invoiceLabelField')
+    checks.append(Check('s27.saved_label.reopened', shown == label, '' if shown == label else
+                        f'the reopened invoice\'s «Label (optional)» shows {shown!r} (None: not shown)'))
+    tap_text(ctx, 'Pay...')
+    if not ctx.wait_for(lambda its: find(its, text='Confirm Payment') and find(its, text='Fee') or None, 20):
+        raise HarnessError('S27: no ConfirmTx dialog after Pay... on the saved invoice')
+    window = field_value(ctx.tree(), 'confirmTxLabelField')
+    checks.append(Check('s27.saved_label.window', window == label, '' if window == label else
+                        f'the window\'s label field shows {window!r}'))
+    tap_text(ctx, 'Pay...')
+    tap_text(ctx, 'Yes')                         # «Sign and send on-chain transaction?»
+    t0 = time.time()
+    new = []
+    while time.time() - t0 < WAIT_TX_S and not new:
+        new = [t for t in rpc('getrawmempool') if t not in before]
+        time.sleep(1)
+    if len(new) != 1:
+        raise HarnessError(f'S27: expected one new tx in the mempool after paying the saved invoice; got {len(new)}')
+    close_outcome(ctx)
+    ctx.boot()
+    ok = bool(wait_row(ctx, label))
+    checks.append(Check('s27.saved_label', ok, '' if ok else f'no History row labelled {label} after the label was '
+                                                             f'typed, «Save», a force-stop, the invoice opened from the '
+                                                             f'list, the payment and a force-stop'))
+
+
 def step_bump(ctx, label, old_txid, checks, diag):
     open_row(ctx, label)
     tap_text(ctx, 'Bump fee...')
@@ -405,6 +493,9 @@ def run(ctx):
     else:
         checks.append(Check('s27.bump', False, 'not reached: the payment has no label', kind='missing'))
     step_amount_label(ctx, payee, '75' + nonce, checks)
+    # an address of its own: the payments above went to `payee`, and an on-chain invoice to an address already paid that
+    # much reads as paid / under way (measured, smoke 35287d8fc-20261220-195152: «Payment in progress...», no field)
+    step_saved_label(ctx, rpc('getnewaddress', wallet='miner'), '77' + nonce, '76' + nonce, checks)
     checks.append(step_label(ctx, '71' + nonce, diag))
     checks.append(step_typed(ctx, '72' + nonce, diag))
     mine()

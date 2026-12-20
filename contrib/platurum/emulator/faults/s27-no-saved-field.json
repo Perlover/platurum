@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-saved-field",
+ "layer": "qml",
+ "scenario": "S27",
+ "check": "s27.saved_label.reopened",
+ "br": "BR-673",
+ "why": "BR-673 (track label-saved): the saved invoice opened again does not show «Label (optional)» with the kept label (the payment window still gets it through bip21Label: only the field check measures this)",
+ "target": "electrum/gui/qml/components_m3/InvoicePage.qml",
+ "old": "    readonly property bool _savedLabelShown: invoice.isSaved === true && (invoice.bip21Label || '') !== ''\n        && !root._paid && !root._inProgress && invoice.shownExpired !== true\n",
+ "new": "    readonly property bool _savedLabelShown: false  /* PLATURUM-FAULT s27-no-saved-field */\n",
+ "expect": "the reopened invoice shows no «Label (optional)» holding 76…; s27.saved_label (the History row) stays green"
+}

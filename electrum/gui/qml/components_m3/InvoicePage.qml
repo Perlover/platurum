@@ -13,7 +13,8 @@ import "controls"
 // fiat updates). Only the look differs; the logic and its conditions are those of the classic. Platurum (BR-665, track
 // send-outcome plan v2 D5): no «Payment sent.» on broadcast success — the payment window shows the outcome and
 // PaymentFlow.payOnchain takes this page off the stack when its tx was broadcast. BR-669 (plan v2 D8): the amount screen of
-// an on-chain payment has the optional label of the transaction (labelFieldShown, takeLabel()).
+// an on-chain payment has the optional label of the transaction (labelFieldShown, takeLabel()); BR-673: «Save» keeps it
+// with the invoice (saveInvoiceWithLabel), and the saved invoice opened again shows it (_savedLabelShown).
 // Contract = the contract of InvoiceDialog used by PaymentFlow and Invoices.qml: invoice, payImmediately,
 // broadcastTxid, doPay, invoiceAmountChanged, close() (takes this page off the stack, only when it is on top);
 // plus `flow` (PaymentFlow, set on creation: the page is loaded by URL, PaymentFlow.doPay() pays).
@@ -32,6 +33,11 @@ M3Page {
     // goes into the payment window's field (PaymentFlow.payOnchain); the word the keyboard is still composing is
     // committed first, as ConfirmTxDialog.takeLabel() does
     readonly property bool labelFieldShown: labelField.visible
+    // Platurum (BR-673, track label-saved plan v2 D4): a saved invoice opened with its amount (no amount editing) shows
+    // the field when «Save» kept a label with it and the invoice can still be paid (not paid, not under way, not shown
+    // as expired)
+    readonly property bool _savedLabelShown: invoice.isSaved === true && (invoice.bip21Label || '') !== ''
+        && !root._paid && !root._inProgress && invoice.shownExpired !== true
     function takeLabel() {
         Qt.inputMethod.commit()
         return labelField.text
@@ -581,18 +587,21 @@ M3Page {
                                 }
                             }
                         }
-
-                        // Platurum (BR-669, plan v2 D8): below the fiat amount (the owner's order: the amount in sat, the
-                        // fiat, then the label), after the explanation of Max, which belongs to the amount (review 1
-                        // B-N2); prefilled by the URI's BIP21 `label`
-                        M3TextField {
-                            id: labelField
-                            objectName: 'invoiceLabelField'
-                            Layout.fillWidth: true
-                            visible: !root._isLightning
-                            label: qsTranslate('InvoiceDialog', 'Label (optional)')
-                            text: invoice.bip21Label || ''
-                        }
+                    }
+                    // Platurum (BR-669, plan v2 D8): below the fiat amount (the owner's order: the amount in sat, the
+                    // fiat, then the label), after the explanation of Max, which belongs to the amount (review 1
+                    // B-N2); prefilled by the URI's BIP21 `label`. BR-673 (track label-saved plan v2 D4): directly after
+                    // amountEditor (this column's spacing is the editor's, so in amount editing it stands where it stood
+                    // inside the editor) and shown also on a saved invoice that brings back the label «Save» kept with it;
+                    // in amount editing it is enabled as the editor is
+                    M3TextField {
+                        id: labelField
+                        objectName: 'invoiceLabelField'
+                        Layout.fillWidth: true
+                        visible: !root._isLightning && (root._editmode || root._savedLabelShown)
+                        enabled: !root._editmode || amountEditor.enabled
+                        label: qsTranslate('InvoiceDialog', 'Label (optional)')
+                        text: invoice.bip21Label || ''
                     }
                     // Platurum (BR-425): why the locked field (BR-389) does not change and how to pay another amount —
                     // only while it is locked and the invoice can still be paid (not while paying, not paid, not past its
@@ -901,8 +910,12 @@ M3Page {
                     text: qsTranslate('InvoiceDialog', 'Save')
                     enabled: !invoice.isSaved && invoice.canSave
                     onClicked: {
+                        // Platurum (BR-673, track label-saved plan v2 D2): the label the shown field holds is kept with
+                        // the invoice ('' when the field is not shown); taken first — its commit of the keyboard's word
+                        // runs before the amount is read
+                        var label = root.labelFieldShown ? root.takeLabel() : ''
                         root._takeEnteredAmount()
-                        if (invoice.saveInvoice()) {
+                        if (invoice.saveInvoiceWithLabel(label)) {
                             // the invoice list takes the place of this page (made first: when it cannot be
                             // opened, this page stays and the user is told, app.loadPage / app.makePage)
                             var invoicesPage = app.loadPage(app.routes.invoices)

@@ -45,6 +45,13 @@ Fix round 1 (reviews A and B of track emu-sessions):
 - TestS3ReadsTheAppLogAsEveryScenario (B 1): the REAL s3.run and Device over a stand-in adb — S3 reads the app's log by
   the sizes at its start and what was written since, so a reading that sees nothing turns S3 red.
 - TestDeviceReboot (B 2): after `adb reboot` a new `adb logcat` appends to the session's logcat file and runs on.
+BR-651 + BR-667 (track s26-prev):
+- TestSmokeGatePrevious: `emu.py smoke-gate` as release-tag.sh runs it refuses a smoke whose S26 ran over another release
+  than the one the commit updates (the highest tag v<a>.<b>.<c> below it), in words naming both; the default passes.
+- TestDocsUiDumpOffSharedStorage: the window dump is written outside the device storage DocumentsUI lists; a wait whose
+  every dump died says so in its error, a wait that read a screen without the node does not.
+- TestTapUnderABar (expansion 1, BR-578): the recorded geometry of S23's acknowledgement under CloseChannelDialog's
+  button bar — the named tap scrolls it into its Flickable's area first, and a row that cannot get there fails in words.
 Linters (they read files as TEXT — labelled each):
 - TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
   exists in the tree (untracked included).
@@ -79,7 +86,8 @@ EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
 sys.path.insert(0, EMU)
 
 import emu  # noqa: E402
-from emutest import br31, detectors, faults, redact, verdict  # noqa: E402
+from emutest import br31, detectors, faults, places, redact, restore, verdict  # noqa: E402
+from emutest.device import HarnessError  # noqa: E402
 
 MARK = 'PLATURUM-' + 'FAULT'
 CONTROL_DEATHS = [4909, 7047, 8247, 8678]   # crash-v56-426 report §7: 1 while places were added + control8's 3
@@ -670,6 +678,175 @@ class TestSmokeGateParts(_GateCase):
                               f'  {n}-3-smoke: a verdict.json beside the parts',
                               f'  {n}-4-smoke: format 2: a part of a smoke outside its run',
                               f'  {n}-5-smoke: part-02: not a part; part-2 of 2 is missing']), self.gate(a))
+
+
+class TestSmokeGatePrevious(_GateCase):
+    """BR-651: _GateCase's repository with B tagged `v0.9.0` and A tagged `v1.0.0` (a tag on the gated commit itself is not
+    the release it updates): the release A updates is v0.9.0 at B. The run's part 2 (S10) carries the previous release a
+    scenario installed (`apk.previous`, as the runner records it); the expected refs are written here by hand"""
+
+    PARTS, part, run_dir = TestSmokeGateParts.PARTS, TestSmokeGateParts.part, TestSmokeGateParts.run_dir
+
+    def setUp(self):
+        super().setUp()
+        _git(self.repo, 'tag', 'v0.9.0', self.b)
+        _git(self.repo, 'tag', 'v1.0.0', self.a)
+
+    def over(self, ref, commit):
+        return self.part(2, apk__previous={'ref': ref, 'commit': commit, 'sha256': '9' * 64, 'version_name': ref})
+
+    def test_the_default_passes_any_other_is_refused_naming_both(self):
+        a9, b9, n = self.a[:9], self.b[:9], f'{self.a[:9]}-1-smoke'
+        other = 'e' * 40
+        cases = {   # name: (the second part, or a format-1 verdict; the tag v0.9.0 kept)
+            'over v0.9.0': (self.over('v0.9.0', self.b), True),
+            'over v0.9.0 named by its sha (PREVIOUS=<sha>)': (self.over(b9, self.b), True),
+            'over another release (PREVIOUS=v0.8.0)': (self.over('v0.8.0', other), True),
+            'over the gated commit itself (PREVIOUS=v1.0.0)': (self.over('v1.0.0', self.a), True),
+            'a previous release of no form': (self.part(2, apk__previous='v0.9.0'), True),
+            'over v0.9.0, the tag v0.9.0 deleted since': (self.over('v0.9.0', self.b), False),
+        }
+        got = {}
+        for name, (second, keep) in cases.items():
+            shutil.rmtree(self.runs)
+            os.makedirs(self.runs)
+            if not keep:
+                _git(self.repo, 'tag', '-d', 'v0.9.0')
+            self.run_dir(n, self.part(1), second)
+            got[name] = self.gate(self.a)
+            if not keep:
+                _git(self.repo, 'tag', 'v0.9.0', self.b)
+        ok = (0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{n}'])
+        no = lambda why: (1, [self.refusal(self.a), f'  {n}: part-2: {why}'])
+        self.assertEqual({
+            'over v0.9.0': ok,
+            'over v0.9.0 named by its sha (PREVIOUS=<sha>)': ok,
+            'over another release (PREVIOUS=v0.8.0)': no(f'ran over the previous release v0.8.0 (eeeeeeeee), not over v0.9.0 '
+                                                         f'({b9}), the release {a9} updates (PREVIOUS= is for a run of its own)'),
+            'over the gated commit itself (PREVIOUS=v1.0.0)': no(f'ran over the previous release v1.0.0 ({a9}), not over '
+                                                                 f'v0.9.0 ({b9}), the release {a9} updates (PREVIOUS= is for a '
+                                                                 f'run of its own)'),
+            'a previous release of no form': no('a previous release of no form (str)'),
+            'over v0.9.0, the tag v0.9.0 deleted since': no(f'ran over the previous release v0.9.0 ({b9}), but no release '
+                                                           f'tag v<a>.<b>.<c> is below {a9}'),
+        }, got)
+
+    def test_a_format_1_smoke_is_judged_the_same(self):
+        """a run of before BR-553 (one verdict.json) that carries a previous release"""
+        a9, b9 = self.a[:9], self.b[:9]
+        v = self.part(1, ids=['S1', 'S2', 'S10'], format=1, smoke__parts=[['S1', 'S2', 'S10']])
+        del v['smoke'], v['device']
+        got = []
+        for prev in ({'ref': 'v0.9.0', 'commit': self.b}, {'ref': 'v0.8.0', 'commit': 'e' * 40}):
+            shutil.rmtree(self.runs)
+            os.makedirs(os.path.join(self.runs, f'{a9}-1-smoke'))
+            v['apk']['previous'] = prev
+            with open(os.path.join(self.runs, f'{a9}-1-smoke', 'verdict.json'), 'w') as f:
+                json.dump(v, f)
+            got.append(self.gate(self.a))
+        self.assertEqual([(0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{a9}-1-smoke']),
+                          (1, [self.refusal(self.a), f'  {a9}-1-smoke: ran over the previous release v0.8.0 (eeeeeeeee), '
+                                                     f'not over v0.9.0 ({b9}), the release {a9} updates (PREVIOUS= is for a '
+                                                     f'run of its own)'])], got)
+
+
+class _ShellDev:
+    """a device whose shell records every command; `cat` answers the next of `files` (the last one again when they run out)"""
+
+    def __init__(self, files):
+        self.files, self.cmds, self.taps = list(files), [], []
+
+    def shell(self, cmd, **kw):
+        self.cmds.append(cmd)
+        if cmd.startswith('cat'):
+            return self.files.pop(0) if len(self.files) > 1 else self.files[0]
+        return ''
+
+    def tap(self, x, y):
+        self.taps.append((x, y))
+
+
+class TestDocsUiDumpOffSharedStorage(unittest.TestCase):
+    """BR-667: the REAL places.uia_nodes and _tap_node over a recording shell and a hand clock (each sleep advances it)"""
+    ROOTS = ('<?xml version="1.0"?><displays><node text="Downloads" resource-id="android:id/title" content-desc="" '
+             'package="com.google.android.documentsui" bounds="[0,10][100,30]" /></displays>\n')
+
+    def wait(self, files):
+        ctx = types.SimpleNamespace(measure={}, dev=_ShellDev(files))
+        clock = {'t': 0.0}
+        with mock.patch.object(places.time, 'sleep', lambda s: clock.__setitem__('t', clock['t'] + s)), \
+                mock.patch.object(places.time, 'time', lambda: clock['t']):
+            try:
+                places._tap_node(ctx, lambda n: n['text'] == 'Download', 'folder Download')
+                out = 'tapped'
+            except HarnessError as e:
+                out = str(e)
+        return out, ctx
+
+    def test_the_dump_file_is_the_shells_own(self):
+        _out, ctx = self.wait([self.ROOTS])
+        self.assertEqual(['rm -f /data/local/tmp/uiaw.xml', 'timeout 30 uiautomator dump --windows /data/local/tmp/uiaw.xml',
+                          'cat /data/local/tmp/uiaw.xml 2>/dev/null'], ctx.dev.cmds[:3])
+        self.assertEqual([], [c for c in ctx.dev.cmds if '/sdcard' in c])
+
+    def test_a_screen_never_read_is_not_a_screen_without_the_node(self):
+        """every dump dead: a dead dump costs three tries of 1 s on the hand clock and 0.7 s lie between dumps, so the
+        wait's bound passes during the third dead dump"""
+        dead, ctx = self.wait([''])
+        read, ctx2 = self.wait([self.ROOTS])
+        self.assertEqual(('DocumentsUI: no folder Download within 10 s (uiautomator died on 3 dump(s) of the wait, three '
+                          'tries each: the screen was not read)', 3, 9, 'DocumentsUI: no folder Download within 10 s', 0),
+                         (dead, ctx.measure.get('uia_dump_dead'), ctx.measure.get('uia_dump_repeated'), read,
+                          ctx2.measure.get('uia_dump_dead', 0)))
+
+
+class TestTapUnderABar(unittest.TestCase):
+    """expansion 1 (BR-578): the REAL restore.tap_named over hand trees and a hand clock. The geometry is the one recorded
+    at S23's error (smoke 4c98a1479-20261220-090227 part 3, 02-s23-harness-error.tree.json): the dialog's Flickable
+    [0, 64, 411, 714] (it ends at y 778), the acknowledgement [16, 765, 379, 60] (its centre at y 795), the button bar
+    [0, 778, 411, 88]. The tap must never land at y 795."""
+
+    @staticmethod
+    def tree(ack_y, flick=(0.0, 64.0, 411.0, 714.0), name='closeFromStateAck', bar=True):
+        its = [{'depth': 0, 'class': 'QQuickRootItem', 'name': 'ApplicationWindow', 'rect': [0.0, 0.0, 411.0, 866.0]},
+               {'depth': 2, 'class': 'QQuickPopupItem', 'name': 'CloseChannelDialog', 'rect': [0.0, 0.0, 411.0, 866.0]},
+               {'depth': 5, 'class': 'QQuickFlickable', 'name': '', 'rect': list(flick)},
+               {'depth': 6, 'class': 'QQuickColumnLayout', 'name': '', 'rect': [16.0, 0.0, 379.0, 900.0]},
+               {'depth': 8, 'class': 'M3CheckRow_QMLTYPE_81', 'name': name, 'rect': [16.0, ack_y, 379.0, 60.0]}]
+        if bar:
+            its.append({'depth': 5, 'class': 'TxDialogButtonBar_QMLTYPE_67', 'name': 'closeChannelBar',
+                        'rect': [0.0, 778.0, 411.0, 88.0]})
+        return its
+
+    def tap(self, trees, name='closeFromStateAck'):
+        seq, cmds, taps, clock = list(trees), [], [], {'t': 0.0}
+        ctx = types.SimpleNamespace(
+            tree=lambda: seq.pop(0) if len(seq) > 1 else seq[0],
+            dev=types.SimpleNamespace(shell=lambda cmd, **kw: cmds.append(cmd) or ''),
+            tap_item=lambda it: taps.append(restore.center(it)))
+        with mock.patch.object(restore.time, 'sleep', lambda s: clock.__setitem__('t', clock['t'] + s)), \
+                mock.patch.object(restore.time, 'time', lambda: clock['t']):
+            try:
+                restore.tap_named(ctx, name)
+                return cmds, taps
+            except HarnessError as e:
+                return cmds, taps, str(e)
+
+    def test_the_row_under_the_bar_is_scrolled_up_first(self):
+        # after one swipe the row lies at y 705–765: its centre 735 is above the bar (778) less the margin (8)
+        self.assertEqual((['input swipe 540 1500 540 900 400'], [(205.5, 735.0)]),
+                         self.tap([self.tree(765.0), self.tree(705.0)]))
+
+    def test_a_row_that_never_leaves_the_bar_fails_in_words(self):
+        self.assertEqual((['input swipe 540 1500 540 900 400'], [],
+                          'closeFromStateAck never came into the window (its centre at y 795, the area it can be tapped in '
+                          'y 70–770)'), self.tap([self.tree(765.0)]))
+
+    def test_a_page_whose_flickable_reaches_the_bottom_taps_as_before(self):
+        """the restore page: its Flickable fills the page to the window's bottom, no bar — «Later» at y 790–850 (centre
+        820, below the dialog's bar line but above the window's bottom less its margin) is tapped where it is"""
+        page = self.tree(790.0, flick=(0.0, 64.0, 411.0, 802.0), name='channelBackupRestoreLater', bar=False)
+        self.assertEqual(([], [(205.5, 820.0)]), self.tap([page], name='channelBackupRestoreLater'))
 
 
 class TestSessions(unittest.TestCase):

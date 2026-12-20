@@ -79,8 +79,11 @@ def close_from_copy(ctx) -> dict:
 
 
 def tick(ctx, bound=ACK_S):
-    """the acknowledgement ticked, then the button enabled. Measured 13.12 (prove 5e903f9d7-20261213-144101, its baseline):
-    once the button stayed disabled after the tick. A tick read unticked is tapped again (≤ 3, `s23_ack_pressed_again`);
+    """the acknowledgement ticked, then the button enabled. Measured 13.12 (prove 5e903f9d7-20261213-144101, its baseline)
+    and 20.12 (smoke 4c98a1479-20261220-090227 part 3): the button stayed disabled after the tick — the row's centre lay
+    under the dialog's button bar (the Flickable ends where the bar begins), so the taps landed on the disabled button and
+    the box never ticked (BR-578); restore.in_window now scrolls the row into its Flickable's own area before the tap.
+    A tick read unticked is tapped again (≤ 3, `s23_ack_pressed_again`);
     a ticked box waits for the dialog's own re-check (every 5 s, CloseChannelDialog closeFromStateTimer) up to `bound`;
     the harness error names the box's state and the dialog's reason"""
     restore.tap_named(ctx, 'closeFromStateAck')

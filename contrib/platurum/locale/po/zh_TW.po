@@ -8781,6 +8781,14 @@ msgid "This may result in higher transaction fees."
 msgstr "這可能會導致較高的交易手續費。"
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "交易已送出"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "定案..."
 
@@ -9629,10 +9637,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "此檔案將包含未經「分享日誌檔案」所做替換的日誌。其中可以看到您的位址、交易與金額，節點與通道，發票及其說明，您開啟過的連結，您的錢包名稱，您連線的伺服器以及您的手機型號。任何取得此檔案的人都能看到您的付款與餘額。請只與您信任的開發者分享。Platurum 不會自行上傳任何內容：系統的「分享」視窗會開啟，由您選擇誰收到此檔案。在 Android 10 及更新版本上，副本還會保留在「下載」中，直到您將其刪除。"
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "此錢包尚無交易"
@@ -9759,6 +9763,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "標籤（選填）"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "金額已與發票一起儲存，因此無法在此變更，再次嘗試也會支付相同的金額。如需支付其他金額，請重新貼上發票。"
 
@@ -9820,10 +9828,6 @@ msgstr "隱藏"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

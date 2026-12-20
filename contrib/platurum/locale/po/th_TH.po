@@ -8781,6 +8781,14 @@ msgid "This may result in higher transaction fees."
 msgstr "อาจส่งผลให้ค่าธรรมเนียมธุรกรรมสูงขึ้น"
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "ส่งธุรกรรมแล้ว"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "ทำให้เสร็จสมบูรณ์..."
 
@@ -9629,10 +9637,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "ไฟล์จะมีบันทึกที่ไม่ได้ผ่านการแทนที่แบบที่ “แชร์ไฟล์บันทึก” ทำ ในไฟล์จะเห็นที่อยู่ ธุรกรรม และจำนวนเงินของคุณ โหนดและช่องทาง ใบแจ้งหนี้พร้อมคำอธิบาย ลิงก์ที่คุณเปิด ชื่อกระเป๋าเงินของคุณ เซิร์ฟเวอร์ที่คุณเชื่อมต่อ และรุ่นโทรศัพท์ของคุณ ใครก็ตามที่ได้รับไฟล์นี้จะเห็นการชำระเงินและยอดคงเหลือของคุณได้ โปรดแชร์ให้เฉพาะนักพัฒนาที่คุณไว้วางใจเท่านั้น Platurum จะไม่อัปโหลดสิ่งใดด้วยตัวเอง: หน้าต่าง “แชร์” ของระบบจะเปิดขึ้น และคุณเป็นผู้เลือกว่าใครจะได้รับไฟล์ บน Android 10 ขึ้นไป จะมีสำเนาอยู่ในโฟลเดอร์ดาวน์โหลดด้วยจนกว่าคุณจะลบสำเนานั้น"
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "ยังไม่มีธุรกรรมในกระเป๋าเงินนี้"
@@ -9759,6 +9763,10 @@ msgid "Max"
 msgstr "สูงสุด"
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "ป้ายกำกับ (ไม่บังคับ)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "จำนวนเงินถูกบันทึกไว้พร้อมกับใบแจ้งหนี้ จึงเปลี่ยนที่นี่ไม่ได้ และการลองใหม่จะชำระจำนวนเงินเดิม หากต้องการชำระจำนวนเงินอื่น โปรดวางใบแจ้งหนี้อีกครั้ง"
 
@@ -9821,10 +9829,6 @@ msgstr "ซ่อน"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "ส่งการชำระเงินแล้ว"
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12608,6 +12612,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "ส่งการชำระเงินแล้ว"
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "อุปกรณ์นี้ไม่เปิดเผย xpub ที่สอดคล้องกับเส้นทางที่ไม่ใช่ hardened"

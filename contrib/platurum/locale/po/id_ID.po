@@ -8773,6 +8773,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Hal ini dapat mengakibatkan biaya transaksi yang lebih tinggi."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Transaksi terkirim"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Finalisasi..."
 
@@ -9621,10 +9629,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "File ini akan berisi log tanpa penggantian yang dilakukan oleh “Bagikan file log”. File ini menampilkan alamat, transaksi, dan jumlah Anda, node dan saluran, tagihan beserta deskripsinya, tautan yang Anda buka, nama dompet Anda, server yang Anda hubungi, dan model ponsel Anda. Siapa pun yang mendapatkan file ini dapat melihat pembayaran dan saldo Anda. Bagikan hanya kepada pengembang yang Anda percayai. Platurum tidak mengunggah apa pun dengan sendirinya: jendela “Bagikan” milik sistem akan terbuka, dan Anda yang memilih siapa penerima file ini. Di Android 10 dan yang lebih baru, salinannya juga tetap ada di folder Download sampai Anda menghapusnya."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "Belum ada transaksi di dompet ini"
@@ -9751,6 +9755,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Label (opsional)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Jumlah disimpan bersama tagihan, jadi tidak dapat diubah di sini dan percobaan baru akan membayar jumlah yang sama. Untuk membayar jumlah lain, tempel tagihan itu lagi."
 
@@ -9812,10 +9820,6 @@ msgstr "Sembunyikan"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

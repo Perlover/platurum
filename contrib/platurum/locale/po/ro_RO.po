@@ -8861,6 +8861,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Aceasta poate duce la comisioane de tranzacție mai mari."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Tranzacție trimisă"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Finalizează..."
 
@@ -9717,10 +9725,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Fișierul va conține jurnalul fără înlocuirile pe care le face „Partajează fișierul jurnal”. În el se văd adresele, tranzacțiile și sumele tale, nodurile și canalele, facturile cu descrierile lor, linkurile pe care le-ai deschis, numele portofelelor tale, serverele la care te conectezi și modelul telefonului tău. Oricine primește fișierul îți poate vedea plățile și soldurile. Partajează-l doar cu un dezvoltator în care ai încredere. Platurum nu încarcă nimic de la sine: se deschide fereastra „Partajează” a sistemului, iar tu alegi cine primește fișierul. Pe Android 10 și versiunile ulterioare, o copie rămâne și în Descărcări până când o ștergi."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "Încă nu există tranzacții în acest portofel"
@@ -9847,6 +9851,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Etichetă (opțional)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Suma este salvată odată cu factura, așa că nu poate fi schimbată aici, iar o nouă încercare plătește aceeași sumă. Ca să plătești altă sumă, lipește din nou factura."
 
@@ -9908,10 +9916,6 @@ msgstr "Ascunde"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

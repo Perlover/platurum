@@ -8976,6 +8976,14 @@ msgid "This may result in higher transaction fees."
 msgstr "قد يؤدي هذا إلى رسوم حوالة أعلى."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "أُرسلت الحوالة"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "إتمام..."
 
@@ -9844,10 +9852,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "سيحتوي الملف على السجل دون الاستبدالات التي تُجريها «مشاركة ملف السجل». يُظهر عناوينك وحوالاتك ومبالغك، والعُقد والقنوات، والفواتير مع أوصافها، والروابط التي فتحتها، وأسماء محافظك، والخوادم التي تتصل بها وطراز هاتفك. من يحصل على الملف يستطيع رؤية مدفوعاتك وأرصدتك. شاركه فقط مع مطوّر تثق به. Platurum لا يرفع شيئًا من تلقاء نفسه: تُفتح نافذة «مشاركة» الخاصة بالنظام، وأنت تختار من يحصل على الملف. على Android 10 والإصدارات الأحدث، تبقى نسخة أيضًا في مجلد التنزيلات إلى أن تحذفها."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "لا توجد حوالات في هذه المحفظة بعد"
@@ -9974,6 +9978,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "التسمية (اختياري)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "المبلغ محفوظ مع الفاتورة، لذا لا يمكن تغييره هنا، وأي محاولة جديدة تدفع المبلغ نفسه. لدفع مبلغ آخر، الصق الفاتورة مجددًا."
 
@@ -10036,10 +10044,6 @@ msgstr "إخفاء"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "تم إرسال الدفعة."
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12883,6 +12887,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "تم إرسال الدفعة."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "لا يكشف هذا الجهاز مفاتيح xpub المقابلة للمسارات غير المقوّاة"

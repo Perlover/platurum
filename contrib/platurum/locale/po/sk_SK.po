@@ -8852,6 +8852,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Môže to mať za následok vyššie transakčné poplatky."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Transakcia odoslaná"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Dokončiť..."
 
@@ -9708,10 +9716,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Súbor bude obsahovať denník bez nahradení, ktoré robí „Zdieľať súbor denníka“. Vidno v ňom vaše adresy, transakcie a sumy, uzly a kanály, faktúry s ich popismi, odkazy, ktoré ste otvorili, názvy vašich peňaženiek, servery, ku ktorým sa pripájate, a model vášho telefónu. Kto súbor dostane, uvidí vaše platby a zostatky. Zdieľajte ho iba s vývojárom, ktorému dôverujete. Platurum sám nič nenahráva: otvorí sa systémové okno „Zdieľať“ a vy si vyberiete, kto súbor dostane. V systéme Android 10 a novšom zostane kópia aj v priečinku Stiahnuté súbory, kým ju neodstránite."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "V tejto peňaženke zatiaľ nie sú žiadne transakcie"
@@ -9838,6 +9842,10 @@ msgid "Max"
 msgstr "Max"
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Menovka (nepovinné)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Suma je uložená spolu s faktúrou, preto ju tu nemožno zmeniť a nový pokus zaplatí tú istú sumu. Ak chcete zaplatiť inú sumu, znova vložte faktúru."
 
@@ -9899,10 +9907,6 @@ msgstr "Skryť"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

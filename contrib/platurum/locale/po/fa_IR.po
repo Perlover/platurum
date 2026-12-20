@@ -8821,6 +8821,14 @@ msgid "This may result in higher transaction fees."
 msgstr "این ممکن است به کارمزد تراکنش بالاتری منجر شود."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "تراکنش ارسال شد"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "نهایی کردن..."
 
@@ -9673,10 +9681,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "این فایل شامل گزارش است، بدون جایگزینی‌هایی که «اشتراک‌گذاری فایل گزارش» انجام می‌دهد. در آن آدرس‌ها، تراکنش‌ها و مقادیر شما، گره‌ها و کانال‌ها، صورت‌حساب‌ها همراه با توضیحاتشان، پیوندهایی که باز کرده‌اید، نام کیف پول‌های شما، سرورهایی که به آن‌ها وصل می‌شوید و مدل تلفن شما دیده می‌شود. هر کس این فایل را دریافت کند می‌تواند پرداخت‌ها و موجودی‌های شما را ببیند. آن را فقط با توسعه‌دهنده‌ای که به او اعتماد دارید به اشتراک بگذارید. Platurum خودش چیزی را بارگذاری نمی‌کند: پنجرهٔ «اشتراک‌گذاری» سیستم باز می‌شود و شما انتخاب می‌کنید چه کسی فایل را دریافت کند. در Android 10 و بالاتر، یک نسخه نیز در دانلودها می‌ماند تا زمانی که آن را حذف کنید."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "هنوز هیچ تراکنشی در این کیف پول نیست"
@@ -9803,6 +9807,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "برچسب (اختیاری)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "مقدار همراه صورت‌حساب ذخیره شده است، پس اینجا نمی‌توان آن را تغییر داد و تلاش دوباره همان مقدار را پرداخت می‌کند. برای پرداخت مقدار دیگری، صورت‌حساب را دوباره بچسبانید."
 
@@ -9865,10 +9873,6 @@ msgstr "پنهان کردن"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "پرداخت ارسال شد."
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12664,6 +12668,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "پرداخت ارسال شد."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "این دستگاه xpubهای مربوط به مسیرهای غیرسخت‌شده (non-hardened) را فاش نمی‌کند"

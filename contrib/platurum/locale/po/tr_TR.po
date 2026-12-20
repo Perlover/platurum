@@ -8821,6 +8821,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Bu, daha yüksek işlem ücretlerine yol açabilir."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "İşlem gönderildi"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Sonlandır..."
 
@@ -9673,10 +9681,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Dosya, günlüğü “Günlük dosyasını paylaş” seçeneğinin yaptığı değiştirmeler olmadan içerecek. İçinde adresleriniz, işlemleriniz ve miktarlarınız, düğümler ve kanallar, açıklamalarıyla birlikte faturalar, açtığınız bağlantılar, cüzdanlarınızın adları, bağlandığınız sunucular ve telefonunuzun modeli görünür. Dosyayı alan kişi ödemelerinizi ve bakiyelerinizi görebilir. Yalnızca güvendiğiniz bir geliştiriciyle paylaşın. Platurum kendiliğinden hiçbir şey yüklemez: sistemin “Paylaş” penceresi açılır ve dosyayı kimin alacağını siz seçersiniz. Android 10 ve sonrasında, siz silene kadar bir kopya İndirilenler klasöründe de kalır."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "Bu cüzdanda henüz işlem yok"
@@ -9803,6 +9807,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Etiket (isteğe bağlı)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Miktar faturayla birlikte kaydedildi, bu yüzden burada değiştirilemez ve yeni bir deneme aynı miktarı öder. Başka bir miktar ödemek için faturayı yeniden yapıştırın."
 
@@ -9864,10 +9872,6 @@ msgstr "Gizle"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

@@ -11,7 +11,6 @@ ar_SA		Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA		When you freeze a coin, it will not be used for sending bitcoins.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA	ChannelDetails|	Capacity	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA	ExplainMoney|	Capacity	flip	explain-money-b (plan v2 E10): the window titles the page row ChannelDetails|Capacity, a fork entry (flip); the same word
-ar_SA	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		Cannot bump fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		Expires	flip	app-texts (BR-213): Electrum's «Валидност» before the future text reads «valid after»; the label «Изтича»
@@ -828,7 +827,6 @@ fa_IR	InvoiceDialog|	Amount to send	kept-over-electrum	BR-642 (locale-490): Elec
 fa_IR	InvoiceDialog|	Fallback address	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	InvoiceDialog|	Lightning Invoice	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	InvoiceDialog|	On-chain Invoice	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
-fa_IR	InvoiceDialog|	Payment sent.	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	InvoiceDialog|	Recipient Pubkey	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	InvoiceDialog|	Routing hints	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	InvoiceDialog|	not specified	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
@@ -1212,7 +1210,6 @@ ja_JP		Unconfirmed	flip	round 1, review A-3: Unconfirmed shown as Not verified
 ja_JP		Unconfirmed parent	flip	round 1, review A-3: Unconfirmed shown as Not verified
 ja_JP	BalanceDetails|	Unconfirmed	flip	round 1, review A-3: Unconfirmed shown as Not verified
 ja_JP	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
-ja_JP	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	LnurlWithdrawRequestDialog|	Receive	flip	BR-566 money check: Electrum's word on the withdrawal button read as invoicing / taking (judges DOUBT)
 ja_JP	NetworkOverview|	Gossip	term-review	BR-196: the home chip «Gossip» read as «rumours / gossip» — it is the network map (back-translation)
 ja_JP	Preferences|	<b>%1%</b> of payment	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -1234,7 +1231,6 @@ lv_LV	NetworkOverview|	Gossip	term-review	BR-196: the home chip «Gossip» read 
 lv_LV	SwapDialog|	Mining fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 lv_LV	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nb_NO		Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
-nb_NO	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL		Merge transaction outputs that pay to the same address into a single output that pays the sum of the original amounts.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL		The fee could not be verified!	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL		The new fee rate needs to be higher than the old fee rate.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)

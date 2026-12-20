@@ -8821,6 +8821,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Det kan medføre højere transaktionsgebyrer."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Transaktion sendt"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Færdiggør..."
 
@@ -9673,10 +9681,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Filen indeholder loggen uden de erstatninger, som »Del logfil« foretager. Den viser dine adresser, transaktioner og beløb, noder og kanaler, fakturaer med deres beskrivelser, links du har åbnet, navnene på dine tegnebøger, de servere du forbinder til, og din telefonmodel. Den, der får filen, kan se dine betalinger og saldi. Del den kun med en udvikler, du har tillid til. Platurum uploader ikke noget af sig selv: systemets »Del«-vindue åbnes, og du vælger, hvem der får filen. På Android 10 og nyere bliver der også liggende en kopi i Downloads, indtil du sletter den."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "Ingen transaktioner i denne tegnebog endnu"
@@ -9803,6 +9807,10 @@ msgid "Max"
 msgstr "Maks."
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Mærkat (valgfri)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Beløbet er gemt sammen med fakturaen, så det kan ikke ændres her, og et nyt forsøg betaler det samme beløb. Indsæt fakturaen igen for at betale et andet beløb."
 
@@ -9864,10 +9872,6 @@ msgstr "Skjul"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

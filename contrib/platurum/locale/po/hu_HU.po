@@ -8787,6 +8787,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Ez magasabb tranzakciós díjakat eredményezhet."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Tranzakció elküldve"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Véglegesítés..."
 
@@ -9639,10 +9647,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "A fájl a naplót tartalmazza, azok nélkül a helyettesítések nélkül, amelyeket a „Naplófájl megosztása” végez. Látszanak benne a címeid, tranzakcióid és összegeid, a csomópontok és csatornák, a fizetési kérelmek a leírásukkal, az általad megnyitott hivatkozások, a tárcáid neve, a szerverek, amelyekhez csatlakozol, és a telefonod típusa. Aki megkapja a fájlt, láthatja a fizetéseidet és az egyenlegeidet. Csak olyan fejlesztővel oszd meg, akiben megbízol. A Platurum magától semmit sem tölt fel: megnyílik a rendszer „Megosztás” ablaka, és te választod ki, ki kapja meg a fájlt. Android 10 és újabb rendszeren egy másolat a Letöltések mappában is megmarad, amíg nem törlöd."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
@@ -9769,6 +9773,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Címke (nem kötelező)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Az összeg a fizetési kérelemmel együtt van elmentve, ezért itt nem módosítható, és egy újabb próbálkozás ugyanazt az összeget fizeti ki. Ha más összeget szeretnél fizetni, illeszd be újra a fizetési kérelmet."
 
@@ -9830,10 +9838,6 @@ msgstr "Elrejtés"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

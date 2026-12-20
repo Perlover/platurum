@@ -5,15 +5,17 @@
   snapshot   host, before any queue: the copy of this directory the run executes, and the commit it is (BR-553)
   prepare    host, before any queue or emulator: check every fault of the run on REF's own files (stale → exit 4)
   check-apk  host, after the build or its reuse: the APK's QML fault targets equal REF's (E13); the APK's sha256
-  previous   host, run.sh: the commit of the previous release this part installs before REF (BR-644), or nothing
+  previous   host, run.sh: the commit of the previous release this part installs before REF (BR-644), or nothing — by
+             default the release REF updates, the highest tag v<a>.<b>.<c> below it (BR-651, default_previous)
   check-previous host, run.sh: the previous release's APK against REF's (BR-644): the same package, debug key, probe and
-             directory, a versionCode not above REF's; its name, sha256, versions and the packed version.pyc of both into run.json
+             directory, a versionCode not above REF's; its name, sha256, versions and the digests of the packed file that tells
+             the two apart (version.pyc, or between two releases another: `previous.marker`) into run.json
   run        inside the emulator container (session.sh): the scenarios, `prove`, the verdict
   verdict    host: print a verdict (or the parts of a smoke's run) and validate its form
   smoke-result host, the end of `make smoke`: the run's parts judged together (smoke.txt, exit 0 only when all are green)
   smoke-gate host, the release command (BR-534): is there a green smoke of a commit covering every scenario of the
-             harness at that commit, run by an unmodified harness? exit 0 (one line: the evidence) or 1 (the refusal
-             and the command to run)
+             harness at that commit, run by an unmodified harness, over the release that commit updates (BR-651)? exit 0
+             (one line: the evidence) or 1 (the refusal and the command to run)
   redact-log host, the session's cleanup: a log of the run copied to the evidence, redacted line by line (review round
              1 R3); no wordlist, no copy
 """
@@ -176,7 +178,7 @@ def cmd_prepare(a):
         json.dump(metas, f, indent=1)
     run = {'ref': a.ref, 'target': a.target, 'scenarios': a.scenarios, 'harness_commit': a.harness_commit}
     try:
-        prev = previous_of(a.repo, [load_scenario(sid) for sid in a.scenarios], a.previous)
+        prev = previous_of(a.repo, [load_scenario(sid) for sid in a.scenarios], a.previous, a.ref)
     except Refused as e:
         print(f'emulator: REFUSED: {e}', file=sys.stderr)
         with open(os.path.join(a.evidence, 'refused.txt'), 'w') as f:
@@ -192,20 +194,44 @@ def cmd_prepare(a):
     return 0
 
 
-def previous_of(repo: str, scenarios, given: str):
-    """BR-644: {'ref', 'commit'} of the previous release a scenario of the part installs before REF (its
-    PREVIOUS_RELEASE, or `given` — `make … PREVIOUS=<ref>`); None when no scenario of the part does. Refused: an unknown
-    ref, or two scenarios of one part naming different releases"""
-    refs = sorted({given or s.PREVIOUS_RELEASE for s in scenarios if getattr(s, 'PREVIOUS_RELEASE', None)})
-    if not refs:
+RELEASE_TAG = re.compile(r'v([0-9]+)\.([0-9]+)\.([0-9]+)')
+
+
+def default_previous(repo: str, commit: str):
+    """BR-651: {'ref', 'commit'} of the release `commit` updates — the highest tag v<a>.<b>.<c> (by its three numbers) whose
+    commit is a PROPER ancestor of `commit`: a tag on `commit` itself is not one (the release gate's smoke runs before the
+    tag is set, and the gate says the same after it). Other tags (`v1.4.2-rc1`, `vnext`) are no releases. None: no such tag"""
+    commit = git_out(repo, 'rev-parse', '--verify', '--quiet', commit + '^{commit}').decode().strip()
+    best = None
+    for tag in git_out(repo, 'tag', '--list', 'v*', '--merged', commit).decode().split():
+        m = RELEASE_TAG.fullmatch(tag)
+        if not m:
+            continue
+        at = git_out(repo, 'rev-parse', '--verify', '--quiet', tag + '^{commit}').decode().strip()
+        key = tuple(int(x) for x in m.groups())
+        if at != commit and (best is None or key > best[0]):
+            best = (key, tag, at)
+    return {'ref': best[1], 'commit': best[2]} if best else None
+
+
+def previous_of(repo: str, scenarios, given: str, ref: str):
+    """BR-644, BR-651: {'ref', 'commit'} of the previous release a scenario of the part installs before REF (a scenario
+    with INSTALLS_PREVIOUS): `given` (`make … PREVIOUS=<ref>`), else the release REF updates (default_previous of the
+    full sha `ref`); None when no scenario of the part installs one. Refused: an unknown `given`, or no release below REF"""
+    takers = [getattr(s, 'ID', '?') for s in scenarios if getattr(s, 'INSTALLS_PREVIOUS', False)]
+    if not takers:
         return None
-    if len(refs) > 1:
-        raise Refused(f'the scenarios of one session name different previous releases: {refs}')
+    if not given:
+        prev = default_previous(repo, ref)
+        if prev is None:
+            raise Refused(f'{" ".join(takers)}: no release tag v<a>.<b>.<c> below {ref[:9]} to update over; '
+                          f'PREVIOUS=<ref> names one')
+        return prev
     try:
-        commit = git_out(repo, 'rev-parse', '--verify', '--quiet', refs[0] + '^{commit}').decode().strip()
+        commit = git_out(repo, 'rev-parse', '--verify', '--quiet', given + '^{commit}').decode().strip()
     except Refused:
-        raise Refused(f'the previous release {refs[0]!r} is no commit of this repository')
-    return {'ref': refs[0], 'commit': commit}
+        raise Refused(f'the previous release {given!r} is no commit of this repository')
+    return {'ref': given, 'commit': commit}
 
 
 def cmd_previous(a):
@@ -260,6 +286,25 @@ def previous_problems(old: dict, new: dict, old_apk: str, new_apk: str, commit: 
     return bad
 
 
+def code_marker(old_tar, new_tar):
+    """expansion 2 of track s26-prev: the packed file whose bytes tell the previous release's code from REF's on the device
+    (update.install_previous before the update, s26 after it) — electrum/version.pyc when it differs (PLATURUM_VERSION
+    moves with every release), else the first by name of the regular files packed in BOTH archives with other bytes (a
+    commit between two releases: version.py unchanged, its code not); None: no such file — the same app code"""
+    from emutest import faults
+    from emutest.update import VERSION_PYC
+    if faults.tar_member(old_tar, VERSION_PYC) != faults.tar_member(new_tar, VERSION_PYC):
+        return VERSION_PYC
+
+    def files(t):
+        return {m.name[2:] if m.name.startswith('./') else m.name: m for m in t.getmembers() if m.isfile()}
+    fo, fn = files(old_tar), files(new_tar)
+    for name in sorted(set(fo) & set(fn)):
+        if old_tar.extractfile(fo[name]).read() != new_tar.extractfile(fn[name]).read():
+            return name
+    return None
+
+
 def cmd_check_previous(a):
     from emutest import faults
     from emutest.update import VERSION_PYC
@@ -270,19 +315,22 @@ def cmd_check_previous(a):
     if bad:
         print('emulator: harness error: the previous release\'s APK: ' + '; '.join(bad), file=sys.stderr)
         return 3
-    pyc = {}
+    tars = {'version_pyc': faults.private_tar(a.apk), 'ref_version_pyc': faults.private_tar(a.ref_apk)}
     for k, apk in (('version_pyc', a.apk), ('ref_version_pyc', a.ref_apk)):
-        b = faults.tar_member(faults.private_tar(apk), VERSION_PYC)
-        if b is None:
+        if faults.tar_member(tars[k], VERSION_PYC) is None:
             print(f'emulator: harness error: {VERSION_PYC} is not packed in {apk}', file=sys.stderr)
             return 3
-        pyc[k] = faults.sha256(b)
-    if pyc['version_pyc'] == pyc['ref_version_pyc']:
-        print(f'emulator: harness error: the two APKs pack the same {VERSION_PYC}', file=sys.stderr)
+    mark = code_marker(tars['version_pyc'], tars['ref_version_pyc'])
+    if mark is None:
+        # round 1 of s26-prev, F3: a tip whose app code is the release's (a harness, test or doc merge right after it)
+        print(f'emulator: harness error: the two APKs pack the same app code (no file packed in both differs): REF has the '
+              f'app code of the previous release {r["previous"]["ref"]}, so S26 has nothing to prove over it; '
+              f'PREVIOUS=<an older release> runs S26 over an older one', file=sys.stderr)
         return 3
+    pyc = {k: faults.sha256(faults.tar_member(t, mark)) for k, t in tars.items()}
     r['previous'].update(apk=os.path.basename(a.apk), sha256=hashlib.sha256(open(a.apk, 'rb').read()).hexdigest(),
                          version_name=old['version_name'], version_code=old['version_code'],
-                         ref_version_name=new['version_name'], ref_version_code=new['version_code'], **pyc)
+                         ref_version_name=new['version_name'], ref_version_code=new['version_code'], marker=mark, **pyc)
     json.dump(r, open(run_path, 'w'))
     print(f'emulator: the previous release {r["previous"]["ref"]} ({old["version_name"]}, versionCode '
           f'{old["version_code"]}) under REF ({new["version_name"]}, {new["version_code"]}): {os.path.basename(a.apk)}')
@@ -484,9 +532,33 @@ def run_refs(d) -> list:
     return [v.get('ref') for v, _why in (load_part(d, n) for n in part_names(d)) if isinstance(v, dict)]
 
 
-def run_gate_reasons(d, commit, ids) -> list:
-    """why the run in `d` is not a green smoke of `commit` covering `ids`, run by a committed harness, whole"""
+def previous_reason(v, commit, want):
+    """BR-651: why the verdict `v` did not run over the release `commit` updates (`want`: default_previous, None when no
+    release tag is below it) — None when it carries no previous release (no scenario of it installs one: S26 never ends
+    green without one) or carries that one"""
+    prev = v.get('apk', {}).get('previous') if isinstance(v.get('apk'), dict) else None
+    if prev is None:
+        return None
+    if not isinstance(prev, dict):
+        return f'a previous release of no form ({type(prev).__name__})'
+    if want is not None and prev.get('commit') == want['commit']:
+        return None
+    ran = f'{prev.get("ref")} ({str(prev.get("commit"))[:9]})'
+    if want is None:
+        return f'ran over the previous release {ran}, but no release tag v<a>.<b>.<c> is below {commit[:9]}'
+    return (f'ran over the previous release {ran}, not over {want["ref"]} ({want["commit"][:9]}), the release '
+            f'{commit[:9]} updates (PREVIOUS= is for a run of its own)')
+
+
+def run_gate_reasons(d, commit, ids, want=None) -> list:
+    """why the run in `d` is not a green smoke of `commit` covering `ids`, run by a committed harness, whole, its
+    previous release the one `commit` updates (`want`, previous_reason)"""
     out = run_reasons(d)
+    for name in part_names(d):
+        v, _why = load_part(d, name)
+        why = previous_reason(v, commit, want) if isinstance(v, dict) else None
+        if why:
+            out.append(f'{name}: {why}')
     vs = [v for v, _why in (load_part(d, n) for n in part_names(d)) if isinstance(v, dict)]
     foreign = sorted({repr(v.get('ref')) for v in vs if v.get('ref') != commit})
     if foreign:
@@ -545,9 +617,10 @@ def cmd_smoke_result(a):
     return 1 if reasons else 0
 
 
-def smoke_gate(runs, commit, scenario_ids):
+def smoke_gate(runs, commit, scenario_ids, previous=None):
     """(accepted, rejected) over the evidence dirs in `runs`: accepted — the names of the dirs holding a green smoke of
-    `commit` (the FULL sha) covering every id of scenario_ids, its harness unmodified (smoke_reasons), in name order;
+    `commit` (the FULL sha) covering every id of scenario_ids, its harness unmodified (smoke_reasons), every previous
+    release it installed the one `commit` updates (`previous`: default_previous(repo, commit); previous_reason), in name order;
     rejected — (name, reason) of every other
     dir of this commit: a verdict.json whose ref is `commit`, or a dir named `<commit[:9]>-...` without such a verdict.
     The verdicts of other commits count for nothing. A dir with parts (BR-553) is judged as one run (run_gate_reasons)."""
@@ -559,7 +632,7 @@ def smoke_gate(runs, commit, scenario_ids):
         if part_names(d):
             if not ours and commit not in run_refs(d):
                 continue
-            reasons = run_gate_reasons(d, commit, scenario_ids)
+            reasons = run_gate_reasons(d, commit, scenario_ids, previous)
             if reasons:
                 rejected.append((name, '; '.join(reasons)))
             else:
@@ -582,6 +655,8 @@ def smoke_gate(runs, commit, scenario_ids):
                 rejected.append((name, f'its ref is {ref!r}, not {commit}'))
             continue
         reasons = smoke_reasons(v, scenario_ids)
+        why = previous_reason(v, commit, previous) if isinstance(v, dict) else None
+        reasons += [why] if why else []
         if reasons:
             rejected.append((name, '; '.join(reasons)))
         else:
@@ -598,7 +673,12 @@ def cmd_smoke_gate(a):
         print(f'refused: {a.commit} carries no emulator harness (no {SCENARIOS_DIR}/s<n>.py): '
               'there is no list of the scenarios its smoke must cover')
         return 1
-    accepted, rejected = smoke_gate(a.runs, a.commit, ids)
+    try:
+        previous = default_previous(a.repo, a.commit)
+    except Refused as e:
+        print(f'refused: the release {a.commit} updates cannot be named: {e}')
+        return 1
+    accepted, rejected = smoke_gate(a.runs, a.commit, ids, previous)
     if accepted:
         print(f'emulator: green smoke of {a.commit} ({span(ids)}): {os.path.join(a.runs, accepted[-1])}')
         return 0

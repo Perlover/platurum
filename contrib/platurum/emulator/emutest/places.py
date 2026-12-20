@@ -112,18 +112,30 @@ def clear(ctx) -> int:
     return n
 
 
+# BR-667: the dump's file lives outside the shared storage. In /sdcard (the device storage's root) every dump created and
+# removed a document of the folder DocumentsUI shows after «Show roots» → the device: MediaProvider told DocumentsUI, which
+# reloaded its list WHILE uiautomator walked it (a NullPointerException of childNafCheck about 0.1 s after the file was
+# created, 8 of 8 in smoke 07a48bbb7-20261219-131045 part 6 and its repeat), and the list never held still long enough
+# for «Download». /data/local/tmp is the shell's own directory: no provider sees it.
+UIA_XML = '/data/local/tmp/uiaw.xml'
+
+
 def uia_nodes(ctx) -> list:
     """every node of every window (uiautomator --windows, V2): [{'text', 'desc', 'rid', 'pkg', 'center'}]. The tool itself dies
     now and then while the windows change (G8; 11.12.2026: a NullPointerException of its childNafCheck) and leaves no
-    whole dump: taken again, three times at most, each repeat counted (`uia_dump_repeated`)"""
+    whole dump: taken again, three times at most, each repeat counted (`uia_dump_repeated`); three dead ones give [] and
+    are counted once more (`uia_dump_dead`: the callers' words when what they wait for never shows)"""
     for attempt in range(3):
-        ctx.dev.shell('rm -f /sdcard/uiaw.xml', check=False)
-        ctx.dev.shell('timeout 30 uiautomator dump --windows /sdcard/uiaw.xml', timeout=40, check=False)
-        xml = ctx.dev.shell('cat /sdcard/uiaw.xml 2>/dev/null', check=False)
+        ctx.dev.shell(f'rm -f {UIA_XML}', check=False)
+        ctx.dev.shell(f'timeout 30 uiautomator dump --windows {UIA_XML}', timeout=40, check=False)
+        xml = ctx.dev.shell(f'cat {UIA_XML} 2>/dev/null', check=False)
         if '<node ' in xml and xml.rstrip().endswith('>'):
             break
         ctx.measure['uia_dump_repeated'] = ctx.measure.get('uia_dump_repeated', 0) + 1
         time.sleep(1)
+    else:
+        ctx.measure['uia_dump_dead'] = ctx.measure.get('uia_dump_dead', 0) + 1
+        return []
     out = []
     for m in re.finditer(r'<node ([^>]*)>', xml):
         a = dict(re.findall(r'(\S+?)="([^"]*)"', m.group(1)))
@@ -144,7 +156,7 @@ def _tap_node(ctx, pred, what, timeout=10.0, still=False):
     """BR-564: the first DocumentsUI node `pred` takes, dumped again until it is there (≤ `timeout` s: a whole dump of a
     list still filling has no such node yet), each repeat counted (`docsui_redumps`); `still` (plan v3 Р1 п. 9): only
     once two dumps in a row show it at the same place. Tapped; returns the nodes of the dump it was found in"""
-    t0, prev = time.time(), None
+    t0, prev, dead0 = time.time(), None, ctx.measure.get('uia_dump_dead', 0)
     while True:
         nodes = _docs(uia_nodes(ctx))
         hit = [n for n in nodes if pred(n)]
@@ -153,9 +165,16 @@ def _tap_node(ctx, pred, what, timeout=10.0, still=False):
             return nodes
         prev = hit[0]['center'] if hit else None
         if time.time() - t0 > timeout:
-            raise HarnessError(f'DocumentsUI: no {what} within {timeout:.0f} s')
+            raise HarnessError(f'DocumentsUI: no {what} within {timeout:.0f} s{_dead_words(ctx, dead0)}')
         ctx.measure['docsui_redumps'] = ctx.measure.get('docsui_redumps', 0) + 1
         time.sleep(0.7)
+
+
+def _dead_words(ctx, dead0) -> str:
+    """BR-667: '' when every dump of a wait was read, else how many uiautomator left unreadable — the screen was not
+    seen, which a reader of the error must not take for «the screen had no such node»"""
+    dead = ctx.measure.get('uia_dump_dead', 0) - dead0
+    return f' (uiautomator died on {dead} dump(s) of the wait, three tries each: the screen was not read)' if dead else ''
 
 
 def _to_download(ctx, nodes):
@@ -170,7 +189,7 @@ def _to_download(ctx, nodes):
     _tap_node(ctx, lambda n: n['text'] == model and n['rid'] == 'android:id/title', f'root «{model}»')
     time.sleep(2)
     _tap_node(ctx, lambda n: n['text'] == 'Download' and n['rid'] == 'android:id/title', 'folder Download')
-    t0 = time.time()
+    t0, dead0 = time.time(), ctx.measure.get('uia_dump_dead', 0)
     while True:
         time.sleep(1)
         nodes = _docs(uia_nodes(ctx))
@@ -178,7 +197,7 @@ def _to_download(ctx, nodes):
         if crumbs[-1:] == ['Download']:
             return nodes
         if time.time() - t0 > 10:
-            raise HarnessError(f'DocumentsUI: not in the device storage\'s Download ({crumbs})')
+            raise HarnessError(f'DocumentsUI: not in the device storage\'s Download ({crumbs}){_dead_words(ctx, dead0)}')
 
 
 def save_in_download(ctx):

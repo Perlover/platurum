@@ -458,11 +458,30 @@ def step_read(its) -> dict:
             'line': any(its[i].get('text') == safety.STEP_LATER_LINE for i in sub)}
 
 
+FLICKABLES = ('QQuickFlickable', 'QQuickListView', 'QQuickGridView', 'Flickable_QMLTYPE', 'ListView_QMLTYPE',
+              'GridView_QMLTYPE')
+
+
+def viewport(its, i):
+    """the scene rect [x, y, w, h] the item `i` can be seen in: its nearest Flickable ancestor's (a ListView is one) —
+    what scrolls out of it is clipped or covered (BR-578: CloseChannelDialog's Flickable ends where its button bar
+    begins); None: no Flickable holds it"""
+    d = its[i]['depth']
+    for a in range(i - 1, -1, -1):
+        if its[a]['depth'] < d:
+            d = its[a]['depth']
+            if its[a].get('class', '').startswith(FLICKABLES) and its[a].get('rect'):
+                return its[a]['rect']
+    return None
+
+
 def in_window(ctx, name, tries=8):
-    """scrolls until the item named `name` lies inside the window — between the top bar and the window's bottom edge, a
-    pushed page has no navigation bar (places.visible's bounds are the tabs' pages') — or the page stops moving (a
-    Flickable at its bound) with the item inside; returns (items, index)"""
-    last = None
+    """scrolls until the centre of the item named `name` (where the tap lands) lies inside the window — between the top
+    bar and the window's bottom edge, a pushed page has no navigation bar (places.visible's bounds are the tabs' pages') —
+    AND inside its Flickable's own area (viewport: BR-578, a row under a dialog's button bar is inside the window but its
+    tap lands on the bar), or the page stops moving (a Flickable at its bound) with the item inside; returns (items,
+    index). Never inside: a harness error naming where the centre is and the area it must be in"""
+    last, where = None, 'not in the tree'
     for _ in range(tries):
         its = ctx.tree()
         idx = find(its, name=name)
@@ -470,16 +489,21 @@ def in_window(ctx, name, tries=8):
         if idx:
             x, y, w, hh = its[idx[-1]]['rect']
             mid = y + hh / 2
-            if places.WINDOW_TOP < mid < h - 8:
+            top, bottom = places.WINDOW_TOP, h - 8
+            vp = viewport(its, idx[-1])
+            if vp:
+                top, bottom = max(top, vp[1]), min(bottom, vp[1] + vp[3] - 8)
+            where = f'its centre at y {mid:g}, the area it can be tapped in y {top:g}–{bottom:g}'
+            if top < mid < bottom:
                 return its, idx[-1]
             if last == its[idx[-1]]['rect']:
                 break
             last = its[idx[-1]]['rect']
-            ctx.dev.shell('input swipe 540 1500 540 900 400' if mid > h - 8 else 'input swipe 540 900 540 1500 400')
+            ctx.dev.shell('input swipe 540 1500 540 900 400' if mid >= bottom else 'input swipe 540 900 540 1500 400')
         else:
             ctx.dev.shell('input swipe 540 1700 540 700 500')
         time.sleep(1.2)
-    raise HarnessError(f'{name} never came into the window')
+    raise HarnessError(f'{name} never came into the window ({where})')
 
 
 def still_rect(ctx, name, bound=10.0):

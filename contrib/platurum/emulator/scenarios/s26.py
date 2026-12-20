@@ -1,9 +1,10 @@
 """S26 update-over-previous-release (BR-644, track emu-update): the app updated over the previous release keeps the
 wallet, its history, the channel, the saved request, the on-chain coins and the place of the channel backup.
 
-The previous release is a parameter: PREVIOUS_RELEASE below (the tag; `make smoke|prove … PREVIOUS=<ref>` overrides it),
-its test APK found or built by run.sh like REF's and checked against it (emu.py check-previous). Stand Ф1 (B), its own
-line in sessions.txt: every run uninstalls the app (S26 starts from a fresh install of the previous release, so nothing
+The previous release is the release REF updates (BR-651: the highest tag v<a>.<b>.<c> that is a proper ancestor of REF,
+emu.py default_previous; `make smoke|prove … PREVIOUS=<ref>` overrides it for a run of its own, which the release gate
+refuses), its test APK found or built by run.sh like REF's and checked against it (emu.py check-previous). Stand Ф1 (B),
+its own line in sessions.txt: every run uninstalls the app (S26 starts from a fresh install of the previous release, so nothing
 of an earlier run or of W1 is left on the device) — after it only S26 may run (F7).
 Path (emutest/update.py): the app uninstalled, the previous APK installed, a config without a wallet; the new-wallet
 wizard of THAT build restores W2, a seed drawn for the run (name w1, password 135791, as Ф7's); bitcoind pays W2's first
@@ -30,7 +31,7 @@ Named checks:
   s26.backup   — the place's row still ticked, the same file and the same answer on copying, its file written after the payment ← fault
                  s26-place-forgotten [py] (the backup's record dropped when the file is loaded).
 After a red s26.opens nothing else is read (the others `missing`). The premise that the app before the update IS the
-previous release (versionName and the code of its APK, version.pyc) is a harness error when it fails: S26 never passes
+previous release (versionName and the code of its APK: version.pyc, or the file check-previous chose) is a harness error when it fails: S26 never passes
 on REF alone.
 Diagnostics: the seconds of the steps, the versions and times Android reports, the seed's draws, the funding's fee.
 """
@@ -44,7 +45,7 @@ from emutest.stand import RpcError
 
 ID = 'S26'
 TITLE = 'update-over-previous-release'
-PREVIOUS_RELEASE = 'v1.3.1'      # the release this one updates; the next release moves this one value
+INSTALLS_PREVIOUS = True         # it installs the release REF updates before REF (BR-651: emu.py previous_of names it)
 BOOTS = True                     # the scenario installs and starts the app itself (a fault is overlaid after the update)
 F7 = True                        # it uninstalls the app: the stand's W1 is gone from the device, only S26 runs after it
 FAULTS = {'s26-fresh-install': 's26.opens', 's26-history-empty': 's26.history', 's26-channels-lost': 's26.channel',
@@ -163,8 +164,8 @@ def _run(ctx):
     opened = update.open_wallet(ctx, first)
     step('opened')
     ok, msg = update.judge_opens(pkg, prev, opened)
-    if ok and update.device_sha(ctx, f'files/app/{update.VERSION_PYC}') != prev['ref_version_pyc']:
-        raise HarnessError('S26: after the update the app does not run REF\'s code (version.pyc)')
+    if ok and update.device_sha(ctx, f'files/app/{update.marker(prev)}') != prev['ref_version_pyc']:
+        raise HarnessError(f'S26: after the update the app does not run REF\'s code ({update.marker(prev)})')
     c = Check('s26.opens', ok, msg)
     if not ok:
         c.evidence = ctx.save_evidence('s26-opens')

@@ -1,7 +1,7 @@
 """S26 — the app updated over the previous release (BR-644, track emu-update): what the scenario needs of the device, the
 stand and the two builds.
 
-The previous release's test APK (the tag the scenario names, PREVIOUS_RELEASE; `make … PREVIOUS=<ref>` overrides it) is
+The previous release's test APK (the release REF updates, emu.py default_previous; `make … PREVIOUS=<ref>` overrides it) is
 found or built by run.sh like REF's, checked against REF's (emu.py check-previous: the same package, the same debug key,
 a versionCode not above REF's, the same probe, the same directory — the session mounts it as /apks) and named in the work dir's
 run.json (`previous`). A run of S26: the app UNINSTALLED (its data gone with it: every run starts from a fresh install of
@@ -35,7 +35,8 @@ SEED_PREFIX_SEGWIT = '100'           # electrum/version.py SEED_PREFIX_SW: the s
 SEED_WORDS = 12
 TPRV = bytes.fromhex('04358394')     # BIP32's version bytes of a testnet private key («tprv»; regtest uses them too)
 _B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-VERSION_PYC = 'electrum/version.pyc'  # PLATURUM_VERSION lives in version.py: its packed bytes tell the two builds apart
+VERSION_PYC = 'electrum/version.pyc'  # PLATURUM_VERSION lives in version.py: its packed bytes tell two releases apart
+                                     # (between two releases another file does: emu.py code_marker, run.json previous.marker)
 
 
 # --- the run's seed and its coins (bitcoind derives the addresses) ------------------------------------------------------
@@ -180,20 +181,29 @@ def uninstall(ctx):
     ctx.dev.shell(f'rm -f {places.DOWNLOAD}/*', check=False)
 
 
+def marker(prev: dict) -> str:
+    """the packed file that tells the previous release's code from REF's (emu.py check-previous; a run.json of before
+    expansion 2 of track s26-prev names none: version.pyc)"""
+    return prev.get('marker') or VERSION_PYC
+
+
 def install_previous(ctx, prev: dict) -> dict:
     """the previous release installed fresh, its config without a wallet (Ф7's), started up to the wizard's first page;
     the premise that it IS the previous release: Android's versionName is its build record's and the code the app
-    runs is its APK's (version.pyc) — else a harness error (S26 must never pass on REF alone)"""
+    runs is its APK's (the packed file emu.py check-previous chose to tell the two builds apart, run.json `previous.marker`:
+    version.pyc, or between two releases another file of the code) — else a harness error (S26 must never pass on REF
+    alone)"""
     uninstall(ctx)
     adb_install(ctx, f'{APKS}/{prev["apk"]}', update=False)
     ctx.dev.shell(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS', check=False)
     ctx.provision_config()
     first = restore.start_new_phone(ctx)
     info = installed(ctx)
-    sha = device_sha(ctx, f'files/app/{VERSION_PYC}')
+    mark = marker(prev)
+    sha = device_sha(ctx, f'files/app/{mark}')
     if info.get('versionName') != prev['version_name'] or sha != prev['version_pyc']:
         raise HarnessError(f'S26: the installed app is not the previous release: versionName {info.get("versionName")!r} '
-                           f'(its record: {prev["version_name"]!r}), version.pyc {"its APK" if sha == prev["version_pyc"] else "another"}')
+                           f'(its record: {prev["version_name"]!r}), {mark} {"its APK" if sha == prev["version_pyc"] else "another"}')
     if first != 'WCWalletName':
         raise HarnessError(f'S26: the previous release did not open the new-wallet wizard on its name page ({first})')
     return info

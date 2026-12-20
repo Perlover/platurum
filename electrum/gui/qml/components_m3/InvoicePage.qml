@@ -10,7 +10,10 @@ import "controls"
 // "Pay invoice" of the Material 3 GUI (replaces the classic InvoiceDialog, see PaymentFlow).
 // repeats: components/InvoiceDialog.qml:13-27, 56-71, 75-461, 465-545 @ 4f36c4489 (contract, status, address,
 // description, amount and its editing with Max and fiat, technical properties, Save / Pay..., onCompleted,
-// broadcast success, fiat updates). Only the look differs; the logic and its conditions are those of the classic.
+// fiat updates). Only the look differs; the logic and its conditions are those of the classic. Platurum (BR-665, track
+// send-outcome plan v2 D5): no «Payment sent.» on broadcast success — the payment window shows the outcome and
+// PaymentFlow.payOnchain takes this page off the stack when its tx was broadcast. BR-669 (plan v2 D8): the amount screen of
+// an on-chain payment has the optional label of the transaction (labelFieldShown, takeLabel()).
 // Contract = the contract of InvoiceDialog used by PaymentFlow and Invoices.qml: invoice, payImmediately,
 // broadcastTxid, doPay, invoiceAmountChanged, close() (takes this page off the stack, only when it is on top);
 // plus `flow` (PaymentFlow, set on creation: the page is loaded by URL, PaymentFlow.doPay() pays).
@@ -24,6 +27,15 @@ M3Page {
     property var invoice  // type Invoice
     property bool payImmediately: false
     property string broadcastTxid
+
+    // Platurum (BR-669, plan v2 D8): the label field is shown on the amount screen of an on-chain invoice; what it holds
+    // goes into the payment window's field (PaymentFlow.payOnchain); the word the keyboard is still composing is
+    // committed first, as ConfirmTxDialog.takeLabel() does
+    readonly property bool labelFieldShown: labelField.visible
+    function takeLabel() {
+        Qt.inputMethod.commit()
+        return labelField.text
+    }
 
     signal doPay
     signal invoiceAmountChanged
@@ -547,6 +559,7 @@ M3Page {
 
                         M3Card {
                             id: maxAmountCard
+                            objectName: 'invoiceMaxAmountCard'
                             Layout.fillWidth: true
                             visible: amountMax.checked && maxAmountMessage.text
                             color: m3.surfaceContainer
@@ -567,6 +580,18 @@ M3Page {
                                     }
                                 }
                             }
+                        }
+
+                        // Platurum (BR-669, plan v2 D8): below the fiat amount (the owner's order: the amount in sat, the
+                        // fiat, then the label), after the explanation of Max, which belongs to the amount (review 1
+                        // B-N2); prefilled by the URI's BIP21 `label`
+                        M3TextField {
+                            id: labelField
+                            objectName: 'invoiceLabelField'
+                            Layout.fillWidth: true
+                            visible: !root._isLightning
+                            label: qsTranslate('InvoiceDialog', 'Label (optional)')
+                            text: invoice.bip21Label || ''
                         }
                     }
                     // Platurum (BR-425): why the locked field (BR-389) does not change and how to pay another amount —
@@ -934,20 +959,6 @@ M3Page {
         if (payImmediately) {
             if (invoice.canPay) {
                 doPay()
-            }
-        }
-    }
-
-    Connections {
-        target: Daemon.currentWallet
-        function onBroadcastSucceeded(txid) {
-            if (root.broadcastTxid == txid) {
-                // our txid was broadcast successfully, close the page and show success popup
-                root.close()
-                var successdialog = app.messageDialog.createObject(app, {
-                    text: qsTranslate('InvoiceDialog', 'Payment sent.')
-                })
-                successdialog.open()
             }
         }
     }

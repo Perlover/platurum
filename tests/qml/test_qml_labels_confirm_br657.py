@@ -10,7 +10,8 @@ visible), its text, the line under it, and what takeLabel() — the value Paymen
 returns.
 
 Linter (reads a product file as text): TestPaymentFlowHandsTheLabel — PaymentFlow.qml's payOnchain opens the window with
-the field and hands takeLabel() to the finalizer before signing; the factory's behaviour on a device is S27's s27.send.
+the field (prefilled by the amount screen's label, else the URI's — BR-669) and hands takeLabel() to the finalizer before
+signing, in both of its handlers (BR-665); the factory's behaviour on a device is S27's s27.send and s27.amount_label.
 Expected values: literals written here (the URI's label 'Luke', the message 'Order 42', the digits typed).
 """
 import os
@@ -105,9 +106,16 @@ class TestPaymentFlowHandsTheLabel(unittest.TestCase):
             text = f.read()
         body = text[text.index('    function payOnchain(invoicedialog, invoice) {'):]
         body = body[:body.index('\n    }\n') + 6]
-        for line in ('labelShown: true', 'labelPrefill: invoice.bip21Label', 'labelDefault: invoice.message'):
+        for line in ('labelShown: true',
+                     # BR-669 (track send-outcome plan v2 D8): the amount screen's label first, else the URI's
+                     'labelPrefill: pageLabel ? invoicedialog.takeLabel() : invoice.bip21Label',
+                     'labelDefault: invoice.message'):
             self.assertIn(line, body)
-        handler = body[body.index('dialog.accepted.connect(function() {'):]
-        first = re.search(r'dialog\.finalizer\.(\w+)', handler)
-        self.assertEqual('label', first.group(1))  # set before saveOrShow / sign / signAndSend
-        self.assertIn('dialog.finalizer.label = dialog.takeLabel()', handler)
+        # BR-665 (plan v2 D5): two handlers — a wallet that cannot complete alone (accepted) and the window that shows
+        # the outcome (sendRequested); in both the label is handed first, before saveOrShow / sign / signAndSend
+        for start in ('dialog.accepted.connect(function() {', 'dialog.sendRequested.connect(function() {'):
+            handler = body[body.index(start):]
+            handler = handler[:handler.index('\n        })\n')]
+            first = re.search(r'dialog\.finalizer\.(\w+)', handler)
+            self.assertEqual('label', first.group(1), start)
+            self.assertIn('dialog.finalizer.label = dialog.takeLabel()', handler)

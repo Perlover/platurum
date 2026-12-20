@@ -173,7 +173,7 @@ Item {
     // when SendPage is on top, otherwise it is pushed, so that a scan or a link never takes away the page
     // the user is on. An InvoicePage on top that shows the same invoice object is replaced as well: it would
     // only duplicate the new page (both bound to the one object). While a payment of that page is under way
-    // (InvoicePage.paymentUnderway()) it is not replaced, so that its "Payment sent." still comes: the new
+    // (InvoicePage.paymentUnderway()) it is not replaced, so that the payment still reports to it: the new
     // page is pushed, and the old one is marked superseded (it shows nothing and leaves the stack when the
     // user comes back to it), so that it never offers the new invoice under the old input.
     // A page that takes the place of the page on top is made before the replacement (app.makePage): when it cannot be
@@ -395,35 +395,81 @@ Item {
     }
 
     function payOnchain(invoicedialog, invoice) {
+        // Platurum (BR-665, track send-outcome plan v2 D5 + check v1 N12): a wallet that signs and broadcasts by itself
+        // (2FA included) gets the window that shows the outcome; known before the window is made
+        var canComplete = !Daemon.currentWallet.isWatchOnly && Daemon.currentWallet.canSignWithoutCosigner
+        // Platurum (BR-669, plan v2 D8): the label typed on the amount screen (InvoicePage's field, shown there for an
+        // on-chain amount being entered) goes on into the window's field; else the URI's BIP21 `label` as before
+        var pageLabel = invoicedialog && invoicedialog.m3InvoicePage === true && invoicedialog.labelFieldShown === true
         var dialog = confirmPaymentDialog.createObject(mainView, {
                 address: invoice.address,
                 satoshis: invoice.amountOverride.isEmpty
                     ? invoice.amount
                     : invoice.amountOverride,
                 message: invoice.message,
-                // Platurum (BR-657, track labels plan v2 Р4 + Q1): the label field, prefilled by the URI's BIP21 `label`
+                // Platurum (BR-657, track labels plan v2 Р4 + Q1): the label field, prefilled by the amount screen's label
+                // (BR-669) or the URI's BIP21 `label`
                 labelShown: true,
-                labelPrefill: invoice.bip21Label,
-                labelDefault: invoice.message
+                labelPrefill: pageLabel ? invoicedialog.takeLabel() : invoice.bip21Label,
+                labelDefault: invoice.message,
+                showsOutcome: canComplete
         })
-        var canComplete = !Daemon.currentWallet.isWatchOnly && Daemon.currentWallet.canSignWithoutCosigner
+        // a wallet that cannot complete the tx alone (watch-only, a co-signer): the window closes, as before
         dialog.accepted.connect(function() {
+            // the window that shows the outcome sends by sendRequested only: an accept there never signs a tx it would
+            // not broadcast (review 1 A-F5)
+            if (canComplete)
+                return
             dialog.finalizer.label = dialog.takeLabel()  // BR-657: set on the tx once its txid is final
             if (invoice.canSave)
                 if (!invoice.saveInvoice())
                     return
-            if (!canComplete) {
-                if (Daemon.currentWallet.isWatchOnly) {
-                    dialog.finalizer.saveOrShow()
-                } else {
-                    dialog.finalizer.sign()
-                }
+            if (Daemon.currentWallet.isWatchOnly) {
+                dialog.finalizer.saveOrShow()
             } else {
-                // store txid in invoicedialog so the dialog can detect broadcast success
-                invoicedialog.broadcastTxid = dialog.finalizer.finalizedTxid
-                dialog.finalizer.signAndSend()
+                dialog.finalizer.sign()
             }
         })
+        // BR-665 (plan v2 D3, D5): «Pay...» of the window that stays; also the retry of the same signed tx after a refusal
+        // (the finalizer decides: QETxFinalizer.signAndSend). An invoice that cannot be saved leaves the window as it was.
+        dialog.sendRequested.connect(function() {
+            dialog.finalizer.label = dialog.takeLabel()  // BR-657: set on the tx once its txid is final
+            if (invoice.canSave)
+                if (!invoice.saveInvoice())
+                    return
+            // store txid in invoicedialog: its paymentUnderway() while the payment is under way
+            invoicedialog.broadcastTxid = dialog.finalizer.finalizedTxid
+            dialog.finalizer.signAndSend()
+        })
+        // BR-665 (D5, check v1 N3, check-2 N6): the payment's page leaves when the tx was broadcast (under the window,
+        // so «Close» lands where «Ok» of the old «Payment sent.» did) — a page still there and on top only
+        dialog.finalizer.sendSucceeded.connect(function(txid) {
+            try {
+                if (invoicedialog && invoicedialog.m3InvoicePage === true)
+                    invoicedialog.close()
+            } catch (e) {
+                console.log('M3: payOnchain: the payment page is gone')
+            }
+        })
+        // BR-665 (D2, D5, check v1 E1, N4): the window is destroyed once it is closed and nothing runs any more; a window
+        // closed while sending (detached) when its outcome arrives
+        var gone = false
+        var destroyLater = function() {
+            if (gone)
+                return
+            gone = true
+            Qt.callLater(function() { dialog.destroy() })
+        }
+        if (canComplete) {
+            dialog.closed.connect(function() {
+                if (dialog.finalizer.sendState !== 'sending')
+                    destroyLater()
+            })
+            dialog.finalizer.sendStateChanged.connect(function() {
+                if (!dialog.opened && dialog.finalizer.sendState !== 'sending')
+                    destroyLater()
+            })
+        }
         dialog.open()
     }
 
@@ -683,6 +729,11 @@ Item {
         function onOtpRequested() {
             console.log('OTP requested')
             var dialog = otpDialog.createObject(mainView)
+            // BR-665 (plan v2 D1): closed before a code was sent — the signing that asked for it is over (the payment
+            // window back to «Pay...»); no-op for a signing that gave no way back
+            dialog.rejected.connect(function() {
+                Daemon.currentWallet.cancelOtp()
+            })
             dialog.open()
         }
         function onBroadcastFailed(txid, code, message) {
@@ -759,8 +810,11 @@ Item {
                             }
                         }
                         showExport(getSerializedTx(), msg)
+                        _confirmPaymentDialog.destroy()
+                    } else if (!_confirmPaymentDialog.showsOutcome) {
+                        _confirmPaymentDialog.destroy()
                     }
-                    _confirmPaymentDialog.destroy()
+                    // BR-665 (plan v2 D2, check v1 E1): the window that shows the outcome stays — payOnchain destroys it
                 }
                 onSignError: (message) => {
                     var dialog = app.messageDialog.createObject(mainView, {

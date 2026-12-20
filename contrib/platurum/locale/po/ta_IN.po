@@ -8821,6 +8821,14 @@ msgid "This may result in higher transaction fees."
 msgstr "இதனால் பரிவர்த்தனைக் கட்டணங்கள் அதிகமாகலாம்."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "பரிவர்த்தனை அனுப்பப்பட்டது"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "இறுதிசெய்..."
 
@@ -9673,10 +9681,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "இந்தக் கோப்பில், “பதிவுக் கோப்பைப் பகிர்” செய்யும் மாற்றீடுகள் இல்லாத பதிவு இருக்கும். இதில் உங்கள் முகவரிகள், பரிவர்த்தனைகள் மற்றும் தொகைகள், நோட்கள் மற்றும் சேனல்கள், விலைப்பட்டியல்கள் அவற்றின் விளக்கங்களுடன், நீங்கள் திறந்த இணைப்புகள், உங்கள் வாலட்டுகளின் பெயர்கள், நீங்கள் இணையும் சேவையகங்கள் மற்றும் உங்கள் தொலைபேசியின் மாடல் ஆகியவை தெரியும். இந்தக் கோப்பைப் பெறுபவர் உங்கள் பணப்பரிமாற்றங்களையும் இருப்புகளையும் பார்க்க முடியும். நீங்கள் நம்பும் டெவலப்பருடன் மட்டுமே இதைப் பகிரவும். Platurum தானாக எதையும் பதிவேற்றாது: சிஸ்டத்தின் “பகிர்” சாளரம் திறக்கும், கோப்பை யார் பெறுவது என்பதை நீங்களே தேர்வு செய்கிறீர்கள். Android 10 மற்றும் அதற்குப் பிந்தைய பதிப்புகளில், நீங்கள் நீக்கும் வரை ஒரு நகல் பதிவிறக்கங்கள் (Downloads) கோப்புறையிலும் இருக்கும்."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "இந்த வாலட்டில் இன்னும் பரிவர்த்தனைகள் இல்லை"
@@ -9803,6 +9807,10 @@ msgid "Max"
 msgstr "அதிகபட்சம்"
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "லேபிள் (விருப்பத்தேர்வு)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "தொகை விலைப்பட்டியலுடன் சேமிக்கப்பட்டுள்ளது, எனவே அதை இங்கே மாற்ற முடியாது, மீண்டும் முயன்றாலும் அதே தொகையே செலுத்தப்படும். வேறு தொகையைச் செலுத்த, விலைப்பட்டியலை மீண்டும் ஒட்டவும்."
 
@@ -9865,10 +9873,6 @@ msgstr "மறை"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "பணம் செலுத்தப்பட்டது."
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12664,6 +12668,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "பணம் செலுத்தப்பட்டது."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "இந்தச் சாதனம் hardened அல்லாத பாதைகளுக்கான xpub-களை வெளிப்படுத்தாது"

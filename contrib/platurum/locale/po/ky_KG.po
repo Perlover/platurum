@@ -8821,6 +8821,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Бул транзакция комиссияларын жогорулатышы мүмкүн."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Транзакция жөнөтүлдү"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Аяктоо..."
 
@@ -9673,10 +9681,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Файлда журнал «Журнал файлын бөлүшүү» жасаган алмаштырууларсыз болот. Анда даректериңиз, транзакцияларыңыз жана суммаларыңыз, түйүндөр жана каналдар, эсептер сүрөттөмөлөрү менен, сиз ачкан шилтемелер, капчыктарыңыздын аттары, сиз туташкан серверлер жана телефонуңуздун модели көрүнөт. Файлды алган адам төлөмдөрүңүздү жана баланстарыңызды көрө алат. Аны ишенген иштеп чыгуучуңуз менен гана бөлүшүңүз. Platurum өзү эч нерсени эч жакка жөнөтпөйт: системанын «Бөлүшүү» терезеси ачылат жана файлды ким аларын өзүңүз тандайсыз. Android 10 жана андан кийинки версияларда көчүрмөсү сиз өчүрмөйүнчө Жүктөөлөр папкасында да кала берет."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "Бул капчыкта азырынча транзакциялар жок"
@@ -9803,6 +9807,10 @@ msgid "Max"
 msgstr "Макс"
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Белги (милдеттүү эмес)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Сумма эсеп менен бирге сакталган, ошондуктан аны бул жерде өзгөртүүгө болбойт жана жаңы аракетте ошол эле сумма төлөнөт. Башка сумманы төлөө үчүн эсепти кайра чаптаңыз."
 
@@ -9865,10 +9873,6 @@ msgstr "Жашыруу"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "Төлөм жөнөтүлдү."
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12664,6 +12668,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "Төлөм жөнөтүлдү."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Бул түзмөк катууланбаган жолдорго туура келген xpub-тарды ачыкка чыгарбайт"

@@ -8768,6 +8768,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Dies kann zu höheren Transaktionsgebühren führen."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Transaktion gesendet"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr ""
 
@@ -9620,10 +9628,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Die Datei enthält das Log ohne die Ersetzungen, die „Logdatei teilen“ vornimmt. Sie zeigt Ihre Adressen, Transaktionen und Beträge, Knoten und Kanäle, Rechnungen mit ihren Beschreibungen, Links, die Sie geöffnet haben, die Namen Ihrer Geldbörsen, die Server, mit denen Sie sich verbinden, und das Modell Ihres Telefons. Wer die Datei erhält, kann Ihre Zahlungen und Guthaben sehen. Teilen Sie sie nur mit einem Entwickler, dem Sie vertrauen. Platurum lädt von sich aus nichts hoch: Das „Teilen“-Fenster des Systems öffnet sich, und Sie wählen, wer die Datei erhält. Unter Android 10 und höher bleibt außerdem eine Kopie in Downloads, bis Sie sie löschen."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
@@ -9750,6 +9754,10 @@ msgid "Max"
 msgstr "Max"
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Beschreibung (optional)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Der Betrag ist zusammen mit der Rechnung gespeichert, daher lässt er sich hier nicht ändern, und bei einem neuen Versuch wird derselbe Betrag bezahlt. Um einen anderen Betrag zu bezahlen, fügen Sie die Rechnung erneut ein."
 
@@ -9811,10 +9819,6 @@ msgstr "Ausblenden"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

@@ -184,7 +184,8 @@ class QETxDetails(QObject, QtEventListener):
             self._logger.warning(f'no label carried: the conflicts of the new tx are unknown: {type(e).__name__}: {e}')
             return
         if old_txid in conflicts:
-            wallet.carry_label_to_replacement(self._txid, [old_txid])
+            # BR-662 (track send-outcome plan v2 D7): the new tx (not stored yet) tells which invoices it still pays
+            wallet.carry_label_to_replacement(self._txid, [old_txid], new_tx=self._tx)
 
     labelChanged = pyqtSignal()
     @pyqtProperty(str, notify=labelChanged)

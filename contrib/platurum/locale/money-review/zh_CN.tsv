@@ -1122,3 +1122,4 @@ ChannelBackup	The opening transaction did not pass its signature check and was n
 	Please select a different swap provider.	both	f8019938b51640c4fbee3066ea3b598503ce9d65d501d755300a5982afd3204b	electrum	OK		Please choose another exchange (兑换, conversion) service provider.
 ExplainMoney|	Held for a pending transaction	both	f57218138771847c3cdcfda8f964c04aa4622f872f7eefddafb917aa85aae43c	fork	OK	the on-chain balance sheet: coins held back from the spendable amount	Reserved for pending transaction
 ExplainMoney|	until that transaction is signed or confirmed	both	2bcaa7b6e7f037939ddae08c16eabba2941f32b0bca5a5b089e044bbfff5cc1e	fork	OK	when the held coins become spendable again	until that transaction is signed or confirmed
+ConfirmTxDialog|	Transaction sent	both	4c891cbf9515eb8eb11c71d733fcb7231721630f3c26e9ba5a51ae464a63cbc7	fork	OK		Transaction already sent

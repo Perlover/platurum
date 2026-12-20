@@ -1,0 +1,12 @@
+{
+ "id": "s6-notice-not-held",
+ "layer": "py",
+ "scenario": "S6",
+ "check": "s6.one_notice",
+ "br": "BR-665",
+ "why": "BR-665 (track send-outcome, the track's own break): TxNotifier reads no hold — the payment the window showed is announced by the snackbar «New transaction: sent …» as well",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "                state = self._notice_state(wallet, tx)\n",
+ "new": "                _platurum_fault = 'PLATURUM-FAULT s6-notice-not-held'\n                state = None\n",
+ "expect": "a snackbar besides the window's green line"
+}

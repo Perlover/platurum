@@ -4,14 +4,21 @@ by an intent is paid through ConfirmTx — and the transaction pays the payee ex
 Stand Ф0: the payee is a new address of bitcoind's miner wallet (plan v2 §0 F11: the oracle is bitcoind, the payee
 does not matter). The fee rate: 5 sat/vB from the provisioned config (`fee_policy.default = feerate:5000`, D9').
 Path: `am start -a VIEW -d bitcoin:<payee>?amount=0.0005` → the invoice page → Pay... → ConfirmTx («Confirm Payment»)
-→ its Pay... → «Sign and send on-chain transaction?» Yes → «Payment sent.» Ok (measured on the device, 06.12).
+→ its Pay... → «Sign and send on-chain transaction?» Yes → the window stays: «Transaction sent» and «Close» (BR-665, track
+send-outcome: the owner's variant (б) of 19.12) → Close.
 Expected values from bitcoind (D4): exactly one new transaction in the mempool, and its output to the payee is 0.0005 BTC
 = 50 000 sat — the amount of the request the stand made.
-Named check (D3): s6.chain.output_to_payee ← fault s6-finalizer-half [py] (qetxfinalizer.py: the transaction built with
+Named checks (D3): s6.chain.output_to_payee ← fault s6-finalizer-half [py] (qetxfinalizer.py: the transaction built with
 half the amount; ConfirmTx still shows 50 000). bitcoind answering with another value is an assertion (D13).
-Diagnostics: the fee rate by bitcoind (fee / vsize) in [5; 5.5) sat/vB; ConfirmTx showed «50 000»; s6.notices (BR-656,
-track pay-notice: a measurement, not a verdict) — the snackbar texts seen from «Yes» until NOTICE_AFTER_OK_S s after
-«Payment sent.» Ok, with the buttons each lay over and whether a dialog was open then.
+BR-665 (track send-outcome plan v2): s6.outcome — after the payment is in bitcoind's mempool the window «Confirm Payment» is
+still open and shows «Transaction sent» with an enabled «Close» ← fault s6-no-green-line [qml] (the window's green line
+never shown); s6.no_modal — no «Payment sent.» on the screen from «Yes» until
+NOTICE_AFTER_CLOSE_S s after «Close» ← fault s6-payment-sent-back [qml] (PaymentFlow opens «Payment sent.» on the
+finalizer's success); s6.one_notice — no snackbar «New transaction…» in the same span (the window's green line is the
+payment's one notice) ← fault s6-notice-not-held [py] (TxNotifier reads no hold).
+Diagnostics: the fee rate by bitcoind (fee / vsize) in [5; 5.5) sat/vB; ConfirmTx showed «50 000»; s6.notices (BR-656: the
+snackbars seen, with the buttons each lay over and whether a dialog was open then); s6.after_close — Home is on top after
+«Close» (where «Ok» of the old «Payment sent.» left the person: the intent's invoice page was over Home).
 """
 import time
 from decimal import Decimal
@@ -25,12 +32,14 @@ from emutest.stand import btc_to_sat, rpc
 
 ID = 'S6'
 TITLE = 'onchain-send-confirmtx'
-FAULTS = {'s6-finalizer-half': 's6.chain.output_to_payee'}
+FAULTS = {'s6-finalizer-half': 's6.chain.output_to_payee', 's6-no-green-line': 's6.outcome',
+          's6-payment-sent-back': 's6.no_modal', 's6-notice-not-held': 's6.one_notice'}
 STIMULI = ()
 AMOUNT_BTC = Decimal('0.0005')
 AMOUNT_SAT = 50_000
 WAIT_TX_S = 45
-NOTICE_AFTER_OK_S = 6.0          # s the screen is watched after «Payment sent.» Ok (a snackbar lasts 5 s)
+NOTICE_AFTER_CLOSE_S = 8.0       # s the screen is watched after «Close» (a snackbar lasts 5 s; TxNotifier's tick 0.5 s)
+OUTCOME_S = 20                   # s for the window's outcome once the tx is in bitcoind's mempool
 
 
 def mine(n=1):
@@ -84,8 +93,14 @@ def run(ctx):
     t0 = time.time()
     new = []
     seen = []
+    modal = []
+
+    def watch(its):
+        seen.extend(n for n in notices(its) if n not in seen)
+        if find(its, text='Payment sent.') and not modal:
+            modal.append(round(time.time() - t0, 1))
     while time.time() - t0 < WAIT_TX_S:
-        seen += [n for n in notices(ctx.tree()) if n not in seen]
+        watch(ctx.tree())
         new = [t for t in rpc('getrawmempool') if t not in before]
         if new:
             time.sleep(2)
@@ -109,15 +124,35 @@ def run(ctx):
     checks.append(Check('s6.chain.feerate', Decimal(5) <= rate < Decimal('5.5'),
                         f'{rate:.3f} sat/vB (fee {btc_to_sat(e["fees"]["base"])} sat, vsize {e["vsize"]})',
                         diagnostic=True))
+    # BR-665: the window that sent the payment shows its outcome and stays until «Close»
+    def outcome(its):
+        watch(its)
+        close = [i for i in find(its, text='Close') if its[i].get('enabled', True)]
+        return (find(its, text='Transaction sent') and find(its, text='Confirm Payment') and close) or None
+    shown = ctx.wait_for(outcome, OUTCOME_S, step=0.5)
+    checks.append(Check('s6.outcome', bool(shown), '' if shown else
+                        f'no open «Confirm Payment» with «Transaction sent» and an enabled «Close» within {OUTCOME_S} s '
+                        f'of the tx in the mempool: {texts(ctx.tree())[:30]}'))
+    t1 = time.time()
+    while shown and time.time() - t1 < 3:     # the tx's own notice would come now (TxNotifier's batch): the window open
+        watch(ctx.tree())
+        time.sleep(0.3)
+    if shown:
+        tap_text(ctx, 'Close')
     mine()
-    if ctx.wait_for(lambda its: (seen.extend(n for n in notices(its) if n not in seen)
-                                 or find(its, text='Payment sent.')) or None, 10):
-        tap_text(ctx, 'Ok')
-        t1 = time.time()
-        while time.time() - t1 < NOTICE_AFTER_OK_S:
-            seen += [n for n in notices(ctx.tree()) if n not in seen]
-            time.sleep(0.3)
+    t1 = time.time()
+    while time.time() - t1 < NOTICE_AFTER_CLOSE_S:
+        watch(ctx.tree())
+        time.sleep(0.3)
+    checks.append(Check('s6.no_modal', not modal, '' if not modal else
+                        f'«Payment sent.» on the screen {modal[0]} s after «Yes»'))
+    own = [n for n in seen if n[0].startswith('New transaction')]
+    checks.append(Check('s6.one_notice', not own, '' if not own else
+                        f'a snackbar besides the window\'s green line: {own}'))
     checks.append(Check('s6.notices', True, f'snackbars seen (text, buttons under it, a dialog open): {seen}',
+                        diagnostic=True))
+    home = bool(find(ctx.tree(), name='homePartOnchain'))
+    checks.append(Check('s6.after_close', home, '' if home else f'after «Close»: {texts(ctx.tree())[:20]}',
                         diagnostic=True))
     back_home(ctx)
     return checks

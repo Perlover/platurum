@@ -1136,3 +1136,4 @@ Addresses|	change addresses	both	94c1651171ddf90d40a8f52f1ee0fb2ad7525ab602a4c3d
 ConfirmTxDialog|	Use multiple change addresses	both	8a8671ace3a96c04cb2fcdb9b52672314128c5b7039e5904814e626baa103344	electrum	OK		Use multiple addresses for small change
 ExplainMoney|	Held for a pending transaction	both	9f949c7fe1698310b25e9a908c5d09d8a022385880a26dcfd5c4206a3de9a469	fork	OK	the on-chain balance sheet: coins held back from the spendable amount	Withheld for pending transaction
 ExplainMoney|	until that transaction is signed or confirmed	both	e07382d7ab04ddc6663ccf33e394223343d162be4965ea63bea577b7a5f26b65	fork	OK	when the held coins become spendable again	until this transaction is signed or confirmed
+ConfirmTxDialog|	Transaction sent	both	22adaffa41f12fb05f8fcc6e04ee496fa0339de59b8b8cc3d7af043a08683d6f	fork	OK		Transaction sent

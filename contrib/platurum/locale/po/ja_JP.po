@@ -8742,6 +8742,14 @@ msgid "This may result in higher transaction fees."
 msgstr "これにより、トランザクション手数料が高くなる可能性があります。"
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "トランザクションを送信しました"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "確定..."
 
@@ -9590,10 +9598,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "ファイルには、「ログファイルを共有」が行う置き換えをしていないログが含まれます。あなたのアドレス、トランザクションと金額、ノードとチャネル、請求書とその説明、開いたリンク、ウォレット名、接続先のサーバー、スマートフォンの機種が表示されます。ファイルを受け取った人は、あなたの支払いと残高を見ることができます。信頼できる開発者とだけ共有してください。Platurumが勝手に何かをアップロードすることはありません：システムの「共有」画面が開き、ファイルの送り先はあなたが選びます。Android 10以降では、削除するまでコピーが「ダウンロード」にも残ります。"
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
@@ -9720,6 +9724,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "ラベル（任意）"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "金額は請求書と一緒に保存されているため、ここでは変更できず、再試行しても同じ金額が支払われます。別の金額を支払うには、請求書をもう一度貼り付けてください。"
 
@@ -9782,10 +9790,6 @@ msgstr "非表示"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "支払いを送信しました。"
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12566,6 +12570,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "支払いを送信しました。"
 
 #~ msgid "Password must have less than 64 characters."
 #~ msgstr "パスワードは64文字未満である必要があります。"

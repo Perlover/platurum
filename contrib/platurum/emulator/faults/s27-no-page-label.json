@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-page-label",
+ "layer": "qml",
+ "scenario": "S27",
+ "check": "s27.amount_label",
+ "br": "BR-669",
+ "why": "BR-669 (track send-outcome): payOnchain prefills the payment window with the URI's BIP21 label only — the label typed on the amount screen is lost",
+ "target": "electrum/gui/qml/components_m3/PaymentFlow.qml",
+ "old": "                labelPrefill: pageLabel ? invoicedialog.takeLabel() : invoice.bip21Label,\n",
+ "new": "                labelPrefill: invoice.bip21Label,  /* PLATURUM-FAULT s27-no-page-label */\n",
+ "expect": "no History row labelled 75… after the label was typed on the amount screen"
+}

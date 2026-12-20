@@ -1240,6 +1240,8 @@ ConfirmTxDialog|	Options	1	agent	label	payment confirm options
 ConfirmTxDialog|	Use multiple change addresses	1	regex		MONEY_RE: change
 ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	1	regex		MONEY_RE: change
 ConfirmTxDialog|	This may result in higher transaction fees.	1	regex		MONEY_RE: fees
+ConfirmTxDialog|	Transaction sent	1	regex		MONEY_RE: sent
+HelpDialog|	Close	0	agent		generic button
 ConfirmTxDialog|	Finalize...	1	agent	action	finalize outgoing transaction
 ConfirmTxDialog|	Pay...	1	regex		MONEY_RE: Pay
 CpfpBumpFeeDialog|	Bump Fee	1	regex		MONEY_RE: Fee
@@ -1437,7 +1439,6 @@ ExportTxDialog|	Copied!	0	agent		copy feedback
 ExportTxDialog|	Share	0	agent		generic button
 Preferences|	Share full log file	0	implementer		the name of the Settings row, of its consent window and of the button that shares the full log file: no amount, unit, fee or direction of money
 Preferences|	The file will contain the log without the replacements that "Share log file" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system "Share" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it.	1	regex		MONEY_RE: amounts
-HelpDialog|	Close	0	agent		generic button
 History|	No transactions in this wallet yet	0	agent		empty history
 BalanceSummary|	Balance	1	regex		MONEY_RE: Balance
 BalanceSummary|	On-chain	1	agent	label	balance/history row label
@@ -1469,6 +1470,7 @@ AmountLimit|	Can send: %1	1	regex		MONEY_RE: send
 InvoiceDialog|	All on-chain funds	1	regex		MONEY_RE: funds
 InvoiceDialog|	not specified	1	agent	amount	invoice amount not specified
 InvoiceDialog|	Max	1	regex		MONEY_RE: Max
+InvoiceDialog|	Label (optional)	0	implementer	the person's own note for the on-chain payment	the name of an input field for the transaction's label on the amount screen: no amount, no direction, no outcome of money; the same concept as TxDetails|Label (money=0)
 InvoiceDialog|	The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again.	1	regex		MONEY_RE: amount
 InvoiceDialog|	Why?	0	agent		BR-164: a title / navigation word (the window "On-chain", the link "Why?" of the refusal), no claim about an amount
 InvoiceDialog|	Address	0	agent		address label
@@ -1485,7 +1487,6 @@ InvoiceDialog|	Pay...	1	regex		MONEY_RE: Pay
 InvoiceDialog|	Save	0	agent		generic button
 InvoicePage|	Hide	0	agent		generic button
 ScanDialog|	Cancel	0	agent		generic button
-InvoiceDialog|	Payment sent.	1	regex		MONEY_RE: Payment
 Invoices|	Saved Invoices	1	regex		MONEY_RE: Invoices
 Invoices|	View	0	agent		generic button
 Invoices|	Delete	0	agent		generic button

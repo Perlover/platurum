@@ -8821,6 +8821,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Dette kan gi høyere transaksjonsgebyrer."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Transaksjon sendt"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr "Fullfør..."
 
@@ -9673,10 +9681,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Filen vil inneholde loggen uten erstatningene som «Del loggfil» gjør. Den viser adressene, transaksjonene og beløpene dine, noder og kanaler, fakturaer med beskrivelsene deres, lenker du har åpnet, navnene på lommebøkene dine, serverne du kobler til, og telefonmodellen din. Den som får filen, kan se betalingene og saldoene dine. Del den bare med en utvikler du stoler på. Platurum laster ikke opp noe av seg selv: systemets «Del»-vindu åpnes, og du velger hvem som får filen. På Android 10 og nyere blir en kopi også liggende i Nedlastinger til du sletter den."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr "Ingen transaksjoner i denne lommeboken ennå"
@@ -9803,6 +9807,10 @@ msgid "Max"
 msgstr "Maks"
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Merkelapp (valgfritt)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "Beløpet er lagret sammen med fakturaen, så det kan ikke endres her, og et nytt forsøk betaler det samme beløpet. Lim inn fakturaen på nytt for å betale et annet beløp."
 
@@ -9865,10 +9873,6 @@ msgstr "Skjul"
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
-msgstr "Betaling sendt."
 
 msgctxt "Invoices|"
 msgid "Saved Invoices"
@@ -12664,6 +12668,10 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "InvoiceDialog|"
+#~ msgid "Payment sent."
+#~ msgstr "Betaling sendt."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Denne enheten avslører ikke xpub-er for ikke-herdede stier"

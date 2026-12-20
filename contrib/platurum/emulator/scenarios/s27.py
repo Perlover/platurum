@@ -19,8 +19,13 @@ Steps and named checks:
               typed label in History ← fault s27-no-left-signal [py] (AppController.leftScreen not emitted);
   s27.send  — `bitcoin:<payee>?amount=…&label=<uri label>` → Pay... → ConfirmTx: the field prefilled with the URI's label
               (diagnostic s27.send.prefill) → cleared, the run's label typed → Pay... → Yes → bitcoind's mempool gains one
-              tx → «Payment sent.» Ok → force-stop at once → open → a History row with the typed label
-              ← fault s27-no-send-label [py] (the finalizer sets no label);
+              tx → the window's «Transaction sent» → «Close» (BR-665) → force-stop at once → open → a History row with
+              the typed label ← fault s27-no-send-label [py] (the finalizer sets no label);
+  s27.amount_label — (BR-669, track send-outcome) `bitcoin:<payee>` with no amount → the amount screen: the sats typed
+              into its first field, the run's label into «Label (optional)» (invoiceLabelField) → Pay... → the window's
+              field holds it (diagnostic s27.amount_label.carried) → Pay... → Yes → one new tx in the mempool →
+              «Transaction sent» → «Close» → force-stop → open → a History row with that label
+              ← fault s27-no-page-label [qml] (payOnchain prefills the window with the URI's label only);
   s27.bump  — that row → «Bump fee...» → Ok → «Sign and send…» Yes → bitcoind's mempool: the payment replaced by a new
               txid → force-stop → open → the row with the label is the NEW txid («Transaction ID» on its page)
               ← fault s27-no-carry [py] (carry_label_to_replacement returns at once: BOTH transfers — the page's and the
@@ -45,9 +50,10 @@ from emutest.stand import rpc
 ID = 'S27'
 TITLE = 'label-kept'
 FAULTS = {'s27-no-leave-writer': 's27.leave', 's27-no-write': 's27.label', 's27-no-left-signal': 's27.typed',
-          's27-no-send-label': 's27.send', 's27-no-carry': 's27.bump'}
+          's27-no-send-label': 's27.send', 's27-no-carry': 's27.bump', 's27-no-page-label': 's27.amount_label'}
 STIMULI = ()
 SEND_BTC = Decimal('0.0003')
+TYPED_SAT = '30000'              # the amount typed on the amount screen (the stand's unit: sat)
 SAVED_S = 15
 QUIET_S = 6
 WAIT_TX_S = 45
@@ -264,13 +270,58 @@ def step_send(ctx, payee, uri_label, label, checks):
         time.sleep(1)
     if len(new) != 1:
         raise HarnessError(f'S27: expected one new tx in the mempool after Pay; got {len(new)}')
-    if ctx.wait_for(lambda its: find(its, text='Payment sent.') or None, 20):
-        tap_text(ctx, 'Ok')
+    close_outcome(ctx)
     ctx.boot()
     ok = bool(wait_row(ctx, label))
     checks.append(Check('s27.send', ok, '' if ok else f'no History row labelled {label} after the payment and a '
                                                       f'force-stop'))
     return new[0], ok
+
+
+def close_outcome(ctx):
+    """BR-665: the payment window shows «Transaction sent» and «Close» (S6 measures it); «Close»"""
+    if ctx.wait_for(lambda its: find(its, text='Transaction sent') or None, 20):
+        tap_text(ctx, 'Close')
+
+
+def step_amount_label(ctx, payee, label, checks):
+    before = set(rpc('getrawmempool'))
+    ctx.dev.shell(f"am start -a android.intent.action.VIEW -d 'bitcoin:{payee}' {PKG}")
+    if not ctx.wait_for(lambda its: find(its, name='invoiceLabelField') and find(its, text='Pay...') or None, 30):
+        raise HarnessError('S27: no amount screen with «Label (optional)» after the intent without an amount')
+    its = ctx.tree()
+    fields = [i for i, it in enumerate(its) if 'TextField' in it.get('class', '') and it.get('opacity', 1) > 0.01]
+    if not fields:
+        raise HarnessError('S27: no amount field on the amount screen')
+    ctx.tap_item(its[fields[0]])                 # the first field of the page: the sat field of the amount pair
+    time.sleep(0.8)
+    ctx.dev.input_text(TYPED_SAT)
+    time.sleep(0.8)
+    ctx.dev.keyevent('4')                        # the keyboard down
+    time.sleep(1.0)
+    type_into(ctx, 'invoiceLabelField', label, tap_first=True)
+    ctx.dev.keyevent('4')
+    time.sleep(1.0)
+    tap_text(ctx, 'Pay...')
+    if not ctx.wait_for(lambda its: find(its, text='Confirm Payment') and find(its, text='Fee') or None, 20):
+        raise HarnessError('S27: no ConfirmTx dialog after Pay... on the amount screen')
+    shown = field_value(ctx.tree(), 'confirmTxLabelField')
+    checks.append(Check('s27.amount_label.carried', shown == label, '' if shown == label else
+                        f'the window field shows {shown!r}', diagnostic=True))
+    tap_text(ctx, 'Pay...')
+    tap_text(ctx, 'Yes')                         # «Sign and send on-chain transaction?»
+    t0 = time.time()
+    new = []
+    while time.time() - t0 < WAIT_TX_S and not new:
+        new = [t for t in rpc('getrawmempool') if t not in before]
+        time.sleep(1)
+    if len(new) != 1:
+        raise HarnessError(f'S27: expected one new tx in the mempool after Pay on the amount screen; got {len(new)}')
+    close_outcome(ctx)
+    ctx.boot()
+    ok = bool(wait_row(ctx, label))
+    checks.append(Check('s27.amount_label', ok, '' if ok else f'no History row labelled {label} after the label was '
+                                                              f'typed on the amount screen, the payment and a force-stop'))
 
 
 def step_bump(ctx, label, old_txid, checks, diag):
@@ -353,6 +404,7 @@ def run(ctx):
         step_bump(ctx, '74' + nonce, txid, checks, diag)
     else:
         checks.append(Check('s27.bump', False, 'not reached: the payment has no label', kind='missing'))
+    step_amount_label(ctx, payee, '75' + nonce, checks)
     checks.append(step_label(ctx, '71' + nonce, diag))
     checks.append(step_typed(ctx, '72' + nonce, diag))
     mine()

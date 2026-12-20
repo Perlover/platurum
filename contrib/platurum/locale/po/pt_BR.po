@@ -8774,6 +8774,14 @@ msgid "This may result in higher transaction fees."
 msgstr "Isso pode resultar em taxas de transação mais altas."
 
 msgctxt "ConfirmTxDialog|"
+msgid "Transaction sent"
+msgstr "Transação enviada"
+
+msgctxt "HelpDialog|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ConfirmTxDialog|"
 msgid "Finalize..."
 msgstr ""
 
@@ -9626,10 +9634,6 @@ msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "O arquivo conterá o log sem as substituições que “Compartilhar arquivo de log” faz. Ele mostra seus endereços, transações e valores, nós e canais, faturas com suas descrições, links que você abriu, os nomes das suas carteiras, os servidores aos quais você se conecta e o modelo do seu telefone. Quem receber o arquivo pode ver seus pagamentos e saldos. Compartilhe-o apenas com um desenvolvedor em quem você confia. O Platurum não envia nada por conta própria: a janela “Compartilhar” do sistema é aberta, e você escolhe quem recebe o arquivo. No Android 10 e posterior, uma cópia também fica em Downloads até que você a exclua."
 
-msgctxt "HelpDialog|"
-msgid "Close"
-msgstr ""
-
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
@@ -9756,6 +9760,10 @@ msgid "Max"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
+msgid "Label (optional)"
+msgstr "Rótulo (opcional)"
+
+msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
 msgstr "A quantidade fica salva com a fatura, por isso não pode ser alterada aqui e uma nova tentativa paga a mesma quantidade. Para pagar outra quantidade, cole a fatura de novo."
 
@@ -9817,10 +9825,6 @@ msgstr "Ocultar"
 
 msgctxt "ScanDialog|"
 msgid "Cancel"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
-msgid "Payment sent."
 msgstr ""
 
 msgctxt "Invoices|"

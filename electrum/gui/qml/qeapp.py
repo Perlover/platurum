@@ -663,9 +663,15 @@ class TxNotifier(Logger):
 
     def __init__(self, *, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
                  is_android: Callable[[], bool], now: Callable[[], float] = time.time,
-                 shows: Optional[Callable[[object, str], bool]] = None):
+                 shows: Optional[Callable[[object, str], bool]] = None,
+                 held: Optional[Callable[[object, str], Optional[str]]] = None):
         Logger.__init__(self)
         self._to_front = to_front  # thread-safe: the GUI thread runs it, at once or when it runs again
+        # BR-665 (track send-outcome plan v2 D4): the hold of a tx's notice (None / 'pending' / 'quiet'); default: the
+        # wallet's QEWallet registry (QEWallet.notice_state_of). Called on the asyncio thread with this notifier's lock
+        # held: it must be thread-safe and never call back into the notifier (the registry reads under its own lock,
+        # which never calls out)
+        self._held = held
         self._post_background = post_background  # True when the notification was posted
         self._is_android = is_android
         self._now = now
@@ -832,11 +838,43 @@ class TxNotifier(Logger):
         with self._lock:
             if entry[1] + self.RATE_LIMIT > now:
                 return
+            # BR-665 (plan v2 D4 + E1 of its second check): the tx a payment window broadcast and still shows — 'pending'
+            # waits here (the window has not shown its outcome yet), 'quiet' is dropped (the window's green line was its
+            # notice); a released hold is a tx as any other. Only the others make this batch; a batch with none of them
+            # takes no RATE_LIMIT slot. (Lock order: this lock, then the registry's, which never calls out.)
+            waiting, txns, quiet = [], [], 0
+            for tx in entry[0]:
+                state = self._notice_state(wallet, tx)
+                if state == 'pending':
+                    waiting.append(tx)
+                elif state == 'quiet':
+                    quiet += 1
+                else:
+                    txns.append(tx)
+            entry[0] = waiting
+            if not txns:
+                if quiet:
+                    self.logger.info(f'new transactions not notified: shown by their payment window ({quiet})')
+                return
             entry[1] = now
-            txns, entry[0] = entry[0], []
+        if quiet:
+            self.logger.info(f'new transactions not notified: shown by their payment window ({quiet})')
         self.logger.info('notifying about new transactions')
         for message in wallet.get_user_notifications_for_new_txns(txns):
             self._route(wallet, message)
+
+    def _notice_state(self, wallet, tx) -> Optional[str]:
+        try:
+            txid = tx.txid()
+            if not txid:
+                return None
+            if self._held is not None:
+                return self._held(wallet, txid)
+            qewallet = QEWallet.getInstanceFor(wallet)
+            return qewallet.notice_state_of(txid) if qewallet is not None else None
+        except Exception:
+            self.logger.exception('could not read the hold of a notice')
+            return None  # announced: a notice too many, never one lost
 
     def _route(self, wallet, message: str) -> None:
         if self.in_front or not self._is_android():

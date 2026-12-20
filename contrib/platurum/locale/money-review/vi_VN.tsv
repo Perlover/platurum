@@ -1133,3 +1133,4 @@ ChannelBackup	The opening transaction did not pass its signature check and was n
 	Please select a different swap provider.	both	2e99aa66f7dee915d516305d103dca7f0d7e7f1a2f73ada4d03917419377e6b6	fork	OK		Please choose another swap (hoán đổi) provider.
 ExplainMoney|	Held for a pending transaction	both	21289f65d40b8d65a213d5681d57f1aff515cc916ff9c3147de2213069f37915	fork	OK	the on-chain balance sheet: coins held back from the spendable amount	Temporarily held for the pending transaction
 ExplainMoney|	until that transaction is signed or confirmed	both	0c03f576ef92f6e0877542bff3251790303655e7eb8ddf3a3d947297b5edb010	fork	OK	when the held coins become spendable again	until that transaction is signed or confirmed
+ConfirmTxDialog|	Transaction sent	both	7fd81a3cd8208d46215a9263970766b39532be10b8368c05929d439015275156	fork	OK		Sent the transaction

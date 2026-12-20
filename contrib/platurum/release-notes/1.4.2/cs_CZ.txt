@@ -1,0 +1,6 @@
+• Bezpečnostní aktualizace: OpenSSL 3.5 a Python 3.14.
+• On-chain platba nyní ukáže, že byla odeslána, přímo v okně, kde ji potvrzujete.
+• Štítek on-chain platby nyní můžete zadat už na obrazovce s částkou.
+• Při zrušení platby dostane transakce, která ji nahrazuje, popis faktury jako svůj štítek.
+• Zaplacená nabídka BOLT12 ukáže úspěch zeleně; oznámení už nezakrývají tlačítka.
+• Texty, které zůstaly v angličtině, jsou nyní přeložené.

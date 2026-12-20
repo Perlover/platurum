@@ -1,0 +1,6 @@
+• Cập nhật bảo mật: OpenSSL 3.5 và Python 3.14.
+• Cửa sổ nơi bạn xác nhận thanh toán on-chain giờ tự hiển thị rằng thanh toán đã được gửi.
+• Giờ có thể nhập nhãn cho thanh toán on-chain ngay trên màn hình số tiền.
+• Khi bạn huỷ một thanh toán, giao dịch thay thế nó sẽ nhận mô tả của hoá đơn làm nhãn.
+• Offer BOLT12 đã thanh toán hiển thị thành công màu xanh lá; thông báo không còn che các nút.
+• Các văn bản còn bằng tiếng Anh nay đã được dịch.

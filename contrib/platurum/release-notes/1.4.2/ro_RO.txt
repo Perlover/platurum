@@ -1,0 +1,6 @@
+• Actualizări de securitate: OpenSSL 3.5 și Python 3.14.
+• Fereastra în care confirmi o plată on-chain arată acum că plata a fost trimisă.
+• Eticheta unei plăți on-chain poate fi introdusă acum și pe ecranul sumei.
+• La anularea unei plăți, tranzacția care o înlocuiește primește descrierea facturii ca etichetă.
+• O ofertă BOLT12 plătită arată succesul cu verde; notificările nu mai acoperă butoanele.
+• Textele rămase în engleză sunt acum traduse.

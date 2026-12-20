@@ -1,0 +1,6 @@
+• Sikkerhetsoppdateringer: OpenSSL 3.5 og Python 3.14.
+• Vinduet der du bekrefter en betaling på kjeden, viser nå at den er sendt.
+• Merkelappen for en betaling på kjeden kan nå også skrives inn på beløpsskjermen.
+• Kansellerer du en betaling, får transaksjonen som erstatter den, fakturaens beskrivelse som merkelapp.
+• Et betalt BOLT12-tilbud viser i grønt at betalingen lyktes; meldinger skjuler ikke lenger knapper.
+• Tekster som sto igjen på engelsk, er nå oversatt.

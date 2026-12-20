@@ -1,0 +1,6 @@
+• Sikkerhedsopdateringer: OpenSSL 3.5 og Python 3.14.
+• En on-chain-betaling viser nu, at den er sendt, i det vindue, hvor du bekræfter den.
+• Mærkaten til en on-chain-betaling kan nu skrives på skærmen med beløbet.
+• Når du annullerer en betaling, får transaktionen, der erstatter den, fakturaens beskrivelse som mærkat.
+• Et betalt BOLT12-tilbud vises nu med grønt som gennemført; beskeder dækker ikke længere knapperne.
+• Tekster, der var forblevet på engelsk, er nu oversat.

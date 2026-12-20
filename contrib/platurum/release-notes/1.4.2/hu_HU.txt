@@ -1,0 +1,6 @@
+• Biztonsági frissítések: OpenSSL 3.5 és Python 3.14.
+• A blokkláncos fizetés elküldését most ugyanaz az ablak jelzi, amelyben jóváhagyod.
+• A blokkláncos fizetés címkéjét most már az összeg képernyőjén is beírhatod.
+• Fizetés törlésekor a helyébe lépő tranzakció címkéje a fizetési kérelem leírása lesz.
+• A kifizetett BOLT12 ajánlat zölden jelzi a sikert; az értesítések már nem takarják el a gombokat.
+• Az angolul maradt szövegek most már le vannak fordítva.

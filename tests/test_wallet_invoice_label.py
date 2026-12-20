@@ -8,8 +8,10 @@ an on-chain invoice is kept with the invoice by «Save» (wallet.save_invoice(..
 - W2 an empty or blank label keeps nothing, and removes a label kept before under the same id.
 - W3 delete_invoice, with the default flag and with write_to_disk=False followed by the caller's own save_db (the desktop's
   bulk delete): the label of the deleted invoice gone in memory right after the call and in the file read right after
-  the write; the other invoice's label, the wallet's labels dict and its labels of transactions untouched.
-- W4 clear_invoices: nothing kept, in memory and in the file; the file's kept ids are a part of its invoices.
+  the write; the other invoice's label and the wallet's labels dict (a label of an address and one of a transaction)
+  untouched.
+- W4 clear_invoices: nothing kept, in memory and in the file; the file's kept ids are a part of its invoices; the labels
+  dict untouched.
 - W5 the commands delete_invoice and clear_invoices.
 - W6 a label whose invoice is gone from the file (deleted by an older build) is dropped when the wallet is loaded; the
   label of an invoice still there stays; the load says how many it dropped, not what.
@@ -43,6 +45,7 @@ SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine si
 STORE = 'platurum_invoice_labels'
 INVOICE_FIELDS = {'amount_msat', 'message', 'time', 'exp', 'outputs', 'height', 'bip70', 'lightning_invoice'}
 CANARY = 'CANARY-saved-label-5e2d'
+TXID = 'c0ffee' + '00' * 29    # a transaction's id (hex, 64 characters), the key of its label in the labels dict
 
 
 class _Base(ElectrumTestCase):
@@ -146,6 +149,7 @@ class TestDeletionLeavesNoLabel(_Base):
         wallet.save_invoice(a, label='coffee')
         wallet.save_invoice(b, label='tea')
         wallet.set_label(outside_address(), 'the shop')   # a label of an address, as History and Addresses keep them
+        wallet.set_label(TXID, 'paid at the shop')        # and of a transaction (fix round 1, review A F2 / B F2)
         return a.get_id(), b.get_id()
 
     async def test_w3_delete_invoice_default_flag(self):
@@ -155,7 +159,8 @@ class TestDeletionLeavesNoLabel(_Base):
         wallet.delete_invoice(ka)
         self.assertEqual({kb: 'tea'}, self.mem_store(wallet))           # (a) right after the call
         self.assertEqual({kb: 'tea'}, self.file_store(path))            # (b) the file, right after its write
-        self.assertEqual(({outside_address(): 'the shop'}, labels), (dict(wallet._labels), labels))
+        self.assertEqual({outside_address(): 'the shop', TXID: 'paid at the shop'}, dict(wallet._labels))
+        self.assertEqual(labels, dict(wallet._labels))
 
     async def test_w3_delete_invoice_without_write_then_the_callers_write(self):
         wallet, path, config = self.make_wallet()
@@ -165,7 +170,7 @@ class TestDeletionLeavesNoLabel(_Base):
         self.assertEqual({kb: 'tea'}, self.mem_store(wallet))           # (a)
         wallet.save_db()                                                # the caller's own write
         self.assertEqual({kb: 'tea'}, self.file_store(path))            # (b)
-        self.assertEqual({outside_address(): 'the shop'}, dict(wallet._labels))
+        self.assertEqual({outside_address(): 'the shop', TXID: 'paid at the shop'}, dict(wallet._labels))
         self.assertEqual(labels, dict(wallet._labels))
 
     async def test_w4_clear_invoices(self):
@@ -175,7 +180,7 @@ class TestDeletionLeavesNoLabel(_Base):
         self.assertEqual({}, self.mem_store(wallet))                    # (a)
         self.assertEqual({}, self.file_store(path))                     # (b)
         self.assertTrue(set(self.file_store(path)) <= self.file_invoices(path))
-        self.assertEqual({outside_address(): 'the shop'}, dict(wallet._labels))
+        self.assertEqual({outside_address(): 'the shop', TXID: 'paid at the shop'}, dict(wallet._labels))
 
     async def test_w5_commands(self):
         wallet, path, config = self.make_wallet()

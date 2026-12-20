@@ -9,7 +9,10 @@ base QEInvoice that PaymentFlow.openInvoice sets by key (the invoice opened from
      field keeps nothing; q4 saveInvoice() (the classic dialog, the other doors) keeps nothing; q5 a Lightning invoice
      opened by key brings no label; q6 a URI without an amount and with `label` (acceptance 4: the field prefilled, left
      as is) — saved with it; q7 deleteInvoice of the list leaves no label, in memory and in the file; q8 the base
-     object without a wallet or key answers ''.
+     object without a wallet or key answers ''. Q1 and Q7 (fix round 1, review A F1; plan E11) run the save, the open by
+     key and the delete inside a capture of the `electrum` logger at DEBUG with a canary label: no record carries it,
+     and a line the path always logs (the key setter's «invoice from key», deleteInvoice's «delete inv») is in the
+     capture, so it is live.
 P — the REAL InvoicePage over a stand-in invoice (the scene of tests/qml/test_qml_keyboard_tap.py without its forced
 amount editing: the page enters it by its own rule, an invoice without an amount not shown as expired). The stand-in
 takes from the cell: its amount, isSaved, canSave, status, shownExpired (turned on by the `expire` step), bip21Label and
@@ -21,11 +24,19 @@ off, the field shown — itself and every parent —, its text, enabled, the pag
   p5 paid: none; p6 Lightning: none; p7 not saved, the URI's amount and label: none (acceptance 6); p8 shown as expired:
   none; p9 under way (Unconfirmed): none; p10 amount editing, the invoice turns expired: the field disabled with the
   editor; p11 the URI's amount (no field) → «Save» hands ''.
+  Fix round 1 (review B F4), the saved invoice opened again (its amount, a kept label, a description; no amount editing):
+  p12 the label field focused, the keyboard open (test_qml_keyboard_tap's fake keyboard through the real zone, its
+  recorder of doPay taking the page's label, K26's gesture), «beans» typed after the kept «coffee», ONE tap on Pay...:
+  one doPay with the field's text «coffeebeans» and the override untouched (the invoice pays its own amount), the
+  button moved 0, the zone held; p13 the field's place among the shown rows of its column (after the icon, «Amount to
+  send» and the amount; before the description) and its gaps: the column's spacing m3.space8 above it, that spacing
+  plus the description's top margin m3.space4 below it — nothing overlaps.
 Expected values: literals written here (labels, URIs, amounts typed in BTC and their sat by hand, statuses of the
-stand-in: Paid 6, Unconfirmed 7).
+stand-in: Paid 6, Unconfirmed 7; the design's spacings m3.space8 and m3.space4).
 """
 import gc
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -45,10 +56,12 @@ from electrum.wallet_db import WalletDB
 from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
 from ..test_lnurl_success import ln_invoice
 from .qt_util import create_qcoreapplication, delete_qobject
-from .test_qml_keyboard_tap import _SCENE, _INVOICE, _swipe_script, WIDTH, HEIGHT, FREE, NAV, STATUS, ROOT, M3
+from .test_qml_keyboard_tap import (_SCENE, _INVOICE, _INVOICE_LABEL, _swipe_script, tap, WIDTH, HEIGHT, FREE, NAV,
+                                    STATUS, ROOT, M3)
 
 KEY = 'p2wpkh:cN9spWsvaxA8taS7DFMxnk1yJD2gaF2PX1npuTpy3vuZFJdwavaw'
 STORE = 'platurum_invoice_labels'
+CANARY = 'Cnry7q4Lw9xK'   # (fix round 1, review A F1) a label no other text of the path carries
 
 
 class TestSavedInvoiceObjects(ElectrumTestCase):
@@ -107,14 +120,25 @@ class TestSavedInvoiceObjects(ElectrumTestCase):
         self.assertTrue(parser.saveInvoiceWithLabel(label))
         return parser, before, parser.key
 
+    def assert_no_canary(self, logs, must):
+        """(fix round 1, review A F1) the capture is live — `must`, a line the path always logs, is in it — and no record
+        carries the label: its message with its arguments, its exception and stack"""
+        fmt = logging.Formatter('%(levelname)s %(name)s %(message)s')
+        text = '\n'.join(fmt.format(r) for r in logs.records)
+        self.assertIn(must, text)
+        self.assertNotIn(CANARY, text)
+
     async def test_q1_typed_amount_saved_and_opened_again(self):
         for max_ in (False, True):
             with self.subTest(max=max_):
                 wallet, qewallet = self.wallet(self.path + ('_max' if max_ else ''))
-                parser, before, after = self.typed_and_saved(wallet, qewallet, 'coffee', max_=max_)
+                with self.assertLogs('electrum', level='DEBUG') as logs:
+                    parser, before, after = self.typed_and_saved(wallet, qewallet, CANARY, max_=max_)
+                    shown = self.opened(qewallet, after).bip21Label
                 self.assertNotEqual(before, after)
-                self.assertEqual({after: 'coffee'}, dict(wallet._invoice_labels))
-                self.assertEqual('coffee', self.opened(qewallet, after).bip21Label)
+                self.assertEqual({after: CANARY}, dict(wallet._invoice_labels))
+                self.assertEqual(CANARY, shown)
+                self.assert_no_canary(logs, 'invoice from key %s' % after)
 
     async def test_q2_after_the_wallet_file_is_opened_again(self):
         wallet, qewallet = self.wallet()
@@ -151,10 +175,12 @@ class TestSavedInvoiceObjects(ElectrumTestCase):
 
     async def test_q7_delete_from_the_list(self):
         wallet, qewallet = self.wallet()
-        parser, before, after = self.typed_and_saved(wallet, qewallet, 'coffee')
-        qewallet.deleteInvoice(after)                     # InvoicesPage: Daemon.currentWallet.deleteInvoice(key)
+        with self.assertLogs('electrum', level='DEBUG') as logs:
+            parser, before, after = self.typed_and_saved(wallet, qewallet, CANARY)
+            qewallet.deleteInvoice(after)                 # InvoicesPage: Daemon.currentWallet.deleteInvoice(key)
         self.assertEqual({}, dict(wallet._invoice_labels))
         self.assertEqual({}, self.file_store())
+        self.assert_no_canary(logs, 'delete inv %s' % after)
 
     async def test_q8_no_wallet_no_key(self):
         inv = QEInvoice()
@@ -187,7 +213,38 @@ _STEPS = r'''
         return JSON.stringify({ found: true, editmode: page._editmode, shown: shownAll(lf), text: lf.text,
                                 enabled: lf.enabled, pageShown: page.labelFieldShown, taken: page.takeLabel() })
     }
+    // (fix round 1, review B F4) the field among the shown rows of its column: its place, the gap from the row above
+    // to its top and from its bottom to the row below, the first text of the row below (not `geometry`: the window's
+    // own QWindow.geometry would answer for it)
+    function fieldRows() {
+        var lf = _labelField()
+        if (!lf)
+            return JSON.stringify({ found: false })
+        var rows = [], kids = lf.parent.children
+        for (var i = 0; i < kids.length; i++)
+            if (kids[i].visible)
+                rows.push(kids[i])
+        var k = rows.indexOf(lf)
+        if (k < 1 || k > rows.length - 2)
+            return JSON.stringify({ found: true, place: k, rows: rows.length })
+        var above = rows[k - 1], below = rows[k + 1]
+        var texts = _all(below, function(x) { return x.text !== undefined && x.font !== undefined && x.visible }, [])
+        return JSON.stringify({ found: true, place: k, rows: rows.length,
+                                gapAbove: Math.round(lf.mapToItem(page, 0, 0).y - above.mapToItem(page, 0, above.height).y),
+                                gapBelow: Math.round(below.mapToItem(page, 0, 0).y - lf.mapToItem(page, 0, lf.height).y),
+                                belowText: texts.length ? texts[0].text : null })
+    }
 '''
+
+# (fix round 1, review B F4) the page of test_qml_keyboard_tap's K26 — its doPay recorder takes the page's label —
+# without the forced amount editing; the label field's cursor after its text (where a tap past the text puts it)
+_REOPEN = '    function _reopen() { }\n'
+assert _INVOICE_LABEL.count(_FORCED) == 1 and _INVOICE_LABEL.count(_REOPEN) == 1
+_TAPPED = _INVOICE_LABEL.replace(_FORCED, '').replace(_REOPEN, r'''    function _reopen() {
+        var lf = _all(page, function(x) { return x.objectName === 'invoiceLabelField' }, [])[0]
+        lf.field.cursorPosition = lf.field.length
+    }
+''')
 
 _STAND_IN = (
     ("    def isSaved(self): return False", "    def isSaved(self): return args.get('saved', False)"),
@@ -199,7 +256,7 @@ _STAND_IN = (
      "        self._amount.satsInt = args.get('amount_sats', 0)\n"
      "        self._expired = args.get('expired', False)\n"),
     ("    @pyqtProperty(str, notify=invoiceChanged)\n    def message(self): return ''\n",
-     "    @pyqtProperty(str, notify=invoiceChanged)\n    def message(self): return ''\n"
+     "    @pyqtProperty(str, notify=invoiceChanged)\n    def message(self): return args.get('message', '')\n"
      "    @pyqtProperty(str, notify=invoiceChanged)\n    def bip21Label(self): return args.get('bip21', '')\n"
      "    maxAmountMessage = pyqtSignal([str], arguments=['message'])\n"
      "    @pyqtProperty(bool, notify=statusChanged)\n    def shownExpired(self): return self._expired\n"
@@ -235,28 +292,33 @@ for op, arg in args['steps']:
         invoice.expire()
     elif op == 'measure':
         steps.append(json.loads(w.measure()))
+    elif op == 'rows':
+        steps.append(json.loads(w.fieldRows()))
     settle()
 print('JSON ' + json.dumps({'steps': steps, 'calls': [list(x) for x in CALLS]}), flush=True)
 os._exit(0)
 '''
 
 
-def _run(steps, **stand_in):
-    text = (_SCENE.replace('%SCREEN%', _PAGE + _STEPS).replace('%WIDTH%', str(WIDTH))
+def _run(steps, gestures=None, **stand_in):
+    """the scene over the stand-in: `steps` run by _TAIL on the page with _STEPS, or (fix round 1, review B F4)
+    `gestures` run by test_qml_keyboard_tap's own loop on _TAPPED"""
+    text = (_SCENE.replace('%SCREEN%', _PAGE + _STEPS if gestures is None else _TAPPED).replace('%WIDTH%', str(WIDTH))
             .replace('%HEIGHT%', str(HEIGHT)).replace('%FREE%', str(FREE)).replace('%NAV%', str(NAV))
             .replace('%STATUS%', str(STATUS)))
     script = _swipe_script()
     for old, new in _STAND_IN:
         assert script.count(old) == 1, old
         script = script.replace(old, new)
-    script = script[:script.index('results = []')] + _TAIL
+    if gestures is None:
+        script = script[:script.index('results = []')] + _TAIL
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
         f.write(text)
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
-        args = dict({'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': [], 'max_sats': 0, 'steps': steps},
-                    **stand_in)
+        args = dict({'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': gestures or [], 'max_sats': 0,
+                     'steps': steps or []}, **stand_in)
         proc = subprocess.run([sys.executable, '-c', script, M3, f.name, json.dumps(args), ROOT],
                               capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
     finally:
@@ -324,3 +386,20 @@ class TestTheSavedInvoiceOpenedAgain(unittest.TestCase):
         r = _run([['measure', None], ['expire', None], ['measure', None]], bip21='Luke')
         self.assertEqual([(True, True, True), (True, True, False)],
                          [(m['editmode'], m['shown'], m['enabled']) for m in r['steps']])
+
+
+KEPT = dict(SAVED, message='Order')
+
+
+class TestTheKeptLabelWithTheKeyboard(unittest.TestCase):
+    """(fix round 1, review B F4) the saved invoice opened again, the field shown with its kept label: P12, P13"""
+
+    def test_p12_one_tap_with_the_kept_label_edited(self):
+        r = _run(None, gestures=[tap('Pay...', 'beans', focus='label')], **KEPT)['results'][0]
+        self.assertEqual(('visible', [['doPay', 0, 'coffeebeans']], 0, True),
+                         (r['state'], r['log'], r['movedBy'], r['atPress']['held']), r)
+
+    def test_p13_between_the_amount_and_the_description_nothing_overlaps(self):
+        r = _run([['rows', None]], **KEPT)
+        self.assertEqual([{'found': True, 'place': 3, 'rows': 5, 'gapAbove': 8, 'gapBelow': 12, 'belowText': 'Order'}],
+                         r['steps'])

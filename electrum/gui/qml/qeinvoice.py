@@ -172,15 +172,23 @@ class QEInvoice(QObject, QtEventListener):
     def message(self):
         return self._effectiveInvoice.message if self._effectiveInvoice else ''
 
-    # Platurum (BR-657, track labels plan v2 Р4 + Q1, check-2 E3): the BIP21 `label` of the URI this invoice came from —
-    # it prefills the label field of the payment window. '' here: a saved invoice (opened by its key) has no URI; the
-    # parser keeps the one of the recipient it validated (QEInvoiceParser._uri_label)
+    # Platurum (BR-657, track labels plan v2 Р4 + Q1, check-2 E3): the label this invoice brings to the label fields (the
+    # amount screen's, BR-669, and the payment window's) — for the parser the BIP21 `label` of the URI it validated
+    # (QEInvoiceParser._uri_label); BR-673 (track label-saved plan v2 D4): for a saved on-chain invoice opened by its key
+    # the label kept with it by «Save» (wallet.get_saved_invoice_label), '' when none was kept
     @pyqtProperty(str, notify=invoiceChanged)
     def bip21Label(self):
         return self._bip21_label()
 
     def _bip21_label(self) -> str:
-        return ''
+        try:
+            if not self._wallet or not self._key or not self._effectiveInvoice \
+                    or self.invoiceType != QEInvoice.Type.OnchainInvoice:
+                return ''
+            return self._wallet.wallet.get_saved_invoice_label(self._key)
+        except Exception as e:
+            self._logger.error(f'bip21Label: {type(e).__name__}')
+            return ''
 
     @pyqtProperty('quint64', notify=invoiceChanged)
     def time(self):
@@ -1139,6 +1147,15 @@ class QEInvoiceParser(QEInvoice):
 
     @pyqtSlot(result=bool)
     def saveInvoice(self) -> bool:
+        return self._save_invoice(None)
+
+    @pyqtSlot(str, result=bool)
+    def saveInvoiceWithLabel(self, label: str) -> bool:
+        """Platurum (BR-673, track label-saved plan v2 D2): «Save» of the M3 InvoicePage — the invoice and the label its
+        amount screen's field holds (kept for an on-chain invoice, wallet.save_invoice)"""
+        return self._save_invoice(label if isinstance(label, str) else '')
+
+    def _save_invoice(self, label: Optional[str]) -> bool:
         if not self._effectiveInvoice:
             return False
         if self.isSaved:
@@ -1156,7 +1173,7 @@ class QEInvoiceParser(QEInvoice):
 
         self.canSave = False
 
-        self._wallet.wallet.save_invoice(self._effectiveInvoice)
+        self._wallet.wallet.save_invoice(self._effectiveInvoice, label=label)
         self._key = self._effectiveInvoice.get_id()
         self._wallet.invoiceModel.addInvoice(self._key)
         self.invoiceSaved.emit(self._key)

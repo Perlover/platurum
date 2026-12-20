@@ -1267,7 +1267,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's27-no-leave-writer': 1, 's27-no-write': 1, 's27-no-left-signal': 1, 's27-no-send-label': 1,
                           's27-no-carry': 1,   # BR-654 + BR-657 (track labels)
                           's6-no-green-line': 1, 's6-payment-sent-back': 1, 's6-notice-not-held': 1,
-                          's27-no-page-label': 1}, got)   # BR-665 + BR-669 (track send-outcome)
+                          's27-no-page-label': 1,   # BR-665 + BR-669 (track send-outcome)
+                          's27-no-saved-label': 1, 's27-no-saved-field': 1}, got)   # BR-673 (track label-saved)
 
 
 class _LogDev:

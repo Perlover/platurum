@@ -1,0 +1,12 @@
+{
+ "id": "s27-no-saved-label",
+ "layer": "qml",
+ "scenario": "S27",
+ "check": "s27.saved_label",
+ "br": "BR-673",
+ "why": "BR-673 (track label-saved): «Save» keeps no label with the invoice — the invoice opened again from the list brings none back",
+ "target": "electrum/gui/qml/components_m3/InvoicePage.qml",
+ "old": "                        var label = root.labelFieldShown ? root.takeLabel() : ''\n",
+ "new": "                        var label = ''  /* PLATURUM-FAULT s27-no-saved-label */\n",
+ "expect": "no History row labelled 76… after the label was typed, «Save», a force-stop, the invoice opened from the list and paid"
+}

@@ -16,7 +16,8 @@ label typed in the on-chain payment window): the owner's path through the object
        was deleted: setLabel writes nothing
   f1-f6 — BR-657: the label given to the payment's TxFinalizer is on the tx once its txid is final (sign and send,
        sign for a co-signer, save for a watch-only wallet), in the file without the wallet's stop, carried by «Bump
-       fee»; nothing typed — no label; the field's prefill is the URI's BIP21 `label`, '' for a saved invoice
+       fee»; nothing typed — no label; the field's prefill is the URI's BIP21 `label`, '' for an invoice saved without
+       a label (BR-673: a label kept by «Save» — tests/qml/test_qml_invoice_label_saved.py)
 Expected values: literals written here (the labels, the texts of the URIs, the finished signal's arguments).
 """
 import asyncio
@@ -361,7 +362,8 @@ class TestPaymentLabel(ElectrumTestCase):
             parser.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, text))
             got.append(parser.bip21Label)
         self.assertEqual(['Luke', '', ''], got)
-        # a saved invoice opened from the Invoices list (PaymentFlow.openInvoice: Invoice { key }) has no URI: ''
+        # a saved invoice opened from the Invoices list (PaymentFlow.openInvoice: Invoice { key }) has no URI; saved by
+        # saveInvoice() it has no kept label either (BR-673 keeps one only through saveInvoiceWithLabel): ''
         parser.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, 'bitcoin:%s?amount=0.0005&label=Luke' % self.outside))
         self.assertTrue(parser.saveInvoice())
         saved = QEInvoice()

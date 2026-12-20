@@ -460,6 +460,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         # saved by any door (save_invoice moves it)
         self._lnurl_records        = db.get_dict('platurum_lnurl_pay_records')  # type: Dict[str, dict]
         self._lnurl_pending = {}  # type: Dict[str, dict]
+        # Platurum (BR-673, track label-saved plan v2 D1): the label typed on the amount screen of an on-chain invoice
+        # saved by «Save» of the mobile GUI, by invoice id; read back when the invoice is opened again (QEInvoice.bip21Label).
+        # Its own dict, not `labels`: never exported, synced or shown as a label of an address or a transaction; not a
+        # field of the invoice, which an older build could not load (Invoice(**v))
+        self._invoice_labels       = db.get_dict('platurum_invoice_labels')  # type: Dict[str, str]
 
         self._freeze_lock = threading.RLock()  # for mutating/iterating frozen_{addresses,coins}
 
@@ -468,6 +473,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         self._init_lnworker()
         self._init_requests_rhash_index()
         self._prepare_onchain_invoice_paid_detection()
+        self._prune_invoice_labels()
         self._calc_unused_change_addresses()
         # save wallet type the first time
         if self.db.get('wallet_type') is None:
@@ -1510,7 +1516,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         )
         return invoice
 
-    def save_invoice(self, invoice: Invoice, *, write_to_disk: bool = True) -> None:
+    def save_invoice(self, invoice: Invoice, *, write_to_disk: bool = True, label: Optional[str] = None) -> None:
+        """Platurum (BR-673, track label-saved plan v2 D2): `label` — the label typed for an on-chain invoice saved by the
+        mobile GUI's «Save»: kept under the id computed here (the amount typed was set before, and it changes the id), in
+        the same write as the invoice; stripped, an empty one removes the kept label. None (every other caller) leaves
+        the kept label as it is."""
         key = invoice.get_id()
         if not invoice.is_lightning():
             if self.is_onchain_invoice_paid(invoice)[0]:
@@ -1519,9 +1529,38 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 for txout in invoice.get_outputs():
                     self._invoices_from_scriptpubkey_map[txout.scriptpubkey].add(key)
         self._commit_lnurl_pending(invoice)
+        if label is not None:
+            label = label.strip()
+            with self.lock:
+                if label and not invoice.is_lightning():
+                    self._invoice_labels[key] = label
+                else:
+                    self._invoice_labels.pop(key, None)
         self._invoices[key] = invoice
         if write_to_disk:
             self.save_db()
+
+    # --- Platurum (BR-673, track label-saved plan v2 D1, D5): the label kept with a saved on-chain invoice ---
+    def get_saved_invoice_label(self, key: Optional[str]) -> str:
+        """the label kept with the saved invoice `key` by «Save», else ''"""
+        if not key:
+            return ''
+        with self.lock:
+            return self._invoice_labels.get(key) or ''
+
+    def _drop_invoice_label(self, key: str) -> None:
+        """with its invoice; a per-key pop, so the change is recorded in the file (a StoredDict has no clear())"""
+        with self.lock:
+            self._invoice_labels.pop(key, None)
+
+    def _prune_invoice_labels(self) -> None:
+        """at load: the labels of invoices that are gone (deleted by an older build, or by a conversion of the file)"""
+        with self.lock:
+            gone = [key for key in self._invoice_labels if key not in self._invoices]
+            for key in gone:
+                self._invoice_labels.pop(key, None)
+        if gone:
+            self.logger.info(f'invoice labels: dropped {len(gone)} of invoices that are gone')
 
     # --- Platurum (BR-193 + BR-194, plan lnurl-success D4'/D5'): the LNURL payment records ---
     def set_lnurl_pending(self, key: str, record: dict) -> None:
@@ -1573,6 +1612,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
     def clear_invoices(self):
         for invoice in list(self._invoices.values()):
             self._drop_lnurl_record(invoice)  # Platurum (BR-193, D5'): before the paid cache is cleared
+        for key in list(self._invoice_labels):
+            self._drop_invoice_label(key)  # Platurum (BR-673, plan v2 D5): key by key, never clear()
         self._invoices.clear()
         self._paid_invoice_keys_cache.clear()
         self.save_db()
@@ -3434,6 +3475,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         if inv is None:
             return
         self._drop_lnurl_record(inv)  # Platurum (BR-193, D5'): while the invoice and its paid cache are still known
+        self._drop_invoice_label(invoice_id)  # Platurum (BR-673, plan v2 D5): whatever write_to_disk says
         self._invoices.pop(invoice_id, None)
         self._paid_invoice_keys_cache.discard(invoice_id)
         if inv.is_lightning() and self.lnworker \

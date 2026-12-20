@@ -1079,6 +1079,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Pembukaan dibatalkan. Dana Anda tidak berpindah."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Transaksi pembukaan tidak lolos pemeriksaan tanda tangan dan tidak dikirim. Dana Anda tidak berpindah."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transaksi pembukaan tidak dikirim: saluran ini tidak bisa dibuka lagi. Batalkan pembukaan: dana Anda tidak berpindah."
 
@@ -3822,6 +3826,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5134,6 +5142,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "terinisialisasi"
 
@@ -5645,6 +5659,10 @@ msgstr "Pembayaran tidak dapat dilakukan."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Anda tidak mengizinkan koneksi langsung ke penerima."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Pembayaran berhasil"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Penawaran ini untuk jaringan Bitcoin lain, bukan jaringan dompet ini."
 
@@ -5765,6 +5783,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 belum dipasangkan. Harap sambungkan ulang lalu coba lagi."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5879,126 +5900,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Perangkat ini tidak menampilkan xpub untuk jalur non-hardened"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr ""
-
-msgid "Password must have at least 4 characters."
-msgstr "Kata sandi harus terdiri dari setidaknya 4 karakter."
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "Kata sandi harus kurang dari 64 karakter."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr ""
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "INGAT KATA SANDINYA!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Anda tidak dapat mengakses koin atau cadangan Anda tanpa kata sandi."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr ""
-
-msgid "Incorrect password entered."
-msgstr ""
-
-msgid "Unexpected error occurred."
-msgstr "Terjadi kesalahan yang tidak terduga."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox sudah memiliki benih. Pilih opsi:"
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr ""
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "2FA penuh diaktifkan. Ini belum didukung."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr ""
-
-msgid "Generate a new random wallet"
-msgstr ""
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Muat dompet dari kartu micro SD"
-
-msgid "Do not pair"
-msgstr "Jangan pasangkan"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Impor pemasangan dari aplikasi desktop Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "Opsi pemasangan seluler"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Untuk melanjutkan, sentuh lampu Digital Bitbox selama 3 detik."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Untuk membatalkan, sentuh lampu sebentar atau tunggu hingga waktu habis."
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr "Memuat cadangan..."
-
-msgid "Could not sign message."
-msgstr "Tidak dapat menandatangani pesan."
-
-msgid "Signing message ..."
-msgstr "Menandatangani pesan ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Untuk melanjutkan, sentuh lampu Digital Bitbox yang berkedip selama 3 detik."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Untuk membatalkan, sentuh lampu yang berkedip sebentar atau tunggu hingga waktu habis."
-
-msgid "Could not sign message"
-msgstr "Tidak dapat menandatangani pesan"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Menandatangani transaksi besar. Harap bersabar ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Fungsi ini hanya tersedia setelah {} Anda dipasangkan dengan perangkat seluler."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Fungsi ini hanya tersedia untuk keystore p2pkh saat menggunakan {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6604,42 +6505,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr ""
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Anda akan diminta memasukkan 24 kata, berapa pun panjang benih Anda yang sebenarnya.  Jika Anda salah memasukkan atau salah mengeja sebuah kata, Anda tidak dapat mengubahnya atau kembali - Anda harus mengulang dari awal.\n"
-"\n"
-"Jadi, harap masukkan kata-kata dengan hati-hati!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6811,6 +6676,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr ""
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr ""
 
@@ -6856,6 +6725,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6880,7 +6753,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6898,6 +6784,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Anda akan diminta memasukkan 24 kata, berapa pun panjang benih Anda yang sebenarnya.  Jika Anda salah memasukkan atau salah mengeja sebuah kata, Anda tidak dapat mengubahnya atau kembali - Anda harus mengulang dari awal.\n"
+"\n"
+"Jadi, harap masukkan kata-kata dengan hati-hati!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr ""
@@ -7397,8 +7292,12 @@ msgstr "pilih penyedia swap jika Anda ingin mengirimnya ke Lightning"
 msgid "Total swap costs are insane."
 msgstr "Total biaya swap tidak wajar."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Pembayaran di muka biaya penambangan yang diminta oleh penyedia swap tidak wajar."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Pembayaran di muka biaya penambangan yang diminta oleh penyedia swap terlalu tinggi: {} (maksimum: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Harap pilih penyedia swap lain."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Jumlah swap di luar batas penyedia"
@@ -7427,9 +7326,6 @@ msgstr "Transport swap gagal."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Biaya transaksi lebih tinggi daripada dana yang diperoleh darinya."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Perkiraan biaya dinamis tidak tersedia"
 
@@ -7441,6 +7337,9 @@ msgstr "Transaksi tidak berkaitan dengan dompet ini."
 
 msgid "Transaction has an invalid signature."
 msgstr "Transaksi memiliki tanda tangan yang tidak valid."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Tanda tangan transaksi ini tidak dapat diverifikasi."
 
 msgid "Failed to import from file."
 msgstr "Gagal mengimpor dari file."
@@ -7587,6 +7486,9 @@ msgstr "Pertahankan pembayaran"
 
 msgid "Decrease payment"
 msgstr "Kurangi pembayaran"
+
+msgid "Invalid label format"
+msgstr "Format label tidak valid"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8842,6 +8744,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Jumlah yang dikirim"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Label"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9319,6 +9225,14 @@ msgstr "Belum dikonfirmasi, tidak dibelanjakan"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Belanjakan yang belum dikonfirmasi” nonaktif"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Ditahan untuk transaksi yang tertunda"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "hingga transaksi tersebut ditandatangani atau dikonfirmasi"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11480,10 +11394,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Label"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Ubah"
@@ -12192,10 +12102,6 @@ msgid "Close Platurum?"
 msgstr "Tutup Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Pembayaran berhasil"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Kata sandi tidak valid"
 
@@ -12694,6 +12600,78 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Perangkat ini tidak menampilkan xpub untuk jalur non-hardened"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Kata sandi harus terdiri dari setidaknya 4 karakter."
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Kata sandi harus kurang dari 64 karakter."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "INGAT KATA SANDINYA!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Anda tidak dapat mengakses koin atau cadangan Anda tanpa kata sandi."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Terjadi kesalahan yang tidak terduga."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox sudah memiliki benih. Pilih opsi:"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "2FA penuh diaktifkan. Ini belum didukung."
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Muat dompet dari kartu micro SD"
+
+#~ msgid "Do not pair"
+#~ msgstr "Jangan pasangkan"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Impor pemasangan dari aplikasi desktop Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Opsi pemasangan seluler"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Untuk melanjutkan, sentuh lampu Digital Bitbox selama 3 detik."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Untuk membatalkan, sentuh lampu sebentar atau tunggu hingga waktu habis."
+
+#~ msgid "Loading backup..."
+#~ msgstr "Memuat cadangan..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Tidak dapat menandatangani pesan."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Menandatangani pesan ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Untuk melanjutkan, sentuh lampu Digital Bitbox yang berkedip selama 3 detik."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Untuk membatalkan, sentuh lampu yang berkedip sebentar atau tunggu hingga waktu habis."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Tidak dapat menandatangani pesan"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Menandatangani transaksi besar. Harap bersabar ..."
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Fungsi ini hanya tersedia setelah {} Anda dipasangkan dengan perangkat seluler."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Fungsi ini hanya tersedia untuk keystore p2pkh saat menggunakan {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Biaya transaksi lebih tinggi daripada dana yang diperoleh darinya."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

@@ -1105,6 +1105,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Deschiderea a fost anulată. Fondurile tale nu au fost mutate."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Tranzacția de deschidere nu a trecut verificarea semnăturilor și nu a fost trimisă. Fondurile tale nu au fost mutate."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Tranzacția de deschidere nu a fost trimisă: acest canal nu mai poate fi deschis. Anulează deschiderea: fondurile tale nu au fost mutate."
 
@@ -3872,6 +3876,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5184,6 +5192,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "inițializat"
 
@@ -5697,6 +5711,10 @@ msgstr "Plata nu a putut fi efectuată."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Nu ai permis conectarea directă la destinatar."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Plata a reușit"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Această ofertă este pentru altă rețea Bitcoin decât a acestui portofel."
 
@@ -5817,6 +5835,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 nu este asociat. Reconectează-l și încearcă din nou."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5931,126 +5952,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Acest dispozitiv nu dezvăluie xpub-uri corespunzătoare căilor non-hardened"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Eroare de comunicare cu dispozitivul. Te rugăm să deconectezi și să reconectezi Digital Bitbox."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Introdu parola folosită la crearea copiei de rezervă:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Parola trebuie să aibă cel puțin 4 caractere."
-
-msgid "Enter password:"
-msgstr "Introdu parola:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Parola trebuie să aibă mai puțin de 64 de caractere."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "A fost detectat un Digital Bitbox neinițializat."
-
-msgid "Enter a new password below."
-msgstr "Introdu mai jos o parolă nouă."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "ȚINE MINTE PAROLA!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Fără parolă nu poți accesa monedele sau o copie de rezervă."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Introdu parola Digital Bitbox:"
-
-msgid "Incorrect password entered."
-msgstr "Ai introdus o parolă incorectă."
-
-msgid "Unexpected error occurred."
-msgstr "A apărut o eroare neașteptată."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox are deja o frază secretă. Alege o opțiune:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Creează un portofel folosind fraza secretă actuală"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Șterge Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "2FA complet activat. Acest lucru nu este acceptat încă."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Alege cum să inițializezi Digital Bitbox:"
-
-msgid "Generate a new random wallet"
-msgstr "Generează un portofel nou aleatoriu"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Încarcă un portofel de pe cardul micro SD"
-
-msgid "Do not pair"
-msgstr "Nu asocia"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Importă asocierea din aplicația desktop Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "Opțiuni de asociere cu mobilul"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Ești sigur că vrei să ștergi Digital Bitbox?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Pentru a continua, atinge lumina Digital Bitbox timp de 3 secunde."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Pentru a anula, atinge scurt lumina sau așteaptă expirarea timpului."
-
-msgid "Choose a backup file:"
-msgstr "Alege un fișier de copie de rezervă:"
-
-msgid "Loading backup..."
-msgstr "Se încarcă copia de rezervă..."
-
-msgid "Could not sign message."
-msgstr "Nu s-a putut semna mesajul."
-
-msgid "Signing message ..."
-msgstr "Se semnează mesajul ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Pentru a continua, atinge lumina intermitentă a Digital Bitbox timp de 3 secunde."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Pentru a anula, atinge scurt lumina intermitentă sau așteaptă expirarea timpului."
-
-msgid "Could not sign message"
-msgstr "Nu s-a putut semna mesajul"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Se semnează o tranzacție mare. Te rugăm să ai răbdare ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr ""
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Această funcție este disponibilă doar după asocierea {} cu un dispozitiv mobil."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Această funcție este disponibilă doar pentru depozite de chei p2pkh când folosești {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6656,42 +6557,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Alege pe dispozitivul {} unde să introduci fraza de acces"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Ți se va cere să introduci 24 de cuvinte, indiferent de lungimea reală a frazei tale secrete. Dacă introduci greșit un cuvânt sau îl scrii greșit, nu îl poți schimba și nu poți reveni - va trebui să o iei de la început.\n"
-"\n"
-"Așa că te rugăm să introduci cuvintele cu atenție!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6863,6 +6728,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Finalizează procesul de inițializare pe dispozitivul {}"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Alege pe dispozitivul {} unde să introduci fraza de acces"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Te rugăm să introduci fraza de acces pe dispozitivul {}"
 
@@ -6908,6 +6777,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6932,7 +6805,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6950,6 +6836,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Ți se va cere să introduci 24 de cuvinte, indiferent de lungimea reală a frazei tale secrete. Dacă introduci greșit un cuvânt sau îl scrii greșit, nu îl poți schimba și nu poți reveni - va trebui să o iei de la început.\n"
+"\n"
+"Așa că te rugăm să introduci cuvintele cu atenție!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Te rugăm să introduci codul Google Authenticator:"
@@ -7449,8 +7344,12 @@ msgstr "selectează un furnizor de schimb dacă vrei să îl trimiți în Lightn
 msgid "Total swap costs are insane."
 msgstr "Costurile totale ale schimbului sunt exagerate."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Plata în avans a comisionului de minare cerută de furnizorul de schimb este exagerată."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Plata în avans a comisionului de minare cerută de furnizorul de schimb este prea mare: {} (maxim: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Alege alt furnizor de schimb."
 
 msgid "Swap amount outside of providers limits"
 msgstr "Suma schimbului este în afara limitelor furnizorului"
@@ -7479,9 +7378,6 @@ msgstr "Transportul schimbului a eșuat."
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Comisionul tranzacției este mai mare decât fondurile obținute din ea."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Estimările dinamice ale comisionului nu sunt disponibile"
 
@@ -7493,6 +7389,9 @@ msgstr "Tranzacția nu are legătură cu acest portofel."
 
 msgid "Transaction has an invalid signature."
 msgstr "Tranzacția are o semnătură nevalidă."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Semnăturile acestei tranzacții nu pot fi verificate."
 
 msgid "Failed to import from file."
 msgstr "Importul din fișier a eșuat."
@@ -7663,6 +7562,9 @@ msgstr "Păstrează plata"
 
 msgid "Decrease payment"
 msgstr "Micșorează plata"
+
+msgid "Invalid label format"
+msgstr "Format de etichete nevalid"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8930,6 +8832,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Suma de trimis"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Etichetă"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9413,6 +9319,14 @@ msgstr "Neconfirmat, nu se cheltuiește"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "„Cheltuiește fondurile neconfirmate” dezactivat"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Reținut pentru o tranzacție în așteptare"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "până când acea tranzacție este semnată sau confirmată"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11594,10 +11508,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Etichetă"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Editează"
@@ -12310,10 +12220,6 @@ msgid "Close Platurum?"
 msgstr "Vrei să închizi Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Plata a reușit"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Parolă nevalidă"
 
@@ -12814,6 +12720,117 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Acest dispozitiv nu dezvăluie xpub-uri corespunzătoare căilor non-hardened"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Eroare de comunicare cu dispozitivul. Te rugăm să deconectezi și să reconectezi Digital Bitbox."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Introdu parola folosită la crearea copiei de rezervă:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Parola trebuie să aibă cel puțin 4 caractere."
+
+#~ msgid "Enter password:"
+#~ msgstr "Introdu parola:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Parola trebuie să aibă mai puțin de 64 de caractere."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "A fost detectat un Digital Bitbox neinițializat."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Introdu mai jos o parolă nouă."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "ȚINE MINTE PAROLA!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Fără parolă nu poți accesa monedele sau o copie de rezervă."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Introdu parola Digital Bitbox:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Ai introdus o parolă incorectă."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "A apărut o eroare neașteptată."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox are deja o frază secretă. Alege o opțiune:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Creează un portofel folosind fraza secretă actuală"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Șterge Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "2FA complet activat. Acest lucru nu este acceptat încă."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Alege cum să inițializezi Digital Bitbox:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Generează un portofel nou aleatoriu"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Încarcă un portofel de pe cardul micro SD"
+
+#~ msgid "Do not pair"
+#~ msgstr "Nu asocia"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Importă asocierea din aplicația desktop Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Opțiuni de asociere cu mobilul"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Ești sigur că vrei să ștergi Digital Bitbox?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Pentru a continua, atinge lumina Digital Bitbox timp de 3 secunde."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Pentru a anula, atinge scurt lumina sau așteaptă expirarea timpului."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Alege un fișier de copie de rezervă:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Se încarcă copia de rezervă..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Nu s-a putut semna mesajul."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Se semnează mesajul ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Pentru a continua, atinge lumina intermitentă a Digital Bitbox timp de 3 secunde."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Pentru a anula, atinge scurt lumina intermitentă sau așteaptă expirarea timpului."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Nu s-a putut semna mesajul"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Se semnează o tranzacție mare. Te rugăm să ai răbdare ..."
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Această funcție este disponibilă doar după asocierea {} cu un dispozitiv mobil."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Această funcție este disponibilă doar pentru depozite de chei p2pkh când folosești {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Comisionul tranzacției este mai mare decât fondurile obținute din ea."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

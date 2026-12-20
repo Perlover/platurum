@@ -55,6 +55,8 @@ de_DE		Looks like your device is in bootloader mode. Try reconnecting it.\nIf yo
 de_DE		{} of {} shares needed from group {}	{} von {} Teile werden von der Gruppe {} benötigt	0	0
 de_DE		{} ago	vor {}	0	0
 de_DE		This wallet file was created for a different network/chain.\nCurrent chain: {}	Diese Wallet-Datei wurde für eine andere Blockchain erstellt.\nDerzeitige Blockchain: {} 	0	0
+el_GR		Please check your {} device	Παρακαλώ ελέγξτε τη συσκευή σας {}	0	0
+el_GR		{} ago	πριν από {}	0	0
 es_ES		Open {} file	Abrir el archivo {}	0	0
 es_ES		An unnamed {}	Un {} sin nombre	0	0
 es_ES		Confirm the transaction output on your {} device	Confirma la salida de la transacción en tu dispositivo {}	0	0
@@ -66,7 +68,26 @@ es_ES		Error connecting to {} server	Error conectando al servidor {}	0	0
 es_ES		Budget [{}]	Presupuesto {}	0	0
 es_ES		Encrypt {}'s seed	Cifra semilla de {}	0	0
 es_ES		Please enter your passphrase on the {} device	Por favor, introduzca su passphrase en el dispositivo {}	0	0
+es_ES		{} ago	hace {}	0	0
+fa_IR		Fork detected at block {0}	فورک در بلاک {0} شناسایی شد	0	0
+fa_IR		You are following branch {}	شما شاخه {} را دنبال می‌کنید	0	0
+fa_IR		Open {} file	باز کردن فایل {}	0	0
+fa_IR		Select file to save your {}	فایلی برای ذخیره {} خود انتخاب کنید	0	0
 fa_IR		An unnamed {}	یک {} بی نام	0	0
+fa_IR		This type of script is not supported with {}	این نوع اسکریپت با {} پشتیبانی نمی‌شود	0	0
+fa_IR		Handler not found for {}	سرور پردازش برای {} یافت نشد	0	0
+fa_IR		Please insert your {}	لطفاً {} خود را وارد کنید	0	0
+fa_IR		Message encryption, decryption and signing are currently not supported for {}	رمزگذاری، رمزگشایی و امضای پیام در حال حاضر برای {} پشتیبانی نمی‌شوند	0	0
+fa_IR		Encryption and decryption are currently not supported for {}	رمزگذاری و رمزگشایی در حال حاضر برای {} پشتیبانی نمی‌شود	0	0
+fa_IR		{} Settings	تنظیمات {}	0	0
+fa_IR		Encryption and decryption are not implemented by {}	رمزگذاری و رمزگشایی توسط {} پیاده‌سازی نشده است	0	0
+fa_IR		Write down the seed word shown on your {}	کلمه سیدی را که روی {} شما نمایش داده می‌شود بنویسید	0	0
+fa_IR		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	فریم‌ور {} برای دستگاهی با برچسب {} قدیمی است. لطفاً فریم‌ور به‌روزشده را از {} دانلود کنید	0	0
+fa_IR		Error connecting to {} server	خطا در اتصال به سرور {}	0	0
+fa_IR		Encrypt {}'s seed	رمزگذاری سید {}	0	0
+fa_IR		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	به نظر می‌رسد دستگاه شما در حالت bootloader است. اتصال آن را دوباره امتحان کنید.\nاگر هنوز فریم‌وری روی آن نصب نکرده‌اید، می‌توانید آن را از {} دانلود کنید	0	0
+fa_IR		amount below the swap provider's minimum value of {}	مبلغ کمتر از حداقل {} ارائه‌دهنده سواپ است	1	0
+fa_IR		amount exceeds the swap provider's maximum value of {}	مبلغ بیشتر از حداکثر {} ارائه‌دهنده سواپ است	1	0
 fr_FR		Open {} file	Ouvrir le fichier {}	0	0
 fr_FR		An unnamed {}	Un {} sans nom	0	0
 fr_FR		Please check your {} device	Veuillez vérifier les indications sur votre appareil {}	0	0
@@ -238,6 +259,8 @@ sk_SK		Please enter your passphrase on the {} device	Prosím, zadajte svoju prí
 th_TH		{} addresses	ที่อยู่ {}	0	0
 th_TH		Connected to {0} node.	เชื่อมต่อกับโหนด {0}	0	0
 th_TH		Confirm the total amount spent and the transaction fee on your {} device	กรุณายืนยัน ธุรกรรมและค่าธรรมเนียม บนอุปกรณ์ {}	1	0
+tr_TR		Minimum required amount: {}	En az {} kadar gerekmektedir	1	0
+tr_TR		Amount is above maximum channel size: {}	Azami kanal boyutundan {} yüksek bir miktar	1	0
 tr_TR		At block height: {}	{}. Blokta	0	0
 uk_UA		Update to Electrum {} is available	Доступно оновлення до Electrum {}	0	0
 uk_UA		Open {} file	Відкрити файл {}	0	0
@@ -263,16 +286,27 @@ zh_CN		Encryption and decryption are not implemented by {}	加密和解密未被
 zh_CN		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	过期的{}固件存在于标有{}的设备。请从{}下载最新的固件	0	0
 zh_CN		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	看上去您的设备处于引导模式。请尝试将其重连。\n如果您还未为其安装固件，您可以从 {} 处下载它	0	0
 zh_CN		in {}	在 {} 内	0	0
+es_ES	ChannelDetails|	on-chain	en cadena	0	1
+es_ES	Preferences|	Nostr Cosigner	Cosignatario Nostr	0	1
+es_ES	WCScriptAndDerivation|	legacy (p2pkh)	heredado (p2pkh)	0	1
+fa_IR	BalanceDetails|	Lightning	لایتنینگ	0	1
+fa_IR	ExplainMoney|	Lightning	لایتنینگ	0	1
+fa_IR	BalanceSummary|	Lightning	لایتنینگ	0	1
+fa_IR	NetworkOverview|	Lightning	لایتنینگ	0	1
+fa_IR	ReceiveDetailsDialog|	Lightning	لایتنینگ	0	1
+fa_IR	Preferences|	Lightning	لایتنینگ	0	1
+fa_IR	WalletDetails|	Lightning	لایتنینگ	0	1
+fa_IR	WalletMainView|	Lightning	لایتنینگ	0	1
 id_ID		ETA	EWT	0	1
 id_ID	FeeMethodComboBox|	ETA	EWT	0	1
 pt_BR	TxInput|	swap	trocar	1	1
 pt_BR	TxOutput|	swap	trocar	1	1
 th_TH		Mempool	สระน้ำความทรงจำ 	0	1
 th_TH	BalanceDetails|	Lightning	สายฟ้า	0	1
-th_TH	BalanceDetails|	On-chain	บน-โซ๋	0	1
-th_TH	ExplainMoney|	On-chain	บน-โซ๋	0	1
+th_TH	BalanceDetails|	On-chain	บน-โซ่	0	1
+th_TH	ExplainMoney|	On-chain	บน-โซ่	0	1
 th_TH	ExplainMoney|	Lightning	สายฟ้า	0	1
-th_TH	BalanceSummary|	On-chain	บน-โซ๋	0	1
+th_TH	BalanceSummary|	On-chain	บน-โซ่	0	1
 th_TH	BalanceSummary|	Lightning	สายฟ้า	0	1
 th_TH	NetworkOverview|	Lightning	สายฟ้า	0	1
 th_TH	ReceiveDetailsDialog|	Lightning	สายฟ้า	0	1

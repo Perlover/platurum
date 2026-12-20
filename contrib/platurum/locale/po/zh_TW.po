@@ -1087,6 +1087,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "已取消開啟通道。您的資金未被轉出。"
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "開啟通道的交易未通過簽章檢查，未傳送。您的資金未被轉出。"
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "開啟通道的交易未傳送：此通道已無法再開啟。請取消開啟：您的資金未被轉出。"
 
@@ -3830,6 +3834,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5142,6 +5150,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "已初始化"
 
@@ -5653,6 +5667,10 @@ msgstr "無法完成付款。"
 msgid "You did not allow a direct connection to the recipient."
 msgstr "您未允許與收款方直接連線。"
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "付款成功"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "此報價屬於另一個比特幣網路，而非此錢包所用的網路。"
 
@@ -5773,6 +5791,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 尚未配對。請重新連接後再試一次。"
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5887,126 +5908,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "此裝置不會揭露非強化路徑對應的 xpub"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr "輸入建立備份時使用的密碼："
-
-msgid "Password must have at least 4 characters."
-msgstr "密碼必須至少有 4 個字元。"
-
-msgid "Enter password:"
-msgstr "輸入密碼："
-
-msgid "Password must have less than 64 characters."
-msgstr "密碼必須少於 64 個字元。"
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr "請在下方輸入新密碼。"
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "請記住密碼！"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "沒有密碼，您將無法存取您的錢幣或備份。"
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "輸入您的 Digital Bitbox 密碼："
-
-msgid "Incorrect password entered."
-msgstr "輸入的密碼不正確。"
-
-msgid "Unexpected error occurred."
-msgstr "發生未預期的錯誤。"
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "此 Digital Bitbox 已有助記詞。請選擇一個選項："
-
-msgid "Create a wallet using the current seed"
-msgstr "使用目前的助記詞建立錢包"
-
-msgid "Erase the Digital Bitbox"
-msgstr "清除 Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "已啟用完整雙重驗證。目前尚不支援。"
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "選擇初始化 Digital Bitbox 的方式："
-
-msgid "Generate a new random wallet"
-msgstr "產生新的隨機錢包"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "從 micro SD 卡載入錢包"
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "從 Digital Bitbox 桌面應用程式匯入配對"
-
-msgid "Mobile pairing options"
-msgstr "行動裝置配對選項"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "若要繼續，請觸碰 Digital Bitbox 的指示燈 3 秒。"
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "若要取消，請輕觸指示燈或等待逾時。"
-
-msgid "Choose a backup file:"
-msgstr "選擇備份檔案："
-
-msgid "Loading backup..."
-msgstr "正在載入備份..."
-
-msgid "Could not sign message."
-msgstr ""
-
-msgid "Signing message ..."
-msgstr "正在簽署訊息..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "若要繼續，請觸碰 Digital Bitbox 閃爍的指示燈 3 秒。"
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "若要取消，請輕觸閃爍的指示燈或等待逾時。"
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "正在簽署大型交易。請耐心等候..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "（第 {} 次觸碰，共 {} 次）"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "此功能僅在您的 {} 與行動裝置配對後才可使用。"
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "使用 {} 時，此功能僅適用於 p2pkh 密鑰庫。"
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6612,42 +6513,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "在您的 {} 裝置上選擇要在何處輸入密語"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"無論您的助記詞實際長度為何，系統都會要求您輸入 24 個單字。若您輸入錯誤或拼錯單字，將無法修改或返回，必須從頭開始。\n"
-"\n"
-"因此請仔細輸入單字！"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6819,6 +6684,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "在您的 {} 裝置上完成初始化程序"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "在您的 {} 裝置上選擇要在何處輸入密語"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "請在 {} 裝置上輸入您的密語"
 
@@ -6864,6 +6733,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6888,7 +6761,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6906,6 +6792,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"無論您的助記詞實際長度為何，系統都會要求您輸入 24 個單字。若您輸入錯誤或拼錯單字，將無法修改或返回，必須從頭開始。\n"
+"\n"
+"因此請仔細輸入單字！"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "請輸入您的 Google Authenticator 驗證碼："
@@ -7405,8 +7300,12 @@ msgstr "若要將其發送到 Lightning，請選擇交換服務商"
 msgid "Total swap costs are insane."
 msgstr "交換總成本高得離譜。"
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "交換服務商要求的預付礦工費高得離譜。"
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "交換服務商要求的預付礦工費過高：{}（最高：{}）。"
+
+msgid "Please select a different swap provider."
+msgstr "請選擇其他交換服務商。"
 
 msgid "Swap amount outside of providers limits"
 msgstr "交換金額超出服務商的限制"
@@ -7435,9 +7334,6 @@ msgstr "交換傳輸失敗。"
 msgid "Insufficient funds"
 msgstr ""
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "此交易的手續費高於其所能取得的資金。"
-
 msgid "Dynamic fee estimates not available"
 msgstr "無法取得動態手續費估算"
 
@@ -7449,6 +7345,9 @@ msgstr "此交易與本錢包無關。"
 
 msgid "Transaction has an invalid signature."
 msgstr "交易的簽章無效。"
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "無法驗證此交易的簽章。"
 
 msgid "Failed to import from file."
 msgstr "從檔案匯入失敗。"
@@ -7595,6 +7494,9 @@ msgstr "保留付款金額"
 
 msgid "Decrease payment"
 msgstr "減少付款金額"
+
+msgid "Invalid label format"
+msgstr "無效的標籤格式"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8850,6 +8752,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "發送金額"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "標籤"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9327,6 +9233,14 @@ msgstr "未確認，不花費"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "「花費未確認的錢幣」已關閉"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "為待處理交易保留"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "直到該交易已簽署或已確認"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11488,10 +11402,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "標籤"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "編輯"
@@ -12200,10 +12110,6 @@ msgid "Close Platurum?"
 msgstr "要關閉 Platurum 嗎？"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "付款成功"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "密碼無效"
 
@@ -12702,6 +12608,102 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "此裝置不會揭露非強化路徑對應的 xpub"
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "輸入建立備份時使用的密碼："
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "密碼必須至少有 4 個字元。"
+
+#~ msgid "Enter password:"
+#~ msgstr "輸入密碼："
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "密碼必須少於 64 個字元。"
+
+#~ msgid "Enter a new password below."
+#~ msgstr "請在下方輸入新密碼。"
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "請記住密碼！"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "沒有密碼，您將無法存取您的錢幣或備份。"
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "輸入您的 Digital Bitbox 密碼："
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "輸入的密碼不正確。"
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "發生未預期的錯誤。"
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "此 Digital Bitbox 已有助記詞。請選擇一個選項："
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "使用目前的助記詞建立錢包"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "清除 Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "已啟用完整雙重驗證。目前尚不支援。"
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "選擇初始化 Digital Bitbox 的方式："
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "產生新的隨機錢包"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "從 micro SD 卡載入錢包"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "從 Digital Bitbox 桌面應用程式匯入配對"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "行動裝置配對選項"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "若要繼續，請觸碰 Digital Bitbox 的指示燈 3 秒。"
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "若要取消，請輕觸指示燈或等待逾時。"
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "選擇備份檔案："
+
+#~ msgid "Loading backup..."
+#~ msgstr "正在載入備份..."
+
+#~ msgid "Signing message ..."
+#~ msgstr "正在簽署訊息..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "若要繼續，請觸碰 Digital Bitbox 閃爍的指示燈 3 秒。"
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "若要取消，請輕觸閃爍的指示燈或等待逾時。"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "正在簽署大型交易。請耐心等候..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "（第 {} 次觸碰，共 {} 次）"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "此功能僅在您的 {} 與行動裝置配對後才可使用。"
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "使用 {} 時，此功能僅適用於 p2pkh 密鑰庫。"
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "此交易的手續費高於其所能取得的資金。"
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

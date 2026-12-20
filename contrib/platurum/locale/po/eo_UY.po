@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Malfermo nuligita. Viaj monrimedoj ne moviĝis."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "La malferma transakcio ne trapasis la kontrolon de subskriboj kaj ne estis sendita. Viaj monrimedoj ne moviĝis."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "La malferma transakcio ne estis sendita: ĉi tiu kanalo ne plu malfermeblas. Nuligu la malfermon: viaj monrimedoj ne moviĝis."
 
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "pravalorizita"
 
@@ -5675,6 +5689,10 @@ msgstr "La pago ne povis esti farita."
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Vi ne permesis rektan konekton al la ricevonto."
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Pago sukcesis"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Ĉi tiu oferto estas por alia Bitcoin-reto ol tiu de ĉi tiu monujo."
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "La BitBox02 ne estas parigita. Bonvolu rekonekti ĝin kaj reprovi."
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Ĉi tiu aparato ne malkaŝas xpub-ojn respondajn al nefortigitaj vojoj"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Eraro de komunikado kun la aparato. Bonvolu malkonekti kaj rekonekti vian Digital Bitbox."
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Enigu la pasvorton uzitan, kiam la savkopio estis kreita:"
-
-msgid "Password must have at least 4 characters."
-msgstr "La pasvorto devas havi almenaŭ 4 signojn."
-
-msgid "Enter password:"
-msgstr "Enigu pasvorton:"
-
-msgid "Password must have less than 64 characters."
-msgstr "La pasvorto devas havi malpli ol 64 signojn."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Nepravalorizita Digital Bitbox estas detektita."
-
-msgid "Enter a new password below."
-msgstr "Enigu novan pasvorton sube."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "MEMORU LA PASVORTON!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Vi ne povas aliri viajn monerojn aŭ savkopion sen la pasvorto."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Savkopio estas konservata aŭtomate, kiam nova monujo estas generata."
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Enigu la pasvorton de via Digital Bitbox:"
-
-msgid "Incorrect password entered."
-msgstr "Malĝusta pasvorto enigita."
-
-msgid "Unexpected error occurred."
-msgstr "Okazis neatendita eraro."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "La Digital Bitbox jam havas semon. Elektu opcion:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Krei monujon per la nuna semo"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Viŝi la Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Plena 2FA ŝaltita. Tio ankoraŭ ne estas subtenata."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Elektu, kiel pravalorizi vian Digital Bitbox:"
-
-msgid "Generate a new random wallet"
-msgstr "Generi novan hazardan monujon"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Ŝargi monujon el la mikro-SD-karto"
-
-msgid "Do not pair"
-msgstr "Ne pariĝi"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Importi pariĝon el la labortabla aplikaĵo de Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "Opcioj de poŝaparata pariĝo"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Ĉu vi certe volas viŝi la Digital Bitbox?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Por daŭrigi, tuŝu la lumon de la Digital Bitbox dum 3 sekundoj."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Por nuligi, mallonge tuŝu la lumon aŭ atendu la tempolimon."
-
-msgid "Choose a backup file:"
-msgstr "Elektu savkopian dosieron:"
-
-msgid "Loading backup..."
-msgstr "Ŝargante la savkopion..."
-
-msgid "Could not sign message."
-msgstr "Ne eblis subskribi la mesaĝon."
-
-msgid "Signing message ..."
-msgstr "Subskribante la mesaĝon ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Por daŭrigi, tuŝu la flagrantan lumon de la Digital Bitbox dum 3 sekundoj."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Por nuligi, mallonge tuŝu la flagrantan lumon aŭ atendu la tempolimon."
-
-msgid "Could not sign message"
-msgstr "Ne eblis subskribi la mesaĝon"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Subskribante grandan transakcion. Bonvolu pacienci ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Tuŝo {} el {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Ĉi tiu funkcio disponeblas nur post pariĝo de via {} kun poŝaparato."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "Ĉi tiu funkcio disponeblas nur por p2pkh-ŝlosilujoj, kiam oni uzas {}."
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Elektu sur via aparato {}, kie enigi vian pasfrazon"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Oni petos vin enigi 24 vortojn, sendepende de la reala longo de via semo.  Se vi enigos vorton malĝuste aŭ misliterumos ĝin, vi ne povos ŝanĝi ĝin aŭ reiri - vi devos rekomenci de la komenco.\n"
-"\n"
-"Do bonvolu enigi la vortojn zorge!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Finu la pravalorizon sur via aparato {}"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Elektu sur via aparato {}, kie enigi vian pasfrazon"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Bonvolu enigi vian pasfrazon sur la aparato {}"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Oni petos vin enigi 24 vortojn, sendepende de la reala longo de via semo.  Se vi enigos vorton malĝuste aŭ misliterumos ĝin, vi ne povos ŝanĝi ĝin aŭ reiri - vi devos rekomenci de la komenco.\n"
+"\n"
+"Do bonvolu enigi la vortojn zorge!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Bonvolu enigi vian kodon de Google Authenticator:"
@@ -7427,8 +7322,12 @@ msgstr "elektu interŝanĝan provizanton, se vi volas sendi ĝin al Lightning"
 msgid "Total swap costs are insane."
 msgstr "La totalaj kostoj de la interŝanĝo estas absurdaj."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "La antaŭpago de minada honorario petita de la interŝanĝa provizanto estas absurda."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "La antaŭpago de minada honorario petita de la interŝanĝa provizanto estas tro alta: {} (maksimumo: {})."
+
+msgid "Please select a different swap provider."
+msgstr "Bonvolu elekti alian interŝanĝan provizanton."
 
 msgid "Swap amount outside of providers limits"
 msgstr "La interŝanĝa sumo estas ekster la limoj de la provizanto"
@@ -7457,9 +7356,6 @@ msgstr "La interŝanĝa transporto malsukcesis."
 msgid "Insufficient funds"
 msgstr "Nesufiĉaj monrimedoj"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "La honorario por la transakcio estas pli alta ol la monrimedoj gajnitaj per ĝi."
-
 msgid "Dynamic fee estimates not available"
 msgstr "Dinamikaj honorariaj taksoj ne disponeblas"
 
@@ -7471,6 +7367,9 @@ msgstr "La transakcio ne rilatas al ĉi tiu monujo."
 
 msgid "Transaction has an invalid signature."
 msgstr "La transakcio havas nevalidan subskribon."
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Ne eblas kontroli la subskribojn de ĉi tiu transakcio."
 
 msgid "Failed to import from file."
 msgstr "Importo el dosiero malsukcesis."
@@ -7629,6 +7528,9 @@ msgstr "Konservi la pagon"
 
 msgid "Decrease payment"
 msgstr "Malpliigi la pagon"
+
+msgid "Invalid label format"
+msgstr "Nevalida formato de etikedoj"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Sendota sumo"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Etikedo"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr "Honorario"
@@ -9370,6 +9276,14 @@ msgstr "Nekonfirmitaj, ne elspezataj"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“Elspezi nekonfirmitajn” estas malŝaltita"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Retenita por atendanta transakcio"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "ĝis tiu transakcio estos subskribita aŭ konfirmita"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Etikedo"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Redakti"
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Ĉu fermi Platurum?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Pago sukcesis"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Nevalida pasvorto"
 
@@ -12758,6 +12664,123 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Ĉi tiu aparato ne malkaŝas xpub-ojn respondajn al nefortigitaj vojoj"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Eraro de komunikado kun la aparato. Bonvolu malkonekti kaj rekonekti vian Digital Bitbox."
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Enigu la pasvorton uzitan, kiam la savkopio estis kreita:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "La pasvorto devas havi almenaŭ 4 signojn."
+
+#~ msgid "Enter password:"
+#~ msgstr "Enigu pasvorton:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "La pasvorto devas havi malpli ol 64 signojn."
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Nepravalorizita Digital Bitbox estas detektita."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Enigu novan pasvorton sube."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "MEMORU LA PASVORTON!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Vi ne povas aliri viajn monerojn aŭ savkopion sen la pasvorto."
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Savkopio estas konservata aŭtomate, kiam nova monujo estas generata."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Enigu la pasvorton de via Digital Bitbox:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Malĝusta pasvorto enigita."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Okazis neatendita eraro."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "La Digital Bitbox jam havas semon. Elektu opcion:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Krei monujon per la nuna semo"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Viŝi la Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Plena 2FA ŝaltita. Tio ankoraŭ ne estas subtenata."
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Elektu, kiel pravalorizi vian Digital Bitbox:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Generi novan hazardan monujon"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Ŝargi monujon el la mikro-SD-karto"
+
+#~ msgid "Do not pair"
+#~ msgstr "Ne pariĝi"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Importi pariĝon el la labortabla aplikaĵo de Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Opcioj de poŝaparata pariĝo"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Ĉu vi certe volas viŝi la Digital Bitbox?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Por daŭrigi, tuŝu la lumon de la Digital Bitbox dum 3 sekundoj."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Por nuligi, mallonge tuŝu la lumon aŭ atendu la tempolimon."
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Elektu savkopian dosieron:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Ŝargante la savkopion..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Ne eblis subskribi la mesaĝon."
+
+#~ msgid "Signing message ..."
+#~ msgstr "Subskribante la mesaĝon ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Por daŭrigi, tuŝu la flagrantan lumon de la Digital Bitbox dum 3 sekundoj."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Por nuligi, mallonge tuŝu la flagrantan lumon aŭ atendu la tempolimon."
+
+#~ msgid "Could not sign message"
+#~ msgstr "Ne eblis subskribi la mesaĝon"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Subskribante grandan transakcion. Bonvolu pacienci ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Tuŝo {} el {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Ĉi tiu funkcio disponeblas nur post pariĝo de via {} kun poŝaparato."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "Ĉi tiu funkcio disponeblas nur por p2pkh-ŝlosilujoj, kiam oni uzas {}."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "La honorario por la transakcio estas pli alta ol la monrimedoj gajnitaj per ĝi."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

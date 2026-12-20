@@ -665,7 +665,7 @@ msgstr "เขียนใหม่"
 
 msgctxt "ChannelBackup"
 msgid "Retry"
-msgstr "ลองอีกครั้ง"
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1085,6 +1085,10 @@ msgstr "ไม่สามารถปิดช่องทางได้: "
 msgctxt "ChannelBackup"
 msgid "Opening cancelled. Your funds have not moved."
 msgstr "ยกเลิกการเปิดช่องทางแล้ว เงินของคุณยังอยู่ที่เดิม"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "ธุรกรรมเปิดช่องทางไม่ผ่านการตรวจสอบลายเซ็นและไม่ได้ส่งออกไป เงินของคุณยังอยู่ที่เดิม"
 
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
@@ -1671,7 +1675,7 @@ msgid "Confirm Lightning swap?"
 msgstr ""
 
 msgid "Invalid transaction"
-msgstr "ธุรกรรมไม่ถูกต้อง"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
@@ -1685,7 +1689,7 @@ msgid "removed"
 msgstr "ถูกลบแล้ว"
 
 msgid "Transaction not found"
-msgstr "ไม่พบธุรกรรม"
+msgstr ""
 
 msgid "Are you sure you want to remove this transaction?"
 msgstr ""
@@ -1887,7 +1891,7 @@ msgid "Label"
 msgstr ""
 
 msgid "Balance"
-msgstr "ยอดคงเหลือ"
+msgstr ""
 
 msgid "Tx"
 msgstr ""
@@ -2528,7 +2532,7 @@ msgid "Date"
 msgstr ""
 
 msgid "Description"
-msgstr "คำอธิบาย"
+msgstr ""
 
 msgid "All"
 msgstr ""
@@ -2745,13 +2749,13 @@ msgid "Block height"
 msgstr ""
 
 msgid "History"
-msgstr "ประวัติ"
+msgstr ""
 
 msgid "Send"
-msgstr "ส่ง"
+msgstr ""
 
 msgid "Receive"
-msgstr "รับ"
+msgstr ""
 
 msgid "&Addresses"
 msgstr ""
@@ -3828,6 +3832,10 @@ msgid "Export requests"
 msgstr ""
 
 msgid "Delete expired requests"
+msgstr ""
+
+#, python-brace-format
+msgid "{} seconds"
 msgstr ""
 
 msgid "Expiration period of your request."
@@ -5142,6 +5150,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "เริ่มต้นใช้งานแล้ว"
 
@@ -5437,10 +5451,10 @@ msgid "1 hour"
 msgstr "1 ชั่วโมง"
 
 msgid "1 day"
-msgstr "1 วัน"
+msgstr ""
 
 msgid "1 week"
-msgstr "1 สัปดาห์"
+msgstr ""
 
 msgid "Cannot read wallet file"
 msgstr "ไม่สามารถอ่านไฟล์กระเป๋าเงินได้"
@@ -5653,6 +5667,10 @@ msgstr "ชำระเงินไม่สำเร็จ"
 msgid "You did not allow a direct connection to the recipient."
 msgstr "คุณไม่ได้อนุญาตให้เชื่อมต่อกับผู้รับโดยตรง"
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "ชำระเงินสำเร็จ"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "ข้อเสนอนี้เป็นของเครือข่าย Bitcoin อื่น ไม่ใช่เครือข่ายของกระเป๋าเงินนี้"
 
@@ -5773,6 +5791,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02 ยังไม่ได้จับคู่ โปรดเชื่อมต่อใหม่แล้วลองอีกครั้ง"
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5887,126 +5908,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "อุปกรณ์นี้ไม่เปิดเผย xpub ที่สอดคล้องกับเส้นทางที่ไม่ใช่ hardened"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "เกิดข้อผิดพลาดในการสื่อสารกับอุปกรณ์ โปรดถอดและเสียบ Digital Bitbox ของคุณใหม่"
-
-msgid "Enter the password used when the backup was created:"
-msgstr "ป้อนรหัสผ่านที่ใช้เมื่อสร้างข้อมูลสำรอง:"
-
-msgid "Password must have at least 4 characters."
-msgstr "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร"
-
-msgid "Enter password:"
-msgstr ""
-
-msgid "Password must have less than 64 characters."
-msgstr "รหัสผ่านต้องมีน้อยกว่า 64 ตัวอักษร"
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "ตรวจพบ Digital Bitbox ที่ยังไม่ได้เริ่มต้นใช้งาน"
-
-msgid "Enter a new password below."
-msgstr "ป้อนรหัสผ่านใหม่ด้านล่าง"
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "จำรหัสผ่านไว้ให้ดี!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "คุณจะไม่สามารถเข้าถึงเหรียญหรือข้อมูลสำรองได้หากไม่มีรหัสผ่าน"
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "ข้อมูลสำรองจะถูกบันทึกโดยอัตโนมัติเมื่อสร้างกระเป๋าเงินใหม่"
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "ป้อนรหัสผ่าน Digital Bitbox ของคุณ:"
-
-msgid "Incorrect password entered."
-msgstr "ป้อนรหัสผ่านไม่ถูกต้อง"
-
-msgid "Unexpected error occurred."
-msgstr "เกิดข้อผิดพลาดที่ไม่คาดคิด"
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox มี Seed อยู่แล้ว เลือกตัวเลือก:"
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr "ลบข้อมูลใน Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "เปิดใช้งาน 2FA แบบเต็มอยู่ ซึ่งยังไม่รองรับในขณะนี้"
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr ""
-
-msgid "Generate a new random wallet"
-msgstr "สร้างกระเป๋าเงินแบบสุ่มใหม่"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "โหลดกระเป๋าเงินจากการ์ด micro SD"
-
-msgid "Do not pair"
-msgstr "ไม่จับคู่"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "นำเข้าการจับคู่จากแอป Digital Bitbox บนเดสก์ท็อป"
-
-msgid "Mobile pairing options"
-msgstr "ตัวเลือกการจับคู่กับมือถือ"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลใน Digital Bitbox?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "หากต้องการดำเนินการต่อ ให้แตะไฟของ Digital Bitbox ค้างไว้ 3 วินาที"
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "หากต้องการยกเลิก ให้แตะไฟสั้นๆ หรือรอจนหมดเวลา"
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr "กำลังโหลดข้อมูลสำรอง..."
-
-msgid "Could not sign message."
-msgstr "ไม่สามารถลงนามข้อความได้"
-
-msgid "Signing message ..."
-msgstr "กำลังลงนามข้อความ ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "หากต้องการดำเนินการต่อ ให้แตะไฟกะพริบของ Digital Bitbox ค้างไว้ 3 วินาที"
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "หากต้องการยกเลิก ให้แตะไฟกะพริบสั้นๆ หรือรอจนหมดเวลา"
-
-msgid "Could not sign message"
-msgstr "ไม่สามารถลงนามข้อความได้"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "กำลังลงนามธุรกรรมขนาดใหญ่ โปรดอดทนรอ ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(แตะครั้งที่ {} จาก {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "ฟังก์ชันนี้ใช้ได้หลังจากจับคู่ {} ของคุณกับอุปกรณ์มือถือแล้วเท่านั้น"
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "ฟังก์ชันนี้ใช้ได้เฉพาะกับคีย์สโตร์ p2pkh เมื่อใช้ {} เท่านั้น"
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6255,7 +6156,7 @@ msgid "Supported Coins"
 msgstr ""
 
 msgid "Language"
-msgstr "ภาษา"
+msgstr ""
 
 msgid "Initialized"
 msgstr ""
@@ -6612,42 +6513,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr ""
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"ระบบจะขอให้คุณป้อน 24 คำ ไม่ว่า Seed ของคุณจะมีความยาวเท่าใด  หากคุณป้อนคำผิดหรือสะกดผิด คุณจะไม่สามารถแก้ไขหรือย้อนกลับได้ คุณจะต้องเริ่มใหม่ตั้งแต่ต้น\n"
-"\n"
-"ดังนั้นโปรดป้อนคำอย่างระมัดระวัง!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6819,6 +6684,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr ""
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "โปรดป้อนข้อความรหัสผ่านของคุณบนอุปกรณ์ {}"
 
@@ -6864,6 +6733,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6888,7 +6761,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6906,6 +6792,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"ระบบจะขอให้คุณป้อน 24 คำ ไม่ว่า Seed ของคุณจะมีความยาวเท่าใด  หากคุณป้อนคำผิดหรือสะกดผิด คุณจะไม่สามารถแก้ไขหรือย้อนกลับได้ คุณจะต้องเริ่มใหม่ตั้งแต่ต้น\n"
+"\n"
+"ดังนั้นโปรดป้อนคำอย่างระมัดระวัง!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "โปรดป้อนรหัส Google Authenticator ของคุณ:"
@@ -7405,8 +7300,12 @@ msgstr "เลือกผู้ให้บริการแลกเปลี
 msgid "Total swap costs are insane."
 msgstr "ค่าใช้จ่ายรวมของการแลกเปลี่ยนสูงเกินเหตุ"
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "ค่าธรรมเนียมการขุดที่ผู้ให้บริการแลกเปลี่ยนขอให้ชำระล่วงหน้าสูงเกินเหตุ"
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "ค่าธรรมเนียมการขุดที่ผู้ให้บริการแลกเปลี่ยนขอให้ชำระล่วงหน้าสูงเกินไป: {} (สูงสุด: {})"
+
+msgid "Please select a different swap provider."
+msgstr "โปรดเลือกผู้ให้บริการแลกเปลี่ยนรายอื่น"
 
 msgid "Swap amount outside of providers limits"
 msgstr "จำนวนเงินแลกเปลี่ยนอยู่นอกขีดจำกัดของผู้ให้บริการ"
@@ -7435,9 +7334,6 @@ msgstr "การรับส่งข้อมูลของการแลก
 msgid "Insufficient funds"
 msgstr "เงินไม่เพียงพอ"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "ค่าธรรมเนียมของธุรกรรมสูงกว่าเงินที่ได้รับจากธุรกรรม"
-
 msgid "Dynamic fee estimates not available"
 msgstr "ไม่มีการประมาณค่าธรรมเนียมแบบไดนามิก"
 
@@ -7449,6 +7345,9 @@ msgstr "ธุรกรรมไม่เกี่ยวข้องกับก
 
 msgid "Transaction has an invalid signature."
 msgstr "ธุรกรรมมีลายเซ็นไม่ถูกต้อง"
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "ไม่สามารถตรวจสอบลายเซ็นของธุรกรรมนี้ได้"
 
 msgid "Failed to import from file."
 msgstr "นำเข้าจากไฟล์ไม่สำเร็จ"
@@ -7595,6 +7494,9 @@ msgstr "คงจำนวนเงินที่ชำระไว้"
 
 msgid "Decrease payment"
 msgstr "ลดจำนวนเงินที่ชำระ"
+
+msgid "Invalid label format"
+msgstr "รูปแบบป้ายกำกับไม่ถูกต้อง"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -7947,7 +7849,7 @@ msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Balance"
-msgstr "ยอดคงเหลือ"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Transactions"
@@ -7963,7 +7865,7 @@ msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "Edit"
-msgstr "แก้ไข"
+msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "Save"
@@ -8027,7 +7929,7 @@ msgstr "ประวัติธุรกรรมของที่อยู่
 
 msgctxt "WalletMainView|"
 msgid "Addresses/Coins"
-msgstr "ที่อยู่/เหรียญ"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "Addresses"
@@ -8087,7 +7989,7 @@ msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "No existing accounts found."
-msgstr "ไม่พบบัญชีที่มีอยู่"
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "Recovery failed"
@@ -8850,6 +8752,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "จำนวนเงินที่จะส่ง"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr "ค่าธรรมเนียม"
@@ -8956,7 +8862,7 @@ msgstr "การส่งรายงานข้อขัดข้องถู
 
 msgctxt "ExceptionDialog|"
 msgid "Show report contents"
-msgstr "แสดงเนื้อหารายงาน"
+msgstr ""
 
 msgctxt "ExceptionDialog|"
 msgid "Close"
@@ -9327,6 +9233,14 @@ msgstr "ยังไม่ได้รับการยืนยัน ไม�
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "“ใช้จ่ายเงินที่ยังไม่ได้รับการยืนยัน” ปิดอยู่"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "กันไว้ให้ธุรกรรมที่รอดำเนินการ"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "จนกว่าธุรกรรมนั้นจะถูกลงนามหรือได้รับการยืนยัน"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -9725,7 +9639,7 @@ msgstr "ยังไม่มีธุรกรรมในกระเป๋า
 
 msgctxt "BalanceSummary|"
 msgid "Balance"
-msgstr "ยอดคงเหลือ"
+msgstr ""
 
 msgctxt "BalanceSummary|"
 msgid "On-chain"
@@ -9737,7 +9651,7 @@ msgstr "Lightning"
 
 msgctxt "WalletMainView|"
 msgid "Receive"
-msgstr "รับ"
+msgstr ""
 
 msgctxt "ScanDialog|"
 msgid "Scan QR code"
@@ -9745,7 +9659,7 @@ msgstr "สแกนคิวอาร์โค้ด"
 
 msgctxt "WalletMainView|"
 msgid "Send"
-msgstr "ส่ง"
+msgstr ""
 
 msgctxt "HomeTab|"
 msgid "Server is lagging"
@@ -9769,7 +9683,7 @@ msgstr "ล่าสุด"
 
 msgctxt "HomeTab|"
 msgid "All"
-msgstr "ทั้งหมด"
+msgstr ""
 
 msgctxt "HomeTab|"
 msgid "To receive your first funds, tap the button with this icon above."
@@ -9817,7 +9731,7 @@ msgstr "สแกนคีย์ส่วนตัวอื่น"
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import"
-msgstr "นำเข้า"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "On-chain Invoice"
@@ -9958,7 +9872,7 @@ msgstr ""
 
 msgctxt "LightningPaymentPage|"
 msgid "Edit"
-msgstr "แก้ไข"
+msgstr ""
 
 msgctxt "LightningPaymentPage|"
 msgid "Save"
@@ -9978,7 +9892,7 @@ msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
-msgstr "พรีอิมเมจ"
+msgstr ""
 
 #, qt-format
 msgctxt "LnurlAuthDialog|"
@@ -10089,7 +10003,7 @@ msgstr "ผู้ให้บริการ"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
-msgstr "คำอธิบาย"
+msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
@@ -10157,7 +10071,7 @@ msgstr "ผู้ให้บริการ"
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
-msgstr "คำอธิบาย"
+msgstr ""
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10649,7 +10563,7 @@ msgstr "รหัสผ่านไม่ถูกต้อง"
 
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
-msgstr "ปลดล็อก"
+msgstr ""
 
 msgctxt "OtpDialog|"
 msgid "Trustedcoin"
@@ -10845,7 +10759,7 @@ msgstr "ที่อยู่ On-chain"
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
-msgstr "สร้างใบแจ้งหนี้"
+msgstr ""
 
 #, qt-format
 msgctxt "AmountLimit|"
@@ -10867,11 +10781,11 @@ msgstr "1 ชั่วโมง"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "1 day"
-msgstr "1 วัน"
+msgstr ""
 
 msgctxt "RequestExpiryComboBox|"
 msgid "1 week"
-msgstr "1 สัปดาห์"
+msgstr ""
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Message"
@@ -10883,7 +10797,7 @@ msgstr "คำอธิบายของคำขอชำระเงิน"
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Expires after"
-msgstr "หมดอายุหลังจาก"
+msgstr ""
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Lightning"
@@ -11037,11 +10951,11 @@ msgstr "%1%"
 
 msgctxt "Preferences|"
 msgid "Language"
-msgstr "ภาษา"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Increase brightness when displaying QR codes"
-msgstr "เพิ่มความสว่างเมื่อแสดงคิวอาร์โค้ด"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Amounts"
@@ -11053,7 +10967,7 @@ msgstr ""
 
 msgctxt "Preferences|"
 msgid "Fiat Currency"
-msgstr "สกุลเงินเฟียต"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Historic rates"
@@ -11061,11 +10975,11 @@ msgstr "อัตราแลกเปลี่ยนย้อนหลัง"
 
 msgctxt "Preferences|"
 msgid "Exchange rate provider"
-msgstr "ผู้ให้บริการอัตราแลกเปลี่ยน"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Security"
-msgstr "ความปลอดภัย"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
@@ -11206,7 +11120,7 @@ msgstr ""
 
 msgctxt "main|"
 msgid "About"
-msgstr "เกี่ยวกับ"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Connected"
@@ -11488,13 +11402,9 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr ""
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
-msgstr "แก้ไข"
+msgstr ""
 
 msgctxt "TxDetailsPage|"
 msgid "Save"
@@ -11514,7 +11424,7 @@ msgstr "ขุดเมื่อ"
 
 msgctxt "TxDetails|"
 msgid "Transaction ID"
-msgstr "รหัสธุรกรรม"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Sign..."
@@ -11668,11 +11578,11 @@ msgstr "Seed"
 
 msgctxt "WalletDetails|"
 msgid "Name"
-msgstr "ชื่อ"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "Edit"
-msgstr "แก้ไข"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "Save"
@@ -11824,7 +11734,7 @@ msgstr "ช่องทาง"
 
 msgctxt "WalletMainView|"
 msgid "History"
-msgstr "ประวัติ"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Lightning"
@@ -12198,10 +12108,6 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "ปิด Platurum หรือไม่?"
-
-msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "ชำระเงินสำเร็จ"
 
 msgctxt "main|"
 msgid "Invalid Password"
@@ -12702,6 +12608,111 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "อุปกรณ์นี้ไม่เปิดเผย xpub ที่สอดคล้องกับเส้นทางที่ไม่ใช่ hardened"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "เกิดข้อผิดพลาดในการสื่อสารกับอุปกรณ์ โปรดถอดและเสียบ Digital Bitbox ของคุณใหม่"
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "ป้อนรหัสผ่านที่ใช้เมื่อสร้างข้อมูลสำรอง:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "รหัสผ่านต้องมีน้อยกว่า 64 ตัวอักษร"
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "ตรวจพบ Digital Bitbox ที่ยังไม่ได้เริ่มต้นใช้งาน"
+
+#~ msgid "Enter a new password below."
+#~ msgstr "ป้อนรหัสผ่านใหม่ด้านล่าง"
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "จำรหัสผ่านไว้ให้ดี!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "คุณจะไม่สามารถเข้าถึงเหรียญหรือข้อมูลสำรองได้หากไม่มีรหัสผ่าน"
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "ข้อมูลสำรองจะถูกบันทึกโดยอัตโนมัติเมื่อสร้างกระเป๋าเงินใหม่"
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "ป้อนรหัสผ่าน Digital Bitbox ของคุณ:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "ป้อนรหัสผ่านไม่ถูกต้อง"
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "เกิดข้อผิดพลาดที่ไม่คาดคิด"
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox มี Seed อยู่แล้ว เลือกตัวเลือก:"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "ลบข้อมูลใน Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "เปิดใช้งาน 2FA แบบเต็มอยู่ ซึ่งยังไม่รองรับในขณะนี้"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "สร้างกระเป๋าเงินแบบสุ่มใหม่"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "โหลดกระเป๋าเงินจากการ์ด micro SD"
+
+#~ msgid "Do not pair"
+#~ msgstr "ไม่จับคู่"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "นำเข้าการจับคู่จากแอป Digital Bitbox บนเดสก์ท็อป"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "ตัวเลือกการจับคู่กับมือถือ"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลใน Digital Bitbox?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "หากต้องการดำเนินการต่อ ให้แตะไฟของ Digital Bitbox ค้างไว้ 3 วินาที"
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "หากต้องการยกเลิก ให้แตะไฟสั้นๆ หรือรอจนหมดเวลา"
+
+#~ msgid "Loading backup..."
+#~ msgstr "กำลังโหลดข้อมูลสำรอง..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "ไม่สามารถลงนามข้อความได้"
+
+#~ msgid "Signing message ..."
+#~ msgstr "กำลังลงนามข้อความ ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "หากต้องการดำเนินการต่อ ให้แตะไฟกะพริบของ Digital Bitbox ค้างไว้ 3 วินาที"
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "หากต้องการยกเลิก ให้แตะไฟกะพริบสั้นๆ หรือรอจนหมดเวลา"
+
+#~ msgid "Could not sign message"
+#~ msgstr "ไม่สามารถลงนามข้อความได้"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "กำลังลงนามธุรกรรมขนาดใหญ่ โปรดอดทนรอ ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(แตะครั้งที่ {} จาก {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "ฟังก์ชันนี้ใช้ได้หลังจากจับคู่ {} ของคุณกับอุปกรณ์มือถือแล้วเท่านั้น"
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "ฟังก์ชันนี้ใช้ได้เฉพาะกับคีย์สโตร์ p2pkh เมื่อใช้ {} เท่านั้น"
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "ค่าธรรมเนียมของธุรกรรมสูงกว่าเงินที่ได้รับจากธุรกรรม"
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

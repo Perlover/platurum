@@ -8,10 +8,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 msgid "Something went wrong while executing Electrum."
-msgstr "هنگام اجرای Electrum مشکلی پیش آمد."
+msgstr ""
 
 msgid "Sorry!"
-msgstr "متأسفیم!"
+msgstr ""
 
 msgid "To help us diagnose and fix the problem, you can send us a bug report that contains useful debug information:"
 msgstr "برای کمک به ما در تشخیص و رفع مشکل، می‌توانید گزارش خطایی حاوی اطلاعات مفید اشکال‌زدایی برای ما بفرستید:"
@@ -29,7 +29,7 @@ msgid "Missing report URL."
 msgstr "نشانی (URL) گزارش وجود ندارد."
 
 msgid "Thanks for reporting this issue!"
-msgstr "از گزارش این مشکل سپاسگزاریم!"
+msgstr ""
 
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr "یکی از همتاهای کانال با انتشار یک وضعیت قدیمی کانال سعی کرد تقلب کند. کیف پول را باز کنید تا وجوه کانال را مطالبه کنید."
@@ -56,22 +56,22 @@ msgid "No data"
 msgstr "داده‌ای نیست"
 
 msgid "FIXED"
-msgstr "ثابت"
+msgstr ""
 
 msgid "Feerate"
-msgstr "نرخ کارمزد"
+msgstr ""
 
 msgid "ETA"
-msgstr "زمان تخمینی"
+msgstr ""
 
 msgid "Mempool"
-msgstr "ممپول"
+msgstr ""
 
 msgid "Low fee"
 msgstr "کارمزد پایین"
 
 msgid "In the next block"
-msgstr "در بلوک بعدی"
+msgstr ""
 
 msgid "Within one day"
 msgstr "ظرف یک روز"
@@ -86,7 +86,7 @@ msgstr[0] "ظرف {} بلوک"
 msgstr[1] "ظرف {} بلوک"
 
 msgid "Target"
-msgstr "هدف"
+msgstr ""
 
 msgid "Current rate"
 msgstr ""
@@ -95,29 +95,29 @@ msgid "Fixed rate"
 msgstr "نرخ کارمزد ثابت"
 
 msgid "Estimate"
-msgstr "تخمین"
+msgstr ""
 
 #, python-brace-format
 msgid "{} from tip"
 msgstr "{} از بالای ممپول"
 
 msgid "&Undo"
-msgstr "&واگرد"
+msgstr ""
 
 msgid "&Redo"
-msgstr "&ازنو"
+msgstr ""
 
 msgid "Cu&t"
-msgstr "&برش"
+msgstr ""
 
 msgid "&Copy"
 msgstr "&کپی"
 
 msgid "&Paste"
-msgstr "&چسباندن"
+msgstr ""
 
 msgid "Select All"
-msgstr "انتخاب همه"
+msgstr ""
 
 msgid "Copy &Link Location"
 msgstr "کپی &نشانی پیوند"
@@ -147,7 +147,7 @@ msgid "Electrum uses static channel backups. If you lose your wallet file, you w
 msgstr "Electrum از پشتیبان‌های ایستای کانال استفاده می‌کند. اگر فایل کیف پول خود را از دست بدهید، برای بازیابی وجوه باید از همتای مقابل درخواست کنید کانال شما را به‌صورت اجباری ببندد. این به شرطی است که همتای مقابل در دسترس باشد و داده‌های خود را از دست نداده باشد."
 
 msgid "Warning: Third-party plugins have access to your wallet!"
-msgstr "هشدار: افزونه‌های شخص ثالث به کیف پول شما دسترسی دارند!"
+msgstr ""
 
 msgid "Installing this plugin will grant third-party software access to your wallet. You must trust the plugin not to be malicious."
 msgstr "نصب این افزونه به نرم‌افزار شخص ثالث اجازهٔ دسترسی به کیف پول شما را می‌دهد. باید اطمینان داشته باشید که این افزونه مخرب نیست."
@@ -156,7 +156,7 @@ msgid "You should at minimum check who the author of the plugin is, and be caref
 msgstr "دست‌کم بررسی کنید سازندهٔ افزونه کیست و مراقب جاعلان باشید."
 
 msgid "Third-party plugins are not endorsed by Electrum."
-msgstr "افزونه‌های شخص ثالث مورد تأیید Electrum نیستند."
+msgstr ""
 
 msgid "Electrum will not be responsible in case of theft, loss of funds or privacy that might result from third-party plugins."
 msgstr "Electrum در قبال سرقت، از دست رفتن وجوه یا نقض حریم خصوصی که ممکن است ناشی از افزونه‌های شخص ثالث باشد، مسئولیتی ندارد."
@@ -177,7 +177,7 @@ msgid "Channel backups can be imported in another instance of the same wallet."
 msgstr "پشتیبان‌های کانال را می‌توان در نمونهٔ دیگری از همین کیف پول وارد کرد."
 
 msgid "In the Electrum mobile app, use the 'Send' button to scan this QR code."
-msgstr "در برنامهٔ موبایل Electrum، برای اسکن این کد QR از دکمهٔ «ارسال» استفاده کنید."
+msgstr ""
 
 msgid "Please note that channel backups cannot be used to restore your channels."
 msgstr "توجه داشته باشید که از پشتیبان‌های کانال نمی‌توان برای بازیابی کانال‌ها استفاده کرد."
@@ -263,10 +263,10 @@ msgid "This is a translation for convenience. If it differs from the English tex
 msgstr "این ترجمه برای سهولت ارائه شده است. اگر با متن انگلیسی زیر تفاوت داشته باشد، متن انگلیسی ملاک است."
 
 msgid "Auto-connect"
-msgstr "اتصال خودکار"
+msgstr ""
 
 msgid "Manual server selection"
-msgstr "انتخاب دستی سرور"
+msgstr ""
 
 msgid "Connect only to a single server"
 msgstr "اتصال فقط به یک سرور"
@@ -296,7 +296,7 @@ msgid "Once the funding transaction has one confirmation, your wallet will broad
 msgstr "وقتی تراکنش تأمین یک تأیید گرفت، کیف پول شما به‌عنوان مرحلهٔ دوم پرداخت، یک تراکنش برداشت منتشر می‌کند. این تراکنش برداشت، خروجی تأمین را به آدرس گیرنده خرج می‌کند."
 
 msgid "Warning:"
-msgstr "هشدار:"
+msgstr ""
 
 msgid "The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead."
 msgstr "تراکنش تأمین برای گیرنده قابل مشاهده نیست. او فقط پس از اینکه کیف پول شما تراکنش برداشت را منتشر کرد، یک تراکنش در انتظار را در ممپول می‌بیند. از آنجا که تأیید تراکنش تأمین ممکن است بیش از 30 دقیقه طول بکشد، وقتی گیرنده انتظار دارد تراکنش را در بازهٔ زمانی محدودی ببیند (مثلاً هنگام پرداخت در فروشگاه اینترنتی)، از پرداخت‌های زیردریایی استفاده نکنید. به‌جای آن از یک پرداخت درون‌زنجیره‌ای عادی استفاده کنید."
@@ -444,16 +444,16 @@ msgid "Sending crash reports is turned off in Platurum."
 msgstr "ارسال گزارش خرابی در Platurum خاموش است."
 
 msgid "Confirm your identity"
-msgstr "هویت خود را تأیید کنید"
+msgstr ""
 
 msgid "Not a master key"
-msgstr "کلید اصلی نیست"
+msgstr ""
 
 msgid "Wrong key type"
-msgstr "نوع کلید نادرست است"
+msgstr ""
 
 msgid "Unsupported wallet type"
-msgstr "نوع کیف پول پشتیبانی نمی‌شود"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "Google Drive"
@@ -668,7 +668,7 @@ msgstr "نوشتن دوباره"
 
 msgctxt "ChannelBackup"
 msgid "Retry"
-msgstr "تلاش دوباره"
+msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "باز کردن کانال لغو شد. وجوه شما جابه‌جا نشده است."
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "تراکنش باز کردن کانال در راستی‌آزمایی امضاها رد شد و ارسال نشد. وجوه شما جابه‌جا نشده است."
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "تراکنش باز کردن کانال ارسال نشد: این کانال دیگر قابل باز کردن نیست. باز کردن را لغو کنید: وجوه شما جابه‌جا نشده است."
 
@@ -1491,17 +1495,17 @@ msgid "Let the wallet close the channel by itself at the deadline?"
 msgstr "اجازه می‌دهید کیف پول در پایان مهلت خودش کانال را ببندد؟"
 
 msgid "File not found"
-msgstr "فایل پیدا نشد"
+msgstr ""
 
 msgid "Could not read/write file"
-msgstr "خواندن/نوشتن فایل ممکن نشد"
+msgstr ""
 
 #, python-brace-format
 msgid "Could not open wallet: {}"
-msgstr "باز کردن کیف پول ممکن نشد: {}"
+msgstr ""
 
 msgid "There are still channels that are not fully closed"
-msgstr "هنوز کانال‌هایی هستند که کاملاً بسته نشده‌اند"
+msgstr ""
 
 msgid "There are still unpaid requests. Really delete?"
 msgstr "هنوز درخواست‌های پرداخت‌نشده وجود دارد. واقعاً حذف شود؟"
@@ -1510,10 +1514,10 @@ msgid "There are still coins present in this wallet. Really delete?"
 msgstr "هنوز کوین‌هایی در این کیف پول وجود دارد. واقعاً حذف شود؟"
 
 msgid "Really delete this wallet?"
-msgstr "واقعاً این کیف پول حذف شود؟"
+msgstr ""
 
 msgid "Problem deleting wallet"
-msgstr "مشکل در حذف کیف پول"
+msgstr ""
 
 msgid "Error renaming wallet:\n"
 msgstr "خطا در تغییر نام کیف پول:\n"
@@ -1534,13 +1538,13 @@ msgid "broadcast successfully"
 msgstr "با موفقیت منتشر شد"
 
 msgid "waiting for confirmation"
-msgstr "در انتظار تأیید"
+msgstr ""
 
 msgid "Invoice has unknown status"
 msgstr "وضعیت صورت‌حساب نامشخص است"
 
 msgid "Payment failed: "
-msgstr "پرداخت ناموفق بود: "
+msgstr ""
 
 msgid "Enter the amount you want to send"
 msgstr "مقداری را که می‌خواهید ارسال کنید وارد کنید"
@@ -1549,7 +1553,7 @@ msgid "Insufficient balance"
 msgstr "موجودی کافی نیست"
 
 msgid "Paid!"
-msgstr "پرداخت شد!"
+msgstr ""
 
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "بخشی از مقدار هنوز در راه است؛ پس از آزاد شدن آن بخش، این صورت‌حساب دوباره قابل پرداخت است."
@@ -1637,7 +1641,7 @@ msgid "Failed to create payment request for withdrawal: {}"
 msgstr "ایجاد درخواست پرداخت برای برداشت ناموفق بود: {}"
 
 msgid "Expired"
-msgstr "منقضی‌شده"
+msgstr ""
 
 msgid "Move the slider to set the amount and direction of the swap."
 msgstr "لغزنده را حرکت دهید تا مقدار و جهت سواپ را تعیین کنید."
@@ -1685,13 +1689,13 @@ msgid "Timeout"
 msgstr "پایان مهلت"
 
 msgid "You are offline."
-msgstr "شما آفلاین هستید."
+msgstr ""
 
 msgid "Confirm Lightning swap?"
 msgstr "سواپ Lightning تأیید شود؟"
 
 msgid "Invalid transaction"
-msgstr "تراکنش نامعتبر"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
@@ -1702,10 +1706,10 @@ msgid "Waiting for the channel backup: not sent yet."
 msgstr "در انتظار پشتیبان کانال‌ها: هنوز ارسال نشده است."
 
 msgid "removed"
-msgstr "حذف‌شده"
+msgstr ""
 
 msgid "Transaction not found"
-msgstr "تراکنش پیدا نشد"
+msgstr ""
 
 msgid "Are you sure you want to remove this transaction?"
 msgstr ""
@@ -1717,7 +1721,7 @@ msgstr[0] "آیا مطمئن هستید که می‌خواهید این تراک
 msgstr[1] "آیا مطمئن هستید که می‌خواهید این تراکنش و {} تراکنش فرزند آن را حذف کنید؟"
 
 msgid "Warning"
-msgstr "هشدار"
+msgstr ""
 
 msgid "No dynamic fee estimates available"
 msgstr "تخمین پویای کارمزد در دسترس نیست"
@@ -1730,7 +1734,7 @@ msgid "Base transaction has been mined"
 msgstr "تراکنش پایه استخراج شده است"
 
 msgid "Base transaction disappeared"
-msgstr "تراکنش پایه ناپدید شد"
+msgstr ""
 
 msgid "Cannot determine dynamic fees, not connected"
 msgstr "تعیین کارمزد پویا ممکن نیست، اتصال برقرار نیست"
@@ -1745,16 +1749,16 @@ msgid "Can't CPFP: unknown fee for parent transaction."
 msgstr ""
 
 msgid "No fee"
-msgstr "بدون کارمزد"
+msgstr ""
 
 msgid "Max fee exceeded"
-msgstr "از حداکثر کارمزد فراتر رفت"
+msgstr ""
 
 msgid "Combined feerate should be greater than the parent tx feerate"
 msgstr "نرخ کارمزد ترکیبی باید از نرخ کارمزد تراکنش والد بیشتر باشد"
 
 msgid "Network error"
-msgstr "خطای شبکه"
+msgstr ""
 
 msgid "Not enough funds"
 msgstr "وجوه کافی نیست"
@@ -1766,7 +1770,7 @@ msgid "Amount"
 msgstr ""
 
 msgid "Synchronizing..."
-msgstr "در حال همگام‌سازی..."
+msgstr ""
 
 msgid "A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed."
 msgstr "کانال از بیت‌کوین عادی (درون‌زنجیره‌ای) تأمین می‌شود. بیت‌کوین دریافتی شما پس از تأیید قابل استفاده است."
@@ -1781,7 +1785,7 @@ msgid "Sign on-chain transaction?"
 msgstr "تراکنش درون‌زنجیره‌ای امضا شود؟"
 
 msgid "Transaction could not be saved."
-msgstr "تراکنش ذخیره نشد."
+msgstr ""
 
 msgid "It conflicts with current history."
 msgstr "با تاریخچهٔ فعلی تداخل دارد."
@@ -1802,16 +1806,16 @@ msgid "Error creating payment request"
 msgstr "خطا در ایجاد درخواست پرداخت"
 
 msgid "Sign message?"
-msgstr "پیام امضا شود؟"
+msgstr ""
 
 msgid "Weak"
-msgstr "ضعیف"
+msgstr ""
 
 msgid "Medium"
-msgstr "متوسط"
+msgstr ""
 
 msgid "Strong"
-msgstr "قوی"
+msgstr ""
 
 msgid "Very Strong"
 msgstr "بسیار قوی"
@@ -1820,7 +1824,7 @@ msgid "Plugins"
 msgstr ""
 
 msgid "Network"
-msgstr "شبکه"
+msgstr ""
 
 msgid "Lightning Network"
 msgstr ""
@@ -1967,7 +1971,7 @@ msgid "Unmatured"
 msgstr ""
 
 msgid "Unconfirmed"
-msgstr "تأییدنشده"
+msgstr ""
 
 msgid "On-chain"
 msgstr ""
@@ -2130,7 +2134,7 @@ msgid "Cooperative close?"
 msgstr ""
 
 msgid "Please wait..."
-msgstr "لطفاً صبر کنید..."
+msgstr ""
 
 msgid "Force-close channel?"
 msgstr ""
@@ -2479,7 +2483,7 @@ msgid "Copy {}"
 msgstr ""
 
 msgid "Pay to"
-msgstr "پرداخت به"
+msgstr ""
 
 msgid "&New contact"
 msgstr ""
@@ -2704,7 +2708,7 @@ msgid "Your wallet history has been successfully exported."
 msgstr ""
 
 msgid "Unknown"
-msgstr "نامشخص"
+msgstr ""
 
 msgid "Batch pay invoices"
 msgstr ""
@@ -2766,13 +2770,13 @@ msgid "Block height"
 msgstr ""
 
 msgid "History"
-msgstr "تاریخچه"
+msgstr ""
 
 msgid "Send"
-msgstr "ارسال"
+msgstr ""
 
 msgid "Receive"
-msgstr "دریافت"
+msgstr ""
 
 msgid "&Addresses"
 msgstr ""
@@ -3043,17 +3047,17 @@ msgid "Reporting Bugs"
 msgstr ""
 
 msgid "Offline"
-msgstr "آفلاین"
+msgstr ""
 
 #, python-brace-format
 msgid "Server is lagging ({} blocks)"
 msgstr ""
 
 msgid "Connected"
-msgstr "متصل"
+msgstr ""
 
 msgid "Not connected"
-msgstr "متصل نیست"
+msgstr ""
 
 msgid "proxy enabled"
 msgstr ""
@@ -3089,7 +3093,7 @@ msgid "You can't broadcast a transaction without a live network connection."
 msgstr ""
 
 msgid "Signing transaction..."
-msgstr "در حال امضای تراکنش..."
+msgstr ""
 
 #, python-brace-format
 msgid "Could not open channel: {}"
@@ -3135,7 +3139,7 @@ msgid "Outputs"
 msgstr ""
 
 msgid "Expires"
-msgstr "انقضا"
+msgstr ""
 
 msgid "Creation time"
 msgstr ""
@@ -3188,7 +3192,7 @@ msgid "Password is disabled, this wallet is not protected"
 msgstr ""
 
 msgid "Success"
-msgstr "موفق"
+msgstr ""
 
 #, python-brace-format
 msgid "You need at least {} to open a channel."
@@ -3554,7 +3558,7 @@ msgid "Change Password"
 msgstr ""
 
 msgid "Enter Passphrase"
-msgstr "وارد کردن عبارت عبور"
+msgstr ""
 
 msgid "Passphrase:"
 msgstr ""
@@ -3629,7 +3633,7 @@ msgid "Enable"
 msgstr ""
 
 msgid "Settings"
-msgstr "تنظیمات"
+msgstr ""
 
 msgid "This plugin requires installation of additional dependencies."
 msgstr ""
@@ -3769,7 +3773,7 @@ msgid "Read text from file"
 msgstr ""
 
 msgid "Payment Request"
-msgstr "درخواست پرداخت"
+msgstr ""
 
 msgid "Method"
 msgstr ""
@@ -3822,7 +3826,7 @@ msgid "Requested amount"
 msgstr ""
 
 msgid "Expiry"
-msgstr "انقضا"
+msgstr ""
 
 msgid "Onchain"
 msgstr ""
@@ -3849,6 +3853,10 @@ msgid "Export requests"
 msgstr ""
 
 msgid "Delete expired requests"
+msgstr ""
+
+#, python-brace-format
+msgid "{} seconds"
 msgstr ""
 
 msgid "Expiration period of your request."
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr ""
 
@@ -5253,7 +5267,7 @@ msgid "Back"
 msgstr ""
 
 msgid "[h] - displays this help text"
-msgstr "[h] - نمایش این متن راهنما"
+msgstr ""
 
 msgid "[i] - display transaction history"
 msgstr "[i] - نمایش تاریخچهٔ تراکنش‌ها"
@@ -5268,22 +5282,22 @@ msgid "[s] - send stored payment order"
 msgstr "[s] - ارسال دستور پرداخت ذخیره‌شده"
 
 msgid "[r] - show own receipt addresses"
-msgstr "[r] - نمایش آدرس‌های دریافت خودتان"
+msgstr ""
 
 msgid "[c] - display contacts"
-msgstr "[c] - نمایش مخاطبین"
+msgstr ""
 
 msgid "[b] - print server banner"
 msgstr "[b] - چاپ بنر سرور"
 
 msgid "[q] - quit"
-msgstr "[q] - خروج"
+msgstr ""
 
 msgid "Invalid Bitcoin address"
-msgstr "آدرس بیت‌کوین نامعتبر"
+msgstr ""
 
 msgid "Invalid Fee"
-msgstr "کارمزد نامعتبر"
+msgstr ""
 
 msgid "Addresses"
 msgstr ""
@@ -5298,13 +5312,13 @@ msgid "Banner"
 msgstr ""
 
 msgid "Clipboard"
-msgstr "کلیپ‌بورد"
+msgstr ""
 
 msgid "Quit"
-msgstr "خروج"
+msgstr ""
 
 msgid "[Clear]"
-msgstr "[پاک کردن]"
+msgstr ""
 
 msgid "[Onchain]"
 msgstr "[درون‌زنجیره‌ای]"
@@ -5316,22 +5330,22 @@ msgid "[Paste]"
 msgstr "[چسباندن]"
 
 msgid "[Save]"
-msgstr "[ذخیره]"
+msgstr ""
 
 msgid "[Pay]"
-msgstr "[پرداخت]"
+msgstr ""
 
 msgid "No more unused address"
 msgstr "آدرس استفاده‌نشدهٔ دیگری نیست"
 
 msgid "Lightning is disabled on this wallet"
-msgstr "Lightning در این کیف پول غیرفعال است"
+msgstr ""
 
 msgid "Could not parse clipboard text"
 msgstr "تجزیهٔ متن کلیپ‌بورد ممکن نشد"
 
 msgid "Invalid Bitcoin Address"
-msgstr "آدرس بیت‌کوین نامعتبر"
+msgstr ""
 
 msgid "Address not in wallet."
 msgstr ""
@@ -5348,10 +5362,10 @@ msgid "Make sure you install it with python3"
 msgstr "مطمئن شوید که آن را با python3 نصب می‌کنید"
 
 msgid "Only OP_RETURN scripts, with one constant push, are supported."
-msgstr "فقط اسکریپت‌های OP_RETURN با یک push ثابت پشتیبانی می‌شوند."
+msgstr ""
 
 msgid "Only OP_RETURN scripts are supported."
-msgstr "فقط اسکریپت‌های OP_RETURN پشتیبانی می‌شوند."
+msgstr ""
 
 msgid "Amount for OP_RETURN output must be zero."
 msgstr ""
@@ -5364,14 +5378,14 @@ msgstr "نادیده گرفته شود و ادامه یابد؟"
 
 #, python-brace-format
 msgid "Please check your {} device"
-msgstr "لطفاً دستگاه {} خود را بررسی کنید"
+msgstr ""
 
 msgid "Outdated device firmware"
 msgstr "سفت‌افزار دستگاه قدیمی است"
 
 #, python-brace-format
 msgid "Show address on {}"
-msgstr "نمایش آدرس روی {}"
+msgstr ""
 
 msgid "Default"
 msgstr ""
@@ -5410,7 +5424,7 @@ msgid "The transaction was rejected because it is too large (in bytes)."
 msgstr "تراکنش رد شد، زیرا حجم آن (به بایت) خیلی زیاد است."
 
 msgid "Some of the outputs pay to a non-standard script."
-msgstr "برخی از خروجی‌ها به یک اسکریپت غیراستاندارد پرداخت می‌کنند."
+msgstr ""
 
 msgid ""
 "Transaction could not be broadcast due to dust outputs.\n"
@@ -5425,16 +5439,16 @@ msgid "The transaction was rejected because it contains multiple OP_RETURN outpu
 msgstr "تراکنش رد شد، زیرا چند خروجی OP_RETURN دارد."
 
 msgid "Unknown error"
-msgstr "خطای ناشناخته"
+msgstr ""
 
 msgid "Unpaid"
-msgstr "پرداخت‌نشده"
+msgstr ""
 
 msgid "Paid"
-msgstr "پرداخت‌شده"
+msgstr ""
 
 msgid "In progress"
-msgstr "در حال انجام"
+msgstr ""
 
 msgid "Broadcasting"
 msgstr "در حال انتشار"
@@ -5443,13 +5457,13 @@ msgid "Broadcast successfully"
 msgstr "با موفقیت منتشر شد"
 
 msgid "Failed"
-msgstr "ناموفق"
+msgstr ""
 
 msgid "Computing route..."
 msgstr ""
 
 msgid "Never"
-msgstr "هرگز"
+msgstr ""
 
 msgid "10 minutes"
 msgstr ""
@@ -5591,7 +5605,7 @@ msgid "Forwarding"
 msgstr "هدایت پرداخت"
 
 msgid "Open channel"
-msgstr "باز کردن کانال"
+msgstr ""
 
 msgid "Close channel"
 msgstr ""
@@ -5643,7 +5657,7 @@ msgid "Disconnected"
 msgstr ""
 
 msgid "Connecting"
-msgstr "در حال اتصال"
+msgstr ""
 
 #, python-brace-format
 msgid "Connected to {0} node."
@@ -5674,6 +5688,10 @@ msgstr "پرداخت انجام نشد."
 
 msgid "You did not allow a direct connection to the recipient."
 msgstr "شما اجازهٔ اتصال مستقیم به گیرنده را ندادید."
+
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "پرداخت موفق بود"
 
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "این پیشنهاد برای شبکهٔ بیت‌کوین دیگری است، نه شبکهٔ این کیف پول."
@@ -5738,10 +5756,10 @@ msgid "Nothing to plot."
 msgstr "چیزی برای رسم نمودار نیست."
 
 msgid "This file can be edited with Regedit"
-msgstr "این فایل را می‌توان با Regedit ویرایش کرد"
+msgstr ""
 
 msgid "The file must have root permissions"
-msgstr "فایل باید مجوزهای root داشته باشد"
+msgstr ""
 
 msgid "To set it you can also use the Auto-Setup or run the following terminal command"
 msgstr "برای تنظیم آن می‌توانید از Auto-Setup هم استفاده کنید یا دستور ترمینال زیر را اجرا کنید"
@@ -5778,7 +5796,7 @@ msgstr "جفت شدن خودکار با دستگاه برای این مخزن ک
 
 #, python-brace-format
 msgid "Please select which {} device to use:"
-msgstr "لطفاً انتخاب کنید از کدام دستگاه {} استفاده شود:"
+msgstr ""
 
 msgid "Or click cancel to skip this keystore instead."
 msgstr "یا به‌جای آن، برای رد شدن از این مخزن کلید روی «لغو» بزنید."
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr ""
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5803,7 +5824,7 @@ msgstr ""
 "چندامضایی روی BitBox02 ناموفق بود"
 
 msgid "Missing previous tx."
-msgstr "تراکنش قبلی موجود نیست."
+msgstr ""
 
 #, python-brace-format
 msgid "Invalid input script type: {} is not supported by the BitBox02"
@@ -5815,7 +5836,7 @@ msgstr "هنگام امضای تراکنش نوع خروجی پشتیبانی‌
 
 #, python-brace-format
 msgid "The BitBox02 does not support signing messages for this address type: {}"
-msgstr "BitBox02 از امضای پیام برای این نوع آدرس پشتیبانی نمی‌کند: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "Message encryption, decryption and signing are currently not supported for {}"
@@ -5826,7 +5847,7 @@ msgid "The {} only supports message signing on mainnet."
 msgstr "{} فقط روی شبکهٔ اصلی (mainnet) از امضای پیام پشتیبانی می‌کند."
 
 msgid "Showing address ..."
-msgstr "در حال نمایش آدرس ..."
+msgstr ""
 
 #, python-brace-format
 msgid "Show on {}"
@@ -5848,17 +5869,17 @@ msgid "Invalid xpub magic. Make sure your {} device is set to the correct chain.
 msgstr "مقدار magic در xpub نامعتبر است. مطمئن شوید دستگاه {} شما روی زنجیرهٔ درست تنظیم شده است."
 
 msgid "You might have to unplug and plug it in again."
-msgstr "ممکن است لازم باشد آن را جدا کرده و دوباره وصل کنید."
+msgstr ""
 
 #, python-brace-format
 msgid "Encryption and decryption are currently not supported for {}"
 msgstr "رمزنگاری و رمزگشایی در حال حاضر برای {} پشتیبانی نمی‌شود"
 
 msgid "Error showing address"
-msgstr "خطا در نمایش آدرس"
+msgstr ""
 
 msgid "Make sure you have imported the correct wallet description file on the device for this multisig wallet."
-msgstr "مطمئن شوید که فایل توصیف کیف پول درست را برای این کیف پول چندامضایی روی دستگاه وارد کرده‌اید."
+msgstr ""
 
 #, python-brace-format
 msgid "This function is only available for standard wallets when using {}."
@@ -5911,141 +5932,21 @@ msgstr ""
 msgid "Bootloader"
 msgstr ""
 
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "این دستگاه xpubهای مربوط به مسیرهای غیرسخت‌شده (non-hardened) را فاش نمی‌کند"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr ""
-
-msgid "Enter the password used when the backup was created:"
-msgstr "گذرواژه‌ای را که هنگام ایجاد پشتیبان استفاده شد وارد کنید:"
-
-msgid "Password must have at least 4 characters."
-msgstr "گذرواژه باید دست‌کم 4 نویسه داشته باشد."
-
-msgid "Enter password:"
-msgstr "گذرواژه را وارد کنید:"
-
-msgid "Password must have less than 64 characters."
-msgstr "گذرواژه باید کمتر از 64 نویسه داشته باشد."
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr ""
-
-msgid "Enter a new password below."
-msgstr "گذرواژهٔ جدید را در زیر وارد کنید."
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "گذرواژه را به خاطر بسپارید!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "بدون گذرواژه نمی‌توانید به کوین‌ها یا پشتیبان خود دسترسی داشته باشید."
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr ""
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "گذرواژهٔ Digital Bitbox خود را وارد کنید:"
-
-msgid "Incorrect password entered."
-msgstr "گذرواژهٔ واردشده نادرست است."
-
-msgid "Unexpected error occurred."
-msgstr "خطای غیرمنتظره‌ای رخ داد."
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox از قبل سید دارد. یک گزینه را انتخاب کنید:"
-
-msgid "Create a wallet using the current seed"
-msgstr ""
-
-msgid "Erase the Digital Bitbox"
-msgstr "پاک کردن Digital Bitbox"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "2FA کامل فعال است. این حالت هنوز پشتیبانی نمی‌شود."
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr ""
-
-msgid "Generate a new random wallet"
-msgstr "ساخت کیف پول تصادفی جدید"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "بارگذاری کیف پول از کارت micro SD"
-
-msgid "Do not pair"
-msgstr ""
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "وارد کردن جفت‌سازی از برنامهٔ دسکتاپ Digital Bitbox"
-
-msgid "Mobile pairing options"
-msgstr "گزینه‌های جفت‌سازی با موبایل"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr ""
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "برای ادامه، چراغ Digital Bitbox را 3 ثانیه لمس کنید."
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "برای لغو، چراغ را کوتاه لمس کنید یا منتظر پایان مهلت بمانید."
-
-msgid "Choose a backup file:"
-msgstr ""
-
-msgid "Loading backup..."
-msgstr "در حال بارگذاری پشتیبان..."
-
-msgid "Could not sign message."
-msgstr "امضای پیام ممکن نشد."
-
-msgid "Signing message ..."
-msgstr "در حال امضای پیام ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "برای ادامه، چراغ چشمک‌زن Digital Bitbox را 3 ثانیه لمس کنید."
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "برای لغو، چراغ چشمک‌زن را کوتاه لمس کنید یا منتظر پایان مهلت بمانید."
-
-msgid "Could not sign message"
-msgstr ""
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "در حال امضای تراکنش بزرگ. لطفاً شکیبا باشید ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(لمس {} از {})"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "این قابلیت فقط پس از جفت کردن {} شما با یک دستگاه موبایل در دسترس است."
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "این قابلیت هنگام استفاده از {} فقط برای مخزن‌های کلید p2pkh در دسترس است."
-
-msgid "Device erased"
-msgstr ""
-
 #, python-brace-format
 msgid "Encryption and decryption are not implemented by {}"
 msgstr "رمزنگاری و رمزگشایی در {} پیاده‌سازی نشده است"
 
 msgid "Please confirm signing the message with your Jade device..."
-msgstr "لطفاً امضای پیام را روی دستگاه Jade خود تأیید کنید..."
+msgstr ""
 
 msgid "Preparing to sign transaction ..."
-msgstr "در حال آماده‌سازی برای امضای تراکنش ..."
+msgstr ""
 
 msgid "Please confirm the transaction details on your Jade device..."
-msgstr "لطفاً جزئیات تراکنش را روی دستگاه Jade خود تأیید کنید..."
+msgstr ""
 
 msgid "Please confirm the multisig wallet details on your Jade device..."
-msgstr "لطفاً جزئیات کیف پول چندامضایی را روی دستگاه Jade خود تأیید کنید..."
+msgstr ""
 
 #, python-brace-format
 msgid "Outdated {} firmware for device labelled {}. Please update using a Blockstream Green companion app"
@@ -6053,18 +5954,18 @@ msgstr "سفت‌افزار {} در دستگاهی با برچسب {} قدیمی
 
 #, python-brace-format
 msgid "The address generated by {} does not match!"
-msgstr "آدرسی که {} تولید کرد مطابقت ندارد!"
+msgstr ""
 
 msgid "Jade Status"
 msgstr ""
 
 #, python-brace-format
 msgid "Confirm the transaction output on your {} device"
-msgstr "خروجی تراکنش را روی دستگاه {} خود تأیید کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Confirm internal entropy on your {} device to begin"
-msgstr "برای شروع، آنتروپی داخلی را روی دستگاه {} خود تأیید کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Write down the seed word shown on your {}"
@@ -6084,11 +5985,11 @@ msgstr "مقدار کل خرج‌شده و کارمزد تراکنش را روی
 
 #, python-brace-format
 msgid "Confirm wallet address on your {} device"
-msgstr "آدرس کیف پول را روی دستگاه {} خود تأیید کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Check your {} device to continue"
-msgstr "برای ادامه، دستگاه {} خود را بررسی کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Enter a new PIN for your {}:"
@@ -6116,7 +6017,7 @@ msgid "Enter a passphrase to generate this wallet.  Each time you use this walle
 msgstr "برای ساخت این کیف پول یک عبارت عبور وارد کنید. هر بار که از این کیف پول استفاده کنید، {} شما عبارت عبور را از شما می‌خواهد. اگر عبارت عبور را فراموش کنید، نمی‌توانید به بیت‌کوین‌های این کیف پول دسترسی داشته باشید."
 
 msgid "Enter the passphrase to unlock this wallet:"
-msgstr "برای باز کردن قفل این کیف پول، عبارت عبور را وارد کنید:"
+msgstr ""
 
 #, python-brace-format
 msgid "Too long passphrase ({} > 50 chars)."
@@ -6128,15 +6029,15 @@ msgstr "مرحلهٔ {}/24. کلمهٔ سید را طبق توضیح روی {} �
 
 #, python-brace-format
 msgid "Confirm on your {} device to disable passphrases"
-msgstr "برای غیرفعال کردن عبارت‌های عبور، روی دستگاه {} خود تأیید کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Confirm on your {} device to enable passphrases"
-msgstr "برای فعال کردن عبارت‌های عبور، روی دستگاه {} خود تأیید کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Confirm the new label on your {} device"
-msgstr "برچسب جدید را روی دستگاه {} خود تأیید کنید"
+msgstr ""
 
 #, python-brace-format
 msgid "Confirm on your {} device to change your home screen"
@@ -6277,7 +6178,7 @@ msgid "Supported Coins"
 msgstr ""
 
 msgid "Language"
-msgstr "زبان"
+msgstr ""
 
 msgid "Initialized"
 msgstr ""
@@ -6347,16 +6248,16 @@ msgstr ""
 
 #, python-brace-format
 msgid "Error connecting to {} server"
-msgstr "خطا در اتصال به سرور {}"
+msgstr ""
 
 msgid "LabelSync Plugin"
 msgstr "افزونهٔ LabelSync"
 
 msgid "Labels uploaded"
-msgstr "برچسب‌ها آپلود شدند"
+msgstr ""
 
 msgid "Labels downloaded"
-msgstr "برچسب‌ها دانلود شدند"
+msgstr ""
 
 msgid "Your labels have been synchronised."
 msgstr ""
@@ -6377,10 +6278,10 @@ msgid "Communication with Ledger failed. Open the Bitcoin app and try again."
 msgstr "ارتباط با Ledger ناموفق بود. برنامهٔ Bitcoin را باز کنید و دوباره تلاش کنید."
 
 msgid "Your device might not have support for this functionality."
-msgstr "ممکن است دستگاه شما از این قابلیت پشتیبانی نکند."
+msgstr ""
 
 msgid "Preparing transaction inputs..."
-msgstr "در حال آماده‌سازی ورودی‌های تراکنش..."
+msgstr ""
 
 msgid "Confirm Transaction on your Ledger device..."
 msgstr "تراکنش را روی دستگاه Ledger خود تأیید کنید..."
@@ -6393,7 +6294,7 @@ msgid "Unsupported derivation path: {}"
 msgstr "مسیر اشتقاق پشتیبانی نمی‌شود: {}"
 
 msgid "Coinbase not supported"
-msgstr "Coinbase پشتیبانی نمی‌شود"
+msgstr ""
 
 #, python-brace-format
 msgid "Input {} has a non_witness_utxo with the wrong hash"
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "روی دستگاه {} خود انتخاب کنید که عبارت عبور را کجا وارد کنید"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"از شما خواسته می‌شود 24 کلمه وارد کنید، صرف‌نظر از طول واقعی سید شما. اگر کلمه‌ای را نادرست وارد کنید یا غلط املایی داشته باشید، نمی‌توانید آن را تغییر دهید یا به عقب برگردید - باید دوباره از ابتدا شروع کنید.\n"
-"\n"
-"پس لطفاً کلمات را با دقت وارد کنید!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,8 +6706,12 @@ msgid "Complete the initialization process on your {} device"
 msgstr ""
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "روی دستگاه {} خود انتخاب کنید که عبارت عبور را کجا وارد کنید"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
-msgstr "لطفاً عبارت عبور خود را روی دستگاه {} وارد کنید"
+msgstr ""
 
 msgid "Enter 6-digit pairing code:"
 msgstr "کد جفت‌سازی 6 رقمی را وارد کنید:"
@@ -6852,7 +6721,7 @@ msgid "The PIN cannot be longer than {} characters."
 msgstr "PIN نمی‌تواند بیش از {} نویسه باشد."
 
 msgid "Enter passphrase on device?"
-msgstr "عبارت عبور روی دستگاه وارد شود؟"
+msgstr ""
 
 msgid ""
 "Enter the recovery words by pressing the buttons according to what the device shows on its display.  You can also use your NUMPAD.\n"
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6929,11 +6815,20 @@ msgstr ""
 msgid "Trezor Pairing"
 msgstr ""
 
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"از شما خواسته می‌شود 24 کلمه وارد کنید، صرف‌نظر از طول واقعی سید شما. اگر کلمه‌ای را نادرست وارد کنید یا غلط املایی داشته باشید، نمی‌توانید آن را تغییر دهید یا به عقب برگردید - باید دوباره از ابتدا شروع کنید.\n"
+"\n"
+"پس لطفاً کلمات را با دقت وارد کنید!"
+
 msgid "Please enter your Google Authenticator code:"
-msgstr "لطفاً کد Google Authenticator خود را وارد کنید:"
+msgstr ""
 
 msgid "Error connecting to server"
-msgstr "خطا در اتصال به سرور"
+msgstr ""
 
 msgid "Invalid one-time password."
 msgstr "گذرواژهٔ یک‌بارمصرف نامعتبر است."
@@ -6942,13 +6837,13 @@ msgid "This wallet was restored from seed, and it contains two master private ke
 msgstr "این کیف پول از روی سید بازیابی شده است و دو کلید خصوصی اصلی دارد."
 
 msgid "Therefore, two-factor authentication is disabled."
-msgstr "بنابراین، احراز هویت دومرحله‌ای غیرفعال است."
+msgstr ""
 
 msgid "No auth code"
-msgstr "بدون کد احراز هویت"
+msgstr ""
 
 msgid "Service Error"
-msgstr "خطای سرویس"
+msgstr ""
 
 msgid "Waiting for TrustedCoin server to sign transaction..."
 msgstr ""
@@ -7076,13 +6971,13 @@ msgid "This service uses a multi-signature wallet, where you own 2 of 3 keys.  T
 msgstr "این سرویس از یک کیف پول چندامضایی استفاده می‌کند که 2 کلید از 3 کلید آن در اختیار شماست. کلید سوم روی یک سرور راه‌دور نگهداری می‌شود که از طرف شما تراکنش‌ها را امضا می‌کند. برای هر تراکنشی که از سرور راه‌دور استفاده کند، کارمزد کمی دریافت می‌شود."
 
 msgid "Enter the seed for your 2-factor wallet:"
-msgstr "سید کیف پول دومرحله‌ای خود را وارد کنید:"
+msgstr ""
 
 msgid "The QR detection library is not available."
 msgstr "کتابخانهٔ تشخیص QR در دسترس نیست."
 
 msgid "Select server automatically"
-msgstr "انتخاب خودکار سرور"
+msgstr ""
 
 msgid "If auto-connect is enabled, Electrum will always use a server that is on the longest blockchain. If it is disabled, you have to choose a server you want to use. Electrum will warn you if your server is lagging."
 msgstr "اگر اتصال خودکار فعال باشد، Electrum همیشه از سروری استفاده می‌کند که روی طولانی‌ترین بلاکچین باشد. اگر غیرفعال باشد، باید سروری را که می‌خواهید استفاده کنید انتخاب کنید. اگر سرور شما عقب بماند، Electrum به شما هشدار می‌دهد."
@@ -7104,7 +6999,7 @@ msgstr ""
 "دریافت سرآیندهای بلوک از چند منبع برای شناسایی سرورهای عقب‌مانده، شکاف‌های زنجیره و انشعاب‌ها مفید است. شناسایی شکاف زنجیره برای تعیین تعداد تأییدها از نظر امنیتی حیاتی است."
 
 msgid "Merge duplicate outputs"
-msgstr "ادغام خروجی‌های تکراری"
+msgstr ""
 
 msgid "Merge transaction outputs that pay to the same address into a single output that pays the sum of the original amounts."
 msgstr "خروجی‌های تراکنش را که به یک آدرس پرداخت می‌کنند در یک خروجی واحد ادغام می‌کند که مجموع مقادیر اصلی را می‌پردازد."
@@ -7113,10 +7008,10 @@ msgid "Spend only confirmed coins"
 msgstr "خرج کردن فقط کوین‌های تأییدشده"
 
 msgid "Spend only confirmed inputs."
-msgstr "فقط ورودی‌های تأییدشده خرج شوند."
+msgstr ""
 
 msgid "Enable output value rounding"
-msgstr "فعال کردن گرد کردن مقدار خروجی"
+msgstr ""
 
 msgid "Set the value of the change output so that it has similar precision to the other outputs."
 msgstr "مقدار خروجی باقی‌مانده را طوری تنظیم می‌کند که دقتی مشابه خروجی‌های دیگر داشته باشد."
@@ -7128,7 +7023,7 @@ msgid "If enabled, at most 100 satoshis might be lost due to this, per transacti
 msgstr "اگر فعال باشد، در هر تراکنش حداکثر 100 ساتوشی ممکن است به همین دلیل از دست برود."
 
 msgid "Send change to Lightning"
-msgstr "ارسال باقی‌مانده به Lightning"
+msgstr ""
 
 msgid "When possible, send transaction change to your Lightning balance using a swap. Swap fees apply. Otherwise, change stays on-chain."
 msgstr "در صورت امکان، باقی‌ماندهٔ تراکنش با یک سواپ به موجودی Lightning شما ارسال می‌شود. کارمزد سواپ اعمال می‌شود. در غیر این صورت، باقی‌مانده درون‌زنجیره‌ای می‌ماند."
@@ -7162,7 +7057,7 @@ msgid "Download historical rates"
 msgstr "دانلود نرخ‌های تاریخی ارز"
 
 msgid "Show Capital Gains"
-msgstr "نمایش سود سرمایه"
+msgstr ""
 
 msgid "Show Fiat balances"
 msgstr "نمایش موجودی به ارز فیات"
@@ -7209,7 +7104,7 @@ msgid "Only while charging"
 msgstr "فقط هنگام شارژ"
 
 msgid "Create recoverable channels"
-msgstr "ایجاد کانال‌های قابل بازیابی"
+msgstr ""
 
 msgid ""
 "Add extra data to your channel funding transactions, so that a static backup can be recovered from your seed.\n"
@@ -7256,10 +7151,10 @@ msgid "For CoinJoin; strip privates"
 msgstr "برای CoinJoin؛ حذف اطلاعات خصوصی"
 
 msgid "For hardware device; include xpubs"
-msgstr "برای دستگاه سخت‌افزاری؛ شامل xpubها"
+msgstr ""
 
 msgid "Show inputs and outputs"
-msgstr "نمایش ورودی‌ها و خروجی‌ها"
+msgstr ""
 
 msgid "Edit fees manually"
 msgstr "ویرایش دستی کارمزد"
@@ -7286,16 +7181,16 @@ msgid "Add thousand separators to bitcoin amounts"
 msgstr "افزودن جداکنندهٔ هزارگان به مقادیر بیت‌کوین"
 
 msgid "Online Block Explorer"
-msgstr "کاوشگر بلاک آنلاین"
+msgstr ""
 
 msgid "Choose which online block explorer to use for functions that open a web browser"
 msgstr "انتخاب کنید برای قابلیت‌هایی که مرورگر وب را باز می‌کنند از کدام کاوشگر بلاک آنلاین استفاده شود"
 
 msgid "Video Device"
-msgstr "دستگاه ویدیویی"
+msgstr ""
 
 msgid "For scanning QR codes."
-msgstr "برای اسکن کدهای QR."
+msgstr ""
 
 msgid "QR scanning requires Qt Multimedia and zxing-cpp."
 msgstr "اسکن QR به Qt Multimedia و zxing-cpp نیاز دارد."
@@ -7310,7 +7205,7 @@ msgid "Automatically check for software updates"
 msgstr ""
 
 msgid "Write logs to file"
-msgstr "نوشتن گزارش‌ها در فایل"
+msgstr ""
 
 msgid "Debug logs can be persisted to disk. These are useful for troubleshooting."
 msgstr "گزارش‌های اشکال‌زدایی را می‌توان روی دیسک ذخیره کرد. این گزارش‌ها برای عیب‌یابی مفیدند."
@@ -7328,7 +7223,7 @@ msgid "Select which language is used in the GUI (after restart)."
 msgstr "زبان رابط کاربری را انتخاب کنید (پس از راه‌اندازی مجدد)."
 
 msgid "Nostr relays"
-msgstr "رله‌های Nostr"
+msgstr ""
 
 msgid "Nostr relays are used to send and receive submarine swap offers."
 msgstr "رله‌های Nostr برای ارسال و دریافت پیشنهادهای سواپ زیردریایی استفاده می‌شوند."
@@ -7358,7 +7253,7 @@ msgid "Invalid mnemonic padding."
 msgstr "لایهٔ پرکنندهٔ (padding) عبارت یادیار نامعتبر است."
 
 msgid "No valid shares."
-msgstr "هیچ سهم معتبری وجود ندارد."
+msgstr ""
 
 #, python-brace-format
 msgid "Share #{} is not part of the current set."
@@ -7380,7 +7275,7 @@ msgstr "مجموعه کامل است!"
 
 #, python-brace-format
 msgid "{} shares from group {}"
-msgstr "{} سهم از گروه {}"
+msgstr ""
 
 #, python-brace-format
 msgid "{} of {} shares needed from group {}"
@@ -7402,7 +7297,7 @@ msgid "Change stays on-chain"
 msgstr "باقی‌مانده درون‌زنجیره‌ای می‌ماند"
 
 msgid "Sending change to Lightning balance"
-msgstr "ارسال باقی‌مانده به موجودی Lightning"
+msgstr ""
 
 msgid "Swap fees:"
 msgstr "کارمزد سواپ:"
@@ -7427,17 +7322,21 @@ msgstr "اگر می‌خواهید آن را به Lightning بفرستید، ی�
 msgid "Total swap costs are insane."
 msgstr "هزینهٔ کل سواپ به‌طرز غیرمعقولی بالاست."
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "پیش‌پرداخت کارمزد استخراجی که ارائه‌دهندهٔ سواپ درخواست کرده به‌طرز غیرمعقولی بالاست."
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "پیش‌پرداخت کارمزد استخراجی که ارائه‌دهندهٔ سواپ درخواست کرده بیش از حد بالاست: {} (حداکثر: {})."
+
+msgid "Please select a different swap provider."
+msgstr "لطفاً ارائه‌دهندهٔ سواپ دیگری انتخاب کنید."
 
 msgid "Swap amount outside of providers limits"
 msgstr "مقدار سواپ خارج از محدودهٔ ارائه‌دهنده است"
 
 msgid "min"
-msgstr "حداقل"
+msgstr ""
 
 msgid "max"
-msgstr "حداکثر"
+msgstr ""
 
 msgid "Mining fee requested by swap-server larger than what was announced in their offer."
 msgstr "کارمزد استخراجی که سرور سواپ درخواست کرده از مقدار اعلام‌شده در پیشنهادش بیشتر است."
@@ -7449,16 +7348,13 @@ msgid "waiting for funding tx confirmation"
 msgstr "در انتظار تأیید تراکنش تأمین"
 
 msgid "Refund transaction"
-msgstr "تراکنش بازپرداخت"
+msgstr ""
 
 msgid "Swap transport failed."
 msgstr "ارتباط با سرور سواپ ناموفق بود."
 
 msgid "Insufficient funds"
 msgstr "وجوه کافی نیست"
-
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "کارمزد تراکنش از وجوهی که از آن به دست می‌آید بیشتر است."
 
 msgid "Dynamic fee estimates not available"
 msgstr "تخمین پویای کارمزد در دسترس نیست"
@@ -7472,8 +7368,11 @@ msgstr "تراکنش به این کیف پول مربوط نیست."
 msgid "Transaction has an invalid signature."
 msgstr "امضای تراکنش نامعتبر است."
 
+msgid "The signatures of this transaction cannot be verified."
+msgstr ""
+
 msgid "Failed to import from file."
-msgstr "وارد کردن از فایل ناموفق بود."
+msgstr ""
 
 msgid "Failed to export to file."
 msgstr "صدور به فایل ناموفق بود."
@@ -7483,7 +7382,7 @@ msgstr "داده‌ای نیست"
 
 #, python-brace-format
 msgid "{} ago"
-msgstr "{} پیش"
+msgstr ""
 
 #, python-brace-format
 msgid "{} second"
@@ -7492,7 +7391,7 @@ msgstr[0] "{} ثانیه"
 msgstr[1] "{} ثانیه"
 
 msgid "less than a minute"
-msgstr "کمتر از یک دقیقه"
+msgstr ""
 
 #, python-brace-format
 msgid "about {} minute"
@@ -7591,16 +7490,16 @@ msgid "Invalid JSON code."
 msgstr "کد JSON نامعتبر است."
 
 msgid "Not yet available"
-msgstr "هنوز در دسترس نیست"
+msgstr ""
 
 msgid "Unconfirmed parent"
-msgstr "والد تأییدنشده"
+msgstr ""
 
 msgid "Not Verified"
 msgstr "راستی‌آزمایی‌نشده"
 
 msgid "Local"
-msgstr "محلی"
+msgstr ""
 
 #, python-brace-format
 msgid "Unsupported script-type ({}) for sweeping."
@@ -7630,13 +7529,16 @@ msgstr "حفظ مقدار پرداخت"
 msgid "Decrease payment"
 msgstr "کاهش مقدار پرداخت"
 
+msgid "Invalid label format"
+msgstr "قالب برچسب‌ها نامعتبر است"
+
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
-msgstr "آدرس بیت‌کوین نامعتبر: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "Address not in wallet: {}"
-msgstr "آدرس در کیف پول نیست: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "{} confirmation"
@@ -7649,7 +7551,7 @@ msgstr "راستی‌آزمایی‌نشده"
 
 #, python-brace-format
 msgid "Local (future: {})"
-msgstr "محلی (آینده: {})"
+msgstr ""
 
 #, python-brace-format
 msgid "in {} block"
@@ -7658,10 +7560,10 @@ msgstr[0] "{} بلوک دیگر"
 msgstr[1] "{} بلوک دیگر"
 
 msgid "Signed"
-msgstr "امضاشده"
+msgstr ""
 
 msgid "Unsigned"
-msgstr "امضانشده"
+msgstr ""
 
 msgid "Partially signed"
 msgstr "تا حدی امضاشده"
@@ -7670,7 +7572,7 @@ msgid "Invalid invoice format"
 msgstr "قالب صورت‌حساب نامعتبر است"
 
 msgid "Transaction is final"
-msgstr "تراکنش نهایی است"
+msgstr ""
 
 msgid "All outputs are non-change is_mine"
 msgstr "همهٔ خروجی‌ها is_mine و غیرباقی‌مانده هستند"
@@ -7700,7 +7602,7 @@ msgid "Signing with an address actually means signing with the corresponding pri
 msgstr "امضا با یک آدرس در واقع به معنای امضا با کلید خصوصی متناظر و راستی‌آزمایی با کلید عمومی متناظر است. آدرسی که وارد کرده‌اید کلید عمومی یکتایی ندارد، بنابراین این عملیات قابل انجام نیست."
 
 msgid "The operation is undefined. Not just in Electrum, but in general."
-msgstr "این عملیات تعریف‌نشده است. نه فقط در Electrum، بلکه به‌طور کلی."
+msgstr ""
 
 msgid "Decrypting messages is currently not implemented for multisig wallets."
 msgstr "رمزگشایی پیام در حال حاضر برای کیف پول‌های چندامضایی پیاده‌سازی نشده است."
@@ -7709,7 +7611,7 @@ msgid "Pubkey unrelated to wallet."
 msgstr "کلید عمومی به این کیف پول مربوط نیست."
 
 msgid "Invalid Public key"
-msgstr "کلید عمومی نامعتبر"
+msgstr ""
 
 msgid "The fee could not be verified!"
 msgstr "کارمزد قابل راستی‌آزمایی نیست!"
@@ -7746,44 +7648,44 @@ msgstr "ورودی {} از sighash ناشناخته‌ای استفاده می�
 
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_NONE."
-msgstr "ورودی {} با SIGHASH_NONE علامت‌گذاری شده است."
+msgstr ""
 
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_SINGLE."
-msgstr "ورودی {} با SIGHASH_SINGLE علامت‌گذاری شده است."
+msgstr ""
 
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_ANYONECANPAY."
-msgstr "ورودی {} با SIGHASH_ANYONECANPAY علامت‌گذاری شده است."
+msgstr ""
 
 msgid "Fatal"
 msgstr "بحرانی"
 
 msgid "Danger! This transaction uses non-default sighash flags!"
-msgstr "خطر! این تراکنش از پرچم‌های sighash غیرپیش‌فرض استفاده می‌کند!"
+msgstr ""
 
 msgid "below relay fee"
-msgstr "کمتر از کارمزد رله"
+msgstr ""
 
 msgid "The fee for this transaction seems unusually high."
-msgstr "کارمزد این تراکنش به‌طور غیرعادی بالا به نظر می‌رسد."
+msgstr ""
 
 #, python-brace-format
 msgid "({}% of amount)"
 msgstr "({}% از مقدار)"
 
 msgid "high fee ratio"
-msgstr "نسبت کارمزد بالا"
+msgstr ""
 
 #, python-brace-format
 msgid "(feerate: {})"
-msgstr "(نرخ کارمزد: {})"
+msgstr ""
 
 msgid "high fee rate"
-msgstr "نرخ کارمزد بالا"
+msgstr ""
 
 msgid "This request has expired"
-msgstr "این درخواست منقضی شده است"
+msgstr ""
 
 msgid "This request cannot be paid on-chain"
 msgstr "این درخواست را نمی‌توان به‌صورت درون‌زنجیره‌ای پرداخت کرد"
@@ -7798,14 +7700,14 @@ msgid "You must have an open Lightning channel to receive payments."
 msgstr "برای دریافت پرداخت باید یک کانال Lightning باز داشته باشید."
 
 msgid "You must be online to receive Lightning payments."
-msgstr "برای دریافت پرداخت‌های Lightning باید آنلاین باشید."
+msgstr ""
 
 #, python-brace-format
 msgid "Cannot receive this payment. Request at least {} to purchase a Lightning channel from your service provider."
 msgstr "دریافت این پرداخت ممکن نیست. برای خرید یک کانال Lightning از ارائه‌دهندهٔ خدمات خود، دست‌کم {} درخواست کنید."
 
 msgid "You do not have enough capacity to receive with Lightning."
-msgstr "ظرفیت کافی برای دریافت با Lightning ندارید."
+msgstr ""
 
 msgid "You may have enough capacity if you rebalance your channels."
 msgstr "اگر کانال‌های خود را متوازن کنید، ممکن است ظرفیت کافی داشته باشید."
@@ -7839,19 +7741,19 @@ msgstr "مقدار کل دریافت‌شده {}"
 
 #, python-brace-format
 msgid "Total balance change: {}"
-msgstr "تغییر کل موجودی: {}"
+msgstr ""
 
 #, python-brace-format
 msgid "sent {}"
-msgstr "ارسال‌شده {}"
+msgstr ""
 
 #, python-brace-format
 msgid "received {}"
-msgstr "دریافت‌شده {}"
+msgstr ""
 
 #, python-brace-format
 msgid "New transaction: {}"
-msgstr "تراکنش جدید: {}"
+msgstr ""
 
 msgid "invalid address"
 msgstr ""
@@ -7864,7 +7766,7 @@ msgstr "حذف آخرین آدرس باقی‌مانده از کیف پول مم
 
 #, python-brace-format
 msgid "Unknown wallet type: {}"
-msgstr "نوع کیف پول ناشناخته: {}"
+msgstr ""
 
 msgid "Unable to tell wallet type. Is this even a wallet file?"
 msgstr "تشخیص نوع کیف پول ممکن نیست. آیا اصلاً این یک فایل کیف پول است؟"
@@ -7878,10 +7780,10 @@ msgstr ""
 "زنجیرهٔ فعلی: {}"
 
 msgid "Duplicate master keys"
-msgstr "کلیدهای اصلی تکراری"
+msgstr ""
 
 msgid "Heterogenous master keys"
-msgstr "کلیدهای اصلی ناهمگون"
+msgstr ""
 
 #, python-brace-format
 msgid "File already exists at path: {}"
@@ -7893,7 +7795,7 @@ msgstr "وارد کردن کلیدهای خصوصی جداگانه از نوع �
 
 #, python-brace-format
 msgid "Wrong key type {}"
-msgstr "نوع کلید نادرست {}"
+msgstr ""
 
 msgid "Multisig wallet needs to have homogeneous xpub types."
 msgstr "کیف پول چندامضایی باید xpubهایی از یک نوع داشته باشد."
@@ -7913,7 +7815,7 @@ msgstr "تازه‌ها"
 
 msgctxt "About|"
 msgid "Version"
-msgstr "نسخه"
+msgstr ""
 
 msgctxt "About|"
 msgid "Protocol version"
@@ -7929,11 +7831,11 @@ msgstr "نسخهٔ PyQt"
 
 msgctxt "About|"
 msgid "License"
-msgstr "مجوز"
+msgstr ""
 
 msgctxt "About|"
 msgid "MIT License"
-msgstr "مجوز MIT"
+msgstr ""
 
 msgctxt "About|"
 msgid "Developer"
@@ -7965,7 +7867,7 @@ msgstr "توسعه‌دهندگان Electrum"
 
 msgctxt "AddressDetails|"
 msgid "Address details"
-msgstr "جزئیات آدرس"
+msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "More options"
@@ -7989,23 +7891,23 @@ msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Transactions"
-msgstr "تراکنش‌ها"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "show..."
-msgstr "نمایش..."
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Label"
-msgstr "برچسب"
+msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "Edit"
-msgstr "ویرایش"
+msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "Save"
-msgstr "ذخیره"
+msgstr ""
 
 msgctxt "AddressDetailsPage|"
 msgid "Cancel"
@@ -8017,7 +7919,7 @@ msgstr "مشخصات فنی"
 
 msgctxt "AddressDetails|"
 msgid "Script type"
-msgstr "نوع اسکریپت"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Derivation path"
@@ -8025,19 +7927,19 @@ msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Public keys"
-msgstr "کلیدهای عمومی"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Public key"
-msgstr "کلید عمومی"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Private key"
-msgstr "کلید خصوصی"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Tap to show private key"
-msgstr "برای نمایش کلید خصوصی ضربه بزنید"
+msgstr ""
 
 msgctxt "AddressDetails|"
 msgid "Unfreeze address"
@@ -8077,15 +7979,15 @@ msgstr "کوین‌ها"
 
 msgctxt "Addresses|"
 msgid "Both"
-msgstr "هر دو"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "Show Used"
-msgstr "نمایش استفاده‌شده‌ها"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "search"
-msgstr "جستجو"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "Freeze"
@@ -8097,19 +7999,19 @@ msgstr "رفع مسدودی"
 
 msgctxt "Addresses|"
 msgid "receive addresses"
-msgstr "آدرس‌های دریافت"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "change addresses"
-msgstr "آدرس‌های باقی‌مانده"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "imported addresses"
-msgstr "آدرس‌های واردشده"
+msgstr ""
 
 msgctxt "Addresses|"
 msgid "addresses"
-msgstr "آدرس‌ها"
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "Detect BIP39 accounts"
@@ -8125,23 +8027,23 @@ msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "No existing accounts found."
-msgstr "هیچ حساب موجودی پیدا نشد."
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "Recovery failed"
-msgstr "بازیابی ناموفق بود"
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "Recovery cancelled"
-msgstr "بازیابی لغو شد"
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "script type"
-msgstr "نوع اسکریپت"
+msgstr ""
 
 msgctxt "BIP39RecoveryDialog|"
 msgid "derivation path"
-msgstr "مسیر اشتقاق"
+msgstr ""
 
 msgctxt "Wizard|"
 msgid "Cancel"
@@ -8165,7 +8067,7 @@ msgstr "Android فقط به همین یک فایل به کیف پول دسترس
 
 msgctxt "ChannelBackup|"
 msgid "File"
-msgstr "فایل"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Last written"
@@ -8189,7 +8091,7 @@ msgstr "برای اینکه پشتیبان دیگر اینجا نگه داشته
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"
-msgstr "موجودی کیف پول"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Your wallet is not synchronized. The displayed balance may be inaccurate."
@@ -8197,7 +8099,7 @@ msgstr "کیف پول شما همگام‌سازی نشده است. موجودی
 
 msgctxt "BalanceDetails|"
 msgid "Your wallet is not connected to an Electrum server. The displayed balance may be outdated."
-msgstr "کیف پول شما به سرور Electrum متصل نیست. موجودی نمایش‌داده‌شده ممکن است قدیمی باشد."
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Lightning"
@@ -8213,7 +8115,7 @@ msgstr "درون‌زنجیره‌ای (مسدودشده)"
 
 msgctxt "BalanceDetails|"
 msgid "Unconfirmed"
-msgstr "تأییدنشده"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Unmatured"
@@ -8233,7 +8135,7 @@ msgstr "مسدودشده"
 
 msgctxt "BalanceDetails|"
 msgid "Lightning Liquidity"
-msgstr "نقدینگی Lightning"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Can send"
@@ -8241,15 +8143,15 @@ msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Can receive"
-msgstr "قابل دریافت"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Lightning swap"
-msgstr "سواپ Lightning"
+msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Open Channel"
-msgstr "باز کردن کانال"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Bump Fee"
@@ -8261,31 +8163,31 @@ msgstr "لغزنده را حرکت دهید تا کارمزد تراکنش شم�
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Method"
-msgstr "روش"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Old fee"
-msgstr "کارمزد قبلی"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Old fee rate"
-msgstr "نرخ کارمزد قبلی"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "New fee"
-msgstr "کارمزد جدید"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Options"
-msgstr "گزینه‌ها"
+msgstr ""
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "Cancel Transaction"
-msgstr "لغو تراکنش"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "Cancel an unconfirmed transaction by double-spending its inputs back to your wallet with a higher fee."
@@ -8293,19 +8195,19 @@ msgstr "لغو یک تراکنش تأییدنشده با خرج دوبارهٔ �
 
 msgctxt "RbfCancelDialog|"
 msgid "Old fee"
-msgstr "کارمزد قبلی"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "Old fee rate"
-msgstr "نرخ کارمزد قبلی"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "New fee"
-msgstr "کارمزد جدید"
+msgstr ""
 
 msgctxt "RbfCancelDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Channel backup"
@@ -8354,7 +8256,7 @@ msgstr "بله، کپی می‌شود"
 
 msgctxt "ChannelBackup|"
 msgid "No"
-msgstr "خیر"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
@@ -8422,7 +8324,7 @@ msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Share"
-msgstr "اشتراک‌گذاری"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
@@ -8590,15 +8492,15 @@ msgstr "این کار تراکنش‌های مرتبط را از تاریخچه�
 
 msgctxt "ChannelDetails|"
 msgid "Node name"
-msgstr "نام گره"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "State"
-msgstr "وضعیت"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Capacity and ratio"
-msgstr "ظرفیت و نسبت"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Capacity"
@@ -8606,7 +8508,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Local balance"
-msgstr "موجودی محلی"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Can send"
@@ -8614,11 +8516,11 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
-msgstr "قابل دریافت"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Technical properties"
-msgstr "ویژگی‌های فنی"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Short channel ID"
@@ -8626,7 +8528,7 @@ msgstr "شناسهٔ کوتاه کانال"
 
 msgctxt "ChannelDetails|"
 msgid "Local SCID alias"
-msgstr "نام مستعار SCID محلی"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Remote SCID alias"
@@ -8638,19 +8540,19 @@ msgstr "آغازکننده"
 
 msgctxt "ChannelDetails|"
 msgid "Channel type"
-msgstr "نوع کانال"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Current feerate"
-msgstr "نرخ کارمزد فعلی"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Backup type"
-msgstr "نوع پشتیبان"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "imported"
-msgstr "واردشده"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "on-chain"
@@ -8678,11 +8580,11 @@ msgstr "تراکنش درون‌زنجیره‌ای"
 
 msgctxt "ChannelDetails|"
 msgid "Closing transaction"
-msgstr "تراکنش بستن"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
-msgstr "تراکنش بستن کانال"
+msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "Retry"
@@ -8706,7 +8608,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Delete channel"
-msgstr "حذف کانال"
+msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Unfreeze"
@@ -8718,7 +8620,7 @@ msgstr "مسدود کردن"
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
-msgstr "در حال باز کردن کانال..."
+msgstr ""
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Success!"
@@ -8726,7 +8628,7 @@ msgstr "موفق بود!"
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Problem opening channel"
-msgstr "مشکل در باز کردن کانال"
+msgstr ""
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
@@ -8746,7 +8648,7 @@ msgstr "Lightning را می‌توان در «جزئیات کیف پول» فع�
 
 msgctxt "WalletMainView|"
 msgid "Wallet details"
-msgstr "جزئیات کیف پول"
+msgstr ""
 
 #, qt-format
 msgctxt "Channels|"
@@ -8777,31 +8679,31 @@ msgstr "کانالی که گرهٔ دیگری به شما باز می‌کند،
 
 msgctxt "Channels|"
 msgid "Swap"
-msgstr "سواپ"
+msgstr ""
 
 msgctxt "Channels|"
 msgid "Open Channel"
-msgstr "باز کردن کانال"
+msgstr ""
 
 msgctxt "Channels|"
 msgid "Lightning Channels"
-msgstr "کانال‌های Lightning"
+msgstr ""
 
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
-msgstr "هنوز هیچ کانال Lightning در این کیف پول نیست"
+msgstr ""
 
 msgctxt "Channels|"
 msgid "Channel backups"
-msgstr "پشتیبان‌های کانال"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Close Channel"
-msgstr "بستن کانال"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel name"
-msgstr "نام کانال"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Short channel ID"
@@ -8813,7 +8715,7 @@ msgstr "شناسهٔ گره مقابل"
 
 msgctxt "CloseChannelDialog|"
 msgid "Choose closing method"
-msgstr "روش بستن را انتخاب کنید"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Cooperative close"
@@ -8821,11 +8723,11 @@ msgstr "بستن توافقی"
 
 msgctxt "CloseChannelDialog|"
 msgid "Request Force-close"
-msgstr "درخواست بستن اجباری"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Local Force-close"
-msgstr "بستن اجباری محلی"
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Close now from the saved state"
@@ -8853,7 +8755,7 @@ msgstr "به این کیف پول برمی‌گردد، منهای کارمزد 
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
-msgstr "در حال بستن..."
+msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "I understand: if the copy is out of date, I can lose everything in this channel"
@@ -8884,23 +8786,27 @@ msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Transaction Fee"
-msgstr "کارمزد تراکنش"
+msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "مقدار ارسالی"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr ""
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
-msgstr "کارمزد"
+msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Extra fee"
-msgstr "کارمزد اضافی"
+msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Options"
-msgstr "گزینه‌ها"
+msgstr ""
 
 msgctxt "ConfirmTxDialog|"
 msgid "Use multiple change addresses"
@@ -8920,7 +8826,7 @@ msgstr "نهایی کردن..."
 
 msgctxt "ConfirmTxDialog|"
 msgid "Pay..."
-msgstr "پرداخت..."
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Bump Fee"
@@ -8944,7 +8850,7 @@ msgstr "کارمزد پیشنهادی با تنظیمات کارمزد به از
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Child tx fee"
-msgstr "کارمزد تراکنش فرزند"
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Target total"
@@ -8956,7 +8862,7 @@ msgstr "کارمزد برای فرزند"
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Fee rate for child"
-msgstr "نرخ کارمزد برای فرزند"
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Total"
@@ -8964,11 +8870,11 @@ msgstr "مجموع"
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Total size"
-msgstr "اندازهٔ کل"
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Total fee"
-msgstr "کارمزد کل"
+msgstr ""
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Total fee rate"
@@ -8976,7 +8882,7 @@ msgstr "نرخ کارمزد کل"
 
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Currency"
@@ -8984,7 +8890,7 @@ msgstr "ارز"
 
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
-msgstr "متأسفیم!"
+msgstr ""
 
 msgctxt "ExceptionDialog|"
 msgid "Something went wrong while executing Platurum."
@@ -8996,7 +8902,7 @@ msgstr "ارسال گزارش خرابی در این نسخه خاموش است:
 
 msgctxt "ExceptionDialog|"
 msgid "Show report contents"
-msgstr "نمایش محتوای گزارش"
+msgstr ""
 
 msgctxt "ExceptionDialog|"
 msgid "Close"
@@ -9020,7 +8926,7 @@ msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Can receive"
-msgstr "قابل دریافت"
+msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Lightning"
@@ -9032,7 +8938,7 @@ msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Local balance"
-msgstr "موجودی محلی"
+msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -9370,6 +9276,14 @@ msgstr "تأییدنشده، خرج نمی‌شود"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "«خرج کردن وجوه تأییدنشده» خاموش است"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "رزروشده برای تراکنش در انتظار"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "تا زمانی که آن تراکنش امضا یا تأیید شود"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -9737,7 +9651,7 @@ msgstr "کمترینِ این دو"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
-msgstr "اشتراک‌گذاری تراکنش"
+msgstr ""
 
 msgctxt "ExportTxDialog|"
 msgid "Copy"
@@ -9745,11 +9659,11 @@ msgstr ""
 
 msgctxt "ExportTxDialog|"
 msgid "Copied!"
-msgstr "کپی شد!"
+msgstr ""
 
 msgctxt "ExportTxDialog|"
 msgid "Share"
-msgstr "اشتراک‌گذاری"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Share full log file"
@@ -9781,7 +9695,7 @@ msgstr "Lightning"
 
 msgctxt "WalletMainView|"
 msgid "Receive"
-msgstr "دریافت"
+msgstr ""
 
 msgctxt "ScanDialog|"
 msgid "Scan QR code"
@@ -9789,7 +9703,7 @@ msgstr "اسکن کد QR"
 
 msgctxt "WalletMainView|"
 msgid "Send"
-msgstr "ارسال"
+msgstr ""
 
 msgctxt "HomeTab|"
 msgid "Server is lagging"
@@ -9853,11 +9767,11 @@ msgstr "اسکن"
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Scan another address"
-msgstr "اسکن آدرس دیگر"
+msgstr ""
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Scan another private key"
-msgstr "اسکن کلید خصوصی دیگر"
+msgstr ""
 
 msgctxt "ImportAddressesKeysDialog|"
 msgid "Import"
@@ -9886,7 +9800,7 @@ msgstr "تعیین‌نشده"
 
 msgctxt "InvoiceDialog|"
 msgid "Max"
-msgstr "حداکثر"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "The amount is saved with the invoice, so it cannot be changed here and a new try pays the same amount. To pay another amount, paste the invoice again."
@@ -9902,15 +9816,15 @@ msgstr ""
 
 msgctxt "InvoicePage|"
 msgid "Expired"
-msgstr "منقضی‌شده"
+msgstr ""
 
 msgctxt "InvoicePage|"
 msgid "Expires"
-msgstr "انقضا"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Technical properties"
-msgstr "ویژگی‌های فنی"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Recipient Pubkey"
@@ -9918,11 +9832,11 @@ msgstr "کلید عمومی گیرنده"
 
 msgctxt "InvoiceDialog|"
 msgid "Node public key"
-msgstr "کلید عمومی گره"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Payment hash"
-msgstr "هش پرداخت"
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Routing hints"
@@ -9938,11 +9852,11 @@ msgstr "تمام"
 
 msgctxt "InvoiceDialog|"
 msgid "Pay..."
-msgstr "پرداخت..."
+msgstr ""
 
 msgctxt "InvoiceDialog|"
 msgid "Save"
-msgstr "ذخیره"
+msgstr ""
 
 msgctxt "InvoicePage|"
 msgid "Hide"
@@ -9974,11 +9888,11 @@ msgstr "برای دسترسی به این فهرست از صفحهٔ اصلی، 
 
 msgctxt "LightningPaymentDetails|"
 msgid "Lightning payment details"
-msgstr "جزئیات پرداخت Lightning"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Paid"
-msgstr "پرداخت‌شده"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Amount received"
@@ -9994,19 +9908,19 @@ msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Transaction fee"
-msgstr "کارمزد تراکنش"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Label"
-msgstr "برچسب"
+msgstr ""
 
 msgctxt "LightningPaymentPage|"
 msgid "Edit"
-msgstr "ویرایش"
+msgstr ""
 
 msgctxt "LightningPaymentPage|"
 msgid "Save"
-msgstr "ذخیره"
+msgstr ""
 
 msgctxt "LightningPaymentPage|"
 msgid "Cancel"
@@ -10014,11 +9928,11 @@ msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
-msgstr "ویژگی‌های فنی"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Payment hash"
-msgstr "هش پرداخت"
+msgstr ""
 
 msgctxt "LightningPaymentDetails|"
 msgid "Preimage"
@@ -10096,11 +10010,11 @@ msgstr "اگر کیف پول با عبارت عبور BIP39 بازیابی شد�
 
 msgctxt "WCHaveSeed|"
 msgid "Enter your seed"
-msgstr "سید خود را وارد کنید"
+msgstr ""
 
 msgctxt "WCEnterExt|"
 msgid "Enter your custom word(s)"
-msgstr "کلمه(های) سفارشی خود را وارد کنید"
+msgstr ""
 
 msgctxt "LnurlAuthWordsDialog|"
 msgid "The words and the passphrase are checked against this wallet's keys and are not kept. The wallet keeps only a key for logging in to sites."
@@ -10112,7 +10026,7 @@ msgstr ""
 
 msgctxt "Wizard|"
 msgid "Next"
-msgstr "بعدی"
+msgstr ""
 
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
@@ -10120,7 +10034,7 @@ msgstr "فعال کردن ورود"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "LNURL Payment request"
-msgstr "درخواست پرداخت LNURL"
+msgstr ""
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10129,7 +10043,7 @@ msgstr "مقدار باید بین %1 و %2 %3 باشد"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
-msgstr "ارائه‌دهنده"
+msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
@@ -10137,7 +10051,7 @@ msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
-msgstr "پیام"
+msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Enter an (optional) message for the receiver"
@@ -10152,7 +10066,7 @@ msgstr[1] "%1 نویسه باقی مانده"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Pay..."
-msgstr "پرداخت..."
+msgstr ""
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10198,7 +10112,7 @@ msgstr "ممکن است برای افزایش نقدینگی ورودی خود �
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Provider"
-msgstr "ارائه‌دهنده"
+msgstr ""
 
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
@@ -10235,27 +10149,27 @@ msgstr "سایه‌نمای توپر"
 
 msgctxt "MessageDialog|"
 msgid "Question"
-msgstr "پرسش"
+msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "Message"
-msgstr "پیام"
+msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "Yes"
-msgstr "بله"
+msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "No"
-msgstr "خیر"
+msgstr ""
 
 msgctxt "MessageDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Network"
-msgstr "شبکه"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "On-chain"
@@ -10263,19 +10177,19 @@ msgstr "درون‌زنجیره‌ای"
 
 msgctxt "NetworkOverview|"
 msgid "Status"
-msgstr "وضعیت"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Server"
-msgstr "سرور"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Local Height:"
-msgstr "ارتفاع محلی:"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Server Height:"
-msgstr "ارتفاع سرور:"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Mempool fees"
@@ -10343,11 +10257,11 @@ msgstr "همتایان کانال:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
-msgstr "فعال"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
-msgstr "غیرفعال"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Proxy server:"
@@ -10359,11 +10273,11 @@ msgstr "نوع پراکسی:"
 
 msgctxt "WalletMainView|"
 msgid "Settings"
-msgstr "تنظیمات"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Server Settings"
-msgstr "تنظیمات سرور"
+msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "Proxy Settings"
@@ -10371,11 +10285,11 @@ msgstr "تنظیمات پراکسی"
 
 msgctxt "NetworkOverview|"
 msgid "Nostr Settings"
-msgstr "تنظیمات Nostr"
+msgstr ""
 
 msgctxt "NewWalletWizard|"
 msgid "New Wallet"
-msgstr "کیف پول جدید"
+msgstr ""
 
 msgctxt "NewWalletWizard|"
 msgid "Error"
@@ -10383,7 +10297,7 @@ msgstr ""
 
 msgctxt "NostrConfigDialog|"
 msgid "Nostr relays"
-msgstr "رله‌های Nostr"
+msgstr ""
 
 msgctxt "NostrConfigDialog|"
 msgid "Nostr relays are used to send and receive submarine swap offers."
@@ -10399,7 +10313,7 @@ msgstr "اتصال به Nostr فقط در صورت نیاز و به‌صورت �
 
 msgctxt "NostrConfigDialog|"
 msgid "Enter the list of Nostr relays"
-msgstr "فهرست رله‌های Nostr را وارد کنید"
+msgstr ""
 
 msgctxt "NostrConfigDialog|"
 msgid "Paste"
@@ -10407,7 +10321,7 @@ msgstr "چسباندن"
 
 msgctxt "NostrConfigDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Select Swap Provider"
@@ -10415,15 +10329,15 @@ msgstr "انتخاب ارائه‌دهندهٔ سواپ"
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Pubkey"
-msgstr "کلید عمومی"
+msgstr ""
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Fee"
-msgstr "کارمزد"
+msgstr ""
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Last seen"
-msgstr "آخرین مشاهده"
+msgstr ""
 
 msgctxt "NostrSwapServersDialog|"
 msgid "Max Forward"
@@ -10541,7 +10455,7 @@ msgstr "پنهان کردن"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
-msgstr "باز کردن کانال Lightning"
+msgstr ""
 
 #, qt-format
 msgctxt "OpenChannelDialog|"
@@ -10644,19 +10558,19 @@ msgstr "هیچ گره‌ای پیدا نشد"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
-msgstr "حداکثر"
+msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel..."
-msgstr "باز کردن کانال..."
+msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Channel capacity"
-msgstr "ظرفیت کانال"
+msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel"
-msgstr "باز کردن کانال"
+msgstr ""
 
 msgctxt "OpenChannelDialog|"
 msgid "Error"
@@ -10679,7 +10593,7 @@ msgstr "لطفاً تراکنش تأمین را امضا و منتشر کنید.
 
 msgctxt "OpenWalletDialog|"
 msgid "Open Wallet"
-msgstr "باز کردن کیف پول"
+msgstr ""
 
 msgctxt "OpenWalletDialog|"
 msgid "Please enter password"
@@ -10692,7 +10606,7 @@ msgstr "کیف پول <b>%1</b> برای باز شدن قفل به گذرواژ�
 
 msgctxt "OpenWalletDialog|"
 msgid "Password"
-msgstr "گذرواژه"
+msgstr ""
 
 msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
@@ -10700,7 +10614,7 @@ msgstr "گذرواژهٔ نامعتبر"
 
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
-msgstr "باز کردن قفل"
+msgstr ""
 
 msgctxt "OtpDialog|"
 msgid "Trustedcoin"
@@ -10708,7 +10622,7 @@ msgstr "Trustedcoin"
 
 msgctxt "OtpDialog|"
 msgid "Enter Authenticator code"
-msgstr "کد Authenticator را وارد کنید"
+msgstr ""
 
 msgctxt "OtpDialog|"
 msgid "Cancel"
@@ -10720,7 +10634,7 @@ msgstr "وارد کردن گذرواژه"
 
 msgctxt "PasswordDialog|"
 msgid "Password"
-msgstr "گذرواژه"
+msgstr ""
 
 msgctxt "PasswordDialog|"
 msgid "Password (again)"
@@ -10728,11 +10642,11 @@ msgstr "گذرواژه (دوباره)"
 
 msgctxt "PasswordDialog|"
 msgid "Strength"
-msgstr "قدرت"
+msgstr ""
 
 msgctxt "PasswordDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "PasswordDialog|"
 msgid "Cancel"
@@ -10744,7 +10658,7 @@ msgstr "وارد کردن پشتیبان کانال ممکن نیست، Lightnin
 
 msgctxt "SendDialog|"
 msgid "Import Channel Backup?"
-msgstr "پشتیبان کانال وارد شود؟"
+msgstr ""
 
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Offer, an Address, an LNURL, a PSBT or a Channel Backup"
@@ -10806,7 +10720,7 @@ msgstr "ذخیرهٔ صورت‌حساب ممکن نیست"
 
 msgctxt "WalletMainView|"
 msgid "Payment failed"
-msgstr "پرداخت ناموفق بود"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "You do not have enough on-chain funds to protect your Lightning channels."
@@ -10819,11 +10733,11 @@ msgstr "برای اینکه بتوانید خروجی‌های کانال را �
 
 msgctxt "WalletMainView|"
 msgid "Do you want to perform a swap?"
-msgstr "می‌خواهید یک سواپ انجام دهید؟"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Confirm Payment"
-msgstr "تأیید پرداخت"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to one of the co-cigners or signing devices"
@@ -10851,11 +10765,11 @@ msgstr "تنظیمات پراکسی"
 
 msgctxt "ProxyConfigDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "ReceiveDialog|"
 msgid "Receive Payment"
-msgstr "دریافت پرداخت"
+msgstr ""
 
 #, qt-format
 msgctxt "ReceiveDialog|"
@@ -10876,19 +10790,19 @@ msgstr "تعیین‌نشده"
 
 msgctxt "ReceiveDialog|"
 msgid "Message"
-msgstr "پیام"
+msgstr ""
 
 msgctxt "RequestExpiryComboBox|"
 msgid "Never"
-msgstr "هرگز"
+msgstr ""
 
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
-msgstr "کپی شد!"
+msgstr ""
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
-msgstr "درخواست پرداخت"
+msgstr ""
 
 msgctxt "ReceiveDialog|"
 msgid "Onchain address"
@@ -10926,7 +10840,7 @@ msgstr ""
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Message"
-msgstr "پیام"
+msgstr ""
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Description of payment request"
@@ -10954,7 +10868,7 @@ msgstr "کارمزدها از پرداخت کسر می‌شوند."
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Do you want to continue?"
-msgstr "می‌خواهید ادامه دهید؟"
+msgstr ""
 
 msgctxt "ReceiveDetailsDialog|"
 msgid "Amount too low"
@@ -10975,7 +10889,7 @@ msgstr "درون‌زنجیره‌ای"
 
 msgctxt "ReceiveRequests|"
 msgid "Pending payment requests"
-msgstr "درخواست‌های پرداخت در انتظار"
+msgstr ""
 
 msgctxt "ReceiveRequests|"
 msgid "View"
@@ -11011,7 +10925,7 @@ msgstr "چسباندن"
 
 msgctxt "SendDialog|"
 msgid "Clipboard is empty"
-msgstr "کلیپ‌بورد خالی است"
+msgstr ""
 
 msgctxt "SendPage|"
 msgid "Scan"
@@ -11023,27 +10937,27 @@ msgstr "در حال بررسی گیرنده..."
 
 msgctxt "ServerConnectWizard|"
 msgid "Next"
-msgstr "بعدی"
+msgstr ""
 
 msgctxt "ServerConfigDialog|"
 msgid "Server settings"
-msgstr "تنظیمات سرور"
+msgstr ""
 
 msgctxt "ServerConfigDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "ServerConnectWizard|"
 msgid "Network configuration"
-msgstr "پیکربندی شبکه"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Failed to enable biometric authentication: "
-msgstr "فعال کردن احراز هویت بیومتریک ناموفق بود: "
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Appearance"
-msgstr "ظاهر"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Theme"
@@ -11051,7 +10965,7 @@ msgstr "تم"
 
 msgctxt "SettingsTab|"
 msgid "System"
-msgstr "سیستم"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Light"
@@ -11088,11 +11002,11 @@ msgstr "%1%"
 
 msgctxt "Preferences|"
 msgid "Language"
-msgstr "زبان"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Increase brightness when displaying QR codes"
-msgstr "افزایش روشنایی هنگام نمایش کدهای QR"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Amounts"
@@ -11104,7 +11018,7 @@ msgstr ""
 
 msgctxt "Preferences|"
 msgid "Fiat Currency"
-msgstr "ارز فیات"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Historic rates"
@@ -11116,19 +11030,19 @@ msgstr "ارائه‌دهندهٔ نرخ ارز"
 
 msgctxt "Preferences|"
 msgid "Security"
-msgstr "امنیت"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
-msgstr "درخواست احراز هویت برای پرداخت‌ها"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Biometric authentication"
-msgstr "احراز هویت بیومتریک"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Unavailable"
-msgstr "در دسترس نیست"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Cannot activate biometric authentication because you have wallets with different passwords."
@@ -11144,7 +11058,7 @@ msgstr "محافظت از اطلاعات محرمانه در برابر اسکر
 
 msgctxt "Preferences|"
 msgid "Wallet behavior"
-msgstr "رفتار کیف پول"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Spend unconfirmed"
@@ -11157,7 +11071,7 @@ msgstr "Lightning"
 #, qt-format
 msgctxt "Preferences|"
 msgid "<b>%1%</b> of payment"
-msgstr "<b>%1%</b> از پرداخت"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Update the network graph in the background"
@@ -11209,7 +11123,7 @@ msgstr "باز کردن تنظیمات"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
-msgstr "ایجاد کانال‌های قابل بازیابی"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Are you sure?"
@@ -11229,7 +11143,7 @@ msgstr "هم‌امضاکنندهٔ Nostr"
 
 msgctxt "Preferences|"
 msgid "Enable debug logs (for developers)"
-msgstr "فعال کردن گزارش‌های اشکال‌زدایی (برای توسعه‌دهندگان)"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Write a log file, to send it to the developers if something goes wrong"
@@ -11249,7 +11163,7 @@ msgstr "بیشتر"
 
 msgctxt "SettingsTab|"
 msgid "Network"
-msgstr "شبکه"
+msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Disconnected"
@@ -11261,7 +11175,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Connected"
-msgstr "متصل"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
@@ -11277,7 +11191,7 @@ msgstr "در اجرای بعدی"
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"
-msgstr "کپی شد!"
+msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Sign/Verify Message"
@@ -11293,7 +11207,7 @@ msgstr "چسباندن"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message"
-msgstr "پیام"
+msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Share"
@@ -11301,7 +11215,7 @@ msgstr "اشتراک‌گذاری"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Signature"
-msgstr "امضا"
+msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Valid!"
@@ -11313,11 +11227,11 @@ msgstr "نامعتبر است!"
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Message signature"
-msgstr "امضای پیام"
+msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Sign"
-msgstr "امضا"
+msgstr ""
 
 msgctxt "SignVerifyMessageDialog|"
 msgid "Verify"
@@ -11341,7 +11255,7 @@ msgstr ""
 
 msgctxt "SwapDialog|"
 msgid "Lightning Swap"
-msgstr "سواپ Lightning"
+msgstr ""
 
 msgctxt "SwapDialog|"
 msgid "You send"
@@ -11353,11 +11267,11 @@ msgstr "دریافت می‌کنید"
 
 msgctxt "SwapDialog|"
 msgid "Server fee"
-msgstr "کارمزد سرور"
+msgstr ""
 
 msgctxt "SwapDialog|"
 msgid "Mining fee"
-msgstr "کارمزد استخراج"
+msgstr ""
 
 msgctxt "SwapDialog|"
 msgid "Add receiving capacity"
@@ -11373,7 +11287,7 @@ msgstr "انتخاب ارائه‌دهندهٔ سواپ"
 
 msgctxt "SwapDialog|"
 msgid "Ok"
-msgstr "تأیید"
+msgstr ""
 
 msgctxt "SwapDialog|"
 msgid "Cancel"
@@ -11389,7 +11303,7 @@ msgstr "جاروکردن کلیدهای خصوصی"
 
 msgctxt "SweepDialog|"
 msgid "Error: invalid private key(s)"
-msgstr "خطا: کلید(های) خصوصی نامعتبر"
+msgstr ""
 
 msgctxt "SweepDialog|"
 msgid "Enter the list of private keys to sweep into this wallet"
@@ -11417,7 +11331,7 @@ msgstr "اسکن کد QR"
 
 msgctxt "SweepDialog|"
 msgid "Scan a private key"
-msgstr "اسکن یک کلید خصوصی"
+msgstr ""
 
 msgctxt "SweepDialog|"
 msgid "Sweep..."
@@ -11425,7 +11339,7 @@ msgstr "جاروکردن..."
 
 msgctxt "TermsOfUseWizard|"
 msgid "Next"
-msgstr "بعدی"
+msgstr ""
 
 msgctxt "TxDetailsPage|"
 msgid "More options"
@@ -11444,11 +11358,11 @@ msgstr "این تراکنش کاملاً امضا شده، اما هنوز من�
 
 msgctxt "TxDetails|"
 msgid "This transaction should be signed. Present this QR code to the signing device"
-msgstr "این تراکنش باید امضا شود. این کد QR را به دستگاه امضاکننده نشان دهید"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Note: this wallet can sign, but has not signed this transaction yet"
-msgstr "توجه: این کیف پول می‌تواند امضا کند، اما هنوز این تراکنش را امضا نکرده است"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction is partially signed by this wallet. Present this QR code to the next co-signer"
@@ -11464,11 +11378,11 @@ msgstr "تراکنش به این کیف پول مربوط نیست."
 
 msgctxt "TxDetails|"
 msgid "This transaction has been replaced or removed and is no longer valid"
-msgstr "این تراکنش جایگزین یا حذف شده و دیگر معتبر نیست"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "This transaction is still unconfirmed."
-msgstr "این تراکنش هنوز تأیید نشده است."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "You can bump its fee to speed up its confirmation, or cancel this transaction."
@@ -11495,11 +11409,11 @@ msgstr "این تراکنش کاملاً امضا نشده است و این کی
 
 msgctxt "TxDetails|"
 msgid "This transaction is not fully signed."
-msgstr "این تراکنش کاملاً امضا نشده است."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Present this transaction to the signing wallet."
-msgstr "این تراکنش را به کیف پول امضاکننده ارائه دهید."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Present this transaction to the next cosigner."
@@ -11523,15 +11437,15 @@ msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction fee"
-msgstr "کارمزد تراکنش"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction fee rate"
-msgstr "نرخ کارمزد تراکنش"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Status"
-msgstr "وضعیت"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Mempool depth"
@@ -11541,17 +11455,13 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "برچسب"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
-msgstr "ویرایش"
+msgstr ""
 
 msgctxt "TxDetailsPage|"
 msgid "Save"
-msgstr "ذخیره"
+msgstr ""
 
 msgctxt "TxDetailsPage|"
 msgid "Cancel"
@@ -11559,7 +11469,7 @@ msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Technical properties"
-msgstr "ویژگی‌های فنی"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Mined at"
@@ -11567,15 +11477,15 @@ msgstr "زمان استخراج"
 
 msgctxt "TxDetails|"
 msgid "Transaction ID"
-msgstr "شناسهٔ تراکنش"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Sign..."
-msgstr "امضا..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Sign"
-msgstr "امضا"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Broadcast"
@@ -11583,23 +11493,23 @@ msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Bump fee..."
-msgstr "افزایش کارمزد..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Cancel Tx..."
-msgstr "لغو تراکنش..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Share..."
-msgstr "اشتراک‌گذاری..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Save"
-msgstr "ذخیره"
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Remove..."
-msgstr "حذف..."
+msgstr ""
 
 msgctxt "TxDetails|"
 msgid "Transaction added to wallet history."
@@ -11685,7 +11595,7 @@ msgstr "پنهان کردن"
 
 msgctxt "WalletDetails|"
 msgid "Wallet details"
-msgstr "جزئیات کیف پول"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "More options"
@@ -11693,7 +11603,7 @@ msgstr "گزینه‌های بیشتر"
 
 msgctxt "WalletDetails|"
 msgid "Enable Lightning for this wallet?"
-msgstr "Lightning برای این کیف پول فعال شود؟"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "HD"
@@ -11705,7 +11615,7 @@ msgstr "فقط‌مشاهده‌ای"
 
 msgctxt "WalletDetails|"
 msgid "Encrypted"
-msgstr "رمزگذاری‌شده"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "HW"
@@ -11721,15 +11631,15 @@ msgstr "سید"
 
 msgctxt "WalletDetails|"
 msgid "Name"
-msgstr "نام"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "Edit"
-msgstr "ویرایش"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "Save"
-msgstr "ذخیره"
+msgstr ""
 
 msgctxt "WalletDetailsPage|"
 msgid "Cancel"
@@ -11745,7 +11655,7 @@ msgstr "غیرفعال (امضا بدون سرور ممکن است)"
 
 msgctxt "WalletDetails|"
 msgid "enabled"
-msgstr "فعال"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Remaining TX"
@@ -11773,23 +11683,23 @@ msgstr "هزینهٔ سرویس"
 
 msgctxt "WalletDetails|"
 msgid "Keystore"
-msgstr "مخزن کلید"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Keystore type"
-msgstr "نوع مخزن کلید"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Imported addresses"
-msgstr "آدرس‌های واردشده"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Imported keys"
-msgstr "کلیدهای واردشده"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Derivation prefix"
-msgstr "پیشوند اشتقاق"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "BIP32 fingerprint"
@@ -11797,19 +11707,19 @@ msgstr "اثرانگشت BIP32"
 
 msgctxt "WalletDetails|"
 msgid "Master Public Key"
-msgstr "کلید عمومی اصلی"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Enable Lightning"
-msgstr "فعال کردن Lightning"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Add addresses"
-msgstr "افزودن آدرس‌ها"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Add keys"
-msgstr "افزودن کلیدها"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Change Password"
@@ -11817,7 +11727,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Delete Wallet..."
-msgstr "حذف کیف پول..."
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Enter new password"
@@ -11829,7 +11739,7 @@ msgstr "اگر گذرواژهٔ خود را فراموش کنید، باید ا�
 
 msgctxt "WalletDetails|"
 msgid "Success"
-msgstr "موفق"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Error"
@@ -11845,7 +11755,7 @@ msgstr "تغییر گذرواژه ناموفق بود"
 
 msgctxt "WalletDetails|"
 msgid "Warning"
-msgstr "هشدار"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "The new password needs to match the password of any other existing wallet."
@@ -11861,11 +11771,11 @@ msgstr "استفاده از گذرواژه‌های متفاوت برای کیف
 
 msgctxt "WalletDetails|"
 msgid "Biometric Authentication"
-msgstr "احراز هویت بیومتریک"
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Biometric authentication disabled. You can enable it again in the settings."
-msgstr "احراز هویت بیومتریک غیرفعال شد. می‌توانید آن را دوباره در تنظیمات فعال کنید."
+msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "Failed to update biometric authentication to new password: "
@@ -11877,7 +11787,7 @@ msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "History"
-msgstr "تاریخچه"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Lightning"
@@ -11893,11 +11803,11 @@ msgstr "فقط‌مشاهده‌ای"
 
 msgctxt "WalletMainView|"
 msgid "Wallet"
-msgstr "کیف پول"
+msgstr ""
 
 msgctxt "Wallets|"
 msgid "Wallets"
-msgstr "کیف پول‌ها"
+msgstr ""
 
 msgctxt "Wallets|"
 msgid "search"
@@ -11905,7 +11815,7 @@ msgstr "جست‌وجو"
 
 msgctxt "Wallets|"
 msgid "Active"
-msgstr "فعال"
+msgstr ""
 
 msgctxt "Wallets|"
 msgid "Not loaded"
@@ -11913,11 +11823,11 @@ msgstr "بارگذاری‌نشده"
 
 msgctxt "Wallets|"
 msgid "Create Wallet"
-msgstr "ایجاد کیف پول"
+msgstr ""
 
 msgctxt "Wallets|"
 msgid "Wallet unlock required"
-msgstr "باز کردن قفل کیف پول لازم است"
+msgstr ""
 
 msgctxt "Wallets|"
 msgid "You have to unlock any existing wallet first before creating a new wallet."
@@ -11925,7 +11835,7 @@ msgstr "پیش از ایجاد کیف پول جدید، ابتدا باید قف
 
 msgctxt "Wallets|"
 msgid "Current"
-msgstr "فعلی"
+msgstr ""
 
 msgctxt "WhatsNew|"
 msgid "Earlier versions"
@@ -11933,7 +11843,7 @@ msgstr "نسخه‌های قبلی"
 
 msgctxt "AddressDelegate|"
 msgid "<no label>"
-msgstr "<بدون برچسب>"
+msgstr ""
 
 msgctxt "AddressDelegate|"
 msgid "tx"
@@ -11963,31 +11873,31 @@ msgstr "اشتراک‌گذاری"
 
 msgctxt "FeePicker|"
 msgid "Target"
-msgstr "هدف"
+msgstr ""
 
 msgctxt "FeePicker|"
 msgid "Mining fee"
-msgstr "کارمزد استخراج"
+msgstr ""
 
 msgctxt "FeePicker|"
 msgid "Fee rate"
-msgstr "نرخ کارمزد"
+msgstr ""
 
 msgctxt "FeeMethodComboBox|"
 msgid "ETA"
-msgstr "زمان تخمینی"
+msgstr ""
 
 msgctxt "FeeMethodComboBox|"
 msgid "Mempool"
-msgstr "ممپول"
+msgstr ""
 
 msgctxt "FeeMethodComboBox|"
 msgid "Feerate"
-msgstr "نرخ کارمزد"
+msgstr ""
 
 msgctxt "FeeMethodComboBox|"
 msgid "Manual"
-msgstr "دستی"
+msgstr ""
 
 msgctxt "FeePicker|"
 msgid "Rate"
@@ -12003,7 +11913,7 @@ msgstr ""
 
 msgctxt "HistoryItemDelegate|"
 msgid "<no label>"
-msgstr "<بدون برچسب>"
+msgstr ""
 
 #, qt-format
 msgctxt "M3HistoryDelegate|"
@@ -12014,11 +11924,11 @@ msgstr[1] "%1 تأیید"
 
 msgctxt "History|"
 msgid "Local"
-msgstr "محلی"
+msgstr ""
 
 msgctxt "History|"
 msgid "Mempool"
-msgstr "ممپول"
+msgstr ""
 
 msgctxt "History|"
 msgid "Today"
@@ -12038,15 +11948,15 @@ msgstr "پنهان کردن گذرواژه"
 
 msgctxt "PasswordStrengthIndicator|"
 msgid "Weak"
-msgstr "ضعیف"
+msgstr ""
 
 msgctxt "PasswordStrengthIndicator|"
 msgid "Medium"
-msgstr "متوسط"
+msgstr ""
 
 msgctxt "PasswordStrengthIndicator|"
 msgid "Strong"
-msgstr "قوی"
+msgstr ""
 
 msgctxt "PasswordStrengthIndicator|"
 msgid "Very Strong"
@@ -12070,19 +11980,19 @@ msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Port"
-msgstr "پورت"
+msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Authentication"
-msgstr "احراز هویت"
+msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Username"
-msgstr "نام کاربری"
+msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Password"
-msgstr "گذرواژه"
+msgstr ""
 
 msgctxt "ProxyConfig|"
 msgid "Detect Tor proxy"
@@ -12098,11 +12008,11 @@ msgstr "کلمه"
 
 msgctxt "ServerConnectModeComboBox|"
 msgid "Auto-connect"
-msgstr "اتصال خودکار"
+msgstr ""
 
 msgctxt "ServerConnectModeComboBox|"
 msgid "Manual server selection"
-msgstr "انتخاب دستی سرور"
+msgstr ""
 
 msgctxt "ServerConnectModeComboBox|"
 msgid "Connect only to a single server"
@@ -12110,11 +12020,11 @@ msgstr "اتصال فقط به یک سرور"
 
 msgctxt "ServerConfig|"
 msgid "Connection mode"
-msgstr "حالت اتصال"
+msgstr ""
 
 msgctxt "ServerConfig|"
 msgid "Server"
-msgstr "سرور"
+msgstr ""
 
 msgctxt "M3ServerConfig|"
 msgid "Invalid server address"
@@ -12122,7 +12032,7 @@ msgstr "آدرس سرور نامعتبر"
 
 msgctxt "ServerConfig|"
 msgid "Servers"
-msgstr "سرورها"
+msgstr ""
 
 #, qt-format
 msgctxt "ServerConfig|"
@@ -12131,7 +12041,7 @@ msgstr "متصل @%1"
 
 msgctxt "ServerConfig|"
 msgid "Connected"
-msgstr "متصل"
+msgstr ""
 
 msgctxt "ServerConfig|"
 msgid "Other known servers"
@@ -12139,7 +12049,7 @@ msgstr "سرورهای شناخته‌شدهٔ دیگر"
 
 msgctxt "SuccessAction|"
 msgid "QR code"
-msgstr "کد QR"
+msgstr ""
 
 #, qt-format
 msgctxt "SuccessAction|"
@@ -12172,15 +12082,15 @@ msgstr "گزینه‌های بیشتر"
 
 msgctxt "TxInput|"
 msgid "mine"
-msgstr "مال من"
+msgstr ""
 
 msgctxt "TxInput|"
 msgid "swap"
-msgstr "سواپ"
+msgstr ""
 
 msgctxt "TxInput|"
 msgid "accounting"
-msgstr "حسابداری"
+msgstr ""
 
 msgctxt "TxInput|"
 msgid "unknown amount"
@@ -12196,15 +12106,15 @@ msgstr "رزرو"
 
 msgctxt "TxOutput|"
 msgid "accounting"
-msgstr "حسابداری"
+msgstr ""
 
 msgctxt "TxOutput|"
 msgid "mine"
-msgstr "مال من"
+msgstr ""
 
 msgctxt "TxOutput|"
 msgid "swap"
-msgstr "سواپ"
+msgstr ""
 
 msgctxt "TxOutput|"
 msgid "billing"
@@ -12212,7 +12122,7 @@ msgstr "هزینهٔ سرویس"
 
 msgctxt "TxOutput|"
 msgid "Tx Output"
-msgstr "خروجی تراکنش"
+msgstr ""
 
 msgctxt "main|"
 msgid "Screen unavailable"
@@ -12228,7 +12138,7 @@ msgstr "صورت‌حساب‌ها"
 
 msgctxt "main|"
 msgid "Requests"
-msgstr "درخواست‌ها"
+msgstr ""
 
 msgctxt "WalletMainView|"
 msgid "Verify Message"
@@ -12244,7 +12154,7 @@ msgstr "جاروکردن کلید(ها)"
 
 msgctxt "main|"
 msgid "Network"
-msgstr "شبکه"
+msgstr ""
 
 msgctxt "main|"
 msgid "Error"
@@ -12253,10 +12163,6 @@ msgstr ""
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurum بسته شود؟"
-
-msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "پرداخت موفق بود"
 
 msgctxt "main|"
 msgid "Invalid Password"
@@ -12268,7 +12174,7 @@ msgstr "این کلید عمومی اصلی شماست. لطفاً آن را ب�
 
 msgctxt "WCHaveSeed|"
 msgid "Master public key"
-msgstr "کلید عمومی اصلی"
+msgstr ""
 
 #, qt-format
 msgctxt "WCHaveSeed|"
@@ -12281,15 +12187,15 @@ msgstr "لطفاً کلمه(های) سفارشی خود را دوباره وار
 
 msgctxt "WCConfirmExt|"
 msgid "Enter your custom word(s) here"
-msgstr "کلمه(های) سفارشی خود را اینجا وارد کنید"
+msgstr ""
 
 msgctxt "WCConfirmSeed|"
 msgid "Your seed is important!"
-msgstr "سید شما مهم است!"
+msgstr ""
 
 msgctxt "WCConfirmSeed|"
 msgid "If you lose your seed, your money will be permanently lost."
-msgstr "اگر سید خود را گم کنید، پول شما برای همیشه از دست می‌رود."
+msgstr ""
 
 msgctxt "WCConfirmSeed|"
 msgid "To make sure that you have properly saved your seed, please retype it here."
@@ -12301,7 +12207,7 @@ msgstr "تأیید سید (ورود دوباره)"
 
 msgctxt "WCConfirmSeed|"
 msgid "Enter your seed"
-msgstr "سید خود را وارد کنید"
+msgstr ""
 
 #, qt-format
 msgctxt "WCConfirmSeed|"
@@ -12334,11 +12240,11 @@ msgstr "این سید به شما امکان می‌دهد در صورت خرا�
 
 msgctxt "WCCreateSeed|"
 msgid "WARNING"
-msgstr "هشدار"
+msgstr ""
 
 msgctxt "WCCreateSeed|"
 msgid "Never disclose your seed."
-msgstr "هرگز سید خود را فاش نکنید."
+msgstr ""
 
 msgctxt "WCCreateSeed|"
 msgid "Never type it on a website."
@@ -12354,11 +12260,11 @@ msgstr "سید تولید کیف پول شما:"
 
 msgctxt "WCEnterExt|"
 msgid "Error: duplicate master public key"
-msgstr "خطا: کلید عمومی اصلی تکراری"
+msgstr ""
 
 msgctxt "WCEnterExt|"
 msgid "You may extend your seed with custom words."
-msgstr "می‌توانید سید خود را با کلمات سفارشی گسترش دهید."
+msgstr ""
 
 msgctxt "WCEnterExt|"
 msgid "Your seed extension must be saved together with your seed."
@@ -12374,15 +12280,15 @@ msgstr "آن را فعال نکنید، مگر اینکه بدانید چه کا
 
 msgctxt "WCEnterExt|"
 msgid "Extend seed with custom words"
-msgstr "گسترش سید با کلمات سفارشی"
+msgstr ""
 
 msgctxt "WCHaveMasterKey|"
 msgid "Error: invalid master key"
-msgstr "خطا: کلید اصلی نامعتبر"
+msgstr ""
 
 msgctxt "WCHaveMasterKey|"
 msgid "Error: duplicate master public key"
-msgstr "خطا: کلید عمومی اصلی تکراری"
+msgstr ""
 
 msgctxt "WCHaveMasterKey|"
 msgid "Error: master public key types do not match"
@@ -12410,11 +12316,11 @@ msgstr "اسکن کلید عمومی اصلی هم‌امضاکننده"
 
 msgctxt "WCHaveMasterKey|"
 msgid "Scan a master key"
-msgstr "اسکن یک کلید اصلی"
+msgstr ""
 
 msgctxt "WCHaveSeed|"
 msgid "Electrum seeds are the default seed type."
-msgstr "سیدهای Electrum نوع پیش‌فرض سید هستند."
+msgstr ""
 
 msgctxt "WCHaveSeed|"
 msgid "If you are restoring from a seed previously created by Electrum, choose this option"
@@ -12434,7 +12340,7 @@ msgstr "سیدهای SLIP39 را می‌توان در Platurum وارد کرد �
 
 msgctxt "WCHaveSeed|"
 msgid "Error: duplicate master public key"
-msgstr "خطا: کلید عمومی اصلی تکراری"
+msgstr ""
 
 msgctxt "WCHaveSeed|"
 msgid "Error: master public key types do not match"
@@ -12442,7 +12348,7 @@ msgstr "خطا: نوع کلیدهای عمومی اصلی با هم مطابقت
 
 msgctxt "WCHaveSeed|"
 msgid "Seed Type"
-msgstr "نوع سید"
+msgstr ""
 
 msgctxt "WCHaveSeed|"
 msgid "Enter cosigner seed"
@@ -12458,15 +12364,15 @@ msgstr "فهرستی از آدرس‌های بیت‌کوین (این کار ی�
 
 msgctxt "WCImport|"
 msgid "Scan another address"
-msgstr "اسکن آدرس دیگر"
+msgstr ""
 
 msgctxt "WCImport|"
 msgid "Scan another private key"
-msgstr "اسکن کلید خصوصی دیگر"
+msgstr ""
 
 msgctxt "WCImport|"
 msgid "Scan a private key or an address"
-msgstr "اسکن یک کلید خصوصی یا آدرس"
+msgstr ""
 
 msgctxt "WCKeystoreType|"
 msgid "Do you want to create a new seed, restore using an existing seed, or restore from master key?"
@@ -12500,7 +12406,7 @@ msgstr "تعداد هم‌امضاکنندگان: %1"
 #, qt-format
 msgctxt "WCMultisig|"
 msgid "Number of signatures: %1"
-msgstr "تعداد امضاها: %1"
+msgstr ""
 
 msgctxt "WCProxyConfig|"
 msgid "Proxy"
@@ -12508,11 +12414,11 @@ msgstr "پراکسی"
 
 msgctxt "WCScriptAndDerivation|"
 msgid "Invalid derivation path"
-msgstr "مسیر اشتقاق نامعتبر"
+msgstr ""
 
 msgctxt "WCScriptAndDerivation|"
 msgid "Error: duplicate master public key"
-msgstr "خطا: کلید عمومی اصلی تکراری"
+msgstr ""
 
 msgctxt "WCScriptAndDerivation|"
 msgid "Error: master public key types do not match"
@@ -12544,7 +12450,7 @@ msgstr "چندامضایی قدیمی (p2sh)"
 
 msgctxt "WCScriptAndDerivation|"
 msgid "p2sh-segwit multisig (p2wsh-p2sh)"
-msgstr "چندامضایی p2sh-segwit (p2wsh-p2sh)"
+msgstr ""
 
 msgctxt "WCScriptAndDerivation|"
 msgid "native segwit multisig (p2wsh)"
@@ -12552,7 +12458,7 @@ msgstr "چندامضایی SegWit بومی (p2wsh)"
 
 msgctxt "WCScriptAndDerivation|"
 msgid "You can override the suggested derivation path."
-msgstr "می‌توانید مسیر اشتقاق پیشنهادی را تغییر دهید."
+msgstr ""
 
 msgctxt "WCScriptAndDerivation|"
 msgid "If you are not sure what this is, leave this field unchanged."
@@ -12564,15 +12470,15 @@ msgstr ""
 
 msgctxt "WCServerConfig|"
 msgid "Server"
-msgstr "سرور"
+msgstr ""
 
 msgctxt "WCTermsOfUseRequest|"
 msgid "Terms of Use"
-msgstr "شرایط استفاده"
+msgstr ""
 
 msgctxt "WCWalletName|"
 msgid "Wallet name"
-msgstr "نام کیف پول"
+msgstr ""
 
 msgctxt "WCWalletPassword|"
 msgid "Enter a password to secure access to your wallet"
@@ -12600,7 +12506,7 @@ msgstr "گذرواژه خیلی کوتاه است"
 
 msgctxt "WCWalletPassword|"
 msgid "Strength"
-msgstr "قدرت"
+msgstr ""
 
 msgctxt "WCWalletPassword|"
 msgid "Use the password of any existing wallet."
@@ -12620,23 +12526,23 @@ msgstr "چه نوع کیف پولی می‌خواهید ایجاد کنید؟"
 
 msgctxt "WCWalletType|"
 msgid "Standard Wallet"
-msgstr "کیف پول استاندارد"
+msgstr ""
 
 msgctxt "WCWalletType|"
 msgid "Wallet with two-factor authentication"
-msgstr "کیف پول با احراز هویت دومرحله‌ای"
+msgstr ""
 
 msgctxt "WCWalletType|"
 msgid "Multi-signature wallet"
-msgstr "کیف پول چندامضایی"
+msgstr ""
 
 msgctxt "WCWalletType|"
 msgid "Import Bitcoin addresses or private keys"
-msgstr "وارد کردن آدرس‌های بیت‌کوین یا کلیدهای خصوصی"
+msgstr ""
 
 msgctxt "WCWelcome|"
 msgid "Network Configuration"
-msgstr "پیکربندی شبکه"
+msgstr ""
 
 msgctxt "WCWelcome|"
 msgid "Optional settings to customize your network connection"
@@ -12648,7 +12554,7 @@ msgstr "پیکربندی پراکسی"
 
 msgctxt "WCWelcome|"
 msgid "Select Server"
-msgstr "انتخاب سرور"
+msgstr ""
 
 msgctxt "WCWelcome|"
 msgid "If you are unsure what this is, leave them unchecked and Platurum will automatically select servers."
@@ -12656,7 +12562,7 @@ msgstr "اگر مطمئن نیستید این چیست، آن‌ها را بدو
 
 msgctxt "Wizard|"
 msgid "Finish"
-msgstr "پایان"
+msgstr ""
 
 msgctxt "PsbtReceiveDialog|"
 msgid "PSBT received"
@@ -12721,7 +12627,7 @@ msgstr "حفظ"
 
 msgctxt "KeepDisable|"
 msgid "Disable"
-msgstr "غیرفعال کردن"
+msgstr ""
 
 msgctxt "ShowConfirmOTP|"
 msgid "Authenticator secret"
@@ -12758,6 +12664,96 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "این دستگاه xpubهای مربوط به مسیرهای غیرسخت‌شده (non-hardened) را فاش نمی‌کند"
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "گذرواژه‌ای را که هنگام ایجاد پشتیبان استفاده شد وارد کنید:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "گذرواژه باید دست‌کم 4 نویسه داشته باشد."
+
+#~ msgid "Enter password:"
+#~ msgstr "گذرواژه را وارد کنید:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "گذرواژه باید کمتر از 64 نویسه داشته باشد."
+
+#~ msgid "Enter a new password below."
+#~ msgstr "گذرواژهٔ جدید را در زیر وارد کنید."
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "گذرواژه را به خاطر بسپارید!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "بدون گذرواژه نمی‌توانید به کوین‌ها یا پشتیبان خود دسترسی داشته باشید."
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "گذرواژهٔ Digital Bitbox خود را وارد کنید:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "گذرواژهٔ واردشده نادرست است."
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "خطای غیرمنتظره‌ای رخ داد."
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox از قبل سید دارد. یک گزینه را انتخاب کنید:"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "پاک کردن Digital Bitbox"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "2FA کامل فعال است. این حالت هنوز پشتیبانی نمی‌شود."
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "ساخت کیف پول تصادفی جدید"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "بارگذاری کیف پول از کارت micro SD"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "وارد کردن جفت‌سازی از برنامهٔ دسکتاپ Digital Bitbox"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "گزینه‌های جفت‌سازی با موبایل"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "برای ادامه، چراغ Digital Bitbox را 3 ثانیه لمس کنید."
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "برای لغو، چراغ را کوتاه لمس کنید یا منتظر پایان مهلت بمانید."
+
+#~ msgid "Loading backup..."
+#~ msgstr "در حال بارگذاری پشتیبان..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "امضای پیام ممکن نشد."
+
+#~ msgid "Signing message ..."
+#~ msgstr "در حال امضای پیام ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "برای ادامه، چراغ چشمک‌زن Digital Bitbox را 3 ثانیه لمس کنید."
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "برای لغو، چراغ چشمک‌زن را کوتاه لمس کنید یا منتظر پایان مهلت بمانید."
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "در حال امضای تراکنش بزرگ. لطفاً شکیبا باشید ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(لمس {} از {})"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "این قابلیت فقط پس از جفت کردن {} شما با یک دستگاه موبایل در دسترس است."
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "این قابلیت هنگام استفاده از {} فقط برای مخزن‌های کلید p2pkh در دسترس است."
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "کارمزد تراکنش از وجوهی که از آن به دست می‌آید بیشتر است."
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

@@ -1096,6 +1096,10 @@ msgid "Opening cancelled. Your funds have not moved."
 msgstr "Բացումը չեղարկվել է։ Ձեր միջոցները տեղից չեն շարժվել։"
 
 msgctxt "ChannelBackup"
+msgid "The opening transaction did not pass its signature check and was not sent. Your funds have not moved."
+msgstr "Բացման գործարքը չի անցել ստորագրությունների ստուգումը և չի ուղարկվել։ Ձեր միջոցները տեղից չեն շարժվել։"
+
+msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Բացման գործարքը չի ուղարկվել: այս ալիքն այլևս հնարավոր չէ բացել։ Չեղարկեք բացումը: ձեր միջոցները տեղից չեն շարժվել։"
 
@@ -3851,6 +3855,10 @@ msgstr ""
 msgid "Delete expired requests"
 msgstr ""
 
+#, python-brace-format
+msgid "{} seconds"
+msgstr ""
+
 msgid "Expiration period of your request."
 msgstr ""
 
@@ -5163,6 +5171,12 @@ msgstr ""
 msgid "Add plugin"
 msgstr ""
 
+msgid "Hide debug message"
+msgstr ""
+
+msgid "Show debug message"
+msgstr ""
+
 msgid "initialized"
 msgstr "սկզբնավորված"
 
@@ -5675,6 +5689,10 @@ msgstr "Չհաջողվեց կատարել վճարումը։"
 msgid "You did not allow a direct connection to the recipient."
 msgstr "Դուք չթույլատրեցիք ուղղակի միացումը ստացողին։"
 
+msgctxt "main|"
+msgid "Payment succeeded"
+msgstr "Վճարումը հաջողվեց"
+
 msgid "This offer is for another Bitcoin network than this wallet."
 msgstr "Այս առաջարկը բիթքոյնի այլ ցանցի համար է, ոչ թե այս դրամապանակի։"
 
@@ -5795,6 +5813,9 @@ msgstr ""
 msgid "Send to speaker"
 msgstr ""
 
+msgid "The BitBox02 is not paired. Please reconnect it and try again."
+msgstr "BitBox02-ը զուգակցված չէ։ Վերամիացրեք այն և նորից փորձեք։"
+
 msgid ""
 "Failed to register multisig\n"
 "account configuration on BitBox02"
@@ -5909,126 +5930,6 @@ msgid "Build Date"
 msgstr ""
 
 msgid "Bootloader"
-msgstr ""
-
-msgid "This device does not reveal xpubs corresponding to non-hardened paths"
-msgstr "Այս սարքը չի բացահայտում ոչ կարծրացված ուղիներին համապատասխանող xpub-ներ"
-
-msgid "Device communication error. Please unplug and replug your Digital Bitbox."
-msgstr "Սարքի հետ կապի սխալ։ Խնդրում ենք անջատել և նորից միացնել ձեր Digital Bitbox-ը։"
-
-msgid "Enter the password used when the backup was created:"
-msgstr "Մուտքագրեք պահուստային պատճենը ստեղծելիս օգտագործված գաղտնաբառը:"
-
-msgid "Password must have at least 4 characters."
-msgstr "Գաղտնաբառը պետք է ունենա առնվազն 4 նիշ։"
-
-msgid "Enter password:"
-msgstr "Մուտքագրեք գաղտնաբառը:"
-
-msgid "Password must have less than 64 characters."
-msgstr "Գաղտնաբառը պետք է ունենա 64-ից քիչ նիշ։"
-
-msgid "An uninitialized Digital Bitbox is detected."
-msgstr "Հայտնաբերվել է չսկզբնավորված Digital Bitbox։"
-
-msgid "Enter a new password below."
-msgstr "Ստորև մուտքագրեք նոր գաղտնաբառ։"
-
-msgid "REMEMBER THE PASSWORD!"
-msgstr "ՀԻՇԵՔ ԳԱՂՏՆԱԲԱՌԸ!"
-
-msgid "You cannot access your coins or a backup without the password."
-msgstr "Առանց գաղտնաբառի չեք կարող մուտք գործել ձեր մետաղադրամներին կամ պահուստային պատճենին։"
-
-msgid "A backup is saved automatically when generating a new wallet."
-msgstr "Նոր դրամապանակ ստեղծելիս պահուստային պատճենն ավտոմատ պահպանվում է։"
-
-msgid "Enter your Digital Bitbox password:"
-msgstr "Մուտքագրեք ձեր Digital Bitbox-ի գաղտնաբառը:"
-
-msgid "Incorrect password entered."
-msgstr "Մուտքագրված գաղտնաբառը սխալ է։"
-
-msgid "Unexpected error occurred."
-msgstr "Անսպասելի սխալ առաջացավ։"
-
-msgid "The Digital Bitbox is already seeded. Choose an option:"
-msgstr "Digital Bitbox-ն արդեն ունի սերմ։ Ընտրեք տարբերակ:"
-
-msgid "Create a wallet using the current seed"
-msgstr "Ստեղծել դրամապանակ ընթացիկ սերմով"
-
-msgid "Erase the Digital Bitbox"
-msgstr "Մաքրել Digital Bitbox-ը"
-
-msgid "Full 2FA enabled. This is not supported yet."
-msgstr "Լրիվ 2FA-ն միացված է։ Սա դեռ չի աջակցվում։"
-
-msgid "Choose how to initialize your Digital Bitbox:"
-msgstr "Ընտրեք, թե ինչպես սկզբնավորել ձեր Digital Bitbox-ը:"
-
-msgid "Generate a new random wallet"
-msgstr "Ստեղծել նոր պատահական դրամապանակ"
-
-msgid "Load a wallet from the micro SD card"
-msgstr "Բեռնել դրամապանակ micro SD քարտից"
-
-msgid "Do not pair"
-msgstr "Չզուգակցել"
-
-msgid "Import pairing from the Digital Bitbox desktop app"
-msgstr "Ներմուծել զուգակցումը Digital Bitbox-ի համակարգչային հավելվածից"
-
-msgid "Mobile pairing options"
-msgstr "Բջջային զուգակցման տարբերակներ"
-
-msgid "Are you sure you want to erase the Digital Bitbox?"
-msgstr "Համոզված եք, որ ցանկանում եք մաքրել Digital Bitbox-ը?"
-
-msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
-msgstr "Շարունակելու համար 3 վայրկյան հպեք Digital Bitbox-ի լույսին։"
-
-msgid "To cancel, briefly touch the light or wait for the timeout."
-msgstr "Չեղարկելու համար կարճ հպեք լույսին կամ սպասեք ժամանակի սպառմանը։"
-
-msgid "Choose a backup file:"
-msgstr "Ընտրեք պահուստային պատճենի ֆայլը:"
-
-msgid "Loading backup..."
-msgstr "Պահուստային պատճենի բեռնում..."
-
-msgid "Could not sign message."
-msgstr "Չհաջողվեց ստորագրել հաղորդագրությունը։"
-
-msgid "Signing message ..."
-msgstr "Հաղորդագրության ստորագրում ..."
-
-msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
-msgstr "Շարունակելու համար 3 վայրկյան հպեք Digital Bitbox-ի թարթող լույսին։"
-
-msgid "To cancel, briefly touch the blinking light or wait for the timeout."
-msgstr "Չեղարկելու համար կարճ հպեք թարթող լույսին կամ սպասեք ժամանակի սպառմանը։"
-
-msgid "Could not sign message"
-msgstr "Չհաջողվեց ստորագրել հաղորդագրությունը"
-
-msgid "Signing large transaction. Please be patient ..."
-msgstr "Մեծ գործարքի ստորագրում։ Խնդրում ենք համբերատար լինել ..."
-
-#, python-brace-format
-msgid "(Touch {} of {})"
-msgstr "(Հպում {}՝ {}-ից)"
-
-#, python-brace-format
-msgid "This function is only available after pairing your {} with a mobile device."
-msgstr "Այս գործառույթը հասանելի է միայն ձեր {} սարքը բջջային սարքի հետ զուգակցելուց հետո։"
-
-#, python-brace-format
-msgid "This function is only available for p2pkh keystores when using {}."
-msgstr "{} օգտագործելիս այս գործառույթը հասանելի է միայն p2pkh բանալիների պահոցների համար։"
-
-msgid "Device erased"
 msgstr ""
 
 #, python-brace-format
@@ -6634,42 +6535,6 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#, python-brace-format
-msgid "Choose on your {} device where to enter your passphrase"
-msgstr "Ընտրեք ձեր {} սարքում, թե որտեղ մուտքագրել գաղտնի արտահայտությունը"
-
-#, python-brace-format
-msgid "{:d} words"
-msgstr ""
-
-msgid "Choose Homescreen"
-msgstr ""
-
-msgid "Homescreen"
-msgstr ""
-
-msgid "Change..."
-msgstr ""
-
-msgid "Required package 'PIL' is not available - Please install it."
-msgstr ""
-
-#, python-brace-format
-msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
-msgstr ""
-
-msgid "Safe-T Setup"
-msgstr ""
-
-msgid ""
-"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
-"\n"
-"So please enter the words carefully!"
-msgstr ""
-"Ձեզանից կպահանջվի մուտքագրել 24 բառ՝ անկախ ձեր սերմի իրական երկարությունից։ Եթե բառը սխալ մուտքագրեք կամ սխալ գրեք, չեք կարողանա այն փոխել կամ հետ գնալ, և պետք է նորից սկսեք սկզբից։\n"
-"\n"
-"Ուստի խնդրում ենք բառերը մուտքագրել ուշադիր!"
-
 msgid "I understand that the Timelock Recovery plan will be broken if I keep using this wallet"
 msgstr ""
 
@@ -6841,6 +6706,10 @@ msgid "Complete the initialization process on your {} device"
 msgstr "Ավարտեք սկզբնավորման գործընթացը ձեր {} սարքում"
 
 #, python-brace-format
+msgid "Choose on your {} device where to enter your passphrase"
+msgstr "Ընտրեք ձեր {} սարքում, թե որտեղ մուտքագրել գաղտնի արտահայտությունը"
+
+#, python-brace-format
 msgid "Please enter your passphrase on the {} device"
 msgstr "Խնդրում ենք մուտքագրել ձեր գաղտնի արտահայտությունը {} սարքում"
 
@@ -6886,6 +6755,10 @@ msgstr ""
 msgid "Select seed/share length:"
 msgstr ""
 
+#, python-brace-format
+msgid "{:d} words"
+msgstr ""
+
 msgid "Select seed length:"
 msgstr ""
 
@@ -6910,7 +6783,20 @@ msgstr ""
 msgid "Firmware version too old."
 msgstr ""
 
+msgid "Choose Homescreen"
+msgstr ""
+
+msgid "Homescreen"
+msgstr ""
+
+msgid "Change..."
+msgstr ""
+
 msgid "Required package 'PIL' is not available - Please install it or use the Trezor website instead."
+msgstr ""
+
+#, python-brace-format
+msgid "You can set the homescreen on your device to personalize it.  You must choose a {} x {} monochrome black and white image."
 msgstr ""
 
 msgid "Trezor Setup"
@@ -6928,6 +6814,15 @@ msgstr ""
 
 msgid "Trezor Pairing"
 msgstr ""
+
+msgid ""
+"You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n"
+"\n"
+"So please enter the words carefully!"
+msgstr ""
+"Ձեզանից կպահանջվի մուտքագրել 24 բառ՝ անկախ ձեր սերմի իրական երկարությունից։ Եթե բառը սխալ մուտքագրեք կամ սխալ գրեք, չեք կարողանա այն փոխել կամ հետ գնալ, և պետք է նորից սկսեք սկզբից։\n"
+"\n"
+"Ուստի խնդրում ենք բառերը մուտքագրել ուշադիր!"
 
 msgid "Please enter your Google Authenticator code:"
 msgstr "Խնդրում ենք մուտքագրել ձեր Google Authenticator կոդը:"
@@ -7427,8 +7322,12 @@ msgstr "ընտրեք փոխանակման մատակարար, եթե ցանկա�
 msgid "Total swap costs are insane."
 msgstr "Փոխանակման ընդհանուր ծախսերն անհեթեթ բարձր են։"
 
-msgid "Mining fee prepayment requested by the swap provider is insane."
-msgstr "Փոխանակման մատակարարի պահանջած մայնինգի վճարի կանխավճարն անհեթեթ բարձր է։"
+#, python-brace-format
+msgid "Mining fee prepayment requested by the swap provider is too high: {} (maximum: {})."
+msgstr "Փոխանակման մատակարարի պահանջած մայնինգի վճարի կանխավճարը չափազանց բարձր է: {} (առավելագույնը: {})։"
+
+msgid "Please select a different swap provider."
+msgstr "Ընտրեք փոխանակման այլ մատակարար։"
 
 msgid "Swap amount outside of providers limits"
 msgstr "Փոխանակման գումարը մատակարարների սահմաններից դուրս է"
@@ -7457,9 +7356,6 @@ msgstr "Փոխանակման փոխադրումը ձախողվեց։"
 msgid "Insufficient funds"
 msgstr "Անբավարար միջոցներ"
 
-msgid "The fee for the transaction is higher than the funds gained from it."
-msgstr "Գործարքի վճարը գերազանցում է դրանից ստացվող միջոցները։"
-
 msgid "Dynamic fee estimates not available"
 msgstr "Վճարների դինամիկ գնահատականներ հասանելի չեն"
 
@@ -7471,6 +7367,9 @@ msgstr "Գործարքը կապ չունի այս դրամապանակի հետ�
 
 msgid "Transaction has an invalid signature."
 msgstr "Գործարքն ունի անվավեր ստորագրություն։"
+
+msgid "The signatures of this transaction cannot be verified."
+msgstr "Այս գործարքի ստորագրությունները հնարավոր չէ ստուգել։"
 
 msgid "Failed to import from file."
 msgstr "Չհաջողվեց ներմուծել ֆայլից։"
@@ -7629,6 +7528,9 @@ msgstr "Պահպանել վճարման գումարը"
 
 msgid "Decrease payment"
 msgstr "Նվազեցնել վճարման գումարը"
+
+msgid "Invalid label format"
+msgstr "Պիտակների անվավեր ձևաչափ"
 
 #, python-brace-format
 msgid "Invalid bitcoin address: {}"
@@ -8890,6 +8792,10 @@ msgctxt "ConfirmTxDialog|"
 msgid "Amount to send"
 msgstr "Ուղարկվող գումար"
 
+msgctxt "TxDetails|"
+msgid "Label"
+msgstr "Պիտակ"
+
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
 msgstr ""
@@ -9370,6 +9276,14 @@ msgstr "Չհաստատված, չի ծախսվում"
 msgctxt "ExplainMoney|"
 msgid "“Spend unconfirmed” is off"
 msgstr "«Ծախսել չհաստատված միջոցները» անջատված է"
+
+msgctxt "ExplainMoney|"
+msgid "Held for a pending transaction"
+msgstr "Ամրագրված սպասող գործարքի համար"
+
+msgctxt "ExplainMoney|"
+msgid "until that transaction is signed or confirmed"
+msgstr "մինչև այդ գործարքը ստորագրվի կամ հաստատվի"
 
 msgctxt "ExplainMoney|"
 msgid "Channel protection reserve"
@@ -11541,10 +11455,6 @@ msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-msgctxt "TxDetails|"
-msgid "Label"
-msgstr "Պիտակ"
-
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr "Խմբագրել"
@@ -12255,10 +12165,6 @@ msgid "Close Platurum?"
 msgstr "Փակել Platurum-ը?"
 
 msgctxt "main|"
-msgid "Payment succeeded"
-msgstr "Վճարումը հաջողվեց"
-
-msgctxt "main|"
 msgid "Invalid Password"
 msgstr "Անվավեր գաղտնաբառ"
 
@@ -12758,6 +12664,123 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
+#~ msgstr "Այս սարքը չի բացահայտում ոչ կարծրացված ուղիներին համապատասխանող xpub-ներ"
+
+#~ msgid "Device communication error. Please unplug and replug your Digital Bitbox."
+#~ msgstr "Սարքի հետ կապի սխալ։ Խնդրում ենք անջատել և նորից միացնել ձեր Digital Bitbox-ը։"
+
+#~ msgid "Enter the password used when the backup was created:"
+#~ msgstr "Մուտքագրեք պահուստային պատճենը ստեղծելիս օգտագործված գաղտնաբառը:"
+
+#~ msgid "Password must have at least 4 characters."
+#~ msgstr "Գաղտնաբառը պետք է ունենա առնվազն 4 նիշ։"
+
+#~ msgid "Enter password:"
+#~ msgstr "Մուտքագրեք գաղտնաբառը:"
+
+#~ msgid "Password must have less than 64 characters."
+#~ msgstr "Գաղտնաբառը պետք է ունենա 64-ից քիչ նիշ։"
+
+#~ msgid "An uninitialized Digital Bitbox is detected."
+#~ msgstr "Հայտնաբերվել է չսկզբնավորված Digital Bitbox։"
+
+#~ msgid "Enter a new password below."
+#~ msgstr "Ստորև մուտքագրեք նոր գաղտնաբառ։"
+
+#~ msgid "REMEMBER THE PASSWORD!"
+#~ msgstr "ՀԻՇԵՔ ԳԱՂՏՆԱԲԱՌԸ!"
+
+#~ msgid "You cannot access your coins or a backup without the password."
+#~ msgstr "Առանց գաղտնաբառի չեք կարող մուտք գործել ձեր մետաղադրամներին կամ պահուստային պատճենին։"
+
+#~ msgid "A backup is saved automatically when generating a new wallet."
+#~ msgstr "Նոր դրամապանակ ստեղծելիս պահուստային պատճենն ավտոմատ պահպանվում է։"
+
+#~ msgid "Enter your Digital Bitbox password:"
+#~ msgstr "Մուտքագրեք ձեր Digital Bitbox-ի գաղտնաբառը:"
+
+#~ msgid "Incorrect password entered."
+#~ msgstr "Մուտքագրված գաղտնաբառը սխալ է։"
+
+#~ msgid "Unexpected error occurred."
+#~ msgstr "Անսպասելի սխալ առաջացավ։"
+
+#~ msgid "The Digital Bitbox is already seeded. Choose an option:"
+#~ msgstr "Digital Bitbox-ն արդեն ունի սերմ։ Ընտրեք տարբերակ:"
+
+#~ msgid "Create a wallet using the current seed"
+#~ msgstr "Ստեղծել դրամապանակ ընթացիկ սերմով"
+
+#~ msgid "Erase the Digital Bitbox"
+#~ msgstr "Մաքրել Digital Bitbox-ը"
+
+#~ msgid "Full 2FA enabled. This is not supported yet."
+#~ msgstr "Լրիվ 2FA-ն միացված է։ Սա դեռ չի աջակցվում։"
+
+#~ msgid "Choose how to initialize your Digital Bitbox:"
+#~ msgstr "Ընտրեք, թե ինչպես սկզբնավորել ձեր Digital Bitbox-ը:"
+
+#~ msgid "Generate a new random wallet"
+#~ msgstr "Ստեղծել նոր պատահական դրամապանակ"
+
+#~ msgid "Load a wallet from the micro SD card"
+#~ msgstr "Բեռնել դրամապանակ micro SD քարտից"
+
+#~ msgid "Do not pair"
+#~ msgstr "Չզուգակցել"
+
+#~ msgid "Import pairing from the Digital Bitbox desktop app"
+#~ msgstr "Ներմուծել զուգակցումը Digital Bitbox-ի համակարգչային հավելվածից"
+
+#~ msgid "Mobile pairing options"
+#~ msgstr "Բջջային զուգակցման տարբերակներ"
+
+#~ msgid "Are you sure you want to erase the Digital Bitbox?"
+#~ msgstr "Համոզված եք, որ ցանկանում եք մաքրել Digital Bitbox-ը?"
+
+#~ msgid "To continue, touch the Digital Bitbox's light for 3 seconds."
+#~ msgstr "Շարունակելու համար 3 վայրկյան հպեք Digital Bitbox-ի լույսին։"
+
+#~ msgid "To cancel, briefly touch the light or wait for the timeout."
+#~ msgstr "Չեղարկելու համար կարճ հպեք լույսին կամ սպասեք ժամանակի սպառմանը։"
+
+#~ msgid "Choose a backup file:"
+#~ msgstr "Ընտրեք պահուստային պատճենի ֆայլը:"
+
+#~ msgid "Loading backup..."
+#~ msgstr "Պահուստային պատճենի բեռնում..."
+
+#~ msgid "Could not sign message."
+#~ msgstr "Չհաջողվեց ստորագրել հաղորդագրությունը։"
+
+#~ msgid "Signing message ..."
+#~ msgstr "Հաղորդագրության ստորագրում ..."
+
+#~ msgid "To continue, touch the Digital Bitbox's blinking light for 3 seconds."
+#~ msgstr "Շարունակելու համար 3 վայրկյան հպեք Digital Bitbox-ի թարթող լույսին։"
+
+#~ msgid "To cancel, briefly touch the blinking light or wait for the timeout."
+#~ msgstr "Չեղարկելու համար կարճ հպեք թարթող լույսին կամ սպասեք ժամանակի սպառմանը։"
+
+#~ msgid "Could not sign message"
+#~ msgstr "Չհաջողվեց ստորագրել հաղորդագրությունը"
+
+#~ msgid "Signing large transaction. Please be patient ..."
+#~ msgstr "Մեծ գործարքի ստորագրում։ Խնդրում ենք համբերատար լինել ..."
+
+#~ msgid "(Touch {} of {})"
+#~ msgstr "(Հպում {}՝ {}-ից)"
+
+#~ msgid "This function is only available after pairing your {} with a mobile device."
+#~ msgstr "Այս գործառույթը հասանելի է միայն ձեր {} սարքը բջջային սարքի հետ զուգակցելուց հետո։"
+
+#~ msgid "This function is only available for p2pkh keystores when using {}."
+#~ msgstr "{} օգտագործելիս այս գործառույթը հասանելի է միայն p2pkh բանալիների պահոցների համար։"
+
+#~ msgid "The fee for the transaction is higher than the funds gained from it."
+#~ msgstr "Գործարքի վճարը գերազանցում է դրանից ստացվող միջոցները։"
 
 #~ msgctxt "LnurlAuthWordsDialog|"
 #~ msgid "BIP39 passphrase"

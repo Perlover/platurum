@@ -23,8 +23,12 @@ the txid the finalizer waits for.
 - TestFromTheList: the list of invoices → the page → the same → «Close» → the list on top.
 - TestAnAcceptSignsNothing (A-F5): the window in the outcome mode accepted (doAccept): no sign, no saveOrShow, no
   signAndSend; the window gone, the page left as it was.
-Expected values: literals written here by hand (the names of the pages, the depths, the English texts «Pay...» and
-«Close», the recorded calls).
+- TestCosigner / TestWatchOnly (re-review of round 1): the branch behind A-F5's `if (canComplete) return` — a wallet
+  that cannot complete the tx alone (the stand-in wallet edited: canSignWithoutCosigner false / isWatchOnly true): the
+  window not in the outcome mode, «Finalize...», its real click accepts it: the window closes, the page stays, and the
+  finalizer signs (co-signer) / saves or shows the tx (watch-only), as before the track.
+Expected values: literals written here by hand (the names of the pages, the depths, the English texts «Pay...»,
+«Close» and «Finalize...», the recorded calls).
 """
 import json
 import os
@@ -307,6 +311,61 @@ class TestAnAcceptSignsNothing(_Flow):
     def test_nothing_signed_the_window_gone_the_page_left_as_it_was(self):
         self.assertEqual(({'top': 'stubInvoicePage', 'depth': 2, 'window': False, 'dialogs': 0}, []),
                          (self.r[7], self.r[8]))
+
+
+class _NotAlone(_Flow):
+    """the scene's stand-in wallet edited by EDIT (each replacement in this file's driver, found once): a wallet that
+    cannot complete the tx alone, so payOnchain opens the window as before the track (no outcome mode)"""
+    EDIT = ()
+
+    @classmethod
+    def setUpClass(cls):
+        global _driver
+        real = _driver
+
+        def edited():
+            d = real()
+            for old, new in cls.EDIT:
+                assert d.count(old) == 1, old
+                d = d.replace(old, new)
+            return d
+        _driver = edited
+        try:
+            super().setUpClass()
+        finally:
+            _driver = real
+
+
+# the window over the page, its button read (+4), a real click on it, then where the person is and the recorded calls
+_FINALIZE = [['q', ['open']], ['q', ['openPage']], ['q', ['pay']], ['settle', 0.8], ['q', ['button']],
+             ['tap', 4], ['settle', 0.6], ['q', ['where']], ['calls', None]]
+
+
+class TestCosigner(_NotAlone):
+    """a co-signer wallet (canSignWithoutCosigner false): «Finalize...» signs — the accepted handler's branch that the
+    outcome mode's early return leaves to the wallets that cannot complete alone"""
+    EDIT = (("    def canSignWithoutCosigner(self):\n        return True\n",
+             "    def canSignWithoutCosigner(self):\n        return False\n"),)
+    STEPS = _FINALIZE
+
+    def test_finalize_accepts_and_signs(self):
+        b = self.r[4]
+        self.assertEqual((('Finalize...', True, False, 1),
+                          {'top': 'stubInvoicePage', 'depth': 2, 'window': False, 'dialogs': 0}, ['sign']),
+                         ((b['text'], b['enabled'], b['window'], b['dialogs']), self.r[7], self.r[8]))
+
+
+class TestWatchOnly(_NotAlone):
+    """a watch-only wallet: «Finalize...» saves or shows the tx (export), nothing signed"""
+    EDIT = (("    def isWatchOnly(self):\n        return False\n",
+             "    def isWatchOnly(self):\n        return True\n"),)
+    STEPS = _FINALIZE
+
+    def test_finalize_accepts_and_saves_or_shows(self):
+        b = self.r[4]
+        self.assertEqual((('Finalize...', True, False, 1),
+                          {'top': 'stubInvoicePage', 'depth': 2, 'window': False, 'dialogs': 0}, ['saveOrShow']),
+                         ((b['text'], b['enabled'], b['window'], b['dialogs']), self.r[7], self.r[8]))
 
 
 if __name__ == '__main__':

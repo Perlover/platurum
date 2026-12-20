@@ -48,6 +48,7 @@ Fix round 1 (reviews A and B of track emu-sessions):
 BR-651 + BR-667 (track s26-prev):
 - TestSmokeGatePrevious: `emu.py smoke-gate` as release-tag.sh runs it refuses a smoke whose S26 ran over another release
   than the one the commit updates (the highest tag v<a>.<b>.<c> below it), in words naming both; the default passes.
+  The release is the gated commit's, not HEAD's (HEAD stands above it); every part is judged, not only the last.
 - TestDocsUiDumpOffSharedStorage: the window dump is written outside the device storage DocumentsUI lists; a wait whose
   every dump died says so in its error, a wait that read a screen without the node does not.
 - TestTapUnderABar (expansion 1, BR-578): the recorded geometry of S23's acknowledgement under CloseChannelDialog's
@@ -682,8 +683,10 @@ class TestSmokeGateParts(_GateCase):
 
 class TestSmokeGatePrevious(_GateCase):
     """BR-651: _GateCase's repository with B tagged `v0.9.0` and A tagged `v1.0.0` (a tag on the gated commit itself is not
-    the release it updates): the release A updates is v0.9.0 at B. The run's part 2 (S10) carries the previous release a
-    scenario installed (`apk.previous`, as the runner records it); the expected refs are written here by hand"""
+    the release it updates): the release A updates is v0.9.0 at B. HEAD stands on C, a commit above A, as release-tag.sh
+    gates the tag's commit from a checkout whose HEAD is above it (round 1 of s26-prev, F1): HEAD's release would be
+    v1.0.0, A's is still v0.9.0. The run's part 2 (S10) carries the previous release a scenario installed (`apk.previous`,
+    as the runner records it), unless a row says part 1; the expected refs are written here by hand"""
 
     PARTS, part, run_dir = TestSmokeGateParts.PARTS, TestSmokeGateParts.part, TestSmokeGateParts.run_dir
 
@@ -691,9 +694,11 @@ class TestSmokeGatePrevious(_GateCase):
         super().setUp()
         _git(self.repo, 'tag', 'v0.9.0', self.b)
         _git(self.repo, 'tag', 'v1.0.0', self.a)
+        _git(self.repo, 'commit', '--allow-empty', '-qm', 'c')
+        self.assertEqual(self.a, _git(self.repo, 'rev-parse', 'HEAD^'))   # HEAD is C, A its parent
 
-    def over(self, ref, commit):
-        return self.part(2, apk__previous={'ref': ref, 'commit': commit, 'sha256': '9' * 64, 'version_name': ref})
+    def over(self, ref, commit, k=2):
+        return self.part(k, apk__previous={'ref': ref, 'commit': commit, 'sha256': '9' * 64, 'version_name': ref})
 
     def test_the_default_passes_any_other_is_refused_naming_both(self):
         a9, b9, n = self.a[:9], self.b[:9], f'{self.a[:9]}-1-smoke'
@@ -729,6 +734,31 @@ class TestSmokeGatePrevious(_GateCase):
             'a previous release of no form': no('a previous release of no form (str)'),
             'over v0.9.0, the tag v0.9.0 deleted since': no(f'ran over the previous release v0.9.0 ({b9}), but no release '
                                                            f'tag v<a>.<b>.<c> is below {a9}'),
+        }, got)
+
+    def test_every_part_is_judged_not_only_the_last(self):
+        """round 1 of s26-prev, F2: in life S26 is a part before the last (sessions.txt), the last carries no previous
+        release; a part that ran over another release is refused wherever it stands, the default in a later part buys it
+        nothing, and the default in part 1 passes as in part 2"""
+        a9, b9, n = self.a[:9], self.b[:9], f'{self.a[:9]}-1-smoke'
+        other = 'e' * 40
+        rows = {   # name: (part 1, part 2)
+            'part 1 over v0.8.0, part 2 over none': (self.over('v0.8.0', other, 1), self.part(2)),
+            'part 1 over v0.8.0, part 2 over v0.9.0': (self.over('v0.8.0', other, 1), self.over('v0.9.0', self.b)),
+            'part 1 over v0.9.0, part 2 over none': (self.over('v0.9.0', self.b, 1), self.part(2)),
+        }
+        got = {}
+        for name, parts in rows.items():
+            shutil.rmtree(self.runs)
+            os.makedirs(self.runs)
+            self.run_dir(n, *parts)
+            got[name] = self.gate(self.a)
+        refused = (1, [self.refusal(self.a), f'  {n}: part-1: ran over the previous release v0.8.0 (eeeeeeeee), not over '
+                                             f'v0.9.0 ({b9}), the release {a9} updates (PREVIOUS= is for a run of its own)'])
+        self.assertEqual({
+            'part 1 over v0.8.0, part 2 over none': refused,
+            'part 1 over v0.8.0, part 2 over v0.9.0': refused,
+            'part 1 over v0.9.0, part 2 over none': (0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{n}']),
         }, got)
 
     def test_a_format_1_smoke_is_judged_the_same(self):

@@ -322,8 +322,10 @@ def cmd_check_previous(a):
             return 3
     mark = code_marker(tars['version_pyc'], tars['ref_version_pyc'])
     if mark is None:
-        print('emulator: harness error: the two APKs pack the same app code (no file packed in both differs)',
-              file=sys.stderr)
+        # round 1 of s26-prev, F3: a tip whose app code is the release's (a harness, test or doc merge right after it)
+        print(f'emulator: harness error: the two APKs pack the same app code (no file packed in both differs): REF has the '
+              f'app code of the previous release {r["previous"]["ref"]}, so S26 has nothing to prove over it; '
+              f'PREVIOUS=<an older release> runs S26 over an older one', file=sys.stderr)
         return 3
     pyc = {k: faults.sha256(faults.tar_member(t, mark)) for k, t in tars.items()}
     r['previous'].update(apk=os.path.basename(a.apk), sha256=hashlib.sha256(open(a.apk, 'rb').read()).hexdigest(),

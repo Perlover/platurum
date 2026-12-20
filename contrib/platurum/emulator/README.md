@@ -12,6 +12,10 @@ make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # 
 make -C contrib/platurum/emulator smoke REF=<commit> ONLY=S26 [PREVIOUS=<ref>]  # BR-644: S26 updates over the previous release
                                                                       # (BR-651, default: the release REF updates — the highest
                                                                       # tag v<a>.<b>.<c> below REF, a tag on REF itself not one)
+                                                                      # REF with that release's app code (only the harness, tests
+                                                                      # or docs since it): S26 has nothing to prove over it and is
+                                                                      # refused before its session, a whole smoke stops there;
+                                                                      # PREVIOUS=<an older release> runs it over an older one
 make -C contrib/platurum/emulator verdict EVIDENCE=<evidence dir>    # print and validate a verdict, or a smoke's run with all its parts
 python3 -I -B contrib/platurum/emulator/emu.py smoke-gate --repo . --commit <full sha> --runs <main checkout>/.apk-build/emulator-runs
                                                                       # the release command's gate (BR-534), Evidence

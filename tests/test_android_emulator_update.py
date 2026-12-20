@@ -473,7 +473,8 @@ class TestCheckPrevious(unittest.TestCase):
         named = {'ref': 'v1.3.1', 'commit': V131}
         self.assertEqual({
             'the same code': (3, 'emulator: harness error: the two APKs pack the same app code (no file packed in both '
-                              'differs)\n', named),
+                              'differs): REF has the app code of the previous release v1.3.1, so S26 has nothing to '
+                              'prove over it; PREVIOUS=<an older release> runs S26 over an older one\n', named),
             'none in the previous': (3, 'emulator: harness error: electrum/version.pyc is not packed in <t>/old.apk\n',
                                      named),
             'two builds': (0, '', {**named, 'apk': 'old.apk', 'sha256': got['two builds'][3], 'version_name': '1.3.1',
@@ -506,7 +507,9 @@ class TestCheckPrevious(unittest.TestCase):
             'only other files differ': (0, '', {'marker': 'electrum/gui/qml/qeapp.pyc', 'version_pyc': h(b'app 1'),
                                                 'ref_version_pyc': h(b'app 2')}),
             'nothing packed in both differs': (3, 'emulator: harness error: the two APKs pack the same app code (no file '
-                                                  'packed in both differs)\n', none),
+                                                  'packed in both differs): REF has the app code of the previous '
+                                                  'release v1.3.1, so S26 has nothing to prove over it; '
+                                                  'PREVIOUS=<an older release> runs S26 over an older one\n', none),
         }, got)
 
 

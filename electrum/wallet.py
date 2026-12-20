@@ -691,7 +691,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         turn of the loop"""
         if self.adb != adb or self._stopped:
             return
-        if self.carry_label_to_replacement(txid, replaced_txids, write_to_disk=False):
+        new_tx = self.db.get_transaction(txid)  # BR-662: the replacement is stored before this event
+        if self.carry_label_to_replacement(txid, replaced_txids, write_to_disk=False, new_tx=new_tx):
             self._save_db_later()
 
     @event_listener
@@ -861,21 +862,48 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             self.logger.warning(f'label kept in memory: the asyncio loop cannot take its write: {type(e).__name__}: {e}')
 
     def carry_label_to_replacement(self, new_txid: str, replaced_txids: Iterable[str], *,
-                                   write_to_disk: bool = True) -> bool:
+                                   write_to_disk: bool = True, new_tx: Optional[Transaction] = None) -> bool:
         """Platurum (BR-654 (b), track labels plan v2 Р3): a transaction that replaced ours («Bump fee», «Cancel», a
         sender's bump of a payment to us) takes the label of the replaced ones, unless it has its own explicit label.
-        Only explicit labels are carried (a default label is computed from outputs); one replaced label — that one;
-        several different — joined by ', ' in the order of their txids. The replaced ones keep their labels."""
+        One replaced label — that one; several different — joined by ', ' in the order of their txids. The replaced
+        ones keep their labels.
+        BR-662 (track send-outcome plan v2 D7): a replaced tx with no explicit label gives the descriptions (messages)
+        of the invoices it paid that `new_tx` does NOT pay in full — the default label the replacement would lose
+        («Cancel» pays back to the wallet) — as an explicit label; a replacement that still pays them («Bump fee» with
+        the same outputs) keeps getting them as its default label and nothing is written. Without `new_tx` only
+        explicit labels are carried. The invoices of a replaced tx are read from _invoices_from_txid_map, which keeps
+        a removed tx's entries for the life of the process (the core caller runs after the removal)."""
         if not new_txid or self._labels.get(new_txid):
             return False
         labels = []
         for txid in sorted(set(replaced_txids)):
             label = self._labels.get(txid)
-            if label and label not in labels:
-                labels.append(label)
+            found = [label] if label else self._invoice_messages_lost_by(txid, new_tx)
+            for label in found:
+                if label and label not in labels:
+                    labels.append(label)
         if not labels:
             return False
         return self.set_label(new_txid, ', '.join(labels), write_to_disk=write_to_disk)
+
+    def _invoice_messages_lost_by(self, replaced_txid: str, new_tx: Optional[Transaction]) -> List[str]:
+        """BR-662: the messages (sorted) of the invoices `replaced_txid` paid that `new_tx` does not pay in full: every
+        output of the invoice — the same scriptpubkey with at least the amount asked (a MAX output: present)"""
+        if new_tx is None:
+            return []
+        paid = defaultdict(int)  # type: Dict[bytes, int]
+        for o in new_tx.outputs():
+            paid[o.scriptpubkey] += o.value
+        messages = set()
+        for invoice in self.get_relevant_invoices_for_tx(replaced_txid):
+            if not invoice.message or invoice.is_lightning() and not invoice.get_address():
+                continue
+            asked = defaultdict(int)  # type: Dict[bytes, int]
+            for txo in invoice.get_outputs():
+                asked[txo.scriptpubkey] += 1 if parse_max_spend(txo.value) else txo.value
+            if asked and any(paid.get(spk, 0) < value for spk, value in asked.items()):
+                messages.add(invoice.message)
+        return sorted(messages)
 
     def import_labels(self, path):
         data = read_json_file(path)

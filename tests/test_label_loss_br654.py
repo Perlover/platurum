@@ -21,6 +21,9 @@ the base for the causes (a1, a2, b1, b2) and GREEN for the controls; after the c
       a chain of bumps, the replacement's own label, no label, the original back, the replaced label kept,
       several replaced, a replacement added off the asyncio thread, a descendant of the replaced tx, an
       incoming tx bumped by its sender, no write inside add_transaction                                 b4-b13
+  BR-662 (track send-outcome): «Cancel» keeps the invoice's description (the default label) as its own label; a
+      same-output bump writes nothing; typed wins; invoice deleted; bump then cancel; incoming; decrease-payment
+                                                                                                   br662_b1-b8
   (c) the tx removed from History and added again (server, reorg, Remove, rebuild): label kept           c1, c2
   (d) two writers at once (labels set while the file is being written): nothing lost                     d1
 Expected values: literals written here (the labels, 'x, y' for two joined labels, the counts of writes).
@@ -36,6 +39,7 @@ from electrum.daemon import Daemon
 from electrum.fee_policy import FixedFeePolicy
 from electrum.transaction import PartialTxOutput, Transaction, tx_from_any
 from electrum.util import TxMinedInfo
+from electrum.wallet import BumpFeeStrategy
 
 from . import ElectrumTestCase, restore_wallet_from_text__for_unittest
 
@@ -576,3 +580,141 @@ class TestLabelCarried(LabelLossBase):
         await _loop_turns()
         self.assertEqual([False], writes)
         self.assertEqual(LABEL, self.open_again().get_label_for_txid(tx2.txid()))
+
+
+class TestCancelKeepsTheDescription(LabelLossBase):
+    """BR-662 (track send-outcome plan v2 D7): an invoice paid with no typed label shows its description as the
+    payment's label (the default label); «Cancel» (pays back to the wallet) would lose it — it is carried as the
+    cancelling tx's own label; a replacement that still pays the invoice («Bump fee» with the same outputs) is left
+    to its default label. Expected values: the literals MESSAGE, LABEL written here."""
+
+    MESSAGE = 'Order 42'
+
+    def bump(self, wallet, tx, rate):
+        new_tx = wallet.bump_fee(tx=tx_from_any(tx.serialize()), new_fee_rate=rate)
+        wallet.sign_transaction(new_tx, PASSWORD)
+        return tx_from_any(new_tx.serialize())
+
+    def wallet_with_sent_tx(self, *, mined: bool):
+        """as LabelLossBase's, in the app's order: the invoice (the payee, 50 000 sat, MESSAGE) saved BEFORE its payment is
+        signed and comes back from the server (PaymentFlow.payOnchain: saveInvoice, then signAndSend)"""
+        wallet = restore_wallet_from_text__for_unittest(
+            KEY, path=self.path, config=self.config, password=PASSWORD)['wallet']
+        addr = wallet.get_addresses()[0]
+        coin = _coin_to(addr, 100_000, 0x11)
+        wallet.adb.receive_tx_callback(coin, tx_height=TX_HEIGHT_UNCONFIRMED)
+        wallet.adb.add_verified_tx(coin.txid(), TxMinedInfo(_height=100, timestamp=1700000001, txpos=1,
+                                                            header_hash='01' * 32))
+        self.invoice = wallet.create_invoice(outputs=[PartialTxOutput.from_address_and_value(self.outside, 50_000)],
+                                             message=self.MESSAGE, URI=None)
+        wallet.save_invoice(self.invoice)
+        sent = wallet.make_unsigned_transaction(
+            outputs=[PartialTxOutput.from_address_and_value(self.outside, 50_000)], fee_policy=FixedFeePolicy(1000))
+        wallet.sign_transaction(sent, PASSWORD)
+        sent = tx_from_any(sent.serialize())
+        wallet.adb.receive_tx_callback(sent, tx_height=TX_HEIGHT_UNCONFIRMED)
+        if mined:
+            wallet.adb.add_verified_tx(sent.txid(), TxMinedInfo(_height=101, timestamp=1700000601, txpos=2,
+                                                                header_hash='02' * 32))
+        wallet.save_db()
+        return wallet, sent
+
+    def invoice_for_sent(self, wallet):
+        """the invoice the payment paid (saved before it by wallet_with_sent_tx)"""
+        return self.invoice
+
+    def cancel(self, wallet, tx, rate=20):
+        new_tx = wallet.dscancel(tx=tx_from_any(tx.serialize()), new_fee_rate=rate)
+        wallet.sign_transaction(new_tx, PASSWORD)
+        return tx_from_any(new_tx.serialize())
+
+    def bump_less(self, wallet, tx, rate):
+        new_tx = wallet.bump_fee(tx=tx_from_any(tx.serialize()), new_fee_rate=rate,
+                                 strategy=BumpFeeStrategy.DECREASE_PAYMENT)
+        wallet.sign_transaction(new_tx, PASSWORD)
+        return tx_from_any(new_tx.serialize())
+
+    async def test_br662_b1_the_page_carries_the_description_before_the_cancel_is_sent(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        self.invoice_for_sent(wallet)
+        self.assertEqual(self.MESSAGE, wallet.get_label_for_txid(sent.txid()))  # the default label, nothing typed
+        self.assertNotIn(sent.txid(), wallet.get_all_labels())
+        cancel = self.cancel(wallet, sent)
+        # QETxDetails._carry_label_from: the replaced tx still in History, the cancel not yet stored
+        self.assertTrue(wallet.carry_label_to_replacement(cancel.txid(), [sent.txid()], new_tx=cancel))
+        self.assertEqual(self.MESSAGE, wallet.get_all_labels().get(cancel.txid()))
+        self.assertEqual(self.MESSAGE, self.open_again().get_all_labels().get(cancel.txid()))  # written at once
+
+    async def test_br662_b2_the_core_carries_it_when_the_cancel_comes_from_the_server(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        self.invoice_for_sent(wallet)
+        cancel = self.cancel(wallet, sent)
+        wallet.adb.receive_tx_callback(cancel, tx_height=TX_HEIGHT_UNCONFIRMED)
+        self.assertIsNone(wallet.db.get_transaction(sent.txid()))
+        await _loop_turns()
+        self.assertEqual(self.MESSAGE, wallet.get_all_labels().get(cancel.txid()))
+        self.assertEqual(self.MESSAGE, self.open_again().get_all_labels().get(cancel.txid()))
+
+    async def test_br662_b3_a_bump_with_the_same_outputs_writes_nothing(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        self.invoice_for_sent(wallet)
+        before = dict(wallet.get_all_labels())
+        tx2 = self.bump(wallet, sent, 20)
+        self.assertFalse(wallet.carry_label_to_replacement(tx2.txid(), [sent.txid()], new_tx=tx2))  # the page path
+        wallet.adb.receive_tx_callback(tx2, tx_height=TX_HEIGHT_UNCONFIRMED)
+        await _loop_turns()
+        self.assertEqual(before, wallet.get_all_labels())
+        self.assertEqual(self.MESSAGE, wallet.get_label_for_txid(tx2.txid()))  # its default label, as before
+
+    async def test_br662_b4_a_typed_label_is_carried_as_before(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        self.invoice_for_sent(wallet)
+        wallet.set_label(sent.txid(), LABEL)
+        cancel = self.cancel(wallet, sent)
+        wallet.adb.receive_tx_callback(cancel, tx_height=TX_HEIGHT_UNCONFIRMED)
+        await _loop_turns()
+        self.assertEqual(LABEL, self.open_again().get_all_labels().get(cancel.txid()))
+
+    async def test_br662_b5_the_cancel_keeps_it_when_the_invoice_is_deleted(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        invoice = self.invoice_for_sent(wallet)
+        cancel = self.cancel(wallet, sent)
+        wallet.adb.receive_tx_callback(cancel, tx_height=TX_HEIGHT_UNCONFIRMED)
+        await _loop_turns()
+        wallet.delete_invoice(invoice.get_id())
+        self.assertEqual(self.MESSAGE, self.open_again().get_label_for_txid(cancel.txid()))
+
+    async def test_br662_b6_a_cancel_of_a_bump(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        self.invoice_for_sent(wallet)
+        tx2 = self.bump(wallet, sent, 20)
+        wallet.adb.receive_tx_callback(tx2, tx_height=TX_HEIGHT_UNCONFIRMED)
+        await _loop_turns()
+        self.assertNotIn(tx2.txid(), wallet.get_all_labels())
+        cancel = self.cancel(wallet, tx2, rate=40)
+        wallet.adb.receive_tx_callback(cancel, tx_height=TX_HEIGHT_UNCONFIRMED)
+        await _loop_turns()
+        self.assertEqual(self.MESSAGE, self.open_again().get_all_labels().get(cancel.txid()))
+
+    async def test_br662_b7_an_incoming_tx_bumped_by_its_sender_takes_no_description(self):
+        wallet, sent = self.wallet_with_sent_tx(mined=True)
+        self.invoice_for_sent(wallet)
+        addr = wallet.get_addresses()[0]
+        incoming = _coin_to(addr, 70_000, 0x56)
+        bumped = _coin_to(addr, 69_000, 0x56)
+        wallet.adb.receive_tx_callback(incoming, tx_height=TX_HEIGHT_UNCONFIRMED)
+        before = dict(wallet.get_all_labels())
+        wallet.adb.receive_tx_callback(bumped, tx_height=TX_HEIGHT_UNCONFIRMED)
+        self.assertIsNone(wallet.db.get_transaction(incoming.txid()))
+        await _loop_turns()
+        self.assertEqual(before, wallet.get_all_labels())
+
+    async def test_br662_b8_a_bump_that_decreases_the_payment_keeps_the_description(self):
+        """the bump pays the payee less than the invoice asks: no longer its payment — the description is carried"""
+        wallet, sent = self.wallet_with_sent_tx(mined=False)
+        self.invoice_for_sent(wallet)
+        tx2 = self.bump_less(wallet, sent, 20)
+        self.assertLess(sum(o.value for o in tx2.outputs() if o.address == self.outside), 50_000)
+        wallet.adb.receive_tx_callback(tx2, tx_height=TX_HEIGHT_UNCONFIRMED)
+        await _loop_turns()
+        self.assertEqual(self.MESSAGE, self.open_again().get_all_labels().get(tx2.txid()))

@@ -7,6 +7,8 @@ label typed in the on-chain payment window): the owner's path through the object
        the page and the wallet have the label for the new txid (RED on the base)
   q3 — «CPFP» puts the child on the page: nothing carried to it
   q4, q5 — the address page and the Lightning payment page: their «Save» writes the file at once (one core path)
+  q7 — BR-662 (track send-outcome): «Cancel» on the page carries the invoice's description (the default label) as the
+       new tx's own label; a «Bump fee» of the same outputs writes nothing
   q6 — the `wallet` binding of the page changed: the label goes to the wallet the tx was loaded from
   a1t — the slot called on a thread that is neither a daemon nor the asyncio loop (the phone's Qt main thread): the
        file holds the label when the call returns
@@ -62,9 +64,11 @@ class TestTxPageLabel(ElectrumTestCase):
         self.path = os.path.join(self.electrum_path, 'wallets', 'br654_wallet')
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
 
-    def wallet_with_sent_tx(self, *, path, password, mined):
+    def wallet_with_sent_tx(self, *, path, password, mined, before_payment=None):
         wallet = restore_wallet_from_text__for_unittest(
             KEY, path=path, config=self.config, password=password)['wallet']
+        if before_payment:  # (q7: an invoice saved before its payment, as the app saves it)
+            before_payment(wallet)
         addr = wallet.get_addresses()[0]
         spk = bitcoin.address_to_script(addr)
         coin = Transaction(
@@ -133,6 +137,26 @@ class TestTxPageLabel(ElectrumTestCase):
             LABEL, wallet.get_label_for_txid(new_txid),
             'BR-654 (b): the wallet has no label for the bumped transaction (it stays on %s)' % old_txid[:8])
 
+
+    async def test_q7_cancel_on_the_tx_page_keeps_the_invoice_description(self):
+        """BR-662 (track send-outcome plan v2 D7): a payment of an invoice with a description and no typed label →
+        «Cancel» (CancelTxDialog.onAccepted: txdetails.rawtx = the cancelling tx) → the page and the wallet have the
+        description as the new tx's own label; a «Bump fee» of the same outputs gets nothing written (q2's contrast)"""
+        # the app's order: the invoice saved, then its payment signed and back from the server (the payment of
+        # wallet_with_sent_tx: the outside address, 50 000 sat)
+        outside = bitcoin.hash_to_segwit_addr(b'\x42' * 20, witver=0)
+        wallet, sent = self.wallet_with_sent_tx(path=None, password=None, mined=False, before_payment=lambda w: (
+            w.save_invoice(w.create_invoice(outputs=[PartialTxOutput.from_address_and_value(outside, 50_000)],
+                                            message='Order 42', URI=None))))
+        txdetails = self.page(wallet, sent.txid())
+        self.assertEqual('Order 42', txdetails.label)  # the default label
+        bump = wallet.bump_fee(tx=tx_from_any(sent.serialize()), new_fee_rate=20)
+        txdetails.rawtx = str(bump)
+        self.assertNotIn(txdetails.txid, wallet.get_all_labels())
+        txdetails2 = self.page(wallet, sent.txid())
+        cancel = wallet.dscancel(tx=tx_from_any(sent.serialize()), new_fee_rate=20)
+        txdetails2.rawtx = str(cancel)
+        self.assertEqual(('Order 42', 'Order 42'), (txdetails2.label, wallet.get_all_labels().get(txdetails2.txid)))
 
     def qewallet_of(self, wallet):
         qewallet = QEWallet(wallet)

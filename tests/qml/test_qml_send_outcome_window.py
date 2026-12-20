@@ -12,7 +12,13 @@ Steps are real mouse clicks at the centre of the button (QtTest) and calls of th
 text, icon, enabled and place, the green line (shown, its text, its colour against M3Theme's successContainer), whether
 the fee picker, the label field and the options can be used, `sendRequested` / `accepted` / `rejected` counts, the
 window open, the finalizer's outcomeShown and releaseNotice count.
-Also the REAL MessageDialog of main.qml's payment confirmation, tapped outside (C15: a rejection, so authCancel).
+Also the REAL MessageDialog of main.qml's payment confirmation, tapped outside (C15: a rejection, so authCancel); and
+the REAL two-factor code window (OtpDialog.qml) made and wired as PaymentFlow.onOtpRequested makes it (rejected →
+Daemon.currentWallet.cancelOtp()) over a stand-in wallet recording submitOtp / cancelOtp (review 1 B-P3): once the code
+is typed (the field sends it at six digits: the dialog waits) nothing closes it — the Back key as main.qml takes it
+(its onClosing branch for an open dialog, cut from main.qml: linter in that part, nothing asserted on that text), the
+Escape key and a tap outside (the popup's close policy), Cancel (a real tap) —, no rejection, no cancelOtp; the server's
+answer closes it as accepted. Before a code is typed the same Back closes it and cancels the signing (the contrast).
 Linter (reads product QML files as text): TestPaymentFlowWiringLinter — PaymentFlow.payOnchain's wiring and no «Payment
 sent.» in components_m3.
 Expected values: literals written here (the English texts «Pay...», «Close», «Transaction sent», the counts, the states).
@@ -335,3 +341,143 @@ class TestTheScrimCancelsTheAuthentication(unittest.TestCase):
         s = _steps(out)
         self.assertEqual(({'open': True, 'cancels': 0, 'proceeds': 0}, {'open': False, 'cancels': 1, 'proceeds': 0}),
                          (s['opened'], s['tapped']))
+
+
+# review 1 B-P3: the stand-in wallet of the code window (what OtpDialog and PaymentFlow call on Daemon.currentWallet:
+# submitOtp, cancelOtp; its answers otpSuccess / otpFailed), and the Escape key
+_WALLET_MARK = 'class Wallet(QObject):\n'
+_RETURN_MARK = "                elif op == 'return':\n"
+assert DRIVER.count(_WALLET_MARK) == 1 and DRIVER.count(_RETURN_MARK) == 1, 'the driver of test_qml_fiat_show changed'
+OTP_DRIVER = DRIVER.replace(_WALLET_MARK, _WALLET_MARK + r"""    otpSuccess = pyqtSignal()
+    otpFailed = pyqtSignal([str, str], arguments=['code', 'message'])
+    _submitted, _cancels = [], [0]
+    @pyqtSlot(str)
+    def submitOtp(self, otp): self._submitted.append(otp)
+    @pyqtSlot()
+    def cancelOtp(self): self._cancels[0] += 1
+    @pyqtSlot()
+    def codeAccepted(self): self.otpSuccess.emit()
+    @pyqtSlot(result='QVariantList')
+    def submitted(self): return list(self._submitted)
+    @pyqtSlot(result=int)
+    def cancels(self): return self._cancels[0]
+""").replace(_RETURN_MARK, "                elif op == 'escape':\n"
+                           "                    QTest.keyClick(w, Qt.Key.Key_Escape); settle(0.4)\n" + _RETURN_MARK)
+
+
+def _back_from_main_qml():
+    """linter part: main.qml's onClosing, its branch for an open dialog, as text (the Back key's rule: the dialog on top
+    closes by doClose() only when it allows it)"""
+    with open(os.path.join(M3, 'main.qml'), encoding='utf-8') as f:
+        main = f.read()
+    start = main.index('        if (activeDialogs.length > 0) {', main.index('    onClosing: (close) => {'))
+    return main[start:main.index('\n        }\n', start) + 10]
+
+
+_SCENE_OTP = _HEAD + r"""
+    // PaymentFlow's code window: its Component (OtpDialog { onClosed: destroy() }) and onOtpRequested's wiring
+    Component { id: otpDialog; OtpDialog { onClosed: destroy() } }
+    property var dlg: null
+    property int accepts: 0
+    property int rejects: 0
+    function openOtp() {
+        var dialog = otpDialog.createObject(app)
+        dialog.rejected.connect(function() {
+            Daemon.currentWallet.cancelOtp()
+        })
+        dialog.accepted.connect(function() { app.accepts += 1 })
+        dialog.rejected.connect(function() { app.rejects += 1 })
+        dlg = dialog
+        dialog.open()
+    }
+    // the Back key: main.qml's onClosing for an open dialog
+    function back() {
+        var close = { accepted: true }
+%BACK%
+    }
+    function codeAccepted() { Daemon.currentWallet.codeAccepted() }
+    function find(item, test) {
+        if (!item)
+            return null
+        if (test(item))
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var f = find(kids[i], test)
+            if (f)
+                return f
+        }
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            return find(item.contentItem, test)
+        return null
+    }
+    function pointOf(name) {
+        if (name === 'scrim' || !dlg)   // far from the dialog (or the dialog already gone: a tap on nothing)
+            return JSON.stringify([12, app.height - 12])
+        var it = name === 'field'
+            ? find(dlg.contentItem, function(x) { return x.echoMode === TextInput.Password && x.maximumLength === 6 })
+            : find(dlg.footer, function(x) { return x.text === 'Cancel' && x.clicked !== undefined })
+        var p = it.mapToItem(null, it.width / 2, it.height / 2)
+        return JSON.stringify([p.x, p.y])
+    }
+    function measure() {
+        var w = Daemon.currentWallet
+        return JSON.stringify({ open: dlg ? dlg.opened : false, waiting: dlg ? dlg._waiting : null,
+                                accepts: app.accepts, rejects: app.rejects, submitted: w.submitted(),
+                                cancelOtp: w.cancels(), dialogs: app.activeDialogs.length })
+    }
+}
+"""
+
+
+def _run_otp(script):
+    scene = _SCENE_OTP.replace('%BACK%', _back_from_main_qml())
+    tmp = tempfile.mkdtemp(prefix='send-outcome-otp-')
+    try:
+        a = dict(m3=M3, scene=scene, tmp=tmp, ccy=CCY, quote=QUOTE, sats=SATS, life=LIFE, place='script', typed=TYPED,
+                 typedSats=TYPED_SATS, script=script)
+        path = os.path.join(tmp, 'args.json')
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(a, fh)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material', QT_SCALE_FACTOR='1')
+        proc = subprocess.run([sys.executable, '-c', OTP_DRIVER, ROOT, path], capture_output=True, text=True, env=env,
+                              timeout=600, cwd=ROOT)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return _json(proc)
+
+
+class TestTheCodeWindowWhileSending(unittest.TestCase):
+    """review 1 B-P3 (plan v2 E5 path 12): the code typed — the payment goes on (the server co-signs, the wallet
+    broadcasts) and its window waits for the outcome: the code window cannot be closed, so it never tells PaymentFlow
+    «cancelled» for a payment still being made"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _run_otp([
+            ['call', 'openOtp'], ['measure', 'opened'],
+            ['click', 'field'], ['type', '123456'], ['measure', 'waiting'],
+            ['call', 'back'], ['measure', 'back'],
+            ['escape'], ['measure', 'escape'],
+            ['click', 'scrim'], ['measure', 'outside'],
+            ['click', 'cancel'], ['measure', 'cancel'],
+            ['call', 'codeAccepted'], ['measure', 'accepted']])
+        cls.s = _steps(cls.out)
+
+    def test_the_code_sent_the_dialog_waits(self):
+        self.assertEqual((True, True, ['123456'], 1), _pick(self.s['waiting'], 'open', 'waiting', 'submitted', 'dialogs'))
+
+    def test_nothing_closes_it_nothing_cancelled(self):
+        self.assertEqual({k: (True, True, 0, 0) for k in ('back', 'escape', 'outside', 'cancel')},
+                         {k: _pick(self.s[k], 'open', 'waiting', 'rejects', 'cancelOtp')
+                          for k in ('back', 'escape', 'outside', 'cancel')})
+
+    def test_the_answer_closes_it_as_accepted(self):
+        self.assertEqual((False, 1, 0, 0, ['123456']),
+                         _pick(self.s['accepted'], 'open', 'accepts', 'rejects', 'cancelOtp', 'submitted'))
+
+    def test_before_the_code_back_closes_it_and_cancels(self):
+        s = _steps(_run_otp([['call', 'openOtp'], ['measure', 'opened'], ['call', 'back'], ['measure', 'back']]))
+        self.assertEqual(((True, False, 1), (False, 1, 1, [])),
+                         (_pick(s['opened'], 'open', 'waiting', 'dialogs'),
+                          _pick(s['back'], 'open', 'rejects', 'cancelOtp', 'submitted')))

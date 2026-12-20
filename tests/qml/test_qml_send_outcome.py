@@ -20,7 +20,13 @@ server" by adb.receive_tx_callback.
 - TestOneNotice (C7–C10): a tx the window showed is not announced (in front and in the background), the others are
   (another outgoing one, an incoming one, the ≥3 summary of the others); a pending tx waits and the outcome decides; a
   release (failure — check-2 E1, the coordinator's deviation —, a close while sending) announces it once; a batch of
-  held txs takes no RATE_LIMIT slot.
+  held txs takes no RATE_LIMIT slot; a hold that cannot be read is announced (review 1 A-F3 a: a notice too many, never
+  one lost).
+- TestTwoWindowsOnOneWallet (review 1 A-F1): two payment windows of one wallet — A closed while its broadcast is under
+  way (detached), B in 'sending' with its authentication still asked — A's success or refusal is not B's: B stays
+  'sending' and tells nothing, and B's declined authentication takes it back to idle.
+- TestAnIncompleteTx (review 1 A-F3 c): a tx the wallet could not complete is not broadcast, and the attempt is over —
+  the window back at idle, not left 'sending'.
 Expected values: literals written here — the amounts received, the other payment's 30 000 + its fixed fee 1 000, the states,
 the counts; the amount of the window's own payment, when a notice of it is expected, by a second computation (sent_text:
 the coin minus the outputs back to the wallet), never TxNotifier's or the wallet's delta.
@@ -513,3 +519,88 @@ class TestOneNotice(_SendCase):
         receive_incoming_tx(w, '66', [(w.get_receiving_addresses()[2], 70_000)])
         await self.ticks()
         self.assertEqual([received('70 000')], [m for _w, m in self.fronts])
+
+    async def test_c12_a_hold_that_cannot_be_read_is_announced(self):  # review 1 A-F3 (a)
+        w, qw, net = await self.funded()
+        self.notifier(state=ACTIVE)
+        await self.ticks()
+        self.clock[0] += 20
+        fin = self.finalizer(qw)
+        sent = await self.paid(qw, fin, net)
+        self.assertEqual('quiet', qw.notice_state_of(sent.txid()))  # the window showed it: silent if the hold were read
+        self.fronts.clear()
+        with mock.patch.object(qw, 'notice_state_of', side_effect=RuntimeError('the registry broke')):
+            self.back_from_the_server(w, sent)
+            await self.ticks()
+        self.assertEqual([sent_text(w, sent)], [m for _w, m in self.fronts])
+
+
+class TestTwoWindowsOnOneWallet(_SendCase):
+    """review 1 A-F1: the outcome of one window's broadcast reaches every finalizer of the wallet (QEWallet's
+    broadcastSucceeded / broadcastFailed carry the txid); a finalizer takes only its own"""
+
+    def recorder(self, fin):
+        r = {'states': [], 'succeeded': [], 'refused': []}
+        fin.sendStateChanged.connect(lambda: r['states'].append(fin.sendState))
+        fin.sendSucceeded.connect(r['succeeded'].append)
+        fin.sendFailed.connect(lambda: r['refused'].append(True))
+        return r
+
+    async def two(self, answers):
+        """A's broadcast held behind a gate, A detached (its window closed with ✕), B «Pay...» with its authentication
+        asked; then A's broadcast answers as `answers` say"""
+        w, qw, net = await self.funded()
+        a = self.finalizer(qw)
+        qw.wallet.network = None  # B's tx built as A's was (the builder reads no stand-in); both from the one coin
+        b = self.finalizer(qw)
+        ra, rb = self.recorder(a), self.recorder(b)
+        gate = asyncio.Event()
+        real = net.broadcast_transaction
+
+        async def slow(tx, *, timeout=None):
+            await gate.wait()
+            return await real(tx)
+        net.broadcast_transaction = slow
+        net.answers = list(answers)
+        a.signAndSend()
+        qw.authProceed()
+        await self.settle()
+        txa = a._signed_tx.txid()
+        a.releaseNotice()  # ConfirmTxDialog.onAboutToHide while sending
+        b.signAndSend()
+        self.assertEqual((['sending'], ['sending'], ['payment_auth', 'payment_auth'], '', []),
+                         (ra['states'], rb['states'], self.auth, b._sending_txid, net.calls))
+        gate.set()
+        await self.settle()
+        return qw, txa, ra, rb
+
+    async def test_a_success_of_another_window_is_not_this_ones(self):
+        qw, txa, ra, rb = await self.two([None])
+        self.assertEqual((['sending', 'sent'], [txa]), (ra['states'], ra['succeeded']))
+        self.assertEqual((['sending'], []), (rb['states'], rb['succeeded']))
+        qw.authCancel()  # B's authentication declined
+        self.assertEqual((['sending', ''], []), (rb['states'], rb['succeeded']))
+
+    async def test_a_refusal_of_another_window_is_not_this_ones(self):
+        qw, txa, ra, rb = await self.two([Refused('x')])
+        self.assertEqual((['sending', 'failed'], [True], [(txa, 'refused by the server')]),
+                         (ra['states'], ra['refused'], self.failed))
+        self.assertEqual((['sending'], []), (rb['states'], rb['refused']))
+        qw.authCancel()
+        self.assertEqual((['sending', ''], []), (rb['states'], rb['refused']))
+
+
+class TestAnIncompleteTx(_SendCase):
+    """review 1 A-F3 (c): QEWallet.do_sign broadcasts only a complete tx; the finalizer's on_signed_tx then ends the
+    attempt (QETxFinalizer, the branch of a tx that is not complete): back to idle on the GUI thread"""
+
+    async def test_not_broadcast_and_back_to_idle(self):
+        w, qw, net = await self.funded()
+        fin = self.finalizer(qw)
+        finished = []
+        fin.finished.connect(lambda signed, saved, complete: finished.append((signed, complete)))
+        with mock.patch.object(w, 'sign_transaction', lambda tx, password, **kw: tx):  # signs nothing: not complete
+            fin.signAndSend()
+            qw.authProceed()
+            await self.settle()
+        self.assertEqual((['sending', ''], [], [(True, False)], []), (self.states, net.calls, finished, self.succeeded))

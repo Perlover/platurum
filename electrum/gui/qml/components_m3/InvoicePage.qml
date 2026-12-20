@@ -557,19 +557,9 @@ M3Page {
                             ]
                         }
 
-                        // Platurum (BR-669, plan v2 D8): directly below the fiat amount (the owner's order: the amount in
-                        // sat, the fiat, then the label); prefilled by the URI's BIP21 `label`
-                        M3TextField {
-                            id: labelField
-                            objectName: 'invoiceLabelField'
-                            Layout.fillWidth: true
-                            visible: !root._isLightning
-                            label: qsTranslate('InvoiceDialog', 'Label (optional)')
-                            text: invoice.bip21Label || ''
-                        }
-
                         M3Card {
                             id: maxAmountCard
+                            objectName: 'invoiceMaxAmountCard'
                             Layout.fillWidth: true
                             visible: amountMax.checked && maxAmountMessage.text
                             color: m3.surfaceContainer
@@ -590,6 +580,18 @@ M3Page {
                                     }
                                 }
                             }
+                        }
+
+                        // Platurum (BR-669, plan v2 D8): below the fiat amount (the owner's order: the amount in sat, the
+                        // fiat, then the label), after the explanation of Max, which belongs to the amount (review 1
+                        // B-N2); prefilled by the URI's BIP21 `label`
+                        M3TextField {
+                            id: labelField
+                            objectName: 'invoiceLabelField'
+                            Layout.fillWidth: true
+                            visible: !root._isLightning
+                            label: qsTranslate('InvoiceDialog', 'Label (optional)')
+                            text: invoice.bip21Label || ''
                         }
                     }
                     // Platurum (BR-425): why the locked field (BR-389) does not change and how to pay another amount —

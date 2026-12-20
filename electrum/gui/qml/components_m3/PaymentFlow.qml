@@ -416,6 +416,10 @@ Item {
         })
         // a wallet that cannot complete the tx alone (watch-only, a co-signer): the window closes, as before
         dialog.accepted.connect(function() {
+            // the window that shows the outcome sends by sendRequested only: an accept there never signs a tx it would
+            // not broadcast (review 1 A-F5)
+            if (canComplete)
+                return
             dialog.finalizer.label = dialog.takeLabel()  // BR-657: set on the tx once its txid is final
             if (invoice.canSave)
                 if (!invoice.saveInvoice())

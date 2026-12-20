@@ -1191,10 +1191,6 @@ class TestNotificationPopupLinter(unittest.TestCase):
         self.assertEqual(['keyboardFreeZone.height', 'keyboardFreeZone.state'], got)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class TestTheLabelField(unittest.TestCase):
     """BR-669 (track send-outcome plan v2 D8): the label field on InvoicePage's amount screen, above Pay...: one tap with
     the keyboard open and «coffee» typed = one doPay that takes «coffee», the button not moved"""
@@ -1202,3 +1198,7 @@ class TestTheLabelField(unittest.TestCase):
     def test_k26_one_tap_with_the_label_typed(self):
         r = run(_INVOICE_LABEL, [tap('Pay...', 'coffee', focus='label')])[0]
         self.assertEqual(([['doPay', 0, 'coffee']], 0, True), (r['log'], r['movedBy'], r['atPress']['held']), r)
+
+
+if __name__ == '__main__':
+    unittest.main()

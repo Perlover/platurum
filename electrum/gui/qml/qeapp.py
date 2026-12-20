@@ -666,10 +666,12 @@ class TxNotifier(Logger):
                  shows: Optional[Callable[[object, str], bool]] = None,
                  held: Optional[Callable[[object, str], Optional[str]]] = None):
         Logger.__init__(self)
-        self._to_front = to_front
+        self._to_front = to_front  # thread-safe: the GUI thread runs it, at once or when it runs again
         # BR-665 (track send-outcome plan v2 D4): the hold of a tx's notice (None / 'pending' / 'quiet'); default: the
-        # wallet's QEWallet registry (QEWallet.notice_state_of)
-        self._held = held  # thread-safe: the GUI thread runs it, at once or when it runs again
+        # wallet's QEWallet registry (QEWallet.notice_state_of). Called on the asyncio thread with this notifier's lock
+        # held: it must be thread-safe and never call back into the notifier (the registry reads under its own lock,
+        # which never calls out)
+        self._held = held
         self._post_background = post_background  # True when the notification was posted
         self._is_android = is_android
         self._now = now

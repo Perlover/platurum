@@ -1789,7 +1789,6 @@ REVIEWED_CONSOLE = {
     'components_m3/PaymentFlow.qml': [
         "console.log('M3: cannot load ' + url + ': ' + component.errorString())",
         "console.log('M3: scanRecipient: the page of the scan is gone: ' + e)",
-        'console.log("Unsupported LNURL type:", invoiceParser.invoiceType)',
         'console.log(error)',
         'console.log("WalletMainView completed: ", Daemon.currentWallet.name)'],
     'components_m3/main.qml': [

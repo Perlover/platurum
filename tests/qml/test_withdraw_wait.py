@@ -1451,8 +1451,10 @@ class TestLateErrorKeepsTheLink(_wn._Scenes):
         self.assertEqual((True, False, 0), (r[8]['flag'], r[8]['badge'], r[8]['dotsDrawn']))
 
     def test_w19_late_error_keeps_the_link(self):
+        # BR-676: the link in progress is one resolved and not yet opened (an LNURL-pay link would end when its page
+        # stands, as an offer's)
         r = self.play(_WALLET_LATE, [['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
-                                     ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['withdrawError', 'lnurl_late']],
+                                     ['q', ['state']], ['settle', 0.3], ['q', ['withdrawError', 'lnurl_late']],
                                      ['q', ['withdrawError', 'lnurl']]], copy='wallet', keys=_wn.UPDATE)
         self.assertEqual(True, r[3]['flag'])
         self.assertEqual((True, False), (r[5]['flag'], r[5]['badge']))   # still in progress after the late error

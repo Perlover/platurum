@@ -104,14 +104,15 @@ Item {
     }
 
     // BR-656: is the page of the payment `key` on top of the stack — the page of that invoice (not one an edit replaced:
-    // `superseded`), or the offer page whose press paid it (OfferPayPage.paysKey)? It shows the outcome itself, in green
+    // `superseded`), or the offer page whose press paid it (OfferPayPage.paysKey), or (BR-676) the LNURL-pay page whose
+    // press paid it (LnurlPayPage.paysKey)? It shows the outcome itself, in green
     function paymentPageOnTop(key) {
         var top = app.stack.currentItem
         if (!top)
             return false
         if (top.m3InvoicePage === true)
             return top.superseded !== true && !!top.invoice && top.invoice.key === key
-        if (top.m3OfferPayPage === true)
+        if (top.m3OfferPayPage === true || top.m3LnurlPayPage === true)
             return top.paysKey(key) === true
         return false
     }

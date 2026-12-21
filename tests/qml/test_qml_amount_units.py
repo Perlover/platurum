@@ -1338,10 +1338,11 @@ class TestBitcoinFractionLinters(unittest.TestCase):
                             got.append((name, line.strip()))
         self.assertEqual(sorted([
             ('InvoicePage.qml', 'Config.formatMilliSats(invoice.amount, false)'),
-            ('LnurlPayDialog.qml', "text: Config.formatSatsForEditing(invoiceParser.lnurlData['min_sendable_sat'])"),
             ('InvoicePage.qml', 'Config.formatSatsForEditing(v)'),
             ('InvoicePage.qml', 'Config.formatSatsForEditing(invoice.amountOverride.satsInt)'),
-            ('LnurlPayDialog.qml', 'Config.formatSatsForEditing(v)'),
+            # BR-676: the LNURL-pay page (the window's two before): the «Can send» tap, the minimum it opens with
+            ('LnurlPayPage.qml', 'Config.formatSatsForEditing(v)'),
+            ('LnurlPayPage.qml', 'Config.formatSatsForEditing(lnurlPay.minSat)'),
             ('LnurlWithdrawDialog.qml', 'Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)'),
             ('LnurlWithdrawDialog.qml', 'Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)'),
             ('OpenChannelDialog.qml', 'Config.formatSatsForEditing(channelopener.amount.satsInt)'),

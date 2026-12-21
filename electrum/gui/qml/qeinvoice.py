@@ -860,6 +860,9 @@ class QEInvoiceParser(QEInvoice):
     lnurlError = pyqtSignal([str, str], arguments=['code', 'message'])
     # Platurum (BR-616, plan v2 Р2): an offer this wallet can pay — PaymentFlow opens its page (OfferPayPage)
     offerResolved = pyqtSignal([object], arguments=['pi'])
+    # Platurum (BR-676, track lnurl-pay-page plan v2 D8): a resolved LNURL-pay request (a Lightning address, an LNURL) —
+    # the Material 3 PaymentFlow opens its page (LnurlPayPage); emitted after lnurlRetrieved, which the classic GUI reads
+    lnurlPayResolved = pyqtSignal([object], arguments=['pi'])
 
     busyChanged = pyqtSignal()
     # Platurum (BR-164, plan explain-next v3 E21): the end of an LNURL-pay finalize, sent from the asyncio thread to
@@ -1079,6 +1082,7 @@ class QEInvoiceParser(QEInvoice):
         }
         self.setValidLNURLPayRequest()
         self.lnurlRetrieved.emit()
+        self.lnurlPayResolved.emit(self._pi)
 
     @pyqtSlot()
     @pyqtSlot(str)

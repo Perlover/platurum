@@ -6,7 +6,7 @@ outside), REAL, over a real wallet (a mock Lightning wallet of the test kit), ha
 QEInvoiceParser and QERequestDetails as components_m3/PaymentFlow.qml hands it (PIResolver.onInvoiceResolved ->
 invoiceParser.fromResolvedPaymentIdentifier, onRequestResolved -> requestDetails.fromResolvedPaymentIdentifier: the
 two lines are repeated here; the real QML over the real resolver: test_pay_parse_scenes.py). The windows, as the flow
-opens them: the LNURL-pay window (invoiceParser.lnurlRetrieved of an LNURLPayRequest), the withdrawal window
+opens them: the LNURL-pay page (invoiceParser.lnurlPayResolved of an LNURLPayRequest, BR-676), the withdrawal window
 (requestDetails.needsLNURLUserInput), the invoice page (invoiceParser.validationSuccess; the warning of no channels
 that comes before it is recorded apart: one page, check E11), the login entry (resolver.authRequested), an error
 dialog (resolver.resolveError, invoiceParser.validationError). Run as on the phone (Android: no OpenAlias); the
@@ -71,8 +71,9 @@ class _Route(_Labels):
         parser.validationError.connect(lambda code, message: windows.append(('invalid', code, message)))
         parser.validationWarning.connect(lambda code, message: warnings.append(code))
         parser.validationSuccess.connect(lambda: windows.append(('invoice', parser.invoiceType)))
-        parser.lnurlRetrieved.connect(
-            lambda: windows.append(('pay', parser.invoiceType, parser.lnurlData['domain'])))
+        # BR-676 (track lnurl-pay-page plan v2 D8): the LNURL-pay page opens on lnurlPayResolved (PaymentFlow.qml)
+        parser.lnurlPayResolved.connect(
+            lambda pi: windows.append(('pay', parser.invoiceType, parser.lnurlData['domain'])))
         details.needsLNURLUserInput.connect(lambda: windows.append(('withdraw', details.lnurlData['service_host'])))
         net = NetHttp(reply if reply is not None else {})
         chans = _ChannelsPresent() if channels else {}

@@ -622,7 +622,8 @@ class TestRecords(_WalletKit):
         self.assertEqual(('Coffee for the team', False), (exported.get(key), bare.get_id() in exported))
 
     def test_set_lnurl_pending_has_one_caller(self):
-        """linter (P8f): only the QML parser makes a pending record (the desktop and the other doors never do)"""
+        """linter (P8f): only the mobile GUI makes a pending record — its parser (the classic screens) and, since BR-676,
+        the LNURL-pay page's press (qelnurlpay.py, plan lnurl-pay-page v2 D3); the desktop and the other doors never do"""
         callers = []
         for base, _dirs, files in os.walk(os.path.join(ROOT, 'electrum')):
             for f in files:
@@ -631,7 +632,7 @@ class TestRecords(_WalletKit):
                     for i, line in enumerate(open(p, encoding='utf-8'), 1):
                         if 'set_lnurl_pending(' in line and 'def set_lnurl_pending' not in line:
                             callers.append(os.path.relpath(p, ROOT))
-        self.assertEqual(['electrum/gui/qml/qeinvoice.py'], callers)
+        self.assertEqual(['electrum/gui/qml/qeinvoice.py', 'electrum/gui/qml/qelnurlpay.py'], sorted(callers))
 
 
 class TestWalletFile(ElectrumTestCase):

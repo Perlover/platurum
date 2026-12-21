@@ -680,7 +680,7 @@ def would_pair_with_save_leftover(wallet_folder: str, filename: str) -> bool:
     def holds_something(name: str) -> bool:
         try:
             return os.path.getsize(os.path.join(wallet_folder, name)) > 0
-        except OSError:
+        except (OSError, ValueError):  # ValueError: no name of a file (a NUL, a lone surrogate)
             return False
 
     return (any(holds_something(target) for target in names_of_targets(filename))

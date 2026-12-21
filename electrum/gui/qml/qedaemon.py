@@ -324,12 +324,12 @@ class QEDaemon(AuthMixin, QObject):
         if os.path.basename(wallet_name) != wallet_name:  # '/foo/bar/' returns 'bar'
             return False
         wallet_path = self.wallet_path_from_wallet_name(wallet_name)
-        # Platurum (BR-687): a wallet that looks like a leftover of another one's save would be hidden, and deleted
-        # with it
-        if would_pair_with_save_leftover(os.path.dirname(wallet_path), wallet_name):
-            return False
         # validate that the path looks sane to the filesystem:
         try:
+            # Platurum (BR-687): a wallet that looks like a leftover of another one's save would be hidden, and deleted
+            # with it
+            if would_pair_with_save_leftover(os.path.dirname(wallet_path), wallet_name):
+                return False
             temp_storage = WalletStorage(wallet_path)
         except (StorageReadWriteError, WalletFileException):
             return False

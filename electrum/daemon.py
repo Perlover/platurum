@@ -583,7 +583,7 @@ class Daemon(Logger):
         was loaded as a wallet stays one: it may hold the newest state of the channels.
         `whole` keeps the answers of is_whole_wallet_file, which reads the file.
         """
-        if self._was_loaded_as_wallet(path):
+        if util.save_target_of_leftover(path) is None or self._was_loaded_as_wallet(path):
             return None
         target = path
         while (target := util.save_target_of_leftover(target)) is not None:
@@ -637,8 +637,9 @@ class Daemon(Logger):
         our_keys = set(filter(None, wallet.get_master_public_keys()))
         leftovers = []
         for path in owned:
+            # note: a leftover of this wallet has all its keys. One that cannot be read is cut, or has an earlier password
             its_keys = read_master_public_keys(path, password)
-            if our_keys and its_keys and our_keys.isdisjoint(its_keys):
+            if its_keys is not None and its_keys != our_keys:
                 self.logger.info(f"named as a leftover but holds another wallet, stays: {path}")
             else:
                 leftovers.append(path)

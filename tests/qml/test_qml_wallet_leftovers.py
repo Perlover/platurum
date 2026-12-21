@@ -119,6 +119,7 @@ class TestWalletLeftovers(ElectrumTestCase):
             'w1': False, 'w1.tmp.12': False, 'w1.tmp.12.tmp.3': False,  # the leftover of a wallet there is
             'v': False, 'u': False, 'u.tmp.5': False,                   # the wallet of a file there is
             'empty': True, 'w1.tmp.x': True, 'w1.tmp.012': True, 'x.tmp.12': True, 'w2': True, '.tmp.5': True,
+            'a\0b': False, 'a\0b.tmp.5': False, '\ud800.tmp.5': False,  # no name for a file: refused, nothing raised
         }.items():
             with self.subTest(name):
                 self.assertEqual(valid, self.qedaemon.isValidWalletName(name))

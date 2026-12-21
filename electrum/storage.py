@@ -86,9 +86,9 @@ def is_whole_wallet_file(path: str) -> bool:
         return False
 
 
-def read_master_public_keys(path: str, password: Optional[str]) -> Set[str]:
+def read_master_public_keys(path: str, password: Optional[str]) -> Optional[Set[str]]:
     """Platurum (BR-687): the master public keys in a wallet file, to tell whether two files are the same wallet. Empty
-    if the file cannot be read, also with this password, or if its wallet has none.
+    if its wallet has none, None if the file cannot be read, also with this password.
 
     Builds no WalletStorage, see is_whole_wallet_file.
     """
@@ -102,7 +102,7 @@ def read_master_public_keys(path: str, password: Optional[str]) -> Set[str]:
         keystores = [v for k, v in data.items() if re.fullmatch(r"keystore|x[0-9]+/?", k) and isinstance(v, dict)]
         return {mpk for ks in keystores for mpk in (ks.get('xpub'), ks.get('mpk')) if mpk}
     except Exception:
-        return set()
+        return None
 
 
 # TODO: Rename to Storage

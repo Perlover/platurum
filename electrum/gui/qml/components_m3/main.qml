@@ -780,32 +780,46 @@ ApplicationWindow
         Qt.callLater(Qt.quit)
     }
 
+    // Platurum (BR-670): the one request the biometric prompt on the screen is for. Every request ends in one answer: it
+    // is taken from here BEFORE it is answered (the object of a page that is gone throws, and must not block the next
+    // request); one that comes while another waits is answered at once, never by the other's prompt
     property var _pendingBiometricAuth: null
     property var _loadingWalletContext: null
+
+    function _takePendingBiometricAuth() {
+        var request = app._pendingBiometricAuth
+        app._pendingBiometricAuth = null
+        return request
+    }
+
+    // the password dialog of a wallet instead of its biometric prompt. The context disables the biometric auth until the
+    // OpenWalletDialog is closed
+    function _openWalletWithoutBiometrics(request) {
+        app._loadingWalletContext = request
+        showOpenWalletDialog(request.name, request.path)
+    }
 
     Connections {
         target: Biometrics
         function onUnlockSuccess(password) {
-            if (app._pendingBiometricAuth) {
-                if (app._pendingBiometricAuth.action === 'load_wallet') {
-                    app._loadingWalletContext = _pendingBiometricAuth
-                    Daemon.loadWallet(app._pendingBiometricAuth.path, password)
-                    app._pendingBiometricAuth = null
-                    return
-                }
+            let request = app._takePendingBiometricAuth()
+            if (!request)
+                return
+            if (request.action === 'load_wallet') {
+                app._loadingWalletContext = request
+                Daemon.loadWallet(request.path, password)
+                return
+            }
 
-                let qtobject = app._pendingBiometricAuth.qtobject
-                let method = app._pendingBiometricAuth.method
-
-                if (Daemon.currentWallet.verifyPassword(password)) {
-                    qtobject.authProceed()
-                } else {
-                    console.warn("Biometric password invalid falling back to manual input")
-                    // this shouldn't really happen so we better disable biometric auth
-                    Biometrics.disable()
-                    handleManualAuth(qtobject, method, app._pendingBiometricAuth.authMessage)
-                }
-                app._pendingBiometricAuth = null
+            if (!Daemon.currentWallet) {
+                request.qtobject.authCancel()
+            } else if (Daemon.currentWallet.verifyPassword(password)) {
+                request.qtobject.authProceed()
+            } else {
+                console.warn("Biometric password invalid falling back to manual input")
+                // this shouldn't really happen so we better disable biometric auth
+                Biometrics.disable()
+                handleManualAuth(request.qtobject, request.method, request.authMessage)
             }
         }
 
@@ -813,16 +827,14 @@ ApplicationWindow
             console.log("Biometric auth failed: " + error)
             // we end up here if QEBiometrics fails to give us the decrypted password. The user might
             // have cancelled the biometric auth popup or the key got invalidated because a new fingerprint got registered.
-            if (app._pendingBiometricAuth) {
-                if (app._pendingBiometricAuth.action === 'load_wallet') {
-                    // set loadingWalletContext to disable biometric auth until the OpenWalletDialog is closed
-                    app._loadingWalletContext = app._pendingBiometricAuth
-                    showOpenWalletDialog(app._pendingBiometricAuth.name, app._pendingBiometricAuth.path)
-                } else {
-                    console.log('biometric auth failed, not falling back to passwordDialog')
-                    app._pendingBiometricAuth.qtobject.authCancel()  // no fallback to password dialog
-                }
-                app._pendingBiometricAuth = null
+            let request = app._takePendingBiometricAuth()
+            if (!request)
+                return
+            if (request.action === 'load_wallet') {
+                app._openWalletWithoutBiometrics(request)
+            } else {
+                console.log('biometric auth failed, not falling back to passwordDialog')
+                request.qtobject.authCancel()  // no fallback to password dialog
             }
         }
 
@@ -931,14 +943,20 @@ ApplicationWindow
         function onWalletRequiresPassword(name, path) {
             console.log('wallet requires password')
             if (Biometrics.isAvailable && Biometrics.isEnabled && !app._loadingWalletContext) {
-                if (!app._pendingBiometricAuth) {
-                    app._pendingBiometricAuth = {
-                        action: 'load_wallet',
-                        name: name,
-                        path: path
-                    }
-                    Biometrics.unlock()
+                var request = {
+                    action: 'load_wallet',
+                    name: name,
+                    path: path
                 }
+                var pending = app._pendingBiometricAuth
+                if (!pending) {
+                    app._pendingBiometricAuth = request
+                    if (!Biometrics.unlock())
+                        app._openWalletWithoutBiometrics(app._takePendingBiometricAuth())
+                } else if (pending.action !== 'load_wallet' || pending.path !== path) {
+                    app._openWalletWithoutBiometrics(request)
+                }
+                // else: the same wallet tapped again; the prompt it waits for loads it or opens its password dialog
             } else {
                 showOpenWalletDialog(name, path)
             }
@@ -1068,6 +1086,11 @@ ApplicationWindow
             }
         }
 
+        if (!Daemon.currentWallet) {
+            qtobject.authCancel()
+            return
+        }
+
         if (Daemon.currentWallet.verifyPassword('')) {
             // wallet has no password
             qtobject.authProceed()
@@ -1076,15 +1099,21 @@ ApplicationWindow
 
         if (method !== 'wallet_password_only') {
             if (Biometrics.isAvailable && Biometrics.isEnabled) {
-                if (!app._pendingBiometricAuth) {
-                    app._pendingBiometricAuth = {
-                        qtobject: qtobject,
-                        method: method,
-                        authMessage: authMessage
-                    }
-                    Biometrics.unlock(authMessage)
+                if (app._pendingBiometricAuth) {
+                    // Platurum (BR-670): only a request that needs the prompt is refused, and nothing is shown: the
+                    // prompt of the other request is coming up, the person presses again after it
+                    console.log('auth refused: another biometric request is waiting')
+                    qtobject.authCancel()
+                    return
                 }
-                return
+                app._pendingBiometricAuth = {
+                    qtobject: qtobject,
+                    method: method,
+                    authMessage: authMessage
+                }
+                if (Biometrics.unlock(authMessage))
+                    return
+                app._pendingBiometricAuth = null  // the prompt did not start: the password dialog instead
             }
         }
 

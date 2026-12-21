@@ -18,7 +18,7 @@ import asyncio
 import copy
 import threading
 import weakref
-from typing import Optional, Callable, Dict, List, Set, Tuple, Any, TYPE_CHECKING
+from typing import Optional, Callable, Dict, List, Tuple, Any, TYPE_CHECKING
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
@@ -76,8 +76,8 @@ def recipient_key(wallet: 'Abstract_Wallet', pi: PaymentIdentifier) -> Tuple[int
 
 _lock = threading.RLock()
 _sessions = {}  # type: Dict[Tuple[int, str], LnurlPayment]   # the sessions not released yet (held strongly: D2)
-# (wallet, hash) of the sessions released in the current turn of the loop (D5)
-_releasing = set()  # type: Set[Tuple[Abstract_Wallet, str]]
+# (wallet, hash) of the sessions released in the current turn of the loop (D5); a wallet is compared by identity
+_releasing = []  # type: List[Tuple[Abstract_Wallet, str]]
 _listeners = []  # type: List[weakref.ref]   # told when a session starts or is released (any thread)
 
 
@@ -87,7 +87,7 @@ def owns_failure(wallet: 'Abstract_Wallet', key: str) -> bool:
     dialog's (D5). Another object's session hears nothing of this wallet's events (_mine): it silences nothing here
     (review A2 — a renamed wallet is a new object, a session stuck on the old one stays in the registry)"""
     with _lock:
-        return (wallet, key) in _releasing or any(
+        return any(w is wallet and k == key for w, k in _releasing) or any(
             s.wallet is wallet and key in s.hashes for s in _sessions.values())
 
 
@@ -119,7 +119,8 @@ def _notify_listeners() -> None:
 
 def _forget(released: List[Tuple['Abstract_Wallet', str]]) -> None:
     with _lock:
-        _releasing.difference_update(released)
+        for pair in released:   # (the very tuples _maybe_release added)
+            _releasing[:] = [p for p in _releasing if p is not pair]
 
 
 class LnurlPaymentHooks:
@@ -360,7 +361,7 @@ class LnurlPayment:
             released = [(self.wallet, key) for key in self.hashes]
             # D5: a payment_failed handled in this same turn (its other listeners run inline after this one) is still
             # this session's
-            _releasing.update(released)
+            _releasing.extend(released)
             for cb in (self._cb_succeeded, self._cb_failed, self._cb_htlc):
                 util.unregister_callback(cb)
         if released:

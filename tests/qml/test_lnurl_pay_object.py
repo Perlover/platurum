@@ -428,9 +428,9 @@ class TestLnurlPayObject(_ObjectCells):
         with mock.patch.object(qelnurlpay.asyncio, 'run_coroutine_threadsafe', side_effect=RuntimeError('no')):
             lp.authProceed()
         await self.settle()
-        self.assertEqual(('done', T_GENERAL, (1, 1), {}, set(), True),
+        self.assertEqual(('done', T_GENERAL, (1, 1), {}, [], True),
                          (lp.state, lp.outcomeText, (rec.hold.notes, rec.hold.ends), qelnurlpay._sessions,
-                          qelnurlpay._releasing, lp.canPay))
+                          list(qelnurlpay._releasing), lp.canPay))
 
     async def test_a_save_that_raises(self):
         pr = ln_invoice(amount_msat=1_000_000)

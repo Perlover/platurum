@@ -1152,9 +1152,15 @@ ApplicationWindow
                 properties.title = authMessage
             if (infotext)
                 properties.infotext = infotext
+            var wallet = Daemon.currentWallet
             var dialog = app.passwordDialog.createObject(app, properties)
             dialog.passwordEntered.connect(function(password) {
-                if (Daemon.currentWallet.verifyPassword(password)) {
+                if (Daemon.currentWallet !== wallet) {
+                    // Platurum (BR-685): another wallet, or none, is open by now: its password must not confirm this
+                    console.log('auth cancelled: the wallet has changed under the password dialog')
+                    dialog.close()
+                    qtobject.authCancel()
+                } else if (wallet.verifyPassword(password)) {
                     dialog.close()
                     qtobject.authProceed()
                 } else {

@@ -192,8 +192,9 @@ class QEBiometrics(AuthMixin, QObject):
         action = self._current_action
         self._current_action = None
         password = None  # type: Optional[str]
-        # Platurum (BR-685): the stored data cannot be opened, now or ever: every later prompt would end the same way.
-        # Only what says so belongs here; a cancel, a lockout or an unavailable sensor does not
+        # Platurum (BR-685): the stored data could not be opened, though nobody cancelled: mostly every later prompt would
+        # end the same way. A passing fault of the keystore gives these codes, too, and costs switching biometrics on
+        # again; a guess the other way would be an endless refusal. A cancel, a lockout or an unavailable sensor is not here
         invalidated = (action == BiometricAction.DECRYPT
                        and resultCode in (self.RESULT_CODE_SETUP_FAILED, self.RESULT_CODE_DECRYPT_FAILED))
 

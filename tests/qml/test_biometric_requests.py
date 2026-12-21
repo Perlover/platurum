@@ -113,7 +113,7 @@ def finger(code, **data):
         else:
             answer.putExtra('data', data.get('data', wrap_key))
     for listener in list(LISTENERS):
-        listener(24553, code, answer)
+        listener(24553, code, answer if code == OK else None)   # setResult(code) without data: no intent
 
 # --- the app ---
 config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-biometric-requests-')})
@@ -674,6 +674,24 @@ class TestTheStoredPasswordCannotBeOpened(_Rows):
             out['log'], out['made'], out['waiting'] = LOG, made(), call('waiting')
             ''', log=['a cancel'], made=[], waiting=False)
 
+    def test_another_wallet_is_opened_under_the_password_dialog(self):
+        # the same when the wallet changes after the dialog has opened, for either password; and with no wallet at all
+        self.check('''
+            other = QEWallet.getOrCreateInstanceFor(restore_wallet_from_text(
+                P['words'], path=None, config=config, password='another', gap_limit=2, gap_limit_for_change=1)['wallet'])
+            out['log'] = []
+            for now, password in ((other, 'another'), (other, 'secret'), (None, 'secret')):
+                daemon.current = qw
+                a.ask()
+                if bio.isEnabled:
+                    finger(DECRYPT_FAILED)
+                pump()
+                daemon.current = now
+                daemon.walletLoaded.emit('', '')
+                call('typePassword', password); pump()
+                out['log'].append([list(LOG), dialogs()]); LOG.clear()
+            ''', log=[[['a cancel'], []]] * 3)
+
     # K7
     def test_no_wallet_is_open(self):
         self.check('''
@@ -817,8 +835,10 @@ class TestTheJavaSide(unittest.TestCase):
         self.assertEqual(1, java.count('setResult(RESULT_DECRYPT_FAILED)'))
         self.assertIn('setResult(RESULT_DECRYPT_FAILED)',
                       method('private void handleAuthenticationSuccess(', 'private SecretKey getSecretKey('))
-        self.assertNotIn('RESULT_DECRYPT_FAILED',
-                         method('public void onAuthenticationError(', 'public void onAuthenticationSucceeded('))
+        # both codes delete the stored data: a lockout or a missing sensor has neither
+        self.assertEqual(['RESULT_POPUP_CANCELLED', 'RESULT_CANCELED'],
+                         re.findall(r'setResult\((\w+)', method('public void onAuthenticationError(',
+                                                               'public void onAuthenticationSucceeded(')))
 
 
 class TestAWalletNeedsItsPassword(_Rows):
@@ -854,9 +874,11 @@ class TestAWalletNeedsItsPassword(_Rows):
         # its password dialog, not another prompt (review A, F1)
         self.load('''
             bio.enable('another'); finger(OK); pump(50); STARTS.clear()
+            before = stored()
             tapped('A'); finger(OK); pump()
             out['loads'], out['starts'], out['dialogs'], out['waiting'] = LOADS, STARTS, dialogs(), call('waiting')
-            ''', loads=[['/A', 'another']], starts=[LOAD], dialogs=[['wallet', '/A', '']], waiting=False)
+            out['kept'] = stored() == before and all(before)   # no proof of damage: it is good for the other wallets
+            ''', loads=[['/A', 'another']], starts=[LOAD], dialogs=[['wallet', '/A', '']], waiting=False, kept=True)
 
     # BR-685 (K2): the stored password cannot be opened: its password dialog, and a message over it that tells why
     UNOPENED = '''

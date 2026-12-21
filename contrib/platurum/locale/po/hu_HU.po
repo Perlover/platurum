@@ -1578,7 +1578,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "A címzett fizetési kérelme nem ment át az ellenőrzésen, ezért nem történt fizetés."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Ebben a tárcában a Lightning nem érhető el."
 
 msgid "Pay lightning invoice?"
 msgstr ""

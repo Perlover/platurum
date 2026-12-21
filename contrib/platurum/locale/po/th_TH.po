@@ -7861,7 +7861,7 @@ msgstr "แสดง..."
 
 msgctxt "AddressDetails|"
 msgid "Label"
-msgstr ""
+msgstr "ป้ายกำกับ"
 
 msgctxt "AddressDetailsPage|"
 msgid "Edit"
@@ -8754,7 +8754,7 @@ msgstr "จำนวนเงินที่จะส่ง"
 
 msgctxt "TxDetails|"
 msgid "Label"
-msgstr ""
+msgstr "ป้ายกำกับ"
 
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
@@ -9872,7 +9872,7 @@ msgstr "ค่าธรรมเนียมธุรกรรม"
 
 msgctxt "LightningPaymentDetails|"
 msgid "Label"
-msgstr ""
+msgstr "ป้ายกำกับ"
 
 msgctxt "LightningPaymentPage|"
 msgid "Edit"
@@ -10148,7 +10148,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "On-chain"
-msgstr ""
+msgstr "On-chain"
 
 msgctxt "NetworkOverview|"
 msgid "Status"

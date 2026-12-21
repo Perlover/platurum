@@ -201,12 +201,13 @@ ApplicationWindow {
     }
     function state() {
         var r = { depth: stackView.depth }
-        var names = %NAMES%
+        var names = %NAMES%.concat(['paySlot', 'payReason', 'payAmountLabel', 'payAmount'])   // BR-680: above «Pay...»
         for (var i = 0; i < names.length; i++) {
             var it = _named(names[i])
             r[names[i]] = it === null ? null : {
                 shown: _shown(it), text: it.text === undefined ? '' : '' + it.text, enabled: it.enabled,
-                read: it.text === undefined ? '' : _read(it.text), label: it.label === undefined ? '' : '' + it.label,
+                read: it.unitText !== undefined ? _read(it.amountText + it.unitText)
+                    : it.text === undefined ? '' : _read(it.text), label: it.label === undefined ? '' : '' + it.label,
                 readOnly: it.readOnly === undefined ? null : it.readOnly,
                 supporting: it.supportingText === undefined ? '' : it.supportingText }
         }
@@ -494,11 +495,13 @@ class TestOfferPayPageWithItsObject(unittest.TestCase):
 
     def test_r2_more_than_can_be_sent(self):
         over, typed = self.r[10], self.r[11]
-        self.assertEqual((T_OVER, False, 500_000_000), (over['offerStatus']['text'], over['offerPay']['enabled'],
-                                                        over['object']['totalMsat']))
-        self.assertEqual((False, True, 100_000_000, 200_000_000),
-                         (shown(typed, 'offerStatus'), typed['offerPay']['enabled'], typed['object']['amountMsat'],
-                          typed['object']['totalMsat']))
+        # BR-680: the reason in the place above «Pay...», the status line hidden; then the amount in its place
+        self.assertEqual((True, T_OVER, False, False, False, 500_000_000),
+                         (shown(over, 'payReason'), over['payReason']['text'], shown(over, 'payAmount'),
+                          shown(over, 'offerStatus'), over['offerPay']['enabled'], over['object']['totalMsat']))
+        self.assertEqual((False, False, True, 100_000_000, 200_000_000),
+                         (shown(typed, 'offerStatus'), shown(typed, 'payReason'), typed['offerPay']['enabled'],
+                          typed['object']['amountMsat'], typed['object']['totalMsat']))
 
     def test_r2_the_press_of_the_amount_typed(self):
         self.assertEqual([[3_000_000, 3, 'thanks'], [200_000_000, 2, None]], self.r[12]['presses'])

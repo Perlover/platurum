@@ -1559,7 +1559,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "受取人の請求書が検証に通らなかったため、何も支払われていません。"
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "このウォレットではライトニングを利用できません。"
 
 msgid "Pay lightning invoice?"
 msgstr ""

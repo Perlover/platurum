@@ -13,7 +13,8 @@ import "controls"
 // the service says, the amount it is asked for, «Pay» (canPay), the states, the one outcome, the service's reply after
 // paying. Shown: the typed address («Recipient»), the service's host («Provider»), its description; the service's fixed
 // amount read-only, or the amount field with its range and «Can send» under it; the comment, when the service allows
-// one, with its limit. While the payment runs the button gives way to the progress and «Requesting an invoice from the
+// one, with its limit. Above «Pay...», outside the scrolled part, why it is off or the amount that will be paid (M3PayNote,
+// BR-680). While the payment runs the button gives way to the progress and «Requesting an invoice from the
 // recipient…», then «Paying…»; the outcome, and after a payment the service's reply (BR-193), on this page. The page may
 // be left: the payment goes on and its outcome comes once — here, or in the general dialog when the page is gone
 // (LnurlPay.leave). The words of the offer page and of the former LNURL window keep their translation contexts.
@@ -244,6 +245,7 @@ M3Page {
 
                 // the range of an amount the person chooses
                 M3InfoText {
+                    id: rangeLine
                     objectName: 'lnurlRange'
                     Layout.fillWidth: true
                     compact: true
@@ -298,8 +300,8 @@ M3Page {
                     errorText: lnurlPay.commentValid ? '' : _leftText
                 }
 
-                // the state of the payment, the outcome, or why «Pay» is off: a paid outcome is green with its check
-                // (BR-655), as on the offer page
+                // the outcome of the payment (why «Pay» is off: the place above it, BR-680): a paid outcome is green with
+                // its check (BR-655), as on the offer page
                 M3InfoText {
                     id: status
                     objectName: 'lnurlStatus'
@@ -310,15 +312,7 @@ M3Page {
                     iconStyle: lnurlPay.state === 'done' && lnurlPay.paid
                         ? M3InfoText.IconStyle.Done
                         : M3InfoText.IconStyle.Info
-                    text: lnurlPay.state === 'done'
-                        ? lnurlPay.outcomeText
-                        : lnurlPay.noLightningText !== ''
-                            ? lnurlPay.noLightningText
-                            : lnurlPay.busyElsewhere
-                                ? qsTranslate('OfferPayPage', 'A payment to this recipient is still in progress.')
-                                : lnurlPay.overCanSend && !root._running
-                                    ? qsTranslate('OfferPayPage', 'This is more than you can send over Lightning right now.')
-                                    : ''
+                    text: lnurlPay.state === 'done' ? lnurlPay.outcomeText : ''
                 }
 
                 // BR-193: the reply of the service after the payment, under the outcome (never inside it)
@@ -346,6 +340,27 @@ M3Page {
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
                 spacing: m3.space8
 
+                // BR-680: why «Pay...» is off — the first reason that holds, in the terms of LnurlPay.canPay —, else the
+                // amount the press sends (the object's, in whole sat, never the field's text). While the payment runs the
+                // amount stays: «Can send» falls by the very htlcs that carry it. (Config.baseUnit is read for the
+                // digits to follow the unit.) A service's fixed amount below 1 sat: «0», «Pay...» off, no reason
+                M3PayNote {
+                    objectName: 'paySlot'
+                    visible: !lnurlPay.paid
+                    readonly property string _busyText: qsTranslate('OfferPayPage', 'A payment to this recipient is still in progress.')
+                    readonly property string _overText: qsTranslate('OfferPayPage', 'This is more than you can send over Lightning right now.')
+                    reserve: [lnurlPay.noLightningText, _busyText, _overText, commentField._leftText]
+                        .concat(lnurlPay.hasFixedAmount ? [] : [rangeLine.text])
+                    reason: root._running || lnurlPay.paid ? ''
+                        : lnurlPay.noLightningText !== '' ? lnurlPay.noLightningText
+                        : lnurlPay.busyElsewhere ? _busyText
+                        : !lnurlPay.hasFixedAmount && !lnurlPay.amountValid ? rangeLine.text
+                        : lnurlPay.overCanSend ? _overText
+                        : !lnurlPay.commentValid ? commentField.errorText : ''
+                    label: qsTranslate('InvoiceDialog', 'Amount to send')
+                    amountText: Config.baseUnit !== ''
+                        ? Config.formatSats(lnurlPay.hasFixedAmount ? lnurlPay.fixedAmount : lnurlPay.amount) : ''
+                }
                 // while the payment runs the button gives way to the progress
                 RowLayout {
                     objectName: 'lnurlProgress'

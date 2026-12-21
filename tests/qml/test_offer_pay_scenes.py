@@ -14,7 +14,9 @@ date of the offer's expiry (2030-01-01 12:00 UTC: the same day in any time zone 
 - P4 / P5 the payment running: the button gives way to the progress and its sentence; «Cancel» reads «Hide».
 - P6 a failure: its sentence, «Pay...» back, the notice's tone info. P7 paid: «Payment succeeded» in green (tone success:
   BR-655), «Done», no «Cancel».
-- P8 another page pays this offer: its sentence, «Pay...» off. P9 more than «Can send»: its sentence.
+- P8 another page pays this offer: its sentence, «Pay...» off. P9 more than «Can send»: its sentence. Both in the place
+  above «Pay...» (BR-680), the status line hidden; only the page's mapping flag -> text -> button (the flags against
+  canPay: test_offer_pay_object, test_offer_pay_real_page).
 - P10 a failure whose words look like markup: drawn as its characters (BR-681). P11 the authentication asked: the button
   reads «Cancel»; P12 the invoice requested: «Hide» (track offer-parity, E7).
 - Q1-Q5 the question about a direct connection: «Connect» and «Cancel» (filled: the default), the sentence about the IP
@@ -41,7 +43,7 @@ EXPIRY = 1893499200   # 2030-01-01 12:00:00 UTC
 
 NAMES = ['offerIssuer', 'offerDescription', 'offerValidUntil', 'offerAmount', 'offerAmountField', 'amountLimitSend',
          'offerQuantity', 'offerTotal', 'offerNote', 'offerStatus', 'offerProgress', 'offerProgressText', 'offerPay',
-         'offerCancel']
+         'offerCancel', 'paySlot', 'payReason', 'payAmountLabel', 'payAmount']
 
 _SCENE = r'''
 ApplicationWindow {
@@ -106,7 +108,8 @@ ApplicationWindow {
         for (var i = 0; i < names.length; i++) {
             var it = _named(names[i])
             r[names[i]] = it === null ? null : {
-                shown: _shown(it), text: it.text === undefined ? '' : '' + it.text, enabled: it.enabled,
+                shown: _shown(it), enabled: it.enabled,
+                text: it.unitText !== undefined ? it.amountText + '\u00a0' + it.unitText : it.text === undefined ? '' : '' + it.text,
                 // what is read: the text without its markup and its spaces (an amount drawn by m3.satsMarkupLine)
                 read: it.text === undefined ? '' : ('' + it.text).replace(/<[^>]*>/g, '').replace(/&nbsp;|\s|[\u2066-\u2069]/g, ''),
                 supporting: it.supportingText === undefined ? '' : it.supportingText,
@@ -296,8 +299,9 @@ class TestOfferPayPage(unittest.TestCase):
                          [(r['offerStatus']['tone'], r['offerStatus']['bg']) for r in (failed, paid)])
 
     def test_p8_p9_why_pay_is_off(self):
-        self.assertEqual([(T_ELSEWHERE, False), (T_OVER, False)],
-                         [(r['offerStatus']['text'], r['offerPay']['enabled']) for r in self.r[7:9]])
+        self.assertEqual([(True, T_ELSEWHERE, False, False, False), (True, T_OVER, False, False, False)],
+                         [(shown(r, 'payReason'), r['payReason']['text'], shown(r, 'payAmount'),
+                           r['offerPay']['enabled'], shown(r, 'offerStatus')) for r in self.r[7:9]])
 
     def test_q_the_question(self):
         q1 = self.r[9]

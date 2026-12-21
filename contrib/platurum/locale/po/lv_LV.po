@@ -1605,7 +1605,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Saņēmēja rēķins neizturēja pārbaudes, tāpēc nekas netika samaksāts."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Šim maciņam Lightning nav pieejams."
 
 msgid "Pay lightning invoice?"
 msgstr ""

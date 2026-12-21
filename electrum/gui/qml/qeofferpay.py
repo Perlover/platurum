@@ -358,6 +358,11 @@ class QEOfferPay(QObject):
     def totalKnown(self):
         return self._total_msat() is not None
 
+    @pyqtProperty(str, constant=True)
+    def enterAmountText(self):
+        """BR-680: why «Pay» is off while no amount is typed for an offer without one (the msgid is QEInvoice's)"""
+        return _('Enter the amount you want to send')
+
     @pyqtProperty(QEAmount, notify=changed)
     def total(self):
         total = self._total_msat() or 0

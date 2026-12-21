@@ -1,5 +1,6 @@
 import asyncio
 from collections import defaultdict
+import json
 import os
 from typing import Optional, Iterable
 from unittest import mock
@@ -7,6 +8,7 @@ from unittest import mock
 from electrum.commands import Commands
 from electrum.daemon import Daemon
 from electrum.simple_config import SimpleConfig
+from electrum.storage import WalletStorage, read_master_public_keys
 from electrum.wallet import Abstract_Wallet
 from electrum.lnworker import LNWallet, LNPeerManager
 from electrum.lnwatcher import LNWatcher
@@ -229,6 +231,521 @@ class TestUnifiedPassword(DaemonTestCase):
                 self.assertEqual(len(objmap[mcls]), 0, msg=f"too many lingering objs of type={mcls}")
         # also check callbacks have been cleaned up:
         self.assertEqual(orig_cb_count, util.callback_mgr.count_all_callbacks())
+
+
+class _Killed(BaseException):
+    """the process dies here: not an Exception, so that no `except Exception` of the product goes on"""
+
+
+class TestSaveLeftovers(DaemonTestCase):
+    """Platurum (BR-687, track wallet-leftover): what a save leaves in the folder when the app is killed in the middle
+    of it (`<wallet>.tmp.<pid>`) is neither listed nor opened as a wallet, goes with its wallet when that is deleted or
+    renamed, and stays, in sight, when it may be the only copy or another wallet.
+
+    Expected values: the names and passwords the cells give the files themselves. The numbers in the names are no pid of
+    a process in the container of the tests: a save of this process writes over the leftover that has its own pid.
+    """
+    PW = "123456"
+    SEED2 = dict(passphrase="hunter2")  # makes another wallet of the same words
+
+    def setUp(self):
+        super().setUp()
+        self.config.WALLET_SHOULD_USE_SINGLE_PASSWORD = True
+
+    # --- files
+
+    def path(self, name: str) -> str:
+        return os.path.join(self.wallet_dir, name)
+
+    def put(self, name: str, data: bytes) -> str:
+        with open(self.path(name), "wb") as f:
+            f.write(data)
+        return self.path(name)
+
+    def read(self, name: str) -> bytes:
+        with open(self.path(name), "rb") as f:
+            return f.read()
+
+    def files(self) -> list[str]:
+        return sorted(os.listdir(self.wallet_dir))
+
+    def wallet_bytes(self, *, text="9dk", password: Optional[str] = PW, **kwargs) -> bytes:
+        """what a save of this wallet writes"""
+        path = os.path.join(self.unittest_base_path, "elsewhere")
+        restore_wallet_from_text__for_unittest(
+            text, path=path, password=password, encrypt_file=password is not None, config=self.config, **kwargs)
+        with open(path, "rb") as f:
+            data = f.read()
+        os.unlink(path)
+        return data
+
+    @staticmethod
+    def cut(data: bytes) -> bytes:
+        assert len(data) > 1024
+        return data[:1024]
+
+    def listed(self) -> list[str]:
+        return sorted(os.path.basename(p) for p in self.daemon.list_wallet_files(self.wallet_dir))
+
+    def check(self, password=PW):
+        """check_password_for_directory, with the names of the files that were opened for it"""
+        opened = []
+
+        def storage(path, **kwargs):
+            opened.append(os.path.basename(path))
+            return WalletStorage(path, **kwargs)
+        with mock.patch("electrum.daemon.WalletStorage", storage):
+            can_be, is_unified, paths = self.daemon.check_password_for_directory(
+                old_password=password, wallet_dir=self.wallet_dir)
+        return can_be, is_unified, sorted(os.path.basename(p) for p in paths), sorted(opened)
+
+    async def delete(self, name: str) -> bool:
+        return await asyncio.to_thread(self.daemon.delete_wallet, self.path(name))
+
+    async def rename(self, old: str, new: str) -> None:
+        await asyncio.to_thread(self.daemon.rename_wallet_file, self.path(old), self.path(new))
+
+    # --- T1: the folder looks and works as with w1 alone
+
+    async def test_folder_with_leftovers_is_as_with_the_wallet_alone(self):
+        w1 = self.wallet_bytes()
+        old_pw = self.wallet_bytes(password="earlier")
+        self.put("w1", w1)
+        for case, leftovers in {
+            "none": {},
+            "whole": {"w1.tmp.13689": w1},
+            "cut short": {"w1.tmp.13689": self.cut(w1)},
+            "earlier password": {"w1.tmp.13689": old_pw},
+            "without a password": {"w1.tmp.13689": self.wallet_bytes(password=None)},
+            "empty": {"w1.tmp.13689": b""},
+            "several": {"w1.tmp.70001": w1, "w1.tmp.70022": self.cut(w1), "w1.tmp.4194304": old_pw},
+            "of a leftover": {"w1.tmp.70005": w1, "w1.tmp.70005.tmp.70009": self.cut(w1)},
+            "of a cut leftover": {"w1.tmp.70005": self.cut(w1), "w1.tmp.70005.tmp.70009": w1},
+        }.items():
+            with self.subTest(case):
+                for name, data in leftovers.items():
+                    self.put(name, data)
+                self.assertEqual(["w1"], self.listed())
+                self.assertEqual((True, True, ["w1"], ["w1"]), self.check())
+                self.assertEqual(leftovers, {name: self.read(name) for name in leftovers})  # none was touched
+                for name in leftovers:
+                    os.unlink(self.path(name))
+
+    async def test_wallet_file_is_read_once_for_all_its_leftovers(self):
+        w1 = self.wallet_bytes()
+        for name in ("w1", "w1.tmp.70001", "w1.tmp.70002", "w1.tmp.70003"):
+            self.put(name, w1)
+        with mock.patch("electrum.daemon.is_whole_wallet_file", side_effect=lambda path: True) as is_whole:
+            self.assertEqual(["w1"], self.listed())
+        self.assertEqual([mock.call(self.path("w1"))], is_whole.mock_calls)
+
+    async def test_empty_leftover_is_no_only_copy(self):
+        """the first save of a new wallet, killed before its first byte: there is nothing to show"""
+        self.put("w1", self.wallet_bytes())
+        self.put("new.tmp.70005", b"")
+        self.assertEqual(["w1"], self.listed())
+        self.assertEqual((True, True, ["w1"], ["w1"]), self.check())
+
+    # --- T2, T4: the real save
+
+    async def test_what_a_killed_save_leaves_is_not_a_wallet(self):
+        self.put("w1", self.wallet_bytes())
+        wallet = self.daemon.load_wallet(self.path("w1"), self.PW)
+        before = self.read("w1")
+        wallet.db.put("br687", "new")
+        with mock.patch("os.replace", side_effect=_Killed):
+            with self.assertRaises(_Killed):
+                wallet.save_db()
+        leftover, = set(self.files()) - {"w1"}
+        self.assertTrue(leftover.startswith("w1."), leftover)
+        self.assertGreater(len(self.read(leftover)), 1024)
+        self.assertEqual(before, self.read("w1"))
+        self.assertEqual(["w1"], self.listed())
+
+    async def test_a_save_that_runs_right_now(self):
+        self.put("w1", self.wallet_bytes())
+        self.put("w2", self.wallet_bytes(**self.SEED2))
+        wallet = self.daemon.load_wallet(self.path("w1"), self.PW)
+        seen = []
+        real_replace = os.replace
+
+        def replace(src, dst):
+            seen.append((len(self.files()), self.listed(), self.check()))
+            real_replace(src, dst)
+        wallet.db.put("br687", "new")
+        with mock.patch("os.replace", replace):
+            wallet.save_db()
+        self.assertEqual([(3, ["w1", "w2"], (True, True, ["w1", "w2"], ["w2"]))], seen)
+        self.assertEqual(["w1", "w2"], self.files())
+        self.assertEqual("new", self.daemon._load_wallet(self.path("w1"), self.PW, config=self.config).db.get("br687"))
+
+    # --- T3: the password of all wallets
+
+    async def test_a_save_that_ends_while_the_folder_is_read(self):
+        """the temporary file of a save that ends between the listing of the folder and its size is not a wallet
+        (review B of the track)"""
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        self.put("w1.tmp.70005", w1)
+        real_getsize = os.path.getsize
+
+        def getsize(path):
+            if path.endswith(".tmp.70005"):
+                os.replace(path, self.path("w1"))  # the save has just finished
+            return real_getsize(path)
+        raised, listed = None, None
+        with mock.patch("os.path.getsize", getsize):
+            try:
+                listed = self.listed()
+            except Exception as e:
+                raised = type(e).__name__
+        self.assertEqual((None, ["w1"], ["w1"]), (raised, listed, self.files()))
+
+    async def test_password_can_be_changed_for_all_wallets(self):
+        w1 = self.wallet_bytes()
+        leftovers = {
+            "w1.tmp.70005": self.cut(w1), "w1.tmp.70006": self.wallet_bytes(password="earlier"), "w1.tmp.70007": w1}
+        self.put("w1", w1)
+        self.put("w2", self.wallet_bytes(**self.SEED2))
+        for name, data in leftovers.items():
+            self.put(name, data)
+        self.assertTrue(self.daemon.update_password_for_directory(old_password=self.PW, new_password="new"))
+        self.assertEqual((True, True, ["w1", "w2"], ["w1", "w2"]), self.check("new"))
+        self.assertEqual(leftovers, {name: self.read(name) for name in leftovers})
+
+    # --- T5: rename
+
+    async def test_rename_takes_the_leftovers_along(self):
+        w1 = self.wallet_bytes()
+        other = self.wallet_bytes(**self.SEED2)
+        self.put("w1", w1)
+        self.put("w1.tmp.70005", self.cut(w1))
+        self.put("w1.tmp.70005.tmp.70009", w1)
+        self.put("w1.tmp.70006", w1)
+        self.put("w1.tmp.70008", other)
+        self.daemon.load_wallet(self.path("w1"), self.PW).unlock(self.PW)
+        self.config.RECENTLY_OPEN_WALLET_FILES = [self.path("w1"), self.path("w1.tmp.70006")]
+        await self.rename("w1", "x")
+        # .6 was loaded as a wallet, .8 is another wallet: they are not ours to rename
+        self.assertEqual(["w1.tmp.70006", "w1.tmp.70008", "x", "x.tmp.70005", "x.tmp.70005.tmp.70009"], self.files())
+        self.assertEqual(["w1.tmp.70006", "w1.tmp.70008", "x"], self.listed())
+        self.assertEqual((w1, other), (self.read("w1.tmp.70006"), self.read("w1.tmp.70008")))
+        self.assertIsNone(self.daemon.get_wallet(self.path("w1")))
+
+    async def test_rename_to_a_taken_name_moves_nothing(self):
+        """D5: the wallet file first, then its leftovers; a rename that cannot happen moves none of them (review B)"""
+        w1, x = self.wallet_bytes(), self.wallet_bytes(**self.SEED2)
+        self.put("w1", w1)
+        self.put("w1.tmp.70005", w1)
+        self.put("x", x)
+        self.daemon.load_wallet(self.path("w1"), self.PW).unlock(self.PW)
+        with self.assertRaises(ValueError):
+            await self.rename("w1", "x")
+        self.assertEqual(["w1", "w1.tmp.70005", "x"], self.files())
+        self.assertEqual((w1, x), (self.read("w1.tmp.70005"), self.read("x")))
+
+    async def test_a_leftover_that_cannot_be_moved_stays_a_row(self):
+        """D5: a leftover whose rename fails is logged and shows as its own row; the wallet's rename is done (review B)"""
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        self.put("w1.tmp.70005", self.cut(w1))
+        self.daemon.load_wallet(self.path("w1"), self.PW).unlock(self.PW)
+        real_rename = os.rename
+
+        def rename(src, dst, *args, **kwargs):
+            if src.endswith(".tmp.70005"):
+                raise PermissionError("refused by the cell")
+            real_rename(src, dst, *args, **kwargs)
+        raised = None
+        with mock.patch("os.rename", rename):
+            try:
+                await self.rename("w1", "x")
+            except Exception as e:
+                raised = type(e).__name__
+        self.assertEqual((None, ["w1.tmp.70005", "x"], ["w1.tmp.70005", "x"]), (raised, self.files(), self.listed()))
+
+    async def test_rename_overwrites_nothing(self):
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        self.put("w1.tmp.70007", self.cut(w1))
+        self.put("x.tmp.70007", b"somebody's")
+        self.daemon.load_wallet(self.path("w1"), self.PW)
+        await self.rename("w1", "x")
+        self.assertEqual(["w1.tmp.70007", "x", "x.tmp.70007"], self.files())
+        self.assertEqual((self.cut(w1), b"somebody's"), (self.read("w1.tmp.70007"), self.read("x.tmp.70007")))
+
+    # --- T6: the name for a new wallet
+
+    async def test_new_wallet_name_forms_no_pair(self):
+        self.put("wallet_1.tmp.70005", b"")
+        self.assertEqual("wallet_1", util.get_new_wallet_name(self.wallet_dir))
+        self.put("wallet_1.tmp.70005", b"x")
+        self.assertEqual("wallet_2", util.get_new_wallet_name(self.wallet_dir))
+        self.put("wallet_2.tmp.70005.tmp.70007", b"x")
+        self.assertEqual("wallet_3", util.get_new_wallet_name(self.wallet_dir))
+
+    # --- T7: a leftover that was loaded as a wallet
+
+    async def test_leftover_loaded_as_a_wallet_stays_one(self):
+        w1 = self.wallet_bytes()
+
+        async def loaded():
+            self.daemon.load_wallet(self.path("w1.tmp.70005"), self.PW)
+            self.config.CURRENT_WALLET = None
+            self.config.RECENTLY_OPEN_WALLET_FILES = []
+
+        async def current():
+            self.config.CURRENT_WALLET = self.path("w1.tmp.70005")
+            self.config.RECENTLY_OPEN_WALLET_FILES = []
+
+        async def recent():
+            self.config.CURRENT_WALLET = self.path("w1")
+            self.config.RECENTLY_OPEN_WALLET_FILES = [self.path("w1"), self.path("w1.tmp.70005")]
+
+        async def current_by_another_path():
+            # as /data/user/0 is a link to /data/data on a phone
+            link = os.path.join(self.unittest_base_path, "link")
+            if not os.path.islink(link):
+                os.symlink(self.wallet_dir, link)
+            self.config.CURRENT_WALLET = os.path.join(link, "w1.tmp.70005")
+            self.config.RECENTLY_OPEN_WALLET_FILES = []
+
+        async def remembered_by_load_wallet():
+            self.daemon.load_wallet(self.path("w1.tmp.70005"), self.PW)
+            await self.daemon._stop_wallet(self.path("w1.tmp.70005"))
+
+        for state in (loaded, current, recent, current_by_another_path, remembered_by_load_wallet):
+            for act in ("delete", "rename"):
+                with self.subTest(state=state.__name__, act=act):
+                    self.put("w1", w1)
+                    self.put("w1.tmp.70005", w1)
+                    self.daemon.load_wallet(self.path("w1"), self.PW)
+                    await state()
+                    before = self.read("w1.tmp.70005")
+                    self.assertEqual(["w1", "w1.tmp.70005"], self.listed())
+                    if act == "delete":
+                        self.assertTrue(await self.delete("w1"))
+                        self.assertEqual(["w1.tmp.70005"], self.files())
+                    else:
+                        await self.rename("w1", "x")
+                        self.assertEqual(["w1.tmp.70005", "x"], self.files())
+                    self.assertEqual(before, self.read("w1.tmp.70005"))
+                await self.daemon._stop_wallet(self.path("w1.tmp.70005"))
+                for name in self.files():
+                    os.unlink(self.path(name))
+                self.config.CURRENT_WALLET = None
+                self.config.RECENTLY_OPEN_WALLET_FILES = []
+
+    async def test_leftover_of_no_loaded_wallet_is_hidden_again(self):
+        """the control of the cell above: the same files, nothing remembered"""
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        self.put("w1.tmp.70005", w1)
+        self.config.RECENTLY_OPEN_WALLET_FILES = [self.path("w1"), self.path("w1.tmp.70006")]
+        self.assertEqual(["w1"], self.listed())
+
+    # --- T8: names a person gives
+
+    async def test_wallets_with_odd_names(self):
+        w = self.wallet_bytes()
+        for name in ("my.tmp.backup", "w.tmp.", "w.tmp.007", "w.tmp.0", "w.tmp.12a", "w.tmp12", "v.tmp.12",
+                     ".tmp.70005"):
+            with self.subTest(name):
+                for old in self.files():
+                    os.unlink(self.path(old))
+                self.put("w", w)
+                self.put(name, w)
+                both = sorted(["w", name])
+                self.assertEqual(both, self.listed())
+                self.assertEqual((True, True, both, both), self.check())
+                self.assertTrue(self.daemon.update_password_for_directory(old_password=self.PW, new_password="new"))
+                self.assertEqual((True, True, both, both), self.check("new"))
+
+    # --- T9: deletion
+
+    async def test_deleting_a_wallet_leaves_no_copy_of_it(self):
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        self.put("w1.tmp.70001", w1)
+        self.put("w1.tmp.70002", self.cut(w1))
+        self.put("w1.tmp.70003", self.wallet_bytes(password="earlier"))
+        self.put("w1.tmp.70004", b"")
+        self.put("w1.tmp.70001.tmp.70009", w1)
+        self.put("w10", w1)
+        self.put("w10.tmp.70005", w1)
+        self.daemon.load_wallet(self.path("w1"), self.PW).unlock(self.PW)
+        unlinked = []
+        real_unlink = os.unlink
+
+        def unlink(path, *args, **kwargs):
+            unlinked.append(os.path.basename(path))
+            real_unlink(path, *args, **kwargs)
+        with mock.patch("os.unlink", unlink):
+            self.assertTrue(await self.delete("w1"))
+        self.assertEqual(["w10", "w10.tmp.70005"], self.files())
+        # killed in between, the app still has the wallet: its file goes last
+        self.assertEqual("w1", unlinked[-1])
+        self.assertEqual(["w1.tmp.70001", "w1.tmp.70001.tmp.70009", "w1.tmp.70002", "w1.tmp.70003", "w1.tmp.70004"],
+                         sorted(unlinked[:-1]))
+
+    async def test_deletion_that_cannot_delete_a_leftover_keeps_the_wallet(self):
+        w1 = self.wallet_bytes()
+        real_unlink = os.unlink
+
+        def refused(path, *args, **kwargs):
+            if path.endswith(".tmp.70005"):
+                raise PermissionError("refused by the cell")
+            real_unlink(path, *args, **kwargs)
+
+        def gone_meanwhile(path, *args, **kwargs):
+            real_unlink(path, *args, **kwargs)
+            if path.endswith(".tmp.70005"):
+                raise FileNotFoundError("an own save has just finished")
+
+        for unlink, deleted, files in ((refused, False, ["w1", "w1.tmp.70005"]), (gone_meanwhile, True, [])):
+            with self.subTest(unlink.__name__):
+                self.put("w1", w1)
+                self.put("w1.tmp.70005", w1)
+                self.daemon.load_wallet(self.path("w1"), self.PW)
+                with mock.patch("os.unlink", unlink):
+                    self.assertEqual(deleted, await self.delete("w1"))
+                self.assertEqual(files, self.files())
+
+    async def test_deletion_spares_another_wallet(self):
+        for password in (self.PW, None):
+            with self.subTest(password=password):
+                other = self.wallet_bytes(password=password, **self.SEED2)
+                self.put("w", self.wallet_bytes(password=password))
+                self.put("w.tmp.70012", other)
+                self.put("w.tmp.70013", self.wallet_bytes(password=password))
+                self.daemon.load_wallet(self.path("w"), password).unlock(password)
+                self.assertEqual(["w"], self.listed())
+                self.assertTrue(await self.delete("w"))
+                self.assertEqual(["w.tmp.70012"], self.files())
+                self.assertEqual(other, self.read("w.tmp.70012"))
+                self.assertEqual(["w.tmp.70012"], self.listed())
+                os.unlink(self.path("w.tmp.70012"))
+
+    KEYS = "p2wpkh:L4jkdiXszG26SUYvwwJhzGwg37H2nLhrbip7u6crmgNeJysv5FHL"
+
+    async def test_deletion_spares_a_wallet_with_other_master_keys(self):
+        """a file that can be read is a leftover only with exactly the keys of the wallet: not with none, not with some"""
+        seed, keys = self.wallet_bytes(), self.wallet_bytes(text=self.KEYS)
+        for case, w, other in (("imported, seed", keys, seed), ("seed, imported", seed, keys)):
+            with self.subTest(case):
+                self.put("w", w)
+                self.put("w.tmp.70012", other)
+                self.put("w.tmp.70013", w)
+                self.daemon.load_wallet(self.path("w"), self.PW).unlock(self.PW)
+                self.assertTrue(await self.delete("w"))
+                self.assertEqual(["w.tmp.70012"], self.files())
+                self.assertEqual(other, self.read("w.tmp.70012"))
+                os.unlink(self.path("w.tmp.70012"))
+        with self.subTest("a cosigner in common"):
+            self.put("w", seed)
+            self.put("w.tmp.70012", b"any")
+            wallet = self.daemon.load_wallet(self.path("w"), self.PW)
+            wallet.unlock(self.PW)
+            with (mock.patch.object(wallet, "get_master_public_keys", lambda: ["A", "B"]),
+                  mock.patch("electrum.daemon.read_master_public_keys", lambda path, password: {"A", "C"})):
+                self.assertTrue(await self.delete("w"))
+            self.assertEqual(["w.tmp.70012"], self.files())
+
+    async def test_deleting_a_wallet_without_master_keys(self):
+        """nothing to compare: the name decides"""
+        keys = self.KEYS
+        self.put("w1", self.wallet_bytes(text=keys))
+        self.put("w1.tmp.70005", self.wallet_bytes(text=keys))
+        self.daemon.load_wallet(self.path("w1"), self.PW).unlock(self.PW)
+        self.assertTrue(await self.delete("w1"))
+        self.assertEqual([], self.files())
+
+    async def test_deleting_a_wallet_that_is_not_loaded_leaves_its_leftovers(self):
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        self.put("w1.tmp.70005", w1)
+        with self.assertLogs("electrum", level="INFO") as logs:
+            self.assertTrue(await self.delete("w1"))
+        self.assertEqual(["w1.tmp.70005"], self.files())
+        self.assertEqual(["w1.tmp.70005"], self.listed())
+        self.assertEqual(1, sum(f"not loaded, its 1 leftover(s) stay: {self.path('w1')}" in x for x in logs.output))
+
+    async def test_master_public_keys_of_a_multisig_file(self):
+        path = self.put("ms", json.dumps({
+            "wallet_type": "2of2", "x1": {"xpub": "A", "type": "bip32"}, "x2/": {"mpk": "B"}, "x3": "?",
+            "extra": {"xpub": "C"}}).encode())
+        self.assertEqual({"A", "B"}, read_master_public_keys(path, None))
+        self.assertEqual(set(), read_master_public_keys(self.put("i", self.wallet_bytes(text=self.KEYS)), self.PW))
+        self.assertIsNone(read_master_public_keys(self.put("p", self.wallet_bytes(password="earlier")), self.PW))
+        self.assertIsNone(read_master_public_keys(self.put("c", self.cut(self.wallet_bytes())), self.PW))
+
+    # --- T10: the leftover may be the only copy
+
+    async def test_leftover_of_a_wallet_that_is_not_whole_stays_in_sight(self):
+        encrypted, plain = self.wallet_bytes(), self.wallet_bytes(password=None)
+
+        def missing():
+            os.unlink(self.path("w1"))
+
+        def without_permission():
+            os.chmod(self.path("w1"), 0)
+            with self.assertRaises(PermissionError):
+                self.read("w1")
+
+        damages = {
+            "missing": missing,
+            "empty": lambda: self.put("w1", b""),
+            "cut, encrypted": lambda: self.put("w1", self.cut(encrypted)),
+            "cut in the mac": lambda: self.put("w1", encrypted[:-4]),
+            "only its magic": lambda: self.put("w1", encrypted[:8]),
+            "cut, plain": lambda: self.put("w1", self.cut(plain)),
+            "zeros": lambda: self.put("w1", bytes(len(encrypted))),
+            "without a wallet": lambda: self.put("w1", b'{"seed_version": 71}'),
+            "without permission": without_permission,
+        }
+        for case, damage in damages.items():
+            with self.subTest(case):
+                self.put("w1", encrypted)
+                self.put("w1.tmp.70123", encrypted)
+                self.daemon.load_wallet(self.path("w1"), self.PW)
+                self.assertEqual(["w1"], self.listed())
+                damage()
+                self.assertEqual(["w1.tmp.70123"] if case == "missing" else ["w1", "w1.tmp.70123"], self.listed())
+                await self.delete("w1")
+                self.assertEqual(["w1.tmp.70123"], self.files())
+                self.assertEqual(encrypted, self.read("w1.tmp.70123"))
+
+    async def test_app_makes_no_whole_wallet_of_an_empty_file(self):
+        """opening an empty file writes a db without a wallet into it: the only copy must not vanish then"""
+        self.put("w1", b"")
+        self.put("w1.tmp.70123", self.wallet_bytes())
+        self.assertEqual((False, False, ["w1.tmp.70123"], ["w1", "w1.tmp.70123"]), self.check())
+        with self.assertRaises(util.WalletFileException):
+            self.daemon.load_wallet(self.path("w1"), self.PW, upgrade=True)
+        self.assertIn(b"seed_version", self.read("w1"))
+        self.assertEqual(["w1", "w1.tmp.70123"], self.listed())
+
+    # --- T11: the test file of test_read_write_permissions
+
+    async def test_what_a_killed_permission_test_leaves_is_not_a_wallet(self):
+        w1 = self.wallet_bytes()
+        self.put("w1", w1)
+        with mock.patch("os.remove", side_effect=_Killed):
+            with self.assertRaises(_Killed):
+                util.test_read_write_permissions(self.path("w1"))
+        leftover, = set(self.files()) - {"w1"}
+        self.assertEqual(b"fs r/w test", self.read(leftover))
+        self.put("new name.tmptest.7", b"fs r")
+        self.put("new name.tmptest.8", b"")
+        self.assertEqual(["w1"], self.listed())
+        self.assertEqual((True, True, ["w1"], ["w1"]), self.check())
+        # by its text, too: a wallet of such a name is a wallet
+        self.put("w.tmptest.9", w1)
+        self.put("w.tmptest.10", b"fs r/w test!")
+        self.assertEqual(["w.tmptest.10", "w.tmptest.9", "w1"], self.listed())
+        # and one that is gone by the time it is read is skipped
+        self.assertTrue(util.is_rw_test_file(self.path("gone.tmptest.5")))
+        self.assertFalse(util.is_rw_test_file(self.path("gone")))
 
 
 class TestCommandsWithDaemon(DaemonTestCase):

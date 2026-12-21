@@ -8,10 +8,13 @@ part of the offer window without Qt.
   call): the outcome is decided once, after the call returned, on the final events (E1); a reason is kept per payment
   hash, so the first invoice's never becomes the second's (N9).
 - TestConsent: the question once per press, the three sources of "no" (N2).
-- TestRegistry: one live session per offer; every way out of a session frees it (E2); the hashes the window filters.
+- TestRegistry: one live session per offer; every way out of a session frees it (E2); the hashes the window filters,
+  each belonging to the wallet object whose offer payment attempted it (BR-684).
 Expected values are literals written here by hand (sentences of plan v2 Г, amounts of Р4).
 """
 import asyncio
+import gc
+import weakref
 
 from electrum import offer_pay, util
 from electrum.bolt12 import BOLT12Offer
@@ -19,7 +22,7 @@ from electrum_ecc import ECPrivkey
 from electrum.invoices import PR_PAID, PR_UNPAID
 from electrum.lnutil import RecipientUnavailable
 from electrum.offer_pay import (OfferPayment, OfferPaymentHooks, Outcome, total_msat, quantity_allowed,
-                                payer_note_allowed, outcome_text, live_session, is_offer_payment_hash)
+                                payer_note_allowed, outcome_text, live_session, owns_failure)
 from electrum.onion_message import Bolt12RequestError, RequestFailure
 
 from . import ElectrumTestCase
@@ -347,8 +350,8 @@ class TestRegistry(_Sessions):
         self.assertTrue(s.try_start())
         task = asyncio.ensure_future(s.run())
         await asyncio.sleep(0)
-        self.assertTrue(is_offer_payment_hash(inv.payment_hash.hex()))
-        self.assertFalse(is_offer_payment_hash('00' * 32))
+        self.assertTrue(owns_failure(wallet, inv.payment_hash.hex()))
+        self.assertFalse(owns_failure(wallet, '00' * 32))
         other = OfferPayment(wallet, the_offer, amount_msat=12_000, quantity=None, payer_note=None)
         self.assertFalse(other.try_start())        # the same offer, the same wallet: refused while live
         third = OfferPayment(wallet, offer(offer_amount=13_000), amount_msat=13_000, quantity=None, payer_note=None)
@@ -358,6 +361,26 @@ class TestRegistry(_Sessions):
         await asyncio.sleep(0)
         self.assertIsNone(live_session(wallet, the_offer))
         self.assertTrue(other.try_start())         # free again after the outcome
+
+    async def test_a_hash_belongs_to_the_wallet_objects_that_attempted_it(self):
+        """BR-684: the owner is the pair (wallet object, hash) — another object, equal in everything, owns nothing until
+        its own offer payment attempts the hash; the pair is kept after the outcome, and keeps no wallet alive"""
+        inv = FakeInvoice(1)
+        key = inv.payment_hash.hex()
+
+        async def script(ln, kw):
+            kw['on_invoice'](inv)
+            return False, []
+        s, ln, wallet = self.session(script)
+        other_s, other_ln, other = self.session(script)
+        await self.press(s)
+        self.assertEqual((True, True, False), (s.released, owns_failure(wallet, key), owns_failure(other, key)))
+        await self.press(other_s)
+        self.assertEqual((True, True), (owns_failure(wallet, key), owns_failure(other, key)))
+        ref = weakref.ref(wallet)
+        del s, ln, wallet
+        gc.collect()
+        self.assertEqual((None, True), (ref(), owns_failure(other, key)))
 
     async def test_every_way_out_frees_the_offer(self):
         """E2: the hook raises, the call is cancelled, it is never scheduled — the registry is empty after each, and the

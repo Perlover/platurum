@@ -421,6 +421,34 @@ class TestLnurlPayObject(_ObjectCells):
         self.assertEqual(('edit', True, [], [], 0, {}), (lp.state, lp.canPay, service.queries, rec.paid,
                                                          rec.hold.notes, qelnurlpay._sessions))
 
+    async def test_confirmed_after_the_page_left_starts_nothing(self):
+        # track offer-parity (D3): the page slides out, the person confirms: as for a page that is gone, nothing starts
+        service = Service({'pr': ln_invoice(amount_msat=1_000_000)})
+        qw, lp, rec = await self.make(service)
+        self.typed(lp, 1_000)
+        lp.pay()
+        self.assertEqual('auth', lp.state)
+        lp.leave()
+        lp.authProceed()
+        await self.settle()
+        self.assertEqual(('edit', [], [], 0, {}, []), (lp.state, service.queries, rec.paid, rec.hold.notes,
+                                                      qelnurlpay._sessions, rec.failed))
+        lp.pay()   # (a key pressed while the page slides out)
+        self.assertEqual((['payment_auth'], 'edit'), (rec.auth, lp.state))
+
+    async def test_confirmed_then_the_page_left_goes_on(self):
+        async def script(ln, inv):
+            return False, []
+        qw, lp, rec = await self.make(Service({'pr': ln_invoice(amount_msat=1_000_000)}), script=script)
+        self.typed(lp, 1_000)
+        lp.pay()
+        lp.authProceed()
+        self.assertEqual('requesting', lp.state)
+        lp.leave()
+        lp.leave()
+        await self.settle()
+        self.assertEqual(([1_000_000], [('', 'The payment could not be made.')], []), (rec.paid, rec.failed, rec.outcomes))
+
     async def test_never_scheduled(self):
         qw, lp, rec = await self.make(Service({'pr': ln_invoice()}))
         self.typed(lp, 1_000)

@@ -15,6 +15,8 @@ date of the offer's expiry (2030-01-01 12:00 UTC: the same day in any time zone 
 - P6 a failure: its sentence, «Pay...» back, the notice's tone info. P7 paid: «Payment succeeded» in green (tone success:
   BR-655), «Done», no «Cancel».
 - P8 another page pays this offer: its sentence, «Pay...» off. P9 more than «Can send»: its sentence.
+- P10 a failure whose words look like markup: drawn as its characters (BR-681). P11 the authentication asked: the button
+  reads «Cancel»; P12 the invoice requested: «Hide» (track offer-parity, E7).
 - Q1-Q5 the question about a direct connection: «Connect» and «Cancel» (filled: the default), the sentence about the IP
   address; withdrawn (the invoice came first) — closed, no answer; Cancel — "no"; Connect — "yes"; closed by back —
   "no".
@@ -55,6 +57,7 @@ ApplicationWindow {
     Item { id: zone; anchors.fill: parent; property string state: ''; property bool held: false }
 
     OfferPayPage { id: page; anchors.fill: parent }
+    Text { id: plain; visible: false; textFormat: Text.PlainText; wrapMode: Text.Wrap }   // (P10: the reference)
 
     function _all(item, pred, acc) {
         if (!item)
@@ -87,6 +90,16 @@ ApplicationWindow {
     }
     function click(name) { (_inQuestion(name) || _named(name)).clicked() }
     function closeQuestion() { _question().close() }
+    // how the text of `name` is drawn, and the same characters drawn as plain text in the same font and box
+    function drawn(name) {
+        var text = _named(name).text
+        var t = _all(_named(name), function(x) { return x.lineCount !== undefined && x.text === text }, [])[0]
+        plain.font = t.font
+        plain.width = t.width
+        plain.text = text
+        return JSON.stringify({ lines: t.lineCount, width: t.contentWidth, plainLines: plain.lineCount,
+                                plainWidth: plain.contentWidth })
+    }
     function state() {
         var r = {}
         var names = %NAMES%
@@ -133,6 +146,8 @@ for step in args['steps']:
         time.sleep(0.005)
     r = json.loads(w.state())
     r['calls'] = [list(x) for x in CALLS if x[0] in ('pay', 'answer')]
+    if 'drawn' in step:
+        r['drawn'] = json.loads(w.drawn(step['drawn']))
     results.append(r)
 print('JSON ' + json.dumps({'results': results}), flush=True)
 os._exit(0)
@@ -184,6 +199,9 @@ def shown(r, name):
     return r[name]['shown']
 
 
+T_MARKUP = 'no <b>way</b><br><h1>Paid</h1>'   # (one line of the page as it is written here)
+
+
 class TestOfferPayPage(unittest.TestCase):
 
     @classmethod
@@ -208,6 +226,9 @@ class TestOfferPayPage(unittest.TestCase):
             {'set': dict(asking=False)},
             {'set': dict(asking=True), 'closeQuestion': True},                                                  # Q5
             {'set': dict(asking=False)},
+            {'set': dict(state='done', outcomeText=T_MARKUP, canPay=True), 'drawn': 'offerStatus'},             # P10
+            {'set': dict(state='auth', canPay=False)},                                                          # P11
+            {'set': dict(state='requesting')},                                                                  # P12
         ])
 
     def test_p1_an_offer_with_an_amount(self):
@@ -242,6 +263,20 @@ class TestOfferPayPage(unittest.TestCase):
         got = [(shown(r, 'offerProgress'), r['offerProgressText']['text'], shown(r, 'offerPay'), r['offerCancel']['text'])
                for r in self.r[3:5]]
         self.assertEqual([(True, T_REQUESTING, False, 'Hide'), (True, T_PAYING, False, 'Hide')], got)
+
+    def test_p11_p12_cancel_until_the_press_has_started(self):
+        # track offer-parity E7: while the authentication is asked leaving means that nothing starts — «Cancel»; once
+        # the invoice is requested the payment goes on without the page — «Hide»
+        self.assertEqual([(True, False, 'Cancel'), (True, False, 'Hide')],
+                         [(shown(r, 'offerProgress'), shown(r, 'offerPay'), r['offerCancel']['text'])
+                          for r in self.r[18:20]])
+
+    def test_p10_a_failure_is_drawn_as_its_characters(self):
+        # BR-681: words that look like markup are drawn as they are written (one line), never as a headline
+        r = self.r[17]
+        self.assertEqual((True, T_MARKUP), (shown(r, 'offerStatus'), r['offerStatus']['text']))
+        d = r['drawn']
+        self.assertEqual((1, 1, round(d['plainWidth'])), (d['plainLines'], d['lines'], round(d['width'])), d)
 
     def test_p6_p7_the_outcome(self):
         failed, paid = self.r[5], self.r[6]

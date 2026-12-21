@@ -688,7 +688,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             # Platurum (BR-616, plan v2 Р7): a payment hash of an offer payment ends in that payment's ONE outcome
             # (electrum/offer_pay.py), shown by its page or, the page gone, by this signal — never here: the first
             # invoice's failure comes while the payment goes on to a second invoice
-            if offer_pay.is_offer_payment_hash(key):
+            if offer_pay.owns_failure(self.wallet, key):
                 self._logger.debug('payment_failed of an offer payment: told by its outcome')
                 return
             # Platurum (BR-676, track lnurl-pay-page plan v2 D5): the same for a payment of an LNURL-pay page

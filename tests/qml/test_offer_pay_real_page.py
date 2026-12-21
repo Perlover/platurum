@@ -115,6 +115,7 @@ _WALLET = (
     '    def lightningCanSend(self): return QEAmount(amount_sat=250000, parent=self)',
     '    def lightningCanSend(self): return QEAmount(amount_sat=250000, parent=self)\n'
     '    wallet = types.SimpleNamespace(lnworker=None)   # what a session keys on\n'
+    '    paymentFailed = pyqtSignal(str, str)   # the general error dialog (PaymentFlow.onPaymentFailed)\n'
     '    def lightning_can_send_msat(self): return 250000000\n'
     '    def request_offer_payment(self, view):   # QEWallet after the authentication: the session of the press\n'
     '        session = view.make_session()\n'
@@ -346,7 +347,7 @@ os._exit(0)
 '''
 
 
-def run(steps, height=860):
+def run(steps, height=860, scene=_SCENE, tail=_TAIL):
     script = _SCRIPT
     for old, new in _STAND_INS + (_WALLET, _UNITS, _MSAT):
         assert script.count(old) == 1, old
@@ -361,10 +362,10 @@ def run(steps, height=860):
     script = script.replace(anchor_class, _REAL + anchor_class, 1)
     script = script.replace(anchor_reg, anchor_reg + "qmlRegisterType(RecordedOfferPay, 'org.electrum', 1, 0, 'OfferPay')\n", 1)
     script = script.replace(anchor_ctx, anchor_ctx + "PARSER = Parser()\nctx.setContextProperty('standInParser', PARSER)\n", 1)
-    script = script[:script.index('results = []')] + _TAIL
+    script = script[:script.index('results = []')] + tail
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
-        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(WIDTH))
+        f.write(scene.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(WIDTH))
                 .replace('%HEIGHT%', str(height)))
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
@@ -469,7 +470,7 @@ class TestOfferPayPageWithItsObject(unittest.TestCase):
 
     def test_r1_the_press_requests_what_the_page_shows(self):
         r = self.r[3]
-        self.assertEqual(([[3_000_000, 3, 'thanks']], 'auth', True, False),
+        self.assertEqual(([[3_000_000, 3, 'thanks']], 'requesting', True, False),
                          (r['presses'], r['object']['state'], shown(r, 'offerProgress'), shown(r, 'offerPay')))
 
     def test_r1_read_only_while_the_press_runs(self):

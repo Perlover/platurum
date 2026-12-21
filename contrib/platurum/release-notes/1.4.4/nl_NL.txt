@@ -1,0 +1,3 @@
+• Betalen aan een Lightning-adres of via een LNURL-link gebeurt nu op één pagina, van het bedrag tot het resultaat.
+• Mislukt een betaling voor een aanbod net op het moment dat je de betaalpagina verlaat, dan meldt de app dat nu.
+• Als het venster voor biometrische authenticatie niet kan worden geopend, vraagt de app nu om het portemonneewachtwoord in plaats van niet te reageren.

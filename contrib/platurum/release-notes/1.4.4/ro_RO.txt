@@ -1,0 +1,3 @@
+• Plata către o adresă Lightning sau printr-un link LNURL se face acum pe o singură pagină, de la sumă până la rezultat.
+• Dacă plata unei oferte eșuează chiar în momentul în care părăsești pagina plății, acum aplicația te anunță.
+• Dacă fereastra de autentificare biometrică nu se poate deschide, aplicația cere acum parola portofelului în loc să nu răspundă.

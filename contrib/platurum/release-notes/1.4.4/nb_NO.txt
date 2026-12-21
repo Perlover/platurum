@@ -1,0 +1,3 @@
+• Betaling til en Lightning-adresse eller via en LNURL-lenke skjer nå på én og samme side, fra beløp til resultat.
+• Hvis betalingen av et tilbud mislykkes akkurat idet du forlater betalingssiden, sier appen nå ifra.
+• Hvis vinduet for biometrisk autentisering ikke kan åpnes, ber appen nå om lommebokpassordet i stedet for ikke å reagere.

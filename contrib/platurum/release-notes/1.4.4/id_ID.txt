@@ -1,0 +1,3 @@
+• Pembayaran ke alamat Lightning atau lewat tautan LNURL kini tetap di satu halaman, dari jumlah hingga hasilnya.
+• Jika pembayaran penawaran gagal tepat saat Anda meninggalkan halaman pembayaran, aplikasi kini memberi tahu Anda.
+• Jika jendela autentikasi biometrik tidak dapat dibuka, aplikasi kini meminta kata sandi dompet alih-alih tidak merespons.

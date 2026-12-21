@@ -1,0 +1,3 @@
+• Betalning till en Lightning-adress eller via en LNURL-länk sker nu på en och samma sida, från belopp till resultat.
+• Om en betalning av ett erbjudande misslyckas just när du lämnar betalningssidan, talar appen nu om det för dig.
+• Om rutan för biometrisk autentisering inte kan öppnas ber appen nu om plånbokslösenordet i stället för att inte svara.

@@ -14,11 +14,17 @@ delivered at once, and util.trigger_callback calls its listeners inline, as on t
 - the outcome once (D4, D5): on the page, or the general dialog when the page is gone; parts in flight; the listener
   order of payment_failed (check v2 E1); the session held by the registry (N3); one live payment per recipient (D10);
   the run never scheduled; a save that raises; the authentication cancelled; the retry with the same amount and comment.
+- TestWhatMovesWhileThePageWaits (fix round 1): «Can send» falling while the authentication is open (review A1) and
+  coming back; an htlc event of a part in flight, in the core's order — the event first, the payment's status after it —
+  as the outcome (plan v2 V6); the same payment hash failing in ANOTHER wallet object (review A2); numbers of the
+  service past the page's types (review A6). A second class of this file on purpose: the object works in a process where
+  an earlier test class ended (review I2).
 Expected values: literals written here by hand (the amounts, the query, the sentences of the app).
 """
 import asyncio
 import gc
 import json
+import sys
 import types
 from unittest import mock
 
@@ -37,6 +43,7 @@ from electrum.gui.qml.qepaymenthold import PaymentHold
 from electrum.gui.qml.qetypes import QEAmount
 from electrum.gui.qml.qewallet import QEWallet
 
+from .lnurl_pay_scene import fresh_registry
 from .qt_util import delete_qobject
 from .test_qml_privacy_send import _Labels
 from ..test_lnurl_success import ln_invoice, CANARY
@@ -94,23 +101,24 @@ class Hold:
         self.ends += 1
 
 
-class TestLnurlPayObject(_Labels):
+class _ObjectCells(_Labels):
+    """what every cell of this file starts from: a wallet, a page's object over it, the script of the core"""
 
     def setUp(self):
         super().setUp()
-        qelnurlpay._sessions.clear()
-        qelnurlpay._releasing.clear()
+        fresh_registry()
         self._pages = []
         self.addCleanup(lambda: [delete_qobject(p) for p in self._pages])
 
     async def make(self, service, *, can_send_msat=10 ** 9, lightning=True, script=None, **pi_kw):
         """(QEWallet, QELnurlPay, rec) — rec: the general dialogs, the authentications asked, the invoices handed to the
-        core (amount msat), the hold, the htlcs unresolved (a set of keys the cell writes), the outcomes shown"""
+        core (amount msat), the hold, the htlcs unresolved (a set of keys the cell writes), the outcomes shown, «Can
+        send» (msat; the cell moves it)"""
         qw = QEWallet(self.wallet())
         self.addCleanup(delete_qobject, qw)
         self.addCleanup(qw.unregister_callbacks)
         rec = types.SimpleNamespace(failed=[], auth=[], paid=[], hold=Hold(), unresolved=set(), outcomes=[],
-                                    states=[], service=service, door=[])
+                                    states=[], service=service, door=[], can_send=can_send_msat)
         qw.paymentFailed.connect(lambda key, reason: rec.failed.append((key, reason)))
 
         async def pay_invoice(lnworker, invoice, **kwargs):
@@ -124,7 +132,7 @@ class TestLnurlPayObject(_Labels):
         def show(view, paid, text):
             rec.outcomes.append((paid, text))
             return real_show(view, paid, text)
-        for p in (mock.patch.object(QEWallet, 'lightning_can_send_msat', new=lambda self: can_send_msat),
+        for p in (mock.patch.object(QEWallet, 'lightning_can_send_msat', new=lambda self: rec.can_send),
                   mock.patch.object(QEWallet, 'isLightning', new=property(lambda self: lightning)),
                   mock.patch.object(LNWallet, 'pay_invoice', new=pay_invoice),
                   mock.patch.object(LNWallet, 'has_unresolved_sent_htlcs',
@@ -157,6 +165,22 @@ class TestLnurlPayObject(_Labels):
         lp.pay()
         lp.authProceed()
         await self.settle()
+
+    async def held_part(self):
+        """a press whose call returned False with a part still in flight: (qw, lp, rec, key)"""
+        pr = ln_invoice(amount_msat=1_000_000)
+        key = key_of(pr)
+
+        async def script(ln, inv):
+            rec_.unresolved.add(inv.get_id())
+            return False, []
+        qw, lp, rec_ = await self.make(Service({'pr': pr}), script=script)
+        self.typed(lp, 1_000)
+        await self.press(lp)
+        return qw, lp, rec_, key
+
+
+class TestLnurlPayObject(_ObjectCells):
 
     # -- the money (D3, D13) --
 
@@ -276,7 +300,7 @@ class TestLnurlPayObject(_Labels):
         self.assertEqual(('done', False, text, [], []), (lp.state, lp.paid, lp.outcomeText, rec.paid, rec.failed))
         if key is not None:
             self.assertIsNone(qw.wallet.get_invoice(key))
-            self.assertFalse(qelnurlpay.owns_failure(key))
+            self.assertFalse(qelnurlpay.owns_failure(qw.wallet, key))
         self.assertEqual(({}, (1, 1), True), (qelnurlpay._sessions, (rec.hold.notes, rec.hold.ends), lp.canPay))
 
     async def test_the_servers_error(self):
@@ -415,7 +439,7 @@ class TestLnurlPayObject(_Labels):
         with mock.patch.object(Abstract_Wallet, 'save_invoice', side_effect=RuntimeError('disk (cell)')):
             await self.press(lp)
         self.assertEqual(('done', T_GENERAL, [], [], False), (lp.state, lp.outcomeText, rec.paid, rec.failed,
-                                                              qelnurlpay.owns_failure(key_of(pr))))
+                                                              qelnurlpay.owns_failure(qw.wallet, key_of(pr))))
 
     async def test_a_cancellation(self):
         async def script(ln, inv):
@@ -443,23 +467,10 @@ class TestLnurlPayObject(_Labels):
             lp._session._recheck()
         self.assertEqual([(True, T_SENT)], rec.outcomes)
 
-    async def held_part(self, *, script_reason=None):
-        """a press whose call returned False with a part still in flight: (qw, lp, rec, key)"""
-        pr = ln_invoice(amount_msat=1_000_000)
-        key = key_of(pr)
-
-        async def script(ln, inv):
-            rec_.unresolved.add(inv.get_id())
-            return False, []
-        qw, lp, rec_ = await self.make(Service({'pr': pr}), script=script)
-        self.typed(lp, 1_000)
-        await self.press(lp)
-        return qw, lp, rec_, key
-
     async def test_parts_in_flight_then_paid(self):
         # V6: no outcome at the return while a part is unresolved; its fulfilment decides «paid» once
         qw, lp, rec, key = await self.held_part()
-        self.assertEqual(('paying', [], True), (lp.state, rec.outcomes, qelnurlpay.owns_failure(key)))
+        self.assertEqual(('paying', [], True), (lp.state, rec.outcomes, qelnurlpay.owns_failure(qw.wallet, key)))
         rec.unresolved.discard(key)
         with mock.patch.object(LNWallet, 'get_payment_status', new=lambda ln, h, direction: PR_PAID):
             util.trigger_callback('payment_succeeded', qw.wallet, key)
@@ -499,7 +510,7 @@ class TestLnurlPayObject(_Labels):
         rec.unresolved.discard(key)
         util.trigger_callback('payment_failed', qw.wallet, key, 'First (cell)')
         await self.settle()
-        self.assertEqual(([], False), (rec.failed, qelnurlpay.owns_failure(key)))
+        self.assertEqual(([], False), (rec.failed, qelnurlpay.owns_failure(qw.wallet, key)))
         util.trigger_callback('payment_failed', qw.wallet, key, 'Again (cell)')
         await self.settle()
         self.assertEqual([(key, 'Again (cell)')], rec.failed)
@@ -588,3 +599,158 @@ class TestLnurlPayObject(_Labels):
         await self.settle()
         self.assertEqual(([], 0, 'edit', True, False), (rec.paid, rec.hold.notes, lp.state, lp.busyElsewhere,
                                                          lp.canPay))
+
+
+class TestWhatMovesWhileThePageWaits(_ObjectCells):
+
+    # -- «Can send» moves (D12: balanceChanged; review A1, P6) --
+
+    async def test_can_send_falls_during_the_authentication(self):
+        # review A1: a peer goes offline while the password is typed — nothing is asked or paid, the page is back to
+        # editing with the reason (overCanSend); «Can send» back: «Pay» by itself, and it pays
+        service = Service({'pr': ln_invoice(amount_msat=1_000_000)})
+        qw, lp, rec = await self.make(service)
+        self.typed(lp, 1_000)
+        lp.pay()
+        self.assertEqual(('auth', ['payment_auth']), (lp.state, rec.auth))   # (the premise)
+        rec.can_send = 0
+        qw.balanceChanged.emit()   # as QEWallet._balance_changed on the core's channel event
+        lp.authProceed()
+        await self.settle()
+        self.assertEqual(('edit', False, True, [], [], 0, {}),
+                         (lp.state, lp.canPay, lp.overCanSend, service.queries, rec.paid, rec.hold.notes,
+                          qelnurlpay._sessions))
+        read = []
+        lp.changed.connect(lambda: read.append(lp.canPay))
+        rec.can_send = 10 ** 9
+        qw.balanceChanged.emit()
+        self.assertEqual([True], read[-1:])
+        await self.press(lp)
+        self.assertEqual(([{'amount': 1_000_000}], [1_000_000], True), (service.queries, rec.paid, lp.paid))
+
+    async def test_pay_follows_the_wallets_can_send(self):
+        # D12: a link opened the app, its channels connect after the page stands: «Pay» comes on, and goes off, with the
+        # wallet's own signal — read as QML reads it, at `changed`
+        qw, lp, rec = await self.make(Service({'pr': ln_invoice()}), can_send_msat=0)
+        self.typed(lp, 1_000)
+        self.assertFalse(lp.canPay)
+        read = []
+        lp.changed.connect(lambda: read.append((lp.canPay, lp.overCanSend)))
+        for can_send, expected in ((1_000_000, (True, False)), (999_999, (False, True))):
+            with self.subTest(can_send=can_send):
+                del read[:]
+                rec.can_send = can_send
+                qw.balanceChanged.emit()
+                self.assertEqual([expected], read[-1:])
+
+    # -- a part in flight after the return resolves by its htlc event alone (V6, P6) --
+
+    async def part_resolves(self, event, *, paid, left):
+        """the last part of held_part ends: the core's event, THEN the payment's status, in one turn (as
+        LNWallet.htlc_fulfilled sets it); no payment_succeeded or payment_failed comes"""
+        qw, lp, rec, key = await self.held_part()
+        self.assertEqual(('paying', []), (lp.state, rec.outcomes))   # (the premise: no outcome at the return)
+        if left:
+            lp.leave()
+        status = []
+        real = LNWallet.get_payment_status
+        with mock.patch.object(LNWallet, 'get_payment_status',
+                               new=lambda ln, h, direction: PR_PAID if status else real(ln, h, direction=direction)):
+            rec.unresolved.discard(key)
+            util.trigger_callback(event, bytes.fromhex(key), None, 0)
+            if paid:
+                status.append(PR_PAID)
+            await self.settle()
+        return rec.outcomes, rec.failed, qelnurlpay._sessions, qelnurlpay.owns_failure(qw.wallet, key)
+
+    async def test_the_last_part_fulfilled(self):
+        self.assertEqual(([(True, T_SENT)], [], {}, False),
+                         await self.part_resolves('htlc_fulfilled', paid=True, left=False))
+
+    async def test_the_last_part_failed(self):
+        for left, expected in ((False, ([(False, T_GENERAL)], [], {}, False)),
+                               (True, ([], [('', T_GENERAL)], {}, False))):
+            with self.subTest(left=left):
+                self.assertEqual(expected, await self.part_resolves('htlc_failed', paid=False, left=left))
+
+    async def test_paid_while_a_part_is_still_out(self):
+        # the first part fulfilled — paid at once; another part still out keeps the recipient (D10) until its own htlc
+        # event, which says nothing a second time
+        paid = []
+
+        async def script(ln, inv):
+            rec_.unresolved.add(inv.get_id())
+            paid.append(True)
+            util.trigger_callback('payment_succeeded', ln.wallet, inv.get_id())
+            return True, []
+        pr = ln_invoice(amount_msat=1_000_000)
+        key = key_of(pr)
+        real = LNWallet.get_payment_status
+        qw, lp, rec_ = await self.make(Service({'pr': pr}), script=script)
+        self.typed(lp, 1_000)
+        with mock.patch.object(LNWallet, 'get_payment_status',
+                               new=lambda ln, h, direction: PR_PAID if paid else real(ln, h, direction=direction)):
+            await self.press(lp)
+            other = self.page(qw, rec_)
+            self.typed(other, 1_000)
+            held = (list(rec_.outcomes), other.canPay, other.busyElsewhere)
+            rec_.unresolved.discard(key)
+            util.trigger_callback('htlc_fulfilled', bytes.fromhex(key), None, 1)
+            await self.settle()
+        self.assertEqual((([(True, T_SENT)], False, True), ([(True, T_SENT)], True, False), {}),
+                         (held, (rec_.outcomes, other.canPay, other.busyElsewhere), qelnurlpay._sessions))
+
+    # -- the hash belongs to one wallet object (D5, review A2) --
+
+    async def test_the_same_hash_failing_in_another_wallet_object(self):
+        # a part stuck, the wallet renamed (QEDaemon.renameWallet: a new wallet object): the old object's session stays
+        # in the registry; the invoice, saved, is paid again from the list in the new object and fails — one general
+        # dialog, the new object's. The second half: the old session released in the very turn of the new failure
+        qw, lp, rec, key = await self.held_part()
+        lp.leave()
+        renamed = QEWallet(self.wallet())
+        self.addCleanup(delete_qobject, renamed)
+        self.addCleanup(renamed.unregister_callbacks)
+        shown = []
+        renamed.paymentFailed.connect(lambda k, reason: shown.append((k, reason)))
+        self.assertEqual(1, len(qelnurlpay._sessions))   # (the premise: the old session is there)
+        util.trigger_callback('payment_failed', renamed.wallet, key, 'New object (cell)')
+        await self.settle()
+        self.assertEqual(([(key, 'New object (cell)')], [], []), (shown, rec.failed, rec.outcomes))
+        del shown[:]
+        rec.unresolved.discard(key)
+        util.trigger_callback('payment_failed', qw.wallet, key, 'Old object (cell)')
+        util.trigger_callback('payment_failed', renamed.wallet, key, 'Same turn (cell)')
+        await self.settle()
+        self.assertEqual(([(key, 'Same turn (cell)')], [('', 'Old object (cell)')], []),
+                         (shown, rec.failed, rec.outcomes))
+
+    # -- the service's numbers (review A6) --
+
+    async def test_numbers_past_the_pages_types(self):
+        # read as QML reads them, through Qt's property system ('qint64', 'int'): no exception, and by hand — at most
+        # 21 000 000 BTC in sat, at most the largest 'int'; below zero is zero, for a comment «none»
+        pr = ln_invoice(amount_msat=1_000_000)
+        qw, lp, rec = await self.make(Service({'pr': pr}))
+        raised = []
+        for (lo, hi, comment), shown, can_pay in (
+                ((1, 9_223_372_036_854_775_808, 0), (1, 2_100_000_000_000_000, 0), True),
+                ((-5, 100_000, 2_147_483_648), (0, 100_000, 2_147_483_647), True),
+                ((1, 100_000, -1), (1, 100_000, 0), True),
+                ((9_223_372_036_854_775_808, 9_223_372_036_854_775_808, 0),
+                 (2_100_000_000_000_000, 2_100_000_000_000_000, 0), False)):
+            with self.subTest(lo=lo, hi=hi, comment=comment), \
+                    mock.patch.object(sys, 'excepthook', new=lambda kind, *a: raised.append(kind.__name__)):
+                del raised[:]
+                page = self.page(qw, rec, min_sat=lo, max_sat=hi, comment_allowed=comment)
+                self.typed(page, 1_000)
+                got = tuple(page.property(name) for name in ('minSat', 'maxSat', 'commentAllowed'))
+                fixed = page.fixedAmount
+                self.assertEqual((shown, [], can_pay), (got, raised, page.property('canPay')))
+                self.assertEqual((shown[0], shown[0] * 1000, []),
+                                 (fixed.property('satsInt'), fixed.property('msatsInt'), raised))
+        # a negative comment limit is «no comment», and the payment goes without one
+        page = self.page(qw, rec, comment_allowed=-1)
+        self.typed(page, 1_000)
+        await self.press(page)
+        self.assertEqual(([{'amount': 1_000_000}], [1_000_000], True), (rec.service.queries, rec.paid, page.paid))

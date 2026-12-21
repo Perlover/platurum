@@ -3,7 +3,21 @@ REAL LnurlPayPage.qml — what the page reads of it, set by a cell; what the pag
 CALLS. Added to the scene scripts of test_qml_max_switch_swipe (the page's scenes, test_lnurl_pay_page.py) and of
 test_qml_keyboard_tap (the tap: test_lnurl_pay_keyboard.py, the badge line), as offer_pay_scene does for the offer page;
 neither of those files' scripts is changed by it.
+
+fresh_registry() is for the cells that make the REAL object in the test process: called in their setUp.
 """
+
+
+def fresh_registry() -> None:
+    """the module state of qelnurlpay as a process that has just started has it: no session, no listener, no hub. Called
+    in the setUp of every test class that makes a QELnurlPay in this process. The app has one QApplication for its whole
+    life and so one hub; a test class deletes its QCoreApplication when it ends (qt_util.create_qcoreapplication), which
+    deletes the hub with it — the next class in the process would find a deleted one (fix round 1, review I2)"""
+    from electrum.gui.qml import qelnurlpay
+    qelnurlpay._sessions.clear()
+    qelnurlpay._releasing.clear()
+    qelnurlpay._listeners.clear()
+    qelnurlpay._the_hub = None
 
 STUB = r'''
 STUBS = []

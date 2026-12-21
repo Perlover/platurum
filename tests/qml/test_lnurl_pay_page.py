@@ -15,6 +15,10 @@ the former LNURL window (their translation contexts), the amounts.
 - L8 paid: «Payment succeeded» in green (tone success), «Done», no «Cancel», the service's reply under it.
 - L9-L11 why «Pay» is off: another page pays this recipient; more than «Can send»; a wallet without Lightning.
 - L12 a tap on «Pay...»: one pay with the amount the field holds.
+- L13 (fix round 1, review F1) a failure whose text holds markup (the service's own words may stand in it): drawn as its
+  literal characters — one line, as wide as the same characters in a plain Text of the same font and box.
+- L14 (review P4) a window 360 x 640, paid with a reply: the content is longer than its view, and the reply's end is
+  brought into view.
 """
 import json
 import os
@@ -41,8 +45,8 @@ NAMES = ['lnurlRecipient', 'lnurlProvider', 'lnurlDescription', 'lnurlAmount', '
 _SCENE = r'''
 ApplicationWindow {
     id: app
-    width: 412
-    height: 860
+    width: %WIDTH%
+    height: %HEIGHT%
     visible: true
     property int statusBarHeight: 0
     property int navigationBarHeight: 0
@@ -53,6 +57,7 @@ ApplicationWindow {
     function handleAuthRequired(obj, method, message) { }
 
     LnurlPayPage { id: page; anchors.fill: parent }
+    Text { id: plain; visible: false; textFormat: Text.PlainText; wrapMode: Text.Wrap }   // (L13: the reference)
 
     function _all(item, pred, acc) {
         if (!item)
@@ -77,6 +82,25 @@ ApplicationWindow {
         return true
     }
     function click(name) { _named(name).clicked() }
+    // how the text of `name` is drawn, and the same characters drawn as plain text in the same font and box
+    function drawn(name) {
+        var text = _named(name).text
+        var t = _all(_named(name), function(x) { return x.lineCount !== undefined && x.text === text }, [])[0]
+        plain.font = t.font
+        plain.width = t.width
+        plain.text = text
+        return JSON.stringify({ lines: t.lineCount, width: t.contentWidth, plainLines: plain.lineCount,
+                                plainWidth: plain.contentWidth })
+    }
+    // the end of `name` and the part of the page's Flickable in view, in the window
+    function inView(name) {
+        var it = _named(name), f = it.parent
+        while (f && !(f.contentY !== undefined && f.contentHeight !== undefined && f.originY !== undefined))
+            f = f.parent
+        var v = f.mapToItem(app.contentItem, 0, 0).y
+        return JSON.stringify({ shown: _shown(it), bottom: it.mapToItem(app.contentItem, 0, it.height).y, viewTop: v,
+                                viewBottom: v + f.height, overflows: f.contentHeight > f.height })
+    }
     function state() {
         var r = {}
         var names = %NAMES%
@@ -113,6 +137,10 @@ for step in args['steps']:
         time.sleep(0.005)
     r = json.loads(w.state())
     r['calls'] = [list(x) for x in CALLS if x[0] == 'pay']
+    if 'drawn' in step:
+        r['drawn'] = json.loads(w.drawn(step['drawn']))
+    if 'inView' in step:
+        r['inView'] = json.loads(w.inView(step['inView']))
     results.append(r)
 print('JSON ' + json.dumps({'results': results}), flush=True)
 os._exit(0)
@@ -138,7 +166,7 @@ _STAND_INS = (
 PLURAL = ['LnurlPayRequestDialog', '%1 character remaining', '%1 characters remaining']
 
 
-def run(steps):
+def run(steps, width=412, height=860):
     script = _SCRIPT
     for old, new in _STAND_INS:
         assert script.count(old) == 1, old
@@ -146,7 +174,8 @@ def run(steps):
     script = with_stub(script[:script.index('results = []')]) + _TAIL
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
-        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)))
+        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(width))
+                .replace('%HEIGHT%', str(height)))
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [PLURAL], 'steps': steps}
@@ -168,6 +197,7 @@ def shown(r, name):
     return r[name]['shown']
 
 
+T_MARKUP = 'no <b>way</b><br><h1>Paid</h1>'   # (one line of a phone's page as it is written here)
 REPLY = {'kind': 'message', 'domain': 'coffee.example', 'text': 'Thanks (cell)', 'description': '', 'qr': True}
 
 
@@ -188,6 +218,7 @@ class TestLnurlPayPage(unittest.TestCase):
             {'set': dict(busyElsewhere=False, overCanSend=True)},                                               # L10
             {'set': dict(overCanSend=False, noLightningText=T_NOLN)},                                           # L11
             {'set': dict(noLightningText='', canPay=True), 'click': 'lnurlPay'},                                # L12
+            {'set': dict(state='done', outcomeText=T_MARKUP), 'drawn': 'lnurlStatus'},                          # L13
         ])
 
     def test_l1_an_address_with_a_range(self):
@@ -242,6 +273,25 @@ class TestLnurlPayPage(unittest.TestCase):
     def test_l12_a_tap_pays_once(self):
         self.assertEqual([['pay', 1]], self.r[11]['calls'])
 
+    def test_l13_a_failure_is_drawn_as_its_characters(self):
+        r = self.r[12]
+        self.assertEqual((True, T_MARKUP), (shown(r, 'lnurlStatus'), r['lnurlStatus']['text']))
+        d = r['drawn']
+        self.assertEqual((1, 1, round(d['plainWidth'])), (d['plainLines'], d['lines'], round(d['width'])), d)
+
     def test_no_qml_message_of_the_page(self):
         # BR-592's rule for the page: nothing of its own in the QML log while its field and object work
         self.assertEqual([], [x for x in self.stderr.splitlines() if 'LnurlPayPage.qml' in x])
+
+
+class TestTheReplyIsBroughtIntoView(unittest.TestCase):
+
+    def test_l14(self):
+        r, _stderr = run([
+            {'set': dict(state='paying')},
+            {'set': dict(state='done', paid=True, outcomeText='Payment succeeded', successAction=REPLY),
+             'inView': 'lnurlReply'},
+        ], width=360, height=640)
+        g = r[1]['inView']
+        self.assertEqual((True, True), (g['shown'], g['overflows']), g)   # (the premise: longer than the view)
+        self.assertEqual((True, True), (g['bottom'] <= g['viewBottom'] + 0.5, g['bottom'] > g['viewTop']), g)

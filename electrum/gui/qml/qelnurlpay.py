@@ -11,18 +11,19 @@ invoice's state in this wallet (D11), the record of the reply and the invoice sa
 The payment belongs to the session, never to the page (D2): the module's registry holds it from its start until its
 release, one live session per recipient (D10), and its one outcome (D4) goes to the page while the page is there, else a
 failure to the wallet's general dialog (QEWallet.paymentFailed) and a success to main.qml's «Payment succeeded» snackbar of
-the core's own event. While a session's payment hashes are in the registry the general dialog stays silent for them
-(owns_failure, read by QEWallet.on_event_payment_failed; D5).
+the core's own event. While a session's payment hashes are in the registry the general dialog of ITS wallet stays silent
+for them (owns_failure, read by QEWallet.on_event_payment_failed; D5).
 """
 import asyncio
 import copy
 import threading
 import weakref
-from typing import Optional, Callable, Dict, List, Tuple, Any, TYPE_CHECKING
+from typing import Optional, Callable, Dict, List, Set, Tuple, Any, TYPE_CHECKING
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
 from electrum import util
+from electrum.bitcoin import COIN, TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
 from electrum.i18n import _
 from electrum.invoices import PR_PAID, PR_UNPAID, PR_FAILED, PR_EXPIRED
 from electrum.lnurl import make_lnurl_pay_record, success_action_view, ascii_host, host_of_url
@@ -43,6 +44,16 @@ if TYPE_CHECKING:
 
 
 _logger = get_logger(__name__)
+
+# (fix round 1, review A6) the service's numbers are integers of any size and sign, the page's properties are 'qint64'
+# and 'int' (as qeofferpay.py's EXPIRY_SHOWN_MAX): what the page shows of them is held within these
+SAT_SHOWN_MAX = TOTAL_COIN_SUPPLY_LIMIT_IN_BTC * COIN   # every sat there will be: nobody sends more
+COMMENT_SHOWN_MAX = 2 ** 31 - 1   # an 'int' of QML; no comment is as long
+
+
+def _shown_number(value: int, most: int) -> int:
+    """a number of the service as the page shows it: never below 0, never above `most`"""
+    return max(0, min(int(value), most))
 
 
 def invoice_refused_text() -> str:
@@ -65,15 +76,19 @@ def recipient_key(wallet: 'Abstract_Wallet', pi: PaymentIdentifier) -> Tuple[int
 
 _lock = threading.RLock()
 _sessions = {}  # type: Dict[Tuple[int, str], LnurlPayment]   # the sessions not released yet (held strongly: D2)
-_releasing = set()  # type: set   # the hashes of sessions released in the current turn of the loop (D5)
+# (wallet, hash) of the sessions released in the current turn of the loop (D5)
+_releasing = set()  # type: Set[Tuple[Abstract_Wallet, str]]
 _listeners = []  # type: List[weakref.ref]   # told when a session starts or is released (any thread)
 
 
-def owns_failure(key: str) -> bool:
-    """True while `key` (a payment hash, hex) belongs to a session in the registry, or to one released in the current
-    turn of the loop: its payment_failed is that session's one outcome, never the general dialog's (D5)"""
+def owns_failure(wallet: 'Abstract_Wallet', key: str) -> bool:
+    """True while `key` (a payment hash, hex) belongs to a session OF THIS WALLET OBJECT in the registry, or to one
+    released in the current turn of the loop: its payment_failed is that session's one outcome, never the general
+    dialog's (D5). Another object's session hears nothing of this wallet's events (_mine): it silences nothing here
+    (review A2 — a renamed wallet is a new object, a session stuck on the old one stays in the registry)"""
     with _lock:
-        return key in _releasing or any(key in s.hashes for s in _sessions.values())
+        return (wallet, key) in _releasing or any(
+            s.wallet is wallet and key in s.hashes for s in _sessions.values())
 
 
 def live_session(wallet: 'Abstract_Wallet', pi: PaymentIdentifier) -> Optional['LnurlPayment']:
@@ -102,9 +117,9 @@ def _notify_listeners() -> None:
             _logger.info(f'lnurl payment listener: {type(e).__name__}')
 
 
-def _forget(hashes: List[str]) -> None:
+def _forget(released: List[Tuple['Abstract_Wallet', str]]) -> None:
     with _lock:
-        _releasing.difference_update(hashes)
+        _releasing.difference_update(released)
 
 
 class LnurlPaymentHooks:
@@ -342,16 +357,16 @@ class LnurlPayment:
             self.released = True
             if _sessions.get(self.key) is self:
                 del _sessions[self.key]
-            hashes = list(self.hashes)
+            released = [(self.wallet, key) for key in self.hashes]
             # D5: a payment_failed handled in this same turn (its other listeners run inline after this one) is still
             # this session's
-            _releasing.update(hashes)
+            _releasing.update(released)
             for cb in (self._cb_succeeded, self._cb_failed, self._cb_htlc):
                 util.unregister_callback(cb)
-        if hashes:
+        if released:
             # (check v2 E3) a release with hashes runs on the loop thread (run's end, an event, the htlc re-read); the
             # release of a run never scheduled has none and takes no loop
-            self._loop.call_soon(_forget, hashes)
+            self._loop.call_soon(_forget, released)
         try:
             self.hooks.on_changed()
         except Exception as e:
@@ -515,8 +530,8 @@ class QELnurlPay(AuthMixin, QObject):
         self._pi = pi
         self._data = pi.lnurl_data if pi is not None else None
         if self._data is not None:
-            self._fixed = QEAmount(amount_sat=self._data.min_sendable_sat,
-                                   amount_msat=self._data.min_sendable_sat * 1000)
+            shown = _shown_number(self._data.min_sendable_sat, SAT_SHOWN_MAX)
+            self._fixed = QEAmount(amount_sat=shown, amount_msat=shown * 1000)
         self.piChanged.emit()
         self._refresh()
 
@@ -572,11 +587,11 @@ class QELnurlPay(AuthMixin, QObject):
 
     @pyqtProperty('qint64', notify=piChanged)
     def minSat(self):
-        return self._data.min_sendable_sat if self._data is not None else 0
+        return _shown_number(self._data.min_sendable_sat, SAT_SHOWN_MAX) if self._data is not None else 0
 
     @pyqtProperty('qint64', notify=piChanged)
     def maxSat(self):
-        return self._data.max_sendable_sat if self._data is not None else 0
+        return _shown_number(self._data.max_sendable_sat, SAT_SHOWN_MAX) if self._data is not None else 0
 
     @pyqtProperty(bool, notify=piChanged)
     def hasFixedAmount(self):
@@ -588,7 +603,8 @@ class QELnurlPay(AuthMixin, QObject):
 
     @pyqtProperty(int, notify=piChanged)
     def commentAllowed(self):
-        return int(self._data.comment_allowed or 0) if self._data is not None else 0
+        """the characters of a comment the service takes, 0 when it takes none (a negative limit: none)"""
+        return _shown_number(self._data.comment_allowed or 0, COMMENT_SHOWN_MAX) if self._data is not None else 0
 
     # --- computed in Python ---
     def _asked_sat(self) -> Optional[int]:
@@ -728,7 +744,12 @@ class QELnurlPay(AuthMixin, QObject):
     def _pay_authed(self) -> None:
         """after the authentication: one LnurlPayment for this press, unless a live one holds the recipient (then nothing
         starts and no payment hold is noted); under the payment hold until the press returns"""
-        if self._state != self.AUTH or not self._can_press():
+        if self._state != self.AUTH:
+            return
+        if not self._can_press():
+            # (review A1) what «Pay» required is gone — «Can send» fell while the authentication was open (a peer went
+            # offline): nothing starts, the page says why and offers «Pay» again when it can
+            self._set_state(self.EDIT)
             return
         link = _Link(self, self._wallet)
         session = LnurlPayment(self._wallet.wallet, self._pi, amount_sat=self._asked_sat(),

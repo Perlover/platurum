@@ -692,7 +692,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 self._logger.debug('payment_failed of an offer payment: told by its outcome')
                 return
             # Platurum (BR-676, track lnurl-pay-page plan v2 D5): the same for a payment of an LNURL-pay page
-            if qelnurlpay.owns_failure(key):
+            if qelnurlpay.owns_failure(self.wallet, key):
                 self._logger.debug('payment_failed of an LNURL-pay page: told by its outcome')
                 return
             # Platurum (BR-17): "No path found" while the network map is still loading says so

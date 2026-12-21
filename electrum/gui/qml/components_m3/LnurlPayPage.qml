@@ -295,6 +295,7 @@ M3Page {
                     Layout.fillWidth: true
                     compact: true
                     visible: text !== ''
+                    textFormat: Text.PlainText   // a failure may carry the service's own words: never markup
                     iconStyle: lnurlPay.state === 'done' && lnurlPay.paid
                         ? M3InfoText.IconStyle.Done
                         : M3InfoText.IconStyle.Info

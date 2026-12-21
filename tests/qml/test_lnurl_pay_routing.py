@@ -5,7 +5,8 @@
   windows; the parser emits lnurlRetrieved, then lnurlPayResolved, as qeinvoice.py on_lnurl_pay): the request opens
   ONE page, the LNURL-pay page — no window, no invoice page; an invoice page of the shared parser under it is marked
   superseded once it stands (it no longer holds what it was opened for), an invoice page of another object is not;
-  nothing in the flow asks the parser for an invoice (its lnurlGetInvoice: 0 calls, the stand-in records it).
+  nothing in the flow asks the parser for an invoice (its lnurlGetInvoice: 0 calls, the stand-in records it); the page
+  holds the very identifier the parser emitted, not another object and not none (fix round 1, review P1).
 - TestEveryCarrierOnePage (behaviour, Python): the app's resolver (REAL QEPIResolver) over a real mock Lightning wallet,
   its identifier handed to the REAL QEInvoiceParser as PaymentFlow does (test_pay_parse_routing's kit): a Lightning
   address, `lightning:` with it (check N13), a bech32 LNURL and `lightning:` with it — each gives exactly one
@@ -43,6 +44,12 @@ _SCENE = _wn._WALLET[:-2] + r'''
         return JSON.stringify({ pages: r, dialog: app.lastDialog === null ? null : app.lastDialog.objectName,
                                 asked: view.paymentFlow.invoiceParser.lnurlInvoicesAsked })
     }
+    // the identifier the page on top was given: is it the one the parser emitted?
+    function handed() {
+        var pi = stackView.currentItem.pi
+        return JSON.stringify({ top: stackView.currentItem.objectName, given: !!pi,
+                                emitted: !!pi && view.paymentFlow.invoiceParser.isEmitted(pi) })
+    }
 }
 '''
 
@@ -54,7 +61,12 @@ _ASK_RECORDER = (
     "    @pyqtSlot()\n    @pyqtSlot(str)\n"
     "    def lnurlGetInvoice(self, comment=None):   # recorded: the flow must never call it (BR-676)\n"
     "        self._asked = getattr(self, '_asked', 0) + 1\n\n"
+    "    @pyqtSlot(object, result=bool)\n"
+    "    def isEmitted(self, pi):\n        return pi is self._emitted\n\n"
     "    @pyqtSlot()\n    def announceLnurlPay(self):\n")
+_EMITTED = (
+    "        self.lnurlPayResolved.emit(object())\n",
+    "        self._emitted = object()   # kept: isEmitted\n        self.lnurlPayResolved.emit(self._emitted)\n")
 
 
 class TestLnurlPayRoute(_wn._Scenes):
@@ -67,11 +79,11 @@ class TestLnurlPayRoute(_wn._Scenes):
             f.write(_STUB_PAGE)
 
     def walk(self, steps):
-        old, new = _ASK_RECORDER
-        assert _wn._DRIVER.count(old) == 1
         driver = _wn._DRIVER
         try:
-            _wn._DRIVER = driver.replace(old, new)
+            for old, new in (_ASK_RECORDER, _EMITTED):
+                assert _wn._DRIVER.count(old) == 1, old
+                _wn._DRIVER = _wn._DRIVER.replace(old, new)
             return self.play(_SCENE, steps, copy='wallet', keys=_wn.UPDATE)
         finally:
             _wn._DRIVER = driver
@@ -80,6 +92,10 @@ class TestLnurlPayRoute(_wn._Scenes):
         r = self.walk([['q', ['open']], ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['pages']]])
         self.assertEqual({'pages': [['M3WalletMainView', None], ['stubLnurlPayPage', None]], 'dialog': None,
                           'asked': 0}, r[3])
+
+    def test_the_page_holds_the_request(self):
+        r = self.walk([['q', ['open']], ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['handed']]])
+        self.assertEqual({'top': 'stubLnurlPayPage', 'given': True, 'emitted': True}, r[3])
 
     def test_an_invoice_page_of_the_parser_is_superseded(self):
         r = self.walk([['q', ['open']], ['q', ['pushPage', True]], ['q', ['lnurlPay']], ['settle', 0.3],

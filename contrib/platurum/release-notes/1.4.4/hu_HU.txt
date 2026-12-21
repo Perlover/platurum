@@ -1,0 +1,3 @@
+• A Lightning címre vagy LNURL-linkkel indított fizetés mostantól egyetlen oldalon zajlik, az összegtől az eredményig.
+• Ha egy ajánlat kifizetése vagy egy Lightning címre indított fizetés épp akkor hiúsul meg, amikor elhagyod a fizetés oldalát, az alkalmazás mostantól szól.
+• Ha a biometrikus hitelesítés ablaka nem nyitható meg, az alkalmazás mostantól a tárca jelszavát kéri, ahelyett hogy nem reagálna.

@@ -1,0 +1,3 @@
+• Lightning adresine veya LNURL bağlantısıyla yapılan ödemeler artık miktardan sonuca kadar tek bir sayfada ilerliyor.
+• Teklif ödemesi veya Lightning adresine yapılan ödeme, tam da siz ödeme sayfasından ayrılırken başarısız olursa uygulama artık bunu bildiriyor.
+• Biyometrik kimlik doğrulama penceresi açılamazsa uygulama artık tepkisiz kalmak yerine cüzdan şifresini istiyor.

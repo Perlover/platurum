@@ -1,0 +1,3 @@
+• Il pagamento a un indirizzo Lightning o tramite un link LNURL ora avviene in un'unica pagina, dall'importo al risultato.
+• Se il pagamento di un'offerta o quello a un indirizzo Lightning non riesce proprio mentre lasci la pagina del pagamento, ora l'app te lo segnala.
+• Se la finestra dell'autenticazione biometrica non può aprirsi, ora l'app chiede la password del portafoglio invece di non rispondere.

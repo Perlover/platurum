@@ -1,0 +1,3 @@
+• El pago a una dirección Lightning o con un enlace LNURL se hace ahora en una sola página, desde la cantidad hasta el resultado.
+• Si el pago de una oferta o a una dirección Lightning falla justo cuando usted sale de la página del pago, la app ahora le avisa.
+• Si no se puede abrir la ventana de autenticación biométrica, la app ahora pide la contraseña de la cartera en lugar de no responder.

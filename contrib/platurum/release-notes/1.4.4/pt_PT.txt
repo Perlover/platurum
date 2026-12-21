@@ -1,0 +1,3 @@
+• Pagar a um endereço Lightning ou através de uma ligação LNURL faz-se agora numa só página, da quantia ao resultado.
+• Se o pagamento de uma oferta ou a um endereço Lightning falhar precisamente quando está a sair da página do pagamento, a aplicação agora avisa.
+• Se a janela de autenticação biométrica não puder ser aberta, a aplicação pede agora a palavra-passe da carteira em vez de não responder.

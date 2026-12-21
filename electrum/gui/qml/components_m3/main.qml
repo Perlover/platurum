@@ -819,7 +819,8 @@ ApplicationWindow
                 console.warn("Biometric password invalid falling back to manual input")
                 // this shouldn't really happen so we better disable biometric auth
                 Biometrics.disable()
-                handleManualAuth(request.qtobject, request.method, request.authMessage)
+                handleManualAuth(request.qtobject, request.method, request.authMessage,
+                    qsTranslate('WalletDetails', 'Biometric authentication disabled. You can enable it again in the settings.'))
             }
         }
 
@@ -830,8 +831,29 @@ ApplicationWindow
             let request = app._takePendingBiometricAuth()
             if (!request)
                 return
+            // Platurum (BR-685): the stored password cannot be opened any more and biometrics were switched off: the person
+            // is told, and asked for the password at once. Told by the error, not by Biometrics.isEnabled: a cancel stays
+            // a cancel also when a wallet load has switched biometrics off meanwhile
+            var disabledText = error === 'INVALIDATED'
+                ? qsTranslate('WalletDetails', 'Biometric authentication disabled. You can enable it again in the settings.')
+                : ''
             if (request.action === 'load_wallet') {
                 app._openWalletWithoutBiometrics(request)
+                if (disabledText) {
+                    var dialog = app.messageDialog.createObject(app, {
+                        title: qsTranslate('WalletDetails', 'Biometric Authentication'),
+                        iconName: 'warning',
+                        text: disabledText
+                    })
+                    dialog.open()
+                }
+            } else if (disabledText && request.wallet === Daemon.currentWallet) {
+                // (another wallet by now, or none: cancelled below, its password must not confirm this request)
+                if (typeof request.qtobject.authProceed !== 'function') {
+                    console.log('auth dropped: the page that asked is gone')
+                    return
+                }
+                handleManualAuth(request.qtobject, request.method, request.authMessage, disabledText)
             } else {
                 console.log('biometric auth failed, not falling back to passwordDialog')
                 request.qtobject.authCancel()  // no fallback to password dialog
@@ -1109,7 +1131,8 @@ ApplicationWindow
                 app._pendingBiometricAuth = {
                     qtobject: qtobject,
                     method: method,
-                    authMessage: authMessage
+                    authMessage: authMessage,
+                    wallet: Daemon.currentWallet
                 }
                 if (Biometrics.unlock(authMessage))
                     return
@@ -1120,10 +1143,16 @@ ApplicationWindow
         handleManualAuth(qtobject, method, authMessage)
     }
 
-    function handleManualAuth(qtobject, method, authMessage) {
+    // infotext (optional): shown in the password dialog over the field
+    function handleManualAuth(qtobject, method, authMessage, infotext) {
         // 'payment_auth' should have been converted to 'wallet' at this point
         if (method === 'wallet' || method === 'wallet_password_only') {
-            var dialog = app.passwordDialog.createObject(app, authMessage ? {'title': authMessage} : {})
+            var properties = {}
+            if (authMessage)
+                properties.title = authMessage
+            if (infotext)
+                properties.infotext = infotext
+            var dialog = app.passwordDialog.createObject(app, properties)
             dialog.passwordEntered.connect(function(password) {
                 if (Daemon.currentWallet.verifyPassword(password)) {
                     dialog.close()

@@ -48,6 +48,7 @@ class QEBiometrics(AuthMixin, QObject):
     REQUEST_CODE_BIOMETRIC_ACTIVITY = 24553  # random 16 bit int
     RESULT_CODE_SETUP_FAILED = 101  # codes duplicated from BiometricActivity.java
     RESULT_CODE_POPUP_CANCELLED = 102
+    RESULT_CODE_DECRYPT_FAILED = 103  # Platurum (BR-685): the finger was accepted, the keystore key does not fit the data
 
     enablingFailed = pyqtSignal(str, arguments=['error'])
     unlockSuccess = pyqtSignal(str, arguments=['password'])
@@ -190,31 +191,46 @@ class QEBiometrics(AuthMixin, QObject):
 
         action = self._current_action
         self._current_action = None
+        password = None  # type: Optional[str]
+        # Platurum (BR-685): the stored data cannot be opened, now or ever: every later prompt would end the same way.
+        # Only what says so belongs here; a cancel, a lockout or an unavailable sensor does not
+        invalidated = (action == BiometricAction.DECRYPT
+                       and resultCode in (self.RESULT_CODE_SETUP_FAILED, self.RESULT_CODE_DECRYPT_FAILED))
 
         try:
             self.unbind()
             assert action is not None, f"received activity {resultCode=} for {requestCode=} without pending action"
             if resultCode == -1: # RESULT_OK
-                data = intent.getStringExtra(jString("data"))
                 if action == BiometricAction.ENCRYPT:
+                    data = intent.getStringExtra(jString("data"))
                     iv = intent.getStringExtra(jString("iv"))
                     encrypted_bundle = f"{iv}:{data}"
                     self._on_wrap_key_encrypted(encrypted_bundle=encrypted_bundle)
-                else:
-                    self._on_wrap_key_decrypted(wrap_key=data)
-                return
+                    return
+                try:
+                    password = self._decrypt_password(wrap_key=intent.getStringExtra(jString("data")))
+                except Exception as e:
+                    # expected after a password change that was interrupted: no crash report. Only the type: the text
+                    # of a decoding error holds decrypted bytes
+                    _logger.error(f'stored wallet password not decrypted: {type(e).__name__}')
+                    invalidated = True
         except Exception as e:  # prevent exc from getting lost
             send_exception_to_crash_reporter(e)
 
+        if password is not None:
+            self.unlockSuccess.emit(password)
+            return
+
+        disable_failed = None  # type: Optional[Exception]
         # on qml side we act on specific errors, so these error strings shouldn't be changed
-        if resultCode == self.RESULT_CODE_SETUP_FAILED and action == BiometricAction.DECRYPT:
-            # setup failed, we need to delete the biometry data, it cannot be decrypted anymore
+        if invalidated:
+            # we need to delete the biometry data, it cannot be decrypted anymore
             _logger.debug(f"biometric decryption failed, probably invalidated key")
             error = 'INVALIDATED'
             try:
                 self.disable()  # reset
             except Exception as e:  # Platurum (BR-670): e.g. the config not written; the request below is still answered
-                send_exception_to_crash_reporter(e)
+                disable_failed = e
         elif resultCode == self.RESULT_CODE_POPUP_CANCELLED:  # user clicked cancel on auth popup
             _logger.debug(f"biometric auth cancelled by user")
             error = 'CANCELLED'
@@ -224,11 +240,15 @@ class QEBiometrics(AuthMixin, QObject):
 
         if action == BiometricAction.DECRYPT:
             self.unlockError.emit(error)
+            if disable_failed is not None:
+                # after the answer: the crash window has to be over the password dialog, also in app.activeDialogs. (Not
+                # by a QTimer as in unlock(): this is Android's UI thread, without an event loop of Qt)
+                send_exception_to_crash_reporter(disable_failed)
         else:
             self.disable()  # reset
             self.enablingFailed.emit(error)
 
-    def _on_wrap_key_decrypted(self, *, wrap_key: str):
+    def _decrypt_password(self, *, wrap_key: str) -> str:
         encrypted_password_bundle = self.config.WALLET_ANDROID_BIOMETRIC_AUTH_WRAPPED_WALLET_PASSWORD
         assert encrypted_password_bundle and ':' in encrypted_password_bundle
         iv, encrypted_password = encrypted_password_bundle.split(':')
@@ -237,7 +257,7 @@ class QEBiometrics(AuthMixin, QObject):
             iv=bytes.fromhex(iv),
             data=bytes.fromhex(encrypted_password),
         )
-        self.unlockSuccess.emit(decrypted_password.decode('utf-8'))
+        return decrypted_password.decode('utf-8')
 
     def _on_wrap_key_encrypted(self, *, encrypted_bundle: str):
         self.config.WALLET_ANDROID_BIOMETRIC_AUTH_ENCRYPTED_WRAP_KEY = encrypted_bundle

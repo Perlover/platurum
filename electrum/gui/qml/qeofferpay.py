@@ -363,6 +363,12 @@ class QEOfferPay(QObject):
         """BR-680: why «Pay» is off while no amount is typed for an offer without one (the msgid is QEInvoice's)"""
         return _('Enter the amount you want to send')
 
+    @pyqtProperty(str, notify=changed)
+    def noLightningText(self):
+        """BR-680 (review round 1, A-F2): why «Pay» is off for a wallet without Lightning — another wallet loaded under the
+        page ('' with Lightning or without a wallet); the msgid and the rule are QELnurlPay.noLightningText's"""
+        return '' if self._wallet is None or self._wallet.isLightning else _('Lightning is not available for this wallet.')
+
     @pyqtProperty(QEAmount, notify=changed)
     def total(self):
         total = self._total_msat() or 0

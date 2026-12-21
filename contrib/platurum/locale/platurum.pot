@@ -1974,7 +1974,8 @@ msgstr ""
 msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr ""
 
-#: electrum/gui/qml/qelnurlpay.py:659 electrum/gui/qt/channels_list.py:370
+#: electrum/gui/qml/qelnurlpay.py:659 electrum/gui/qml/qeofferpay.py:370
+#: electrum/gui/qt/channels_list.py:370
 msgid "Lightning is not available for this wallet."
 msgstr ""
 
@@ -12428,7 +12429,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:239
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:360
 #: electrum/gui/qml/components_m3/OfferPayPage.qml:288
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:401
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:402
 msgctxt "InvoiceDialog|"
 msgid "Amount to send"
 msgstr ""
@@ -12982,7 +12983,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/InvoicePage.qml:891
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:394
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:441
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:444
 msgctxt "InvoiceDialog|"
 msgid "Pay..."
 msgstr ""
@@ -13000,7 +13001,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/InvoicePage.qml:936
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:411
 #: electrum/gui/qml/components_m3/OfferPayPage.qml:208
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:458
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:461
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
@@ -13256,37 +13257,37 @@ msgid "%1 character remaining"
 msgid_plural "%1 characters remaining"
 
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:350
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:397
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:398
 msgctxt "OfferPayPage|"
 msgid "A payment to this recipient is still in progress."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:351
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:398
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:399
 msgctxt "OfferPayPage|"
 msgid "This is more than you can send over Lightning right now."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:382
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:430
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:433
 msgctxt "OfferPayPage|"
 msgid "Paying…"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:384
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:431
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:434
 msgctxt "OfferPayPage|"
 msgid "Requesting an invoice from the recipient…"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:394
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:441
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:444
 msgctxt "OfferPayPage|"
 msgid "Done"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/LnurlPayPage.qml:411
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:458
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:461
 msgctxt "OfferPayPage|"
 msgid "Hide"
 msgstr ""
@@ -13712,13 +13713,13 @@ msgid "At most %1"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/OfferPayPage.qml:331
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:399
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:400
 msgctxt "OfferPayPage|"
 msgid "This quantity is not allowed."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/OfferPayPage.qml:340
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:401
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:402
 msgctxt "OfferPayPage|"
 msgid "Total"
 msgstr ""
@@ -13735,7 +13736,7 @@ msgid "%1 of %2 characters"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/OfferPayPage.qml:356
-#: electrum/gui/qml/components_m3/OfferPayPage.qml:400
+#: electrum/gui/qml/components_m3/OfferPayPage.qml:401
 #, qt-format
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."

@@ -390,7 +390,8 @@ M3Page {
                 // BR-680: why «Pay...» is off — the first reason that holds, in the terms of OfferPay.canPay —, else the
                 // amount the press sends: the total (the object's, in msat, never the field's text). While the payment runs
                 // the amount stays: «Can send» falls by the very htlcs that carry it. (Config.baseUnit is read for the
-                // digits to follow the unit.)
+                // digits to follow the unit.) A wallet without Lightning — another wallet loaded under the page — first,
+                // as on the LNURL page
                 M3PayNote {
                     objectName: 'paySlot'
                     visible: !offerPay.paid
@@ -400,9 +401,11 @@ M3Page {
                     readonly property string _noteText: qsTr('At most %1 characters, without control characters.').arg(offerPay.noteMax)
                     label: offerPay.quantityShown ? qsTr('Total') : qsTranslate('InvoiceDialog', 'Amount to send')
                     amountText: Config.baseUnit !== '' ? Config.formatMilliSats(offerPay.total) : ''
-                    reserve: [_busyText, _overText, _noteText].concat(offerPay.quantityShown ? [_quantityText] : [])
+                    reserve: [offerPay.noLightningText, _busyText, _overText, _noteText]
+                        .concat(offerPay.quantityShown ? [_quantityText] : [])
                         .concat(offerPay.hasFixedAmount ? [] : [offerPay.enterAmountText])
                     reason: root._running || offerPay.paid ? ''
+                        : offerPay.noLightningText !== '' ? offerPay.noLightningText
                         : offerPay.busyElsewhere ? _busyText
                         : !offerPay.quantityValid ? _quantityText
                         : !offerPay.totalKnown ? offerPay.enterAmountText

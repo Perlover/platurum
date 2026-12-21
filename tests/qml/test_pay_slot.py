@@ -18,13 +18,25 @@ and whether «Pay...» is on; the amount shown is compared with the amount of th
   the offer opened again while its hidden payment runs.
 - T typing valid → too much → empty → valid → a comment (a note), in a window as short as a page above the keyboard:
   «Pay...» and the scrolled content do not move, the place keeps its height.
+Review round 1:
+- N (A-F2) the offer page under which another wallet loads, Lightning not enabled in it (the object's wallet replaced, as
+  the page's binding to Daemon.currentWallet replaces it): its reason first — before more than «Can send», a quantity not
+  allowed, nothing typed —, «Pay...» off, no amount; the real object's predicates read at each step.
+- O (A-F4) two reasons at once, the first of the page's order shown: a payment to the recipient still running from a page
+  that was left, with more than «Can send» (and, on the offer, with nothing typed) → «still in progress»; on the LNURL
+  page an amount above the range and above «Can send» → the range; the real object's predicates read at each step.
+- B (B-F1, reviewer B's cell) after a failed press the offer page keeps its outcome; a quantity not allowed, more than «Can
+  send», nothing typed, a note too long: each its reason with «Pay...» off; valid inputs between them: the amount, on.
 Over the stand-ins of the objects (lnurl_pay_scene, offer_pay_scene) — these cells measure ONLY the page's mapping flag ->
 text -> button and the geometry, never the flags against canPay (test_lnurl_pay_object, test_offer_pay_object and the
 scenes above do):
 - G both pages in a phone's window with the app's bar, at each text size, the keyboard open and closed, a long
-  description: every reason — one of three lines among them — and the amount whole: inside the panel, not elided, not
-  under «Pay...»; the place's height the same for all of them; the largest total in msat whole too; no QML message.
+  description: every reason — one of three lines among them; the offer's without Lightning too (A-F2) — and the amount
+  whole: inside the panel, not elided, not under «Pay...», and each reason inside the place itself (B-F3); the place's
+  height the same for all of them; the largest total in msat whole too; no QML message.
 - P paid: no place; the outcome's sentence once on the page. While it runs, more than «Can send»: the amount (E1).
+- K (A-F2) the reason of a wallet without Lightning taller than every other reason of the page: the place grows to hold it
+  (it is among the reasons the place is kept for), on both pages.
 """
 import json
 import os
@@ -125,12 +137,53 @@ _O_TAIL = (f"args['offers'].update({_O_OFFERS!r})\n"
            + with_steps(oreal._TAIL, "    if step.get('back'):\n", _O_EXTRA))
 
 
-def run_lnurl(steps, **kw):
-    return lreal.run([s for s, _ in steps], scene=with_place(lreal._SCENE), tail=_L_TAIL, **kw)
+def run_lnurl(steps, tail=_L_TAIL, **kw):
+    return lreal.run([s for s, _ in steps], scene=with_place(lreal._SCENE), tail=tail, **kw)
 
 
-def run_offer(steps, **kw):
-    return oreal.run([s for s, _ in steps], scene=with_place(oreal._SCENE), tail=_O_TAIL, **kw)
+def run_offer(steps, tail=_O_TAIL, **kw):
+    return oreal.run([s for s, _ in steps], scene=with_place(oreal._SCENE), tail=tail, **kw)
+
+
+# (review round 1) the predicates of the reasons as the real object holds them after each step — the premise of a step
+# where two reasons hold at once
+_FLAGS = r'''
+def flags(names):
+    try:
+        return {n: getattr(PAGES[-1], n) for n in names} if PAGES else None
+    except RuntimeError:
+        return None
+
+
+'''
+
+
+def with_flags(tail, names):
+    anchor = "    r['object'] = obj()\n"
+    assert tail.count(anchor) == 1, anchor
+    return _FLAGS + tail.replace(anchor, anchor + f"    r['flags'] = flags({list(names)!r})\n")
+
+
+# (review round 1, A-F2) another wallet of the person's loads under the offer page: the page's binding to
+# Daemon.currentWallet hands it to the object (its wallet setter); Lightning is not enabled in it
+_NO_LIGHTNING = r'''
+class WalletWithoutLightning(Wallet):
+    wallet = types.SimpleNamespace(lnworker=None)   # its own (a session keys on it)
+    @pyqtProperty(bool, constant=True)
+    def isLightning(self): return False
+    def lightning_can_send_msat(self): return 0   # (as QEWallet.lightning_can_send_msat without Lightning)
+
+
+'''
+_O_SWITCH = r'''    if step.get('noLightning'):
+        PAGES[-1].wallet = WalletWithoutLightning()
+'''
+L_FLAGS = ('busyElsewhere', 'amountValid', 'overCanSend')
+O_FLAGS = ('noLightningText', 'busyElsewhere', 'quantityValid', 'totalKnown', 'overCanSend', 'canPay')
+_L_TAIL_FLAGS = (f"args['requests'].update({_L_REQUESTS!r})\n"
+                 + with_flags(with_steps(lreal._TAIL, "    if step.get('back'):\n", _L_EXTRA), L_FLAGS))
+_O_TAIL_FLAGS = (f"args['offers'].update({_O_OFFERS!r})\n" + _NO_LIGHTNING
+                 + with_flags(with_steps(oreal._TAIL, "    if step.get('back'):\n", _O_EXTRA + _O_SWITCH), O_FLAGS))
 
 
 REFUSED = ['refused', lreal.T_REFUSED]
@@ -319,6 +372,113 @@ class TestTypingMovesNothing(_Expected, unittest.TestCase):
         self.assert_still(self.offer)
 
 
+# (review round 1, A-F2) the offer page under which a wallet without Lightning loads
+N_STEPS = [
+    ({'open': 'free'}, (T_ENTER, None, OFF)),                                                        # 0
+    ({'type': ['offerAmountField', '0.001']}, (None, '0.00100000000BTC', ON)),                       # 1
+    ({'noLightning': True}, (T_NOLN, None, OFF)),                                                    # 2  (and over «Can send»)
+    ({'type': ['offerQuantity', '0']}, (T_NOLN, None, OFF)),                                         # 3  (and the quantity)
+    ({'type': ['offerQuantity', '1']}, (T_NOLN, None, OFF)),                                         # 4
+    ({'type': ['offerAmountField', '']}, (T_NOLN, None, OFF)),                                       # 5  (and nothing typed)
+]
+
+
+class TestOfferWithoutLightning(_Expected, unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run_offer(N_STEPS, tail=_O_TAIL_FLAGS)
+
+    def test_n_the_reason_comes_first(self):
+        self.assert_steps(N_STEPS, self.r, 'offerPay', 1, 5)
+
+    def test_n_the_premises(self):
+        # the real object: its reason, «Pay» off, and the other reason each step adds
+        self.assertEqual([('', True, True, True, False), (T_NOLN, False, True, True, True),
+                          (T_NOLN, False, False, False, False), (T_NOLN, False, True, True, True),
+                          (T_NOLN, False, True, False, False)],
+                         [(f['noLightningText'], f['canPay'], f['quantityValid'], f['totalKnown'], f['overCanSend'])
+                          for f in (self.r[i]['flags'] for i in range(1, 6))])
+
+
+# (review round 1, A-F4) the order of the reasons where two hold at once (plan D2: the first that holds is shown)
+LO_STEPS = [
+    ({'open': 'address'}, (None, '0.00000100BTC', ON)),                                              # 0
+    ({'tap': 'lnurlPay'}, (None, '0.00000100BTC', HIDDEN)),                                          # 1
+    ({'tap': 'lnurlCancel'}, None),                                                                  # 2  («Hide»)
+    ({'open': 'address'}, (T_ELSEWHERE, None, OFF)),                                                 # 3
+    ({'canSend': 0}, (T_ELSEWHERE, None, OFF)),                                                      # 4  busy + over
+    ({'finish': REFUSED}, (T_OVER, None, OFF)),                                                      # 5  over alone
+    ({'type': ['lnurlAmountField', '0.003']}, (T_RANGE, None, OFF)),                                 # 6  range + over
+]
+OO_STEPS = [
+    ({'open': 'free'}, (T_ENTER, None, OFF)),                                                        # 0
+    ({'type': ['offerAmountField', '0.001']}, (None, '0.00100000000BTC', ON)),                       # 1
+    ({'click': 'offerPay', 'live': True}, (None, '0.00100000000BTC', HIDDEN)),                       # 2
+    ({'click': 'offerCancel'}, None),                                                                # 3  («Hide»)
+    ({'open': 'free'}, (T_ELSEWHERE, None, OFF)),                                                    # 4  busy + nothing typed
+    ({'type': ['offerAmountField', '0.003']}, (T_ELSEWHERE, None, OFF)),                             # 5  busy + over
+]
+
+
+class TestTheOrderOfTheReasons(_Expected, unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.lnurl = run_lnurl(LO_STEPS, tail=_L_TAIL_FLAGS)
+        cls.offer = run_offer(OO_STEPS, tail=_O_TAIL_FLAGS)
+
+    def test_o_lnurl(self):
+        self.assert_steps(LO_STEPS, self.lnurl, 'lnurlPay', 3, 6)
+
+    def test_o_lnurl_premises(self):
+        # (busy elsewhere, the amount in the range, more than «Can send») of the real object
+        self.assertEqual([(True, True, False), (True, True, True), (False, True, True), (False, False, True)],
+                         [tuple(self.lnurl[i]['flags'][k] for k in L_FLAGS) for i in range(3, 7)])
+
+    def test_o_offer(self):
+        self.assert_steps(OO_STEPS, self.offer, 'offerPay', 4, 5)
+
+    def test_o_offer_premises(self):
+        # (busy elsewhere, a total, more than «Can send») of the real object
+        self.assertEqual([(True, False, False), (True, True, True)],
+                         [(f['busyElsewhere'], f['totalKnown'], f['overCanSend'])
+                          for f in (self.offer[i]['flags'] for i in (4, 5))])
+
+
+# (review round 1, B-F1) reviewer B's cell: after a FAILED payment the offer page keeps its outcome (state 'done') and the
+# person edits again; «Pay...» is off exactly when the place above it gives the reason. The offer without an amount
+# ('free', a quantity without upper bound); an amount typed; «Pay...»; the press fails; then a quantity not allowed, a
+# total above the stand-in wallet's «Can send», an empty amount, a note too long — each must name its reason with «Pay...»
+# off; valid inputs in between show the amount with «Pay...» on
+B_STEPS = [
+    ({'open': 'free'}, (T_ENTER, None, OFF)),                                                        # 0
+    ({'type': ['offerAmountField', '0.001']}, (None, '0.00100000000BTC', ON)),                       # 1
+    ({'click': 'offerPay'}, (None, '0.00100000000BTC', HIDDEN)),                                     # 2
+    ({'outcome': [False, 'nope (cell)']}, (None, '0.00100000000BTC', ON)),                           # 3 the failure
+    ({'type': ['offerQuantity', '0']}, (T_QUANTITY, None, OFF)),                                     # 4
+    ({'type': ['offerQuantity', '3']}, (T_OVER, None, OFF)),                                         # 5
+    ({'type': ['offerQuantity', '1']}, (None, '0.00100000000BTC', ON)),                              # 6
+    ({'type': ['offerAmountField', '']}, (T_ENTER, None, OFF)),                                      # 7
+    ({'type': ['offerAmountField', '0.001']}, (None, '0.00100000000BTC', ON)),                       # 8
+    ({'type': ['offerNote', 'n' * 65]}, (T_NOTE, None, OFF)),                                        # 9
+]
+
+
+class TestOfferReasonsAfterAFailure(_Expected, unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run_offer(B_STEPS)
+
+    def test_the_premise_the_failure_stays_on_the_page(self):
+        self.assertEqual(['done'] * 7, [self.r[i]['object']['state'] for i in range(3, 10)])
+        self.assertEqual([True] * 7, [self.r[i]['offerStatus']['shown'] for i in range(3, 10)])
+
+    def test_after_a_failure_off_exactly_with_a_reason(self):
+        self.assert_steps(B_STEPS, self.r, 'offerPay', 3, 9)
+
+
 # --- over the stand-ins: the geometry ---
 
 _PHONE = r'''
@@ -368,11 +528,13 @@ ApplicationWindow {
             f = f.parent
         var top = f.mapToItem(null, 0, f.height).y   // the panel begins where the scrolled content ends
         var payTop = pay.mapToItem(null, 0, 0).y
+        var slotTop = s.mapToItem(null, 0, 0).y, slotBottom = slotTop + s.height   // (review round 1, B-F3)
         var texts = _texts(s).map(function(t) {
             var y = t.mapToItem(null, 0, 0).y, x = t.mapToItem(null, 0, 0).x
             return { text: _read(t.text), lines: t.lineCount,
                      whole: !t.truncated && t.contentWidth <= t.width + 0.5 && t.contentHeight <= t.height + 0.5,
-                     inside: x >= 0 && x + t.width <= app.width + 0.5 && y >= top - 0.01 && y + t.height <= payTop + 0.01 }
+                     inside: x >= 0 && x + t.width <= app.width + 0.5 && y >= top - 0.01 && y + t.height <= payTop + 0.01,
+                     inSlot: y >= slotTop - 0.01 && y + t.height <= slotBottom + 0.01 }
         })
         var every = _texts(page).map(function(t) { return _read(t.text) })
         return JSON.stringify({ texts: texts, slot: _shown(s) ? s.height : null, pay: payTop, payOn: pay.enabled,
@@ -435,7 +597,8 @@ PAGES = {
     'offer': dict(page='OfferPayPage', prefix='offer', stand_in=offer_pay_scene,
                   base=dict(_EDIT, description=DESCRIPTION, quantityShown=True, quantityMax=0, totalKnown=True,
                             totalMsat=LARGEST_MSAT),
-                  reasons=[({'busyElsewhere': True}, T_ELSEWHERE), ({'busyElsewhere': False, 'quantityValid': False}, T_QUANTITY),
+                  reasons=[({'noLightningText': T_NOLN}, T_NOLN), ({'noLightningText': '', 'busyElsewhere': True}, T_ELSEWHERE),
+                           ({'busyElsewhere': False, 'quantityValid': False}, T_QUANTITY),
                            ({'quantityValid': True, 'totalKnown': False}, T_ENTER),
                            ({'totalKnown': True, 'overCanSend': True}, T_LONG),
                            ({'overCanSend': False, 'noteValid': False}, T_NOTE)],
@@ -501,9 +664,9 @@ class TestThePlaceIsWhole(unittest.TestCase):
                 with self.subTest(case=case, keyboard=keyboard):
                     got = results[:-1]
                     self.assertEqual(want, [[t['text'] for t in r['texts']] for r in got])
-                    self.assertEqual([(True, True, False, True)] * len(want),
-                                     [(r['texts'][0]['whole'], r['texts'][0]['inside'], r['payOn'], r['payInside'])
-                                      for r in got])
+                    self.assertEqual([(True, True, True, False, True)] * len(want),
+                                     [(r['texts'][0]['whole'], r['texts'][0]['inside'], r['texts'][0]['inSlot'], r['payOn'],
+                                       r['payInside']) for r in got])
 
     def test_g_the_amount_whole(self):
         for case in self.out:
@@ -552,6 +715,28 @@ class TestPaidAndRunning(unittest.TestCase):
         self.assertEqual({'lnurl': (None, [], 1), 'offer': (None, [], 1)},
                          {what: (r[2]['slot'], r[2]['texts'], r[2]['every'].count('Payment succeeded'))
                           for what, r in self.r.items()})
+
+
+# (review round 1, A-F2) the reason of a wallet without Lightning is kept for as well: a translation of it taller than every
+# other reason of the page makes the place higher and lies inside it
+T_NOLN_LONG = T_LONG + ' ' + T_LONG
+
+
+class TestTheNoLightningReasonIsKept(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = {what: run_phone(what, 100, [{'set': PAGES[what]['base']}, {'set': {'noLightningText': T_NOLN_LONG}}])[0]
+                 for what in ('lnurl', 'offer')}
+
+    def test_k_whole_inside_the_place(self):
+        self.assertEqual({'lnurl': [(T_NOLN_LONG, True, True, True)], 'offer': [(T_NOLN_LONG, True, True, True)]},
+                         {what: [(t['text'], t['whole'], t['inside'], t['inSlot']) for t in r[1]['texts']]
+                          for what, r in self.r.items()})
+
+    def test_k_the_premise_taller_than_the_other_reasons(self):
+        # the place was kept for the tallest of the others (the long «more than Can send») before the reason came
+        self.assertEqual({'lnurl': True, 'offer': True}, {what: r[1]['slot'] > r[0]['slot'] for what, r in self.r.items()})
 
 
 if __name__ == '__main__':

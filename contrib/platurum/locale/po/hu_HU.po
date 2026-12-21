@@ -1574,6 +1574,15 @@ msgstr "Ez Lightning ajánlat, de a tárcában nincs bekapcsolva a Lightning."
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Ez Lightning ajánlat, de a tárcában nincs nyitott Lightning csatorna."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "A címzett fizetési kérelme nem ment át az ellenőrzésen, ezért nem történt fizetés."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr ""
+
 msgid "The map of the Lightning Network is loading."
 msgstr "A Lightning hálózat térképe töltődik."
 
@@ -1780,9 +1789,6 @@ msgid "Transaction could not be saved."
 msgstr ""
 
 msgid "It conflicts with current history."
-msgstr ""
-
-msgid "Pay lightning invoice?"
 msgstr ""
 
 msgid "No address available."
@@ -2217,9 +2223,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5662,9 +5665,6 @@ msgstr "A fizetési kérelem igénylését nem sikerült elküldeni a címzettne
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "A címzett nem válaszolt a fizetési kérelem igénylésére. Próbáld újra később."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "A címzett fizetési kérelme nem ment át az ellenőrzésen, ezért nem történt fizetés."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "A címzett megtagadta a fizetési kérelem kiállítását."
@@ -10002,14 +10002,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Bejelentkezés bekapcsolása"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr ""
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr ""
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Címzett"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10019,12 +10014,13 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
 msgctxt "LnurlPayRequestDialog|"
-msgid "Message"
+msgid "Amount must be between %1 and %2 %3"
 msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
+msgid "Message"
 msgstr ""
 
 #, qt-format
@@ -10034,9 +10030,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "%1 karakter maradt"
 msgstr[1] "%1 karakter maradt"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr ""
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Egy fizetés ennek a címzettnek még folyamatban van."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Ez több, mint amennyit most Lightningon küldeni tudsz."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Fizetés folyamatban…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Fizetési kérelem igénylése a címzettől…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Kész"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Elrejtés"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10398,30 +10414,6 @@ msgstr "%1 / %2 karakter"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Legfeljebb %1 karakter, vezérlőkarakterek nélkül."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Egy fizetés ennek a címzettnek még folyamatban van."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Ez több, mint amennyit most Lightningon küldeni tudsz."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Fizetés folyamatban…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Fizetési kérelem igénylése a címzettől…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Kész"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Elrejtés"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10881,10 +10873,6 @@ msgstr "Várakozás 7 napig"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Olvass be egy QR-kódot."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Címzett"
 
 msgctxt "SendDialog|"
 msgid "Paste"

@@ -1555,6 +1555,15 @@ msgstr "这是闪电网络报价，但此钱包未启用闪电网络。"
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "这是闪电网络报价，但此钱包没有已打开的闪电通道。"
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "收款方的发票未通过检查，因此未支付任何款项。"
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr ""
+
 msgid "The map of the Lightning Network is loading."
 msgstr "闪电网络地图正在加载。"
 
@@ -1759,9 +1768,6 @@ msgid "Transaction could not be saved."
 msgstr ""
 
 msgid "It conflicts with current history."
-msgstr ""
-
-msgid "Pay lightning invoice?"
 msgstr ""
 
 msgid "No address available."
@@ -2196,9 +2202,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5640,9 +5643,6 @@ msgstr "无法向收款方发送发票请求。"
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "收款方没有回应发票请求。请稍后重试。"
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "收款方的发票未通过检查，因此未支付任何款项。"
 
 msgid "The recipient refused to issue an invoice."
 msgstr "收款方拒绝开具发票。"
@@ -9940,13 +9940,8 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "启用登录"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr ""
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
 msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
@@ -9957,12 +9952,13 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
 msgctxt "LnurlPayRequestDialog|"
-msgid "Message"
+msgid "Amount must be between %1 and %2 %3"
 msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
+msgid "Message"
 msgstr ""
 
 #, qt-format
@@ -9971,9 +9967,29 @@ msgid "%1 character remaining"
 msgid_plural "%1 characters remaining"
 msgstr[0] "剩余 %1 个字符"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr ""
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "向此收款方的付款仍在进行中。"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "这超过了您目前可通过闪电网络发送的金额。"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "正在支付…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "正在向收款方请求发票…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "完成"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "隐藏"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10331,30 +10347,6 @@ msgstr "%1/%2 个字符"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "最多 %1 个字符，不得包含控制字符。"
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "向此收款方的付款仍在进行中。"
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "这超过了您目前可通过闪电网络发送的金额。"
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "正在支付…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "正在向收款方请求发票…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "完成"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "隐藏"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10811,10 +10803,6 @@ msgstr "等待 7 天"
 
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
-msgstr ""
-
-msgctxt "SendDialog|"
-msgid "Recipient"
 msgstr ""
 
 msgctxt "SendDialog|"

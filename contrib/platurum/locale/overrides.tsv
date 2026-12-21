@@ -271,7 +271,6 @@ es_ES	InvoiceDialog|	not specified	kept-over-electrum	BR-642 (locale-490): Elect
 es_ES	Invoices|	To access this list from the main screen, press and hold the Send button	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 es_ES	LightningPaymentDetails|	Lightning payment details	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 es_ES	LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
-es_ES	LnurlPayRequestDialog|	Enter an (optional) message for the receiver	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 es_ES	LnurlWithdrawRequestDialog|	Amount must be between %1 and %2 %3	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 es_ES	LnurlWithdrawRequestDialog|	Minimum withdrawal amount: %1	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 es_ES	LoadingWalletDialog|	Loading Wallet	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
@@ -839,7 +838,6 @@ fa_IR	LightningPaymentDetails|	Amount received	kept-over-electrum	BR-642 (locale
 fa_IR	LightningPaymentDetails|	Amount sent	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	LightningPaymentDetails|	Preimage	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
-fa_IR	LnurlPayRequestDialog|	Enter an (optional) message for the receiver	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	LnurlWithdrawRequestDialog|	Amount must be between %1 and %2 %3	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	LnurlWithdrawRequestDialog|	Can receive: %1	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR	LnurlWithdrawRequestDialog|	Do a submarine swap in the 'Channels' tab to get more incoming liquidity.	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
@@ -1759,8 +1757,6 @@ ru_RU	Invoices|	View	ru-review	.track/evidence/ru-r2-decisions.tsv (R2 accepted)
 ru_RU	KeepDisable|	Restore 2FA wallet	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	LightningPaymentDetails|	Lightning payment details	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 ru_RU	LightningPaymentDetails|	Technical properties	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
-ru_RU	LnurlPayRequestDialog|	Enter an (optional) message for the receiver	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
-ru_RU	LnurlPayRequestDialog|	LNURL Payment request	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 ru_RU	LnurlWithdrawRequestDialog|	Can receive: %1	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 ru_RU	LnurlWithdrawRequestDialog|	Do a submarine swap in the 'Channels' tab to get more incoming liquidity.	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 ru_RU	LnurlWithdrawRequestDialog|	Receive	ru-review	BR-566 review A6: Electrum's context-free noun «Получение» on the withdrawal button; the verb «Получить», as Home's Receive button

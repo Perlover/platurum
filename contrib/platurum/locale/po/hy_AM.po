@@ -1582,6 +1582,15 @@ msgstr "Սա Lightning առաջարկ է, բայց այս դրամապանակո
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Սա Lightning առաջարկ է, բայց այս դրամապանակում բաց Lightning ալիք չկա։"
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Ստացողի հաշիվ-ֆակտուրան չանցավ ստուգումները, ուստի ոչինչ չի վճարվել։"
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Վճարել Lightning հաշիվ-ֆակտուրան?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning ցանցի քարտեզը բեռնվում է։"
 
@@ -1789,9 +1798,6 @@ msgstr "Գործարքը չհաջողվեց պահպանել։"
 
 msgid "It conflicts with current history."
 msgstr "Այն հակասում է ընթացիկ պատմությանը։"
-
-msgid "Pay lightning invoice?"
-msgstr "Վճարել Lightning հաշիվ-ֆակտուրան?"
 
 msgid "No address available."
 msgstr "Հասանելի հասցե չկա։"
@@ -2225,9 +2231,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5673,9 +5676,6 @@ msgstr "Չհաջողվեց ստացողին ուղարկել հաշիվ-ֆակտ
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Ստացողը չպատասխանեց հաշիվ-ֆակտուրայի հարցմանը։ Փորձեք ավելի ուշ։"
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Ստացողի հաշիվ-ֆակտուրան չանցավ ստուգումները, ուստի ոչինչ չի վճարվել։"
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Ստացողը հրաժարվեց հաշիվ-ֆակտուրա տրամադրել։"
@@ -10036,14 +10036,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Միացնել մուտքը"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "LNURL վճարման հարցում"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Գումարը պետք է լինի %1-ից %2 %3 միջակայքում"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Ստացող"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10053,13 +10048,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Գումարը պետք է լինի %1-ից %2 %3 միջակայքում"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Մուտքագրեք հաղորդագրություն ստացողի համար (ըստ ցանկության)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10068,9 +10064,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "Մնաց %1 նիշ"
 msgstr[1] "Մնաց %1 նիշ"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Վճարել..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Այս ստացողին վճարումը դեռ ընթացքի մեջ է։"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Սա ավելին է, քան հիմա կարող եք ուղարկել Lightning-ով։"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Վճարում…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Հաշիվ-ֆակտուրայի հարցում ստացողից…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Պատրաստ է"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Թաքցնել"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10432,30 +10448,6 @@ msgstr "%1 նիշ %2-ից"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Առավելագույնը %1 նիշ, առանց կառավարման նիշերի։"
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Այս ստացողին վճարումը դեռ ընթացքի մեջ է։"
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Սա ավելին է, քան հիմա կարող եք ուղարկել Lightning-ով։"
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Վճարում…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Հաշիվ-ֆակտուրայի հարցում ստացողից…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Պատրաստ է"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Թաքցնել"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10918,10 +10910,6 @@ msgstr "Սպասել 7 օր"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Սկանավորեք QR կոդը։"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Ստացող"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12668,6 +12656,18 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "LNURL վճարման հարցում"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Մուտքագրեք հաղորդագրություն ստացողի համար (ըստ ցանկության)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Վճարել..."
 
 #~ msgctxt "InvoiceDialog|"
 #~ msgid "Payment sent."

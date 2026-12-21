@@ -1601,6 +1601,15 @@ msgstr "Це офер Lightning, але в цьому гаманці Lightning �
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Це офер Lightning, але в цьому гаманці немає відкритого каналу Lightning."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Рахунок одержувача не пройшов перевірку, тому нічого не сплачено."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Сплатити рахунок Lightning?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Карта мережі Lightning завантажується."
 
@@ -1810,9 +1819,6 @@ msgstr ""
 
 msgid "It conflicts with current history."
 msgstr ""
-
-msgid "Pay lightning invoice?"
-msgstr "Сплатити рахунок Lightning?"
 
 msgid "No address available."
 msgstr "Немає доступної адреси."
@@ -2246,9 +2252,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5695,9 +5698,6 @@ msgstr "Не вдалося надіслати одержувачу запит �
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Одержувач не відповів на запит рахунку. Спробуйте пізніше."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Рахунок одержувача не пройшов перевірку, тому нічого не сплачено."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Одержувач відмовився виставити рахунок."
@@ -10071,14 +10071,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Увімкнути вхід"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Запит на оплату LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Сума має бути від %1 до %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Одержувач"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10088,13 +10083,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Сума має бути від %1 до %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Введіть повідомлення для одержувача (необовʼязково)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10104,9 +10100,29 @@ msgstr[0] "Залишився %1 символ"
 msgstr[1] "Залишилося %1 символи"
 msgstr[2] "Залишилося %1 символів"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Сплатити..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Платіж цьому одержувачу ще виконується."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Це більше, ніж зараз можна надіслати через Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Оплата…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Запит рахунку в одержувача…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Приховати"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10472,30 +10488,6 @@ msgstr "%1 з %2 символів"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Не більше %1 символів, без керівних символів."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Платіж цьому одержувачу ще виконується."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Це більше, ніж зараз можна надіслати через Lightning."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Оплата…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Запит рахунку в одержувача…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Готово"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Приховати"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10960,10 +10952,6 @@ msgstr "Зачекати 7 днів"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Відскануйте QR-код."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Одержувач"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12715,6 +12703,18 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Запит на оплату LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Введіть повідомлення для одержувача (необовʼязково)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Сплатити..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Цей пристрій не розкриває xpub для шляхів без посиленої деривації"

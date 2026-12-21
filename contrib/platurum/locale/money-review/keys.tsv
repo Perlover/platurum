@@ -394,6 +394,7 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Unknown invoice	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found.	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but there are no open channels	1	regex		MONEY_RE: invoice
+	Lightning is not available for this wallet.	0	coordinator		the LNURL-pay page: the wallet has no Lightning; nothing is paid or sent (BR-676)
 	This is a Lightning offer, but Lightning is not enabled in this wallet.	0	implementer		refusal before any request: the wallet has no Lightning; nothing is paid or sent
 	This is a Lightning offer, but this wallet has no open Lightning channel.	0	implementer		refusal before any request: no open channel; nothing is paid or sent
 	The map of the Lightning Network is loading.	0	agent		network map loading

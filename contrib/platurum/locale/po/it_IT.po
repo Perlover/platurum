@@ -1574,6 +1574,15 @@ msgstr "Questa è un'offerta Lightning, ma Lightning non è abilitato in questo 
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Questa è un'offerta Lightning, ma questo portafoglio non ha canali Lightning aperti."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "La fattura del destinatario non ha superato i controlli, quindi non è stato pagato nulla."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr ""
+
 msgid "The map of the Lightning Network is loading."
 msgstr "La mappa della rete Lightning è in caricamento."
 
@@ -1780,9 +1789,6 @@ msgid "Transaction could not be saved."
 msgstr ""
 
 msgid "It conflicts with current history."
-msgstr ""
-
-msgid "Pay lightning invoice?"
 msgstr ""
 
 msgid "No address available."
@@ -2217,9 +2223,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5662,9 +5665,6 @@ msgstr "Impossibile inviare al destinatario la richiesta di fattura."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Il destinatario non ha risposto alla richiesta di fattura. Riprova più tardi."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "La fattura del destinatario non ha superato i controlli, quindi non è stato pagato nulla."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Il destinatario ha rifiutato di emettere una fattura."
@@ -9986,14 +9986,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Attiva l'accesso"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr ""
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr ""
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Destinatario"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10003,12 +9998,13 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
 msgctxt "LnurlPayRequestDialog|"
-msgid "Message"
+msgid "Amount must be between %1 and %2 %3"
 msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
+msgid "Message"
 msgstr ""
 
 #, qt-format
@@ -10018,9 +10014,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "%1 carattere rimanente"
 msgstr[1] "%1 caratteri rimanenti"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr ""
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Un pagamento a questo destinatario è ancora in corso."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "È più di quanto puoi inviare via Lightning in questo momento."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Pagamento…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Richiesta della fattura al destinatario…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Fatto"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Nascondi"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10382,30 +10398,6 @@ msgstr "%1 di %2 caratteri"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Al massimo %1 caratteri, senza caratteri di controllo."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Un pagamento a questo destinatario è ancora in corso."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "È più di quanto puoi inviare via Lightning in questo momento."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Pagamento…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Richiesta della fattura al destinatario…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Fatto"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Nascondi"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10865,10 +10857,6 @@ msgstr "Aspetta 7 giorni"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Scansiona un codice QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Destinatario"
 
 msgctxt "SendDialog|"
 msgid "Paste"

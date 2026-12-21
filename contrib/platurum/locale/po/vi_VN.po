@@ -1563,6 +1563,15 @@ msgstr "Đây là offer Lightning, nhưng ví này chưa bật Lightning."
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Đây là offer Lightning, nhưng ví này không có kênh Lightning nào đang mở."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Hoá đơn của người nhận không qua được kiểm tra, nên không có gì được thanh toán."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Thanh toán hoá đơn Lightning?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Bản đồ mạng Lightning đang tải."
 
@@ -1768,9 +1777,6 @@ msgstr "Không thể lưu giao dịch."
 
 msgid "It conflicts with current history."
 msgstr "Giao dịch xung đột với lịch sử hiện tại."
-
-msgid "Pay lightning invoice?"
-msgstr "Thanh toán hoá đơn Lightning?"
 
 msgid "No address available."
 msgstr "Không có địa chỉ nào khả dụng."
@@ -2204,9 +2210,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5651,9 +5654,6 @@ msgstr "Không thể gửi yêu cầu hoá đơn tới người nhận."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Người nhận không trả lời yêu cầu hoá đơn. Hãy thử lại sau."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Hoá đơn của người nhận không qua được kiểm tra, nên không có gì được thanh toán."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Người nhận từ chối xuất hoá đơn."
@@ -9992,14 +9992,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Bật đăng nhập"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Yêu cầu thanh toán LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Số tiền phải nằm trong khoảng từ %1 đến %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Người nhận"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10009,13 +10004,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Số tiền phải nằm trong khoảng từ %1 đến %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr "Tin nhắn"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Nhập lời nhắn (không bắt buộc) cho người nhận"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10023,9 +10019,29 @@ msgid "%1 character remaining"
 msgid_plural "%1 characters remaining"
 msgstr[0] "Còn lại %1 kí tự"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Thanh toán..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Khoản thanh toán tới người nhận này vẫn đang diễn ra."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Số tiền này vượt quá mức bạn có thể gửi qua Lightning lúc này."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Đang thanh toán…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Đang yêu cầu hoá đơn từ người nhận…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Xong"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Ẩn"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10383,30 +10399,6 @@ msgstr "%1/%2 kí tự"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Tối đa %1 kí tự, không có kí tự điều khiển."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Khoản thanh toán tới người nhận này vẫn đang diễn ra."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Số tiền này vượt quá mức bạn có thể gửi qua Lightning lúc này."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Đang thanh toán…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Đang yêu cầu hoá đơn từ người nhận…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Xong"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Ẩn"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10867,10 +10859,6 @@ msgstr "Chờ 7 ngày"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Quét mã QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Người nhận"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12612,6 +12600,18 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Yêu cầu thanh toán LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Nhập lời nhắn (không bắt buộc) cho người nhận"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Thanh toán..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Thiết bị này không tiết lộ xpub ứng với các đường dẫn không cứng hoá (non-hardened)"

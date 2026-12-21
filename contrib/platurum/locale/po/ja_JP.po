@@ -1555,6 +1555,15 @@ msgstr "これはライトニングのオファーですが、このウォレッ
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "これはライトニングのオファーですが、このウォレットにはオープンなライトニングチャネルがありません。"
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "受取人の請求書が検証に通らなかったため、何も支払われていません。"
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr ""
+
 msgid "The map of the Lightning Network is loading."
 msgstr "ライトニングネットワークのマップを読み込み中です。"
 
@@ -1759,9 +1768,6 @@ msgid "Transaction could not be saved."
 msgstr ""
 
 msgid "It conflicts with current history."
-msgstr ""
-
-msgid "Pay lightning invoice?"
 msgstr ""
 
 msgid "No address available."
@@ -2196,9 +2202,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5640,9 +5643,6 @@ msgstr "請求書の要求を受取人に送信できませんでした。"
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "受取人が請求書の要求に応答しませんでした。後でもう一度お試しください。"
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "受取人の請求書が検証に通らなかったため、何も支払われていません。"
 
 msgid "The recipient refused to issue an invoice."
 msgstr "受取人が請求書の発行を拒否しました。"
@@ -9953,14 +9953,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "ログインを有効にする"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr ""
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr ""
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "受取人"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -9970,12 +9965,13 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
 msgctxt "LnurlPayRequestDialog|"
-msgid "Message"
+msgid "Amount must be between %1 and %2 %3"
 msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
+msgid "Message"
 msgstr ""
 
 #, qt-format
@@ -9984,9 +9980,29 @@ msgid "%1 character remaining"
 msgid_plural "%1 characters remaining"
 msgstr[0] "残り%1文字"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr ""
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "この受取人への支払いがまだ進行中です。"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "現在ライトニングで送信できる額を超えています。"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "支払い中…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "受取人に請求書を要求しています…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "完了"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "非表示"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10344,30 +10360,6 @@ msgstr "%2文字中%1文字"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "最大%1文字、制御文字は使用できません。"
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "この受取人への支払いがまだ進行中です。"
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "現在ライトニングで送信できる額を超えています。"
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "支払い中…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "受取人に請求書を要求しています…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "完了"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "非表示"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10825,10 +10817,6 @@ msgstr "7日待つ"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "QRコードをスキャンしてください。"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "受取人"
 
 msgctxt "SendDialog|"
 msgid "Paste"

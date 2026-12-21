@@ -1656,6 +1656,15 @@ msgstr "هذا عرض Lightning، لكن Lightning غير مفعّل في هذه
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "هذا عرض Lightning، لكن لا توجد في هذه المحفظة قناة Lightning مفتوحة."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "لم تجتز فاتورة المستلم عمليات التحقق، لذا لم يُدفع أي شيء."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "دفع فاتورة Lightning؟"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "خريطة شبكة Lightning قيد التحميل."
 
@@ -1871,9 +1880,6 @@ msgstr "تعذّر حفظ الحوالة."
 
 msgid "It conflicts with current history."
 msgstr "إنها تتعارض مع السجل الحالي."
-
-msgid "Pay lightning invoice?"
-msgstr "دفع فاتورة Lightning؟"
 
 msgid "No address available."
 msgstr "لا يوجد عنوان متاح."
@@ -2307,9 +2313,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5759,9 +5762,6 @@ msgstr "تعذّر إرسال طلب الفاتورة إلى المستلم."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "لم يردّ المستلم على طلب الفاتورة. حاول مرة أخرى لاحقًا."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "لم تجتز فاتورة المستلم عمليات التحقق، لذا لم يُدفع أي شيء."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "رفض المستلم إصدار فاتورة."
@@ -10207,14 +10207,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "تفعيل تسجيل الدخول"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "طلب دفع LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "يجب أن يكون المبلغ بين %1 و %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "المستلم"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10224,13 +10219,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "يجب أن يكون المبلغ بين %1 و %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "أدخل رسالة للمستلم (اختياري)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10243,9 +10239,29 @@ msgstr[3] "يتبقى %1 أحرف"
 msgstr[4] "يتبقى %1 حرفًا"
 msgstr[5] "يتبقى %1 حرف"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "دفع..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "لا تزال دفعة إلى هذا المستلم قيد التنفيذ."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "هذا أكثر مما يمكنك إرساله عبر Lightning الآن."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "جارٍ الدفع…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "جارٍ طلب فاتورة من المستلم…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "تم"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "إخفاء"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10623,30 +10639,6 @@ msgstr "الأحرف: %1 من %2"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "الحد الأقصى %1 من الأحرف، دون أحرف تحكم."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "لا تزال دفعة إلى هذا المستلم قيد التنفيذ."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "هذا أكثر مما يمكنك إرساله عبر Lightning الآن."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "جارٍ الدفع…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "جارٍ طلب فاتورة من المستلم…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "تم"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "إخفاء"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -11117,10 +11109,6 @@ msgstr "الانتظار 7 أيام"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "امسح رمز QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "المستلم"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12887,6 +12875,18 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "طلب دفع LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "أدخل رسالة للمستلم (اختياري)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "دفع..."
 
 #~ msgctxt "InvoiceDialog|"
 #~ msgid "Payment sent."

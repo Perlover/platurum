@@ -1582,6 +1582,15 @@ msgstr "Бул Lightning сунушу, бирок бул капчыкта Lightn
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Бул Lightning сунушу, бирок бул капчыкта ачык Lightning каналы жок."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Алуучунун эсеби текшерүүдөн өткөн жок, ошондуктан эч нерсе төлөнгөн жок."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Lightning эсеби төлөнсүнбү?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning тармагынын картасы жүктөлүүдө."
 
@@ -1789,9 +1798,6 @@ msgstr "Транзакцияны сактоо мүмкүн болгон жок."
 
 msgid "It conflicts with current history."
 msgstr "Ал учурдагы тарых менен карама-каршы келет."
-
-msgid "Pay lightning invoice?"
-msgstr "Lightning эсеби төлөнсүнбү?"
 
 msgid "No address available."
 msgstr "Жеткиликтүү дарек жок."
@@ -2225,9 +2231,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5673,9 +5676,6 @@ msgstr "Эсеп сурамын алуучуга жөнөтүү мүмкүн б�
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Алуучу эсеп сурамына жооп берген жок. Кийинчерээк кайра аракет кылыңыз."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Алуучунун эсеби текшерүүдөн өткөн жок, ошондуктан эч нерсе төлөнгөн жок."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Алуучу эсеп түзүүдөн баш тартты."
@@ -10036,14 +10036,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Кирүүнү күйгүзүү"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "LNURL төлөм сурамы"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Сумма %1 жана %2 %3 ортосунда болушу керек"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Алуучу"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10053,13 +10048,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Сумма %1 жана %2 %3 ортосунда болушу керек"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Алуучу үчүн билдирүү киргизиңиз (милдеттүү эмес)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10068,9 +10064,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "%1 белги калды"
 msgstr[1] "%1 белги калды"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Төлөө..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Бул алуучуга төлөм дагы эле жүрүп жатат."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Бул азыр Lightning аркылуу жөнөтүүгө боло турган суммадан көп."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Төлөм жүрүп жатат…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Алуучудан эсеп суралууда…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Даяр"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Жашыруу"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10432,30 +10448,6 @@ msgstr "%2 белгиден %1"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Эң көп %1 белги, башкаруучу белгилерсиз."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Бул алуучуга төлөм дагы эле жүрүп жатат."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Бул азыр Lightning аркылуу жөнөтүүгө боло турган суммадан көп."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Төлөм жүрүп жатат…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Алуучудан эсеп суралууда…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Даяр"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Жашыруу"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10918,10 +10910,6 @@ msgstr "7 күн күтүү"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "QR-кодду сканерлеңиз."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Алуучу"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12668,6 +12656,18 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "LNURL төлөм сурамы"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Алуучу үчүн билдирүү киргизиңиз (милдеттүү эмес)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Төлөө..."
 
 #~ msgctxt "InvoiceDialog|"
 #~ msgid "Payment sent."

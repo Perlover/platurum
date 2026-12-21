@@ -1620,6 +1620,15 @@ msgstr "To je ponudba Lightning, vendar Lightning v tej denarnici ni omogočen."
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "To je ponudba Lightning, vendar ta denarnica nima odprtega kanala Lightning."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Račun prejemnika ni prestal preverjanja, zato ni bilo nič plačano."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Želite plačati račun Lightning?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Zemljevid omrežja Lightning se nalaga."
 
@@ -1831,9 +1840,6 @@ msgstr "Transakcije ni bilo mogoče shraniti."
 
 msgid "It conflicts with current history."
 msgstr "V nasprotju je s trenutno zgodovino."
-
-msgid "Pay lightning invoice?"
-msgstr "Želite plačati račun Lightning?"
 
 msgid "No address available."
 msgstr "Noben naslov ni na voljo."
@@ -2267,9 +2273,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5717,9 +5720,6 @@ msgstr "Zahteve za račun ni bilo mogoče poslati prejemniku."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Prejemnik se ni odzval na zahtevo za račun. Poskusite pozneje."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Račun prejemnika ni prestal preverjanja, zato ni bilo nič plačano."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Prejemnik je zavrnil izdajo računa."
@@ -10124,14 +10124,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Omogoči prijavo"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Zahtevek za plačilo LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Znesek mora biti med %1 in %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Prejemnik"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10141,13 +10136,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Znesek mora biti med %1 in %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Vnesite (neobvezno) sporočilo za prejemnika"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10158,9 +10154,29 @@ msgstr[1] "Še %1 znaka"
 msgstr[2] "Še %1 znaki"
 msgstr[3] "Še %1 znakov"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Plačaj..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Plačilo temu prejemniku še poteka."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "To je več, kot lahko zdaj pošljete prek omrežja Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Plačujem…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Od prejemnika zahtevam račun…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Končano"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Skrij"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10530,30 +10546,6 @@ msgstr "%1 od %2 znakov"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Največ %1 znakov, brez krmilnih znakov."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Plačilo temu prejemniku še poteka."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "To je več, kot lahko zdaj pošljete prek omrežja Lightning."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Plačujem…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Od prejemnika zahtevam račun…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Končano"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Skrij"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -11020,10 +11012,6 @@ msgstr "Počakaj 7 dni"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skenirajte kodo QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Prejemnik"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12780,6 +12768,18 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Zahtevek za plačilo LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Vnesite (neobvezno) sporočilo za prejemnika"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Plačaj..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Ta naprava ne razkrije xpub-ov za neutrjene (non-hardened) poti"

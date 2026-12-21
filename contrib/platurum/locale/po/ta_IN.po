@@ -1582,6 +1582,15 @@ msgstr "இது ஒரு Lightning ஆஃபர், ஆனால் இந்
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "இது ஒரு Lightning ஆஃபர், ஆனால் இந்த வாலட்டில் திறந்த Lightning சேனல் இல்லை."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "பெறுநரின் விலைப்பட்டியல் சரிபார்ப்பில் தேறவில்லை, எனவே எதுவும் செலுத்தப்படவில்லை."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Lightning விலைப்பட்டியலைச் செலுத்தவா?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning நெட்வொர்க் வரைபடம் ஏற்றப்படுகிறது."
 
@@ -1789,9 +1798,6 @@ msgstr "பரிவர்த்தனையைச் சேமிக்க ம�
 
 msgid "It conflicts with current history."
 msgstr "இது தற்போதைய வரலாற்றுடன் முரண்படுகிறது."
-
-msgid "Pay lightning invoice?"
-msgstr "Lightning விலைப்பட்டியலைச் செலுத்தவா?"
 
 msgid "No address available."
 msgstr "முகவரி எதுவும் கிடைக்கவில்லை."
@@ -2225,9 +2231,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5673,9 +5676,6 @@ msgstr "விலைப்பட்டியல் கோரிக்கைய�
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "விலைப்பட்டியல் கோரிக்கைக்குப் பெறுநர் பதிலளிக்கவில்லை. பின்னர் மீண்டும் முயலவும்."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "பெறுநரின் விலைப்பட்டியல் சரிபார்ப்பில் தேறவில்லை, எனவே எதுவும் செலுத்தப்படவில்லை."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "பெறுநர் விலைப்பட்டியல் வழங்க மறுத்துவிட்டார்."
@@ -10036,14 +10036,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "உள்நுழைவை இயக்கு"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "LNURL கட்டணக் கோரிக்கை"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "தொகை %1 முதல் %2 %3 வரை இருக்க வேண்டும்"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "பெறுநர்"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10053,13 +10048,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "தொகை %1 முதல் %2 %3 வரை இருக்க வேண்டும்"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr "செய்தி"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "பெறுநருக்கான செய்தியை உள்ளிடவும் (விருப்பத்தேர்வு)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10068,9 +10064,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "%1 எழுத்து மீதமுள்ளது"
 msgstr[1] "%1 எழுத்துகள் மீதமுள்ளன"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "செலுத்து..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "இந்தப் பெறுநருக்கான பணப்பரிமாற்றம் இன்னும் நடைபெறுகிறது."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "இது இப்போது Lightning வழியாக நீங்கள் அனுப்பக்கூடியதை விட அதிகம்."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "பணம் செலுத்தப்படுகிறது…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "பெறுநரிடம் விலைப்பட்டியல் கோரப்படுகிறது…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "முடிந்தது"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "மறை"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10432,30 +10448,6 @@ msgstr "%2-இல் %1 எழுத்துகள்"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "அதிகபட்சம் %1 எழுத்துகள், கட்டுப்பாட்டு எழுத்துகள் இன்றி."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "இந்தப் பெறுநருக்கான பணப்பரிமாற்றம் இன்னும் நடைபெறுகிறது."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "இது இப்போது Lightning வழியாக நீங்கள் அனுப்பக்கூடியதை விட அதிகம்."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "பணம் செலுத்தப்படுகிறது…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "பெறுநரிடம் விலைப்பட்டியல் கோரப்படுகிறது…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "முடிந்தது"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "மறை"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10918,10 +10910,6 @@ msgstr "7 நாட்கள் காத்திரு"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "QR குறியீட்டை ஸ்கேன் செய்யவும்."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "பெறுநர்"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12668,6 +12656,18 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "LNURL கட்டணக் கோரிக்கை"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "பெறுநருக்கான செய்தியை உள்ளிடவும் (விருப்பத்தேர்வு)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "செலுத்து..."
 
 #~ msgctxt "InvoiceDialog|"
 #~ msgid "Payment sent."

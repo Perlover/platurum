@@ -1576,6 +1576,15 @@ msgstr "C'est une offre Lightning, mais Lightning n'est pas activé dans ce port
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "C'est une offre Lightning, mais ce portefeuille n'a aucun canal Lightning ouvert."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "La facture du destinataire n'a pas passé les vérifications, donc rien n'a été payé."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr ""
+
 msgid "The map of the Lightning Network is loading."
 msgstr "La carte du réseau Lightning est en cours de chargement."
 
@@ -1782,9 +1791,6 @@ msgid "Transaction could not be saved."
 msgstr ""
 
 msgid "It conflicts with current history."
-msgstr ""
-
-msgid "Pay lightning invoice?"
 msgstr ""
 
 msgid "No address available."
@@ -2219,9 +2225,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5667,9 +5670,6 @@ msgstr "La demande de facture n'a pas pu être envoyée au destinataire."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Le destinataire n'a pas répondu à la demande de facture. Réessayez plus tard."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "La facture du destinataire n'a pas passé les vérifications, donc rien n'a été payé."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Le destinataire a refusé d'émettre une facture."
@@ -10014,14 +10014,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Activer la connexion"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Demande de paiement LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Le montant doit être compris entre %1 et %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Destinataire"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10031,13 +10026,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr "Description"
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Le montant doit être compris entre %1 et %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr "Message"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Saisissez un message (facultatif) pour le destinataire"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10046,9 +10042,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "%1 caractère restant"
 msgstr[1] "%1 caractères restants"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Payer..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Un paiement à ce destinataire est encore en cours."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "C'est plus que vous ne pouvez envoyer via Lightning en ce moment."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Paiement…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Demande de facture au destinataire…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Terminé"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Masquer"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10410,30 +10426,6 @@ msgstr "%1 sur %2 caractères"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "%1 caractères au maximum, sans caractères de contrôle."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Un paiement à ce destinataire est encore en cours."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "C'est plus que vous ne pouvez envoyer via Lightning en ce moment."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Paiement…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Demande de facture au destinataire…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Terminé"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Masquer"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10896,10 +10888,6 @@ msgstr "Attendre 7 jours"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Scannez un code QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Destinataire"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12646,6 +12634,18 @@ msgstr "Demander le secret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Conditions générales"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Demande de paiement LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Saisissez un message (facultatif) pour le destinataire"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Payer..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Cet appareil ne révèle pas les xpubs correspondant aux chemins non durcis"

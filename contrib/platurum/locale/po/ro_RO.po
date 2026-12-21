@@ -1601,6 +1601,15 @@ msgstr "E o ofertă Lightning, dar Lightning nu e activat în acest portofel."
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "E o ofertă Lightning, dar acest portofel nu are niciun canal Lightning deschis."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Factura destinatarului nu a trecut verificările, așa că nu s-a plătit nimic."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Vrei să plătești factura Lightning?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Harta rețelei Lightning se încarcă."
 
@@ -1810,9 +1819,6 @@ msgstr "Tranzacția nu a putut fi salvată."
 
 msgid "It conflicts with current history."
 msgstr "Intră în conflict cu istoricul actual."
-
-msgid "Pay lightning invoice?"
-msgstr "Vrei să plătești factura Lightning?"
 
 msgid "No address available."
 msgstr "Nicio adresă disponibilă."
@@ -2246,9 +2252,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5695,9 +5698,6 @@ msgstr "Cererea de factură nu a putut fi trimisă destinatarului."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Destinatarul nu a răspuns la cererea de factură. Încearcă din nou mai târziu."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Factura destinatarului nu a trecut verificările, așa că nu s-a plătit nimic."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Destinatarul a refuzat să emită o factură."
@@ -10080,14 +10080,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Activează conectarea"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Cerere de plată LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Suma trebuie să fie între %1 și %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Destinatar"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10097,13 +10092,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Suma trebuie să fie între %1 și %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Introdu un mesaj (opțional) pentru destinatar"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10113,9 +10109,29 @@ msgstr[0] "%1 caracter rămas"
 msgstr[1] "%1 caractere rămase"
 msgstr[2] "%1 de caractere rămase"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Plătește..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "O plată către acest destinatar este încă în curs."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Este mai mult decât poți trimite acum prin Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Se plătește…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Se cere o factură de la destinatar…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Gata"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Ascunde"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10481,30 +10497,6 @@ msgstr "Caractere: %1 din %2"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Cel mult %1 caractere, fără caractere de control."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "O plată către acest destinatar este încă în curs."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Este mai mult decât poți trimite acum prin Lightning."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Se plătește…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Se cere o factură de la destinatar…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Gata"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Ascunde"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10969,10 +10961,6 @@ msgstr "Așteaptă 7 zile"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Scanează un cod QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Destinatar"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12724,6 +12712,18 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Cerere de plată LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Introdu un mesaj (opțional) pentru destinatar"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Plătește..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Acest dispozitiv nu dezvăluie xpub-uri corespunzătoare căilor non-hardened"

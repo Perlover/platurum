@@ -1582,6 +1582,15 @@ msgstr "Tio estas Lightning-oferto, sed Lightning ne estas ŝaltita en ĉi tiu m
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Tio estas Lightning-oferto, sed la monujo ne havas malfermitan Lightning-kanalon."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "La fakturo de la ricevonto ne trapasis la kontrolojn, do nenio estis pagita."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Ĉu pagi la Lightning-fakturon?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "La mapo de la Lightning-reto ŝargiĝas."
 
@@ -1789,9 +1798,6 @@ msgstr "La transakcio ne povis esti konservita."
 
 msgid "It conflicts with current history."
 msgstr "Ĝi konfliktas kun la nuna historio."
-
-msgid "Pay lightning invoice?"
-msgstr "Ĉu pagi la Lightning-fakturon?"
 
 msgid "No address available."
 msgstr "Neniu adreso disponeblas."
@@ -2225,9 +2231,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5673,9 +5676,6 @@ msgstr "La peto pri fakturo ne povis esti sendita al la ricevonto."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "La ricevonto ne respondis al la peto pri fakturo. Reprovu poste."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "La fakturo de la ricevonto ne trapasis la kontrolojn, do nenio estis pagita."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "La ricevonto rifuzis eldoni fakturon."
@@ -10036,14 +10036,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Ŝalti ensaluton"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "LNURL-pagopeto"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "La sumo devas esti inter %1 kaj %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Ricevonto"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10053,13 +10048,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "La sumo devas esti inter %1 kaj %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr "Mesaĝo"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Enigu (nedevigan) mesaĝon por la ricevanto"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10068,9 +10064,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "Restas %1 signo"
 msgstr[1] "Restas %1 signoj"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Pagi..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Pago al ĉi tiu ricevonto ankoraŭ okazas."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Tio estas pli ol vi nun povas sendi per Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Pagante…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Petante fakturon de la ricevonto…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Preta"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Kaŝi"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10432,30 +10448,6 @@ msgstr "%1 el %2 signoj"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Maksimume %1 signoj, sen stirsignoj."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Pago al ĉi tiu ricevonto ankoraŭ okazas."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Tio estas pli ol vi nun povas sendi per Lightning."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Pagante…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Petante fakturon de la ricevonto…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Preta"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Kaŝi"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10918,10 +10910,6 @@ msgstr "Atendi 7 tagojn"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skanu QR-kodon."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Ricevonto"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12668,6 +12656,18 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "LNURL-pagopeto"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Enigu (nedevigan) mesaĝon por la ricevanto"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Pagi..."
 
 #~ msgctxt "InvoiceDialog|"
 #~ msgid "Payment sent."

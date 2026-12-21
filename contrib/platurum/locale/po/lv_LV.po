@@ -1601,6 +1601,15 @@ msgstr "Šis ir Lightning piedāvājums, bet šim maciņam Lightning nav aktiviz
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Šis ir Lightning piedāvājums, bet šim maciņam nav atvērta Lightning kanāla."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Saņēmēja rēķins neizturēja pārbaudes, tāpēc nekas netika samaksāts."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr ""
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Notiek Lightning tīkla kartes ielāde."
 
@@ -1809,9 +1818,6 @@ msgid "Transaction could not be saved."
 msgstr ""
 
 msgid "It conflicts with current history."
-msgstr ""
-
-msgid "Pay lightning invoice?"
 msgstr ""
 
 msgid "No address available."
@@ -2246,9 +2252,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5692,9 +5695,6 @@ msgstr "Rēķina pieprasījumu neizdevās nosūtīt saņēmējam."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Saņēmējs neatbildēja uz rēķina pieprasījumu. Mēģiniet vēlāk."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Saņēmēja rēķins neizturēja pārbaudes, tāpēc nekas netika samaksāts."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Saņēmējs atteicās izrakstīt rēķinu."
@@ -10074,14 +10074,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Aktivizēt pieteikšanos"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "LNURL maksājuma pieprasījums"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Summai jābūt no %1 līdz %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Saņēmējs"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10091,13 +10086,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Summai jābūt no %1 līdz %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Ievadiet ziņojumu saņēmējam (nav obligāti)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10107,9 +10103,29 @@ msgstr[0] "Atlikusi %1 rakstzīme"
 msgstr[1] "Atlikušas %1 rakstzīmes"
 msgstr[2] "Atlikušas %1 rakstzīmes"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Maksāt..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Maksājums šim saņēmējam vēl notiek."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Tas ir vairāk, nekā pašlaik var nosūtīt caur Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Maksā…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Pieprasa rēķinu no saņēmēja…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Gatavs"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Paslēpt"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10475,30 +10491,6 @@ msgstr "%1 no %2 rakstzīmēm"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Ne vairāk kā %1 rakstzīmes, bez vadības rakstzīmēm."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Maksājums šim saņēmējam vēl notiek."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Tas ir vairāk, nekā pašlaik var nosūtīt caur Lightning."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Maksā…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Pieprasa rēķinu no saņēmēja…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Gatavs"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Paslēpt"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10963,10 +10955,6 @@ msgstr "Gaidīt 7 dienas"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skenējiet QR kodu."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Saņēmējs"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12718,6 +12706,18 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "LNURL maksājuma pieprasījums"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Ievadiet ziņojumu saņēmējam (nav obligāti)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Maksāt..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Šī ierīce neatklāj xpub, kas atbilst nenostiprinātiem ceļiem"

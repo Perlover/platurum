@@ -1582,6 +1582,15 @@ msgstr "Είναι προσφορά Lightning, αλλά το Lightning είνα�
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Είναι προσφορά Lightning, αλλά το πορτοφόλι δεν έχει ανοιχτό κανάλι Lightning."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Το παραστατικό του παραλήπτη δεν πέρασε τους ελέγχους, οπότε δεν πληρώθηκε τίποτα."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Πληρωμή παραστατικού Lightning;"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Ο χάρτης του δικτύου Lightning φορτώνει."
 
@@ -1789,9 +1798,6 @@ msgstr "Δεν ήταν δυνατή η αποθήκευση της συναλλ
 
 msgid "It conflicts with current history."
 msgstr "Έρχεται σε σύγκρουση με το τρέχον ιστορικό."
-
-msgid "Pay lightning invoice?"
-msgstr "Πληρωμή παραστατικού Lightning;"
 
 msgid "No address available."
 msgstr "Δεν υπάρχει διαθέσιμη διεύθυνση."
@@ -2225,9 +2231,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5673,9 +5676,6 @@ msgstr "Το αίτημα παραστατικού δεν στάλθηκε στ�
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Ο παραλήπτης δεν απάντησε στο αίτημα παραστατικού. Δοκιμάστε ξανά αργότερα."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Το παραστατικό του παραλήπτη δεν πέρασε τους ελέγχους, οπότε δεν πληρώθηκε τίποτα."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Ο παραλήπτης αρνήθηκε να εκδώσει παραστατικό."
@@ -10036,14 +10036,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Ενεργοποίηση εισόδου"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Αίτηση πληρωμής LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Το ποσό πρέπει να είναι μεταξύ %1 και %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Παραλήπτης"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10053,13 +10048,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Το ποσό πρέπει να είναι μεταξύ %1 και %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Εισαγάγετε ένα (προαιρετικό) μήνυμα για τον παραλήπτη"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10068,9 +10064,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "Απομένει %1 χαρακτήρας"
 msgstr[1] "Απομένουν %1 χαρακτήρες"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr ""
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Μια πληρωμή σε αυτόν τον παραλήπτη εκκρεμεί ακόμη."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Αυτό ξεπερνά όσα μπορείτε να στείλετε τώρα μέσω Lightning."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Πληρωμή…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Ζητείται παραστατικό από τον παραλήπτη…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Τέλος"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Απόκρυψη"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10432,30 +10448,6 @@ msgstr "%1 από %2 χαρακτήρες"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Έως %1 χαρακτήρες, χωρίς χαρακτήρες ελέγχου."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Μια πληρωμή σε αυτόν τον παραλήπτη εκκρεμεί ακόμη."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Αυτό ξεπερνά όσα μπορείτε να στείλετε τώρα μέσω Lightning."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Πληρωμή…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Ζητείται παραστατικό από τον παραλήπτη…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Τέλος"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Απόκρυψη"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10918,10 +10910,6 @@ msgstr "Αναμονή 7 ημερών"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Σαρώστε έναν κωδικό QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Παραλήπτης"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12668,6 +12656,14 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Αίτηση πληρωμής LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Εισαγάγετε ένα (προαιρετικό) μήνυμα για τον παραλήπτη"
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Αυτή η συσκευή δεν αποκαλύπτει xpub που αντιστοιχούν σε μη ενισχυμένες διαδρομές"

@@ -1582,6 +1582,15 @@ msgstr "Bu bir Lightning teklifi, ancak bu cüzdanda Lightning aktif değil."
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Bu bir Lightning teklifi, ancak bu cüzdanda açık Lightning kanalı yok."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Alıcının faturası kontrollerden geçemedi, bu yüzden hiçbir ödeme yapılmadı."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Lightning faturası ödensin mi?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Lightning Ağı haritası yükleniyor."
 
@@ -1789,9 +1798,6 @@ msgstr "İşlem kaydedilemedi."
 
 msgid "It conflicts with current history."
 msgstr "Mevcut geçmişle çakışıyor."
-
-msgid "Pay lightning invoice?"
-msgstr "Lightning faturası ödensin mi?"
 
 msgid "No address available."
 msgstr "Kullanılabilir adres yok."
@@ -2225,9 +2231,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5673,9 +5676,6 @@ msgstr "Fatura talebi alıcıya gönderilemedi."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Alıcı fatura talebine yanıt vermedi. Daha sonra yeniden deneyin."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Alıcının faturası kontrollerden geçemedi, bu yüzden hiçbir ödeme yapılmadı."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Alıcı fatura düzenlemeyi reddetti."
@@ -10036,14 +10036,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Girişi etkinleştir"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "LNURL ödeme talebi"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Miktar %1 ile %2 %3 arasında olmalıdır"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Alıcı"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10053,13 +10048,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Miktar %1 ile %2 %3 arasında olmalıdır"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Alıcı için (isteğe bağlı) bir mesaj girin"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10068,9 +10064,29 @@ msgid_plural "%1 characters remaining"
 msgstr[0] "%1 karakter kaldı"
 msgstr[1] "%1 karakter kaldı"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Öde..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Bu alıcıya yapılan bir ödeme hâlâ sürüyor."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Bu, şu anda Lightning üzerinden gönderebileceğinizden fazla."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Ödeniyor…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Alıcıdan fatura isteniyor…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Bitti"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Gizle"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10432,30 +10448,6 @@ msgstr "%1 / %2 karakter"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "En fazla %1 karakter, kontrol karakteri olmadan."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Bu alıcıya yapılan bir ödeme hâlâ sürüyor."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Bu, şu anda Lightning üzerinden gönderebileceğinizden fazla."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Ödeniyor…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Alıcıdan fatura isteniyor…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Bitti"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Gizle"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10918,10 +10910,6 @@ msgstr "7 gün bekle"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Bir QR kodu tarayın."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Alıcı"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12668,6 +12656,18 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "LNURL ödeme talebi"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Alıcı için (isteğe bağlı) bir mesaj girin"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Öde..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Bu cihaz, sertleştirilmemiş yollara karşılık gelen xpub'ları açıklamaz"

@@ -1563,6 +1563,15 @@ msgstr "นี่คือข้อเสนอ Lightning แต่กระเ�
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "นี่คือข้อเสนอ Lightning แต่กระเป๋าเงินนี้ไม่มีช่องทาง Lightning ที่เปิดอยู่"
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "ใบแจ้งหนี้ของผู้รับไม่ผ่านการตรวจสอบ จึงไม่มีการชำระเงินใดๆ"
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "ชำระใบแจ้งหนี้ Lightning?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "กำลังโหลดแผนที่เครือข่าย Lightning"
 
@@ -1768,9 +1777,6 @@ msgstr ""
 
 msgid "It conflicts with current history."
 msgstr ""
-
-msgid "Pay lightning invoice?"
-msgstr "ชำระใบแจ้งหนี้ Lightning?"
 
 msgid "No address available."
 msgstr ""
@@ -2204,9 +2210,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5651,9 +5654,6 @@ msgstr "ส่งคำขอใบแจ้งหนี้ไปยังผู
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "ผู้รับไม่ตอบคำขอใบแจ้งหนี้ โปรดลองอีกครั้งภายหลัง"
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "ใบแจ้งหนี้ของผู้รับไม่ผ่านการตรวจสอบ จึงไม่มีการชำระเงินใดๆ"
 
 msgid "The recipient refused to issue an invoice."
 msgstr "ผู้รับปฏิเสธที่จะออกใบแจ้งหนี้"
@@ -9992,14 +9992,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "เปิดใช้การเข้าสู่ระบบ"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "คำขอชำระเงิน LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "จำนวนเงินต้องอยู่ระหว่าง %1 ถึง %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "ผู้รับ"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10009,13 +10004,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "จำนวนเงินต้องอยู่ระหว่าง %1 ถึง %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr "ข้อความ"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "ป้อนข้อความถึงผู้รับ (ไม่บังคับ)"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10023,9 +10019,29 @@ msgid "%1 character remaining"
 msgid_plural "%1 characters remaining"
 msgstr[0] "เหลืออีก %1 ตัวอักษร"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "ชำระเงิน..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "การชำระเงินให้ผู้รับนี้ยังดำเนินอยู่"
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "จำนวนนี้มากกว่าที่คุณส่งผ่าน Lightning ได้ในตอนนี้"
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "กำลังชำระเงิน…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "กำลังขอใบแจ้งหนี้จากผู้รับ…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "เสร็จสิ้น"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "ซ่อน"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10383,30 +10399,6 @@ msgstr "%1 จาก %2 ตัวอักษร"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "ไม่เกิน %1 ตัวอักษร และห้ามมีอักขระควบคุม"
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "การชำระเงินให้ผู้รับนี้ยังดำเนินอยู่"
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "จำนวนนี้มากกว่าที่คุณส่งผ่าน Lightning ได้ในตอนนี้"
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "กำลังชำระเงิน…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "กำลังขอใบแจ้งหนี้จากผู้รับ…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "เสร็จสิ้น"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "ซ่อน"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10867,10 +10859,6 @@ msgstr "รอ 7 วัน"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "สแกนคิวอาร์โค้ด"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "ผู้รับ"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12612,6 +12600,18 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "คำขอชำระเงิน LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "ป้อนข้อความถึงผู้รับ (ไม่บังคับ)"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "ชำระเงิน..."
 
 #~ msgctxt "InvoiceDialog|"
 #~ msgid "Payment sent."

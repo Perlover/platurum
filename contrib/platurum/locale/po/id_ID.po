@@ -1555,6 +1555,15 @@ msgstr "Ini penawaran Lightning, tetapi Lightning tidak aktif di dompet ini."
 msgid "This is a Lightning offer, but this wallet has no open Lightning channel."
 msgstr "Ini penawaran Lightning, tetapi dompet ini tak punya saluran Lightning terbuka."
 
+msgid "The recipient's invoice did not pass the checks, so nothing was paid."
+msgstr "Tagihan penerima tidak lolos pemeriksaan, jadi tidak ada yang dibayar."
+
+msgid "Lightning is not available for this wallet."
+msgstr ""
+
+msgid "Pay lightning invoice?"
+msgstr "Bayar tagihan Lightning?"
+
 msgid "The map of the Lightning Network is loading."
 msgstr "Peta Jaringan Lightning sedang dimuat."
 
@@ -1760,9 +1769,6 @@ msgstr "Transaksi tidak dapat disimpan."
 
 msgid "It conflicts with current history."
 msgstr "Transaksi ini bertentangan dengan riwayat saat ini."
-
-msgid "Pay lightning invoice?"
-msgstr "Bayar tagihan Lightning?"
 
 msgid "No address available."
 msgstr "Tidak ada alamat yang tersedia."
@@ -2196,9 +2202,6 @@ msgid "Import channel backup"
 msgstr ""
 
 msgid "New Channel"
-msgstr ""
-
-msgid "Lightning is not available for this wallet."
 msgstr ""
 
 msgid "Open a channel to send payments over the Lightning network."
@@ -5643,9 +5646,6 @@ msgstr "Permintaan tagihan tidak dapat dikirim ke penerima."
 
 msgid "The recipient did not answer the request for an invoice. Try again later."
 msgstr "Penerima tidak menjawab permintaan tagihan. Coba lagi nanti."
-
-msgid "The recipient's invoice did not pass the checks, so nothing was paid."
-msgstr "Tagihan penerima tidak lolos pemeriksaan, jadi tidak ada yang dibayar."
 
 msgid "The recipient refused to issue an invoice."
 msgstr "Penerima menolak menerbitkan tagihan."
@@ -9984,14 +9984,9 @@ msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Aktifkan masuk"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "LNURL Payment request"
-msgstr "Permintaan pembayaran LNURL"
-
-#, qt-format
-msgctxt "LnurlPayRequestDialog|"
-msgid "Amount must be between %1 and %2 %3"
-msgstr "Jumlah harus antara %1 dan %2 %3"
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Penerima"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Provider"
@@ -10001,13 +9996,14 @@ msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
 msgstr ""
 
+#, qt-format
+msgctxt "LnurlPayRequestDialog|"
+msgid "Amount must be between %1 and %2 %3"
+msgstr "Jumlah harus antara %1 dan %2 %3"
+
 msgctxt "LnurlPayRequestDialog|"
 msgid "Message"
 msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Enter an (optional) message for the receiver"
-msgstr "Masukkan pesan (opsional) untuk penerima"
 
 #, qt-format
 msgctxt "LnurlPayRequestDialog|"
@@ -10015,9 +10011,29 @@ msgid "%1 character remaining"
 msgid_plural "%1 characters remaining"
 msgstr[0] "Sisa %1 karakter"
 
-msgctxt "LnurlPayRequestDialog|"
-msgid "Pay..."
-msgstr "Bayar..."
+msgctxt "OfferPayPage|"
+msgid "A payment to this recipient is still in progress."
+msgstr "Pembayaran ke penerima ini masih diproses."
+
+msgctxt "OfferPayPage|"
+msgid "This is more than you can send over Lightning right now."
+msgstr "Ini melebihi yang dapat Anda kirim via Lightning saat ini."
+
+msgctxt "OfferPayPage|"
+msgid "Paying…"
+msgstr "Membayar…"
+
+msgctxt "OfferPayPage|"
+msgid "Requesting an invoice from the recipient…"
+msgstr "Meminta tagihan dari penerima…"
+
+msgctxt "OfferPayPage|"
+msgid "Done"
+msgstr "Selesai"
+
+msgctxt "OfferPayPage|"
+msgid "Hide"
+msgstr "Sembunyikan"
 
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
@@ -10375,30 +10391,6 @@ msgstr "%1 dari %2 karakter"
 msgctxt "OfferPayPage|"
 msgid "At most %1 characters, without control characters."
 msgstr "Maksimal %1 karakter, tanpa karakter kontrol."
-
-msgctxt "OfferPayPage|"
-msgid "A payment to this recipient is still in progress."
-msgstr "Pembayaran ke penerima ini masih diproses."
-
-msgctxt "OfferPayPage|"
-msgid "This is more than you can send over Lightning right now."
-msgstr "Ini melebihi yang dapat Anda kirim via Lightning saat ini."
-
-msgctxt "OfferPayPage|"
-msgid "Paying…"
-msgstr "Membayar…"
-
-msgctxt "OfferPayPage|"
-msgid "Requesting an invoice from the recipient…"
-msgstr "Meminta tagihan dari penerima…"
-
-msgctxt "OfferPayPage|"
-msgid "Done"
-msgstr "Selesai"
-
-msgctxt "OfferPayPage|"
-msgid "Hide"
-msgstr "Sembunyikan"
 
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
@@ -10859,10 +10851,6 @@ msgstr "Tunggu 7 hari"
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Pindai kode QR."
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Penerima"
 
 msgctxt "SendDialog|"
 msgid "Paste"
@@ -12604,6 +12592,18 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "LNURL Payment request"
+#~ msgstr "Permintaan pembayaran LNURL"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Enter an (optional) message for the receiver"
+#~ msgstr "Masukkan pesan (opsional) untuk penerima"
+
+#~ msgctxt "LnurlPayRequestDialog|"
+#~ msgid "Pay..."
+#~ msgstr "Bayar..."
 
 #~ msgid "This device does not reveal xpubs corresponding to non-hardened paths"
 #~ msgstr "Perangkat ini tidak menampilkan xpub untuk jalur non-hardened"

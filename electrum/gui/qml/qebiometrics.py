@@ -1,8 +1,9 @@
 import os
 from enum import Enum
+from functools import partial
 from typing import Optional, TYPE_CHECKING
 
-from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, QMetaObject, Qt
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, QMetaObject, Qt, QTimer
 
 from electrum import crandom, platform
 from electrum.i18n import _
@@ -115,23 +116,49 @@ class QEBiometrics(AuthMixin, QObject):
     def _disable_protected_failed(self):
         self.isEnabledChanged.emit()
 
-    @pyqtSlot()
-    @pyqtSlot(str)
-    def unlock(self, auth_message: str | None = None):
+    @pyqtSlot(result=bool)
+    @pyqtSlot(str, result=bool)
+    def unlock(self, auth_message: str | None = None) -> bool:
         """
         Called when the user needs to authenticate.
         Makes the AndroidKeyStore decrypt our encrypted wrap key, we then use the decrypted wrap key
         to decrypt the encrypted wallet password.
         auth_message is shown in the system auth popup and defaults to 'Confirm your identity'.
+
+        Platurum (BR-670): True: the prompt was started, unlockSuccess or unlockError follows. False: it was not, no
+        signal follows and the caller answers its request itself. Never raises.
         """
-        encrypted_wrap_key = self.config.WALLET_ANDROID_BIOMETRIC_AUTH_ENCRYPTED_WRAP_KEY
-        assert encrypted_wrap_key, "shouldn't unlock if biometric auth is disabled"
-        self._start_activity(BiometricAction.DECRYPT, data=encrypted_wrap_key, auth_message=auth_message)
+        if self._current_action is not None:  # e.g. the prompt of enable() after a password change
+            _logger.info('biometric prompt not started: another one is running')
+            return False
+        try:
+            encrypted_wrap_key = self.config.WALLET_ANDROID_BIOMETRIC_AUTH_ENCRYPTED_WRAP_KEY
+            assert encrypted_wrap_key, "shouldn't unlock if biometric auth is disabled"
+            self._start_activity(BiometricAction.DECRYPT, data=encrypted_wrap_key, auth_message=auth_message)
+        except Exception as e:
+            _logger.error(f'biometric prompt not started: {type(e).__name__}')
+            # from the event loop: the crash window, opened now, would be under the caller's password dialog in
+            # app.activeDialogs but over it on the screen
+            QTimer.singleShot(0, partial(send_exception_to_crash_reporter, e))
+            return False
+        return True
 
     def _start_activity(self, action: BiometricAction, data: str, auth_message: str | None = None):
         assert self._current_action is None, f"don't run concurrent activities: {self._current_action=} {action=}"
         self._current_action = action
+        try:
+            self._launch_activity(action, data, auth_message)
+        except Exception:
+            # Platurum (BR-670): no result will come. Without this every later prompt would fail the assert above, and
+            # a listener left bound would get the next result twice (_on_activity_result without an action: disable())
+            self._current_action = None
+            try:
+                self._unbind()
+            except Exception as e:
+                _logger.error(f'biometric listener not unbound: {type(e).__name__}')
+            raise
 
+    def _launch_activity(self, action: BiometricAction, data: str, auth_message: str | None):
         _logger.debug(f"_start_activity: {action.value}, {len(data)=}")
         intent = jIntent(jPythonActivity, jBiometricActivity)
         intent.putExtra(jString("action"), jString(action.value))
@@ -184,7 +211,10 @@ class QEBiometrics(AuthMixin, QObject):
             # setup failed, we need to delete the biometry data, it cannot be decrypted anymore
             _logger.debug(f"biometric decryption failed, probably invalidated key")
             error = 'INVALIDATED'
-            self.disable()  # reset
+            try:
+                self.disable()  # reset
+            except Exception as e:  # Platurum (BR-670): e.g. the config not written; the request below is still answered
+                send_exception_to_crash_reporter(e)
         elif resultCode == self.RESULT_CODE_POPUP_CANCELLED:  # user clicked cancel on auth popup
             _logger.debug(f"biometric auth cancelled by user")
             error = 'CANCELLED'

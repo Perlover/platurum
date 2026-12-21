@@ -1,3 +1,3 @@
 • Zahlungen an eine Lightning-Adresse oder per LNURL-Link laufen jetzt auf einer einzigen Seite ab, vom Betrag bis zum Ergebnis.
-• Schlägt eine Zahlung für ein Angebot oder an eine Lightning-Adresse genau beim Verlassen der Zahlungsseite fehl, meldet die App Ihnen das jetzt.
-• Lässt sich die biometrische Abfrage nicht öffnen, fragt die App jetzt nach dem Geldbörsen-Passwort, statt nicht zu reagieren.
+• Schlägt eine Zahlung für ein Angebot genau beim Verlassen der Zahlungsseite fehl, meldet die App Ihnen das jetzt.
+• Lässt sich das Fenster für die biometrische Authentifizierung nicht öffnen, fragt die App jetzt nach dem Geldbörsen-Passwort, statt nicht zu reagieren.

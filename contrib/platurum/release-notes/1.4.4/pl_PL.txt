@@ -1,3 +1,3 @@
 • Płatność na adres Lightning lub przez link LNURL odbywa się teraz na jednej stronie, od kwoty po wynik.
-• Jeśli płatność za ofertę lub na adres Lightning nie powiedzie się akurat w chwili, gdy opuszczasz stronę płatności, aplikacja teraz o tym informuje.
+• Jeśli płatność za ofertę nie powiedzie się akurat w chwili, gdy opuszczasz stronę płatności, aplikacja teraz o tym informuje.
 • Jeśli okna uwierzytelniania biometrycznego nie da się otworzyć, aplikacja prosi teraz o hasło portfela, zamiast nie reagować.

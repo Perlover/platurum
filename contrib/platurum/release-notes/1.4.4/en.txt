@@ -1,3 +1,3 @@
 • Paying a Lightning address or an LNURL link now stays on one page, from the amount to the result.
-• If a payment to an offer or a Lightning address fails just as you leave the payment page, the app now tells you.
+• If a payment to an offer fails just as you leave the payment page, the app now tells you.
 • If the biometric prompt cannot open, the app now asks for the wallet password instead of not responding.

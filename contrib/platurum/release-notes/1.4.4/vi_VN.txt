@@ -1,3 +1,3 @@
 • Thanh toán tới địa chỉ Lightning hoặc qua liên kết LNURL giờ diễn ra trên một trang duy nhất, từ số tiền đến kết quả.
-• Nếu khoản thanh toán cho offer hoặc tới địa chỉ Lightning thất bại đúng lúc bạn rời trang thanh toán đó, ứng dụng giờ sẽ báo cho bạn biết.
+• Nếu khoản thanh toán cho offer thất bại đúng lúc bạn rời trang thanh toán đó, ứng dụng giờ sẽ báo cho bạn biết.
 • Nếu hộp thoại xác thực sinh trắc học không mở được, ứng dụng giờ sẽ yêu cầu nhập mật khẩu ví thay vì không phản hồi.

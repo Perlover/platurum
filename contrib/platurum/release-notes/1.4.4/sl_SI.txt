@@ -1,3 +1,3 @@
 • Plačilo na naslov Lightning ali prek povezave LNURL zdaj poteka na eni sami strani, od zneska do izida.
-• Če plačilo ponudbe ali plačilo na naslov Lightning ne uspe, ravno ko zapuščate stran plačila, vas aplikacija zdaj o tem obvesti.
+• Če plačilo ponudbe spodleti ravno v trenutku, ko zapuščate stran plačila, vas aplikacija zdaj o tem obvesti.
 • Če se okno za biometrično avtentikacijo ne more odpreti, aplikacija zdaj zahteva geslo denarnice, namesto da se ne bi odzvala.

@@ -1,3 +1,3 @@
 • Maksājot uz Lightning adresi vai ar LNURL saiti, jūs tagad no summas līdz rezultātam paliekat vienā lapā.
-• Ja piedāvājuma apmaksa vai maksājums uz Lightning adresi neizdodas tieši tad, kad pametat maksājuma lapu, lietotne tagad par to paziņo.
-• Ja biometriskās autentifikācijas logu nevar atvērt, lietotne tagad prasa maciņa paroli, nevis pārstāj reaģēt.
+• Ja piedāvājuma apmaksa neizdodas tieši tad, kad pametat maksājuma lapu, lietotne tagad par to paziņo.
+• Ja biometriskās autentifikācijas logu nevar atvērt, lietotne tagad prasa maciņa paroli, nevis vienkārši nereaģē.

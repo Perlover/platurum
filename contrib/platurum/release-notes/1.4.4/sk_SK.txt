@@ -1,3 +1,3 @@
 • Platba na adresu Lightning alebo cez odkaz LNURL teraz prebieha na jednej stránke, od sumy až po výsledok.
-• Ak platba za ponuku alebo na adresu Lightning zlyhá práve vo chvíli, keď opúšťate stránku platby, aplikácia vás na to teraz upozorní.
+• Ak platba za ponuku zlyhá práve vo chvíli, keď opúšťate stránku platby, aplikácia vás na to teraz upozorní.
 • Ak sa okno biometrického overenia nedá otvoriť, aplikácia si teraz vypýta heslo peňaženky namiesto toho, aby nereagovala.

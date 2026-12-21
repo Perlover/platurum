@@ -887,14 +887,13 @@ class TestTheTreesVersion(_NewsBase):
     # (notes/tracks/release-144, en-draft.txt and ru-draft.txt; U+00A0 after the one-letter words, as there)
     EN_1_4_4 = [
         'Paying a Lightning address or an LNURL link now stays on one page, from the amount to the result.',
-        'If a payment to an offer or a Lightning address fails just as you leave the payment page, '
-        'the app now tells you.',
+        'If a payment to an offer fails just as you leave the payment page, the app now tells you.',
         'If the biometric prompt cannot open, the app now asks for the wallet password instead of not responding.',
     ]
     RU_1_4_4 = [
         'Оплата на Lightning-адрес или по ссылке LNURL теперь проходит на одной странице: от суммы до результата.',
-        'Если платёж по офферу или на Lightning-адрес сорвался как раз тогда, когда вы уходили '
-        'со страницы оплаты, приложение теперь сообщает вам об этом.',
+        'Если платёж по офферу сорвался как раз тогда, когда вы уходили со страницы оплаты, '
+        'приложение теперь сообщает вам об этом.',
         'Если окно биометрии не открылось, приложение теперь спрашивает пароль кошелька, '
         'а\u00a0раньше никак не реагировало.',
     ]

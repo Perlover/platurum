@@ -1,3 +1,3 @@
 • Pago al Lightning-adreso aŭ per LNURL-ligilo nun okazas sur unu sola paĝo, de la sumo ĝis la rezulto.
-• Se pago de oferto aŭ al Lightning-adreso malsukcesas ĝuste kiam vi forlasas la paĝon de la pago, la aplikaĵo nun sciigas vin pri tio.
+• Se pago de oferto malsukcesas ĝuste kiam vi forlasas la paĝon de la pago, la aplikaĵo nun sciigas vin pri tio.
 • Se la fenestro de biometria aŭtentigo ne povas malfermiĝi, la aplikaĵo nun petas la pasvorton de la monujo, anstataŭ ne reagi.

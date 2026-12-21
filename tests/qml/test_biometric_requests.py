@@ -10,7 +10,8 @@ that is base64), the real QEConfig, a real wallet with the password `secret` in 
 it loads a wallet when the password is `secret`, else it asks for the password again, as QEDaemon does.
 
 The requests come from real auth_protect methods of small objects (`Asker`); an answer is a line in LOG, written by the
-protected method (`proceed`) or by its reject (`cancel`), so «exactly one answer» is the whole LOG compared.
+protected method (`proceed`) or by its reject (`cancel`), so the whole LOG compared is «one answer, its own». Not seen there:
+a cancel after the answer — AuthMixin.authCancel does nothing when no call is pending (a second proceed raises: `raised`).
 A row is a piece of Python run inside the scene; what it puts into `out` comes back as JSON. Expected values: by hand.
 """
 import json
@@ -499,6 +500,15 @@ class TestOneRequest(_Rows):
             ''', log=[], dialogs=[PASSWORD], enabled=False, wrong=[[], [['password', 'Sure?', 'Invalid Password']]],
                    end=['a proceed'])
 
+    def test_switching_biometrics_off(self):
+        # the request of Biometrics itself (disableProtected, through its own handler): the password, never the prompt
+        self.check('''
+            bio.disableProtected(); pump()
+            out['asks'] = [dialogs(), bio.isEnabled]
+            call('typePassword', 'secret'); pump()
+            out['end'] = [dialogs(), bio.isEnabled, STARTS]
+            ''', asks=[[['password', 'Enter Password', '']], True], end=[[], False, []])
+
     def test_the_result_comes_from_another_thread(self):
         # C9: Android's UI thread
         self.check('''
@@ -551,6 +561,14 @@ class TestAWalletNeedsItsPassword(_Rows):
             out['next'] = [STARTS, made()]
             ''', loads=[], dialogs=[['wallet', '/A', '']], wrong=[[['wallet', '/A', 'Invalid Password']], 1],
                   end=[[['/A', 'secret']], []], next=[[LOAD, LOAD], ['wallet /A']])
+
+    def test_the_stored_password_is_not_this_wallets(self):
+        # its password dialog, not another prompt (review A, F1)
+        self.load('''
+            bio.enable('another'); finger(OK); pump(50); STARTS.clear()
+            tapped('A'); finger(OK); pump()
+            out['loads'], out['starts'], out['dialogs'], out['waiting'] = LOADS, STARTS, dialogs(), call('waiting')
+            ''', loads=[['/A', 'another']], starts=[LOAD], dialogs=[['wallet', '/A', '']], waiting=False)
 
     def test_the_same_wallet_twice(self):
         self.load('''
@@ -671,6 +689,53 @@ class TestARefusedCallerIsNotLeftBusy(_Rows):
             finger(OK); pump()
             out['states'], out['log'], out['starts'] = states, LOG, STARTS
             ''', states=['ready', 'authorizing', 'ready'], log=['a proceed'], starts=[DECRYPT])
+
+    # the press on a payment page's own object, whatever the page: `page` made by the row, its «Can send» by hand
+    PRESS = '''
+            states = []
+            page.stateChanged.connect(lambda: states.append(page.state))
+            a.ask()
+            page.pay()
+            out['refused'] = [list(states), page.canPay]
+            finger(OK); pump()
+            page.pay()                               # «Pay...» works again: its own prompt
+            out['again'] = [states[2:], STARTS[1:], LOG]
+            finger(POPUP_CANCELLED); pump()
+            out['end'] = [states[3:], page.canPay]
+            '''
+    PRESSED = dict(refused=[['auth', 'edit'], True], end=[['edit'], True],
+                   again=[['auth'], [['DECRYPT', 'Pay lightning invoice?']], ['a proceed']])
+
+    def test_the_offer_page(self):
+        # the request is the wallet's (QEWallet.request_offer_payment), its refusal is handed to the page's object
+        self.check('''
+            from electrum import constants
+            from electrum.bolt12 import BOLT12Offer
+            from electrum.gui.qml.qeofferpay import QEOfferPay
+            from electrum.payment_identifier import PaymentIdentifier
+            from electrum_ecc import ECPrivkey
+            QEWallet.lightning_can_send_msat = lambda self: 10 ** 9
+            page = QEOfferPay()
+            page.wallet = qw
+            page.pi = PaymentIdentifier(w, BOLT12Offer(
+                offer_issuer_id=ECPrivkey(bytes([9]) * 32).get_public_key_bytes(), offer_description='coffee',
+                offer_chains=[constants.net.rev_genesis_bytes()], offer_amount=1_500).encode(as_bech32=True))
+            ''' + self.PRESS, **self.PRESSED)
+
+    def test_the_lnurl_pay_page(self):
+        self.check('''
+            from electrum.gui.qml.qelnurlpay import QELnurlPay
+            from electrum.lnurl import LNURL6Data
+            from electrum.payment_identifier import PaymentIdentifier
+            QEWallet.lightning_can_send_msat = lambda self: 10 ** 9
+            pi = PaymentIdentifier(w, 'pay@coffee.example')
+            pi.lnurl_data = LNURL6Data(callback_url='https://coffee.example/cb', max_sendable_sat=900,
+                                       min_sendable_sat=900, metadata_plaintext='coffee', comment_allowed=0)
+            page = QELnurlPay()
+            page.authRequired.connect(lambda method, message: call('ask', page, method, message))
+            page.wallet = qw
+            page.pi = pi
+            ''' + self.PRESS, **self.PRESSED)
 
     def test_the_settings_toggle(self):
         # «Request authentication for payments» stays on and says so, for the switch's binding

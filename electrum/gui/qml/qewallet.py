@@ -38,6 +38,7 @@ from .qetransactionlistmodel import QETransactionListModel
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
 from .qepaymenthold import PaymentHold
+from . import qelnurlpay
 from .qeconfig import QEConfig
 
 if TYPE_CHECKING:
@@ -689,6 +690,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             # invoice's failure comes while the payment goes on to a second invoice
             if offer_pay.is_offer_payment_hash(key):
                 self._logger.debug('payment_failed of an offer payment: told by its outcome')
+                return
+            # Platurum (BR-676, track lnurl-pay-page plan v2 D5): the same for a payment of an LNURL-pay page
+            if qelnurlpay.owns_failure(key):
+                self._logger.debug('payment_failed of an LNURL-pay page: told by its outcome')
                 return
             # Platurum (BR-17): "No path found" while the network map is still loading says so
             self.paymentFailed.emit(key, explain_payment_failure(self.wallet.network, reason))

@@ -18,18 +18,16 @@ the disk) and a temporary notes directory; AppController is a stub (the phone's 
 - TestNavigationBarDot: the real M3NavigationBar: the dot of the Settings item, 6 x 6, its right edge 2 dp right of
   the 24 dp icon and its top 2 dp above it; no dot on the other items; colour m3.badge (#BA1A1A light, #FF5449 dark).
 - TestExternalLink (acceptance 5, design 4.3, 7, the cells of §15): the real WalletMainView.qml with the real
-  PaymentFlow.qml (its four tabs, the invoice page and the LNURL dialogs replaced in the copy by plain stand-ins; the
-  org.electrum types PIResolver, InvoiceParser, RequestDetails, Invoice, Bitcoin by stand-ins whose signals the scene
-  emits as the real ones do): the dot of the Settings tab is gone from the moment a link comes in from outside
-  (app.pendingIntent) until the invoice page stands, or the resolution or the validation fails, or an LNURL dialog is
-  cancelled, or the LNURL withdrawal dialog closes; an LNURL pay that asks for its invoice keeps it gone until the page,
-  and an LNURL-pay request that ends with no answer (busy false, no signal) brings it back; a page the stack does not
-  give brings it back; a paste inside the app (PaymentFlow.dispatch) never touches it; a cold start by a link: the
+  PaymentFlow.qml (its four tabs, the invoice page, the LNURL-pay page and the LNURL dialogs replaced in the copy by
+  plain stand-ins; the org.electrum types PIResolver, InvoiceParser, RequestDetails, Invoice, Bitcoin by stand-ins whose
+  signals the scene emits as the real ones do): the dot of the Settings tab is gone from the moment a link comes in from
+  outside (app.pendingIntent) until the invoice page or the LNURL-pay page (BR-676) stands, or the resolution or the
+  validation fails, or the LNURL withdrawal dialog closes; a page the stack does not give brings it back; a paste inside the app (PaymentFlow.dispatch) never touches it; a cold start by a link: the
   view is created with the link held and no state of the view ever had the dot before the invoice page. With the
   stand-in stack pushing as main.qml's stackPage does (the style's transition, `done` at its start; also refused once
   and asked again after the event): the state at every change of the dot, of the view's visibility and opacity and of
   the stack's busy never has the dot on a drawn view (visible, opacity above 0), and the dot is back once the stack is
-  idle — for an LNURL pay, a link asked again by the stack and a BOLT11 invoice with the warning of no channels (whose
+  idle — for the LNURL-pay page, a link asked again by the stack and a BOLT11 invoice with the warning of no channels (whose
   page that follows ends the link).
 - TestSheetAndLink: the real AboutPage's sheet "What's new" open over the real WalletMainView, a link from outside: the
   sheet is closed in the same event as the invoice page goes on top; the config file holds what the sheet's opening
@@ -195,11 +193,20 @@ class InvoiceParser(Invoice):
     invoiceCreateError = pyqtSignal([str, str], arguments=['code', 'message'])
     lnurlRetrieved = pyqtSignal()
     lnurlError = pyqtSignal([str, str], arguments=['code', 'message'])
+    lnurlPayResolved = pyqtSignal([object], arguments=['pi'])   # BR-676: PaymentFlow opens the LNURL-pay page on it
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._busy = False
         self._type = -1
+
+    @pyqtSlot()
+    def announceLnurlPay(self):
+        # as the real parser on an LNURL-pay request (qeinvoice.py on_lnurl_pay): the type, lnurlRetrieved (the classic
+        # GUI's), then lnurlPayResolved with the payment identifier (a Python object)
+        self.setType(2)
+        self.lnurlRetrieved.emit()
+        self.lnurlPayResolved.emit(object())
 
     @pyqtProperty(bool, notify=busyChanged)
     def busy(self):
@@ -696,6 +703,8 @@ _STUB_TAB = 'import QtQuick\nItem { property var paymentFlow }\n'
 _STUB_PAGE = 'import QtQuick\nItem { objectName: "stubInvoicePage"; property var flow; property var invoice; ' \
              'property bool payImmediately; readonly property bool m3InvoicePage: true; ' \
              'function paymentUnderway() { return false } }\n'
+ # BR-676: the LNURL-pay page (PaymentFlow.openLnurlPayPage)
+_STUB_LNURL_PAGE = 'import QtQuick\nItem { objectName: "stubLnurlPayPage"; property var flow; property var pi }\n'
 _STUB_DIALOG = 'import QtQuick\nimport QtQuick.Controls\nPopup { objectName: "stubLnurlDialog"; ' \
                'property var invoiceParser; property var requestDetails; property var pi; ' \
                'Component.onCompleted: app.lastDialog = this }\n'
@@ -768,27 +777,17 @@ _WALLET = _WINDOW_HEAD + r'''
         view.paymentFlow.invoiceParser.validationSuccess()
         return state()
     }
-    // the LNURL-pay invoice request ends with no answer: busy false and nothing else (qeinvoice.py _on_lnurl_finished
-    // catching an exception, e.g. on_lnurl_invoice refusing an invoice for another amount)
-    function busyOff() { view.paymentFlow.invoiceParser.setBusy(false); return state() }
     function link(uri) { app.pendingIntent = uri; return state() }
     function coldStart(uri) { app.pendingIntent = uri; return open() }
     function valid() { view.paymentFlow.invoiceParser.validationSuccess(); return state() }
     function resolveError() { view.paymentFlow.piResolver.resolveError('resolve', 'Could not resolve'); return state() }
     function lnurlPay() {
-        view.paymentFlow.invoiceParser.setType(2)
-        view.paymentFlow.invoiceParser.lnurlRetrieved()
+        view.paymentFlow.invoiceParser.announceLnurlPay()
         return state()
     }
     property var lastDialog: null
     function _dialog() { return app.lastDialog }
-    function payInDialog() {   // "Pay" of the LNURL dialog: it asks for the invoice (busy), then closes
-        view.paymentFlow.invoiceParser.setBusy(true)
-        _dialog().close()
-        return state()
-    }
     function cancelDialog() { _dialog().close(); return state() }
-    function invoiceFetched() { view.paymentFlow.invoiceParser.setBusy(false); return valid() }
     function lnurlError() { view.paymentFlow.invoiceParser.lnurlError('lnurl', 'no'); return state() }
     function back() { stackView.pop(StackView.Immediate); return state() }
     function paste(text) { view.paymentFlow.dispatch(text); return state() }
@@ -827,9 +826,11 @@ class _Scenes(unittest.TestCase):
                 f.write(_STUB_TAB)
         with open(os.path.join(w, 'InvoicePage.qml'), 'w', encoding='utf-8') as f:
             f.write(_STUB_PAGE)
-        for d in ('LnurlPayDialog', 'LnurlWithdrawDialog', 'LnurlAuthDialog'):  # BR-567: the login window too
+        for d in ('LnurlWithdrawDialog', 'LnurlAuthDialog'):  # BR-567: the login window too
             with open(os.path.join(w, d + '.qml'), 'w', encoding='utf-8') as f:
                 f.write(_STUB_DIALOG)
+        with open(os.path.join(w, 'LnurlPayPage.qml'), 'w', encoding='utf-8') as f:   # BR-676
+            f.write(_STUB_LNURL_PAGE)
         cls.notes = os.path.join(cls.tmp, 'notes')
         os.makedirs(os.path.join(cls.notes, '1.0.1'))
         with open(os.path.join(cls.notes, '1.0.1', 'en.txt'), 'w', encoding='utf-8') as f:
@@ -1024,24 +1025,12 @@ class TestExternalLink(_Scenes):
         self.assertEqual((r[2]['badge'], r[2]['flag'], r[2]['depth']), (True, False, 1))
 
     def test_lnurl_pay_keeps_it_until_the_invoice_page(self):
+        # BR-676 (plan v2 D8): the link of an LNURL-pay request ends when its page stands
         r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
-                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['payInDialog']], ['settle', 0.3],
-                       ['q', ['invoiceFetched']]])
-        self.assertEqual([x['badge'] for x in (r[1], r[2], r[3], r[5])], [False, False, False, False])
-        self.assertEqual((r[7]['badge'], r[7]['top']), (True, 'stubInvoicePage'))
-        self.assertEqual(r[7]['seen'], [True, False, True])
-
-    def test_lnurl_dialog_cancelled_brings_it_back(self):
-        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
-                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['cancelDialog']], ['settle', 0.3], ['q', ['state']]])
-        self.assertEqual(r[3]['badge'], False)
-        self.assertEqual((r[7]['badge'], r[7]['flag']), (True, False))
-
-    def test_lnurl_error_brings_it_back(self):
-        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
-                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['payInDialog']], ['q', ['lnurlError']]])
-        self.assertEqual(r[5]['badge'], False)
-        self.assertEqual((r[6]['badge'], r[6]['flag']), (True, False))
+                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['state']]])
+        self.assertEqual([x['badge'] for x in (r[1], r[2])], [False, False])
+        self.assertEqual((r[5]['badge'], r[5]['flag'], r[5]['top']), (True, False, 'stubLnurlPayPage'))
+        self.assertEqual(r[5]['seen'], [True, False, True])
 
     def test_a_paste_inside_the_app_never_touches_it(self):
         r = self.walk([['q', ['open']], ['q', ['paste', 'bcrt1qexample']], ['q', ['resolveError']], ['recipients', None]])
@@ -1071,13 +1060,6 @@ class TestExternalLink(_Scenes):
         self.assertEqual((r[4]['badge'], r[4]['flag']), (False, True))   # the dialog is the link's page
         self.assertEqual((r[7]['badge'], r[7]['flag'], r[7]['dotsDrawn']), (True, False, 1))
 
-    def test_an_lnurl_pay_request_with_no_answer_brings_the_dot_back(self):
-        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
-                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['payInDialog']], ['settle', 0.3],
-                       ['q', ['busyOff']], ['settle', 0.3], ['q', ['state']]])
-        self.assertEqual((r[5]['badge'], r[5]['flag']), (False, True))
-        self.assertEqual((r[9]['badge'], r[9]['flag'], r[9]['depth'], r[9]['dotsDrawn']), (True, False, 1, 1))
-
     def test_a_page_that_is_not_shown_brings_the_dot_back(self):
         r = self.walk([['q', ['open']], ['q', ['link', 'bitcoin:bcrt1qexample?amount=0.001']], ['resolved', None],
                        ['q', ['valid']], ['settle', 0.3], ['q', ['state']]], stack='refuse')
@@ -1093,14 +1075,14 @@ class TestExternalLink(_Scenes):
         return [b for i, b in enumerate(t['busy'] for t in trace) if i == 0 or trace[i - 1]['busy'] != b]
 
     def test_lnurl_pay_the_dot_comes_back_when_the_page_stands(self):
+        # BR-676 (plan v2 D8): the LNURL-pay page slides in; the dot comes back once it stands, never drawn meanwhile
         r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
-                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['payInDialog']], ['settle', 0.3], ['q', ['watch']],
-                       ['q', ['invoiceFetched']], ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
+                       ['q', ['watch']], ['q', ['lnurlPay']], ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
                       stack='animated')
-        self.assertEqual((r[8]['flag'], r[8]['busy'], r[8]['top']), (True, True, 'stubInvoicePage'))
-        self.assertEqual((r[10]['badge'], r[10]['flag'], r[10]['busy'], r[10]['top']),
-                         (True, False, False, 'stubInvoicePage'))
-        trace = r[11]
+        self.assertEqual((r[4]['flag'], r[4]['busy'], r[4]['top']), (True, True, 'stubLnurlPayPage'))
+        self.assertEqual((r[6]['badge'], r[6]['flag'], r[6]['busy'], r[6]['top']),
+                         (True, False, False, 'stubLnurlPayPage'))
+        trace = r[7]
         self.assertEqual((trace[0]['badge'], trace[0]['visible'], trace[0]['opacity']), (False, True, 1))
         self.assertEqual(self._busy(trace), [False, True, False])
         self.assertEqual(self._drawn(trace), [])
@@ -1125,24 +1107,6 @@ class TestExternalLink(_Scenes):
                          (True, False, False, 'stubInvoicePage'))
         self.assertEqual(self._busy(r[7]), [False, True, False])
         self.assertEqual(self._drawn(r[7]), [])
-
-
-class TestAnswerDuringTheDialogsExit(_Scenes):
-    """behaviour (BR-256 §4.3, re-review B of round 1): the LNURL service answers while the dialog's exit transition runs
-    (the stand-in dialog is a Material Popup, closing like the real M3 dialog), so the invoice page's push starts before
-    the dialog's `closed`; that `closed` must not end the link while the page still slides in -- the bar's dot is never
-    drawn on the leaving view"""
-
-    def test_no_dot_while_the_page_slides_in(self):
-        for delay in (0.12, 0.18):
-            with self.subTest(delay=delay):
-                r = self.play(_WALLET, [['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']],
-                                        ['resolved', None], ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['watch']],
-                                        ['q', ['payInDialog']], ['settle', delay], ['q', ['invoiceFetched']],
-                                        ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
-                              copy='wallet', keys=UPDATE, stack='animated')
-                drawn = [t for t in r[11] if t['badge'] and t['visible'] and t['opacity'] > 0]
-                self.assertEqual([], drawn)
 
 
 class TestSheetAndLink(_Scenes):

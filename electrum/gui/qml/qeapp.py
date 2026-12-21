@@ -48,6 +48,7 @@ from .qepiresolver import QEPIResolver
 from .qerequestdetails import QERequestDetails
 from .qelnurlauth import QELnurlAuth
 from .qeofferpay import QEOfferPay
+from .qelnurlpay import QELnurlPay
 from .qetypes import QEAmount, QEBytes
 from .qeaddressdetails import QEAddressDetails
 from .qetxdetails import QETxDetails
@@ -2571,6 +2572,7 @@ class ElectrumQmlApplication(QGuiApplication):
         qmlRegisterType(QERequestDetails, 'org.electrum', 1, 0, 'RequestDetails')
         qmlRegisterType(QELnurlAuth, 'org.electrum', 1, 0, 'LnurlAuth')  # BR-567: one per login window
         qmlRegisterType(QEOfferPay, 'org.electrum', 1, 0, 'OfferPay')  # BR-616: one per offer payment page
+        qmlRegisterType(QELnurlPay, 'org.electrum', 1, 0, 'LnurlPay')  # BR-676: one per LNURL-pay page
         qmlRegisterType(QETxRbfFeeBumper, 'org.electrum', 1, 0, 'TxRbfFeeBumper')
         qmlRegisterType(QETxCpfpFeeBumper, 'org.electrum', 1, 0, 'TxCpfpFeeBumper')
         qmlRegisterType(QETxCanceller, 'org.electrum', 1, 0, 'TxCanceller')

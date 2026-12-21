@@ -26,8 +26,8 @@
 - snackbar (Q10, Q11): the real NotificationPopup: showPaymentSucceeded with a reply while another page is on top —
   the second line and «Show», a tap opens the payment page of THIS key once; a sideways swipe hides it without opening,
   a short drag returns it, the next show is centred; the page of this very invoice on top -> nothing (BR-656, track
-  pay-notice: the page's green status is the notice), so is the offer page whose press attempted this key; an offer page
-  of other keys -> plain; the page of another key, or this key's superseded page -> with the line; no reply -> plain; a plain snackbar hides on a tap and does not
+  pay-notice: the page's green status is the notice), so is the offer page whose press attempted this key, and (BR-676) the LNURL-pay page
+  whose press paid it; an offer page of other keys -> plain; an LNURL-pay page of other keys -> with the line; the page of another key, or this key's superseded page -> with the line; no reply -> plain; a plain snackbar hides on a tap and does not
   move under a drag; the 5 s timer runs as for every snackbar. Round 1: the swipe to the left as to the right (B-1);
   another wallet opened before the tap -> the tap only hides it (B-7). A linter: main.qml calls showPaymentSucceeded
   with the key.
@@ -551,6 +551,9 @@ ApplicationWindow {
         app.stack = { currentItem: t === null ? walletRoot
                       : t.offer !== undefined ? { m3OfferPayPage: true,
                                                   paysKey: function(k) { return t.offer.indexOf(k) >= 0 } }
+                      // BR-676: {lnurl: [keys]} — an LNURL-pay page whose press paid those hashes (LnurlPayPage.paysKey)
+                      : t.lnurl !== undefined ? { m3LnurlPayPage: true,
+                                                  paysKey: function(k) { return t.lnurl.indexOf(k) >= 0 } }
                       : { m3InvoicePage: true, superseded: t.superseded === true, invoice: { key: t.key } } }
         return 'null'
     }
@@ -858,6 +861,10 @@ class TestSnackbar(unittest.TestCase):
             dict(how='payment', key=KEY, header={}, top={'offer': ['other', KEY]}),                          # 15
             dict(how='payment', key=KEY, header={}, top={'offer': ['other']}),                               # 16
             dict(how='payment', key=KEY, header={}, top={'key': KEY, 'superseded': True}),                   # 17
+            # BR-676 (track lnurl-pay-page plan v2 D6): the LNURL-pay page whose press paid this key — none; of another
+            # payment — the snackbar, with the reply's line
+            dict(how='payment', key=KEY, header=code, top={'lnurl': [KEY]}),                                 # 18
+            dict(how='payment', key=KEY, header=code, top={'lnurl': ['other']}),                             # 19
         ]
         cls.out = _run('snackbar', jobs)
         cls.j = cls.out['jobs']
@@ -896,6 +903,17 @@ class TestSnackbar(unittest.TestCase):
     def test_on_the_offer_page_that_paid_it_nothing(self):
         # BR-656: the offer page whose press attempted this payment hash is on top: its green outcome is the notice
         self.assertEqual(True, self.j[15]['shown']['hidden'])
+
+    def test_on_the_lnurl_pay_page_that_paid_it_nothing(self):
+        # BR-676 (D6): the LNURL-pay page whose press paid this hash is on top: its green outcome and its reply are the
+        # notice
+        self.assertEqual(True, self.j[18]['shown']['hidden'])
+
+    def test_on_an_lnurl_pay_page_of_another_payment_with_the_line(self):
+        # V17 (as BR-656 for offers): a page that did not pay this hash, or none of the payment's on top — the snackbar
+        j = self.j[19]
+        self.assertEqual((False, 'Payment succeeded', 'Code from coffee.example', 'Show'),
+                         (j['shown']['hidden'], j['shown']['message'], j['shown']['line'], j['shown']['show']))
 
     def test_on_an_offer_page_of_another_payment_plain(self):
         j = self.j[16]

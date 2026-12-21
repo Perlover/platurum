@@ -370,7 +370,7 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
         'electrum/gui/qml/components_m3/NetworkPage.qml': ["'%1 peers')", "'%1 channels to fetch')", "'%1 nodes, %2 channels'"],
         'electrum/gui/qml/components_m3/TxDetailsPage.qml': ["broadcast after %1 blocks.')", "next %1 blocks.')"],
         'electrum/gui/qml/components_m3/CloseChannelDialog.qml': ["because of CSV delays')"],
-        'electrum/gui/qml/components_m3/LnurlPayDialog.qml': ["'%1 characters remaining')"],
+        'electrum/gui/qml/components_m3/LnurlPayPage.qml': ["'%1 characters remaining')"],   # BR-676: the window's field
         'electrum/gui/qml/components_m3/wizard/WCCreateSeed.qml': ["(order is important).')"],
         'electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml': ["qsTr('%1 conf.')"],
         'electrum/gui/qml/components_m3/controls/M3AddressDelegate.qml': ["qsTranslate('AddressDelegate', 'tx')"],

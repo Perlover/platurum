@@ -1,50 +1,25 @@
-"""Platurum, track lnurl-amount (BR-392, audit A-04): an LNURL-pay window opened OVER an invoice page that waits for an
-amount pays the amount of its own window — the service is asked for the amount the window shows, the invoice it returns
-for that amount is accepted and goes to payment.
+"""Platurum, track lnurl-amount (BR-392, audit A-04) and BR-416, as they stand after BR-676 (track lnurl-pay-page): the
+invoice page's own amount and Max with the shared invoice parser, and an LNURL-pay request arriving on that parser.
 
 Behaviour (real objects, no network): the REAL InvoicePage in a 360 x 800 window over a REAL QEInvoiceParser and a REAL
-QEWallet (a wallet restored from a seed, its real LNWallet) — the kit of tests/qml/test_invoice_retry_amount.py. A
-Lightning invoice without an amount (or an on-chain address: jobs o*) is opened as from paste
-(fromResolvedPaymentIdentifier, the page created on it); an amount is typed into the page's field (a click for focus, key
-clicks). Then an LNURL-pay request (a made-up Lightning
-address, its range set by the job) reaches the SAME parser through fromResolvedPaymentIdentifier, as PaymentFlow's
-resolver hands it; the scene's onLnurlRetrieved creates the REAL LnurlPayDialog over the page and opens it, as
-PaymentFlow.onLnurlRetrieved does (the page stays where it is). The window's amount is left as it is or typed; «Pay...»
-is a real click. The service is a stub of Network.async_send_http_on_proxy: it records the amount it is asked for (msat)
-and answers with a real BOLT-11 invoice FOR THAT AMOUNT — at once (the answer reaches the Qt thread while the window's
-exit runs) or when the driver releases it (after the exit). On validationSuccess the scene opens a second InvoicePage
-with payImmediately, as PaymentFlow._openParsedInvoice does; its doPay is PaymentFlow.doPay's Lightning branch (with a
-payable fallback address and an amount above the invoice's «Can send»: «Pay on-chain instead?», recorded, not paid; else
-payLightningInvoice) and records what it sees first (the entered amount, canPay, aboveLightningCanSend); the REAL
-LNWallet.pay_invoice runs with only its network steps replaced: pay_to_node records the amount (msat) and fails with
-NoPathFound. The parser records every on_lnurl_invoice call (the amount it checks against, the invoice's amount, the
-exception raised: «Unexpected amount» is logged and goes no further in the product) and every lnurlError.
-Jobs: the page's focus kept or not, the window's amount left or typed, the answer before or after the window's end
-(l*); the Lightning figure canPay compares between the shown and the typed amounts, an amount typed below the shown one
-(x*); the service's invoice with a fallback address and its «Can send» between the two (f*); an on-chain page (o*);
-the window alone (u1); a page alone on a Lightning, an on-chain and a saved invoice (u2-u4); the saved-invoice object
-holding an amount typed on another invoice's page, that page gone (u5); an on-chain page saved in place, then another
-amount typed (u6); a SAVED Lightning invoice's page under the window (p*).
-Every job: the QML messages that name InvoicePage.qml or LnurlPayDialog.qml are recorded.
-What this cell bypasses of D3 (the answer carries the asked amount), measured by its neighbours: the cell's RecParser
-overrides `_on_lnurl_finished` undecorated, so the product's `@pyqtSlot(object, object)` wiring of the queued signal is
-measured by `test_explain_next_threads.py` E21 (the end reaches the Qt thread and pays); the stub service always answers
-the asked amount, so a service answering ANOTHER amount (the check still refuses it) is measured there by E24.
-Expected values: sat / msat literals typed by hand.
+QEWallet (a wallet restored from a seed, its real LNWallet) — the kit of tests/qml/test_invoice_retry_amount.py. Since
+BR-676 an LNURL-pay request opens its own page with its own object (LnurlPayPage / QELnurlPay, measured by
+tests/qml/test_lnurl_pay_*.py): no window writes this parser any more, so the jobs of the former LNURL window (BR-392:
+the window over a page, its amount, its answer; BR-626: its sub-sat minimum) are gone with it.
+Jobs: a page alone on a Lightning, an on-chain and a saved invoice (u2-u4); the saved-invoice object holding an amount
+typed on another invoice's page, that page gone (u5); an on-chain page saved in place, then another amount typed (u6).
 BR-416 (track max-lnurl-416): the Max switch of a pasted address's page is tapped (a real click on its knob), and its
 estimate — the REAL updateMaxAmount and its thread — is held at QEWallet.determine_max (replaced: it waits for the
 driver, then answers the job's figure; how the maximum is computed is measured by the BR-129 cells) and ends at a point
-the job names: while the window stands, before «Pay...» (m1, m2); while the request waits (m3); after the answer was
-paid (m4); before the request arrives (mb, mb2: the note F3, the hidden page's switch staying on). The page alone (mx,
-mn, moff, monon, mexc) and two addresses in a row — pasted (mre), or saved and opened on the one saved-invoice object
-(msaved), the second one's estimate ending before the first one's and carrying no note while the first one's carries
-one — keep the switch's own behaviour; minv: an identifier the parser refuses arrives while the estimate runs (the
-parser keeps the old address, no longer showing it). Every estimate's thread is joined before the state is read; the
-estimates started per job and every note sent (maxAmountMessage) are recorded. Every change of the parser's entered amount is recorded with the thread it was made on.
-BR-626: a request whose minSendable is below 1 sat (0 or 500 msat; the range given in msat and parsed by the REAL
-lnurl._parse_lnurl6_response, which floors it to 0 sat), the window alone: its field emptied, «00015» typed (no amount,
-BR-618), a lone «.» typed, nothing typed (the window's own «0») or an amount typed, «Pay...» clicked (a click on a
-disabled button asks nothing); fixed-amount requests beside, one of them whose both ends floor to 0 sat.
+the job names: before an LNURL-pay request arrives on the parser (mb, mb2: the note F3, the hidden page's switch staying
+on) or after it (ma). The page alone (mx, mn, moff, monon, mexc) and two addresses in a row — pasted (mre), or saved and
+opened on the one saved-invoice object (msaved), the second one's estimate ending before the first one's and carrying no
+note while the first one's carries one — keep the switch's own behaviour; minv: an identifier the parser refuses
+arrives while the estimate runs (the parser keeps the old address, no longer showing it). Every estimate's thread is
+joined before the state is read; the estimates started per job and every note sent (maxAmountMessage) are recorded.
+Every change of the parser's entered amount is recorded with the thread it was made on.
+Every job: the QML messages that name InvoicePage.qml are recorded.
+Expected values: sat / msat literals typed by hand.
 """
 import json
 import os
@@ -496,75 +471,29 @@ for job in args['jobs']:
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
         settle(0.1)
         continue
-    service['hold'], service['gate'] = job['reply'] == 'late', None
+    # BR-416 x BR-676: a pasted address's page, Max on (its estimate held); an LNURL-pay request arrives on the same
+    # parser (as the resolver hands it; its page opens elsewhere — the LNURL-pay page has its own object); the estimate
+    # ends before the request (mb, mb2) or after it (ma)
     r = {}
     m0 = len(qml_messages)
-    if job.get('page', True):
-        if job.get('savedPage'):   # a saved invoice's page (the saved-invoice object, not the parser)
-            sinv = CoreInvoice.from_bech32(args['texts'][job['text']])
-            wallet.save_invoice(sinv)
-            saved.key = sinv.get_id()
-            w.showPageOn(saved)
-        else:
-            invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
-            w.showPage()
-        settle(0.6)
-        if job.get('max'):   # BR-416: Max on (its estimate held); released now when the job says «before»
-            max_on()
-            if job['release'] == 'before':
-                release_max(job['max'])
-            r['maxPage'] = json.loads(w.maxState(''))
-            r['maxIsMax'] = invoice.amountOverride.isMax
-        else:
-            type_into('field', job['typed'])
-            if not job['focus']:
-                w.unfocus()
-                settle(0.3)
-            r['page'] = json.loads(w.pageState())
-        r['overrideBefore'] = override()
-    invoice.fromResolvedPaymentIdentifier(lnurl_pi_msat(*job['rangeMsat']) if job.get('rangeMsat')
-                                          else lnurl_pi(*job['range']))
-    settle(0.8)   # the window's enter
-    r['dialogOpened'] = json.loads(w.dialogState())
-    r['overrideOpened'] = override()
-    if job.get('dialogCleared'):   # (BR-626) the window's field emptied
-        type_into('dfield', '')
-    if job.get('dialogTyped'):
-        type_into('dfield', job['dialogTyped'])
-    if job.get('max') and job['release'] == 'window':   # the estimate ends while the window stands, before «Pay...»
+    invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, args['texts'][job['text']]))
+    w.showPage()
+    settle(0.6)
+    max_on()
+    if job['release'] == 'before':
         release_max(job['max'])
-    r['dialogBeforePay'] = json.loads(w.dialogState())
-    r['overrideBeforePay'] = override()
-    click('dpay', 1.0)   # the window's exit runs in this second
-    if service['hold']:
-        wait(lambda: service['gate'] is not None or lnurl_errors, 10)   # (refused before asking: no gate)
-        settle(0.5)
-        r['eventsBeforeAnswer'] = list(events)
-        if job.get('between'):   # a writer between the request and the answer (as updateMaxAmount's thread writes)
-            invoice._amountOverride.satsInt = job['between']
-            settle(0.2)
-        if job.get('max') and job['release'] == 'pending':   # the estimate ends while the request waits
-            release_max(job['max'])
-        if job.get('page', True):
-            r['pageBetween'] = json.loads(w.pageState())
-        if service['gate'] is not None:
-            loop.call_soon_threadsafe(service['gate'].set_result, None)
-    # (shortWait, BR-626: a job whose «Pay...» should ask nothing — the answer, if one comes, is waited for 3 s)
-    wait(lambda: 'answer' in events or lnurl_errors, 3 if job.get('shortWait') else 20)
-    wait(lambda: len(sent) > 0, 1 if job.get('shortWait') else 5)
+    r['maxPage'] = json.loads(w.maxState(''))
+    r['maxIsMax'] = invoice.amountOverride.isMax
+    invoice.fromResolvedPaymentIdentifier(lnurl_pi(*job['range']))
     settle(0.8)
-    if job.get('max') and job['release'] == 'after':   # the estimate ends after the answer was paid
+    if job['release'] == 'arrival':
         release_max(job['max'])
+    settle(0.4)
     r['foreignWrites'] = len(foreign_writes)
-    r['events'] = list(events)
-    r['asked'] = list(asked)
-    r['checks'] = list(checks)
-    r['sent'] = list(sent)
-    r['opened'] = w.openedCount()
     r['overrideEnd'] = override()
-    r['paidAt'] = list(paid_at)
-    r['lnurlErrors'] = list(lnurl_errors)
-    r['messages'] = [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m or 'LnurlPayDialog.qml' in m]
+    r['isMaxEnd'] = invoice.amountOverride.isMax
+    r['type'] = int(invoice.invoiceType)
+    r['messages'] = [m for m in qml_messages[m0:] if 'InvoicePage.qml' in m]
     out[job['name']] = r
     w.cleanup()
     settle(0.2)
@@ -611,37 +540,10 @@ ApplicationWindow {
         }
     }
     property Item page: null
-    property Item page2: null
-    property var dlg: null
-    property int _opened: 0
     Component {
         id: pageComponent
         InvoicePage { }
     }
-    Component {
-        id: dialogComponent
-        LnurlPayDialog { }
-    }
-    // PaymentFlow.onLnurlRetrieved: the window is created over whatever stands, and opened
-    Connections {
-        target: TheInvoice
-        function onLnurlRetrieved() {
-            if (TheInvoice.invoiceType !== Invoice.Type.LNURLPayRequest)
-                return
-            dlg = dialogComponent.createObject(app, { invoiceParser: TheInvoice })
-            dlg.closed.connect(function() { Rec.mark('closed') })
-            dlg.open()
-        }
-        // PaymentFlow._openParsedInvoice on the answer: a new page, paying at once
-        function onValidationSuccess() {
-            if (page2 !== null || !TheInvoice.isLnurlPay)
-                return
-            _opened++
-            page2 = pageComponent.createObject(app.contentItem, { invoice: TheInvoice, flow: flowStub, width: 360,
-                                                                  height: 800, payImmediately: TheInvoice.isLnurlPay })
-        }
-    }
-    function openedCount() { return _opened }
     function showPage() { showPageOn(TheInvoice) }
     property Item page0: null
     function showNextPage() { showNextPageOn(TheInvoice) }
@@ -651,14 +553,10 @@ ApplicationWindow {
     }
     function unfocus() { app.contentItem.forceActiveFocus() }
     function cleanup() {
-        if (dlg) { dlg.close(); dlg = null }
         if (page) page.destroy()
-        if (page2) page2.destroy()
         if (page0) page0.destroy()
         page0 = null
         page = null
-        page2 = null
-        _opened = 0
     }
     function find(item, pred) {
         if (!item)
@@ -676,10 +574,6 @@ ApplicationWindow {
         return null
     }
     function fieldOf(root) { return find(root, function(it) { return it.btcfield !== undefined && it.fiatfield !== undefined }) }
-    function dialogPay() {
-        return find(dlg.footer, function(it) { return it.variant === 'filled' && it.text === 'Pay...' })
-            || find(dlg.contentItem.parent, function(it) { return it.variant === 'filled' && it.text === 'Pay...' })
-    }
     function maxSwitch() {
         return find(page, function(it) { return it.text === 'Max' && it.indicator !== undefined && it.checkable !== undefined })
     }
@@ -695,8 +589,7 @@ ApplicationWindow {
             var q = k.mapToItem(null, k.width / 2, k.height / 2)
             return JSON.stringify([q.x, q.y])
         }
-        var it = name === 'field' ? fieldOf(page).btcfield : name === 'dfield' ? fieldOf(dlg.contentItem).btcfield
-            : dialogPay()
+        var it = fieldOf(page).btcfield
         var p = it.mapToItem(null, it.width / 2, it.height / 2)
         return JSON.stringify([p.x, p.y])
     }
@@ -705,13 +598,6 @@ ApplicationWindow {
         var b = find(page, function(it) { return it.variant === 'filled' && (it.text === 'Pay...' || it.text === 'Done') })
         return JSON.stringify({ fieldText: f.text, focus: f.btcfield.activeFocus,
                                 sats: f.textAsSats ? f.textAsSats.satsInt : null, payEnabled: b.enabled })
-    }
-    function dialogState() {
-        var f = fieldOf(dlg.contentItem), pf = page ? fieldOf(page) : null
-        return JSON.stringify({ fieldText: f.text, sats: f.textAsSats ? f.textAsSats.satsInt : null,
-                                valid: dlg.valid, payEnabled: dialogPay().enabled, readOnly: f.readOnly,
-                                pageFocus: pf ? pf.btcfield.activeFocus : null,
-                                pageSats: pf ? (pf.textAsSats ? pf.textAsSats.satsInt : null) : null })
     }
 }
 '''
@@ -758,40 +644,9 @@ def _texts():
     return t
 
 
-# the page: a Lightning invoice without amount, 50 000 typed; the window: 100…100 000 sat (it shows 100)
+# the LNURL-pay request of the BR-416 jobs: 100…100 000 sat
 R = [100, 100_000]
 JOBS = [
-    # L1: the field keeps the focus, the window's 100 left, the answer at once (within the window's exit)
-    dict(name='l1', text='ln0', typed='50000', focus=True, range=R, reply='now'),
-    # L2: the same, 7 000 typed into the window
-    dict(name='l2', text='ln1', typed='50000', focus=True, range=R, dialogTyped='7000', reply='now'),
-    # L3: the field keeps the focus, 100 left, the answer after the window's exit
-    dict(name='l3', text='ln2', typed='50000', focus=True, range=R, reply='late'),
-    # L4: the same, 7 000 typed, the answer after the exit
-    dict(name='l4', text='ln3', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late'),
-    # L5: the field without the focus, 100 left, the answer at once
-    dict(name='l5', text='ln4', typed='50000', focus=False, range=R, reply='now'),
-    # L6: the field without the focus, 7 000 typed, the answer after the exit
-    dict(name='l6', text='ln5', typed='50000', focus=False, range=R, dialogTyped='7000', reply='late'),
-    # L7: no focus, 7 000 typed; between the request and the answer the parser's amount is written (50 000)
-    dict(name='l7', text='ln6', typed='50000', focus=False, range=R, dialogTyped='7000', reply='late', between=50_000),
-    # X1-X7 (the plan check's shapes): the Lightning figure canPay compares (10 000) lies between the shown and the
-    # typed amounts; X7: the amount typed on the page (50) below the shown one
-    dict(name='x1', text='ln9', typed='50000', focus=True, range=R, reply='now', lnmax=10_000),
-    dict(name='x2', text='ln10', typed='50000', focus=True, range=R, dialogTyped='7000', reply='now', lnmax=10_000),
-    dict(name='x4', text='ln11', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late', lnmax=10_000),
-    dict(name='x6', text='ln12', typed='50000', focus=False, range=R, dialogTyped='7000', reply='late', lnmax=10_000),
-    dict(name='x7', text='ln13', typed='50', focus=False, range=R, dialogTyped='7000', reply='late'),
-    # F1, F2: the service's invoice carries a fallback address; its «Can send» (20 000) lies between the shown and the
-    # typed amounts: «Pay on-chain instead?» must not be offered, the invoice is paid over Lightning
-    dict(name='f1', text='ln14', typed='50000', focus=True, range=R, dialogTyped='7000', reply='now', fallback=True,
-         canSend=20_000),
-    dict(name='f2', text='ln15', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late', fallback=True,
-         canSend=20_000),
-    # U1: no page under the window (the window alone), 7 000 typed
-    dict(name='u1', page=False, range=R, dialogTyped='7000', reply='now'),
-    # W3 (BR-618, track amount-btc): the window alone, 0.0015 typed into its sat field = 0.0015 BTC = 150 000 sat
-    dict(name='w3', page=False, range=[100, 1_000_000], dialogTyped='0.0015', reply='now'),
     # U2-U4: a page alone, an amount typed — it reaches the page's own invoice object (msat)
     dict(name='u2', alone='parser', text='ln7', typed='40000'),
     dict(name='u3', alone='parser', text='addr', typed='30000'),
@@ -803,23 +658,11 @@ JOBS = [
     # gone; a saved invoice WITH an amount (70 000) opened on it: once its page stands the object holds no entered
     # amount (the page's creation reset)
     dict(name='u5', alone='leftover', text='ln16', typed='20000', then='with70k'),
-    # O1, O3 (row a' of the plan for an on-chain page): a pasted address, 50 000 typed, the focus kept, the window's 100
-    # left; the answer before / after the window's end
-    dict(name='o1', text='addrO1', typed='50000', focus=True, range=R, reply='now'),
-    dict(name='o3', text='addrO3', typed='50000', focus=True, range=R, reply='late'),
-    # P1, P2: a SAVED Lightning invoice's page under the window (its own object; the window writes the parser): 50 000
-    # typed, focus kept; the window's 100 left, the answer at once / 7 000 typed, the answer after the window's end
-    dict(name='p1', savedPage=True, text='ln17', typed='50000', focus=True, range=R, reply='now'),
-    dict(name='p2', savedPage=True, text='ln18', typed='50000', focus=True, range=R, dialogTyped='7000', reply='late'),
-    # BR-416: a pasted address's page, Max tapped on; its estimate (50 000 sat) is held and ends: while the window
-    # stands, before «Pay...» (m1: 1 234 typed into the window, m2: its 100 left); while the request waits (m3); after
-    # the answer was paid (m4); before the request arrives (mb, mb2: the note F3 — the hidden page's switch stays on)
-    dict(name='m1', text='addrM1', max=(50_000, None), release='window', range=R, dialogTyped='1234', reply='now'),
-    dict(name='m2', text='addrM2', max=(50_000, None), release='window', range=R, reply='late'),
-    dict(name='m3', text='addrM3', max=(50_000, None), release='pending', range=R, dialogTyped='1234', reply='late'),
-    dict(name='m4', text='addrM4', max=(50_000, None), release='after', range=R, dialogTyped='1234', reply='now'),
-    dict(name='mb', text='addrM5', max=(50_000, None), release='before', range=R, dialogTyped='1234', reply='now'),
-    dict(name='mb2', text='addrM6', max=(50_000, None), release='before', range=R, reply='late'),
+    # BR-416 x BR-676: a pasted address's page, Max tapped on; its estimate (50 000 sat) is held; an LNURL-pay request
+    # arrives on the parser; the estimate ends before the request (mb, mb2) or after it (ma)
+    dict(name='mb', text='addrM5', max=(50_000, None), release='before', range=R),
+    dict(name='mb2', text='addrM6', max=(50_000, None), release='before', range=R),
+    dict(name='ma', text='addrM1', max=(50_000, None), release='arrival', range=R),
     # BR-416, acceptance 3: the page alone, Max on, the estimate ends: 50 000 found (mx); nothing found, the wallet's
     # note (mn); the switch tapped off again before the estimate ends (moff)
     dict(name='mx', alone='max', text='addrM7', max=(50_000, None)),
@@ -843,40 +686,16 @@ JOBS = [
          refuse='not a payment identifier'),
     dict(name='moffon', alone='max', text='addrM16', max=(50_000, None), offBefore=True, onAfter=(45_000, None)),
 ]
-# BR-626: a request whose minSendable is below 1 sat — 0 msat (z0*) and 500 msat (z5*), maxSendable 100 000 000 msat,
-# parsed by the real lnurl._parse_lnurl6_response — the window alone: its field emptied (z*e), «00015» typed (z*z), «1000»
-# typed (z*k), a lone «.» typed (z0d), nothing typed (z0o); a fixed-amount request, 900 000 msat both ends (zf), its
-# amount left; a fixed-amount request below 1 sat, 500 msat both ends (zf0), its amount left
-Z_MAX = 100_000_000
-SUBSAT_JOBS = [
-    dict(name='z0e', page=False, rangeMsat=[0, Z_MAX], dialogCleared=True, reply='now', shortWait=True),
-    dict(name='z0z', page=False, rangeMsat=[0, Z_MAX], dialogTyped='00015', reply='now', shortWait=True),
-    dict(name='z0k', page=False, rangeMsat=[0, Z_MAX], dialogTyped='1000', reply='now'),
-    dict(name='z5e', page=False, rangeMsat=[500, Z_MAX], dialogCleared=True, reply='now', shortWait=True),
-    dict(name='z5z', page=False, rangeMsat=[500, Z_MAX], dialogTyped='00015', reply='now', shortWait=True),
-    dict(name='z5k', page=False, rangeMsat=[500, Z_MAX], dialogTyped='1000', reply='now'),
-    dict(name='zf', page=False, rangeMsat=[900_000, 900_000], reply='now'),
-    dict(name='z0d', page=False, rangeMsat=[0, Z_MAX], dialogTyped='.', reply='now', shortWait=True),
-    dict(name='z0o', page=False, rangeMsat=[0, Z_MAX], reply='now', shortWait=True),
-    dict(name='zf0', page=False, rangeMsat=[500, 500], reply='now', shortWait=True),
-]
-MAX_JOBS = ['m1', 'm2', 'm3', 'm4', 'mb', 'mb2']
+MAX_JOBS = ['mb', 'mb2', 'ma']
 ALONE = {'u2': (1, 40_000_000), 'u3': (0, 30_000_000), 'u4': (1, 20_000_000), 'u6': (0, 60_000_000)}   # (invoiceType, amountOverride msat)
 
-# the amount the window shows when «Pay...» is tapped, by job (sat)
-SHOWN = {'l1': 100, 'l2': 7_000, 'l3': 100, 'l4': 7_000, 'l5': 100, 'l6': 7_000, 'l7': 7_000, 'u1': 7_000,
-         'x1': 100, 'x2': 7_000, 'x4': 7_000, 'x6': 7_000, 'x7': 7_000, 'f1': 7_000, 'f2': 7_000,
-         'o1': 100, 'o3': 100, 'p1': 100, 'p2': 7_000,
-         'm1': 1_234, 'm2': 100, 'm3': 1_234, 'm4': 1_234, 'mb': 1_234, 'mb2': 100}
-LNURL_JOBS = [j for j in JOBS if not j.get('alone')]
-TYPED_SHOWN = {'50000': '50\u00a0000', '50': '50'}   # the page's text once its field has no focus
 
 
 class TestLnurlAmount(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.out = _run(JOBS + SUBSAT_JOBS, _texts())
+        cls.out = _run(JOBS, _texts())
         if os.environ.get('LNURL_AMOUNT_DUMP'):
             with open(os.environ['LNURL_AMOUNT_DUMP'], 'w') as f:
                 json.dump(cls.out, f, indent=1)
@@ -884,56 +703,6 @@ class TestLnurlAmount(unittest.TestCase):
 
     def test_no_python_errors(self):
         self.assertEqual([], self.out['pythonErrors'])
-
-    def test_window_shows_its_amount(self):
-        """the scene's premise: when «Pay...» is tapped the window shows its amount and «Pay...» is enabled"""
-        for name, sats in SHOWN.items():
-            with self.subTest(job=name):
-                d = self.out[name]['dialogBeforePay']
-                self.assertEqual((str(sats), True), (d['fieldText'], d['payEnabled']))
-
-    def test_page_premise(self):
-        """the scene's premise: the page's field holds 50 000 typed, with the focus when the job says so"""
-        for j in LNURL_JOBS:
-            if j.get('page', True) and not j.get('max'):
-                with self.subTest(job=j['name']):
-                    p = self.out[j['name']]['page']
-                    self.assertEqual((j['typed'] if j['focus'] else TYPED_SHOWN[j['typed']], j['focus'],
-                                      int(j['typed'])), (p['fieldText'], p['focus'], p['sats']))
-
-    def test_service_asked_for_the_shown_amount(self):
-        """acceptance 1/2: the service is asked for exactly the amount the window shows (msat)"""
-        for name, sats in SHOWN.items():
-            with self.subTest(job=name):
-                self.assertEqual([sats * 1000], self.out[name]['asked'])
-
-    def test_answer_accepted(self):
-        """acceptance 1/2: the invoice the service returns for that amount passes the check (no «Unexpected amount»)"""
-        for name, sats in SHOWN.items():
-            with self.subTest(job=name):
-                self.assertEqual([[sats, sats * 1000, None]], self.out[name]['checks'])
-
-    def test_w3_bitcoins_typed_are_asked_and_paid(self):
-        """BR-618 (plan v2 W3): «0.0015» typed into the window's sat field — the badge before «Pay...», the service
-        asked for 150 000 sat = 150 000 000 msat (by hand), that invoice checked and paid"""
-        r = self.out['w3']
-        self.assertEqual(('0.0015', True), (r['dialogBeforePay']['fieldText'], r['dialogBeforePay']['payEnabled']))
-        self.assertEqual([150_000_000], r['asked'])
-        self.assertEqual([[150_000, 150_000_000, None]], r['checks'])
-        self.assertEqual([150_000_000], r['sent'])
-
-    def test_answer_goes_to_payment(self):
-        """acceptance 2: one page is opened on the answer and pays the shown amount (msat)"""
-        for name, sats in SHOWN.items():
-            with self.subTest(job=name):
-                self.assertEqual((1, [sats * 1000]), (self.out[name]['opened'], self.out[name]['sent']))
-
-    def test_answer_timing(self):
-        """the scene's premise: «now» answers reach the Qt thread before the window's end, «late» after it"""
-        for j in LNURL_JOBS:
-            with self.subTest(job=j['name']):
-                ev = self.out[j['name']]['events']
-                self.assertEqual(['answer', 'closed'] if j['reply'] == 'now' else ['closed', 'answer'], ev)
 
     def test_page_alone_keeps_its_amount(self):
         """acceptance 3: a page with no LNURL request — a Lightning or on-chain invoice of the parser, a saved invoice —
@@ -947,27 +716,6 @@ class TestLnurlAmount(unittest.TestCase):
         """u6's premise: the save succeeded and changed the invoice's key"""
         self.assertEqual({'ok': True, 'keyChanged': True}, self.out['u6_save'])
 
-    def test_do_pay_sees_no_other_amount(self):
-        """E2: the paying page's doPay sees no entered amount (the answer's invoice carries its own), can pay, and
-        offers no on-chain payment"""
-        for name in SHOWN:
-            with self.subTest(job=name):
-                self.assertEqual([{'override': None, 'canPay': True, 'above': False, 'onchainSat': None}],
-                                 self.out[name]['paidAt'])
-
-    def test_no_lnurl_error(self):
-        """E1: the service is asked, never refused by the range check for an amount the window does not show"""
-        for name in SHOWN:
-            with self.subTest(job=name):
-                self.assertEqual([], self.out[name]['lnurlErrors'])
-
-    def test_page_pay_disabled_while_waiting(self):
-        """W3: between the window's end and the answer the page under it cannot pay (the parser holds the request)"""
-        for j in LNURL_JOBS:
-            if j['reply'] == 'late' and j.get('page', True) and not j.get('savedPage'):
-                with self.subTest(job=j['name']):
-                    self.assertFalse(self.out[j['name']]['pageBetween']['payEnabled'])
-
     def test_saved_object_leftover_cleared(self):
         """the audit's «Risk of the fix»: the first page gone, the leftover 20 000 is on the object before the page;
         once the page of the invoice of 70 000 stands, the object holds no entered amount"""
@@ -979,7 +727,7 @@ class TestLnurlAmount(unittest.TestCase):
 
     def test_max_premise(self):
         """the scene's premise: before the request the page's Max is on (the entered amount «max»); its field shows 0
-        while the estimate is held, and the 50 000 found when it ended before the request (mb, mb2)"""
+        while the estimate is held (ma), and the 50 000 found when it ended before the request (mb, mb2)"""
         for name in MAX_JOBS:
             with self.subTest(job=name):
                 r = self.out[name]
@@ -989,12 +737,13 @@ class TestLnurlAmount(unittest.TestCase):
 
     def test_max_estimate_lands_nowhere_later(self):
         """acceptance 2: once the request came, the estimate made for the address never becomes the parser's entered
-        amount — not after the answer was paid either (m4: a retry would read it). At the end the parser holds the
-        window's amount, as in every job with a page under the window (the window's own last write, after the payment
-        page's doPay: the l*, x*, f*, o* jobs end so on the base 3716b1469 too)"""
+        amount — also when it ends after the request (ma). BR-676: the request opens its own page with its own object;
+        the parser, now the LNURL-pay request (type 2), holds no entered amount and no «max»"""
         for name in MAX_JOBS:
             with self.subTest(job=name):
-                self.assertEqual(SHOWN[name], self.out[name]['overrideEnd'])
+                r = self.out[name]
+                self.assertEqual((None, False, 2, 0, []), (r['overrideEnd'], r['isMaxEnd'], r['type'],
+                                                           r['foreignWrites'], r['messages']))
 
     def test_max_estimate_written_on_the_qt_thread(self):
         """plan: the estimate's result reaches the parser on the Qt thread — no change of the entered amount is made
@@ -1069,56 +818,3 @@ class TestLnurlAmount(unittest.TestCase):
         r = self.out['moffon']
         self.assertEqual((True, {'checked': True, 'fieldText': '45\u00a0000', 'noteShown': False}, True, 45_000, 2),
                          (self.out['moffon_second'], r['state'], r['isMax'], r['override'], r['started']))
-
-    # --- BR-626: a request whose minimum is below 1 sat (lnurl.py floors it to 0 sat) ---
-
-    def test_subsat_premise(self):
-        """the scene's premise: 0 msat and 500 msat both reach the window as a minimum of 0 sat — it opens showing «0»,
-        editable, with «Pay...» disabled (0 sat is never asked for)"""
-        for name in ('z0e', 'z0z', 'z0d', 'z0o', 'z0k', 'z5e', 'z5z', 'z5k'):
-            with self.subTest(job=name):
-                d = self.out[name]['dialogOpened']
-                self.assertEqual(('0', False, False), (d['fieldText'], d['readOnly'], d['payEnabled']))
-
-    def test_subsat_no_amount_pay_disabled(self):
-        """acceptance: the field emptied, holding «00015» (no amount, BR-618) or a lone «.» (no digit) — «Pay...» is
-        disabled, a click on it asks the service nothing and the window stays"""
-        for name, text in (('z0e', ''), ('z0z', '00015'), ('z0d', '.'), ('z5e', ''), ('z5z', '00015')):
-            with self.subTest(job=name):
-                r = self.out[name]
-                d = r['dialogBeforePay']
-                self.assertEqual(((text, False, False), [], [], [], []),
-                                 ((d['fieldText'], d['valid'], d['payEnabled']), r['asked'], r['events'], r['checks'],
-                                  r['sent']))
-
-    def test_subsat_amount_asked(self):
-        """acceptance: «1000» typed — «Pay...» enabled, the service asked for exactly 1 000 000 msat (1000 sat, by
-        hand), that invoice checked and paid"""
-        for name in ('z0k', 'z5k'):
-            with self.subTest(job=name):
-                r = self.out[name]
-                d = r['dialogBeforePay']
-                self.assertEqual((('1000', True), [1_000_000], [[1000, 1_000_000, None]], [1_000_000], []),
-                                 ((d['fieldText'], d['payEnabled']), r['asked'], r['checks'], r['sent'],
-                                  r['lnurlErrors']))
-
-    def test_subsat_zero_never_asked(self):
-        """the service is never asked for 0 sat: the window opened with a minimum of 0 msat and nothing typed (its own
-        «0», editable), and a fixed-amount request whose both ends are 500 msat (its «0» read-only) — «Pay...» is
-        disabled, a click on it asks the service nothing and the window stays"""
-        for name, read_only in (('z0o', False), ('zf0', True)):
-            with self.subTest(job=name):
-                r = self.out[name]
-                d = r['dialogBeforePay']
-                self.assertEqual((('0', read_only, False, False), [], [], [], []),
-                                 ((d['fieldText'], d['readOnly'], d['valid'], d['payEnabled']), r['asked'],
-                                  r['events'], r['checks'], r['sent']))
-
-    def test_fixed_amount_as_before(self):
-        """acceptance: a fixed-amount request (900 000 msat both ends) behaves as before — the window shows «900»
-        read-only, «Pay...» enabled, the service asked for 900 000 msat, that invoice checked and paid"""
-        r = self.out['zf']
-        o, d = r['dialogOpened'], r['dialogBeforePay']
-        self.assertEqual((('900', True), ('900', True, True), [900_000], [[900, 900_000, None]], [900_000]),
-                         ((o['fieldText'], o['readOnly']), (d['fieldText'], d['readOnly'], d['payEnabled']),
-                          r['asked'], r['checks'], r['sent']))

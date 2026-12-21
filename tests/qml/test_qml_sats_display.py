@@ -273,7 +273,9 @@ _CALLS = {
     # (home-pending plan v1 D2, check E1): + 1, the «🕒» row of the on-chain part
     'InvoicePage.qml': (6, 2, 1),   # BR-273: + 1 in a sentence, «Can send: %1» under the amount; BR-389: + 1 (the field
     # shows the amount an attempt fixed, plan invoice-retry-amount v2 D3)
-    'LnurlPayDialog.qml': (3, 0, 3),   # BR-273: + 1 in a sentence, «Can send: %1»
+    # BR-676: the LNURL-pay page (the window's (3, 0, 3) before): the fixed amount alone on its row; the range's two
+    # amounts and «Can send: %1» in sentences
+    'LnurlPayPage.qml': (4, 1, 3),
     'LnurlWithdrawDialog.qml': (6, 0, 6),
     'NostrSwapServersDialog.qml': (3, 3, 0),
     # BR-616: the offer's amount and the total alone on their rows (m3.satsMarkupLine); «Can send: %1» in a sentence

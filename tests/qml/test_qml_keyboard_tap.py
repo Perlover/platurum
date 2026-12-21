@@ -55,8 +55,8 @@ move of 1 px (a finger is never still), the release.
 - K26 (BR-669, track send-outcome, TestTheLabelField): InvoicePage's label field (under the amount) typed into with the
   keyboard open, Pay... tapped once: one doPay that takes the typed label, the button moved 0.
 - TestTheBadgeLineInView (BR-618 fix round 1, review B F1, plan v2 N10): the four screens M3KeyboardFollower keeps above
-  the keyboard (InvoicePage, Open Channel in both windows, and the REAL LnurlPayDialog / LnurlWithdrawDialog over
-  stand-ins of their parser / details) — the badge's line under the field, shown while typing, stands whole above the
+  the keyboard (InvoicePage, Open Channel in both windows, the REAL LnurlPayPage (BR-676) over the stand-in of its
+  object and the REAL LnurlWithdrawDialog over stand-in details) — the badge's line under the field, shown while typing, stands whole above the
   keyboard before the press; then one tap of the screen's button = one action with the typed bitcoins, moved 0.
 Linter (reads a product source as text): TestNotificationPopupLinter — NotificationPopup.qml's keyboard inputs are the
 zone's height and state only (the plan's closure E3f).
@@ -629,26 +629,40 @@ _OPEN_CHANNEL = r'''
     function _reopen() { }
 '''
 
-# BR-618 (fix round 1, review B F1): the REAL LnurlPayDialog over a stand-in parser (what the window reads of it; its
-# «Pay...» records the amount the window handed the parser) and the REAL LnurlWithdrawDialog over stand-in details (its
-# «Receive» records the sats it asks for); the amounts of the ranges by hand
+# BR-618 (fix round 1, review B F1): the REAL LnurlPayPage (BR-676; the LnurlPayDialog before) over the stand-in of its
+# object (tests/qml/lnurl_pay_scene.py: its «Pay...» records the amount the page handed the object) laid out as main.qml's
+# column, and the REAL LnurlWithdrawDialog over stand-in details (its «Receive» records the sats it asks for); the amounts
+# of the ranges by hand
 _LNURL_PAY = r'''
-    QtObject {
-        id: standInParser
-        property var lnurlData: ({ 'min_sendable_sat': 1000, 'max_sendable_sat': 500000, 'comment_allowed': 0,
-                                   'service_host': 'coffee.example', 'metadata_plaintext': 'Coffee' })
-        property var amountOverride: null
-        function lnurlGetInvoice(comment) {
-            app.log = app.log.concat([['lnurlGetInvoice', amountOverride ? amountOverride.satsInt : null]])
+    ColumnLayout {
+        width: parent.width
+        height: _keyboardFreeZone.height
+        spacing: 0
+        LnurlPayPage {
+            id: page
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+        }
+        Item {
+            visible: app.navigationBarHeight > 0 && _keyboardFreeZone.state != 'visible'
+            Layout.fillWidth: true
+            Layout.preferredHeight: app.navigationBarHeight
         }
     }
-    LnurlPayDialog { id: dialog; invoiceParser: standInParser; Component.onCompleted: open() }
-    function _screenRoot() { return dialog.contentItem }
+    function _screenRoot() { return page }
     function _field() {
-        return _all(dialog.contentItem, function(x) { return x.btcfield !== undefined && x.textAsSats !== undefined }, [])[0]
+        return _all(page, function(x) { return x.btcfield !== undefined && x.textAsSats !== undefined }, [])[0]
     }
     function _reopen() { }
 '''
+
+
+def _lnurl_pay_stub(script):
+    """BR-676: the scene script with the stand-in of the LNURL-pay page's object, «Pay» on while the typed amount is above 0"""
+    from .lnurl_pay_scene import with_stub
+    script = with_stub(script)
+    assert script.count("canPay=False, state") == 1
+    return script.replace("canPay=False, state", "canPay='amount', state")
 
 _LNURL_WITHDRAW = r'''
     QtObject {
@@ -678,7 +692,7 @@ _PASSWORD = r'''
 '''
 
 
-def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False, sat=False):
+def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False, sat=False, stub=None):
     text = (_SCENE.replace('%SCREEN%', screen).replace('%WIDTH%', str(WIDTH)).replace('%HEIGHT%', str(height))
             .replace('%FREE%', str(free)).replace('%NAV%', str(NAV)).replace('%STATUS%', str(STATUS)))
     if rtl:
@@ -691,7 +705,10 @@ def run(screen, gestures, height=HEIGHT, free=FREE, comma=False, rtl=False, sat=
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': 100, 'phone': 1.0, 'ru': [], 'gestures': gestures, 'max_sats': 0}
-        proc = subprocess.run([sys.executable, '-c', _swipe_script(comma, rtl, sat), M3, f.name, json.dumps(args), ROOT],
+        script = _swipe_script(comma, rtl, sat)
+        if stub is not None:
+            script = stub(script)
+        proc = subprocess.run([sys.executable, '-c', script, M3, f.name, json.dumps(args), ROOT],
                               capture_output=True, text=True, env=env, timeout=600, cwd=ROOT)
     finally:
         os.unlink(f.name)
@@ -1063,7 +1080,8 @@ class TestTheBadge(unittest.TestCase):
 
 class TestTheBadgeLineInView(unittest.TestCase):
     """BR-618 (fix round 1, review A F8 + review B F1, plan v2 N10): the four screens M3KeyboardFollower keeps above the
-    keyboard — InvoicePage, Open Channel (the emulator's window and the taller one), LnurlPay, LnurlWithdraw — with the
+    keyboard — InvoicePage, Open Channel (the emulator's window and the taller one), LnurlPay (the page, BR-676),
+    LnurlWithdraw — with the
     stand-in Config in sat: «0.00150000» typed key by key with the keyboard open (ten glyphs: the badge does not fit
     beside the digits, it stands on the line under the field). Before the press, in the coordinates of the field's
     Flickable: the line is shown, the badge's pill and the whole line stand between the view's top and the bottom of
@@ -1082,6 +1100,9 @@ class TestTheBadgeLineInView(unittest.TestCase):
     of M3AmountField's guard «no on-screen keyboard»)."""
 
     TYPED = '0.00150000'
+    # BR-676: the LNURL-pay page is wider than its window was: ten glyphs keep the badge inside its field; twelve bring
+    # the line
+    TYPED_HERE = {'lnurlPay': '21.00150000'}
 
     @classmethod
     def setUpClass(cls):
@@ -1091,7 +1112,8 @@ class TestTheBadgeLineInView(unittest.TestCase):
             'channel': run(_OPEN_CHANNEL, [tap('Open Channel...', t, typedWait=400)], sat=True)[0],
             'channelTall': run(_OPEN_CHANNEL, [tap('Open Channel...', t, typedWait=400)], height=TALL, free=TALL_FREE,
                                sat=True)[0],
-            'lnurlPay': run(_LNURL_PAY, [tap('Pay...', t, typedWait=400)], sat=True)[0],
+            'lnurlPay': run(_LNURL_PAY, [tap('Pay...', cls.TYPED_HERE['lnurlPay'], typedWait=400)], sat=True,
+                            stub=_lnurl_pay_stub)[0],
             'lnurlWithdraw': run(_LNURL_WITHDRAW, [tap('Receive', t, typedWait=400)], sat=True)[0],
         }
         # a press on the content's side margin (nothing there takes a press or the focus) at once after the character
@@ -1116,7 +1138,7 @@ class TestTheBadgeLineInView(unittest.TestCase):
         for name, r in self.rows.items():
             g = r['badgeGeo']
             with self.subTest(screen=name):
-                self.assertEqual((True, self.TYPED), (r['badgeRowAtPress'], r['typed']), r)
+                self.assertEqual((True, self.TYPED_HERE.get(name, self.TYPED)), (r['badgeRowAtPress'], r['typed']), r)
                 self.assertIsInstance(g, dict, r)
                 self.assertGreaterEqual(g['fieldTop'], -0.5, g)
                 self.assertGreaterEqual(g['pillTop'], -0.5, g)
@@ -1172,7 +1194,7 @@ class TestTheBadgeLineInView(unittest.TestCase):
     def test_one_action_with_the_bitcoins(self):
         want = {'invoice': ('log', [['doPay', 150000]]), 'channel': ('calls', [['openChannel', 150000]]),
                 'channelTall': ('calls', [['openChannel', 150000]]),
-                'lnurlPay': ('log', [['lnurlGetInvoice', 150000]]), 'lnurlWithdraw': ('log', [['withdraw', 150000]])}
+                'lnurlPay': ('calls', [['pay', 2100150000]]), 'lnurlWithdraw': ('log', [['withdraw', 150000]])}
         for name, r in self.rows.items():
             key, action = want[name]
             with self.subTest(screen=name):

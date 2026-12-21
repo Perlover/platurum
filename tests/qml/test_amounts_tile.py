@@ -7,9 +7,10 @@ Behaviour (the REAL product files, offscreen Qt, the app's Material style, the r
   base unit change and on walletLoaded with another wallet; 0 is shown as 0; the on-chain part has no rows; the part's
   button text carries the words and both figures; a tap on a row opens only the "Lightning" window; side by side both
   parts are as tall and the on-chain part's title and amount stay where they are without the rows.
-- TestLnurlLine (C5, C7-C10, N4, T1, T2, T4-T6): the real LnurlPayDialog over a stub parser and wallet — «⚡ Can send:
-  N sat» under the amount, a tap puts min(N, max) into the field and into the parser's amountOverride, read at the tap;
-  disabled at N = 0, below the minimum and when max < min; none for a fixed amount; the fiat line only with fiat on AND
+- TestLnurlLine (C5, C7-C10, N4, T1, T2, T4-T6): the real LnurlPayPage (BR-676; the LnurlPayDialog before) over a
+  stand-in object reading a stub parser, and a stub wallet — «⚡ Can send: N sat» under the amount, a tap puts min(N,
+  max) into the field and, through the page's object, into the parser's amountOverride, read at the tap; disabled at
+  N = 0, below the minimum and when max < min; none for a fixed amount (shown as a row, no field); the fiat line only with fiat on AND
   a rate, its tap puts the same sat; a focused field keeps its focus; BTC: the exact sat; a maximum or a «Can send»
   above a QML int's range still tappable and put exactly (review 1, F2).
 - TestInvoiceLine (C5, C8, C10, E3, E6, N6, the checker's predicted break): the real InvoicePage over a REAL
@@ -25,7 +26,7 @@ Behaviour (the REAL product files, offscreen Qt, the app's Material style, the r
   field gave up its focus; fiat on without a rate: no fiat line (N2); no line without Lightning.
 - TestFieldUnchanged (C11, L2): a bare M3AmountField and one whose slots are not shown are laid out alike, and as the
   base measured (the literals: measured on 3f681455a, this file's scene, with fiat on and off).
-- TestTheBadgeInTheOwnersWindow (BR-618, fix round 1, review B F3): the real LnurlPayDialog at 360 dp, 100 %, fiat
+- TestTheBadgeInTheOwnersWindow (BR-618, fix round 1, review B F3): the real LnurlPayPage (BR-676) at 360 dp, 100 %, fiat
   CZK and EUR — «0,0015» (ru) / «0.0015» (en) typed: the badge inside the field, right of the digits.
 - TestReceiveALeadingZero (BR-618, fix round 2, review B N3): «00015» typed into the sat field of Create Invoice is no
   amount — neither button makes a request (one without an amount asks for any amount); an empty field still does.
@@ -165,7 +166,7 @@ class StubWallet(QObject):
     def historyModel(self): return None
 
 class Parser(QObject):
-    """what LnurlPayDialog reads of its invoiceParser"""
+    """the stub parser: what the LNURL-pay stand-ins read of it (BR-676: the page's object, LnurlPayStub)"""
     amountOverrideChanged = pyqtSignal()
     def __init__(self, data):
         super().__init__()
@@ -181,6 +182,103 @@ class Parser(QObject):
         self.amountOverrideChanged.emit()
     @pyqtSlot(str)
     def lnurlGetInvoice(self, comment): pass
+
+class LnurlPayStub(QObject):
+    """BR-676: what LnurlPayPage reads of its object (QELnurlPay), over the stub parser handed as its pi: the parser's
+    data, the dialog's rule of a valid amount, the entered amount written into the parser's amountOverride"""
+    changed = pyqtSignal()
+    stateChanged = pyqtSignal()
+    piChanged = pyqtSignal()
+    walletChanged = pyqtSignal()
+    authRequired = pyqtSignal(str, str, arguments=['method', 'authMessage'])
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._p, self._d = None, {}
+        self._a = QEAmount(parent=self)
+        self._fixed = QEAmount(parent=self)
+        self._no = False
+        LNURL_PAYS.append(self)
+    @pyqtProperty(QObject, notify=walletChanged)
+    def wallet(self): return None
+    @wallet.setter
+    def wallet(self, w): pass
+    @pyqtProperty(QObject, notify=piChanged)
+    def pi(self): return self._p
+    @pi.setter
+    def pi(self, p):
+        self._p = p
+        self._d = dict(p.lnurlData) if p is not None else {}
+        self._fixed.satsInt = int(self._d.get('min_sendable_sat', 0))
+        self.piChanged.emit()
+        self.changed.emit()
+    @pyqtProperty(QVariant, notify=changed)
+    def amount(self): return self._a
+    @amount.setter
+    def amount(self, v):
+        self._a.copyFrom(v)
+        if self._p is not None:
+            self._p.amountOverride = v
+        self.changed.emit()
+    @pyqtProperty(bool, notify=changed)
+    def amountIsNoAmount(self): return self._no
+    @amountIsNoAmount.setter
+    def amountIsNoAmount(self, v): self._no = bool(v)
+    @pyqtProperty(str, notify=changed)
+    def comment(self): return ''
+    @comment.setter
+    def comment(self, t): pass
+    def _lo(self): return int(self._d.get('min_sendable_sat', 0))
+    def _hi(self): return int(self._d.get('max_sendable_sat', 0))
+    @pyqtProperty('qint64', notify=piChanged)
+    def minSat(self): return self._lo()
+    @pyqtProperty('qint64', notify=piChanged)
+    def maxSat(self): return self._hi()
+    @pyqtProperty(bool, notify=piChanged)
+    def hasFixedAmount(self): return self._lo() == self._hi()
+    @pyqtProperty(QEAmount, notify=piChanged)
+    def fixedAmount(self): return self._fixed
+    @pyqtProperty(int, notify=piChanged)
+    def commentAllowed(self): return int(self._d.get('comment_allowed', 0))
+    @pyqtProperty(str, notify=piChanged)
+    def recipient(self): return ''
+    @pyqtProperty(str, notify=piChanged)
+    def provider(self): return self._d.get('domain', '')
+    @pyqtProperty(str, notify=piChanged)
+    def description(self): return self._d.get('metadata_plaintext', '')
+    @pyqtProperty(bool, notify=changed)
+    def amountValid(self):
+        if self._no or self._a.isEmpty:
+            return False
+        return max(1, self._lo()) <= self._a.satsInt <= self._hi()
+    @pyqtProperty(int, notify=changed)
+    def commentLength(self): return 0
+    @pyqtProperty(bool, notify=changed)
+    def commentValid(self): return True
+    @pyqtProperty(bool, notify=changed)
+    def overCanSend(self): return False
+    @pyqtProperty(str, notify=changed)
+    def noLightningText(self): return ''
+    @pyqtProperty(bool, notify=changed)
+    def busyElsewhere(self): return False
+    @pyqtProperty(bool, notify=changed)
+    def canPay(self): return self.amountValid
+    @pyqtProperty(str, notify=stateChanged)
+    def state(self): return 'edit'
+    @pyqtProperty(bool, notify=stateChanged)
+    def paid(self): return False
+    @pyqtProperty(str, notify=stateChanged)
+    def outcomeText(self): return ''
+    @pyqtProperty('QVariantMap', notify=stateChanged)
+    def successAction(self): return {}
+    @pyqtSlot()
+    def pay(self): pass
+    @pyqtSlot(str, result=bool)
+    def paysKey(self, k): return False
+    @pyqtSlot()
+    def leave(self): pass
+
+LNURL_PAYS = []
+qmlRegisterType(LnurlPayStub, 'org.electrum', 1, 0, 'LnurlPay')
 
 class Daemon(QObject):
     walletLoaded = pyqtSignal()
@@ -403,6 +501,7 @@ elif mode == 'lnurl':
             continue
         r['tap'] = tap(job.get('tap', 'amountLimitSend'))
         r['after'] = st()
+        r['after']['valid'] = LNURL_PAYS[-1].amountValid   # BR-676: the page's object (the dialog's `valid` before)
         r['override'] = [parsers[i].amountOverride.satsInt, parsers[i].amountOverride.msatsInt]
         w.closeDialog()
         settle(0.4)
@@ -606,24 +705,24 @@ ApplicationWindow {
     color: m3.surface
     readonly property var theInvoiceOrNull: null
 ''' + _COMMON + _HELPERS + r'''
+    // BR-676: the LNURL-pay page (its object a stand-in over the stub parser, LnurlPayStub) in place of the window
     property var dlg: null
-    Component { id: dialogComponent; LnurlPayDialog { } }
+    Component { id: pageComponent; LnurlPayPage { } }
     function openLnurl(i) {
-        dlg = dialogComponent.createObject(app, { invoiceParser: parsersList[i] })
-        dlg.open()
+        dlg = pageComponent.createObject(app.contentItem, { pi: parsersList[i], width: app.width, height: app.height })
     }
-    function closeDialog() { dlg.close(); dlg = null }
-    function focusField() { fieldOf(dlg.contentItem).btcfield.forceActiveFocus() }
+    function closeDialog() { dlg.destroy(); dlg = null }
+    function focusField() { fieldOf(dlg).btcfield.forceActiveFocus() }
     // BR-618 (fix round 1, review B F3): keys into the focused field (each through its validator), and the badge shown:
     // inside the field (its x and width in the field, the field's paddings and width, the typed length and font size)
     // or on the line under it
     function typeChars(t) {
-        var b = fieldOf(dlg.contentItem).btcfield
+        var b = fieldOf(dlg).btcfield
         b.remove(0, b.length)   // (the window fills its field with the minimum: emptied first, as a person would)
         for (var i = 0; i < t.length; i++) b.insert(b.cursorPosition, t[i])
     }
     function badgeIn() {
-        var f = fieldOf(dlg.contentItem), t = f.btcfield
+        var f = fieldOf(dlg), t = f.btcfield
         var a = find(f, 'amountBtcBadge'), b = find(f, 'amountBtcBadgeBelow')
         var where = a && a.visible ? 'in' : b && b.visible && b.parent.visible ? 'below' : null
         var it = where === 'in' ? a : b
@@ -632,16 +731,16 @@ ApplicationWindow {
                                 rp: t.rightPadding, fieldW: t.width, code: Daemon.fx.fiatCurrency })
     }
     function state() {
-        var f = fieldOf(dlg.contentItem)
-        return JSON.stringify({ send: lineOf(dlg.contentItem, 'amountLimitSend'),
-                                fiat: lineOf(dlg.contentItem, 'amountLimitSendFiat'),
-                                fiatRow: f.fiatVisible, field: fieldState(f), valid: dlg.valid })
+        var f = fieldOf(dlg)
+        return JSON.stringify({ send: lineOf(dlg, 'amountLimitSend'),
+                                fiat: lineOf(dlg, 'amountLimitSendFiat'),
+                                fiatRow: f.fiatVisible, field: fieldState(f), fieldShown: f.visible })
     }
-    function pointOf(name) { return pointIn(dlg.contentItem, name) }
+    function pointOf(name) { return pointIn(dlg, name) }
     // BR-619 (track amount-btc, B1): both fields (window coordinates), their text areas and font, and whether each unit
     // stands below its field
     function widths() {
-        var c = fieldOf(dlg.contentItem)
+        var c = fieldOf(dlg)
         function box(fld) {
             var p = fld.mapToItem(null, 0, 0)
             var unit = null
@@ -858,7 +957,8 @@ class TestTile(unittest.TestCase):
 
 
 class TestLnurlLine(unittest.TestCase):
-    """C5, C7-C10, N4, T1, T2, T4-T6 — the real LnurlPayDialog; the parser and the wallet stubs (literals by hand)"""
+    """C5, C7-C10, N4, T1, T2, T4-T6 — the real LnurlPayPage (BR-676); its object, the parser and the wallet stubs
+    (literals by hand)"""
 
     JOBS = [
         # name, lnurl (min, max), job
@@ -925,10 +1025,11 @@ class TestLnurlLine(unittest.TestCase):
                 self.assertEqual(r['before']['field']['sats'], r['after']['field']['sats'])   # the prefill kept
 
     def test_t3_fixed_amount_no_line(self):
+        # BR-676: the page shows a fixed amount as its read-only row «Amount to send», not in the field
         r = self.jobs['fixed']
         self.assertFalse(r['before']['send']['shown'])
         self.assertIsNone(r['tap'])
-        self.assertEqual(21_000, r['after']['field']['sats'])
+        self.assertFalse(r['after']['fieldShown'])
 
     def test_c7_t6_fiat_line_and_its_tap(self):
         r = self.jobs['fiat']
@@ -1346,8 +1447,8 @@ ApplicationWindow {
 
 
 class TestTheBadgeInTheOwnersWindow(unittest.TestCase):
-    """BR-618 (fix round 1, review B F3 — the coordinator's decision): the owner's own window — the REAL LnurlPayDialog
-    on a 360 dp phone (its content column 264), 100 %, fiat on with CZK and with EUR: «0,0015» typed on ru and «0.0015»
+    """BR-618 (fix round 1, review B F3 — the coordinator's decision): the owner's own window — the REAL LnurlPayPage
+    (BR-676; the LnurlPayDialog before) on a 360 dp phone (the page's column, 328), 100 %, fiat on with CZK and with EUR: «0,0015» typed on ru and «0.0015»
     on en stand INSIDE the field, right of the digits (the owner's words: right of the digits being typed), the badge
     «= 150 000 sat» (by hand: 0,0015 BTC) at least 4 px clear of the digits (PT Mono: 0.6 em a glyph, by hand) and
     inside the field's text area. Fix round 2 (review B N2): the scene draws PT Mono itself — the digits, and the text of
@@ -1378,7 +1479,7 @@ class TestTheBadgeInTheOwnersWindow(unittest.TestCase):
 
 
 class TestLnurlFieldsAsWide(unittest.TestCase):
-    """BR-619 (track amount-btc, plan v2 B1): the REAL LnurlPayDialog on a 360 dp phone (its content column 264), fiat
+    """BR-619 (track amount-btc, plan v2 B1): the REAL LnurlPayPage (BR-676) on a 360 dp phone (the page's column), fiat
     on, en / ru / ar (mirrored: the window's mirroring cut out of main.qml as text, linter part), at the text sizes
     of the grid: the sat field is as wide as the fiat field; its text area holds 10 glyphs of its font (8 digits with
     their groups, `00 000 000`: PT Mono 0.6 em each, by hand) — or both units stand below their fields"""

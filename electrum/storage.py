@@ -22,13 +22,15 @@
 # ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+import json
 import os
+import re
 import threading
 import stat
 import hashlib
 import base64
 import zlib
-from typing import Optional
+from typing import Optional, Set
 
 import electrum_ecc as ecc
 
@@ -52,6 +54,55 @@ from .stored_dict import StorageEncryptionVersion, StorageReadWriteError
 
 
 class StorageOnDiskUnexpectedlyChanged(Exception): pass
+
+
+def _decode_encrypted_wallet_file(raw: str) -> Optional[bytes]:
+    """the bytes of an encrypted wallet file (see crypto.ecies_encrypt_message), or None if `raw` is not one"""
+    try:
+        decoded = base64.b64decode(raw, validate=True)
+    except ValueError:
+        return None
+    return decoded if decoded[:4] in (b'BIE1', b'BIE2') else None
+
+
+def is_whole_wallet_file(path: str) -> bool:
+    """Platurum (BR-687): whether the file holds a wallet from its first byte to its last, as far as can be told without
+    its password. Any doubt means no: then a leftover of an interrupted save may be the only copy of the wallet.
+
+    Builds no WalletStorage: that would write a test file next to the wallet, and log the path as that of an opened one.
+    """
+    try:
+        with open(path, "rb") as f:
+            raw = f.read().decode("utf-8")
+        if (encrypted := _decode_encrypted_wallet_file(raw)) is not None:
+            # magic, public key, blocks of AES (at least one), mac
+            return len(encrypted) >= 85 and (len(encrypted) - 4 - 33 - 32) % 16 == 0
+        # the wallet, then its patches if partial writes are on (see JsonDB.load_data)
+        data = json.loads('[' + raw + ']')[0]
+        # note: the app itself turns an empty file into a dict without a wallet when it tries to open it
+        wallet_type = data.get('wallet_type') if isinstance(data, dict) else None
+        return isinstance(wallet_type, str) and wallet_type != ''
+    except Exception:
+        return False
+
+
+def read_master_public_keys(path: str, password: Optional[str]) -> Set[str]:
+    """Platurum (BR-687): the master public keys in a wallet file, to tell whether two files are the same wallet. Empty
+    if the file cannot be read, also with this password, or if its wallet has none.
+
+    Builds no WalletStorage, see is_whole_wallet_file.
+    """
+    try:
+        with open(path, "rb") as f:
+            raw = f.read().decode("utf-8")
+        if (encrypted := _decode_encrypted_wallet_file(raw)) is not None:
+            ec_key = WalletStorage.get_eckey_from_password(password)
+            raw = zlib.decompress(crypto.ecies_decrypt_message(ec_key, raw, magic=encrypted[:4])).decode("utf-8")
+        data = json.loads('[' + raw + ']')[0]
+        keystores = [v for k, v in data.items() if re.fullmatch(r"keystore|x[0-9]+/?", k) and isinstance(v, dict)]
+        return {mpk for ks in keystores for mpk in (ks.get('xpub'), ks.get('mpk')) if mpk}
+    except Exception:
+        return set()
 
 
 # TODO: Rename to Storage

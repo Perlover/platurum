@@ -9,6 +9,7 @@ from electrum.i18n import _
 from electrum.logging import get_logger
 from electrum.util import (
     WalletFileException, standardize_path, InvalidPassword, send_exception_to_crash_reporter, UserFacingException,
+    would_pair_with_save_leftover,
 )
 from electrum.plugin import run_hook
 from electrum.lnchannel import ChannelState
@@ -68,12 +69,8 @@ class QEWalletListModel(QAbstractListModel):
         self._wallets = []
         self.endResetModel()
 
-        available = []
         wallet_folder = os.path.dirname(self.daemon.config.get_wallet_path())
-        with os.scandir(wallet_folder) as it:
-            for i in it:
-                if i.is_file():
-                    available.append(i.path)
+        available = self.daemon.list_wallet_files(wallet_folder)
         for path in sorted(available):
             wallet = self.daemon.get_wallet(path)
             self.add_wallet(wallet_path=path)
@@ -85,22 +82,6 @@ class QEWalletListModel(QAbstractListModel):
         item = (wallet_name, wallet_path)
         self._wallets.append(item)
         self.endInsertRows()
-
-    def remove_wallet(self, path):
-        i = 0
-        wallets = []
-        remove = -1
-        for wallet_name, wallet_path in self._wallets:
-            if wallet_path == path:
-                remove = i
-            else:
-                wallets.append((wallet_name, wallet_path))
-            i += 1
-
-        if remove >= 0:
-            self.beginRemoveRows(QModelIndex(), remove, remove)
-            self._wallets = wallets
-            self.endRemoveRows()
 
     @pyqtSlot(str, result=bool)
     def wallet_name_exists(self, name):
@@ -318,7 +299,8 @@ class QEDaemon(AuthMixin, QObject):
             self.walletDeleteError.emit('error', _('Problem deleting wallet'))
             return
 
-        self.availableWallets.remove_wallet(path)
+        # a file that was hidden next to this wallet and stayed (see Daemon.delete_wallet) gets its row now
+        self.availableWallets.reload()
 
     def wallet_path_from_wallet_name(self, wallet_name: str) -> str:
         return os.path.join(self.daemon.config.get_datadir_wallet_path(), wallet_name)
@@ -342,6 +324,10 @@ class QEDaemon(AuthMixin, QObject):
         if os.path.basename(wallet_name) != wallet_name:  # '/foo/bar/' returns 'bar'
             return False
         wallet_path = self.wallet_path_from_wallet_name(wallet_name)
+        # Platurum (BR-687): a wallet that looks like a leftover of another one's save would be hidden, and deleted
+        # with it
+        if would_pair_with_save_leftover(os.path.dirname(wallet_path), wallet_name):
+            return False
         # validate that the path looks sane to the filesystem:
         try:
             temp_storage = WalletStorage(wallet_path)
@@ -365,7 +351,6 @@ class QEDaemon(AuthMixin, QObject):
             return
         self._current_wallet = None
         wallet.deleteLater()
-        self.daemon.stop_wallet(old_path)
         try:
             self.daemon.rename_wallet_file(old_path, new_path)
         except Exception as e:
@@ -448,7 +433,9 @@ class QEDaemon(AuthMixin, QObject):
     def suggestWalletName(self):
         # FIXME why not use util.get_new_wallet_name ?
         i = 1
-        while self.availableWallets.wallet_name_exists(f'wallet_{i}'):
+        wallet_folder = self.daemon.config.get_datadir_wallet_path()
+        while (self.availableWallets.wallet_name_exists(f'wallet_{i}')
+               or would_pair_with_save_leftover(wallet_folder, f'wallet_{i}')):
             i = i + 1
         return f'wallet_{i}'
 

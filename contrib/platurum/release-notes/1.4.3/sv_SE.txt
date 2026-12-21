@@ -1,0 +1,3 @@
+• Etiketten för en on-chain-betalning som du skriver på beloppsskärmen behålls nu när du sparar fakturan.
+• En sparad faktura som öppnas från listan visar sin etikett igen, och när du betalar den behålls etiketten.
+• Säkerhetsuppdateringar av nätverksbiblioteken som appen använder för sina anslutningar.

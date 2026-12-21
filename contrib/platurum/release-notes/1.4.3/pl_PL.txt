@@ -1,0 +1,3 @@
+• Etykieta płatności on-chain wpisana na ekranie kwoty jest teraz zachowywana, gdy zapisujesz rachunek.
+• Zapisany rachunek otwarty z listy znów pokazuje swoją etykietę, a po jego opłaceniu etykieta zostaje przy płatności.
+• Aktualizacje zabezpieczeń bibliotek sieciowych, z których aplikacja korzysta przy połączeniach.

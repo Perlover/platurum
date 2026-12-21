@@ -1,0 +1,3 @@
+• Štítek on-chain platby zadaný na obrazovce s částkou nyní zůstane zachován, když fakturu uložíte.
+• Uložená faktura otevřená ze seznamu opět ukazuje svůj štítek a při jejím zaplacení štítek zůstane.
+• Bezpečnostní aktualizace síťových knihoven, které aplikace používá pro svá připojení.

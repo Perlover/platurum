@@ -1,0 +1,3 @@
+• Menovka platby on-chain zadaná na obrazovke sumy sa teraz zachová, keď faktúru uložíte.
+• Uložená faktúra otvorená zo zoznamu znova zobrazí svoju menovku a pri jej zaplatení menovka zostane pri platbe.
+• Bezpečnostné aktualizácie sieťových knižníc, ktoré aplikácia používa na pripojenia.

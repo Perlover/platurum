@@ -1,0 +1,3 @@
+• A etiqueta de um pagamento on-chain escrita no ecrã da quantia passa a ser mantida quando guarda a fatura.
+• Uma fatura guardada aberta a partir da lista volta a mostrar a etiqueta e, ao pagá-la, a etiqueta acompanha o pagamento.
+• Atualizações de segurança das bibliotecas de rede que a aplicação usa nas suas ligações.

@@ -1,0 +1,3 @@
+• An on-chain payment's label typed on the amount screen is now kept when you save the invoice.
+• A saved invoice opened from the list shows its label again, and paying it keeps the label.
+• Security updates of the network libraries the app uses for its connections.

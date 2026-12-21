@@ -1,0 +1,3 @@
+• Nhãn của khoản thanh toán on-chain mà bạn nhập ở màn hình số tiền giờ được giữ lại khi bạn lưu hoá đơn.
+• Hoá đơn đã lưu khi mở từ danh sách sẽ hiển thị lại nhãn của nó, và khi thanh toán, nhãn vẫn được giữ.
+• Cập nhật bảo mật cho các thư viện mạng mà ứng dụng dùng cho các kết nối của mình.

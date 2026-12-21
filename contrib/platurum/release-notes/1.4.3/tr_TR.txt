@@ -1,0 +1,3 @@
+• Miktar ekranında yazdığınız zincir üstü ödeme etiketi, faturayı kaydettiğinizde artık korunuyor.
+• Listeden açılan kayıtlı fatura etiketini yeniden gösteriyor; faturayı ödediğinizde de etiket korunuyor.
+• Uygulamanın bağlantıları için kullandığı ağ kütüphanelerinde güvenlik güncellemeleri.

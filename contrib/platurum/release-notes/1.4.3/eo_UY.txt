@@ -1,0 +1,3 @@
+• La etikedo de surĉena pago, tajpita en la ekrano de la sumo, nun restas, kiam vi konservas la fakturon.
+• Konservita fakturo, malfermita el la listo, denove montras sian etikedon, kaj ĉe ĝia pago la etikedo restas.
+• Sekurecaj ĝisdatigoj de la retaj bibliotekoj, kiujn la aplikaĵo uzas por siaj konektoj.

@@ -1,0 +1,3 @@
+• A blokkláncos fizetésnek az összeg képernyőjén beírt címkéje mostantól megmarad, ha elmented a fizetési kérelmet.
+• A listából megnyitott mentett fizetési kérelem újra mutatja a címkéjét, és kifizetésekor a címke megmarad.
+• Biztonsági frissítések azokban a hálózati könyvtárakban, amelyeket az alkalmazás a kapcsolataihoz használ.

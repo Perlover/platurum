@@ -1,0 +1,3 @@
+• La etiqueta de un pago on-chain escrita en la pantalla de la cantidad ya se conserva al guardar la factura.
+• Una factura guardada que se abre desde la lista vuelve a mostrar su etiqueta, y al pagarla la etiqueta se mantiene.
+• Actualizaciones de seguridad de las bibliotecas de red que la aplicación usa para sus conexiones.

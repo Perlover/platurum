@@ -1,0 +1,3 @@
+• Oznaka plačila na verigi, ki jo vnesete na zaslonu za znesek, se zdaj ohrani, ko račun shranite.
+• Shranjen račun, ki ga odprete s seznama, spet prikaže svojo oznako, oznaka pa se ohrani tudi pri plačilu.
+• Varnostne posodobitve omrežnih knjižnic, ki jih aplikacija uporablja za svoje povezave.

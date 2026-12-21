@@ -47,7 +47,7 @@ from .util import (
     log_exceptions, OldTaskGroup, UserFacingException, JsonRPCError, os_chmod
 )
 from .wallet import Wallet, Abstract_Wallet
-from .storage import WalletStorage
+from .storage import WalletStorage, is_whole_wallet_file, read_master_public_keys
 from .wallet_db import WalletDB, WalletUnfinished
 from .commands import known_commands, Commands
 from .simple_config import SimpleConfig
@@ -567,9 +567,98 @@ class Daemon(Logger):
     def get_wallets(self) -> Dict[str, Abstract_Wallet]:
         return dict(self._wallets)  # copy
 
+    def _was_loaded_as_wallet(self, path: str) -> bool:
+        """whether load_wallet opened this very file, now or (as far as the config remembers) earlier"""
+        wallet_key = self._wallet_key_from_path(path)
+        if wallet_key in self._wallets:
+            return True
+        remembered = [self.config.CURRENT_WALLET, *(self.config.RECENTLY_OPEN_WALLET_FILES or [])]
+        return any(p and self._wallet_key_from_path(p) == wallet_key for p in remembered)
+
+    def _get_owner_of_save_leftover(self, path: str, *, whole: Dict[str, bool]) -> Optional[str]:
+        """The path of the wallet that `path` is a leftover of, or None if `path` counts as a wallet itself.
+
+        A leftover is a temporary file of WalletStorage.write(), left when the app was killed before it took the place
+        of the wallet file. It counts as one only next to a whole wallet: else it may be the only copy. And a file that
+        was loaded as a wallet stays one: it may hold the newest state of the channels.
+        `whole` keeps the answers of is_whole_wallet_file, which reads the file.
+        """
+        if util.save_target_of_leftover(path) is None or self._was_loaded_as_wallet(path):
+            return None
+        target = path
+        while (target := util.save_target_of_leftover(target)) is not None:
+            if target not in whole:
+                whole[target] = is_whole_wallet_file(target)
+            if whole[target] and self._get_owner_of_save_leftover(target, whole=whole) is None:
+                return target
+        return None
+
+    def list_wallet_files(self, wallet_dir: str) -> list[str]:
+        """The paths of the wallets in the folder: of its files, except what an interrupted save (or an interrupted
+        test_read_write_permissions) left there, and the temporary file of a save that runs right now.
+
+        note: does not take the wallet lock, as the GUI thread must not wait for a wallet that is being loaded.
+        """
+        paths = []
+        whole = {}  # type: Dict[str, bool]
+        for filename in os.listdir(wallet_dir):
+            path = os.path.join(wallet_dir, filename)
+            if not os.path.isfile(path) or util.is_rw_test_file(path):
+                continue
+            if util.save_target_of_leftover(path) is not None:
+                try:
+                    is_empty = os.path.getsize(path) == 0
+                except FileNotFoundError:
+                    continue  # that save has just finished
+                if is_empty or self._get_owner_of_save_leftover(path, whole=whole) is not None:
+                    self.logger.info(f"left by an interrupted save, not listed as a wallet: {path}")
+                    continue
+            paths.append(path)
+        return paths
+
+    def _collect_save_leftovers(self, wallet_path: str) -> list[str]:
+        """The leftovers of this wallet's saves that go where the wallet file goes. To be called while the wallet is
+        loaded, and before its file is gone: else nothing says whose they are."""
+        wallet_path = standardize_path(wallet_path)
+        wallet_dir = os.path.dirname(wallet_path)
+        if not os.path.isdir(wallet_dir):
+            return []
+        whole = {}  # type: Dict[str, bool]
+        candidates = [os.path.join(wallet_dir, filename) for filename in os.listdir(wallet_dir)]
+        owned = [path for path in candidates if os.path.isfile(path)
+                 and self._get_owner_of_save_leftover(path, whole=whole) == wallet_path]
+        if not owned:
+            return []
+        wallet = self.get_wallet(wallet_path)
+        if wallet is None:
+            self.logger.info(f"wallet not loaded, its {len(owned)} leftover(s) stay: {wallet_path}")
+            return []
+        password = wallet.get_unlocked_password()
+        our_keys = set(filter(None, wallet.get_master_public_keys()))
+        leftovers = []
+        for path in owned:
+            # note: a leftover of this wallet has all its keys. One that cannot be read is cut, or has an earlier password
+            its_keys = read_master_public_keys(path, password)
+            if its_keys is not None and its_keys != our_keys:
+                self.logger.info(f"named as a leftover but holds another wallet, stays: {path}")
+            else:
+                leftovers.append(path)
+        return leftovers
+
     def delete_wallet(self, path: str) -> bool:
+        leftovers = self._collect_save_leftovers(path)
         self.stop_wallet(path)
         if os.path.exists(path):
+            # The leftovers hold the keys, too. They go first: if we are killed in between, the wallet is still there to
+            # be deleted again, instead of copies of its keys that belong to no wallet.
+            for leftover in leftovers:
+                try:
+                    os.unlink(leftover)
+                except FileNotFoundError:
+                    pass
+                except OSError as e:
+                    self.logger.error(f"wallet not deleted, cannot delete its leftover {leftover}: {e}")
+                    return False
             os.unlink(path)
             self.update_recently_opened_wallets(path, remove=True)
             if self.config.CURRENT_WALLET == path:
@@ -580,6 +669,8 @@ class Daemon(Logger):
     def rename_wallet_file(self, old_path: str, new_path: str):
         old_path = standardize_path(old_path)
         new_path = standardize_path(new_path)
+        leftovers = self._collect_save_leftovers(old_path)
+        self.stop_wallet(old_path)
         if os.path.exists(new_path):
             raise ValueError("Wallet file already exists")
         os.rename(old_path, new_path)
@@ -587,6 +678,19 @@ class Daemon(Logger):
         self.update_recently_opened_wallets(old_path, remove=True)
         if self.config.CURRENT_WALLET == old_path:
             self.config.CURRENT_WALLET = new_path
+        # what an interrupted save left goes along: without its wallet it would count as a wallet itself
+        for leftover in leftovers:
+            suffix = os.path.basename(leftover)[len(os.path.basename(old_path)):]
+            target = new_path + suffix
+            if os.path.lexists(target):
+                self.logger.warning(f"leftover not renamed, the name is taken: {leftover} -> {target}")
+                continue
+            try:
+                os.rename(leftover, target)
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                self.logger.warning(f"leftover not renamed: {leftover} -> {target}: {e}")
 
     def stop_wallet(self, path: str) -> bool:
         """Returns True iff a wallet was found."""
@@ -694,11 +798,8 @@ class Daemon(Logger):
         succeeded = []
         failed = []
         is_unified = True
-        for filename in os.listdir(wallet_dir):
-            path = os.path.join(wallet_dir, filename)
+        for path in self.list_wallet_files(wallet_dir):
             path = standardize_path(path)
-            if not os.path.isfile(path):
-                continue
             wallet = self.get_wallet(path)
             # note: we only create a new wallet object if one was not loaded into the daemon already.
             #       This is to avoid having two wallet objects contending for the same file.

@@ -173,8 +173,10 @@ async def catch_up(network: 'Network', *, timeout: float = DEFAULT_TIMEOUT) -> d
 
 
 def has_wallet_file(config: 'SimpleConfig') -> bool:
-    """Whether the data dir holds a wallet: a file in its wallets dir, as the app's list of wallets counts them
-    (qedaemon.py). The dir is not created here, unlike config.get_datadir_wallet_path()."""
+    """Whether the data dir holds a wallet: any file in its wallets dir. The app's list leaves out what an interrupted
+    save left (Daemon.list_wallet_files), but that lies next to its wallet, so the answer is the same; only an empty
+    or a test file alone in the dir counts here and not there. The dir is not created here, unlike
+    config.get_datadir_wallet_path()."""
     try:
         with os.scandir(os.path.join(config.path, 'wallets')) as it:
             return any(entry.is_file() for entry in it)

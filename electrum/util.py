@@ -636,6 +636,57 @@ def standardize_path(path):
     )))
 
 
+# the name of the temporary file of a save, see WalletStorage.write()
+_SAVE_LEFTOVER_NAME = re.compile(r"(.+)\.tmp\.[1-9][0-9]*", re.DOTALL)
+# the name of the temporary file of test_read_write_permissions(), and its text
+_RW_TEST_FILE_NAME = re.compile(r".+\.tmptest\.[1-9][0-9]*", re.DOTALL)
+_RW_TEST_TEXT = "fs r/w test"
+
+
+def save_target_of_leftover(path: str) -> Optional[str]:
+    """Platurum (BR-687): the wallet path whose save writes to `path` before it replaces the wallet file, or None if
+    no save writes to a file of this name. By the name only: whether the file is a leftover (the app was killed in the
+    middle of that save) or a wallet with an odd name is for Daemon.list_wallet_files to say.
+    """
+    folder, filename = os.path.split(path)
+    m = _SAVE_LEFTOVER_NAME.fullmatch(filename)
+    return os.path.join(folder, m.group(1)) if m else None
+
+
+def is_rw_test_file(path: str) -> bool:
+    """Platurum (BR-687): whether `path` is the temporary file of test_read_write_permissions(), whole or cut short: by
+    its name and its text. One that has vanished meanwhile is one, too."""
+    if not _RW_TEST_FILE_NAME.fullmatch(os.path.basename(path)):
+        return False
+    text = _RW_TEST_TEXT.encode("utf-8")
+    try:
+        with open(path, "rb") as f:
+            return text.startswith(f.read(len(text) + 1))
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+
+
+def would_pair_with_save_leftover(wallet_folder: str, filename: str) -> bool:
+    """Platurum (BR-687): whether a new wallet `filename` and a file that is in the folder already would look like a
+    wallet and a leftover of its save, either way round: one of the two would then be hidden, and deleted with the
+    other. An empty file holds nothing and does not count. Can raise OSError.
+    """
+    def names_of_targets(name: str) -> Iterable[str]:
+        while (name := save_target_of_leftover(name)) is not None:
+            yield name
+
+    def holds_something(name: str) -> bool:
+        try:
+            return os.path.getsize(os.path.join(wallet_folder, name)) > 0
+        except (OSError, ValueError):  # ValueError: no name of a file (a NUL, a lone surrogate)
+            return False
+
+    return (any(holds_something(target) for target in names_of_targets(filename))
+            or any(filename in names_of_targets(name) and holds_something(name) for name in os.listdir(wallet_folder)))
+
+
 def get_new_wallet_name(wallet_folder: str) -> str:
     """Returns a file basename for a new wallet to be used.
     Can raise OSError.
@@ -643,7 +694,7 @@ def get_new_wallet_name(wallet_folder: str) -> str:
     i = 1
     while True:
         filename = "wallet_%d" % i
-        if filename in os.listdir(wallet_folder):
+        if filename in os.listdir(wallet_folder) or would_pair_with_save_leftover(wallet_folder, filename):
             i += 1
         else:
             break
@@ -2657,7 +2708,7 @@ def test_read_write_permissions(path) -> None:
     # note: There might already be a file at 'path'.
     #       Make sure we do NOT overwrite/corrupt that!
     temp_path = "%s.tmptest.%s" % (path, os.getpid())
-    echo = "fs r/w test"
+    echo = _RW_TEST_TEXT
     try:
         # test READ permissions for actual path
         if os.path.exists(path):

@@ -1,0 +1,3 @@
+• Eticheta unei plăți on-chain, introdusă pe ecranul sumei, se păstrează acum când salvezi factura.
+• O factură salvată, deschisă din listă, își arată din nou eticheta, iar la plată eticheta se păstrează.
+• Actualizări de securitate ale bibliotecilor de rețea folosite de aplicație pentru conexiuni.

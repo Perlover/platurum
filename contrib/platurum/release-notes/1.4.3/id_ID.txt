@@ -1,0 +1,3 @@
+• Label pembayaran on-chain yang diketik di layar jumlah kini tetap ada saat Anda menyimpan tagihan.
+• Tagihan tersimpan yang dibuka dari daftar kembali menampilkan labelnya, dan saat dibayar labelnya tetap ada.
+• Pembaruan keamanan untuk pustaka jaringan yang digunakan aplikasi untuk koneksinya.

@@ -1,0 +1,3 @@
+• L'etichetta di un pagamento on-chain scritta nella schermata dell'importo ora viene mantenuta quando salvi la fattura.
+• Una fattura salvata aperta dall'elenco mostra di nuovo la sua etichetta, e quando la paghi l'etichetta viene mantenuta.
+• Aggiornamenti di sicurezza delle librerie di rete che l'app usa per le sue connessioni.

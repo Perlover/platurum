@@ -1,0 +1,3 @@
+• Het label dat je bij een on-chain betaling op het bedragscherm invult, blijft nu bewaard als je de factuur opslaat.
+• Een opgeslagen factuur die je uit de lijst opent, toont het label weer, en bij het betalen blijft het label behouden.
+• Beveiligingsupdates van de netwerkbibliotheken die de app gebruikt om verbinding te maken.

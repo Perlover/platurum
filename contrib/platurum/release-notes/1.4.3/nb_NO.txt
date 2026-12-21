@@ -1,0 +1,3 @@
+• Merkelappen du skriver inn på beløpsskjermen for en betaling på kjeden, beholdes nå når du lagrer fakturaen.
+• En lagret faktura som åpnes fra listen, viser merkelappen igjen, og merkelappen følger med når du betaler den.
+• Sikkerhetsoppdateringer for nettverksbibliotekene som appen bruker til tilkoblingene sine.

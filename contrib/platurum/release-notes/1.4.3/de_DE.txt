@@ -1,0 +1,3 @@
+• Die Beschreibung, die Sie für eine On-Chain-Zahlung auf dem Betragsbildschirm eingeben, bleibt jetzt erhalten, wenn Sie die Rechnung speichern.
+• Eine gespeicherte Rechnung, die Sie aus der Liste öffnen, zeigt ihre Beschreibung wieder an, und beim Bezahlen bleibt die Beschreibung erhalten.
+• Sicherheitsupdates der Netzwerkbibliotheken, die die App für ihre Verbindungen verwendet.

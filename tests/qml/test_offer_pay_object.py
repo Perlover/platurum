@@ -13,6 +13,9 @@ authentication answered as main.qml answers it (QEWallet.authProceed / authCance
 - fix round 1 (reviews A and B): what one press hands to the core — the total and the quantity (A1 = B-F1); the
   question closed when the page leaves (A3); an expiry and a maximum past what the page shows (A4); the note checked
   as it is sent (A5).
+- track offer-parity: a page that left starts nothing, a press confirmed before it left goes on (acceptance 4); a hash's
+  failure is silenced only in the wallet object whose offer payment attempted it (BR-684); a first invoice's failure and
+  a late event add no dialog.
 """
 import asyncio
 import types
@@ -293,6 +296,95 @@ class TestOfferPayObject(_Labels):
         util.trigger_callback('payment_failed', qw.wallet, '77' * 32, 'Payment failed: test')   # a BOLT11 payment
         await self.settle()
         self.assertEqual([('77' * 32, 'Payment failed: test')], rec.failed)
+
+    async def test_two_invoices_one_outcome_and_a_late_event(self):
+        """the first invoice's failure while the payment goes on to a second one shows nothing; the end is told once — on
+        the page, or, the page gone, by the general dialog — and a late payment_failed of either hash adds nothing"""
+        for left in (False, True):
+            with self.subTest(left=left):
+                offer_pay._sessions.clear()
+                offer_pay._offer_hashes.clear()
+                first, second = FakeInvoice(1), FakeInvoice(2)
+                go = asyncio.Event()
+
+                async def script(ln, kw):
+                    kw['on_invoice'](first)
+                    util.trigger_callback('payment_failed', ln.wallet, first.payment_hash.hex(), 'one (cell)')
+                    kw['on_invoice'](second)
+                    await go.wait()
+                    util.trigger_callback('payment_failed', ln.wallet, second.payment_hash.hex(), 'two (cell)')
+                    return False, []
+                qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+                op.pay()
+                qw.authProceed()
+                await self.settle()
+                self.assertEqual(('paying', '', []), (op.state, op.outcomeText, rec.failed))
+                if left:
+                    op.leave()
+                go.set()
+                await self.settle()
+                told = [('', 'two (cell)')] if left else []
+                self.assertEqual((told, '' if left else 'two (cell)', {}), (rec.failed, op.outcomeText,
+                                                                            offer_pay._sessions))
+                for inv in (first, second):
+                    util.trigger_callback('payment_failed', qw.wallet, inv.payment_hash.hex(), 'late (cell)')
+                await self.settle()
+                self.assertEqual(told, rec.failed)
+
+    async def test_the_same_hash_failing_in_another_wallet_object(self):
+        """BR-684: a part of an offer payment stuck, the wallet renamed (a new wallet object): the old object's session
+        stays in the registry; the hash failing in the new object is told there, once; the old session's end by its own"""
+        inv = FakeInvoice(1)
+        key = inv.payment_hash.hex()
+        unresolved = {inv.payment_hash}
+
+        async def script(ln, kw):
+            kw['on_invoice'](inv)
+            return False, []
+        with mock.patch.object(LNWallet, 'has_unresolved_sent_htlcs', new=lambda ln, h: h in unresolved):
+            qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+            op.pay()
+            qw.authProceed()
+            await self.settle()
+            op.leave()
+            renamed = QEWallet(self.wallet())
+            self.addCleanup(delete_qobject, renamed)
+            self.addCleanup(renamed.unregister_callbacks)
+            shown = []
+            renamed.paymentFailed.connect(lambda k, reason: shown.append((k, reason)))
+            self.assertEqual((1, []), (len(offer_pay._sessions), rec.failed))   # (the premise: the old session is stuck)
+            util.trigger_callback('payment_failed', renamed.wallet, key, 'New object (cell)')
+            await self.settle()
+            self.assertEqual(([(key, 'New object (cell)')], []), (shown, rec.failed))
+            unresolved.clear()
+            util.trigger_callback('payment_failed', qw.wallet, key, 'Old object (cell)')
+            await self.settle()
+            self.assertEqual(([(key, 'New object (cell)')], [('', 'Old object (cell)')]), (shown, rec.failed))
+
+    # -- the page leaves around the authentication (track offer-parity, D3) --
+
+    async def test_confirmed_after_the_page_left_starts_nothing(self):
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500))
+        op.pay()
+        self.assertEqual('auth', op.state)
+        op.leave()
+        qw.authProceed()
+        await self.settle()
+        self.assertEqual(('edit', [], 0, {}, []), (op.state, rec.calls, rec.hold.notes, offer_pay._sessions, rec.failed))
+        op.pay()   # (a key pressed while the page slides out)
+        self.assertEqual((['payment_auth'], 'edit'), (rec.auth, op.state))
+
+    async def test_confirmed_then_the_page_left_goes_on(self):
+        async def script(ln, kw):
+            raise RecipientUnavailable()
+        qw, op, rec = await self.make(offer_text(offer_amount=1_500), script=script)
+        op.pay()
+        qw.authProceed()
+        self.assertEqual('requesting', op.state)   # (no turn of the loop yet: «Hide» already, the press has started)
+        op.leave()
+        op.leave()
+        await self.settle()
+        self.assertEqual((1, [('', T_UNAVAILABLE)], ''), (len(rec.calls), rec.failed, op.outcomeText))
 
     # -- BR-656 (track pay-notice): the page knows its own payment hashes --
 

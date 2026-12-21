@@ -108,7 +108,18 @@ M3Page {
             _afterNextFrame()
     }
 
-    // the page leaves the stack (back, «Cancel», «Hide», another page in its place): its payment goes on without it
+    // the page leaves the stack (back, «Cancel», «Hide», another page in its place): its payment goes on without it.
+    // BR-682: told when the way out BEGINS (the stack has taken the page off its elements, the exit animation is still to run): a
+    // failure during the animation goes to the general dialog. Deactivated but still an element: another page only covers
+    // this one, which keeps its outcome. A page taken from under another one, or by clear(), gives `removed` alone
+    function _onStack() {
+        var view = root.StackView.view
+        for (var i = 0; view && i < view.depth; i++)
+            if (view.get(i) === root)
+                return true
+        return false
+    }
+    StackView.onDeactivating: if (!root._onStack()) lnurlPay.leave()
     StackView.onRemoved: lnurlPay.leave()
     Component.onDestruction: lnurlPay.leave()
 
@@ -380,8 +391,9 @@ M3Page {
                     Layout.fillWidth: true
                     variant: 'text'
                     visible: !lnurlPay.paid
-                    // a payment in progress goes on when the page is left
-                    text: root._running ? qsTranslate('OfferPayPage', 'Hide') : qsTranslate('ScanDialog', 'Cancel')
+                    // a payment in progress goes on when the page is left; before the authentication is answered nothing
+                    // has started, and nothing does once the page is left: «Cancel»
+                    text: root._running && lnurlPay.state !== 'auth' ? qsTranslate('OfferPayPage', 'Hide') : qsTranslate('ScanDialog', 'Cancel')
                     onClicked: root.close()
                 }
             }

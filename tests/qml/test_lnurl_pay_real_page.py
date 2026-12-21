@@ -380,7 +380,7 @@ os._exit(0)
 PLURAL = ['LnurlPayRequestDialog', '%1 character remaining', '%1 characters remaining']
 
 
-def run(steps, height=860, whole=False):
+def run(steps, height=860, whole=False, scene=_SCENE, tail=_TAIL):
     script = _SCRIPT
     for old, new in _STAND_INS + (_WALLET, _UNITS) + (_WHOLE if whole else ()):
         assert script.count(old) == 1, old
@@ -393,10 +393,10 @@ def run(steps, height=860, whole=False):
     script = script.replace(anchor_class, _REAL + anchor_class, 1)
     script = script.replace(anchor_reg, anchor_reg + "qmlRegisterType(RecordedLnurlPay, 'org.electrum', 1, 0, 'LnurlPay')\n", 1)
     script = script.replace(anchor_ctx, anchor_ctx + "PARSER = Parser()\nctx.setContextProperty('standInParser', PARSER)\n", 1)
-    script = script[:script.index('results = []')] + _TAIL
+    script = script[:script.index('results = []')] + tail
     f = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
-        f.write(_SCENE.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(WIDTH))
+        f.write(scene.replace('%NAMES%', json.dumps(NAMES)).replace('%WIDTH%', str(WIDTH))
                 .replace('%HEIGHT%', str(height)))
         f.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')

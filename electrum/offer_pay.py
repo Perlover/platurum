@@ -15,7 +15,7 @@ import asyncio
 import dataclasses
 import threading
 import weakref
-from typing import Optional, Callable, Dict, Set, Tuple, List, Any, TYPE_CHECKING
+from typing import Optional, Callable, Dict, Tuple, List, Any, TYPE_CHECKING
 
 from . import util
 from .bolt12 import BOLT12Offer, forbidden_bolt1_char
@@ -120,15 +120,19 @@ def outcome_text(result: Tuple[str, Any], *, reason: Optional[str], declined: bo
 
 _lock = threading.RLock()
 _sessions = {}  # type: Dict[Tuple[int, bytes], OfferPayment]   # the live sessions, by offer_key
-_offer_hashes = set()  # type: Set[str]   # every payment hash an offer payment of this process attempted (never cleared)
+# every payment hash an offer payment of this process attempted -> the wallet objects that attempted it (never cleared)
+_offer_hashes = {}  # type: Dict[str, List[weakref.ref[Abstract_Wallet]]]
 _listeners = []  # type: List[weakref.ref]   # told when a session starts or ends (any thread)
 
 
-def is_offer_payment_hash(key: str) -> bool:
-    """True for the payment hash (hex) of an invoice an offer payment attempted: its `payment_failed` belongs to that
-    payment's one outcome, never to the general failure dialog (QEWallet.on_event_payment_failed, plan v2 Р7)"""
+def owns_failure(wallet: 'Abstract_Wallet', key: str) -> bool:
+    """True for the payment hash (hex) of an invoice an offer payment OF THIS WALLET OBJECT attempted: its
+    `payment_failed` belongs to that payment's one outcome, never to the general failure dialog
+    (QEWallet.on_event_payment_failed, plan v2 Р7), also after that outcome was told. Another object's payment hears
+    nothing of this wallet's events (OfferPayment._mine): it silences nothing here (BR-684 — a renamed wallet is a new
+    object, a session stuck on the old one stays in the registry)"""
     with _lock:
-        return key in _offer_hashes
+        return any(ref() is wallet for ref in _offer_hashes.get(key, ()))
 
 
 def live_session(wallet: 'Abstract_Wallet', offer: BOLT12Offer) -> Optional['OfferPayment']:
@@ -262,7 +266,8 @@ class OfferPayment:
         key = invoice.payment_hash.hex()
         with _lock:
             self.hashes.append(key)
-            _offer_hashes.add(key)
+            if not owns_failure(self.wallet, key):
+                _offer_hashes.setdefault(key, []).append(weakref.ref(self.wallet))
         self.hooks.on_phase('paying')
 
     async def _direct_consent(self, node_id: bytes, address) -> bool:

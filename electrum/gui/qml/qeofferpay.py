@@ -182,6 +182,7 @@ class QEOfferPay(QObject):
         self._outcome = ''
         self._link = None  # type: Optional[_Link]
         self._session = None  # type: Optional[offer_pay.OfferPayment]   # the last press's (BR-656: paysKey)
+        self._left = False  # the page left the stack (leave): nothing starts on it any more
         self._fixed = QEAmount()
         self._total = QEAmount()
 
@@ -430,7 +431,7 @@ class QEOfferPay(QObject):
     @pyqtSlot()
     def pay(self):
         """«Pay»: the wallet asks for authentication, then starts the payment (QEWallet.pay_bolt12_offer)"""
-        if not self.canPay:
+        if self._left or not self.canPay:
             return
         self._outcome = ''
         self._set_state(self.AUTH)
@@ -445,8 +446,12 @@ class QEOfferPay(QObject):
         return session is not None and key in tuple(session.hashes)
 
     def make_session(self) -> Optional[offer_pay.OfferPayment]:
-        """after the authentication (QEWallet): the session of this press, or None when the page no longer allows it"""
+        """after the authentication (QEWallet): the session of this press, or None when the page no longer allows it
+        (BR-682: a page that left meanwhile, its exit animation still running, is as one that is gone: nothing starts)"""
         if self._state != self.AUTH:
+            return None
+        if self._left:
+            self._set_state(self.EDIT)
             return None
         total = self._total_msat()
         if total is None:
@@ -458,6 +463,7 @@ class QEOfferPay(QObject):
             self._wallet.wallet, self._offer, amount_msat=total,
             quantity=self._quantity() if self.quantityShown else None,
             payer_note=self._sent_note() or None, hooks=self._link)
+        self._set_state(self.REQUESTING)  # the press is on its way: AUTH means that nothing has started («Cancel»)
         return self._session
 
     def auth_rejected(self) -> None:
@@ -478,7 +484,9 @@ class QEOfferPay(QObject):
 
     @pyqtSlot()
     def leave(self):
-        """the page leaves: a question is closed and answered "no", the outcome goes to the general dialog"""
+        """the page leaves: a question is closed and answered "no", the outcome goes to the general dialog.
+        Called when the page's way out begins and again when it ends (OfferPayPage): the later calls change nothing"""
+        self._left = True
         self._set_asking(False)  # review A3: the page closes its question (a dialog of the app, not of the page)
         link = self._link
         if link is None:

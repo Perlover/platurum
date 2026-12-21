@@ -27,6 +27,9 @@ public class BiometricActivity extends Activity {
     private static final String KEY_NAME = "electrum_biometric_key";
     private static final int RESULT_SETUP_FAILED = 101;
     private static final int RESULT_POPUP_CANCELLED = 102;
+    // Platurum (BR-685): the person was authenticated, but the data could not be encrypted or decrypted (e.g. the key
+    // was replaced by an ENCRYPT that never finished). Only for that: a lockout or a missing sensor is RESULT_CANCELED
+    private static final int RESULT_DECRYPT_FAILED = 103;
     private CancellationSignal cancellationSignal;
 
     @Override
@@ -138,7 +141,7 @@ public class BiometricActivity extends Activity {
             setResult(RESULT_OK, resultIntent);
         } catch (Exception e) {
             Log.e(TAG, "Crypto error", e);
-            setResult(RESULT_CANCELED);
+            setResult(RESULT_DECRYPT_FAILED);
         }
         finish();
     }

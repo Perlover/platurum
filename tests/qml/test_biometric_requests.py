@@ -6,16 +6,21 @@ Biometrics, Daemon, the current wallet and Config, showOpenWalletDialog, handleA
 the shipped file by markers and run as it is (linter, in that part: main.qml is read as TEXT to cut it out; nothing is
 asserted on that text), with the real PasswordDialog, MessageDialog and OpenWalletDialog. Behind it: the real QEBiometrics
 over a stand-in Android (an activity that starts, fails to start or returns a result, a list of listeners, a «key store»
-that is base64), the real QEConfig, a real wallet with the password `secret` in a real QEWallet. The Daemon is a stand-in:
+that is base64 and the number of the key that made it, replaced by every ENCRYPT), the real QEConfig, a real wallet with the password `secret` in a real QEWallet. The Daemon is a stand-in:
 it loads a wallet when the password is `secret`, else it asks for the password again, as QEDaemon does.
 
 The requests come from real auth_protect methods of small objects (`Asker`); an answer is a line in LOG, written by the
 protected method (`proceed`) or by its reject (`cancel`), so the whole LOG compared is «one answer, its own». Not seen there:
 a cancel after the answer — AuthMixin.authCancel does nothing when no call is pending (a second proceed raises: `raised`).
+Track biometric-stale-key (BR-685, plan v1 + E1-E4): the stored password that cannot be opened any more
+(TestTheStoredPasswordCannotBeOpened and the classes after it). Java is not run here: the stand-in ends a DECRYPT of data
+of a replaced key as BiometricActivity.java is written to; that file is only read as text (TestTheJavaSide, linter).
+
 A row is a piece of Python run inside the scene; what it puts into `out` comes back as JSON. Expected values: by hand.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -64,12 +69,15 @@ class Intent:
     def putExtra(self, key, value): self.extras[key] = value
     def getStringExtra(self, key): return self.extras.get(key)
 
+KEY = {'number': 0}   # the key in the key store: starting an ENCRYPT replaces it, before the person confirms
 class PythonActivity:
     intent = None
     def startActivityForResult(self, intent, code):
         if FAIL['at'] == 'start':
             raise RuntimeError('no such activity')
         STARTS.append([intent.extras['action'], intent.extras['auth_message']])
+        if intent.extras['action'] == 'ENCRYPT':
+            KEY['number'] += 1
         self.intent = intent
 python_activity = PythonActivity()
 
@@ -89,17 +97,23 @@ qebiometrics.jString = str
 qebiometrics.activity = SimpleNamespace(bind=_bind, unbind=_unbind)
 qebiometrics.send_exception_to_crash_reporter = lambda e: REPORTS.append(type(e).__name__)
 
-OK, CANCELED, SETUP_FAILED, POPUP_CANCELLED = -1, 0, 101, 102   # Activity.RESULT_*, BiometricActivity.RESULT_*
-def finger(code):
-    """the activity on the screen ends with `code`: its result goes to every listener, as p4a delivers it"""
+# Activity.RESULT_*, BiometricActivity.RESULT_*
+OK, CANCELED, SETUP_FAILED, POPUP_CANCELLED, DECRYPT_FAILED = -1, 0, 101, 102, 103
+def finger(code, **data):
+    """the activity on the screen ends with `code`: its result goes to every listener, as p4a delivers it.
+    OK: the finger is accepted; data of a replaced key does not open then. data=...: another decrypted text"""
     asked, answer = python_activity.intent.extras, Intent()
     if code == OK and asked['action'] == 'ENCRYPT':
         answer.putExtra('iv', 'aXY=')
-        answer.putExtra('data', base64.b64encode(asked['data'].encode()).decode())
+        answer.putExtra('data', base64.b64encode(f"{KEY['number']}:{asked['data']}".encode()).decode())
     elif code == OK:
-        answer.putExtra('data', base64.b64decode(asked['data']).decode())
+        number, wrap_key = base64.b64decode(asked['data']).decode().split(':')
+        if int(number) != KEY['number']:
+            code = DECRYPT_FAILED
+        else:
+            answer.putExtra('data', data.get('data', wrap_key))
     for listener in list(LISTENERS):
-        listener(24553, code, answer)
+        listener(24553, code, answer if code == OK else None)   # setResult(code) without data: no intent
 
 # --- the app ---
 config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-biometric-requests-')})
@@ -112,6 +126,44 @@ w = restore_wallet_from_text(P['words'], path=None, config=config, password='sec
 w.unlock('secret')
 qw = QEWallet.getOrCreateInstanceFor(w)
 bio = QEBiometrics(config=config)
+
+def stored():
+    return [config.WALLET_ANDROID_USE_BIOMETRIC_AUTHENTICATION, config.WALLET_ANDROID_BIOMETRIC_AUTH_ENCRYPTED_WRAP_KEY,
+            config.WALLET_ANDROID_BIOMETRIC_AUTH_WRAPPED_WALLET_PASSWORD]
+def wipe():   # as QEDaemon does when a wallet with another password is loaded (qedaemon.py, load_wallet_task)
+    config.WALLET_ANDROID_USE_BIOMETRIC_AUTHENTICATION = False
+    config.WALLET_ANDROID_BIOMETRIC_AUTH_WRAPPED_WALLET_PASSWORD = ''
+    config.WALLET_ANDROID_BIOMETRIC_AUTH_ENCRYPTED_WRAP_KEY = ''
+def full_disk(): raise OSError(28, 'No space left on device')
+class CrashWindow(QObject):
+    """the way of a report: a signal, so it is shown from the event loop when the report comes from another thread"""
+    report = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self.over = []   # the dialogs made before each crash window
+        self.report.connect(self.show)
+    @pyqtSlot()
+    def show(self): self.over.append(made())
+def watch_crash_windows():
+    window = CrashWindow()
+    def send(e):
+        REPORTS.append(type(e).__name__)
+        window.report.emit()
+    qebiometrics.send_exception_to_crash_reporter = send
+    return window
+def change_password_and_die(start=True):
+    """biometrics hold an old password; the app dies while enable() waits for the prompt of the new one («secret»), or
+    that prompt does not start. `bio` is the app after its restart: the same config, no prompt, no listener"""
+    bio.enable('the old one'); finger(OK); pump(50)
+    dead = QEBiometrics(config=config)
+    FAIL['at'] = None if start else 'start'
+    try:
+        dead.enable('secret')
+    except RuntimeError:
+        pass
+    FAIL['at'] = None
+    LISTENERS.clear(); STARTS.clear()
+    return dead
 
 LOADS = []   # [path, password] of every Daemon.loadWallet
 class Wallets(QObject):
@@ -210,6 +262,12 @@ ApplicationWindow {
             return ['message', d.title, '']
         }))
     }
+    // the text a dialog on the screen tells, the top one last
+    function texts() {
+        return JSON.stringify(activeDialogs.map(function(d) {
+            return d.passwordEntered !== undefined ? d.infotext : d.isStartup !== undefined ? '' : d.text
+        }))
+    }
     function typePassword(text) {
         var d = top()
         if (d.passwordEntered !== undefined) {
@@ -238,6 +296,7 @@ def call(name, *args):
     return r.toVariant() if hasattr(r, 'toVariant') else r
 def dialogs(): return json.loads(call('dialogs'))
 def made(): return json.loads(call('dialogsMade'))
+def texts(): return json.loads(call('texts'))
 
 LOG = []
 class Asker(AuthMixin, QObject):
@@ -280,6 +339,9 @@ os._exit(0)
 DECRYPT = ['DECRYPT', 'Sure?']               # the prompt of Asker.ask
 LOAD = ['DECRYPT', 'Confirm your identity']  # the prompt of a wallet load
 PASSWORD = ['password', 'Sure?', '']         # its password dialog
+SWITCHED_OFF = 'Biometric authentication disabled. You can enable it again in the settings.'
+TOLD = ['message', 'Biometric Authentication', '']   # the message of a wallet load that tells it
+GONE = [False, '', '']                       # stored(): biometrics off, the key and the password deleted
 
 
 def _run(row):
@@ -382,6 +444,7 @@ class TestThePromptDoesNotStart(_Rows):
         out['at once'] = [made(), list(REPORTS), len(LISTENERS), call('waiting')]
         pump()
         out['reports'], out['dialogs'], out['log'] = list(REPORTS), dialogs(), list(LOG)
+        out['texts'] = texts()   # biometrics stay on: the dialog must not say that they are off
         call('typePassword', 'secret'); pump()
         out['answer'] = list(LOG)
         %s
@@ -394,7 +457,7 @@ class TestThePromptDoesNotStart(_Rows):
     def row(self, break_it, mend_it, report):
         self.check(self.ROW % (break_it, mend_it),
                    **{'at once': [['password'], [], 0, False], 'reports': [report], 'dialogs': [PASSWORD], 'log': [],
-                      'answer': ['a proceed'], 'next': [[DECRYPT], 1], 'end': ['a proceed', 'b proceed'],
+                      'texts': [''], 'answer': ['a proceed'], 'next': [[DECRYPT], 1], 'end': ['a proceed', 'b proceed'],
                       'enabled': True})
 
     KEY = 'config.WALLET_ANDROID_BIOMETRIC_AUTH_ENCRYPTED_WRAP_KEY'
@@ -420,7 +483,7 @@ class TestThePromptDoesNotStart(_Rows):
             ''', log=['a cancel'])
 
     def test_enabling_did_not_start(self):
-        # E6: the undo is of every start, not only of unlock's
+        # E6: the undo is of every start, not only of unlock's. BR-685: the key opens then, but not the new password
         self.check('''
             FAIL['at'] = 'start'
             try:
@@ -430,8 +493,13 @@ class TestThePromptDoesNotStart(_Rows):
             FAIL['at'] = None
             out['listeners'] = len(LISTENERS)
             a.ask()
-            out['next'] = [STARTS, len(LISTENERS), made()]
-            ''', enable='no such activity', listeners=0, next=[[DECRYPT], 1, []])
+            out['next'] = [list(STARTS), len(LISTENERS), made()]
+            finger(OK); pump()
+            out['finger'] = [dialogs(), texts(), list(LOG), stored()]
+            call('typePassword', 'secret'); pump()
+            out['end'] = LOG
+            ''', enable='no such activity', listeners=0, next=[[DECRYPT], 1, []],
+                   finger=[[PASSWORD], [SWITCHED_OFF], [], GONE], end=['a proceed'])
 
     def test_the_prompt_of_enabling_is_on_the_screen(self):
         # C4: a password change enables biometrics again; its prompt keeps its own result
@@ -469,45 +537,50 @@ class TestOneRequest(_Rows):
             ''', log=['a cancel', 'b cancel'], dialogs=[], enabled=True)
 
     INVALIDATED = '''
-        def full_disk(): raise OSError(28, 'No space left on device')
+        window = watch_crash_windows()
         if %r: config.save_user_config = full_disk
         a.ask(); finger(SETUP_FAILED); pump()
-        out['log'], out['enabled'], out['reports'] = list(LOG), bio.isEnabled, REPORTS
+        out['at once'] = [dialogs(), texts(), list(LOG), bio.isEnabled]
+        out['reports'] = [REPORTS, window.over]
+        call('typePassword', 'secret'); pump()
+        out['answer'] = list(LOG)
         b.ask(); pump()
-        out['next'], out['starts'] = dialogs(), STARTS
+        out['next'], out['starts'] = [dialogs(), texts()], STARTS
         call('typePassword', 'secret'); pump()
         out['end'] = LOG
         '''
+    ASKED = {'at once': [[PASSWORD], [SWITCHED_OFF], [], False], 'answer': ['a proceed'], 'next': [[PASSWORD], ['']],
+             'starts': [DECRYPT], 'end': ['a proceed', 'b proceed']}
 
     def test_an_invalidated_key(self):
-        self.check(self.INVALIDATED % False, log=['a cancel'], enabled=False, reports=[], next=[PASSWORD],
-                   starts=[DECRYPT], end=['a cancel', 'b proceed'])
+        self.check(self.INVALIDATED % False, reports=[[], []], **self.ASKED)
 
     def test_an_invalidated_key_and_a_config_that_cannot_be_written(self):
-        # E1: the answer does not depend on the write
-        self.check(self.INVALIDATED % True, log=['a cancel'], enabled=False, reports=['OSError'], next=[PASSWORD],
-                   starts=[DECRYPT], end=['a cancel', 'b proceed'])
+        # E1: the answer does not depend on the write; BR-685 (D6): the crash window comes over the password dialog
+        self.check(self.INVALIDATED % True, reports=[['OSError'], [['password']]], **self.ASKED)
 
     def test_the_stored_password_is_wrong(self):
         self.check('''
             bio.enable('another'); finger(OK); pump(50); STARTS.clear()
             a.ask(); finger(OK); pump()
             out['log'], out['dialogs'], out['enabled'] = list(LOG), dialogs(), bio.isEnabled
+            out['texts'] = texts()
             call('typePassword', 'wrong'); pump()
             out['wrong'] = [list(LOG), dialogs()]
             call('typePassword', 'secret'); pump()
             out['end'] = LOG
-            ''', log=[], dialogs=[PASSWORD], enabled=False, wrong=[[], [['password', 'Sure?', 'Invalid Password']]],
+            ''', log=[], dialogs=[PASSWORD], enabled=False, texts=[SWITCHED_OFF],
+                   wrong=[[], [['password', 'Sure?', 'Invalid Password']]],
                    end=['a proceed'])
 
     def test_switching_biometrics_off(self):
         # the request of Biometrics itself (disableProtected, through its own handler): the password, never the prompt
         self.check('''
             bio.disableProtected(); pump()
-            out['asks'] = [dialogs(), bio.isEnabled]
+            out['asks'] = [dialogs(), texts(), bio.isEnabled]
             call('typePassword', 'secret'); pump()
             out['end'] = [dialogs(), bio.isEnabled, STARTS]
-            ''', asks=[[['password', 'Enter Password', '']], True], end=[[], False, []])
+            ''', asks=[[['password', 'Enter Password', '']], [''], True], end=[[], False, []])
 
     def test_the_result_comes_from_another_thread(self):
         # C9: Android's UI thread
@@ -531,6 +604,241 @@ class TestOneRequest(_Rows):
             finger(OK); pump()
             out['ends'] = [LOG, STARTS, made()]
             ''', asks=[['a cancel'], []], ends=[['a cancel', 'b cancel'], [DECRYPT], []])
+
+
+class TestTheStoredPasswordCannotBeOpened(_Rows):
+    """BR-685, acceptance 1: this request gets the password dialog at once, the stored data is deleted, the next request
+    asks for the password; one answer each"""
+
+    ROW = '''
+        %s
+        a.ask()
+        %s
+        pump()
+        out['at once'] = [dialogs(), texts(), list(LOG), stored(), call('waiting')]
+        call('typePassword', 'wrong'); pump()
+        out['wrong'] = [dialogs(), list(LOG)]
+        call('typePassword', 'secret'); pump()
+        out['answer'] = list(LOG)
+        b.ask(); pump()
+        out['next'] = [dialogs(), texts(), STARTS]
+        call('typePassword', 'secret'); pump()
+        out['end'], out['reports'] = LOG, REPORTS
+        '''
+    EXPECTED = {'at once': [[PASSWORD], [SWITCHED_OFF], [], GONE, False],
+                'wrong': [[['password', 'Sure?', 'Invalid Password']], []], 'answer': ['a proceed'],
+                'next': [[PASSWORD], [''], [DECRYPT]], 'end': ['a proceed', 'b proceed'], 'reports': []}
+    WRAPPED = 'config.WALLET_ANDROID_BIOMETRIC_AUTH_WRAPPED_WALLET_PASSWORD'
+
+    def row(self, before, result):
+        self.check(self.ROW % (before, result), **self.EXPECTED)
+
+    # K1
+    def test_the_key_is_invalidated(self):
+        self.row('', 'finger(SETUP_FAILED)')
+
+    def test_the_key_does_not_fit_the_data(self):
+        self.row('', 'finger(DECRYPT_FAILED)')
+
+    def test_the_password_does_not_decrypt(self):
+        self.row('', "finger(OK, data='00' * 32)")
+
+    # K3: the other shapes of «does not decrypt»
+    def test_the_decrypted_key_is_garbage(self):
+        self.row('', "finger(OK, data='\\ufffd\\x07z')")
+
+    def test_the_result_has_no_data(self):
+        self.row('', 'finger(OK, data=None)')
+
+    def test_the_decrypted_password_is_not_text(self):
+        self.row(f'''
+        from electrum.crypto import aes_encrypt_with_iv
+        blob = aes_encrypt_with_iv(key=b'k' * 32, iv=b'i' * 16, data=b'\\xff\\xfe')
+        {self.WRAPPED} = (b'i' * 16).hex() + ':' + blob.hex()''', "finger(OK, data=(b'k' * 32).hex())")
+
+    def test_a_malformed_stored_password(self):
+        self.row(f"{self.WRAPPED} = 'nocolon'", 'finger(OK)')
+
+    def test_no_stored_password(self):
+        self.row(f"{self.WRAPPED} = ''", 'finger(OK)')
+
+    def test_a_wallet_with_another_password_was_loaded_meanwhile(self):
+        # E1: the password of the wallet that is open now must not confirm the request of the other one
+        self.check('''
+            other = QEWallet.getOrCreateInstanceFor(restore_wallet_from_text(
+                P['words'], path=None, config=config, password='another', gap_limit=2, gap_limit_for_change=1)['wallet'])
+            a.ask()
+            wipe()
+            daemon.current = other
+            finger(OK); pump()
+            out['log'], out['made'], out['waiting'] = LOG, made(), call('waiting')
+            ''', log=['a cancel'], made=[], waiting=False)
+
+    def test_another_wallet_is_opened_under_the_password_dialog(self):
+        # the same when the wallet changes after the dialog has opened, for either password; and with no wallet at all
+        self.check('''
+            other = QEWallet.getOrCreateInstanceFor(restore_wallet_from_text(
+                P['words'], path=None, config=config, password='another', gap_limit=2, gap_limit_for_change=1)['wallet'])
+            out['log'] = []
+            for now, password in ((other, 'another'), (other, 'secret'), (None, 'secret')):
+                daemon.current = qw
+                a.ask()
+                if bio.isEnabled:
+                    finger(DECRYPT_FAILED)
+                pump()
+                daemon.current = now
+                daemon.walletLoaded.emit('', '')
+                call('typePassword', password); pump()
+                out['log'].append([list(LOG), dialogs()]); LOG.clear()
+            ''', log=[[['a cancel'], []]] * 3)
+
+    # K7
+    def test_no_wallet_is_open(self):
+        self.check('''
+            a.ask()
+            daemon.current = None
+            finger(DECRYPT_FAILED); pump()
+            out['log'], out['made'] = LOG, made()
+            ''', log=['a cancel'], made=[])
+
+    def test_the_object_is_gone(self):
+        self.check('''
+            a.ask()
+            sip.delete(a)
+            finger(DECRYPT_FAILED); pump()
+            out['gone'] = [sip.isdeleted(a), made(), call('waiting'), stored()]
+            b.ask(); pump()
+            call('typePassword', 'secret'); pump()
+            out['next'], out['made'], out['starts'] = LOG, made(), STARTS
+            ''', gone=[True, [], False, GONE], next=['b proceed'], made=['password'], starts=[DECRYPT])
+
+    # K6, K8
+    def test_the_result_comes_from_another_thread_and_the_config_cannot_be_written(self):
+        # Android's UI thread has no event loop of Qt: the report has to come from there all the same, and after the answer
+        self.check('''
+            window = watch_crash_windows()
+            config.save_user_config = full_disk
+            a.ask()
+            t = threading.Thread(target=finger, args=(DECRYPT_FAILED,)); t.start(); t.join()
+            out['queued'] = made()
+            pump()
+            out['dialogs'], out['texts'], out['reports'] = dialogs(), texts(), [REPORTS, window.over]
+            call('typePassword', 'secret'); pump()
+            out['log'], out['listeners'] = LOG, len(LISTENERS)
+            ''', queued=[], dialogs=[PASSWORD], texts=[SWITCHED_OFF], reports=[['OSError'], [['password']]],
+                   log=['a proceed'], listeners=0)
+
+
+class TestTheStoredPasswordStays(_Rows):
+    """BR-685, acceptance 3 (K4): a cancel, a lockout, an unavailable sensor: the request is cancelled, nothing is deleted"""
+
+    ROW = '''
+        before = stored()
+        a.ask(); finger(%s); pump()
+        out['log'], out['made'], out['kept'] = list(LOG), made(), stored() == before and all(before)
+        b.ask(); finger(OK); pump()
+        out['next'], out['starts'], out['reports'] = LOG, STARTS, REPORTS
+        '''
+    EXPECTED = dict(log=['a cancel'], made=[], kept=True, next=['a cancel', 'b proceed'], starts=[DECRYPT, DECRYPT],
+                    reports=[])
+
+    def test_the_person_cancels(self):
+        self.check(self.ROW % 'POPUP_CANCELLED', **self.EXPECTED)
+
+    def test_the_sensor_is_locked_or_unavailable(self):
+        self.check(self.ROW % 'CANCELED', **self.EXPECTED)
+
+    def test_an_unknown_code(self):
+        self.check(self.ROW % '7', **self.EXPECTED)
+
+    def test_the_listener_cannot_be_removed(self):
+        # N2: an error that says nothing about the stored data: reported and cancelled, as before the track
+        self.check('''
+            before = stored()
+            def broken(): raise RuntimeError('cannot unbind')
+            bio.unbind = broken
+            a.ask(); finger(OK); pump()
+            out['log'], out['made'], out['kept'], out['reports'] = LOG, made(), stored() == before, REPORTS
+            ''', log=['a cancel'], made=[], kept=True, reports=['RuntimeError'])
+
+    def test_a_cancel_after_biometrics_were_switched_off_meanwhile(self):
+        # E2: a cancel stays a cancel; the answer goes by the result, not by isEnabled
+        self.check('''
+            a.ask()
+            wipe()
+            finger(POPUP_CANCELLED); pump()
+            out['log'], out['made'], out['enabled'] = LOG, made(), bio.isEnabled
+            ''', log=['a cancel'], made=[], enabled=False)
+
+
+class TestAnInterruptedPasswordChange(_Rows):
+    """BR-685, acceptance 2 (K5): the app was killed under the prompt of enable(), or that prompt did not start"""
+
+    REQUEST = '''
+        dead = change_password_and_die(start=%r)
+        a.ask(); finger(OK); pump()
+        out['at once'] = [dialogs(), texts(), list(LOG), stored()]
+        call('typePassword', 'secret'); pump()
+        b.ask(); pump()
+        out['next'], out['starts'], out['log'] = dialogs(), STARTS, LOG
+        '''
+    REQUEST_EXPECTED = {'at once': [[PASSWORD], [SWITCHED_OFF], [], GONE], 'next': [PASSWORD], 'starts': [DECRYPT],
+                        'log': ['a proceed']}
+    A_LOAD = '''
+        dead = change_password_and_die(start=%r)
+        daemon.walletRequiresPassword.emit('A', '/A'); finger(OK); pump()
+        out['at once'] = [dialogs(), stored()]
+        call('press', True); pump()
+        call('typePassword', 'secret'); pump()
+        out['loads'], out['starts'], out['dialogs'] = LOADS, STARTS, dialogs()
+        '''
+    A_LOAD_EXPECTED = {'at once': [[['wallet', '/A', ''], TOLD], GONE], 'loads': [['/A', 'secret']], 'starts': [LOAD],
+                     'dialogs': []}
+
+    def test_killed_and_a_request(self):
+        self.check(self.REQUEST % True, **self.REQUEST_EXPECTED)
+
+    def test_killed_and_a_load(self):
+        self.check(self.A_LOAD % True, **self.A_LOAD_EXPECTED)
+
+    def test_not_started_and_a_request(self):
+        self.check(self.REQUEST % False, **self.REQUEST_EXPECTED)
+
+    def test_not_started_and_a_load(self):
+        self.check(self.A_LOAD % False, **self.A_LOAD_EXPECTED)
+
+    def test_the_change_itself_fails_after_the_finger(self):
+        # K9: as before the track, with the new code: off, and told by enablingFailed once
+        self.check('''
+            errors = []
+            bio.enablingFailed.connect(errors.append)
+            bio.enable('secret'); finger(DECRYPT_FAILED); pump()
+            out['errors'], out['stored'] = errors, stored()
+            ''', errors=['resultCode=103'], stored=GONE)
+
+
+class TestTheJavaSide(unittest.TestCase):
+    """linter (K10, E4): BiometricActivity.java and qebiometrics.py are read as TEXT, nothing is run"""
+
+    def test_the_codes_and_the_place_of_the_new_one(self):
+        def read(*path):
+            with open(os.path.join(ROOT, 'electrum', 'gui', 'qml', *path), encoding='utf-8') as f:
+                return f.read()
+        java = read('java_classes', 'org', 'electrum', 'biometry', 'BiometricActivity.java')
+        self.assertEqual({'SETUP_FAILED': '101', 'POPUP_CANCELLED': '102', 'DECRYPT_FAILED': '103'},
+                         dict(re.findall(r'int RESULT_(\w+) = (\d+);', java)))
+        self.assertEqual({'SETUP_FAILED': '101', 'POPUP_CANCELLED': '102', 'DECRYPT_FAILED': '103'},
+                         dict(re.findall(r'^    RESULT_CODE_(\w+) = (\d+)', read('qebiometrics.py'), re.M)))
+        def method(first, after):
+            start = java.index(first)
+            return java[start:java.index(after, start)]
+        self.assertEqual(1, java.count('setResult(RESULT_DECRYPT_FAILED)'))
+        self.assertIn('setResult(RESULT_DECRYPT_FAILED)',
+                      method('private void handleAuthenticationSuccess(', 'private SecretKey getSecretKey('))
+        # both codes delete the stored data: a lockout or a missing sensor has neither
+        self.assertEqual(['RESULT_POPUP_CANCELLED', 'RESULT_CANCELED'],
+                         re.findall(r'setResult\((\w+)', method('public void onAuthenticationError(',
+                                                               'public void onAuthenticationSucceeded(')))
 
 
 class TestAWalletNeedsItsPassword(_Rows):
@@ -566,9 +874,36 @@ class TestAWalletNeedsItsPassword(_Rows):
         # its password dialog, not another prompt (review A, F1)
         self.load('''
             bio.enable('another'); finger(OK); pump(50); STARTS.clear()
+            before = stored()
             tapped('A'); finger(OK); pump()
             out['loads'], out['starts'], out['dialogs'], out['waiting'] = LOADS, STARTS, dialogs(), call('waiting')
-            ''', loads=[['/A', 'another']], starts=[LOAD], dialogs=[['wallet', '/A', '']], waiting=False)
+            out['kept'] = stored() == before and all(before)   # no proof of damage: it is good for the other wallets
+            ''', loads=[['/A', 'another']], starts=[LOAD], dialogs=[['wallet', '/A', '']], waiting=False, kept=True)
+
+    # BR-685 (K2): the stored password cannot be opened: its password dialog, and a message over it that tells why
+    UNOPENED = '''
+        tapped('A'); %s; pump()
+        out['at once'] = [dialogs(), texts(), stored(), list(LOADS)]
+        call('press', True); pump()
+        call('typePassword', 'wrong'); pump()
+        out['wrong'] = [dialogs(), len(STARTS)]
+        call('typePassword', 'secret'); pump()
+        out['end'] = [LOADS[1:], dialogs()]
+        tapped('B'); pump()
+        out['next'] = [dialogs(), STARTS, REPORTS]
+        '''
+    UNOPENED_EXPECTED = {'at once': [[['wallet', '/A', ''], TOLD], ['', SWITCHED_OFF], GONE, []],
+                         'wrong': [[['wallet', '/A', 'Invalid Password']], 1], 'end': [[['/A', 'secret']], []],
+                         'next': [[['wallet', '/B', '']], [LOAD], []]}
+
+    def test_the_key_is_invalidated(self):
+        self.load(self.UNOPENED % 'finger(SETUP_FAILED)', **self.UNOPENED_EXPECTED)
+
+    def test_the_key_does_not_fit_the_data(self):
+        self.load(self.UNOPENED % 'finger(DECRYPT_FAILED)', **self.UNOPENED_EXPECTED)
+
+    def test_the_password_does_not_decrypt(self):
+        self.load(self.UNOPENED % "finger(OK, data='00' * 32)", **self.UNOPENED_EXPECTED)
 
     def test_the_same_wallet_twice(self):
         self.load('''

@@ -1,0 +1,3 @@
+• O rótulo de um pagamento on-chain digitado na tela de quantidade agora é mantido quando você salva a fatura.
+• Uma fatura salva aberta pela lista mostra o rótulo de novo e, ao pagá-la, o rótulo vai junto com o pagamento.
+• Atualizações de segurança das bibliotecas de rede que o app usa para suas conexões.

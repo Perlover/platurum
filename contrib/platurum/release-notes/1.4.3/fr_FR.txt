@@ -1,0 +1,3 @@
+• Le libellé d'un paiement sur la chaîne saisi sur l'écran du montant est désormais conservé quand vous enregistrez la facture.
+• Une facture enregistrée ouverte depuis la liste affiche de nouveau son libellé, et le libellé est conservé lorsque vous la payez.
+• Mises à jour de sécurité des bibliothèques réseau que l'application utilise pour ses connexions.

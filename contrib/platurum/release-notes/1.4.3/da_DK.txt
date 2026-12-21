@@ -1,0 +1,3 @@
+• Mærkaten til en on-chain-betaling, som du skriver på skærmen med beløbet, bevares nu, når du gemmer fakturaen.
+• En gemt faktura, der åbnes fra listen, viser igen sin mærkat, og når du betaler den, bevares mærkaten.
+• Sikkerhedsopdateringer af de netværksbiblioteker, som appen bruger til sine forbindelser.

@@ -1,0 +1,3 @@
+• Maksājuma uz ķēdes etiķete, kas ievadīta summas ekrānā, tagad saglabājas, kad saglabājat rēķinu.
+• Saglabāts rēķins, kas atvērts no saraksta, atkal rāda savu etiķeti, un, kad to samaksājat, etiķete paliek pie maksājuma.
+• Drošības atjauninājumi tīkla bibliotēkām, ko lietotne izmanto savienojumiem.

@@ -498,6 +498,7 @@ class QELnurlPay(AuthMixin, QObject):
         self._outcome = ''
         self._link = None  # type: Optional[_Link]
         self._session = None  # type: Optional[LnurlPayment]   # the last press's (paysKey, successAction)
+        self._left = False  # the page left the stack (leave): nothing starts on it any more
         self._fixed = QEAmount()
 
     # --- input ---
@@ -727,7 +728,7 @@ class QELnurlPay(AuthMixin, QObject):
     @pyqtSlot()
     def pay(self):
         """«Pay»: the authentication, then the press (_pay_authed)"""
-        if not self.canPay:
+        if self._left or not self.canPay:
             return
         self._outcome = ''
         self._set_state(self.AUTH)
@@ -746,6 +747,10 @@ class QELnurlPay(AuthMixin, QObject):
         """after the authentication: one LnurlPayment for this press, unless a live one holds the recipient (then nothing
         starts and no payment hold is noted); under the payment hold until the press returns"""
         if self._state != self.AUTH:
+            return
+        if self._left:
+            # (BR-682) the page left meanwhile, its exit animation still running: as one that is gone, nothing starts
+            self._set_state(self.EDIT)
             return
         if not self._can_press():
             # (review A1) what «Pay» required is gone — «Can send» fell while the authentication was open (a peer went
@@ -798,7 +803,9 @@ class QELnurlPay(AuthMixin, QObject):
 
     @pyqtSlot()
     def leave(self):
-        """the page leaves: its payment goes on, its outcome goes to the general dialog"""
+        """the page leaves: its payment goes on, its outcome goes to the general dialog. Called when the page's way out
+        begins and again when it ends (LnurlPayPage): the later calls change nothing"""
+        self._left = True
         link = self._link
         if link is not None:
             link.gone = True

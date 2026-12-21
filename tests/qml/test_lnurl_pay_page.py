@@ -19,6 +19,7 @@ the former LNURL window (their translation contexts), the amounts.
   literal characters — one line, as wide as the same characters in a plain Text of the same font and box.
 - L14 (review P4) a window 360 x 640, paid with a reply: the content is longer than its view, and the reply's end is
   brought into view.
+- L15 the authentication asked: the button reads «Cancel»; L16 the invoice requested: «Hide» (track offer-parity, E7).
 """
 import json
 import os
@@ -219,6 +220,8 @@ class TestLnurlPayPage(unittest.TestCase):
             {'set': dict(overCanSend=False, noLightningText=T_NOLN)},                                           # L11
             {'set': dict(noLightningText='', canPay=True), 'click': 'lnurlPay'},                                # L12
             {'set': dict(state='done', outcomeText=T_MARKUP), 'drawn': 'lnurlStatus'},                          # L13
+            {'set': dict(state='auth', canPay=False)},                                                          # L15
+            {'set': dict(state='requesting')},                                                                  # L16
         ])
 
     def test_l1_an_address_with_a_range(self):
@@ -253,6 +256,13 @@ class TestLnurlPayPage(unittest.TestCase):
         got = [(shown(r, 'lnurlProgress'), r['lnurlProgressText']['text'], shown(r, 'lnurlPay'), r['lnurlCancel']['text'])
                for r in self.r[4:6]]
         self.assertEqual([(True, T_REQUESTING, False, 'Hide'), (True, T_PAYING, False, 'Hide')], got)
+
+    def test_l15_l16_cancel_until_the_press_has_started(self):
+        # track offer-parity E7: while the authentication is asked leaving means that nothing starts — «Cancel»; once
+        # the invoice is requested the payment goes on without the page — «Hide»
+        self.assertEqual([(True, False, 'Cancel'), (True, False, 'Hide')],
+                         [(shown(r, 'lnurlProgress'), shown(r, 'lnurlPay'), r['lnurlCancel']['text'])
+                          for r in self.r[13:15]])
 
     def test_l7_a_failure_on_the_page(self):
         r = self.r[6]

@@ -725,6 +725,23 @@ class TestWhatMovesWhileThePageWaits(_ObjectCells):
         self.assertEqual(([(key, 'Same turn (cell)')], [('', 'Old object (cell)')], []),
                          (shown, rec.failed, rec.outcomes))
 
+    async def test_an_invoice_held_by_another_wallet_objects_session(self):
+        # D11 (point re-review N1): the hash is in a session of the OLD wallet object (its part resolved, its event not
+        # yet heard); the service gives the same invoice to a page over the NEW object, which knows nothing of the hash —
+        # refused before anything is saved: one invoice is never paid from two wallet objects
+        qw, lp, rec, key = await self.held_part()
+        rec.unresolved.discard(key)
+        other = QEWallet(self.wallet())
+        self.addCleanup(delete_qobject, other)
+        self.addCleanup(other.unregister_callbacks)
+        page = self.page(other, rec)
+        self.typed(page, 1_000)
+        self.assertEqual((True, 1), (page.canPay, len(qelnurlpay._sessions)))   # (the premise)
+        await self.press(page)
+        self.assertEqual(('done', False, T_REFUSED, [1_000_000], None, 1),
+                         (page.state, page.paid, page.outcomeText, rec.paid, other.wallet.get_invoice(key),
+                          len(qelnurlpay._sessions)))
+
     # -- the service's numbers (review A6) --
 
     async def test_numbers_past_the_pages_types(self):

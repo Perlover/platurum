@@ -1502,6 +1502,7 @@ LightningPaymentDetails|	Label	0	agent		text label field
 LightningPaymentPage|	Edit	0	agent		generic button
 LightningPaymentPage|	Save	0	agent		generic button
 LightningPaymentPage|	Cancel	0	agent		generic button
+LightningPaymentPage|	Recipient's description	0	coordinator		text label field: the words the recipient gave the payment
 LightningPaymentDetails|	Technical properties	0	agent		section header
 LightningPaymentDetails|	Payment hash	1	regex		MONEY_RE: Payment
 LightningPaymentDetails|	Preimage	0	agent		technical property

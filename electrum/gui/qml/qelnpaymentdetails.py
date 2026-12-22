@@ -8,8 +8,9 @@ from electrum.util import bfh, format_time
 from .qetypes import QEAmount
 from .qewallet import QEWallet
 
-# Platurum (BR-696): the most lines the page shows of the recipient's description: whatever a service wrote, the payment
-# hash and the preimage (the proof of payment), which stand under it, stay in reach
+# Platurum (BR-696): the most line breaks the page shows of the recipient's description, so that a text made of them does not
+# push the payment hash and the preimage (the proof of payment), which stand under it, out of reach. (A text without breaks
+# is wrapped in full: at most the 4096 characters of its record.)
 DESCRIPTION_LINES = 40
 
 

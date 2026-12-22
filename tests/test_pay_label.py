@@ -515,17 +515,19 @@ class TestTheLog(h.PayCase):
         self.assertEqual([], [line for line in lines if any(word in line for word in words)])
 
     async def test_n11_the_first_answer_of_an_lnurl_service(self):
-        """the real resolve of a link to pay, of a link to withdraw, and of a Lightning address whose server answers with a
-        withdrawal; the service's answer given in place of the network"""
+        """the real resolve of a link to pay, of a link to withdraw, whole and without its `k1`, and of a Lightning address
+        whose server answers with a withdrawal; the service's answer given in place of the network"""
         pay = dict(tag='payRequest', callback='https://u@Pay.CB.example:8443/Zebrapath?k=Zebrakey', minSendable=1_000,
                    maxSendable=2_000_000, metadata=json.dumps([['text/plain', 'Zebratext']]))
         withdraw = dict(tag='withdrawRequest', callback='https://u@Pay.CB.example:8443/Zebrapath', k1='Zebrakey',
                         minWithdrawable=1_000, maxWithdrawable=2_000_000, defaultDescription='Zebratext')
+        without_k1 = dict({k: v for k, v in withdraw.items() if k != 'k1'}, callback=pay['callback'])
         withdrawal = 'LNURL3Data(pay.cb.example, min_withdrawable_sat=1, max_withdrawable_sat=2000)'
         for text, answer, state, said in (
                 (LUD01, pay, 'LNURLP_FINALIZE',
                  'LNURL data: LNURL6Data(pay.cb.example, min_sendable_sat=1, max_sendable_sat=2000)'),
                 (LUD01, withdraw, 'LNURLW_FINALIZE', 'LNURL data: ' + withdrawal),
+                (LUD01, without_k1, 'ERROR', 'Missing k1 value in LNURL3 response'),
                 ('pay@coffee.example', withdraw, 'NOT_FOUND', 'result=' + withdrawal)):
             with self.subTest(text=text[:20], answer=answer['tag']):
                 async def service(method, url, **kwargs):

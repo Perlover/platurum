@@ -287,7 +287,7 @@ def _parse_lnurl3_response(lnurl_response: dict) -> LNURL3Data:
     """Parses the server response received when requesting a LNURL-withdraw (lud3) request"""
     callback_url = _parse_lnurl_response_callback_url(lnurl_response)
     if not (k1 := lnurl_response.get('k1')):
-        raise UntrustedLNURLError(f"Missing k1 value in LNURL3 response: {lnurl_response=}")
+        raise UntrustedLNURLError("Missing k1 value in LNURL3 response")  # Platurum (BR-696): not the reply: it is logged
     default_description = lnurl_response.get('defaultDescription', '')
     try:
         min_withdrawable_sat = int(lnurl_response['minWithdrawable'] or 0) // 1000

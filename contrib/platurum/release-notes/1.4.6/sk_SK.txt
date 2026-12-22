@@ -1,3 +1,3 @@
 • Pri platbe cez Lightning aplikácia teraz počíta s dodatočným poplatkom, ktorý si účtujú niektoré uzly na ceste; predtým tieto uzly platbu odmietali.
-• Menovka vami odoslanej platby Lightning teraz obsahuje iba váš vlastný text; popis od príjemcu sa zobrazuje samostatne.
+• Menovka nových platieb Lightning, ktoré odošlete, obsahuje iba váš vlastný text; popis od príjemcu sa zobrazuje samostatne.
 • Poškodený súbor nastavení už nebráni otvoreniu aplikácie: tá sa spustí s predvolenými nastaveniami a vaše peňaženky sú na svojom mieste.

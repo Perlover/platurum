@@ -1,3 +1,3 @@
 • Quando paghi via Lightning, l'app ora tiene conto della commissione aggiuntiva richiesta da alcuni nodi lungo il percorso; prima quei nodi rifiutavano il pagamento.
-• Nei pagamenti Lightning che invii, l'etichetta ora contiene solo le tue parole; la descrizione fornita dal destinatario è mostrata a parte.
+• Nei nuovi pagamenti Lightning che invii, l'etichetta contiene solo le tue parole; la descrizione fornita dal destinatario è mostrata a parte.
 • Un file delle impostazioni danneggiato non impedisce più all'app di aprirsi: l'app si avvia con le impostazioni predefinite e i tuoi portafogli sono al loro posto.

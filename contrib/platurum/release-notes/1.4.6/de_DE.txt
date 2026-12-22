@@ -1,3 +1,3 @@
 • Beim Bezahlen über Lightning berücksichtigt die App jetzt die zusätzliche Gebühr, die manche Knoten unterwegs verlangen; früher lehnten sie die Zahlung ab.
-• Die Beschreibung einer gesendeten Lightning-Zahlung enthält jetzt nur noch Ihre eigenen Worte; die Beschreibung durch den Empfänger wird getrennt angezeigt.
+• Die Beschreibung neuer Lightning-Zahlungen, die Sie senden, enthält nur noch Ihre eigenen Worte; die Beschreibung durch den Empfänger wird getrennt angezeigt.
 • Die App öffnet sich jetzt auch bei beschädigter Einstellungsdatei: Sie startet dann mit Standardeinstellungen, Ihre Geldbörsen sind weiterhin da.

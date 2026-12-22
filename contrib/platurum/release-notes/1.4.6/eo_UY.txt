@@ -1,3 +1,3 @@
 • Kiam vi pagas per Lightning, la aplikaĵo nun enkalkulas la kroman honorarion, kiun postulas iuj nodoj survoje; antaŭe tiaj nodoj rifuzis la pagon.
-• La etikedo de Lightning-pago, kiun vi sendas, nun enhavas nur viajn proprajn vortojn; la priskribo fare de la ricevonto montriĝas aparte.
+• La etikedo de novaj Lightning-pagoj, kiujn vi sendas, enhavas nur viajn proprajn vortojn; la priskribo fare de la ricevonto montriĝas aparte.
 • Difektita agorda dosiero ne plu malhelpas malfermi la aplikaĵon: la aplikaĵo startas kun la defaŭltaj agordoj, kaj viaj monujoj restas en sia loko.

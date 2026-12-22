@@ -909,7 +909,7 @@ class TestTheTreesVersion(_NewsBase):
     EN_1_4_6 = [
         'When you pay over Lightning, the app now counts the extra fee some nodes on the way charge; '
         'before, they refused the payment.',
-        "The label of a Lightning payment you make holds only your own words now; the recipient's description "
+        "The label of a new Lightning payment you make holds only your own words; the recipient's description "
         'is shown separately.',
         'A damaged settings file no longer keeps the app from opening: it starts with default settings, '
         'your wallets in place.',
@@ -917,8 +917,8 @@ class TestTheTreesVersion(_NewsBase):
     RU_1_4_6 = [
         'Когда вы платите через Lightning, приложение теперь учитывает дополнительную комиссию, которую берут '
         'некоторые узлы по пути; раньше такие узлы отклоняли платёж.',
-        'В\u00a0метке отправленного платежа Lightning теперь только ваши слова, а\u00a0описание получателя '
-        'показано отдельно.',
+        'В\u00a0метке новых платежей, которые вы отправляете через Lightning, только ваши слова, '
+        'а\u00a0описание получателя показано отдельно.',
         'Повреждённый файл настроек больше не мешает приложению открыться: оно запускается '
         'с\u00a0настройками по умолчанию, кошельки остаются на месте.',
     ]

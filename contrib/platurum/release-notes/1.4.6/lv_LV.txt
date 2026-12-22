@@ -1,3 +1,3 @@
 • Kad maksājat caur Lightning, lietotne tagad ņem vērā papildu komisijas maksu, ko iekasē daži mezgli ceļā; agrāk šie mezgli maksājumu noraidīja.
-• Jūsu veikta Lightning maksājuma etiķetē tagad ir tikai jūsu pašu teksts; saņēmēja apraksts tiek rādīts atsevišķi.
+• Jūsu veikto jauno Lightning maksājumu etiķetē ir tikai jūsu pašu teksts; apraksts no saņēmēja tiek rādīts atsevišķi.
 • Bojāts iestatījumu fails vairs neliedz lietotnei atvērties: tā sāk darbu ar noklusējuma iestatījumiem, un jūsu maciņi ir savā vietā.

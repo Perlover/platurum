@@ -1,3 +1,3 @@
 • Quando você paga pela Lightning, o app agora leva em conta a taxa adicional que alguns nós do caminho cobram; antes, esses nós recusavam o pagamento.
-• O rótulo de um pagamento Lightning feito por você agora contém só as suas palavras; a descrição dada pelo destinatário aparece à parte.
+• O rótulo dos novos pagamentos Lightning feitos por você contém só as suas palavras; a descrição dada pelo destinatário aparece à parte.
 • Um arquivo de configurações danificado não impede mais o app de abrir: o app inicia com as configurações padrão, e suas carteiras continuam no lugar.

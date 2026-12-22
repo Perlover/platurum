@@ -1,3 +1,3 @@
 • Przy płatności przez Lightning aplikacja uwzględnia teraz dodatkową prowizję, którą pobierają niektóre węzły po drodze; wcześniej te węzły odrzucały płatność.
-• Etykieta wysyłanej przez ciebie płatności Lightning zawiera teraz tylko twój własny tekst; opis od odbiorcy jest pokazywany osobno.
+• Etykieta nowych płatności Lightning, które wysyłasz, zawiera tylko twój własny tekst; opis od odbiorcy jest pokazywany osobno.
 • Uszkodzony plik ustawień nie blokuje już otwierania aplikacji: uruchamia się ona z ustawieniami domyślnymi, a twoje portfele są na swoim miejscu.

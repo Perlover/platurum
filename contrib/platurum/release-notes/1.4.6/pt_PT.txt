@@ -1,3 +1,3 @@
 • Nos seus pagamentos pela Lightning, a aplicação tem agora em conta a taxa extra que alguns nós do percurso cobram; antes, esses nós recusavam o pagamento.
-• A etiqueta de um pagamento Lightning feito por si contém agora só as suas palavras; a descrição dada pelo destinatário é mostrada à parte.
+• A etiqueta dos novos pagamentos Lightning feitos por si contém só as suas palavras; a descrição dada pelo destinatário é mostrada à parte.
 • Um ficheiro de definições danificado já não impede a aplicação de abrir: esta arranca com os valores predefinidos e as suas carteiras continuam no lugar.

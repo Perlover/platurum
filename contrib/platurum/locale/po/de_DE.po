@@ -9877,6 +9877,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr ""
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr ""
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Beschreibung durch den Empfänger"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr ""
@@ -9982,14 +9994,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Anmeldung aktivieren"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr ""
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

@@ -9886,6 +9886,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Người nhận"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Nhà cung cấp"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Mô tả từ người nhận"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Thông số kĩ thuật"
@@ -9991,14 +10003,6 @@ msgstr "Tiếp"
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Bật đăng nhập"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Người nhận"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Nhà cung cấp"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

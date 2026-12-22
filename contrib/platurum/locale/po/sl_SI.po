@@ -12263,6 +12263,10 @@ msgid "Error"
 msgstr ""
 
 msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "Datoteka z nastavitvami je bila poškodovana, zato so vse nastavitve spet na privzetih vrednostih. Na vaše denarnice to ne vpliva. Preverite „Nastavitve posredniškega strežnika“, „Zahtevaj avtentikacijo za plačila“ in svoje druge nastavitve."
+
+msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Želite zapreti Platurum?"
 

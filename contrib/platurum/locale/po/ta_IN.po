@@ -12153,6 +12153,10 @@ msgid "Error"
 msgstr "பிழை"
 
 msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "அமைப்புகள் கோப்பு சேதமடைந்திருந்தது, எனவே எல்லா அமைப்புகளும் இயல்புநிலை மதிப்புகளுக்குத் திரும்பியுள்ளன. உங்கள் வாலட்டுகள் பாதிக்கப்படவில்லை. “ப்ராக்ஸி அமைப்புகள்”, “பணம் செலுத்துவதற்கு அங்கீகாரம் கோரு” மற்றும் உங்கள் பிற அமைப்புகளைச் சரிபார்க்கவும்."
+
+msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurum-ஐ மூடவா?"
 

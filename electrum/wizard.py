@@ -879,7 +879,9 @@ class ServerConnectWizard(AbstractWizard):
         self.navmap = {
             'welcome': {
                 'next': lambda d: 'proxy_config' if d['want_proxy'] else 'server_config',
-                'accept': lambda d: self.do_enable_autoconnect(d) if d['autoconnect'] else None,
+                # Platurum (BR-694): with a proxy wanted, nothing is written before it is known: do_configure_proxy
+                # writes both at once. An app killed on the proxy page would else go out directly at its next start.
+                'accept': lambda d: self.do_enable_autoconnect(d) if d['autoconnect'] and not d['want_proxy'] else None,
                 'last': lambda d: bool(d['autoconnect'] and not d['want_proxy'])
             },
             'proxy_config': {

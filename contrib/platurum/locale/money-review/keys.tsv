@@ -2042,6 +2042,7 @@ WalletMainView|	Sign/Verify Message	0	agent		message signing
 WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
 main|	Network	0	agent		network menu
 main|	Error	0	agent		generic error
+main|	The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings.	1	regex		MONEY_RE: payments
 main|	Close Platurum?	0	agent		close app question
 main|	Invalid Password	0	agent		password error
 WCHaveSeed|	Here is your master public key. Please share it with your cosigners	0	agent		xpub sharing

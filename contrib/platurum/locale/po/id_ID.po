@@ -12090,6 +12090,10 @@ msgid "Error"
 msgstr ""
 
 msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "File pengaturan rusak, sehingga semua pengaturan kembali ke nilai bawaan. Dompet Anda tidak terpengaruh. Periksa “Pengaturan proxy”, “Minta autentikasi untuk pembayaran”, dan pengaturan Anda yang lain."
+
+msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Tutup Platurum?"
 

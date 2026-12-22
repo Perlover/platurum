@@ -1,4 +1,5 @@
 import json
+import re
 import threading
 import os
 import stat
@@ -10,7 +11,7 @@ from copy import deepcopy
 from . import constants, util, invoices, platform
 from .util import base_units, base_unit_name_to_decimal_point, decimal_point_to_base_unit_name, UnknownBaseUnit, DECIMAL_POINT_DEFAULT
 from .util import format_satoshis, format_satoshis_grouped, format_fee_satoshis, os_chmod
-from .util import user_dir, make_dir
+from .util import user_dir, make_dir, fsync_dir
 from .util import is_valid_websocket_url
 from .lnutil import LN_MAX_FUNDING_SAT_LEGACY
 from .i18n import _
@@ -21,6 +22,9 @@ _logger = get_logger(__name__)
 
 
 FINAL_CONFIG_VERSION = 3
+
+# Platurum (BR-694): a config file whose content is no config is kept under this name + a number (set_aside_damaged_config)
+_DAMAGED_CONFIG_NAME = re.compile(r"config\.damaged\.([1-9][0-9]*)")
 
 
 _config_var_from_key = {}  # type: Dict[str, 'ConfigVar']
@@ -469,24 +473,83 @@ class SimpleConfig(Logger):
         assert isinstance(key, str), key
         self._not_modifiable_keys.add(key)
 
-    def save_user_config(self):
-        if self.CONFIG_FORGET_CHANGES:
-            self.logger.warning(f"not saving config changes to disk as {self.cv.CONFIG_FORGET_CHANGES.key()} is set", only_once=True)
-            return
+    def save_user_config(self, *, sync_folder: bool = False) -> None:
+        """Platurum (BR-694): the new config is written beside the old one, synced and renamed over it: a kill or a power
+        cut at any step leaves the whole old or the whole new file, never an empty or a cut one.
+
+        Without `sync_folder` a power cut may bring back an older file: lost is every change since the file system last
+        wrote its journal, not only the last one - a protection the person has just switched on included. With it,
+        the new file is there to stay when this returns. It costs a second sync, so only the choice of the proxy and the
+        server asks for it (Network.set_parameters)."""
+        with self.lock:
+            if self.CONFIG_FORGET_CHANGES:
+                self.logger.warning(f"not saving config changes to disk as {self.cv.CONFIG_FORGET_CHANGES.key()} is set", only_once=True)
+                return
+            if not self.path:
+                return
+            path = self._config_file_to_replace()
+            temp_path = f"{path}.tmp.{os.getpid()}"
+            s = json.dumps(self.user_config, indent=4, sort_keys=True)
+            try:
+                try:
+                    fd = os.open(temp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IREAD | stat.S_IWRITE)
+                    with open(fd, "w", encoding='utf-8') as f:
+                        os_chmod(temp_path, stat.S_IREAD | stat.S_IWRITE)  # set restrictive perms *before* we write data
+                        f.write(s)
+                        f.flush()
+                        os.fsync(f.fileno())
+                    os.replace(temp_path, path)
+                except BaseException:
+                    try:
+                        os.unlink(temp_path)
+                    except OSError:
+                        pass
+                    raise
+            except OSError:
+                # datadir probably deleted while running... e.g. portable exe running on ejected USB drive
+                # (in which case it is typically either FileNotFoundError or PermissionError,
+                #  but let's just catch the more generic OSError and test explicitly)
+                if os.path.exists(self.path):  # or maybe not?
+                    raise
+                return
+            if sync_folder:
+                folder = os.path.dirname(path)
+                try:
+                    fsync_dir(folder)
+                except OSError as e:
+                    self.logger.warning(f"cannot sync the folder {folder}: {e!r}", only_once=True)
+
+    def _config_file_to_replace(self) -> str:
+        """the config file itself: behind a symlink its target, so that a save keeps the link"""
+        return os.path.realpath(os.path.join(self.path, "config"))
+
+    def remove_leftovers_of_killed_saves(self) -> None:
+        """Platurum (BR-694): removes the temporary files of saves that were killed. Nothing reads them, and the config
+        they were to replace is whole. For the phone's app at its start: no other process writes the config there."""
         if not self.path:
             return
-        path = os.path.join(self.path, "config")
-        s = json.dumps(self.user_config, indent=4, sort_keys=True)
+        folder, name = os.path.split(self._config_file_to_replace())
+        leftover = re.compile(re.escape(name) + r"\.tmp\.[1-9][0-9]*")
         try:
-            with open(path, "w", encoding='utf-8') as f:
-                os_chmod(path, stat.S_IREAD | stat.S_IWRITE)  # set restrictive perms *before* we write data
-                f.write(s)
-        except OSError:
-            # datadir probably deleted while running... e.g. portable exe running on ejected USB drive
-            # (in which case it is typically either FileNotFoundError or PermissionError,
-            #  but let's just catch the more generic OSError and test explicitly)
-            if os.path.exists(self.path):  # or maybe not?
-                raise
+            for filename in os.listdir(folder):
+                if leftover.fullmatch(filename) and filename != f"{name}.tmp.{os.getpid()}":
+                    os.unlink(os.path.join(folder, filename))
+        except OSError as e:
+            self.logger.warning(f"cannot remove the leftovers of killed saves of the config: {e!r}")
+
+    def were_settings_reset(self) -> bool:
+        """Platurum (BR-694): whether these settings stand in for a damaged config file and the person has not gone on
+        with them yet: a damaged file was set aside, and no version of the terms of use was accepted since."""
+        try:
+            if not (self.path and _damaged_config_numbers(self.path)):
+                return False
+        except OSError as e:
+            self.logger.warning(f"cannot tell whether the settings were reset: {e!r}")
+            return False
+        try:
+            return not self.TERMS_OF_USE_ACCEPTED
+        except ValueError:  # the key itself cannot be read: not accepted, as elsewhere
+            return True
 
     def get_backup_dir(self) -> Optional[str]:
         # this is used to save wallet file backups (without active lightning channels)
@@ -1115,18 +1178,44 @@ Warning: setting this to too low will result in lots of payment failures."""),
     PLUGIN_TRUSTEDCOIN_NUM_PREPAY = ConfigVar('trustedcoin_prepay', default=20, type_=int)
 
 
+class ConfigFileDamaged(ValueError):
+    """Platurum (BR-694): the config file was read, and its content is no config: empty, cut short, zeros, not a dict.
+    Never raised for a file that could not be read (permissions, I/O): that one may be whole."""
+
+    def __init__(self, message: str, *, folder: str):
+        super().__init__(message)
+        self.folder = folder  # where the config file is
+
+
 def read_user_config(path: Optional[str]) -> Dict[str, Any]:
     """Parse and store the user config settings in electrum.conf into user_config[]."""
     if not path:
         return {}
     config_path = os.path.join(path, "config")
-    if not os.path.exists(config_path):
-        return {}
     try:
+        # (no os.path.exists() before: it says "no" also where the file cannot be looked at)
         with open(config_path, "r", encoding='utf-8') as f:
             data = f.read()
         result = json.loads(data)
-        assert isinstance(result, dict), "config file is not a dict"
+    except FileNotFoundError:
+        return {}
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ConfigFileDamaged(f"Invalid config file at {config_path}: {str(e)}", folder=path) from e
     except Exception as e:
-        raise ValueError(f"Invalid config file at {config_path}: {str(e)}")
+        raise ValueError(f"Invalid config file at {config_path}: {str(e)}") from e
+    if not isinstance(result, dict):
+        raise ConfigFileDamaged(f"Invalid config file at {config_path}: config file is not a dict", folder=path)
     return result
+
+
+def _damaged_config_numbers(folder: str) -> Sequence[int]:
+    matches = (_DAMAGED_CONFIG_NAME.fullmatch(name) for name in os.listdir(folder))
+    return [int(m.group(1)) for m in matches if m]
+
+
+def set_aside_damaged_config(folder: str) -> str:
+    """Platurum (BR-694): renames the config file of `folder` to config.damaged.<n>, above every earlier copy: its bytes
+    are kept, no disk space is needed, and it cannot stop halfway. Returns the new path. Raises OSError."""
+    copy_path = os.path.join(folder, f"config.damaged.{max(_damaged_config_numbers(folder), default=0) + 1}")
+    os.rename(os.path.join(folder, "config"), copy_path)
+    return copy_path

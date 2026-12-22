@@ -1013,6 +1013,12 @@ def run(config: 'SimpleConfig', *, timeout: Optional[float] = None) -> dict:
             _logger.warning(f"could not look up the java classes: {e!r}")
         # Platurum (BR-391, plan v2 D4): after the language and the java classes, before the network; fenced
         _fenced_reminder(config, post_reminder_notification)
+        if not config.cv.NETWORK_AUTO_CONNECT.is_set():
+            # Platurum (BR-694): the app asks for the server and the proxy before it connects (main.qml): so do we. Here:
+            # the reminder needs no network, and no retry is asked for (a retry would find the same)
+            _logger.info("the server and the proxy are not chosen yet: no check")
+            _logger.info("channels checked: 0 channels, 0 penalties broadcast")
+            return {}
         previous = _last_history_entry(config)  # (read before this run's own entry: plan v2 D6, E9)
         save_history_entry(config, entry)
         # Platurum (BR-395, plan v2 D6): left by a check that dies half-way too; the job service then asks for a retry
@@ -1109,6 +1115,11 @@ class ChannelWatchManager(EventListener):
 
     def update_schedule(self) -> None:
         if not was_any_terms_of_use_accepted(self.config):
+            if self.config.were_settings_reset():
+                # Platurum (BR-694): the config file was damaged, the channels are still there. Cancelled now, the check
+                # would come back only at the app's next start. run() makes no network before the server is chosen.
+                _logger.info("the settings were reset: the channel check in the background stays as it is")
+                return
             # Platurum (BR-248): nothing in the background before the person accepted the terms of use once. A later
             # version of the terms keeps the check: it guards the money already in the channels.
             self.job_service.cancel(self.context)

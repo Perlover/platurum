@@ -130,6 +130,7 @@ class _Files(ElectrumTestCase):
     def setUp(self):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         self.config.TERMS_OF_USE_ACCEPTED = 1
         self.last_open = os.path.join(self.electrum_path, 'channel_watch_last_open')
         self.reminder = os.path.join(self.electrum_path, 'channel_watch_reminder')
@@ -365,6 +366,7 @@ class TestABrokenReminderInTheBackground(_ChannelsBase):
         seen = build_breachable_history(self.alice, self.bob)
         await self.filler.reconcile()
         config = SimpleConfig({'electrum_path': self.electrum_path})
+        config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         import time
         reminded = []
         with open(os.path.join(self.electrum_path, 'channel_watch_last_open'), 'w') as f:

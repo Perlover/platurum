@@ -197,6 +197,12 @@ class QEConfig(AuthMixin, QObject):
         langs_list = list(map(lambda x: {'value': x[0], 'text': x[1]}, langs.items()))
         return langs_list
 
+    @pyqtProperty(bool, constant=True)
+    def settingsWereReset(self) -> bool:
+        """Platurum (BR-694): the config file was damaged and the app starts with the default settings (read at the
+        start, before the terms of use are accepted)"""
+        return self.config.were_settings_reset()
+
     termsOfUseChanged = pyqtSignal()
     @pyqtProperty(bool, notify=termsOfUseChanged)
     def termsOfUseAccepted(self) -> bool:

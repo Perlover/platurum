@@ -1,3 +1,4 @@
+import asyncio
 import os
 from unittest import mock
 
@@ -108,6 +109,31 @@ class ServerConnectWizardTestCase(WizardTestCase):
 
         self.assertTrue(w._daemon.network.run_called)
         self.assertEqual(NetworkParameters(server=None, proxy=ProxySettings.from_dict(d_proxy), auto_connect=True, oneserver=None), w._daemon.network.parameters)
+
+    async def _pages_with_a_real_network(self, *pages) -> list:
+        """BR-694, W1: the wizard over a real Network, which writes the config (NetworkMock never does); returns what
+        the config file holds after each page: is the server question answered, is the proxy on, which one"""
+        import electrum.network
+        self.addCleanup(setattr, electrum.network, '_INSTANCE', None)
+        daemon = DaemonMock(self.config)
+        daemon.network = electrum.network.Network(self.config)
+        w = ServerConnectWizard(daemon)
+        view, seen = w.start().view, []
+        for d in pages:
+            view = (await asyncio.to_thread(w.resolve_next, view, d)).view
+            stored = SimpleConfig({'electrum_path': self.config.cmdline_options['electrum_path']})
+            seen.append((stored.cv.NETWORK_AUTO_CONNECT.is_set(), stored.NETWORK_PROXY_ENABLED, stored.NETWORK_PROXY))
+        return seen
+
+    async def test_wanted_proxy_is_written_together_with_the_answer(self):  # BR-694, W1
+        first = {'autoconnect': True, 'want_proxy': True}
+        proxy = dict(first, proxy={'enabled': True, 'mode': 'socks5', 'host': 'localhost', 'port': '9050'})
+        self.assertEqual([(False, False, None), (True, True, 'socks5:localhost:9050')],
+                         await self._pages_with_a_real_network(first, proxy))
+
+    async def test_no_proxy_wanted_is_written_at_once(self):  # BR-694, W1
+        self.assertEqual([(True, False, None)],
+                         await self._pages_with_a_real_network({'autoconnect': True, 'want_proxy': False}))
 
     async def test_proxy_and_server(self):
         w = ServerConnectWizard(DaemonMock(self.config))

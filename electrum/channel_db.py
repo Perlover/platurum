@@ -462,6 +462,7 @@ class ChannelDB(SqlDB):
         # Platurum (BR-699, fix round 1): the raw channel_updates whose discount for the way in the node itself refused,
         # see disbelieve_inbound_discount. In memory only.
         self._refused_discounts = set()  # type: Set[bytes]
+        self._nodes_with_one_refused_discount = set()  # type: Set[bytes]  # (fix round 2) the next one ends them all
 
         # initialized in load_data
         # note: modify/iterate needs self.lock
@@ -1210,13 +1211,37 @@ class ChannelDB(SqlDB):
         """Platurum (BR-699, fix round 1): node_id refused a fee that was less than its outgoing one because of `refused`, the
         inbound fee (base in msat, millionths) of its record for this channel. The channel_update that states it counts as one
         that states 0 + 0 from now on, until the node makes another, whatever that says. Nothing stored is changed: neither the
-        policy, nor the db, nor what our channel keeps. Returns whether that was what we believed until now."""
+        policy, nor the db, nor what our channel keeps. Returns whether that was what we believed until now.
+        Fix round 2: a node that refuses a second one has likely taken its discounts back on all its channels, and our map is
+        old; each would cost an attempt, so then the others we have of it go too. After that it counts anew."""
         policy = self.get_policy_for_node(short_channel_id, node_id, my_channels=my_channels)
         if policy is None or (policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths) != refused:
             return False  # told by another part already, or the node has made another update since
         with self.lock:
             self._refused_discounts.add(policy.raw)
+            if node_id not in self._nodes_with_one_refused_discount:
+                self._nodes_with_one_refused_discount.add(node_id)
+                return True
+            self._nodes_with_one_refused_discount.remove(node_id)
+            others = self._get_updates_with_discount(node_id, my_channels=my_channels) - self._refused_discounts
+            self._refused_discounts.update(others)
+        if others:
+            self.logger.info(f"{node_id.hex()} refused its discount for a second way in: those for {len(others)} other channels "
+                             f"of it are not believed either, each until its next channel_update")
         return True
+
+    def _get_updates_with_discount(self, node_id: bytes, *, my_channels: Dict[ShortChannelID, 'Channel'] = None) -> Set[bytes]:
+        """Platurum (BR-699, fix round 2): the raw channel_updates of node_id that state a discount for the way in, whatever the
+        amount (one with a half above zero may be a surcharge: that is left to its own refusal). Needs self.lock."""
+        policies = [self._policies.get((node_id, scid)) for scid in self._channels_for_node.get(node_id, ())]
+        policies += [Policy.from_msg(chan_upd_dict)
+                     for (start_node, _scid), (chan_upd_dict, _exp) in self._channel_updates_for_private_channels.items()
+                     if start_node == node_id]
+        policies += [get_mychannel_policy(scid, node_id, my_channels) for scid in my_channels or ()]
+        return {
+            p.raw for p in policies
+            if p and max(p.inbound_fee_base_msat, p.inbound_fee_proportional_millionths) <= 0
+            and min(p.inbound_fee_base_msat, p.inbound_fee_proportional_millionths) < 0}
 
     def get_channel_info(
             self,

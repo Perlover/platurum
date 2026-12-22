@@ -4284,6 +4284,8 @@ class LNWallet(Logger):
                 # except for liquidity failures, where the liquidity hint suffices to retry
                 blacklist = code != OnionFailureCode.TEMPORARY_CHANNEL_FAILURE
                 way_in_refused = discount_taken  # (no new price is stated: the one we know, in full, may do)
+                if discount_taken:
+                    self._disbelieve_discount(route[sender_idx])
             elif (payload := self._decode_channel_update_msg(channel_update_as_received)) is None:
                 self.logger.info(f'could not decode channel_update for failed htlc: '
                                  f'{channel_update_as_received.hex()}')
@@ -4299,6 +4301,9 @@ class LNWallet(Logger):
                     code == OnionFailureCode.FEE_INSUFFICIENT
                     and (discount_taken or (paysession is not None and sender_idx >= 1))
                     and self._is_way_in_refused(payload, route=route, sender_idx=sender_idx))
+                if way_in_refused and discount_taken:
+                    # (before that as well: it may end all the discounts we have of the node, but not one it states only now)
+                    self._disbelieve_discount(route[sender_idx])
                 # apply the channel update or get blacklisted
                 blacklist, handled = self._handle_chanupd_from_failed_htlc(
                     payload, route=route, sender_idx=sender_idx, failure_msg=failure_msg)
@@ -4306,9 +4311,7 @@ class LNWallet(Logger):
             if way_in_refused:
                 # Platurum (BR-699): the channel out was paid its price, less a discount if any: it is not to blame
                 blacklist = False
-                if discount_taken:
-                    self._disbelieve_discount(route[sender_idx])
-                else:
+                if not discount_taken:
                     paysession.record_refused_way_in(route=route, sender_idx=sender_idx)
             # we interpret a temporary channel failure as a liquidity issue
             # in the channel and update our liquidity hints accordingly
@@ -4364,7 +4367,8 @@ class LNWallet(Logger):
 
     def _disbelieve_discount(self, way_in: RouteEdge) -> None:
         """Platurum (BR-699, fix round 1): the node that way_in leads to does not give the discount of its record any more: from
-        now on it gets its outgoing fee in full, in any payment. The way itself stays open."""
+        now on it gets its outgoing fee in full, in any payment. The way itself stays open. (At the second one that a node
+        refuses, the rest of its discounts go too, see disbelieve_inbound_discount.)"""
         base, millionths = way_in.inbound_fee_base_msat, way_in.inbound_fee_proportional_millionths
         if self.channel_db.disbelieve_inbound_discount(
                 way_in.onion_short_channel_id or way_in.short_channel_id, way_in.end_node, refused=(base, millionths),

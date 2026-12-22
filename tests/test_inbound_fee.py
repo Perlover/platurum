@@ -1,5 +1,5 @@
-"""Platurum (BR-698 + BR-699, track inbound-fee, plan v2, edits F1-F5 of its check, fix round 1): what a node takes for the
-way IN.
+"""Platurum (BR-698 + BR-699, track inbound-fee, plan v2, edits F1-F5 of its check, fix rounds 1, 2): what a node takes for
+the way IN.
 
 A channel_update may carry, after its fields, the TLV record 55555 of eight bytes: two signed 32-bit numbers, a base in
 msat and a rate in millionths, charged by the node that made the update for an htlc that ARRIVES over that channel.
@@ -21,6 +21,7 @@ import os
 import sys
 import time
 from fractions import Fraction
+from types import SimpleNamespace
 
 from electrum_ecc import ECPrivkey
 import electrum_ecc as ecc
@@ -905,6 +906,91 @@ class TestInboundFeePayment(_HardLimit, test_lnpeer.TestPeer):
         route = await self._route_forwarded(session)
         self.assertEqual(('alice-h-p-r', 100_000), (self._names(route), _route_fee_msat(route, 100_000_000)))
 
+    # -- fix round 2 (re-review A, 1): a node that took its discounts back on all its channels, and an old map. p's way out
+    # costs 100 000 and its records give 500 ppm back, 50 050; the ways into p cost 1000, 2000, .. --
+
+    def _ways_into_p(self, names: str, **more) -> dict:
+        """the nodes `names` between alice and p, dearer one by one; more: channels of alice and other nodes"""
+        return _graph(alice={**{x: _chan() for x in names}, **more.pop('alice', {})},
+                      **{x: {'p': _chan(1000 * i), **more.pop(x, {})} for i, x in enumerate(names, start=1)},
+                      p={'r': _chan(100_000)}, r={}, **more)
+
+    def _believed(self, node: str, after: str) -> tuple:
+        """(base, ppm) that alice counts with for the way into `node` from `after`"""
+        return self.alice.channel_db.get_policy_for_node(
+            self._scid(after, node), self.key_of[node],
+            my_channels={chan.short_channel_id: chan for chan in self.alice.channels.values()})[-2:]
+
+    async def test_e1_the_second_refused_discount_ends_those_of_the_node(self):
+        """Five ways into p, a .. e, all with the discount it took back. Expected: refused over a and over b, then paid over a
+        for 101 000. Still believed: p's record for m, which is a surcharge for other amounts, and one of the node q. Then a
+        newer update of p for d is believed again: 4000 + 49 950. The log has one line, with the three channels."""
+        discount, mixed = (0, -500), (-60_000, 500)
+        graph = self._ways_into_p('abcde', alice={'m': _chan()}, m={'p': _chan(30_000)}, a={'q': _chan(200_000)},
+                                  q={'r': _chan()})
+        believed = []
+
+        def renewed():
+            believed.extend(self._believed('p', x) for x in 'abcdem')
+            believed.append(self._believed('q', 'a'))
+            self.takes[('p', 'd')] = discount
+            self.assertEqual(UpdateStatus.UNCHANGED, self._announce('p', 'd', age=500))
+        with self.assertLogs('electrum', level='INFO') as logs:
+            done = await self._pay_in_a_row(
+                graph, dict(attempts=9), dict(before=renewed),
+                announced={**{('p', x): discount for x in 'abcde'}, ('p', 'm'): mixed, ('q', 'a'): discount})
+        self.assertEqual([([('alice-a-p-r', REFUSED), ('alice-b-p-r', REFUSED), ('alice-a-p-r', OK)], 101_000),
+                          ([('alice-d-p-r', OK)], 53_950)], done)
+        self.assertEqual([(0, 0)] * 5 + [mixed, discount], believed)
+        [line] = [line for line in logs.output if 'for a second way in' in line]
+        for part in (self.key_of['p'].hex(), ' 3 other channels '):
+            self.assertIn(part, line)
+
+    async def test_e2_the_second_one_in_another_payment(self):
+        """Three ways into p, one attempt a press. Expected: the first press is refused over a, the second over b; the third
+        does not try the discount of c, and pays over a in full."""
+        press = dict(attempts=1)
+        done = await self._pay_in_a_row(
+            self._ways_into_p('abc'), press, press, press, announced={('p', x): (0, -500) for x in 'abc'})
+        self.assertEqual([([('alice-a-p-r', REFUSED)], None), ([('alice-b-p-r', REFUSED)], None),
+                          ([('alice-a-p-r', OK)], 101_000)], done)
+
+    async def test_e3_two_parts_over_one_way_in_are_one(self):
+        """Both parts of 50 000 000 go over a and are refused. Expected: p's record for b is still believed."""
+        [(attempts, _fee)] = await self._pay_in_a_row(
+            self._ways_into_p('ab'), {}, announced={('p', x): (0, -500) for x in 'ab'},
+            prepare=lambda: self._split_in_two(('a', 50_000_000), ('a', 50_000_000)))
+        self.assertEqual([('alice-a-p-r', REFUSED), ('alice-a-p-r', REFUSED), ('alice-a-p-r', OK)], attempts)
+        self.assertEqual([(0, 0), (0, -500)], [self._believed('p', x) for x in 'ab'])
+
+    async def test_e4_our_own_channel_with_the_node_goes_too(self):
+        """alice has a channel with p, which cannot send the first payment. Expected: refused over a and over b, paid over a.
+        The second payment goes over that channel, for 100 000 in full, at the first attempt; what the wallet file keeps of
+        p's update for it is as it was."""
+        def ours():
+            return self.graph.channels[('alice', 'p')][0]
+
+        def has_room():
+            del ours().can_pay
+        done = await self._pay_in_a_row(
+            self._ways_into_p('ab', alice={'p': _chan()}), dict(told_by=['p']), dict(before=has_room),
+            announced={('p', x): (0, -500) for x in ('alice', 'a', 'b')},
+            prepare=lambda: self._our_channel_sends_at_most('p', 0))
+        self.assertEqual([([('alice-a-p-r', REFUSED), ('alice-b-p-r', REFUSED), ('alice-a-p-r', OK)], 101_000),
+                          ([('alice-p-r', OK)], 100_000)], done)
+        self.assertEqual(self._raw('p', 'alice').hex(), ours().storage['remote_update'])
+
+    async def test_e5_a_discount_stated_with_the_second_refusal_is_believed(self):
+        """The update that p sends with its second refusal, for its channel with r, is newer than the one alice has and states
+        a discount for the way in from r. Expected: that one is believed."""
+        def prepare():
+            self.false_update['p'] = self._raw('p', 'r', age=300)
+            self.before_round[2] = lambda: self.false_update.update(p=self._raw('p', 'r', age=100, tail=record(0, -300)))
+        done = await self._pay_in_a_row(
+            self._ways_into_p('abc'), {}, announced={('p', x): (0, -500) for x in 'abc'}, prepare=prepare)
+        self.assertEqual([([('alice-a-p-r', REFUSED), ('alice-b-p-r', REFUSED), ('alice-a-p-r', OK)], 101_000)], done)
+        self.assertEqual([(0, 0), (0, -300)], [self._believed('p', x) for x in 'cr'])
+
     # -- fix round 1 (review A, 1): our channel cannot carry the fees of the one path kept for its peer --
 
     # review A's graph, without the channels that play no part: b -> r directly costs 120 771 (500 ppm), over c, e, d 77 468
@@ -1368,6 +1454,36 @@ class TestInboundFeeRecord(_WithChannelDB):
             policy = cdb.get_policy_for_node(scid(2), node('a'))
             self.assertEqual((1234, *expected), (policy.fee_base_msat, *policy[-2:]))
             cdb.disbelieve_inbound_discount(scid(2), node('a'), refused=(0, -500))
+
+    async def test_e6_which_updates_the_second_refusal_ends(self):
+        """Fix round 2: a refuses its discounts for the channels 1 and 2. Expected: every other record of a without a half above
+        zero counts as 0 + 0 too, whether its channel is in the map (3), only learned from a refusal (6) or ours (7); those
+        with one (4, 5) and b's (1) are believed, and what the map keeps is as it was. A newer update is believed again, and
+        the next refusal is a first one."""
+        records = {1: (-7, -500), 2: (0, -500), 3: (-7, 0), 4: (-7, 500), 5: (7, -500), 6: (0, -500), 7: (0, -500)}
+        cdb = self._new_cdb()
+        a = node('a')
+        raws = {i: signed_update(self._update(i, 'a', 'bcdefgh'[i - 1]), privkey=b'a' * 32, tail=record(*r))
+                for i, r in records.items()}
+        for i in range(1, 6):
+            self._add(cdb, i, 'a', 'bcdef'[i - 1], ab=dict(tail=record(*records[i])), ba=dict(tail=record(0, -500)))
+        self.assertIs(True, cdb.add_channel_update_for_private_channel(payload_of(raws[6]), a))
+        ours = {scid(7): SimpleNamespace(node_id=a, get_remote_update=lambda: raws[7], get_local_pubkey=lambda: node('h'))}
+
+        def believed():
+            return {i: cdb.get_policy_for_node(scid(i), a, my_channels=ours)[-2:] for i in records}
+        self.assertEqual(records, believed())
+        self.assertIs(True, cdb.disbelieve_inbound_discount(scid(1), a, refused=records[1], my_channels=ours))
+        self.assertEqual({**records, 1: (0, 0)}, believed())
+        self.assertIs(True, cdb.disbelieve_inbound_discount(scid(2), a, refused=records[2], my_channels=ours))
+        self.assertEqual({**dict.fromkeys(records, (0, 0)), 4: (-7, 500), 5: (7, -500)}, believed())
+        self.assertEqual((0, -500), cdb.get_policy_for_node(scid(1), node('b'))[-2:])
+        self.assertEqual([records[i] for i in range(1, 6)], [cdb.get_node_policies()[(a, scid(i))][-2:] for i in range(1, 6)])
+        for i in (1, 2):
+            newer = self._update(i, 'a', 'bc'[i - 1], tail=record(0, -9), timestamp=1_700_000_100)
+            self.assertEqual(UpdateStatus.GOOD, cdb.add_channel_update(payload_of(newer), verify=False))
+        self.assertIs(True, cdb.disbelieve_inbound_discount(scid(1), a, refused=(0, -9), my_channels=ours))
+        self.assertEqual([(0, 0), (0, -9)], [believed()[i] for i in (1, 2)])
 
     async def test_c10_the_policy_of_a_route_hint_has_no_way_in(self):
         """C10 (§5): the policy made of a route edge is the START node's; what the edge says of its END node is not in it."""

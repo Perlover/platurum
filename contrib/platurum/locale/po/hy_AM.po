@@ -12153,6 +12153,10 @@ msgid "Error"
 msgstr ""
 
 msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "Կարգավորումների ֆայլը վնասված էր, ուստի բոլոր կարգավորումները վերադարձել են լռելյայն արժեքներին։ Դա չի ազդել ձեր դրամապանակների վրա։ Ստուգեք «Պրոքսիի կարգավորումներ», «Պահանջել նույնականացում վճարումների համար» և ձեր մյուս կարգավորումները։"
+
+msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Փակել Platurum-ը?"
 

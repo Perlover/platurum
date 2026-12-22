@@ -206,8 +206,7 @@ def set_config_options_for_android_service(config_options: dict) -> bool:
         return False
     from .simple_config import SimpleConfig
     config_options['cmd'] = CMD_NAME
-    # The config file belongs to the app. The app can start at any moment, which gets us killed,
-    # and a write that is cut short would leave a broken file.
+    # The config file belongs to the app: what we would write is older than what it writes.
     config_options[SimpleConfig.CONFIG_FORGET_CHANGES.key()] = True
     return True
 
@@ -230,6 +229,10 @@ def run(config: 'SimpleConfig', *, timeout: float = DEFAULT_TIMEOUT) -> bool:
         if not may_catch_up_in_background(config):
             # (the app cancels the job at its next start)
             _logger.info("the terms of use are not accepted, or there is no wallet. nothing to do")
+            return False
+        if not config.cv.NETWORK_AUTO_CONNECT.is_set():
+            # Platurum (BR-694): the app asks for the server and the proxy before it connects (main.qml): so do we
+            _logger.info("the server and the proxy are not chosen yet. nothing to do")
             return False
         _save_history_entry(config, entry)
         traffic_before = _android_traffic()

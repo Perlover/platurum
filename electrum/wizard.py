@@ -879,7 +879,9 @@ class ServerConnectWizard(AbstractWizard):
         self.navmap = {
             'welcome': {
                 'next': lambda d: 'proxy_config' if d['want_proxy'] else 'server_config',
-                'accept': lambda d: self.do_enable_autoconnect(d) if d['autoconnect'] else None,
+                # Platurum (BR-694): with a proxy wanted, nothing is written before it is known: do_configure_proxy
+                # writes both at once. An app killed on the proxy page would else go out directly at its next start.
+                'accept': lambda d: self.do_enable_autoconnect(d) if d['autoconnect'] and not d['want_proxy'] else None,
                 'last': lambda d: bool(d['autoconnect'] and not d['want_proxy'])
             },
             'proxy_config': {
@@ -900,20 +902,31 @@ class ServerConnectWizard(AbstractWizard):
             return
         proxy = ProxySettings.from_dict(wizard_data['proxy'])
         self._logger.debug(f'configuring proxy: {proxy}')
+        if not wizard_data['autoconnect']:
+            # Platurum (BR-694): the server is asked on the next page, and do_configure_server saves both at once. An app
+            # killed there would else connect to a random server at its next start and never ask for the person's own.
+            # The network that is not started yet only gets to know the proxy: behind Tor that page lists .onion servers.
+            self._daemon.network._set_proxy(proxy)
+            return
         net_params = self._daemon.network.get_parameters()
-        net_params = net_params._replace(proxy=proxy, auto_connect=bool(wizard_data['autoconnect']))
+        net_params = net_params._replace(proxy=proxy, auto_connect=True)
         self._daemon.network.run_from_another_thread(self._daemon.network.set_parameters(net_params))
 
     def do_configure_server(self, wizard_data: dict):
         autoconnect, oneserver = wizard_data['autoconnect'], wizard_data.get('one_server', False)
         self._logger.debug(f"configuring server: server={wizard_data.get('server')!r}, {autoconnect=}, {oneserver=}")
         net_params = self._daemon.network.get_parameters()
+        want_proxy = bool(wizard_data.get('want_proxy'))
+        if want_proxy:  # Platurum (BR-694): not saved yet, see do_configure_proxy
+            net_params = net_params._replace(proxy=ProxySettings.from_dict(wizard_data['proxy']))
         server = None
         if not autoconnect:
             server = ServerAddr.from_str_with_inference(wizard_data.get('server', ''))
             if not server:
                 self._logger.warn('failed to parse server %s' % wizard_data.get('server', ''))
-                return  # Network._start() will set autoconnect and default server
+                if not want_proxy:
+                    return  # Network._start() will set autoconnect and default server
+                oneserver = net_params.oneserver  # Platurum (BR-694): the proxy is saved all the same
         net_params = net_params._replace(
             server=server or net_params.server,
             auto_connect=autoconnect,

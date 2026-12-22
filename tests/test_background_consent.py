@@ -12,6 +12,9 @@ records its creation):
   the name the phone's wizard suggests (wallet_1, qedaemon.py suggestWalletName) and with a name a person types.
 - TestChannelSchedule (C7, C9, damaged key): ChannelWatchManager.update_schedule cancels while the terms were never
   accepted, before it reads the store; a key of an older version keeps the check (D6).
+- BR-694 (track save-edges): both runs make no network before the server and the proxy are chosen (TestGossipRun,
+  TestChannelRun: the reminder still comes, no retry is asked for); settings that were reset keep the schedule of the
+  channel check (TestChannelSchedule).
 - TestAppStart (C8): run_electrum's Android `gui` start on a fresh install with a store of one channel: both managers
   cancel, nothing is scheduled.
 - TestMessagesNotImportedEarly (C11 and the start's order): the rule's import of electrum.gui.messages is not done at
@@ -22,9 +25,11 @@ Linters (they read product sources as text): TestLinters (C10).
 Expected values are literals of the plan (an interval of 120 minutes, 720 for the channel check, unmetered only, not
 only while charging), never read from the code under test.
 """
+import asyncio
 import os
 import subprocess
 import sys
+import time
 from unittest import mock
 
 from electrum import channel_watch, gossip_catch_up, util
@@ -194,12 +199,27 @@ class TestGossipRun(_Base):
 
     def test_control_accepted_with_a_wallet_creates_the_network(self):
         config = self.new_config()
+        config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         config.TERMS_OF_USE_ACCEPTED = 1
         write_wallet_file(config)
         result, created, history = self.run_and_tell(config)
         self.assertEqual((False, 1), (result, created))
         entry, = history
         self.assertEqual("RuntimeError('the network got created')", entry['error'])
+
+    def test_no_network_before_the_server_is_chosen(self):  # BR-694, G1
+        """terms accepted, a wallet, and the app never came past the question of the server and the proxy"""
+        base = self.electrum_path
+        for answer, expected in ((None, 0), (True, 1), (False, 1)):
+            with self.subTest(answer=answer):
+                self.electrum_path = os.path.join(base, f'answer_{answer}')
+                config = self.new_config()
+                config.TERMS_OF_USE_ACCEPTED = 1
+                write_wallet_file(config)
+                if answer is not None:
+                    config.NETWORK_AUTO_CONNECT = answer
+                result, created, history = self.run_and_tell(config)
+                self.assertEqual((False, expected, expected), (result, created, len(history)))
 
     def test_a_wallet_named_as_on_the_phone_creates_the_network(self):  # review B F1
         base = self.electrum_path
@@ -208,6 +228,7 @@ class TestGossipRun(_Base):
                 self.electrum_path = os.path.join(base, f'phone_{i}')   # each name alone in its own data dir
                 config = self.new_config()
                 config.TERMS_OF_USE_ACCEPTED = 1
+                config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
                 write_wallet_file(config, name)
                 result, created, history = self.run_and_tell(config)
                 self.assertEqual((False, 1, ["RuntimeError('the network got created')"]),
@@ -265,6 +286,46 @@ class TestChannelSchedule(_WithStore):
         config = self.new_config(**{TERMS_KEY: 'x'})
         await self.make_store_with_a_channel(config)
         self.assertEqual([('cancel',)], self.channel_calls(config))
+
+
+    async def test_settings_that_were_reset_keep_the_check(self):  # BR-694, check V1: money in channels
+        """the config file was damaged and set aside, the terms are not accepted again yet, a channel is stored: the
+        job stays as the OS has it. Without the damaged copy (a fresh install) it is cancelled."""
+        config = self.new_config()
+        await self.make_store_with_a_channel(config)
+        self.assertEqual([('cancel',)], self.channel_calls(config))
+        copy = os.path.join(config.path, 'config.damaged.1')
+        with open(copy, 'w'):
+            pass
+        self.assertEqual([], self.channel_calls(config))
+        config.TERMS_OF_USE_ACCEPTED = 1
+        self.assertEqual([('schedule', 720)], self.channel_calls(config))
+
+
+class TestChannelRun(_WithStore):
+    """BR-694, G1: channel_watch.run, the background process, over a stored channel"""
+
+    async def test_no_network_before_the_server_is_chosen(self):
+        base = self.electrum_path
+        for answer, expected in ((None, 0), (True, 1), (False, 1)):
+            with self.subTest(answer=answer):
+                self.electrum_path = os.path.join(base, f'answer_{answer}')
+                config = self.new_config()
+                config.TERMS_OF_USE_ACCEPTED = 1
+                if answer is not None:
+                    config.NETWORK_AUTO_CONNECT = answer
+                await self.make_store_with_a_channel(config)
+                with open(os.path.join(config.path, 'channel_watch_last_open'), 'w') as f:
+                    f.write(str(int(time.time()) - 8 * 24 * 60 * 60))   # the reminder is due
+                reminded = mock.Mock(return_value=True)
+                with mock.patch('electrum.network.Network', side_effect=RuntimeError("the network got created")) as network, \
+                        mock.patch.object(channel_watch, 'post_reminder_notification', reminded):
+                    entry = await asyncio.to_thread(channel_watch.run, config, timeout=5)
+                marker = os.path.join(config.path, 'channel_watch_retry')
+                self.assertEqual((expected, 1), (network.call_count, reminded.call_count))
+                # with no check, nothing asks java for a retry (every 15 minutes and more) and no check is recorded
+                self.assertEqual((bool(expected),) * 3,
+                                 (bool(entry), os.path.exists(marker), bool(channel_watch.read_history(config))))
 
 
 class _Stopped(Exception):

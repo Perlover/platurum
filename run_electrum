@@ -113,6 +113,7 @@ from electrum.logging import get_logger, configure_logging  # import logging sub
 from electrum import util
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType
 from electrum import SimpleConfig
+from electrum.simple_config import ConfigFileDamaged, set_aside_damaged_config
 from electrum import gossip_catch_up
 from electrum import channel_watch
 from electrum.wallet_db import WalletDB
@@ -295,13 +296,46 @@ def sys_exit(i):
     sys.exit(i)
 
 
+def is_phone_app(config_options: dict) -> bool:
+    """Whether these are the options of the app on Android (not of its background services): only main() sets both, a
+    desktop start knows no gui name yet when it first reads the config."""
+    return config_options.get('cmd') == 'gui' and config_options.get(SimpleConfig.GUI_NAME.key()) == 'qml'
+
+
+def config_instead_of_damaged(config_options: dict, error: ConfigFileDamaged) -> Optional[SimpleConfig]:
+    """Platurum (BR-694): what the phone goes on with when the config file is damaged, or None: the error stands.
+    The app keeps the damaged file under another name and starts as on its first start: the person has no shell to
+    repair it, and the wallets are in the same data. The check of the channels changes no file, and without a chosen
+    server makes no network, but can remind the person to open the app."""
+    if is_phone_app(config_options):
+        try:
+            copy_path = set_aside_damaged_config(error.folder)
+        except OSError as e:
+            _logger.error(f"could not set the damaged config file aside: {e!r}")
+            return None
+        _logger.error(f"the config file is damaged: kept as {copy_path}, starting with the default settings. {error}")
+        return SimpleConfig(config_options)
+    if config_options.get('cmd') == channel_watch.CMD_NAME:
+        _logger.error(f"the config file is damaged: going on without it. {error}")
+        return SimpleConfig(config_options, read_user_config_function=lambda _path: {})
+    return None
+
+
 def read_config(config_options: dict) -> SimpleConfig:
     """
     Reads the config file and returns SimpleConfig, on failure it will potentially
     show a GUI error dialog if a gui is available, and then re-raise the exception.
     """
     try:
-        return SimpleConfig(config_options)
+        try:
+            config = SimpleConfig(config_options)
+        except ConfigFileDamaged as e:
+            config = config_instead_of_damaged(config_options, e)
+            if config is None:
+                raise
+        if is_phone_app(config_options):
+            config.remove_leftovers_of_killed_saves()
+        return config
     except Exception as config_error:
         # parse full cmd to find out which UI is being used
         full_config_options = parse_command_line(simple_parser=False)

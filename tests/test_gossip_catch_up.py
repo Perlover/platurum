@@ -16,6 +16,7 @@ from . import ElectrumTestCase
 def give_consent_and_a_wallet(config: SimpleConfig) -> None:
     """BR-248: what an install that runs catch-ups has: the terms of use (version 1) accepted, and a wallet file"""
     config.TERMS_OF_USE_ACCEPTED = 1
+    config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
     os.makedirs(os.path.join(config.path, 'wallets'), exist_ok=True)
     with open(os.path.join(config.path, 'wallets', 'default_wallet'), 'wb') as f:
         f.write(b'a wallet')

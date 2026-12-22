@@ -1568,6 +1568,7 @@ class TestBackgroundProcess(ElectrumTestCase):
     def setUp(self):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
 
     async def make_store_with_a_channel(self):
         store = ChannelWatchStore(util.get_asyncio_loop(), store_path(self.config))
@@ -1708,6 +1709,7 @@ class TestTheConnectedCheck(_ChannelsBase):
         seen = build_breachable_history(self.alice, self.bob)
         await self.filler.reconcile()
         config = SimpleConfig({'electrum_path': self.electrum_path})
+        config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         self.assertEqual(store_path(config), self.store.path)
         history = [{'tx_hash': self.outpoint.split(':')[0], 'height': 90}, {'tx_hash': seen[0].txid(), 'height': 100}]
         histories = {scripthash_of(self.bob.get_funding_address()): history}
@@ -1759,6 +1761,7 @@ class TestTheConnectedCheck(_ChannelsBase):
             store.conn.commit()
         await sql(refuse)(self.store)
         config = SimpleConfig({'electrum_path': self.electrum_path})
+        config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         history = [{'tx_hash': self.outpoint.split(':')[0], 'height': 90}, {'tx_hash': seen[0].txid(), 'height': 100}]
         histories = {scripthash_of(self.bob.get_funding_address()): history}
         networks = []

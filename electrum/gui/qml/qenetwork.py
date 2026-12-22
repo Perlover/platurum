@@ -514,7 +514,8 @@ class QENetwork(QObject, QtEventListener):
                 server = net_params.server
             self.statusChanged.emit()
         if auto_connect != net_params.auto_connect:
-            self.network.config.NETWORK_AUTO_CONNECT = auto_connect
+            # (saved below, together with the server: Network.set_parameters)
+            self.network.config.cv.NETWORK_AUTO_CONNECT.set(auto_connect, save=False)
             self.autoConnectChanged.emit()
         net_params = net_params._replace(server=server, auto_connect=auto_connect, oneserver=one_server)
         self.network.run_from_another_thread(self.network.set_parameters(net_params))

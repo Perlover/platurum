@@ -37,7 +37,7 @@ import electrum_ecc as ecc
 from . import crypto
 from .i18n import _
 from .util import (profiler, InvalidPassword, WalletFileException, bfh, standardize_path,
-                   test_read_write_permissions, os_chmod)
+                   test_read_write_permissions, os_chmod, fsync_dir)
 
 from .logging import Logger
 
@@ -169,6 +169,14 @@ class WalletStorage(Logger):
             assert not os.path.exists(self.path)
         os.replace(temp_path, self.path)
         self._file_exists = True
+        # Platurum (BR-689): the caller may tell a peer as soon as we return (a revoked state of a channel): the rename
+        # itself has to survive a power cut by then. A folder that cannot be synced does not fail the save: the file is
+        # written, as without this step (one warning for each folder and error, in the life of the process).
+        folder = os.path.dirname(os.path.abspath(self.path))
+        try:
+            fsync_dir(folder)
+        except OSError as e:
+            self.logger.warning(f"cannot sync the folder {folder}: {e!r}", only_once=True)
         self.logger.info(f"saved {self.path}")
 
     def append(self, data: str) -> None:

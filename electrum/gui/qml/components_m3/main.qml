@@ -694,6 +694,9 @@ ApplicationWindow
                 })
                 dialog.accepted.connect(function() {
                     Daemon.startNetwork()
+                    // Platurum (BR-694): the settings were reset, the wallets are there: their list is on the screen
+                    if (Daemon.availableWallets.rowCount() > 0)
+                        return
                     var newww = app.newWalletWizard.createObject(app)
                     newww.walletCreated.connect(function() {
                         Daemon.availableWallets.reload()
@@ -719,7 +722,11 @@ ApplicationWindow
             }
         }
 
-        if (!Config.termsOfUseAccepted) {
+        function continueWithTermsOfUse() {
+            if (Config.termsOfUseAccepted) {
+                continueWithServerConnection()
+                return
+            }
             var dialog = termsOfUseWizard.createObject(app)
 
             dialog.rejected.connect(function() {
@@ -730,8 +737,21 @@ ApplicationWindow
                 continueWithServerConnection()
             })
             dialog.open()
+        }
+
+        if (Config.settingsWereReset) {
+            // Platurum (BR-694): the config file was damaged (run_electrum, read_config). Told again at every start until
+            // the terms of use are accepted, and never after: a stray tap outside or the back button does not close it
+            var note = app.messageDialog.createObject(app, {
+                title: qsTranslate('WalletMainView', 'Settings'),
+                iconName: 'warning',
+                allowClose: false,
+                text: qsTr('The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings.')
+            })
+            note.closed.connect(continueWithTermsOfUse)
+            note.open()
         } else {
-            continueWithServerConnection()
+            continueWithTermsOfUse()
         }
     }
 

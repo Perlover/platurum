@@ -1420,6 +1420,17 @@ def os_chmod(path, mode):
             raise
 
 
+def fsync_dir(path: str) -> None:
+    """Platurum (BR-689): makes the names in the folder `path` durable: a file renamed there keeps its new name after a
+    power cut only once the folder is synced, whatever was synced of the file itself. Raises OSError if the folder
+    cannot be opened or synced (Windows, some network file systems)."""
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def make_dir(path, *, allow_symlink=True):
     """Makes directory if it does not yet exist.
     Also sets sane 0700 permissions on the dir.

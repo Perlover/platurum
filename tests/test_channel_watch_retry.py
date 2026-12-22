@@ -63,6 +63,7 @@ class _Base(ElectrumTestCase):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
         self.config.TERMS_OF_USE_ACCEPTED = 1
+        self.config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         self.marker = os.path.join(self.electrum_path, 'channel_watch_retry')
 
     async def asyncTearDown(self):
@@ -216,6 +217,7 @@ class TestRetryMarker(_Base):
 
     async def test_the_files_are_in_the_root_of_the_user_directory_whatever_the_chain(self):  # D2-T (E15)
         config = SimpleConfig({'electrum_path': self.electrum_path, 'testnet': True})
+        config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         self.assertEqual(config.path, os.path.join(self.electrum_path, 'testnet'))
         await self.make_store_with_a_channel(config)
         # (no record of a use yet: the run records when it first found none - the reminder's file)

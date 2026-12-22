@@ -20,6 +20,9 @@ def main():
     cmd, electrum_dir = sys.argv[1], sys.argv[2]
     constants.BitcoinRegtest.set_as_network()
     config = SimpleConfig({'regtest': True, 'electrum_path': electrum_dir, 'verbosity': '*',
+                           # BR-694: the check runs only once the person chose the server (as the app does); the
+                           # agents of the regtest have one set without this answer. The value is the default
+                           SimpleConfig.NETWORK_AUTO_CONNECT.key(): True,
                            SimpleConfig.CONFIG_FORGET_CHANGES.key(): True})
     from electrum import channel_watch
     if cmd == 'has':

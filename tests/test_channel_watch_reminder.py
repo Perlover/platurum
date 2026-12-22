@@ -6,6 +6,8 @@ stops the check of the channels (electrum/channel_watch.py: reminder_decision, m
   N1 row through the files, two checks.
 - TestTheReminderOfTheChecks (M2-M6, M8-M10): the real run() of the background process and the app's run_job_in_app,
   with stand-ins for the java class and, where a server would be needed, for the check.
+- TestNoServerChosen (BR-694, review A2 of track save-edges): the real run() before the server question is answered, so
+  without a check: the same reminder at once, at most once a day, none without channels; the weekly rule is as it was.
 - TestTheUseOfTheApp (M7): qenetwork._note_channel_watch_state over every state of the application (N4).
 - TestTheCard (K1, BR-539): the state of the card of the Channels tab (ask / still / done / hidden, its dot) and of the
   Settings row, through the real properties and slots of QENetwork over the real manager, config and store of channels;
@@ -130,6 +132,7 @@ class _Files(ElectrumTestCase):
     def setUp(self):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         self.config.TERMS_OF_USE_ACCEPTED = 1
         self.last_open = os.path.join(self.electrum_path, 'channel_watch_last_open')
         self.reminder = os.path.join(self.electrum_path, 'channel_watch_reminder')
@@ -356,6 +359,79 @@ class TestTheReminderOfTheChecks(_Files):
         self.assertEqual(job.finished, [(False,)])
 
 
+class TestNoServerChosen(_Files):
+    """BR-694, review A2: the config is damaged or was reset, so the background makes no check until the person opens the
+    app: the reminder does not wait for its week"""
+
+    run_background = TestTheReminderOfTheChecks.run_background
+
+    def setUp(self):
+        super().setUp()
+        os.unlink(os.path.join(self.electrum_path, 'config'))
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+
+    async def posts_at(self, when, *, chosen=False, **kwargs) -> int:
+        """one run of the background: how many reminders it posted. Without a chosen server it makes no check"""
+        with mock.patch.object(channel_watch.time, 'time', return_value=when):
+            entry, job, order = await self.run_background(GOOD, **kwargs)
+        self.assertEqual((chosen, ['preload', 'check'] if chosen else ['preload']), (bool(entry), order))
+        self.assertEqual([('the service', CHANNEL_NAME, 'Platurum', TEXT)] * len(job.posts), job.posts)
+        return len(job.posts)
+
+    async def test_at_once_then_once_a_day(self):
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        # an hour after the use: at once; 12 and 23 hours later: none; 24 hours later: one; the same again
+        found = [(h, await self.posts_at(T0 + h * 3600)) for h in (1, 13, 24, 25, 37, 48, 49)]
+        self.assertEqual([(1, 1), (13, 0), (24, 0), (25, 1), (37, 0), (48, 0), (49, 1)], found)
+        self.assertEqual({'reminded': T0 + 49 * 3600}, self.state())
+        self.assertEqual(1, await self.posts_at(T0 + 2 * 3600))   # a record later than the clock is not trusted
+
+    async def test_none_without_channels(self):
+        store = ChannelWatchStore(util.get_asyncio_loop(), store_path(self.config))   # it watches nothing
+        store.stop()
+        await store.stopped_event.wait()
+        self.assertEqual(0, channel_watch.count_watched_channels(self.config))
+        self.assertTrue(os.path.exists(store_path(self.config)))
+        self.opened(T0)
+        self.assertEqual([0, 0], [await self.posts_at(T0 + days * DAY) for days in (0, 8)])
+        self.assertFalse(os.path.exists(self.reminder))
+
+    async def weeks(self, *runs) -> list:
+        """runs over the days, without a chosen server (False) and with one: what each posted"""
+        found = []
+        for days, chosen in runs:
+            self.config = SimpleConfig({'electrum_path': self.electrum_path, **({'auto_connect': True} if chosen else {})})
+            found.append((days, chosen, await self.posts_at(T0 + int(days * DAY), chosen=chosen)))
+        return found
+
+    async def test_the_weekly_rule_is_as_it_was(self):
+        """the runs with a chosen server remind on day 7, 14 and 21 after the use, whatever the runs without one posted in
+        between and recorded in the same file"""
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        expected = [(6.5, False, 1), (7, True, 1), (7.5, True, 0), (8.5, False, 1), (9, True, 0), (13.5, True, 0),
+                    (14, True, 1), (15, False, 1), (20.5, True, 0), (21, True, 1)]
+        self.assertEqual(expected, await self.weeks(*[(days, chosen) for days, chosen, _posts in expected]))
+
+    async def test_the_weekly_rule_without_a_recorded_use_is_as_it_was(self):
+        """... and it counts from the first run then: that moment stays recorded"""
+        await self.make_store_with_a_channel()
+        expected = [(0, False, 1), (3, False, 1), (6.5, True, 0), (7, True, 1), (8.5, False, 1), (13.5, True, 0),
+                    (14, True, 1)]
+        self.assertEqual(expected, await self.weeks(*[(days, chosen) for days, chosen, _posts in expected]))
+        self.assertEqual({'first_seen': T0, 'reminded': T0 + 14 * DAY}, self.state())
+
+    async def test_a_reminder_that_breaks_is_only_logged(self):
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        with self.assertLogs('electrum.channel_watch', level='WARNING') as logs:
+            self.assertEqual([0], await asyncio.gather(self.posts_at(T0 + DAY, post_raises=True), return_exceptions=True))
+        self.assertEqual(["the reminder to open the app failed: RuntimeError('the reminder broke')"],
+                         [r.getMessage() for r in logs.records])
+        self.assertFalse(os.path.exists(self.reminder))
+
+
 class TestABrokenReminderInTheBackground(_ChannelsBase):
     """M9 (E2): the real run() on the connected path (TestTheConnectedCheck's shape) with the reminder due and its post
     raising: the penalty is still broadcast, the run has no error, no retry marker is left."""
@@ -365,6 +441,7 @@ class TestABrokenReminderInTheBackground(_ChannelsBase):
         seen = build_breachable_history(self.alice, self.bob)
         await self.filler.reconcile()
         config = SimpleConfig({'electrum_path': self.electrum_path})
+        config.NETWORK_AUTO_CONNECT = True  # BR-694: the person chose the server
         import time
         reminded = []
         with open(os.path.join(self.electrum_path, 'channel_watch_last_open'), 'w') as f:

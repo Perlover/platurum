@@ -1,0 +1,3 @@
+• Pri plačilu na naslov Lightning ali plačilu ponudbe je zdaj nad gumbom za plačilo prikazan znesek ali razlog, zakaj plačilo še ni mogoče.
+• Če telefon zapre aplikacijo med shranjevanjem denarnice, začasna kopija ni več prikazana kot druga denarnica.
+• Po prekinjeni spremembi gesla biometrična potrditev ne spodleti več brez sporočila: aplikacija zahteva geslo denarnice.

@@ -1,0 +1,3 @@
+• När du betalar till en Lightning-adress eller betalar ett erbjudande visas nu beloppet, eller varför du inte kan betala än, ovanför betalknappen.
+• Om telefonen stänger appen medan en plånbok sparas visas den tillfälliga kopian inte längre som en andra plånbok.
+• Efter ett avbrutet lösenordsbyte misslyckas biometrisk bekräftelse inte längre utan att du får veta det: appen ber om plånbokslösenordet.

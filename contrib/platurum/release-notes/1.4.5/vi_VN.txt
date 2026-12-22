@@ -1,0 +1,3 @@
+• Khi bạn thanh toán đến địa chỉ Lightning hoặc thanh toán offer, số tiền, hoặc lý do bạn chưa thể thanh toán, giờ đây hiện phía trên nút thanh toán.
+• Nếu điện thoại đóng ứng dụng trong lúc ứng dụng đang lưu ví, bản sao tạm thời không còn hiện ra như một ví thứ hai.
+• Sau khi việc đổi mật khẩu bị gián đoạn, xác nhận bằng sinh trắc học không còn thất bại mà không báo gì: ứng dụng sẽ yêu cầu nhập mật khẩu ví.

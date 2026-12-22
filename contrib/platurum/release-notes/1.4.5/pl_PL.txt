@@ -1,0 +1,3 @@
+• Gdy płacisz na adres Lightning lub opłacasz ofertę, nad przyciskiem płatności widać teraz kwotę albo powód, dla którego nie możesz jeszcze zapłacić.
+• Jeśli telefon zamknie aplikację podczas zapisywania portfela, tymczasowa kopia jego pliku nie pojawi się już jako drugi portfel.
+• Po przerwanej zmianie hasła potwierdzenie biometryczne nie kończy się już niepowodzeniem bez komunikatu: aplikacja prosi o hasło portfela.

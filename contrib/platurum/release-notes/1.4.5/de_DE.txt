@@ -1,0 +1,3 @@
+• Wenn Sie an eine Lightning-Adresse zahlen oder ein Angebot bezahlen, zeigt die App über der Bezahlen-Schaltfläche jetzt den Betrag oder den Grund, warum Sie noch nicht zahlen können.
+• Schließt das Telefon die App, während sie eine Geldbörse speichert, erscheint eine temporäre Datei nicht mehr als zweite Geldbörse.
+• Nach einer unterbrochenen Passwortänderung scheitert die biometrische Bestätigung nicht mehr ohne Meldung: Die App fragt nach dem Geldbörsen-Passwort.

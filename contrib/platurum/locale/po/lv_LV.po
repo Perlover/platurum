@@ -9968,6 +9968,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Saņēmējs"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Pakalpojuma sniedzējs"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Apraksts no saņēmēja"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Tehniskie rekvizīti"
@@ -10073,14 +10085,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Aktivizēt pieteikšanos"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Saņēmējs"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Pakalpojuma sniedzējs"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

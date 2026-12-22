@@ -9965,6 +9965,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Príjemca"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Poskytovateľ"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Popis od príjemcu"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Technické vlastnosti"
@@ -10070,14 +10082,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Zapnúť prihlasovanie"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Príjemca"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Poskytovateľ"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

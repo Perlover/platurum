@@ -9886,6 +9886,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "收款方"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "服務商"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "收款方提供的說明"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "技術屬性"
@@ -9991,14 +10003,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "啟用登入"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "收款方"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "服務商"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

@@ -152,6 +152,10 @@ class LNURL6Data(NamedTuple):
     comment_allowed: int
     #tag: str = "payRequest"
 
+    def __repr__(self):  # Platurum (BR-696): it goes to the log: not the service's text, nor its full callback url
+        return (f"LNURL6Data({ascii_host(host_of_url(self.callback_url))}, "
+                f"min_sendable_sat={self.min_sendable_sat}, max_sendable_sat={self.max_sendable_sat})")
+
 # withdrawRequest
 # https://github.com/lnurl/luds/blob/227f850b701e9ba893c080103c683273e2feb521/03.md
 class LNURL3Data(NamedTuple):
@@ -168,9 +172,8 @@ class LNURL3Data(NamedTuple):
     max_withdrawable_sat: int
 
     def __repr__(self):
-        return (  # don't log secrets (k1 + full callback url)
-            f"LNURL3Data({urllib.parse.urlparse(self.callback_url).netloc}, "
-            f"default_description={self.default_description!r}, "
+        return (  # don't log secrets (k1 + full callback url); Platurum (BR-696): nor the service's text
+            f"LNURL3Data({ascii_host(host_of_url(self.callback_url))}, "
             f"min_withdrawable_sat={self.min_withdrawable_sat}, "
             f"max_withdrawable_sat={self.max_withdrawable_sat})"
         )
@@ -284,7 +287,7 @@ def _parse_lnurl3_response(lnurl_response: dict) -> LNURL3Data:
     """Parses the server response received when requesting a LNURL-withdraw (lud3) request"""
     callback_url = _parse_lnurl_response_callback_url(lnurl_response)
     if not (k1 := lnurl_response.get('k1')):
-        raise UntrustedLNURLError(f"Missing k1 value in LNURL3 response: {lnurl_response=}")
+        raise UntrustedLNURLError("Missing k1 value in LNURL3 response")  # Platurum (BR-696): not the reply: it is logged
     default_description = lnurl_response.get('defaultDescription', '')
     try:
         min_withdrawable_sat = int(lnurl_response['minWithdrawable'] or 0) // 1000

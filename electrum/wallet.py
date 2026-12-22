@@ -43,6 +43,7 @@ import enum
 import asyncio
 from dataclasses import dataclass
 import base64
+import unicodedata
 
 import electrum_ecc as ecc
 from aiorpcx import ignore_after, run_in_thread
@@ -465,6 +466,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         # Its own dict, not `labels`: never exported, synced or shown as a label of an address or a transaction; not a
         # field of the invoice, which an older build could not load (Invoice(**v))
         self._invoice_labels       = db.get_dict('platurum_invoice_labels')  # type: Dict[str, str]
+        # Platurum (BR-696, track pay-label plan v2 Р1): one record per outgoing Lightning payment, by payment hash
+        # (note_outgoing_payment). Its own dict: `labels` holds only the person's words, an older build keeps the key
+        self._payment_notes        = db.get_dict('platurum_payment_notes')  # type: Dict[str, dict]
 
         self._freeze_lock = threading.RLock()  # for mutating/iterating frozen_{addresses,coins}
 
@@ -474,6 +478,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         self._init_requests_rhash_index()
         self._prepare_onchain_invoice_paid_detection()
         self._prune_invoice_labels()
+        self._drop_unmade_payment_notes_at_load()
         self._calc_unused_change_addresses()
         # save wallet type the first time
         if self.db.get('wallet_type') is None:
@@ -919,11 +924,19 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         ):
             raise FileImportFailed(_("Invalid label format"))
         for key, value in data.items():
+            if value and self._normalize_label(value) == self._get_payment_description_label(key):
+                continue  # Platurum (BR-696, plan v2 Р7, N5): the recipient's words (export_labels), never the person's
             self.set_label(key, value, write_to_disk=False)
         self.save_db()  # Platurum (BR-654, plan v2 Р1): one write for the whole file
 
     def export_labels(self, path):
-        write_json_file(path, self.get_all_labels())
+        labels = self.get_all_labels()
+        # Platurum (BR-696, plan v2 Р7): a payment without a label is exported with its recipient's description, as
+        # when the description was written into the label
+        for key in list(self._payment_notes):
+            if not labels.get(key) and (description := self._get_payment_description_label(key)):
+                labels[key] = description
+        write_json_file(path, labels)
 
     def set_fiat_value(self, txid, ccy, text, fx, value_sat):
         if not self.db.get_transaction(txid):
@@ -1575,6 +1588,16 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         with self.lock:
             return self._lnurl_records.get(key) or self._lnurl_pending.get(key)
 
+    def get_lnurl_payee(self, key: Optional[str]) -> Tuple[str, str]:
+        """Platurum (BR-194, BR-696): whom the LNURL payment `key` went to, by its stored record: (the typed Lightning
+        address, ''), for a bare LNURL ('', its callback's host); ('', '') without a record"""
+        record = self._lnurl_records.get(key) if key else None
+        if not isinstance(record, dict):
+            return '', ''
+        if address := record.get('address'):
+            return str(address), ''
+        return '', str(record.get('callback_host') or '')
+
     def _lnurl_record_unpaid(self, invoice: Invoice) -> bool:
         """the wallet's status of the invoice (lightning, on-chain fallback and the paid cache) is one of a payment that
         did not happen, and no HTLC of it is still out: only then may its record be replaced or deleted (D5')"""
@@ -1609,9 +1632,111 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             self._lnurl_pending.pop(key, None)
             self._lnurl_records.pop(key, None)
 
+    # --- Platurum (BR-696, track pay-label plan v2): what an outgoing Lightning payment said, to whom and by whom ---
+    PAYMENT_NOTE_TEXT_LIMIT = 4096  # characters kept of the recipient's texts; the person's words are never cut
+
+    def note_outgoing_payment(self, key: str, *, description: str, message: Optional[str] = None,
+                              service_text: Optional[str] = None) -> None:
+        """Р1, Р2: LNWallet.pay_invoice, once the payment is not refused; in memory, its write follows. The record of the
+        payment `key` (hash, hex): `description` — of the invoice itself; `service_text` — the text of an LNURL service's
+        metadata; `message` — what the person sent with the payment, kept as its label is, for the clean-up alone. A
+        record exists for every payment, also with nothing to say: it tells a payment of this version from an older one.
+        A message becomes the label. Without one the label is left as it is, whoever wrote it, but for one case: with no
+        record yet, a label equal to the description was written by an older version's failed attempt — it goes.
+        None (a repeat from «Invoices») keeps the message and the service's text of the first attempt."""
+        def kept(text: str) -> str:
+            limit = self.PAYMENT_NOTE_TEXT_LIMIT
+            return text if len(text) <= limit else text[:limit] + '…'
+        description = description or ''
+        message = self._normalize_label(message)
+        with self.lock:
+            old = self.get_payment_note(key)
+            self._payment_notes[key] = {
+                'description': kept(description),
+                'service_text': kept(service_text) if service_text is not None else (old or {}).get('service_text', ''),
+                'message': message or (old or {}).get('message', ''),
+            }
+            written_by_older = old is None and self._labels.get(key) == self._normalize_label(description)
+        if message or written_by_older:
+            self.set_label(key, message, write_to_disk=False)
+
+    def get_payment_note(self, key: Optional[str]) -> Optional[Dict[str, str]]:
+        """the texts of the record of the outgoing payment `key` (a copy), None without one or with a damaged one. A text of
+        the recipient with nothing to see in it (white space, control and zero-width characters) reads as none: here
+        alone, so History, the payment's page and the exported labels agree"""
+        note = self._payment_notes.get(key) if key else None
+        if not isinstance(note, dict):
+            return None
+        texts = {name: note.get(name) for name in ('description', 'service_text', 'message')}
+        texts = {name: text if isinstance(text, str) else '' for name, text in texts.items()}
+        for name in ('description', 'service_text'):
+            if all(c.isspace() or unicodedata.category(c) in ('Cc', 'Cf') for c in texts[name]):
+                texts[name] = ''
+        return texts
+
+    def _get_payment_description_label(self, key: str) -> str:
+        """the invoice's description as a payment's label shows it (one line), '' without one"""
+        note = self.get_payment_note(key)
+        return self._normalize_label(note['description']) or '' if note else ''
+
+    def _is_payment_made_or_possible(self, key: str) -> bool:
+        """Р4: the outgoing payment `key` was made, or the recipient may still take it"""
+        lnworker, payment_hash = self.lnworker, bytes.fromhex(key)
+        return (lnworker.get_payment_status(payment_hash, direction=SENT) == PR_PAID
+                or key in lnworker.inflight_payments  # (set before the first htlc)
+                or lnworker.has_unresolved_sent_htlcs(payment_hash)
+                or payment_hash in lnworker.get_payments(status='settled', direction=SENT))
+
+    def _drop_payment_note(self, key: str) -> bool:
+        """Р4: the record of a payment that did not happen goes, in memory, and its label if that is the message sent (any
+        other text is the person's own). Nothing without lnworker: it is not known then what happened. The label goes
+        without callback or hook (N3): no list shows such a payment."""
+        if self.lnworker is None or key not in self._payment_notes or self._is_payment_made_or_possible(key):
+            return False
+        with self.lock:
+            note = self.get_payment_note(key)
+            self._payment_notes.pop(key, None)
+            if note and note['message'] and self._labels.get(key) == note['message']:
+                self._labels.pop(key, None)
+        return True
+
+    def drop_unmade_payment_notes(self, keys: Iterable[str] = None) -> int:
+        """Р4: of the given payments (default: all), those with a message, no saved invoice, and that neither happened nor
+        can happen. In memory; how many went. A failed payment whose invoice is saved keeps its words for a repeat."""
+        dropped = 0
+        for key in list(self._payment_notes if keys is None else keys):
+            note = self.get_payment_note(key)
+            if note and note['message'] and key not in self._invoices:
+                dropped += self._drop_payment_note(key)
+        return dropped
+
+    def drop_unmade_payment_notes_and_save(self, keys: Iterable[str]) -> None:
+        """the end of an offer payment (offer_pay): never written to the file of a stopped wallet"""
+        if self.drop_unmade_payment_notes(keys):
+            self._save_db_if_alive()
+
+    def _drop_unmade_payment_notes_at_load(self) -> None:
+        """the payments a killed process left behind; not written here: unless a later write takes it, the next load does
+        the same. Whatever a record holds, the wallet opens (N3): a record that raises is left alone."""
+        try:
+            keys = list(self._payment_notes)
+        except Exception as e:
+            self.logger.warning(f'payment notes not read: {type(e).__name__}')
+            return
+        dropped = 0
+        for key in keys:
+            try:
+                dropped += self.drop_unmade_payment_notes([key])
+            except Exception as e:
+                self.logger.warning(f'a payment note left alone: {type(e).__name__}')
+        if dropped:
+            self.logger.info(f'payment notes: dropped {dropped} of payments that did not happen')
+
     def clear_invoices(self):
         for invoice in list(self._invoices.values()):
             self._drop_lnurl_record(invoice)  # Platurum (BR-193, D5'): before the paid cache is cleared
+            if invoice.is_lightning():
+                self._drop_payment_note(invoice.get_id())  # Platurum (BR-696, plan v2 Р4)
         for key in list(self._invoice_labels):
             self._drop_invoice_label(key)  # Platurum (BR-673, plan v2 D5): key by key, never clear()
         self._invoices.clear()
@@ -2076,12 +2201,13 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         req = self.get_request(rhash)
         if req:
             return req.get_message()
+        # Platurum (BR-696, plan v2 Р3): an outgoing payment without the person's words shows the recipient's
+        if description := self._get_payment_description_label(rhash):
+            return description
         # Platurum (BR-194, plan lnurl-success D6): an LNURL payment is labelled by the typed Lightning address, a bare
         # LNURL by its callback's host (design §15 p.5); nothing is written into the labels
-        record = self._lnurl_records.get(rhash)
-        if record:
-            return record.get('address') or record.get('callback_host') or ''
-        return ''
+        address, host = self.get_lnurl_payee(rhash)
+        return address or host
 
     def get_label_for_rhash(self, rhash: str) -> str:
         return self._labels.get(rhash) or self._get_default_label_for_rhash(rhash)
@@ -3476,6 +3602,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             return
         self._drop_lnurl_record(inv)  # Platurum (BR-193, D5'): while the invoice and its paid cache are still known
         self._drop_invoice_label(invoice_id)  # Platurum (BR-673, plan v2 D5): whatever write_to_disk says
+        if inv.is_lightning():
+            self._drop_payment_note(invoice_id)  # Platurum (BR-696, plan v2 Р4): before delete_payment_info
         self._invoices.pop(invoice_id, None)
         self._paid_invoice_keys_cache.discard(invoice_id)
         if inv.is_lightning() and self.lnworker \

@@ -9930,6 +9930,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Ricevonto"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Provizanto"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Priskribo fare de la ricevonto"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Teknikaj ecoj"
@@ -10035,14 +10047,6 @@ msgstr "Sekva"
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Ŝalti ensaluton"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Ricevonto"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Provizanto"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

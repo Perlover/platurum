@@ -361,6 +361,13 @@ class OfferPayment:
                 del _sessions[self.key]
             for cb in (self._cb_succeeded, self._cb_failed, self._cb_htlc):
                 util.unregister_callback(cb)
+            hashes = list(self.hashes)
+        # Platurum (BR-696, track pay-label plan v2 Р4): the note sent with an invoice that was not paid (the first of two
+        # as well) does not stay as a label
+        try:
+            self.wallet.drop_unmade_payment_notes_and_save(hashes)
+        except Exception as e:
+            _logger.info(f'offer payment: payment notes: {type(e).__name__}')
         try:
             self.hooks.on_changed()
         except Exception as e:

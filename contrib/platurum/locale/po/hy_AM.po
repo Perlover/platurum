@@ -9930,6 +9930,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Ստացող"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Մատակարար"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Նկարագրություն ստացողից"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Տեխնիկական հատկություններ"
@@ -10035,14 +10047,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Միացնել մուտքը"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Ստացող"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Մատակարար"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

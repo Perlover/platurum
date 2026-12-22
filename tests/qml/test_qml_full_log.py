@@ -1652,7 +1652,7 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
         # the controls: these lines are logged (upstream-490: since upstream 4.9.0, #11384 and #11395, their writers name
         # no secret — the log itself holds none, before any cut)
         for control in (" | payment_identifier.PaymentIdentifier | LNURL data: LNURL3Data(service.example, "
-                        "default_description='gift', min_withdrawable_sat=1, max_withdrawable_sat=2)",
+                        "min_withdrawable_sat=1, max_withdrawable_sat=2)",
                         "LNURLError('LNURL server returned HTTP status 503')",
                         ' | wizard | configuring proxy: ', ' | wizard | configuring server: server=',
                         " | gui.qml.qeapp | received intent: scheme='lightning'"):

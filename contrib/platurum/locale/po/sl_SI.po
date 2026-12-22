@@ -10018,6 +10018,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr "Prekliči"
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Prejemnik"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Ponudnik"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Prejemnikov opis"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Tehnične lastnosti"
@@ -10123,14 +10135,6 @@ msgstr "Naprej"
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Omogoči prijavo"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Prejemnik"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Ponudnik"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"

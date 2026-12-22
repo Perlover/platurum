@@ -43,11 +43,11 @@ msgstr ""
 msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
 msgstr ""
 
-#: electrum/channel_watch.py:748
+#: electrum/channel_watch.py:749
 msgid "Open Platurum from time to time: Android may pause apps that are not opened for a long time, and then Platurum cannot protect your channels while it is closed."
 msgstr ""
 
-#: electrum/channel_watch.py:755
+#: electrum/channel_watch.py:756
 msgid "Reminders to open Platurum"
 msgstr ""
 
@@ -7583,7 +7583,7 @@ msgstr ""
 msgid "You did not allow a direct connection to the recipient."
 msgstr ""
 
-#: electrum/offer_pay.py:100 electrum/gui/qml/components_m3/main.qml:1105
+#: electrum/offer_pay.py:100 electrum/gui/qml/components_m3/main.qml:1106
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
@@ -8242,7 +8242,7 @@ msgid "Supported Coins"
 msgstr ""
 
 #: electrum/plugins/keepkey/qt.py:475 electrum/plugins/trezor/qt.py:657
-#: electrum/simple_config.py:1102
+#: electrum/simple_config.py:1104
 msgid "Language"
 msgstr ""
 
@@ -9316,19 +9316,19 @@ msgstr ""
 msgid "The QR detection library is not available."
 msgstr ""
 
-#: electrum/simple_config.py:758
+#: electrum/simple_config.py:760
 msgid "Select server automatically"
 msgstr ""
 
-#: electrum/simple_config.py:759
+#: electrum/simple_config.py:761
 msgid "If auto-connect is enabled, Electrum will always use a server that is on the longest blockchain. If it is disabled, you have to choose a server you want to use. Electrum will warn you if your server is lagging."
 msgstr ""
 
-#: electrum/simple_config.py:764
+#: electrum/simple_config.py:766
 msgid "Only connect to one server (full trust)"
 msgstr ""
 
-#: electrum/simple_config.py:766
+#: electrum/simple_config.py:768
 msgid ""
 "This is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.\n"
 "\n"
@@ -9337,84 +9337,84 @@ msgid ""
 "Getting block headers from multiple sources is useful to detect lagging servers, chain splits, and forks. Chain split detection is security-critical for determining number of confirmations."
 msgstr ""
 
-#: electrum/simple_config.py:796
+#: electrum/simple_config.py:798
 msgid "Merge duplicate outputs"
 msgstr ""
 
-#: electrum/simple_config.py:797
+#: electrum/simple_config.py:799
 msgid "Merge transaction outputs that pay to the same address into a single output that pays the sum of the original amounts."
 msgstr ""
 
-#: electrum/simple_config.py:802
+#: electrum/simple_config.py:804
 msgid "Spend only confirmed coins"
 msgstr ""
 
-#: electrum/simple_config.py:803
+#: electrum/simple_config.py:805
 msgid "Spend only confirmed inputs."
 msgstr ""
 
-#: electrum/simple_config.py:808
+#: electrum/simple_config.py:810
 msgid "Enable output value rounding"
 msgstr ""
 
-#: electrum/simple_config.py:810
+#: electrum/simple_config.py:812
 msgid "Set the value of the change output so that it has similar precision to the other outputs."
 msgstr ""
 
-#: electrum/simple_config.py:811
+#: electrum/simple_config.py:813
 msgid "This might improve your privacy somewhat."
 msgstr ""
 
-#: electrum/simple_config.py:812
+#: electrum/simple_config.py:814
 msgid "If enabled, at most 100 satoshis might be lost due to this, per transaction."
 msgstr ""
 
-#: electrum/simple_config.py:827
+#: electrum/simple_config.py:829
 msgid "Send change to Lightning"
 msgstr ""
 
-#: electrum/simple_config.py:828
+#: electrum/simple_config.py:830
 msgid "When possible, send transaction change to your Lightning balance using a swap. Swap fees apply. Otherwise, change stays on-chain."
 msgstr ""
 
-#: electrum/simple_config.py:833
+#: electrum/simple_config.py:835
 msgid "Submarine Payments"
 msgstr ""
 
-#: electrum/simple_config.py:834
+#: electrum/simple_config.py:836
 msgid "Send onchain payments directly from your Lightning balance with a submarine swap. This allows you to do onchain transactions even if your entire wallet balance is inside Lightning channels."
 msgstr ""
 
-#: electrum/simple_config.py:840
+#: electrum/simple_config.py:842
 msgid "Avoid spending from used addresses"
 msgstr ""
 
-#: electrum/simple_config.py:841
+#: electrum/simple_config.py:843
 msgid ""
 "Automatically freeze coins received to already used addresses.\n"
 "This can eliminate a serious privacy issue where a malicious user can track your spends by sending small payments\n"
 "to a previously-paid address of yours that would then be included with unrelated inputs in your future payments."
 msgstr ""
 
-#: electrum/simple_config.py:847
+#: electrum/simple_config.py:849
 msgid ""
 "Allows partial updates to be written to disk for the wallet DB.\n"
 "If disabled, the full wallet file is written to disk for every change. Experimental."
 msgstr ""
 
-#: electrum/simple_config.py:856
+#: electrum/simple_config.py:858
 msgid "Download historical rates"
 msgstr ""
 
-#: electrum/simple_config.py:860
+#: electrum/simple_config.py:862
 msgid "Show Capital Gains"
 msgstr ""
 
-#: electrum/simple_config.py:864
+#: electrum/simple_config.py:866
 msgid "Show Fiat balances"
 msgstr ""
 
-#: electrum/simple_config.py:869
+#: electrum/simple_config.py:871
 msgid ""
 "By default the client does not listen on any port for incoming BOLT-08 transports.\n"
 "Set this to an interface:port combination, such as 'localhost:9735', to open a port and start listening.\n"
@@ -9422,41 +9422,41 @@ msgid ""
 "Note: if you open multiple lightning wallets, they will all try to bind the same port, conflict, and only the first will succeed."
 msgstr ""
 
-#: electrum/simple_config.py:880
+#: electrum/simple_config.py:882
 msgid "Use trampoline routing"
 msgstr ""
 
-#: electrum/simple_config.py:881
+#: electrum/simple_config.py:883
 msgid ""
 "Lightning payments require finding a path through the Lightning Network. You may use trampoline routing, or local routing (gossip).\n"
 "\n"
 "With local routing, Platurum downloads the map of the Lightning Network: the first download takes tens of megabytes and a few minutes, then only small updates. If you use trampoline, you can only open channels with trampoline nodes."
 msgstr ""
 
-#: electrum/simple_config.py:887
+#: electrum/simple_config.py:889
 msgid "Update the network graph in the background"
 msgstr ""
 
-#: electrum/simple_config.py:888
+#: electrum/simple_config.py:890
 msgid ""
 "If you do not use trampoline routing, payments are routed using the graph of the Lightning Network that is stored on this device. While the app is not in use, the graph gets outdated, and payments made right after opening the app take longer or fail.\n"
 "\n"
 "With this option, the app updates the graph every few hours while it is not in use. This uses some data and battery."
 msgstr ""
 
-#: electrum/simple_config.py:897
+#: electrum/simple_config.py:899
 msgid "Only on unmetered networks (Wi-Fi)"
 msgstr ""
 
-#: electrum/simple_config.py:905
+#: electrum/simple_config.py:907
 msgid "Only while charging"
 msgstr ""
 
-#: electrum/simple_config.py:914
+#: electrum/simple_config.py:916
 msgid "Create recoverable channels"
 msgstr ""
 
-#: electrum/simple_config.py:915
+#: electrum/simple_config.py:917
 msgid ""
 "Add extra data to your channel funding transactions, so that a static backup can be recovered from your seed.\n"
 "\n"
@@ -9465,152 +9465,152 @@ msgid ""
 "If this is enabled, other nodes cannot open a channel to you. Channel recovery data is encrypted, so that only your wallet can decrypt it. However, blockchain analysis will be able to tell that the transaction was probably created by Electrum."
 msgstr ""
 
-#: electrum/simple_config.py:928
+#: electrum/simple_config.py:930
 msgid "Max lightning fees to pay"
 msgstr ""
 
-#: electrum/simple_config.py:929
+#: electrum/simple_config.py:931
 msgid ""
 "When sending lightning payments, this value is an upper bound for the fees we allow paying, proportional to the payment amount. The fees are paid in addition to the payment amount, by the sender.\n"
 "\n"
 "Warning: setting this to too low will result in lots of payment failures."
 msgstr ""
 
-#: electrum/simple_config.py:936
+#: electrum/simple_config.py:938
 msgid "Max lightning fees to pay for small payments"
 msgstr ""
 
-#: electrum/simple_config.py:974
+#: electrum/simple_config.py:976
 msgid "Color theme"
 msgstr ""
 
-#: electrum/simple_config.py:983
+#: electrum/simple_config.py:985
 msgid "Download missing data"
 msgstr ""
 
-#: electrum/simple_config.py:985
+#: electrum/simple_config.py:987
 msgid ""
 "Download parent transactions from the network.\n"
 "Allows filling in missing fee and input details."
 msgstr ""
 
-#: electrum/simple_config.py:990
+#: electrum/simple_config.py:992
 msgid "For CoinJoin; strip privates"
 msgstr ""
 
-#: electrum/simple_config.py:994
+#: electrum/simple_config.py:996
 msgid "For hardware device; include xpubs"
 msgstr ""
 
-#: electrum/simple_config.py:999
+#: electrum/simple_config.py:1001
 msgid "Show inputs and outputs"
 msgstr ""
 
-#: electrum/simple_config.py:1003
+#: electrum/simple_config.py:1005
 msgid "Edit fees manually"
 msgstr ""
 
-#: electrum/simple_config.py:1007
+#: electrum/simple_config.py:1009
 msgid "Edit Locktime"
 msgstr ""
 
-#: electrum/simple_config.py:1017
+#: electrum/simple_config.py:1019
 msgid "Prevent screenshots"
 msgstr ""
 
-#: electrum/simple_config.py:1020
+#: electrum/simple_config.py:1022
 msgid "Signals Windows to disallow recordings and screenshots of the application window. There is no guarantee Windows will respect this signal."
 msgstr ""
 
-#: electrum/simple_config.py:1039
+#: electrum/simple_config.py:1041
 msgid "Zeros after decimal point"
 msgstr ""
 
-#: electrum/simple_config.py:1040
+#: electrum/simple_config.py:1042
 msgid "Number of zeros displayed after the decimal point. For example, if this is set to 2, \"1.\" will be displayed as \"1.00\""
 msgstr ""
 
-#: electrum/simple_config.py:1044
+#: electrum/simple_config.py:1046
 msgid "Show Lightning amounts with msat precision"
 msgstr ""
 
-#: electrum/simple_config.py:1048
+#: electrum/simple_config.py:1050
 msgid "Add thousand separators to bitcoin amounts"
 msgstr ""
 
-#: electrum/simple_config.py:1053
+#: electrum/simple_config.py:1055
 msgid "Online Block Explorer"
 msgstr ""
 
-#: electrum/simple_config.py:1054
+#: electrum/simple_config.py:1056
 msgid "Choose which online block explorer to use for functions that open a web browser"
 msgstr ""
 
-#: electrum/simple_config.py:1059
+#: electrum/simple_config.py:1061
 msgid "Video Device"
 msgstr ""
 
-#: electrum/simple_config.py:1060
+#: electrum/simple_config.py:1062
 msgid "For scanning QR codes."
 msgstr ""
 
-#: electrum/simple_config.py:1061
+#: electrum/simple_config.py:1063
 msgid "QR scanning requires Qt Multimedia and zxing-cpp."
 msgstr ""
 
-#: electrum/simple_config.py:1067
+#: electrum/simple_config.py:1069
 msgid "OpenAlias record, used to receive coins and to sign payment requests."
 msgstr ""
 
-#: electrum/simple_config.py:1068
+#: electrum/simple_config.py:1070
 msgid "The following alias providers are available:"
 msgstr ""
 
-#: electrum/simple_config.py:1076
+#: electrum/simple_config.py:1078
 msgid "Automatically check for software updates"
 msgstr ""
 
-#: electrum/simple_config.py:1080
+#: electrum/simple_config.py:1082
 msgid "Write logs to file"
 msgstr ""
 
-#: electrum/simple_config.py:1081
+#: electrum/simple_config.py:1083
 msgid "Debug logs can be persisted to disk. These are useful for troubleshooting."
 msgstr ""
 
-#: electrum/simple_config.py:1085
+#: electrum/simple_config.py:1087
 msgid "Old log files get deleted on startup, with only the newest few being kept."
 msgstr ""
 
-#: electrum/simple_config.py:1089
+#: electrum/simple_config.py:1091
 msgid "Secret key of the labels that replace private data in the logs the user shares."
 msgstr ""
 
-#: electrum/simple_config.py:1094
+#: electrum/simple_config.py:1096
 msgid "Old log files get deleted on startup. This value limits the max total size of the old log files kept, and also separately the max size of the current log file. Hence, the max disk usage will be twice this value."
 msgstr ""
 
-#: electrum/simple_config.py:1103
+#: electrum/simple_config.py:1105
 msgid "Select which language is used in the GUI (after restart)."
 msgstr ""
 
-#: electrum/simple_config.py:1153
+#: electrum/simple_config.py:1155
 msgid "Nostr relays"
 msgstr ""
 
-#: electrum/simple_config.py:1155
+#: electrum/simple_config.py:1157
 msgid "Nostr relays are used to send and receive submarine swap offers."
 msgstr ""
 
-#: electrum/simple_config.py:1156
+#: electrum/simple_config.py:1158
 msgid "These relays are also used for some plugins, e.g. Nostr Wallet Connect or Nostr Cosigner"
 msgstr ""
 
-#: electrum/simple_config.py:1174
+#: electrum/simple_config.py:1176
 msgid "Amount that must be kept on-chain in order to sweep anchor output channels"
 msgstr ""
 
-#: electrum/simple_config.py:1175
+#: electrum/simple_config.py:1177
 msgid "Do not set this below dust limit"
 msgstr ""
 
@@ -15405,14 +15405,14 @@ msgid "Using different wallet passwords is not supported."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:578
-#: electrum/gui/qml/components_m3/main.qml:863
+#: electrum/gui/qml/components_m3/main.qml:864
 msgctxt "WalletDetails|"
 msgid "Biometric Authentication"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:580
-#: electrum/gui/qml/components_m3/main.qml:842
-#: electrum/gui/qml/components_m3/main.qml:857
+#: electrum/gui/qml/components_m3/main.qml:843
+#: electrum/gui/qml/components_m3/main.qml:858
 msgctxt "WalletDetails|"
 msgid "Biometric authentication disabled. You can enable it again in the settings."
 msgstr ""
@@ -15892,22 +15892,22 @@ msgid "Network"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/main.qml:656
-#: electrum/gui/qml/components_m3/main.qml:1008
+#: electrum/gui/qml/components_m3/main.qml:1009
 msgctxt "main|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:748
+#: electrum/gui/qml/components_m3/main.qml:749
 msgctxt "main|"
 msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:783
+#: electrum/gui/qml/components_m3/main.qml:784
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1187
+#: electrum/gui/qml/components_m3/main.qml:1188
 msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""

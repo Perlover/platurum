@@ -464,7 +464,7 @@ def calc_hops_data_for_payment(
         }
         hops_data.append(
             OnionHopsDataSingle(payload=hop_payload))
-        amt += route_edge.fee_for_edge(amt)
+        amt += route_edge.fee_of_start_node(amt, way_in=route[edge_index - 1])
         cltv_abs += route_edge.cltv_delta
     hops_data.reverse()
     return hops_data, amt, cltv_abs
@@ -525,6 +525,7 @@ def calc_hops_data_for_blinded_payment(
 
     # payloads for the unblinded part of the path, backwards from pre-IP node (excluding the first edge)
     for i, route_edge in enumerate(reversed(route_to_introduction_point[1:])):
+        way_in = route_to_introduction_point[len(route_to_introduction_point) - 2 - i]  # the edge before route_edge
         hop_payload = {
             "amt_to_forward": {"amt_to_forward": amt},
             "outgoing_cltv_value": {"outgoing_cltv_value": cltv_abs},
@@ -532,7 +533,7 @@ def calc_hops_data_for_blinded_payment(
         }
 
         hops_data.append(OnionHopsDataSingle(payload=hop_payload))
-        amt += route_edge.fee_for_edge(amt)
+        amt += route_edge.fee_of_start_node(amt, way_in=way_in)
         cltv_abs += route_edge.cltv_delta
 
         _logger.debug(f'route_edge[{len(route_to_introduction_point) - 1 - i}].payload: ' + repr(hop_payload) + \

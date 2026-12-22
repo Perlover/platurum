@@ -26,7 +26,7 @@
 import json
 import queue
 from collections import defaultdict
-from typing import Sequence, Tuple, Optional, Dict, TYPE_CHECKING, Set, Callable, NamedTuple, Container, Mapping
+from typing import Sequence, Tuple, Optional, Dict, TYPE_CHECKING, Set, Callable, NamedTuple, Container, Mapping, FrozenSet
 import time
 import threading
 from threading import RLock
@@ -96,6 +96,14 @@ DRY_DIRECTION_PENALTY_MSAT = 10**11
 DryDirections = Mapping[bytes, Mapping[bytes, int]]
 
 
+class RefusedWaysIn(NamedTuple):
+    """Platurum (BR-699, track inbound-fee D5): the ways into a node that path finding leaves out in one payment, as the
+    node refused what we pay it for them (see LNWallet._refused_ways_in). Unlike a dry direction they are excluded, at every
+    penalty weight: the node would refuse the same again. Never our own channels, nor the ways into the destination."""
+    channels: FrozenSet[Tuple[ShortChannelID, bytes]] = frozenset()  # (channel, the node it leads into)
+    nodes: FrozenSet[bytes] = frozenset()  # nodes that no other node may forward to
+
+
 def penalty_base_msat(amount_msat: int) -> int:
     return min(max(amount_msat * PENALTY_BASE_MILLIONTHS // 1_000_000, DEFAULT_PENALTY_BASE_MSAT), MAX_PENALTY_BASE_MSAT)
 
@@ -151,6 +159,20 @@ def fee_for_edge_msat(forwarded_amount_msat: int, fee_base_msat: int, fee_propor
            + (forwarded_amount_msat * fee_proportional_millionths // 1_000_000)
 
 
+def fee_with_way_in_msat(
+        outgoing_fee_msat: int, *, forwarded_amount_msat: int, inbound_fee_base_msat: int, inbound_fee_proportional_millionths: int,
+) -> int:
+    """Platurum (BR-698, track inbound-fee D1): what a node gets for forwarding an amount: its outgoing fee, plus what it
+    takes for the channel the htlc arrives over (counted on the amount and the outgoing fee; negative: a discount), together
+    never less than nothing. The inbound part is rounded up, a discount toward zero: at most 1 msat too much, while a node
+    that rounds otherwise than we guess would refuse 1 msat too little."""
+    if not inbound_fee_base_msat and not inbound_fee_proportional_millionths:
+        return outgoing_fee_msat
+    amount_msat = forwarded_amount_msat + outgoing_fee_msat
+    inbound_fee_msat = inbound_fee_base_msat - (-amount_msat * inbound_fee_proportional_millionths // 1_000_000)
+    return max(0, outgoing_fee_msat + inbound_fee_msat)
+
+
 @dataclasses.dataclass(slots=True, kw_only=True, repr=False)
 class PathEdge:
     start_node: bytes
@@ -178,8 +200,23 @@ class RouteEdge(PathEdge):
     node_features: int  # note: for end_node!
     # the scid for the onion, if it differs from short_channel_id (see PRIVATE_ROUTE_EDGE_LOCAL_BLOCK)
     onion_short_channel_id: Optional[ShortChannelID] = None
+    # Platurum (BR-698): what end_node charges for an htlc that arrives over this channel, if it forwards it
+    inbound_fee_base_msat: int = 0
+    inbound_fee_proportional_millionths: int = 0
+
+    def fee_of_start_node(self, amount_msat: int, *, way_in: Optional['RouteEdge']) -> int:
+        """what start_node gets for forwarding amount_msat over this channel, the htlc arriving over way_in, the edge before
+        this one in the route (None: we forward it ourselves). Every sum of the fees of a route is made of this."""
+        fee_msat = self.fee_for_edge(amount_msat)
+        if way_in is None:
+            return fee_msat
+        return fee_with_way_in_msat(
+            fee_msat, forwarded_amount_msat=amount_msat,
+            inbound_fee_base_msat=way_in.inbound_fee_base_msat,
+            inbound_fee_proportional_millionths=way_in.inbound_fee_proportional_millionths)
 
     def fee_for_edge(self, amount_msat: int) -> int:
+        """the outgoing fee of start_node alone, see fee_of_start_node"""
         return fee_for_edge_msat(forwarded_amount_msat=amount_msat,
                                  fee_base_msat=self.fee_base_msat,
                                  fee_proportional_millionths=self.fee_proportional_millionths)
@@ -244,9 +281,9 @@ def is_route_within_budget(
         return False
     amt = amount_msat_for_dest
     cltv_cost_of_route = 0  # excluding cltv_delta_for_dest
-    paying_edges = route[(0 if we_are_forwarding else 1):]
-    for route_edge in reversed(paying_edges):
-        amt += route_edge.fee_for_edge(amt)
+    for edge_index in range(len(route) - 1, (-1 if we_are_forwarding else 0), -1):
+        route_edge = route[edge_index]
+        amt += route_edge.fee_of_start_node(amt, way_in=route[edge_index - 1] if edge_index > 0 else None)
         cltv_cost_of_route += route_edge.cltv_delta
     fee_cost = amt - amount_msat_for_dest
     # check against budget
@@ -1026,9 +1063,10 @@ class LNPathFinder(Logger):
             private_route_edges: Dict[ShortChannelID, RouteEdge] = None,
             now: int,  # unix ts
             penalty_weight: float = 1,
+            channel_policy_backwards: Optional[Policy],  # of end_node
     ) -> Tuple[float, int]:
         """Heuristic cost (distance metric) of going through a channel.
-        Returns (heuristic_cost, fee_for_edge_msat).
+        Returns (heuristic_cost, fee_for_edge_msat): the outgoing fee of start_node.
         penalty_weight scales the costs other than the fee. With 0, the cost is the fee,
         and the other costs only break ties.
         """
@@ -1045,8 +1083,6 @@ class LNPathFinder(Logger):
         if channel_policy is None:
             return float('inf'), 0
         # channels that did not publish both policies often return temporary channel failure
-        channel_policy_backwards = self.channel_db.get_policy_for_node(
-            short_channel_id, end_node, my_channels=my_channels, private_route_edges=private_route_edges, now=now)
         if (channel_policy_backwards is None
                 and not is_mine
                 and short_channel_id not in private_route_edges):
@@ -1116,6 +1152,7 @@ class LNPathFinder(Logger):
             penalty_weight: float = 1,
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
+            refused_ways_in: Optional[RefusedWaysIn] = None,
     ) -> Dict[bytes, PathEdge]:
         # note: we don't lock self.channel_db, so while the path finding runs,
         #       the underlying graph could potentially change... (not good but maybe ~OK?)
@@ -1134,12 +1171,17 @@ class LNPathFinder(Logger):
         distance_from_start[nodeB] = 0
         previous_hops = {}  # type: Dict[bytes, PathEdge]
         nodes_to_explore = queue.PriorityQueue()
-        nodes_to_explore.put((0, invoice_amount_msat or 0, nodeB))  # order of fields (in tuple) matters!
+        # order of fields (in tuple) matters! The last one is the outgoing fee of the node, part of the amount: what it takes
+        # for the way in depends on the channel before it, and is added when that one is looked at.
+        nodes_to_explore.put((0, invoice_amount_msat or 0, nodeB, 0))
+        # Platurum (BR-698, D3): a discount for the way in can make a step cost less than nothing, so a shorter distance to a
+        # node may be found after the paths over it were extended. It is not taken: previous_hops could form a loop.
+        explored = set()  # type: Set[bytes]
         now = int(time.time())
 
         # main loop of search
         while nodes_to_explore.qsize() > 0:
-            dist_to_edge_endnode, amount_msat, edge_endnode = nodes_to_explore.get()
+            dist_to_edge_endnode, amount_msat, edge_endnode, outgoing_fee_msat = nodes_to_explore.get()
             if edge_endnode == nodeA and previous_hops:  # previous_hops check for circular paths
                 self.logger.info(f"found a path. cost={dist_to_edge_endnode:.0f} (fees and penalties, msat)")
                 break
@@ -1148,6 +1190,9 @@ class LNPathFinder(Logger):
                 # so instead of decreasing priorities, we add items again into the queue.
                 # so there are duplicates in the queue, that we discard now:
                 continue
+
+            if edge_endnode != nodeA:  # (the start of a circular path is reached again)
+                explored.add(edge_endnode)
 
             if nodeA == nodeB:  # we want circular paths
                 if not previous_hops:  # in the first node exploration step, we only take receiving channels
@@ -1169,16 +1214,39 @@ class LNPathFinder(Logger):
                 if channel_info is None:
                     continue
                 edge_startnode = channel_info.node2_id if channel_info.node1_id == edge_endnode else channel_info.node1_id
+                if edge_startnode in explored:
+                    # Not relabelled, see above, so all that follows would be for nothing.
+                    # A budget cut here would not be told to search_info: it does not stand between us and a path, as the
+                    # node was reached within the budget; a cut that leads to a node not explored yet is told below.
+                    continue
                 if node_filter:
                     node_info = self.channel_db.get_node_info_for_node_id(edge_startnode)
                     if not node_filter(edge_startnode, node_info):
                         continue
                 is_mine = edge_channel_id in my_sending_channels
-                if edge_startnode == nodeA and my_sending_channels:  # payment outgoing, on our channel
-                    if edge_channel_id not in my_sending_channels:
-                        continue
+                is_first_channel = edge_startnode == nodeA and my_sending_channels  # payment outgoing, on our channel
+                if is_first_channel and edge_channel_id not in my_sending_channels:
+                    continue
+                endnode_forwards = edge_endnode != nodeB  # (else it is the destination)
+                if (refused_ways_in is not None and endnode_forwards
+                        and ((edge_channel_id, edge_endnode) in refused_ways_in.channels
+                             or (edge_endnode in refused_ways_in.nodes and edge_startnode != nodeA))):
+                    continue
+                endnode_policy = self.channel_db.get_policy_for_node(
+                    edge_channel_id, edge_endnode,
+                    my_channels=my_sending_channels, private_route_edges=private_route_edges, now=now)
+                # what has to arrive at edge_endnode over this channel
+                amount_over_channel_msat = amount_msat
+                if (endnode_policy is not None and endnode_forwards and not ignore_amount_constraints
+                        and (endnode_policy.inbound_fee_base_msat or endnode_policy.inbound_fee_proportional_millionths)):
+                    forwarded_amount_msat = amount_msat - outgoing_fee_msat
+                    amount_over_channel_msat = forwarded_amount_msat + fee_with_way_in_msat(
+                        outgoing_fee_msat, forwarded_amount_msat=forwarded_amount_msat,
+                        inbound_fee_base_msat=endnode_policy.inbound_fee_base_msat,
+                        inbound_fee_proportional_millionths=endnode_policy.inbound_fee_proportional_millionths)
+                if is_first_channel:
                     if not ignore_amount_constraints \
-                            and not my_sending_channels[edge_channel_id].can_pay(amount_msat, check_frozen=True):
+                            and not my_sending_channels[edge_channel_id].can_pay(amount_over_channel_msat, check_frozen=True):
                         # note: in case of MPP, we might be constructing multiple routes for different HTLCs around the same time,
                         #       and only a tiny bit later will the HTLCs get added to the channels. If another HTLC has not been
                         #       added yet but we already selected to use the same channel for it, this "can_pay()" can return a false positive.
@@ -1187,7 +1255,7 @@ class LNPathFinder(Logger):
                     short_channel_id=edge_channel_id,
                     start_node=edge_startnode,
                     end_node=edge_endnode,
-                    payment_amt_msat=amount_msat,
+                    payment_amt_msat=amount_over_channel_msat,
                     ignore_costs=(edge_startnode == nodeA),
                     ignore_amount_constraints=ignore_amount_constraints,
                     is_mine=is_mine,
@@ -1195,7 +1263,9 @@ class LNPathFinder(Logger):
                     private_route_edges=private_route_edges,
                     now=now,
                     penalty_weight=penalty_weight,
+                    channel_policy_backwards=endnode_policy,
                 )
+                edge_cost += amount_over_channel_msat - amount_msat  # what edge_endnode takes, or gives back, for this way in
                 if penalty_weight and self._is_node_likely_offline(edge_startnode, now=now):
                     edge_cost += OFFLINE_NODE_PENALTY_MSAT
                 if (penalty_weight and dry_directions
@@ -1205,7 +1275,7 @@ class LNPathFinder(Logger):
                         and invoice_amount_msat >= dry_from_msat):
                     # (the search runs from the destination: edge_endnode's path onward is final by now)
                     edge_cost += DRY_DIRECTION_PENALTY_MSAT
-                amount_to_forward_msat = amount_msat + fee_for_edge_msat
+                amount_to_forward_msat = amount_over_channel_msat + fee_for_edge_msat
                 if max_fee_msat is not None and amount_to_forward_msat - invoice_amount_msat > max_fee_msat:
                     # The path would exceed the fee budget: don't extend it, so that the node can be
                     # reached over another path within the budget. Note: as we keep one path per node,
@@ -1220,7 +1290,7 @@ class LNPathFinder(Logger):
                         start_node=edge_startnode,
                         end_node=edge_endnode,
                         short_channel_id=ShortChannelID(edge_channel_id))
-                    nodes_to_explore.put((alt_dist_to_neighbour, amount_to_forward_msat, edge_startnode))
+                    nodes_to_explore.put((alt_dist_to_neighbour, amount_to_forward_msat, edge_startnode, fee_for_edge_msat))
             # for circular paths, we already explored the end node, but this
             # is also our start node, so set it to unexplored
             if edge_endnode == nodeB and nodeA == nodeB:
@@ -1241,6 +1311,7 @@ class LNPathFinder(Logger):
             penalty_weight: float = 1,
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
+            refused_ways_in: Optional[RefusedWaysIn] = None,
     ) -> Optional[LNPaymentPath]:
         """Return a path from nodeA to nodeB.
         With max_fee_msat, paths whose fees (not counting the first channel) exceed it are not considered,
@@ -1248,6 +1319,7 @@ class LNPathFinder(Logger):
         penalty_weight scales the costs other than the fees (liquidity penalties, cltv). With 0, return the
         path with the lowest fees among channels that can be used, the other costs only breaking ties.
         dry_directions: see DRY_DIRECTION_PENALTY_MSAT.
+        refused_ways_in: see RefusedWaysIn.
         """
         assert type(nodeA) is bytes
         assert type(nodeB) is bytes
@@ -1265,7 +1337,8 @@ class LNPathFinder(Logger):
             max_fee_msat=max_fee_msat,
             penalty_weight=penalty_weight,
             search_info=search_info,
-            dry_directions=dry_directions)
+            dry_directions=dry_directions,
+            refused_ways_in=refused_ways_in)
 
         if nodeA not in previous_hops:
             return None  # no path found
@@ -1315,7 +1388,7 @@ class LNPathFinder(Logger):
             private_route_edges = {}
         route = []
         prev_end_node = path[0].start_node
-        for path_edge in path:
+        for edge_index, path_edge in enumerate(path):
             short_channel_id = path_edge.short_channel_id
             _endnodes = self.channel_db.get_endnodes_for_chan(short_channel_id, my_channels=my_channels)
             if _endnodes and sorted(_endnodes) != sorted([path_edge.start_node, path_edge.end_node]):
@@ -1337,6 +1410,17 @@ class LNPathFinder(Logger):
                     start_node=path_edge.start_node,
                     end_node=path_edge.end_node,
                     node_info=node_info)
+            if edge_index < len(path) - 1:  # (the last node forwards nothing over this route)
+                endnode_policy = self.channel_db.get_policy_for_node(
+                    short_channel_id=short_channel_id,
+                    node_id=path_edge.end_node,
+                    my_channels=my_channels,
+                    private_route_edges=private_route_edges)
+                if endnode_policy is not None:
+                    route_edge = dataclasses.replace(
+                        route_edge,
+                        inbound_fee_base_msat=endnode_policy.inbound_fee_base_msat,
+                        inbound_fee_proportional_millionths=endnode_policy.inbound_fee_proportional_millionths)
             route.append(route_edge)
             prev_end_node = path_edge.end_node
         return route
@@ -1354,6 +1438,7 @@ class LNPathFinder(Logger):
             penalty_weight: float = 1,
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
+            refused_ways_in: Optional[RefusedWaysIn] = None,
     ) -> Optional[LNPaymentRoute]:
         route = None
         if not path:
@@ -1366,7 +1451,8 @@ class LNPathFinder(Logger):
                 max_fee_msat=max_fee_msat,
                 penalty_weight=penalty_weight,
                 search_info=search_info,
-                dry_directions=dry_directions)
+                dry_directions=dry_directions,
+                refused_ways_in=refused_ways_in)
         if path:
             route = self.create_route_from_path(
                 path, my_channels=my_sending_channels, private_route_edges=private_route_edges)

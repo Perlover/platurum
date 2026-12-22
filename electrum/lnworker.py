@@ -26,7 +26,7 @@ import functools
 from functools import partial
 import inspect
 from contextlib import contextmanager
-from collections import defaultdict
+from collections import Counter, defaultdict
 import concurrent
 from concurrent import futures
 import itertools
@@ -107,6 +107,7 @@ from .lnmsg import decode_msg, OnionWireSerializer
 from .lnrouter import (
     RouteEdge, LNPaymentRoute, LNPaymentPath, is_route_within_budget, NoChannelPolicy,
     LNPathInconsistent, fee_for_edge_msat, local_scid_for_route_hint, LNPathFinder, LiquidityHintMgr, DryDirections,
+    RefusedWaysIn,
 )
 from .lnwatcher import LNWatcher
 from .submarine_swaps import SwapManager
@@ -1570,8 +1571,8 @@ def _scid_for_log(edge: 'RouteEdge') -> 'ShortChannelID':
 def _route_fee_msat(route: 'LNPaymentRoute', amount_msat: int) -> int:
     """fee for the route, not counting the first channel (ours), as in the onion we create"""
     amt = amount_msat
-    for edge in reversed(route[1:]):
-        amt += edge.fee_for_edge(amt)
+    for i in range(len(route) - 1, 0, -1):
+        amt += route[i].fee_of_start_node(amt, way_in=route[i - 1])
     return amt - amount_msat
 
 
@@ -1704,6 +1705,9 @@ class PaySession(Logger):
     # Platurum (BR-501, track pay-ceiling D1): after temporary channel failures on this many different channels of a
     # node into the same next node, that direction of the node counts as dry for the rest of the payment
     DRY_DIRECTION_MIN_CHANNELS = 2
+    # Platurum (BR-699, track inbound-fee D5): after refusals over this many different ways into a node, no other node
+    # forwards to it for the rest of the payment: its outgoing price may be the false one, whatever the way in
+    REFUSED_WAYS_IN_PER_NODE = 2
 
     def __init__(
             self,
@@ -1760,6 +1764,10 @@ class PaySession(Logger):
         # Platurum (BR-501, track pay-ceiling D1): (node, the node after its failed channel) ->
         # {the failed channel: the smallest part amount, in msat, it failed for}. For this payment only.
         self._failed_directions = {}  # type: Dict[Tuple[bytes, bytes], Dict[ShortChannelID, int]]
+        # Platurum (BR-699, track inbound-fee D5): (node, the channel an htlc arrived over, what we took for the node's
+        # inbound fee there: base in msat, millionths) it refused as paid too little. For this payment only.
+        self._refused_ways_in = set()  # type: Set[Tuple[bytes, ShortChannelID, int, int]]
+        self.path_is_given = False  # the caller chose the path: nothing is searched, so nothing can be avoided
 
     def diagnostic_name(self):
         pkey = sha256(self.payment_key)
@@ -1942,6 +1950,29 @@ class PaySession(Logger):
             if len(failures) >= k:
                 dry.setdefault(node, {})[after] = sorted(failures.values())[k - 1]
         return dry
+
+    def record_refused_way_in(self, *, route: LNPaymentRoute, sender_idx: int) -> None:
+        """Platurum (BR-699, track inbound-fee D5): the node at sender_idx refused the fee for an htlc that arrived over
+        route[sender_idx], although we paid at least its announced price for the channel out."""
+        edge = route[sender_idx]
+        self._refused_ways_in.add(
+            (edge.end_node, edge.short_channel_id, edge.inbound_fee_base_msat, edge.inbound_fee_proportional_millionths))
+        self.logger.info(f"avoiding {_scid_for_log(edge)} as the way into {edge.end_node.hex()} in this payment, "
+                         f"as long as its inbound fee is {edge.inbound_fee_base_msat}+{edge.inbound_fee_proportional_millionths}ppm")
+
+    def refused_ways_in(self, channel_db: 'ChannelDB') -> RefusedWaysIn:
+        """Platurum (BR-699, track inbound-fee D5): what path finding leaves out now. A refusal counts as long as the price
+        it was about is what the graph says: with a new record of the node the way is open again."""
+        channels = set()
+        for node, scid, *refused_price in self._refused_ways_in:
+            policy = channel_db.get_policy_for_node(scid, node)
+            price = [policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths] if policy else [0, 0]
+            if price == refused_price:
+                channels.add((scid, node))
+        ways_per_node = Counter(node for _scid, node in channels)
+        return RefusedWaysIn(
+            channels=frozenset(channels),
+            nodes=frozenset(node for node, n in ways_per_node.items() if n >= self.REFUSED_WAYS_IN_PER_NODE))
 
     def can_be_deleted(self) -> bool:
         """Returns True iff finished sending htlcs AND all pending htlcs have resolved."""
@@ -4064,7 +4095,8 @@ class LNWallet(Logger):
                     amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat))
             self.handle_error_code_from_failed_htlc(
                 route=route, sender_idx=sender_idx, failure_msg=failure_msg,
-                amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat))
+                amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat),
+                paysession=None if is_forwarding or paysession.path_is_given else paysession)
 
     # the answers of the last node before the recipient when it cannot forward to it: offline, the channel disabled
     # (eclair), the channel or the peer unknown to it now
@@ -4191,6 +4223,8 @@ class LNWallet(Logger):
             parts.append(
                 f"{edge.start_node.hex()[:10]} -[{_scid_for_log(edge)} "
                 f"{edge.fee_base_msat}+{edge.fee_proportional_millionths}ppm cltv {edge.cltv_delta}"
+                + (f", way in {edge.inbound_fee_base_msat}+{edge.inbound_fee_proportional_millionths}ppm"
+                   if edge.inbound_fee_base_msat or edge.inbound_fee_proportional_millionths else "")
                 + (f", {source}" if source else "") + "]->")
         parts.append(route[-1].end_node.hex()[:10] if route else '')
         return ' '.join(parts)
@@ -4202,6 +4236,7 @@ class LNWallet(Logger):
             sender_idx: int,
             failure_msg: OnionRoutingFailure,
             amount_msat: int,
+            paysession: Optional[PaySession] = None,  # of our own payment: remembers a refused way in (BR-699)
     ) -> None:
 
         assert self.channel_db  # cannot be in trampoline mode
@@ -4229,6 +4264,7 @@ class LNWallet(Logger):
         # the nodes up to the one that returned the error are online
         path_finder.report_nodes_online([edge.start_node for edge in route[1:sender_idx + 2]])
 
+        way_in_refused = False
         # handle failure codes that may include a channel update
         if code in failure_codes:
             offset = failure_codes[code]
@@ -4248,10 +4284,18 @@ class LNWallet(Logger):
                 self.logger.info(f'short_channel_id in channel_update does not match our route')
                 blacklist = True
             else:
+                # (before the update is applied: that changes the payload, and may be what makes the prices equal)
+                way_in_refused = (
+                    paysession is not None and code == OnionFailureCode.FEE_INSUFFICIENT
+                    and self._is_way_in_refused(payload, route=route, sender_idx=sender_idx))
                 # apply the channel update or get blacklisted
                 blacklist, handled = self._handle_chanupd_from_failed_htlc(
                     payload, route=route, sender_idx=sender_idx, failure_msg=failure_msg)
                 assert blacklist or handled, "some action has to be taken on a failure with channel update"
+                if way_in_refused:
+                    # Platurum (BR-699): the price of the channel out was paid, so that channel is not to blame
+                    paysession.record_refused_way_in(route=route, sender_idx=sender_idx)
+                    blacklist = False
             # we interpret a temporary channel failure as a liquidity issue
             # in the channel and update our liquidity hints accordingly
             if code == OnionFailureCode.TEMPORARY_CHANNEL_FAILURE:
@@ -4261,7 +4305,8 @@ class LNWallet(Logger):
                     amount_msat,
                     failing_channel=ShortChannelID(failing_channel))
             # the node likely changed the fee or cltv delta of its parallel channels to the same node too
-            if code in (OnionFailureCode.FEE_INSUFFICIENT, OnionFailureCode.INCORRECT_CLTV_EXPIRY) and not blacklist:
+            if code in (OnionFailureCode.FEE_INSUFFICIENT, OnionFailureCode.INCORRECT_CLTV_EXPIRY) \
+                    and not blacklist and not way_in_refused:
                 edge = route[sender_idx + 1]
                 path_finder.liquidity_hints.update_outdated_policy(
                     edge.start_node, edge.end_node,
@@ -4277,6 +4322,25 @@ class LNWallet(Logger):
                 path_finder.report_unknown_next_peer(route[sender_idx + 1].start_node, next_node)
         if blacklist:
             path_finder.add_edge_to_blacklist(short_channel_id=failing_channel)
+
+    def _is_way_in_refused(self, payload: dict, *, route: LNPaymentRoute, sender_idx: int) -> bool:
+        """Platurum (BR-699, track inbound-fee D5): whether a node that finds the fee insufficient must mean what it takes for
+        the way in: the price for the channel out that it states with the refusal (its channel_update, for that channel) is
+        not above the one we paid. Only for a way in between two other nodes: our own channels are never given up for this,
+        there the channel out is avoided."""
+        if sender_idx < 1:
+            return False
+        edge = route[sender_idx + 1]
+        if (payload['fee_base_msat'] > edge.fee_base_msat
+                or payload['fee_proportional_millionths'] > edge.fee_proportional_millionths):
+            return False  # the price has risen: with the new one the same way may do
+        try:
+            # (add_channel_update does not check an update we already have, and takes the signer from the direction the
+            # update itself states: one of the other end of the channel would pass)
+            self.channel_db.verify_channel_update(payload, start_node=edge.start_node)
+        except InvalidGossipMsg:
+            return False
+        return True
 
     def _handle_chanupd_from_failed_htlc(
         self, payload, *,
@@ -4804,6 +4868,8 @@ class LNWallet(Logger):
                     # the first pass was sent: the routes are yielded only once every part of a configuration has one.
                     by_amount = not we_are_forwarding and fwd_trampoline_onion is None
                     dry_directions = paysession.dry_directions()
+                    paysession.path_is_given = full_path is not None
+                    refused_ways_in = paysession.refused_ways_in(self.channel_db) if self.channel_db else None
                     for shares_by_amount in ((True, False) if by_amount else (False,)):
                         order = (sorted(range(len(parts)), key=lambda i: -parts[i][1]) if shares_by_amount
                                  else list(range(len(parts))))
@@ -4830,6 +4896,7 @@ class LNWallet(Logger):
                                         full_path=full_path,
                                         part_budget=part_budget,
                                         dry_directions=dry_directions,
+                                        refused_ways_in=refused_ways_in,
                                     )
                                     dest_amount_msat, dest_budget, dest_cltv_delta = self._blinded_route_target(
                                         paysession, blinded_path, part_amount_msat, part_budget)
@@ -4854,6 +4921,7 @@ class LNWallet(Logger):
                                             max_fee_msat=part_budget.fee_msat,
                                             penalty_weight=paysession.penalty_weight(),
                                             dry_directions=dry_directions,
+                                            refused_ways_in=refused_ways_in,
                                         ))
                                 if not is_route_within_budget(
                                         route, budget=dest_budget,
@@ -4959,6 +5027,7 @@ class LNWallet(Logger):
             full_path: Optional[LNPaymentPath],
             part_budget: PaymentFeeBudget,
             dry_directions: Optional[DryDirections] = None,
+            refused_ways_in: Optional[RefusedWaysIn] = None,
     ) -> Tuple[int, BlindedPathInfo, LNPaymentRoute]:
         """Selects the invoice blinded path to use for a single htlc and creates a route to
         its introduction node. Prefers a direct channel to an introduction node, otherwise
@@ -4998,6 +5067,7 @@ class LNWallet(Logger):
                         max_fee_msat=dest_budget.fee_msat,
                         penalty_weight=paysession.penalty_weight(),
                         dry_directions=dry_directions,
+                        refused_ways_in=refused_ways_in,
                     ))
                 except NoPathFound:
                     continue
@@ -5046,6 +5116,7 @@ class LNWallet(Logger):
             max_fee_msat: Optional[int] = None,  # fee budget of the route
             penalty_weight: float = 1,  # of the costs other than fees, see PaySession.penalty_weight
             dry_directions: Optional[DryDirections] = None,  # see PaySession.dry_directions (pay-ceiling D1)
+            refused_ways_in: Optional[RefusedWaysIn] = None,  # see PaySession.refused_ways_in (inbound-fee D5)
     ) -> LNPaymentRoute:
 
         my_sending_aliases = set(chan.get_local_scid_alias() for chan in my_sending_channels)
@@ -5123,7 +5194,8 @@ class LNWallet(Logger):
             path=full_path,
             my_sending_channels=my_sending_channels,
             private_route_edges=private_route_edges,
-            dry_directions=dry_directions)
+            dry_directions=dry_directions,
+            refused_ways_in=refused_ways_in)
         search_info = {}
         try:
             route = find_route(max_fee_msat=max_fee_msat, penalty_weight=penalty_weight, search_info=search_info)

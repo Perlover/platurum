@@ -23,6 +23,7 @@
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+import io
 import ipaddress
 import time
 import random
@@ -46,7 +47,7 @@ from .lntransport import LNPeerAddr
 from .lnutil import (ShortChannelID, validate_features, IncompatibleOrInsaneFeatures, LnFeatureContexts,
                      InvalidGossipMsg, GossipForwardingMessage, GossipTimestampFilter)
 from .lnverifier import LNChannelVerifier, verify_sig_for_channel_update
-from .lnmsg import decode_msg
+from .lnmsg import decode_msg, read_bigsize_int
 from .crypto import sha256d
 from .lnmsg import FailedToParseMsg
 
@@ -59,6 +60,44 @@ if TYPE_CHECKING:
 
 FLAG_DISABLE   = 1 << 1
 FLAG_DIRECTION = 1 << 0
+
+# Platurum (BR-698, track inbound-fee D2): what a node takes for the way IN is not a field of the channel_update but a TLV
+# record after its fields: two signed 32-bit numbers, the base in msat and the rate in millionths. It is what the node that
+# made the update charges for an htlc that ARRIVES over this channel (its other fields: for one that LEAVES over it).
+_CHANNEL_UPDATE_LEN = 138  # of the raw message, with its type (2 bytes), up to and including htlc_maximum_msat
+_INBOUND_FEE_TLV_TYPE = 55555
+# A discount beyond these is not believed: it is ignored, i.e. the node gets its outgoing fee in full, which it accepts.
+# (an absurd surcharge is kept: the way is dear then, and path finding leaves it out)
+_MIN_INBOUND_FEE_BASE_MSAT = -1_000_000
+_MIN_INBOUND_FEE_PROPORTIONAL_MILLIONTHS = -1_000_000
+
+
+def inbound_fee_from_raw_channel_update(raw: Optional[bytes]) -> Tuple[int, int]:
+    """(base in msat, proportional millionths) a raw channel_update states for the way in; (0, 0) without a record, or
+    with one that is not well-formed or not believed. Never raises: such an update is as good as any other."""
+    if raw is None or len(raw) <= _CHANNEL_UPDATE_LEN:  # (most of them)
+        return 0, 0
+    with io.BytesIO(raw[_CHANNEL_UPDATE_LEN:]) as fd:
+        try:
+            while (tlv_type := read_bigsize_int(fd)) is not None:
+                tlv_len = read_bigsize_int(fd)
+                if tlv_len is None:
+                    return 0, 0
+                value = fd.read(tlv_len)
+                if len(value) != tlv_len:
+                    return 0, 0
+                if tlv_type == _INBOUND_FEE_TLV_TYPE:
+                    if tlv_len != 8:
+                        return 0, 0
+                    base = int.from_bytes(value[:4], 'big', signed=True)
+                    proportional = int.from_bytes(value[4:], 'big', signed=True)
+                    if (base < _MIN_INBOUND_FEE_BASE_MSAT
+                            or proportional < _MIN_INBOUND_FEE_PROPORTIONAL_MILLIONTHS):
+                        return 0, 0
+                    return base, proportional
+        except (FailedToParseMsg, OverflowError):
+            pass
+    return 0, 0
 
 
 class ChannelDBNotLoaded(UserFacingException): pass
@@ -117,9 +156,13 @@ class Policy(NamedTuple):
     message_flags: int
     timestamp: int
     raw: Optional[bytes] = None
+    # Platurum (BR-698): for an htlc that arrives at start_node over this channel, see inbound_fee_from_raw_channel_update
+    inbound_fee_base_msat: int = 0
+    inbound_fee_proportional_millionths: int = 0
 
     @staticmethod
     def from_msg(payload: dict) -> 'Policy':
+        inbound_fee_base_msat, inbound_fee_proportional_millionths = inbound_fee_from_raw_channel_update(payload.get('raw'))
         return Policy(
             key                         = payload['short_channel_id'] + payload['start_node'],
             cltv_delta                  = payload['cltv_expiry_delta'],
@@ -131,6 +174,8 @@ class Policy(NamedTuple):
             channel_flags               = int.from_bytes(payload['channel_flags'], "big"),
             timestamp                   = payload['timestamp'],
             raw                         = payload.get('raw'),
+            inbound_fee_base_msat       = inbound_fee_base_msat,
+            inbound_fee_proportional_millionths = inbound_fee_proportional_millionths,
         )
 
     @staticmethod
@@ -142,6 +187,7 @@ class Policy(NamedTuple):
 
     @staticmethod
     def from_route_edge(route_edge: 'RouteEdge') -> 'Policy':
+        # (no inbound fee: that of a route edge is what its END node charges, and this is the policy of the start node)
         return Policy(
             key=route_edge.short_channel_id + route_edge.start_node,
             cltv_delta=route_edge.cltv_delta,
@@ -333,6 +379,7 @@ def get_mychannel_policy(short_channel_id: bytes, node_id: bytes,
         remote_update_decoded = decode_msg(remote_update_raw)[1]
         remote_update_decoded['timestamp'] = now
         remote_update_decoded['start_node'] = node_id
+        remote_update_decoded['raw'] = remote_update_raw  # its inbound fee is not among the decoded fields
         return Policy.from_msg(remote_update_decoded)
     elif node_id == chan.get_local_pubkey():  # outgoing direction (from us)
         local_update_decoded = decode_msg(chan.get_outgoing_gossip_channel_update())[1]
@@ -590,6 +637,12 @@ class ChannelDB(SqlDB):
             changed |= True
             if verbose:
                 self.logger.info(f'fee_proportional_millionths: {old_policy.fee_proportional_millionths} -> {new_policy.fee_proportional_millionths}')
+        old_inbound_fee = old_policy.inbound_fee_base_msat, old_policy.inbound_fee_proportional_millionths
+        new_inbound_fee = new_policy.inbound_fee_base_msat, new_policy.inbound_fee_proportional_millionths
+        if old_inbound_fee != new_inbound_fee:
+            changed |= True
+            if verbose:
+                self.logger.info(f'inbound fee (base msat, millionths): {old_inbound_fee} -> {new_inbound_fee}')
         if old_policy.channel_flags != new_policy.channel_flags:
             changed |= True
             if verbose:

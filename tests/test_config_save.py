@@ -5,13 +5,15 @@ Behaviour, the real SimpleConfig (and the real Network) over a real folder:
 - TestKill (C1): a child process is killed (SIGKILL) before every single line of save_user_config; what it leaves is read
   by this process. The cell sees to it that the temporary file was met absent, empty and whole.
 - TestPowerCut (C1): the model of a disk of disk_model.py (a second implementation of the rules, no power is cut).
-- TestFile (C2): the rights 0600, a symlink, a full disk, a folder that is gone, two threads, the leftovers of killed saves.
+- TestFile (C2): the rights 0600, symlinks, a full disk, a folder that is gone, two threads, the leftovers of killed saves.
+- TestErrors (C2): no room or an I/O error in any step of a save: the caller hears of it, the old file is whole.
 - TestReading (C5): a config file that cannot be read is an error, never "no config" and never "damaged".
 - TestSetParameters (C3): the choice of the proxy and the server is one save with the folder synced; a kill before it
-  leaves the old choice whole.
+  leaves the old choice whole; a save of another thread in the middle of it never holds a half.
 Expected values: written by hand.
 """
 import builtins
+import contextlib
 import errno
 import json
 import os
@@ -55,6 +57,19 @@ class _Config(ElectrumTestCase):
 
     def on_disk(self) -> dict:
         return json.loads(self.bytes())
+
+    @contextlib.contextmanager
+    def recorded_saves(self):
+        """gives a list that gets what every save puts under the name config, in their order"""
+        saves, real = [], os.replace
+
+        def replace(a, b, **kwargs):
+            if os.path.basename(b) == 'config':
+                with open(a, encoding='utf-8') as f:
+                    saves.append(json.load(f))
+            real(a, b, **kwargs)
+        with mock.patch('os.replace', replace):
+            yield saves
 
 
 # a child per line: forked before the save, it traces save_user_config and kills itself before the k-th line it runs
@@ -184,6 +199,44 @@ class TestFile(_Config):
             self.assertEqual({'config_version': 3, 'a': 2}, json.load(f))
         self.assertEqual(['my_config'], os.listdir(elsewhere))
 
+    def test_links_of_every_kind(self):  # C2, review B6
+        """the temporary file is written beside the target, never beside the link: a rename does not leave its file system"""
+        for name in ('relative', 'a chain', 'dangling'):
+            with self.subTest(name):
+                elsewhere = os.path.join(self.unittest_base_path, name)
+                os.mkdir(elsewhere)
+                target = os.path.join(elsewhere, 'mine')
+                if name != 'dangling':
+                    with open(target, 'w') as f:
+                        f.write('{"config_version": 3, "a": 1}')
+                if os.path.lexists(self.path):
+                    os.unlink(self.path)
+                if name == 'relative':
+                    os.symlink(os.path.relpath(target, self.electrum_path), self.path)
+                elif name == 'a chain':
+                    os.symlink(target, os.path.join(elsewhere, 'second'))
+                    os.symlink(os.path.join(elsewhere, 'second'), self.path)
+                else:
+                    os.symlink(target, self.path)
+                link, moved, real = os.readlink(self.path), [], os.replace
+                with mock.patch('os.replace', lambda a, b: (moved.append((a, b)), real(a, b))):
+                    self.new_config().set_key('a', 2)
+                self.assertEqual(link, os.readlink(self.path))
+                target = os.path.realpath(target)
+                self.assertEqual([(f'{target}.tmp.{os.getpid()}', target)], moved)
+                with open(target) as f:
+                    self.assertEqual({'config_version': 3, 'a': 2}, json.load(f))
+
+    def test_a_data_folder_behind_a_link_is_used_as_it_was_given(self):  # review A6
+        """only a config that is a link itself is resolved: a resolved path may not work for file operations (#8495)"""
+        given = os.path.join(self.unittest_base_path, 'given')
+        os.symlink(self.electrum_path, given)
+        moved, real = [], os.replace
+        with mock.patch('os.replace', lambda a, b: (moved.append((a, b)), real(a, b))):
+            SimpleConfig({'electrum_path': given}).set_key('a', 1)
+        self.assertEqual([(os.path.join(given, self.tmp), os.path.join(given, 'config'))], moved)
+        self.assertEqual({'config_version': 3, 'a': 1}, self.on_disk())
+
     def test_a_full_disk_keeps_the_old_config(self):  # C2
         self.write(b'{"config_version": 3, "a": "old"}')
         config = self.new_config()
@@ -208,7 +261,7 @@ class TestFile(_Config):
                 config.set_key('a', i, save=False)
                 config.save_user_config(sync_folder=True)
                 self.assertEqual(i, self.on_disk()['a'])
-        self.assertEqual([f"cannot sync the folder {os.path.realpath(self.electrum_path)}: OSError(22, 'not here')"],
+        self.assertEqual([f"cannot sync the folder {self.electrum_path}: OSError(22, 'not here')"],
                          [r.getMessage() for r in logs.records])
 
     def test_two_threads(self):  # C2
@@ -260,6 +313,67 @@ class TestFile(_Config):
         self.assertTrue(config.CONFIG_FORGET_CHANGES)
         config.save_user_config(sync_folder=True)
         self.assertEqual([], os.listdir(self.electrum_path))
+
+
+class _FullDisk:
+    """an open file whose disk refuses the second half of what is written to it"""
+
+    def __init__(self, f, error: OSError):
+        self.f, self.error = f, error
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.f.close()
+
+    def __getattr__(self, name):
+        return getattr(self.f, name)
+
+    def write(self, data):
+        self.f.write(data[:len(data) // 2])
+        self.f.flush()
+        raise self.error
+
+
+class TestErrors(_Config):  # C2, review B3
+
+    OLD = b'{"config_version": 3, "a": "old"}'
+
+    def refusing(self, step: str, error: OSError):
+        """a disk that refuses one step of the save"""
+        tmp = os.path.join(self.electrum_path, self.tmp)
+        real_os_open, real_open = os.open, builtins.open
+
+        def os_open(path, *args, **kwargs):
+            if path == tmp:
+                raise error
+            return real_os_open(path, *args, **kwargs)
+
+        def open_(path, mode='r', *args, **kwargs):
+            f = real_open(path, mode, *args, **kwargs)
+            return _FullDisk(f, error) if 'w' in mode else f
+        return {
+            'create': mock.patch('os.open', os_open),
+            'write': mock.patch.object(simple_config, 'open', open_, create=True),
+            'fsync': mock.patch('os.fsync', side_effect=error),
+            'replace': mock.patch('os.replace', side_effect=error),
+        }[step]
+
+    def test_an_error_in_any_step(self):
+        for number in (errno.ENOSPC, errno.EIO):
+            for step in ('create', 'write', 'fsync', 'replace'):
+                with self.subTest(step=step, error=errno.errorcode[number]):
+                    self.write(self.OLD)
+                    config = self.new_config()
+                    with self.refusing(step, OSError(number, os.strerror(number))):
+                        with self.assertRaises(OSError) as cm:
+                            config.set_key('a', 'new')
+                    self.assertEqual(number, cm.exception.errno)
+                    self.assertEqual(self.OLD, self.bytes())
+                    self.assertEqual(['config'], os.listdir(self.electrum_path))
+                    config.set_key('b', 1)   # the next save works, and brings the change that could not be saved
+                    self.assertEqual({'config_version': 3, 'a': 'new', 'b': 1}, self.on_disk())
 
 
 class TestReading(_Config):
@@ -365,3 +479,24 @@ class TestSetParameters(_Config):
             with self.assertRaises(Killed):
                 await network.set_parameters(network.get_parameters()._replace(proxy=ProxySettings()))
         self.assertEqual(before, self.bytes())
+
+    async def test_a_save_of_another_thread_never_holds_half_of_the_choice(self):  # C3, review B2
+        config = self.new_config()
+        network = self.network(config)
+        self.assertNotIn('auto_connect', self.on_disk())
+        real, others = config.set_key, []
+
+        def set_key(key, value, *, save=True):
+            real(key, value, save=save)
+            if key == 'auto_connect':   # the first of the seven keys: another thread saves one of its own right now
+                other = threading.Thread(target=real, args=('other', 1))
+                others.append(other)
+                other.start()
+                other.join(0.5)   # (it waits for the lock: it saves after us)
+        with self.recorded_saves() as saves, mock.patch.object(config, 'set_key', set_key):
+            await network.set_parameters(network.get_parameters()._replace(
+                proxy=ProxySettings.from_dict(self.PROXY), auto_connect=True))
+            other, = others
+            other.join(10)
+        self.assertEqual([(True, True)] * 2, [('auto_connect' in s, 'proxy' in s) for s in saves])
+        self.assertEqual(1, self.on_disk()['other'])

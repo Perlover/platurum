@@ -5,17 +5,24 @@ their defaults.
   beside a config without accepted terms, and after the terms got accepted.
 - TestStart (R2): the start of the app. The body of main.qml's Component.onCompleted is taken from the file as text and RUN
   in a real QML engine over recording stand-ins of what it calls (Config, Daemon, Network, the dialogs, the wizards),
-  which the cell answers as a person does. So the order of the steps is measured, the look of the windows is not; the
-  whole main.qml with a damaged file is looked at on the emulator only.
+  which the cell answers as a person does. So the order of the steps is measured, the look of the windows is not.
   It is a linter by the rule of this project (it reads a product file as text): start_block() is the one place.
+- TestTheWholePage (R2; review B4, B5): the real app in a process of its own - read_config of run_electrum with the phone's
+  options over a damaged config and one wallet, the real Daemon, ElectrumGui and main.qml; only the start of the network
+  is a recorder. A person goes from the message to the list of wallets; a tap outside the message and the back button of
+  the phone leave it open.
 - TestServerSettings: the real QENetwork.setServerParameters over a real Network saves the config once (check V10).
 Expected values: written by hand.
 """
 import asyncio
+import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
+import unittest
 from types import SimpleNamespace
 from unittest import mock
 
@@ -72,9 +79,12 @@ import QtQuick
 Item {
     id: app
     property Component messageDialog: Component { QtObject {
-        property string title; property string text; property string iconName
+        property string title; property string text; property string iconName; property bool allowClose: true
         signal closed
-        function open() { Log.opened('message: ' + title + ': ' + iconName + ': ' + text, this) }
+        function open() {
+            var what = allowClose ? 'message: ' : 'message, left by its button only: '
+            Log.opened(what + title + ': ' + iconName + ': ' + text, this)
+        }
         function yes() { closed() }
     } }
     property Component termsOfUseWizard: Component { QtObject {
@@ -207,7 +217,7 @@ class TestStart(QETestCase):
         from PyQt6.QtCore import QMetaObject
         QMetaObject.invokeMethod(obj, name)   # raises if there is no such method
 
-    MESSAGE = 'message: Settings: warning: ' + TEXT
+    MESSAGE = 'message, left by its button only: Settings: warning: ' + TEXT
 
     @qt_test
     def test_reset_with_wallets(self):  # R2, check V2: told first; the network of this session starts; the list stays
@@ -235,6 +245,121 @@ class TestStart(QETestCase):
         self.assertEqual(['network', 'new wallet'], self.steps('', terms=True, defined=True, reset=False, wallets=0))
         self.assertEqual(['terms', 'network', 'load wallet'],
                          self.steps('y', terms=False, defined=True, reset=False, wallets=1))   # a newer version of the terms
+
+
+# run as `python3 -c` with the tree's root and the data dir as arguments; prints what is on the screen after each step
+_WHOLE_APP = r'''
+import importlib.machinery, importlib.util, json, os, sys, time
+root, folder = sys.argv[1:3]
+sys.path.insert(0, root)
+sys.argv = ['run_electrum']
+loader = importlib.machinery.SourceFileLoader('platurum_run_electrum_under_test', os.path.join(root, 'run_electrum'))
+run_electrum = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+loader.exec_module(run_electrum)
+from PyQt6.QtCore import QEventLoop, QMetaObject, QPoint, Qt
+from PyQt6.QtTest import QTest
+from electrum import util
+from electrum.daemon import Daemon
+from electrum.plugin import Plugins
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml import ElectrumGui
+
+config = run_electrum.read_config({
+    'verbosity': '', 'cmd': 'gui', SimpleConfig.GUI_NAME.key(): 'qml', 'electrum_path': folder,
+    SimpleConfig.WALLET_SHOULD_USE_SINGLE_PASSWORD.key(): True})
+util.create_and_start_event_loop()
+daemon = Daemon(config, listen_jsonrpc=False, start_network=False)
+network = []
+daemon.start_network = lambda: network.append('started')
+gui = ElectrumGui(config=config, daemon=daemon, plugins=Plugins(config, 'qml'))
+window = gui.app.engine.rootObjects()[0]
+seen = []
+
+def pump(seconds, until=lambda: False):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not until():
+        gui.app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 20)
+        time.sleep(0.005)
+
+def windows():
+    dialogs = window.property('activeDialogs')
+    dialogs = dialogs.toVariant() if hasattr(dialogs, 'toVariant') else dialogs
+    return [d for d in dialogs or [] if d is not None]
+
+def names():
+    return [d.metaObject().className().split('_QML')[0] for d in windows()]
+
+def note(step, expected=None):
+    """waits for the expected window (a hang guard, no measurement); without one: long enough for a window to come"""
+    pump(60, lambda: names() == [expected]) if expected else pump(1.5)
+    seen.append([step, names(), list(network)])
+
+def items(item):
+    yield item
+    for child in item.childItems():
+        yield from items(child)
+
+def press(window_, text):
+    """the button of a window, when a person can press it: a wizard shows it as the last one only once its page has said so
+    (a call deferred to the next pass of the event loop), and takes no tap in the first 300 ms"""
+    pump(0.5)
+    pages, found = window_.property('pages'), []
+    def there():
+        found[:] = [i for i in items(window_.property('footer')) if i.property('text') == text and i.isVisible()
+                    and i.isEnabled() and i.metaObject().indexOfMethod('click()') >= 0]
+        return len(found) == 1 and (pages is None or pages.property('lastpage'))
+    pump(60, there)
+    QMetaObject.invokeMethod(found[0], 'click')
+
+try:
+    note('start', 'MessageDialog')
+    message, = windows()
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(3, 3))
+    note('a tap outside')
+    window.close()   # what the back button of the phone does
+    note('the back button')
+    press(message, 'Ok')
+    note('its button', 'TermsOfUseWizard')
+    press(windows()[0], 'Next')
+    note('the terms accepted', 'ServerConnectWizard')
+    press(windows()[0], 'Next')
+    note('the server and the proxy answered')
+    page = window.property('stack').property('currentItem')
+    wallets = [i.property('walletName') for i in items(page) if i.property('walletName') and i.isVisible()]
+    seen.append(['on the screen', page.objectName(), wallets])
+except Exception as e:
+    seen.append(['stopped by', repr(e), names()])
+print('JSON ' + json.dumps(seen), flush=True)
+os._exit(0)
+'''
+
+
+class TestTheWholePage(unittest.TestCase):
+
+    def test_from_the_damaged_file_to_the_list_of_wallets(self):
+        folder = tempfile.mkdtemp(prefix='electrum-unittest-base-')
+        self.addCleanup(shutil.rmtree, folder)
+        os.mkdir(os.path.join(folder, 'wallets'))
+        with open(os.path.join(folder, 'wallets', 'wallet_1'), 'w') as f:
+            f.write('{"wallet_type": "standard", "seed_version": 59}')
+        with open(os.path.join(folder, 'config'), 'wb') as f:
+            f.write(b'{"proxy": "socks5:lo')
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        proc = subprocess.run([sys.executable, '-c', _WHOLE_APP, ROOT, folder], cwd=ROOT, capture_output=True, text=True,
+                              timeout=400, env=env)
+        lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+        self.assertTrue(lines, proc.stderr[-3000:])
+        self.assertEqual([
+            ['start', ['MessageDialog'], []],
+            ['a tap outside', ['MessageDialog'], []],
+            ['the back button', ['MessageDialog'], []],
+            ['its button', ['TermsOfUseWizard'], []],
+            ['the terms accepted', ['ServerConnectWizard'], []],
+            ['the server and the proxy answered', [], ['started']],
+            ['on the screen', 'Wallets', ['wallet_1']],   # and no wizard of a new wallet above it
+        ], json.loads(lines[-1][5:]), proc.stderr[-3000:])
+        with open(os.path.join(folder, 'config.damaged.1'), 'rb') as f:
+            self.assertEqual(b'{"proxy": "socks5:lo', f.read())
 
 
 class TestServerSettings(ElectrumTestCase):

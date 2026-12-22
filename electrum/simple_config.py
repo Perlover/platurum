@@ -520,8 +520,10 @@ class SimpleConfig(Logger):
                     self.logger.warning(f"cannot sync the folder {folder}: {e!r}", only_once=True)
 
     def _config_file_to_replace(self) -> str:
-        """the config file itself: behind a symlink its target, so that a save keeps the link"""
-        return os.path.realpath(os.path.join(self.path, "config"))
+        """the config file itself: behind a symlink its target, so that a save keeps the link. Any other path stays as it
+        is: a resolved path may not work for file operations (see Daemon._wallet_key_from_path, #8495)"""
+        path = os.path.join(self.path, "config")
+        return os.path.realpath(path) if os.path.islink(path) else path
 
     def remove_leftovers_of_killed_saves(self) -> None:
         """Platurum (BR-694): removes the temporary files of saves that were killed. Nothing reads them, and the config

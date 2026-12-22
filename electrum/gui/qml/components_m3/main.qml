@@ -741,10 +741,11 @@ ApplicationWindow
 
         if (Config.settingsWereReset) {
             // Platurum (BR-694): the config file was damaged (run_electrum, read_config). Told again at every start until
-            // the terms of use are accepted
+            // the terms of use are accepted, and never after: a stray tap outside or the back button does not close it
             var note = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Settings'),
                 iconName: 'warning',
+                allowClose: false,
                 text: qsTr('The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings.')
             })
             note.closed.connect(continueWithTermsOfUse)

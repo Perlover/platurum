@@ -1567,7 +1567,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "ใบแจ้งหนี้ของผู้รับไม่ผ่านการตรวจสอบ จึงไม่มีการชำระเงินใดๆ"
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Lightning ไม่พร้อมใช้งานสำหรับกระเป๋าเงินนี้"
 
 msgid "Pay lightning invoice?"
 msgstr "ชำระใบแจ้งหนี้ Lightning?"
@@ -7861,7 +7861,7 @@ msgstr "แสดง..."
 
 msgctxt "AddressDetails|"
 msgid "Label"
-msgstr ""
+msgstr "ป้ายกำกับ"
 
 msgctxt "AddressDetailsPage|"
 msgid "Edit"
@@ -8754,7 +8754,7 @@ msgstr "จำนวนเงินที่จะส่ง"
 
 msgctxt "TxDetails|"
 msgid "Label"
-msgstr ""
+msgstr "ป้ายกำกับ"
 
 msgctxt "ConfirmTxDialog|"
 msgid "Fee"
@@ -9872,7 +9872,7 @@ msgstr "ค่าธรรมเนียมธุรกรรม"
 
 msgctxt "LightningPaymentDetails|"
 msgid "Label"
-msgstr ""
+msgstr "ป้ายกำกับ"
 
 msgctxt "LightningPaymentPage|"
 msgid "Edit"
@@ -10148,7 +10148,7 @@ msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "On-chain"
-msgstr ""
+msgstr "On-chain"
 
 msgctxt "NetworkOverview|"
 msgid "Status"

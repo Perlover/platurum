@@ -1567,7 +1567,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "收款方的發票未通過檢查，因此未支付任何款項。"
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "此錢包無法使用 Lightning。"
 
 msgid "Pay lightning invoice?"
 msgstr "要支付 Lightning 發票嗎？"

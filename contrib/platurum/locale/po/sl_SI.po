@@ -1624,7 +1624,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Račun prejemnika ni prestal preverjanja, zato ni bilo nič plačano."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Lightning v tej denarnici ni na voljo."
 
 msgid "Pay lightning invoice?"
 msgstr "Želite plačati račun Lightning?"

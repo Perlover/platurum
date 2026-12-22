@@ -512,6 +512,7 @@ fa_IR		It conflicts with current history.	kept-over-electrum	BR-642 (locale-490)
 fa_IR		It may be imported in another wallet with the same seed.	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR		LabelSync Plugin	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR		Library version for '{}' is incompatible.	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
+fa_IR		Lightning is not available for this wallet.	term-review	BR-688: glossary/fa_IR.md:16 (Lightning stays in Latin letters)
 fa_IR		Low fee	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR		Make sure you install it with python3	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 fa_IR		Malformed wallet file	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
@@ -2030,6 +2031,7 @@ th_TH		If you remain offline for more than {} blocks, your channel will be force
 th_TH		If you request a force-close, your node will pretend that it has lost its data and ask the remote node to broadcast their latest state. Doing so from time to time helps make sure that nodes are honest, because your node can punish them if they broadcast a revoked state.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		In the next block	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Insufficient balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH		Lightning is not available for this wallet.	term-review	BR-688, pay-slot review round 1 (A-F1): Electrum's ไม่รองรับ says «not supported», yet a wallet can turn Lightning on; ไม่พร้อมใช้งาน = «not available», the catalog's word (Lightning in Latin: glossary/th_TH.md:20)
 th_TH		Mempool	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		Never	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH		No swap provider selected.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -2058,6 +2060,7 @@ th_TH		broadcast successfully	flip	.track/evidence/money-flips.tsv (judge FLIP/D
 th_TH		broadcasting	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		removed	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		{} from tip	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH	AddressDetails|	Label	term-review	BR-672: glossary/th_TH.md:82 (On-chain label), :127 (label = ป้ายกำกับ)
 th_TH	AddressDetails|	Sign/Verify	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	Addresses|	Unfreeze	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	BalanceDetails|	Lightning	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -2085,12 +2088,14 @@ th_TH	FeeMethodComboBox|	Mempool	flip	.track/evidence/money-flips.tsv (judge FLI
 th_TH	History|	Mempool	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	History|	No transactions in this wallet yet	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	InvoiceDialog|	Lightning Invoice	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
+th_TH	LightningPaymentDetails|	Label	term-review	BR-672: glossary/th_TH.md:82 (On-chain label), :127 (label = ป้ายกำกับ)
 th_TH	LnurlPayRequestDialog|	Message	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	MessageDialog|	Message	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	NetworkOverview|	Channel peers:	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	NetworkOverview|	Lightning	term-review	BR-199: th «สายฟ้า» beside «Lightning» — one term, Latin «Lightning» (glossary/th_TH.md)
 th_TH	NetworkOverview|	Local Height:	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	NetworkOverview|	Mempool fees	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
+th_TH	NetworkOverview|	On-chain	term-review	BR-672: glossary/th_TH.md:82 (On-chain label), :127 (label = ป้ายกำกับ)
 th_TH	NetworkOverview|	Server	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 th_TH	OpenChannelDialog|	Channel established.	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	OpenWalletDialog|	Open Wallet	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
@@ -2118,6 +2123,7 @@ th_TH	SignVerifyMessageDialog|	Sign/Verify Message	kept-over-electrum	BR-642 (lo
 th_TH	SwapDialog|	You send	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	TxDetails|	Amount received in channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
 th_TH	TxDetails|	Amount withdrawn from channels	term-review	BR-420: Electrum's ช่อง (slot / gap / TV channel), ช่องทางการชำระเงิน (payment methods), ช่องทางอื่น (another channel) -> ช่องทาง; glossary/th_TH.md
+th_TH	TxDetails|	Label	term-review	BR-672: glossary/th_TH.md:82 (On-chain label), :127 (label = ป้ายกำกับ)
 th_TH	TxInput|	swap	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	TxOutput|	swap	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	WCServerConfig|	Server	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
@@ -2246,6 +2252,7 @@ zh_CN		Automatically freeze coins received to already used addresses.\nThis can 
 zh_CN		Cannot read wallet file. (not an Electrum wallet file?)	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
 zh_CN		Expiry	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		Invalid transaction	kept-over-electrum	BR-642 (locale-490): Electrum 687a38c82 translated the key later; the fork keeps its checked text
+zh_CN		Lightning is not available for this wallet.	term-review	BR-688, pay-slot review round 1 (A-F1): Electrum's 不支持 says «does not support», yet a wallet can turn Lightning on; 无法使用 = «cannot be used», Electrum's zh_CN for «… is not available» (闪电网络: glossary/zh_CN.md:13)
 zh_CN		New transaction: {}	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		No amount	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		Paid	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)

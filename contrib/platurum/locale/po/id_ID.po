@@ -1559,7 +1559,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Tagihan penerima tidak lolos pemeriksaan, jadi tidak ada yang dibayar."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Lightning tidak tersedia untuk dompet ini."
 
 msgid "Pay lightning invoice?"
 msgstr "Bayar tagihan Lightning?"

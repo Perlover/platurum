@@ -28,8 +28,9 @@ Fix round 1 (the buttons are pressed: a real mouse click in the middle of the it
   tells it, stays hidden for this page's payment while the page is on top, shows for another payment, and shows for this
   one once «Done» left the page (P2, BR-656: the outcome once).
 - R4 «Can send» falls to 0 while the authentication is open (review A1): the page is back to editing — «Pay...» there
-  and off, the reason above it, no progress, no press; «Can send» back: «Pay...» on, one press; «Hide» while it runs
-  leaves the page and its press goes on (P3); «Cancel» on a page just opened leaves it.
+  and off, the reason in the place above it (BR-680; the status line hidden), no progress, no press; «Can send» back:
+  «Pay...» on, one press; «Hide» while it runs leaves the page and its press goes on (P3); «Cancel» on a page just
+  opened leaves it.
 - R5 a service whose numbers are past the page's types (review A6): a maximum of 2^63 sat and a comment limit of −1 —
   the range up to 21 000 000 BTC, no comment field, «Pay...» on; a fixed 2^63 sat and a comment limit of 2^31 —
   21 000 000 BTC and why «Pay...» is off.
@@ -290,12 +291,13 @@ ApplicationWindow {
     function paysKey(k) { var p = _page(); return JSON.stringify(p ? p.paysKey(k) : null) }
     function state() {
         var r = { depth: stackView.depth }
-        var names = %NAMES%
+        var names = %NAMES%.concat(['paySlot', 'payReason', 'payAmountLabel', 'payAmount'])   // BR-680: above «Pay...»
         for (var i = 0; i < names.length; i++) {
             var it = _named(names[i])
             r[names[i]] = it === null ? null : {
                 shown: _shown(it), text: it.text === undefined ? '' : '' + it.text, enabled: it.enabled,
-                read: it.text === undefined ? '' : _read(it.text), label: it.label === undefined ? '' : '' + it.label,
+                read: it.unitText !== undefined ? _read(it.amountText + it.unitText)
+                    : it.text === undefined ? '' : _read(it.text), label: it.label === undefined ? '' : '' + it.label,
                 readOnly: it.readOnly === undefined ? null : it.readOnly,
                 supporting: it.supportingText === undefined ? '' : it.supportingText }
         }
@@ -581,8 +583,9 @@ class TestCanSendFallsAndTheWaysOut(_NoPythonError, unittest.TestCase):
         r = self.r[2]
         self.assertEqual(('edit', True, 'Pay...', False, T_OVER, False, False, 'Cancel', []),
                          (r['object']['state'], shown(r, 'lnurlPay'), r['lnurlPay']['text'], r['lnurlPay']['enabled'],
-                          r['lnurlStatus']['text'], shown(r, 'lnurlProgress'), r['lnurlAmountField']['readOnly'],
+                          r['payReason']['text'], shown(r, 'lnurlProgress'), r['lnurlAmountField']['readOnly'],
                           r['lnurlCancel']['text'], r['presses']))
+        self.assertEqual((True, False, False), (shown(r, 'payReason'), shown(r, 'payAmount'), shown(r, 'lnurlStatus')))
 
     def test_r4_can_send_is_back(self):
         back, pressed = self.r[3], self.r[4]
@@ -604,7 +607,8 @@ class TestCanSendFallsAndTheWaysOut(_NoPythonError, unittest.TestCase):
                          (free['lnurlRange']['read'], shown(free, 'lnurlComment'), free['lnurlPay']['enabled']))
         self.assertEqual(('21000000.00000000BTC', '2147483647 characters remaining', False, T_OVER),
                          (fixed['lnurlAmount']['read'], fixed['lnurlComment']['supporting'],
-                          fixed['lnurlPay']['enabled'], fixed['lnurlStatus']['text']))
+                          fixed['lnurlPay']['enabled'], fixed['payReason']['text']))
+        self.assertEqual((True, False), (shown(fixed, 'payReason'), shown(fixed, 'lnurlStatus')))
 
 
 class TestTypedToTheCoresSend(_NoPythonError, unittest.TestCase):

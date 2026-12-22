@@ -21,6 +21,7 @@ import unittest
 
 from . import test_qml_keyboard_tap as kt
 from .offer_pay_scene import with_stub
+from .test_offer_pay_scenes import _STAND_INS
 
 _OFFER = r'''
     ColumnLayout {
@@ -50,6 +51,10 @@ def run(gestures):
     text = (kt._SCENE.replace('%SCREEN%', _OFFER).replace('%WIDTH%', str(kt.WIDTH)).replace('%HEIGHT%', str(kt.HEIGHT))
             .replace('%FREE%', str(kt.FREE)).replace('%NAV%', str(kt.NAV)).replace('%STATUS%', str(kt.STATUS)))
     script = with_stub(kt._swipe_script())
+    # BR-680: the place above «Pay...» shows the total through Config.formatMilliSats (test_offer_pay_scenes' stand-in)
+    old, new = _STAND_INS[1]
+    assert script.count(old) == 1
+    script = script.replace(old, new)
     # «Pay» on while the typed amount is above 0 (the stand-in's rule 'amount')
     assert script.count("canPay=False, state") == 1
     script = script.replace("canPay=False, state", "canPay='amount', state")

@@ -1660,7 +1660,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "لم تجتز فاتورة المستلم عمليات التحقق، لذا لم يُدفع أي شيء."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "لا يتوفر Lightning لهذه المحفظة."
 
 msgid "Pay lightning invoice?"
 msgstr "دفع فاتورة Lightning؟"

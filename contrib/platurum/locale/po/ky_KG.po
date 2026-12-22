@@ -1586,7 +1586,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Алуучунун эсеби текшерүүдөн өткөн жок, ошондуктан эч нерсе төлөнгөн жок."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Бул капчыкта Lightning жеткиликсиз."
 
 msgid "Pay lightning invoice?"
 msgstr "Lightning эсеби төлөнсүнбү?"

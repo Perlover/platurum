@@ -1586,7 +1586,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Modtagerens faktura bestod ikke kontrollen, så intet blev betalt."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Lightning er ikke tilgængelig for denne tegnebog."
 
 msgid "Pay lightning invoice?"
 msgstr "Betal Lightning-faktura?"

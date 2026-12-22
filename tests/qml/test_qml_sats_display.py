@@ -274,12 +274,13 @@ _CALLS = {
     'InvoicePage.qml': (6, 2, 1),   # BR-273: + 1 in a sentence, «Can send: %1» under the amount; BR-389: + 1 (the field
     # shows the amount an attempt fixed, plan invoice-retry-amount v2 D3)
     # BR-676: the LNURL-pay page (the window's (3, 0, 3) before): the fixed amount alone on its row; the range's two
-    # amounts and «Can send: %1» in sentences
-    'LnurlPayPage.qml': (4, 1, 3),
+    # amounts and «Can send: %1» in sentences; BR-680: + 1, the amount above «Pay...» (M3PayNote's M3AmountText)
+    'LnurlPayPage.qml': (5, 1, 3),
     'LnurlWithdrawDialog.qml': (6, 0, 6),
     'NostrSwapServersDialog.qml': (3, 3, 0),
     # BR-616: the offer's amount and the total alone on their rows (m3.satsMarkupLine); «Can send: %1» in a sentence
-    'OfferPayPage.qml': (3, 2, 1),
+    # BR-680: + 1, the total above «Pay...» (M3PayNote's M3AmountText)
+    'OfferPayPage.qml': (4, 2, 1),
     'PaymentFlow.qml': (1, 0, 1),
     'ReceivePage.qml': (3, 2, 1),   # BR-290: + 1 in a sentence, «Can receive at most %1 in one payment»
     'ReceiveRequestDialog.qml': (4, 0, 4),   # BR-273: + 1 in a sentence, «Can receive: %1»; BR-290: + 2 in a sentence,
@@ -302,7 +303,9 @@ _SATS_AMOUNT_TEXTS = {('controls/M3Amount.qml', 'amountText'), ('ConfirmTxDialog
                       ('SwapDialog.qml', 'swapValue'), ('InvoicePage.qml', 'amountLines'),
                       ('controls/M3TxInput.qml', 'valueText'), ('controls/M3CoinDelegate.qml', 'coinAmount'),
                       ('controls/M3InvoiceDelegate.qml', 'amount'), ('controls/M3ChannelDelegate.qml', 'capacityText'),
-                      ('controls/M3AddressDelegate.qml', 'balanceText'), ('controls/M3TxOutput.qml', 'valueText')}
+                      ('controls/M3AddressDelegate.qml', 'balanceText'), ('controls/M3TxOutput.qml', 'valueText'),
+                      # BR-680: the amount above «Pay...» of the LNURL-pay and offer pages
+                      ('controls/M3PayNote.qml', 'amount')}
 # ... and those that show a fiat value or a fee rate: no sats
 _PLAIN_AMOUNT_TEXTS = {('controls/M3Amount.qml', 'fiatLines'), ('ConfirmTxDialog.qml', 'fiatLines'),
                        ('controls/M3InvoiceDelegate.qml', 'fiatValue'), ('controls/M3FeePicker.qml', 'feeRate'),

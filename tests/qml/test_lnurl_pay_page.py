@@ -13,7 +13,9 @@ the former LNURL window (their translation contexts), the amounts.
 - L5, L6 the payment running: the progress and its sentence instead of «Pay...»; «Cancel» reads «Hide».
 - L7 a failure on the page: its sentence (tone info), «Pay...» back and on; no reply block.
 - L8 paid: «Payment succeeded» in green (tone success), «Done», no «Cancel», the service's reply under it.
-- L9-L11 why «Pay» is off: another page pays this recipient; more than «Can send»; a wallet without Lightning.
+- L9-L11 why «Pay» is off: another page pays this recipient; more than «Can send»; a wallet without Lightning: in the
+  place above «Pay...» (BR-680), the status line hidden. Only the page's mapping flag -> text -> button: the stand-in
+  returns what the cell sets (the flags against canPay: test_lnurl_pay_object, test_lnurl_pay_real_page).
 - L12 a tap on «Pay...»: one pay with the amount the field holds.
 - L13 (fix round 1, review F1) a failure whose text holds markup (the service's own words may stand in it): drawn as its
   literal characters — one line, as wide as the same characters in a plain Text of the same font and box.
@@ -41,7 +43,7 @@ T_FAILED = 'Route refused (cell)'
 
 NAMES = ['lnurlRecipient', 'lnurlProvider', 'lnurlDescription', 'lnurlAmount', 'lnurlRange', 'lnurlAmountField',
          'amountLimitSend', 'lnurlComment', 'lnurlStatus', 'lnurlReply', 'lnurlProgress', 'lnurlProgressText',
-         'lnurlPay', 'lnurlCancel']
+         'lnurlPay', 'lnurlCancel', 'paySlot', 'payReason', 'payAmountLabel', 'payAmount']
 
 _SCENE = r'''
 ApplicationWindow {
@@ -108,7 +110,8 @@ ApplicationWindow {
         for (var i = 0; i < names.length; i++) {
             var it = _named(names[i])
             r[names[i]] = it === null ? null : {
-                shown: _shown(it), text: it.text === undefined ? '' : '' + it.text, enabled: it.enabled,
+                shown: _shown(it), enabled: it.enabled,
+                text: it.unitText !== undefined ? it.amountText + '\u00a0' + it.unitText : it.text === undefined ? '' : '' + it.text,
                 read: it.text === undefined ? '' : ('' + it.text).replace(/<[^>]*>/g, '').replace(/&nbsp;|\s|[\u2066-\u2069]/g, ''),
                 label: it.label === undefined ? '' : '' + it.label,
                 supporting: it.supportingText === undefined ? '' : it.supportingText,
@@ -277,8 +280,10 @@ class TestLnurlPayPage(unittest.TestCase):
                           r['lnurlPay']['enabled'], shown(r, 'lnurlCancel'), shown(r, 'lnurlReply')))
 
     def test_l9_l11_why_pay_is_off(self):
-        self.assertEqual([(T_ELSEWHERE, False), (T_OVER, False), (T_NOLN, False)],
-                         [(r['lnurlStatus']['text'], r['lnurlPay']['enabled']) for r in self.r[8:11]])
+        self.assertEqual([(True, T_ELSEWHERE, False, False, False), (True, T_OVER, False, False, False),
+                          (True, T_NOLN, False, False, False)],
+                         [(shown(r, 'payReason'), r['payReason']['text'], shown(r, 'payAmount'),
+                           r['lnurlPay']['enabled'], shown(r, 'lnurlStatus')) for r in self.r[8:11]])
 
     def test_l12_a_tap_pays_once(self):
         self.assertEqual([['pay', 1]], self.r[11]['calls'])

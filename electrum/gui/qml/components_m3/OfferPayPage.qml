@@ -12,7 +12,8 @@ import "controls"
 // object, OfferPay (qeofferpay.py): what the offer says, the total in msat, «Pay» (canPay), the states, the question
 // about a direct connection, the one outcome. Shown: «Issued by», the description, «Valid until» (each when the offer
 // has it; no node ids, no paths); the offer's amount read-only, or the amount field with «Can send» under it; the quantity
-// and the total when the offer has a maximum quantity; an optional note to the recipient with its limit. While the
+// and the total when the offer has a maximum quantity; an optional note to the recipient with its limit.
+// Above «Pay...», outside the scrolled part, why it is off or the amount that will be paid (M3PayNote, BR-680). While the
 // payment runs the button gives way to the progress and «Requesting an invoice from the recipient…», then «Paying…».
 // The page may be left: the payment goes on and its outcome comes once — here, or in the general dialog when the page is
 // gone (OfferPay.leave). No way to open a channel is offered anywhere (BR-605).
@@ -355,8 +356,8 @@ M3Page {
                     errorText: offerPay.noteValid ? '' : qsTr('At most %1 characters, without control characters.').arg(offerPay.noteMax)
                 }
 
-                // the state of the payment, the outcome, or why «Pay» is off. BR-655 (track pay-notice): a paid outcome
-                // is green with its check (tone success), as the status of a paid invoice's page; a failure is unchanged
+                // the outcome (why «Pay» is off: the place above it, BR-680). BR-655 (track pay-notice): a paid outcome is
+                // green with its check (tone success), as the status of a paid invoice's page; a failure is unchanged
                 M3InfoText {
                     id: status
                     objectName: 'offerStatus'
@@ -367,13 +368,7 @@ M3Page {
                     iconStyle: offerPay.state === 'done' && offerPay.paid
                         ? M3InfoText.IconStyle.Done
                         : M3InfoText.IconStyle.Info
-                    text: offerPay.state === 'done'
-                        ? offerPay.outcomeText
-                        : offerPay.busyElsewhere
-                            ? qsTr('A payment to this recipient is still in progress.')
-                            : offerPay.overCanSend && !root._running
-                                ? qsTr('This is more than you can send over Lightning right now.')
-                                : ''
+                    text: offerPay.state === 'done' ? offerPay.outcomeText : ''
                 }
             }
         }
@@ -392,6 +387,31 @@ M3Page {
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
                 spacing: m3.space8
 
+                // BR-680: why «Pay...» is off — the first reason that holds, in the terms of OfferPay.canPay —, else the
+                // amount the press sends: the total (the object's, in msat, never the field's text). While the payment runs
+                // the amount stays: «Can send» falls by the very htlcs that carry it. (Config.baseUnit is read for the
+                // digits to follow the unit.) A wallet without Lightning — another wallet loaded under the page — first,
+                // as on the LNURL page
+                M3PayNote {
+                    objectName: 'paySlot'
+                    visible: !offerPay.paid
+                    readonly property string _busyText: qsTr('A payment to this recipient is still in progress.')
+                    readonly property string _overText: qsTr('This is more than you can send over Lightning right now.')
+                    readonly property string _quantityText: qsTr('This quantity is not allowed.')
+                    readonly property string _noteText: qsTr('At most %1 characters, without control characters.').arg(offerPay.noteMax)
+                    label: offerPay.quantityShown ? qsTr('Total') : qsTranslate('InvoiceDialog', 'Amount to send')
+                    amountText: Config.baseUnit !== '' ? Config.formatMilliSats(offerPay.total) : ''
+                    reserve: [offerPay.noLightningText, _busyText, _overText, _noteText]
+                        .concat(offerPay.quantityShown ? [_quantityText] : [])
+                        .concat(offerPay.hasFixedAmount ? [] : [offerPay.enterAmountText])
+                    reason: root._running || offerPay.paid ? ''
+                        : offerPay.noLightningText !== '' ? offerPay.noLightningText
+                        : offerPay.busyElsewhere ? _busyText
+                        : !offerPay.quantityValid ? _quantityText
+                        : !offerPay.totalKnown ? offerPay.enterAmountText
+                        : offerPay.overCanSend ? _overText
+                        : !offerPay.noteValid ? _noteText : ''
+                }
                 // while the payment runs the button gives way to the progress (plan v2 Р5)
                 RowLayout {
                     objectName: 'offerProgress'

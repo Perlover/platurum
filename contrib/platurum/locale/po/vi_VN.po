@@ -1567,7 +1567,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Hoá đơn của người nhận không qua được kiểm tra, nên không có gì được thanh toán."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Lightning không khả dụng cho ví này."
 
 msgid "Pay lightning invoice?"
 msgstr "Thanh toán hoá đơn Lightning?"

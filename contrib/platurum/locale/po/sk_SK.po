@@ -1605,7 +1605,7 @@ msgid "The recipient's invoice did not pass the checks, so nothing was paid."
 msgstr "Faktúra príjemcu neprešla kontrolou, preto sa nič nezaplatilo."
 
 msgid "Lightning is not available for this wallet."
-msgstr ""
+msgstr "Lightning nie je v tejto peňaženke k dispozícii."
 
 msgid "Pay lightning invoice?"
 msgstr "Zaplatiť faktúru Lightning?"

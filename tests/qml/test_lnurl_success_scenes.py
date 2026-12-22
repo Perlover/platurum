@@ -329,7 +329,7 @@ elif args['mode'] == 'snackbar':
 else:
     from electrum.invoices import Invoice, PR_PAID, PR_UNPAID, PR_INFLIGHT
     from electrum.lnutil import LnFeatures, SENT
-    from electrum.lnworker import PaymentInfo
+    from electrum.lnworker import PaymentDirection, PaymentInfo
     from tests.test_lnurl_success import ln_invoice
     lnworker = wallet.lnworker
     def on_loop(fn):
@@ -355,7 +355,8 @@ else:
             on_loop(pay)
             from types import SimpleNamespace
             item = SimpleNamespace(fee_msat=1_000, amount_msat=-inv.get_amount_msat(), label=wallet.get_label_for_rhash(key),
-                                   timestamp=1_700_000_000, payment_hash=key, preimage=preimage.hex())
+                                   timestamp=1_700_000_000, payment_hash=key, preimage=preimage.hex(),
+                                   direction=PaymentDirection.SENT)
             lnworker.get_lightning_history = lambda: {key: item}
             w.showPayment(key)
             settle(0.8)

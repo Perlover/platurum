@@ -8,11 +8,17 @@ The expected values are the owner's acceptance table, literals here.
 - TestTheTable (n1): every row of the table for an offer, an LNURL and a BOLT11 invoice, at once and in the wallet of a new
   process over the file.
 - TestTheLabelByHand (n6): a label cleared or typed on the page, History's line after it.
-- TestOldAndIncoming (n7): an older version's payment and an incoming one, as in 1.4.4.
+- TestOldAndIncoming (n7): an older version's payment, with a label of its own and without one, and an incoming one, as in
+  1.4.4.
+- TestWhomThePersonPaid (n12): the typed Lightning address, for a bare LNURL its service's host, in the page's object: at
+  once, without the invoices, in a new process; nothing for other payments.
 - TestLnurl (n10, n4): an invoice with only the hash of the service's text, one with a description, texts of the service,
-  a repeat from «Invoices», a refused payment with a text over 4096 characters whose invoice is deleted.
+  one with nothing to see in it, a hostile one, a repeat from «Invoices», a second press over the same invoice, a refused
+  payment with a text over 4096 characters whose invoice is deleted.
 - TestTheLogOfThePage (n11): opening the page and the LNURL press log no text of the payment.
-- TestThePage (q1): the REAL LightningPaymentPage, offscreen: the rows there and not there, a long text of many lines.
+- TestThePage (q1): the REAL LightningPaymentPage, offscreen: the rows there and not there, a long text.
+- TestTheRowsOfOthers (q3): the same page: whom the person paid, above the recipient's description; an older payment, whose
+  «Label» may say it already; texts others wrote are plain, read only, and never push the payment hash out of reach.
 - TestHistoryRow (q2): the REAL M3HistoryDelegate: long and many-line texts stay on one line.
 
 INJECTED marks a state put in by the cell instead of being reached through the product.
@@ -37,13 +43,14 @@ from electrum.network import Network
 
 from .. import pay_label_helpers as h
 from .. import test_bolt12_pay as b12
+from ..pay_parse_inputs import LUD01
 from . import test_lnurl_pay_object as lpo
 from . import test_lnurl_success_scenes as scenes
 from .history_list_scene import run as run_history
 from .lnurl_pay_scene import fresh_registry
 from .qt_util import create_qcoreapplication, delete_qobject
 
-THANKS, COFFEE, MINE = 'Thanks!', 'Coffee', 'my own words'
+THANKS, COFFEE, MINE, TEA = 'Thanks!', 'Coffee', 'my own words', 'for the tea'
 SERVICE = 'Coffee of the service'
 REFUSED = b12.OnionFailureCode.INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS
 
@@ -89,9 +96,16 @@ class _PageCase(h.PayCase):
             out[name] = (self.line(qw, key), d.label, d.recipientDescription)
         return out
 
-    def lnurl_press(self, pr: str, *, comment=None, text='') -> LnurlPayment:
-        """one press of «Pay» on the LNURL-pay page: the session QELnurlPay makes; `text`: of the service's metadata"""
-        pi = lpo.lnurl_pi(self.wallet)
+    def whom(self, wallet, keys: dict) -> dict:
+        """name -> (the typed address, the service's host) the page of each payment gives (None: no such property)"""
+        qw = self.gui(wallet)
+        pages = {name: self.page(qw, key) for name, key in keys.items()}
+        return {name: (d.property('recipient'), d.property('provider')) for name, d in pages.items()}
+
+    def lnurl_press(self, pr: str, *, comment=None, text='', to=lpo.ADDRESS) -> LnurlPayment:
+        """one press of «Pay» on the LNURL-pay page: the session QELnurlPay makes; `text`: of the service's metadata; `to`:
+        what the person typed or scanned"""
+        pi = lpo.lnurl_pi(self.wallet, text=to)
         pi.lnurl_data = LNURL6Data(callback_url='https://pay.cb.example/cb', max_sendable_sat=100_000, min_sendable_sat=1,
                                    metadata_plaintext=text, comment_allowed=10_000)
         self.service = lpo.Service({'pr': pr})
@@ -208,6 +222,55 @@ class TestOldAndIncoming(_PageCase):
             d = self.page(self.gui(again), key)
         self.assertEqual(('for the rent', ''), (d.label, d.recipientDescription))
 
+    async def test_n7_an_older_payment_without_a_label_of_its_own(self):
+        """its page shows what History shows"""
+        self._setup()
+
+        async def scenario():
+            keys = {'lnurl': await self.lnurl_pay(self.b11(metadata=b'x'), text=SERVICE),
+                    'bolt11': await self.pay_paid(Invoice.from_bech32(self.b11()))}
+            for key in keys.values():
+                await self.settled(key)
+            return keys
+        keys = await self.play(scenario)
+
+        def as_1_4_4_left_it(db):  # INJECTED: no record; an empty description made no label
+            for key in keys.values():
+                db.get_dict(h.NOTES).pop(key)
+        self.assertEqual({'lnurl': ('pay@coffee.example', 'pay@coffee.example', ''), 'bolt11': ('', '', '')},
+                         self.shown(self.reopen(change=as_1_4_4_left_it), keys))
+
+
+class TestWhomThePersonPaid(_PageCase):
+
+    async def test_n12_at_once_without_the_invoices_and_after_reopening(self):
+        self._setup()
+
+        async def scenario():
+            keys = {'address': await self.lnurl_pay(self.b11(metadata=b'x'), comment=THANKS, text=SERVICE),
+                    'bare LNURL': await self.lnurl_pay(self.b11(metadata=b'x'), comment=THANKS, to=LUD01),
+                    'bolt11': await self.pay_paid(Invoice.from_bech32(self.b11(COFFEE)))}
+            for key in keys.values():
+                await self.settled(key)
+            return keys
+        keys = await self.play(scenario)
+        expected = {'address': ('pay@coffee.example', ''), 'bare LNURL': ('', 'pay.cb.example'), 'bolt11': ('', '')}
+        self.assertEqual(expected, self.whom(self.wallet, keys))
+        self.wallet.clear_invoices()
+        self.assertEqual(expected, self.whom(self.wallet, keys))
+        again = self.reopen()
+        self.assertEqual(expected, self.whom(again, keys))
+        self.assertEqual({'address': (THANKS, THANKS, SERVICE), 'bare LNURL': (THANKS, THANKS, ''),
+                          'bolt11': (COFFEE, '', COFFEE)}, self.shown(again, keys))
+        # INJECTED: an incoming payment with the record of an LNURL payment (the wallet's own invoice, had through one)
+        record = dict(again._lnurl_records[keys['address']])
+        key = 'ab' * 32
+        again._lnurl_records[key] = record
+        item = SimpleNamespace(fee_msat=None, amount_msat=5000, label='for the rent', timestamp=1_700_000_000,
+                               payment_hash=key, preimage='00' * 32, direction=PaymentDirection.RECEIVED)
+        with mock.patch.object(again.lnworker, 'get_lightning_history', new=lambda: {key: item}):
+            self.assertEqual({'incoming': ('', '')}, self.whom(again, {'incoming': key}))
+
 
 class TestLnurl(_PageCase):
 
@@ -245,6 +308,61 @@ class TestLnurl(_PageCase):
             return key
         key = await self.play(scenario)
         self.assertEqual({'d': (COFFEE, '', COFFEE)}, self.shown(self.wallet, {'d': key}))
+
+    async def test_n10_a_description_with_nothing_to_see_is_none(self):
+        """it hides neither the service's text on the page nor History's line of a payment without a description"""
+        self._setup()
+
+        async def scenario():
+            keys = {'the service has a text': await self.lnurl_pay(self.b11('\n'), text=SERVICE),
+                    'nor has the service': await self.lnurl_pay(self.b11(' '), text=' \u200b\n'),
+                    'bolt11': await self.pay_paid(Invoice.from_bech32(self.b11('\n')))}
+            for key in keys.values():
+                await self.settled(key)
+            return keys
+        keys = await self.play(scenario)
+        expected = {'the service has a text': ('pay@coffee.example', '', SERVICE),
+                    'nor has the service': ('pay@coffee.example', '', ''), 'bolt11': ('', '', '')}
+        self.assertEqual(expected, self.shown(self.wallet, keys))
+        self.assertEqual(expected, self.shown(self.reopen(), keys))
+
+    async def test_n10_what_the_page_shows_of_a_hostile_text(self):
+        """at most forty lines and a line «…», no control characters, no marks of direction; the record keeps the text"""
+        self._setup()
+        invoice = Invoice.from_bech32(self.b11())
+        key = await self.play(lambda: self.pay_paid(invoice))
+        lines = [f'line {i}' for i in range(1, 42)]
+        texts = {
+            'forty lines': ('\n'.join(lines[:40]), '\n'.join(lines[:40])),
+            'one more': ('\n'.join(lines), '\n'.join(lines[:40]) + '\n…'),
+            'line separators': ('\u2028'.join(lines), '\u2028'.join(lines[:40]) + '\n…'),
+            'CR LF': ('\r\n'.join(lines), '\n'.join(lines[:40]) + '\n…'),
+            'a word far down': ('\n' * 4000 + 'x', '\n' * 40 + '…'),
+            'marks and controls': ('Cof\u202efee\x07\r\nand\tcake\u2067', 'Coffee\nand cake'),
+        }
+        qw = self.gui(self.wallet)
+        for field in ('description', 'service_text'):
+            for name, (text, shown) in texts.items():
+                with self.subTest(name, field=field):  # INJECTED: the texts of the record of a payment really made
+                    self.wallet.note_outgoing_payment(key, **dict({'description': '', 'service_text': ''}, **{field: text}))
+                    self.assertEqual(shown, self.page(qw, key).recipientDescription)
+                    self.assertEqual(text, self.wallet.get_payment_note(key)[field])
+
+    async def test_n10_the_text_of_a_second_press_over_the_same_invoice_is_the_label(self):
+        self._setup()
+        pr = self.b11(metadata=b'x')
+        self._answers(('fail', REFUSED), ('fulfill',))
+        first = []
+
+        async def scenario():
+            key = await self.lnurl_pay(pr, comment=THANKS, text=SERVICE)
+            first.append(self.in_file(key))
+            self.assertEqual(key, await self.lnurl_pay(pr, comment=TEA, text=SERVICE))
+            await self.settled(key)
+            return key
+        key = await self.play(scenario)
+        self.assertEqual([(True, THANKS)], first)  # the premise: the first press left its text
+        self.assertEqual({'again': (TEA, TEA, SERVICE)}, self.shown(self.wallet, {'again': key}))
 
     async def test_n10_a_repeat_from_invoices_keeps_the_texts(self):
         self._setup()
@@ -300,8 +418,14 @@ else:
     from electrum.lnworker import PaymentDirection
     for i, job in enumerate(args['jobs']):
         key = bytes([i + 1] * 32).hex()
-        wallet.note_outgoing_payment(key, description=job['description'], message=job['message'],
-                                     service_text=job.get('service'))
+        if 'payee' in job:
+            wallet._lnurl_records[key] = dict({'v': 1, 'address': '', 'domain': 'coffee.example', 'action': None},
+                                              **job['payee'])
+        if job.get('older'):  # an older version's: no record, a label or none
+            wallet.set_label(key, job['message'], write_to_disk=False)
+        else:
+            wallet.note_outgoing_payment(key, description=job['description'], message=job['message'],
+                                         service_text=job.get('service'))
         item = SimpleNamespace(fee_msat=1_000, amount_msat=-21_000_000, label=wallet.get_label_for_rhash(key),
                                timestamp=1_700_000_000, payment_hash=key, preimage='00' * 32,
                                direction=PaymentDirection.SENT)
@@ -359,12 +483,28 @@ ApplicationWindow {
         all(function (it) { return it.iconName === 'check' && shown(it) })[0].clicked()
         return 'null'
     }
+    function inside(item, row) {
+        for (var it = item; it; it = it.parent)
+            if (it === row) return true
+        return false
+    }
     function state() {
+        var rows = all(function (it) { return it.label !== undefined && it.shareable !== undefined && shown(it) })
+        rows.sort(function (a, b) { return yIn(a, page) - yIn(b, page) })
+        var others = rows.filter(function (r) {
+            return ['Recipient', 'Provider', "Recipient's description"].indexOf(r.label) >= 0 })
         var labels = rowOf('Label'), said = rowOf("Recipient's description")
         var flick = all(function (it) { return it.contentY !== undefined && it.contentHeight !== undefined })[0]
         var last = said.length ? said[0] : null
         var drawn = last ? all(function (it) { return it.truncated !== undefined && it.text === last.text && shown(it) }) : []
         return JSON.stringify({
+            rows: rows.map(function (r) { return [r.label, r.text] }),
+            formats: others.map(function (r) {  // of the texts drawn in each row others wrote
+                return all(function (it) { return it.truncated !== undefined && inside(it, r) && shown(it) }).map(
+                    function (it) { return it.textFormat }) }),
+            pressable: all(function (it) {
+                return shown(it) && (it.clicked !== undefined || it.activeFocusOnPress !== undefined)
+                    && others.some(function (r) { return inside(it, r) }) }).map(function (it) { return '' + it }),
             label: labels.map(function (r) { return r.text }), said: said.map(function (r) { return r.text }),
             under: last ? yIn(last, page) >= yIn(labels[0], page) + labels[0].height : null,
             cut: drawn.map(function (t) { return t.truncated || t.contentWidth > t.width + 0.5 }),
@@ -397,6 +537,8 @@ def _run_page(jobs):
 
 
 class TestThePage(unittest.TestCase):
+    """INJECTED: the payments of the scene are records made by the driver (note_outgoing_payment called directly) and an item
+    of the history in place of the wallet's own"""
     LONG = 'word ' * 819 + '\n' + '\n'.join(['a line <b>of</b> many'] * 40)
 
     @classmethod
@@ -428,6 +570,67 @@ class TestThePage(unittest.TestCase):
         self.assertGreater(j['lines'][0], 40)
 
     def test_q1_no_messages(self):
+        self.assertEqual(([], []), (self.out['pythonErrors'], scenes._qml_messages(self.out)))
+
+
+class TestTheRowsOfOthers(unittest.TestCase):
+    """INJECTED: as in TestThePage; the LNURL records are written by the driver too"""
+    ADDRESS = dict(address='pay@coffee.example', callback_host='pay.cb.example')
+    BARE = dict(callback_host='pay.cb.example')
+    HOSTILE = '<b>Coffee</b> <img src="http://127.0.0.1:9/a.png"> <a href="https://evil.example">here</a> &lt;'
+    HOSTILE_HOST = '<b>pay</b>.<a href="x">evil.example'
+    SAID = "Recipient's description"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _run_page([
+            dict(name='address', message=THANKS, description='', payee=cls.ADDRESS),
+            dict(name='address, described', message=None, description='', service=SERVICE, payee=cls.ADDRESS),
+            dict(name='bare LNURL', message=THANKS, description=COFFEE, payee=cls.BARE),
+            dict(name='no LNURL', message=THANKS, description=COFFEE),
+            dict(name='older', older=True, message=None, payee=cls.ADDRESS),
+            dict(name='older, bare LNURL', older=True, message=None, payee=cls.BARE),
+            dict(name='older, labelled', older=True, message=MINE, payee=cls.ADDRESS),
+            dict(name='older, labelled now', older=True, message=None, payee=cls.ADDRESS, type=MINE),
+            dict(name='hostile', message=THANKS, description=cls.HOSTILE, payee=dict(callback_host=cls.HOSTILE_HOST)),
+        ] + [dict(name=name, message=THANKS, description='', service=('x' + mark) * 2000)
+             for name, mark in (('LF', '\n'), ('LS', '\u2028'))])
+        cls.jobs = {j['name']: j for j in cls.out['jobs']}
+
+    @classmethod
+    def rows(cls, state: dict) -> list:
+        """«Label» and the rows under it, from the top"""
+        return [tuple(r) for r in state['rows'] if r[0] in ('Label', 'Recipient', 'Provider', cls.SAID)]
+
+    def test_q3_whom_the_person_paid(self):
+        self.assertEqual({
+            'address': [('Label', THANKS), ('Recipient', 'pay@coffee.example')],
+            'address, described': [('Label', ''), ('Recipient', 'pay@coffee.example'), (self.SAID, SERVICE)],
+            'bare LNURL': [('Label', THANKS), ('Provider', 'pay.cb.example'), (self.SAID, COFFEE)],
+            'no LNURL': [('Label', THANKS), (self.SAID, COFFEE)],
+        }, {name: self.rows(self.jobs[name]) for name in ('address', 'address, described', 'bare LNURL', 'no LNURL')})
+
+    def test_q3_an_older_payment(self):
+        self.assertEqual({
+            'older': [('Label', 'pay@coffee.example')],
+            'older, bare LNURL': [('Label', 'pay.cb.example')],
+            'older, labelled': [('Label', MINE), ('Recipient', 'pay@coffee.example')],
+            'older, labelled now': [('Label', 'pay@coffee.example')],
+        }, {name: self.rows(self.jobs[name]) for name in ('older', 'older, bare LNURL', 'older, labelled',
+                                                          'older, labelled now')})
+        self.assertEqual([('Label', MINE), ('Recipient', 'pay@coffee.example')],
+                         self.rows(self.jobs['older, labelled now']['edited']))
+
+    def test_q3_a_hostile_text_is_drawn_as_it_is_and_cannot_be_pressed(self):
+        j = self.jobs['hostile']
+        self.assertEqual([('Label', THANKS), ('Provider', self.HOSTILE_HOST), (self.SAID, self.HOSTILE)], self.rows(j))
+        plain = 0  # Text.PlainText
+        self.assertEqual(([[plain, plain], [plain, plain]], []), (j['formats'], j['pressable']))  # (the name, the text)
+
+    def test_q3_a_text_of_many_lines_is_cut(self):
+        self.assertEqual({'LF': [41], 'LS': [41]}, {n: self.jobs[n]['lines'] for n in ('LF', 'LS')})
+
+    def test_q3_no_messages(self):
         self.assertEqual(([], []), (self.out['pythonErrors'], scenes._qml_messages(self.out)))
 
 

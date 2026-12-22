@@ -1,12 +1,26 @@
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
 from electrum.logging import get_logger
-from electrum.lnurl import success_action_view
+from electrum.lnurl import clean_service_text, success_action_view
 from electrum.lnworker import PaymentDirection
 from electrum.util import bfh, format_time
 
 from .qetypes import QEAmount
 from .qewallet import QEWallet
+
+# Platurum (BR-696): the most lines the page shows of the recipient's description: whatever a service wrote, the payment
+# hash and the preimage (the proof of payment), which stand under it, stay in reach
+DESCRIPTION_LINES = 40
+
+
+def shown_description(text: str) -> str:
+    """the recipient's text for its row: cleaned as the service's reply on this page is (a tab leaves a space, not
+    nothing), at most DESCRIPTION_LINES of its lines, then a line «…»"""
+    text = clean_service_text(text.replace('\t', ' '))
+    breaks = [i for i, c in enumerate(text) if c in '\n\u2028']  # (where Qt breaks a plain text; not at U+2029)
+    if len(breaks) >= DESCRIPTION_LINES:
+        text = text[:breaks[DESCRIPTION_LINES - 1]] + '\n…'
+    return text
 
 
 class QELnPaymentDetails(QObject):
@@ -21,6 +35,7 @@ class QELnPaymentDetails(QObject):
         self._key = None
         self._label = ''
         self._recipient_description = ''
+        self._payee = ('', '')
         self._date = None
         self._timestamp = 0
         self._fee = QEAmount()
@@ -72,6 +87,16 @@ class QELnPaymentDetails(QObject):
     @pyqtProperty(str, notify=detailsChanged)
     def recipientDescription(self):
         return self._recipient_description
+
+    # Platurum (BR-696): whom the person paid through LNURL, the names as on the paying page (QELnurlPay): the typed
+    # Lightning address; for a bare LNURL the host of its service
+    @pyqtProperty(str, notify=detailsChanged)
+    def recipient(self):
+        return self._payee[0]
+
+    @pyqtProperty(str, notify=detailsChanged)
+    def provider(self):
+        return self._payee[1]
 
     @pyqtProperty(str, notify=detailsChanged)
     def status(self):
@@ -135,7 +160,10 @@ class QELnPaymentDetails(QObject):
         note = self._wallet.wallet.get_payment_note(self._key)
         if note is not None and tx.direction != PaymentDirection.RECEIVED:
             self._label = self._wallet.wallet.get_all_labels().get(self._key) or ''
-            self._recipient_description = note['description'] or note['service_text']
+            self._recipient_description = shown_description(note['description'] or note['service_text'])
+        self._payee = self._wallet.wallet.get_lnurl_payee(self._key)
+        if any(self._payee) and tx.direction == PaymentDirection.RECEIVED:
+            self._payee = ('', '')
         self._date = format_time(tx.timestamp)
         self._timestamp = tx.timestamp
         self._status = 'settled'  # TODO: other states? get_lightning_history is deciding the filter for us :(

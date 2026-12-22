@@ -11,11 +11,12 @@ values are literals of the owner's acceptance table: typed «Thanks!», describe
 - TestDeleting (n4): deleting or clearing invoices removes what a payment that did not happen left, never what a paid one,
   one in flight, or one marked in flight before its first htlc (N1) has.
 - TestTheLoad (n5): a new process removes what a killed one left of a payment that did not happen, and touches no other;
-  a damaged record never keeps the wallet from opening (N3).
+  a damaged record never keeps the wallet from opening (N3); a backup, which has no channels, keeps a paid one's label.
 - TestOlderFiles (n7, n8): payments of an older version and incoming ones read as before; the dict passes a WalletDB
   unchanged; the description an older version wrote as the label goes on a repeat.
-- TestLabelFiles (n9): labels exported and imported.
-- TestTheLog (n11): the log has neither the person's words nor the recipient's.
+- TestLabelFiles (n9): labels exported and imported; a description with nothing to see in it is none.
+- TestTheLog (n11): the log has neither the person's words nor the recipient's; of the first answer of an LNURL service it
+  has the kind, the callback's host and the sums.
 
 INJECTED marks a state put in by the cell instead of being reached through the product.
 """
@@ -27,10 +28,14 @@ from unittest import mock
 from electrum import util
 from electrum.invoices import Invoice, PR_PAID, PR_UNPAID
 from electrum.lnutil import SENT
+from electrum.network import Network
+from electrum.payment_identifier import PaymentIdentifier
+from electrum.storage import WalletStorage
 from electrum.wallet_db import WalletDB
 
 from . import pay_label_helpers as h
 from . import test_bolt12_pay as b12
+from .pay_parse_inputs import LUD01
 
 THANKS, COFFEE, MINE = 'Thanks!', 'Coffee', 'my own words'
 BLINDED = b12.OnionFailureCode.INVALID_ONION_BLINDING
@@ -353,6 +358,26 @@ class TestTheLoad(h.PayCase):
         self.assertEqual({'not hex', 'aa' * 32, 'bb' * 32, 'cc' * 32}, set(again._payment_notes))
         self.assertEqual(['', '', ''], [again.get_label_for_rhash(k * 32) for k in ('aa', 'bb', 'cc')])
 
+    async def test_n5_a_backup_keeps_the_label_of_a_paid_offer(self):
+        """the file of «Save backup» has no channel whose htlc tells that the payment was made: its status PAID does"""
+        self._setup()
+        self._fake_requests()
+        item = self.b12(COFFEE)
+        self.invoices = [item]
+
+        async def scenario():
+            session = self.press(COFFEE, THANKS)
+            await session.run()
+            await self.released(session)
+            await self.settled(self.hash_of(item))
+        await self.play(scenario)
+        folder = os.path.join(self.unittest_base_path, 'backups')
+        os.mkdir(folder)
+        db = WalletDB(WalletStorage(self.wallet.save_backup(folder)).read(), storage=None, upgrade=True)
+        backup = h._finish(self, h.AnyKeystoreFactory(db, config=self.wallet_config), self.wallet_config, None).wallet
+        self.assertEqual(0, len(backup.lnworker.channels))  # the premise
+        self.assertEqual((True, THANKS), self.in_memory(self.hash_of(item), backup))
+
 
 class TestOlderFiles(h.PayCase):
 
@@ -441,6 +466,25 @@ class TestLabelFiles(h.PayCase):
         self.assertEqual([THANKS, MINE, None], imported(exported))
         self.assertEqual([THANKS, 'cake', 'tea'], imported({described.rhash: 'cake', silent.rhash: 'tea'}))
 
+    async def test_n9_a_description_with_nothing_to_see_is_none(self):
+        self._setup()
+        invoices = [Invoice.from_bech32(self.b11(d)) for d in (' \n', '\u200b\t\u200e', COFFEE)]
+        w, keys = self.wallet, [i.rhash for i in invoices]
+
+        async def scenario():
+            for invoice in invoices:
+                await self.pay_paid(invoice)
+        await self.play(scenario)
+        history = w.lnworker.get_lightning_history()
+        self.assertEqual(['', '', COFFEE], [history[k].label for k in keys])
+        path = os.path.join(self.unittest_base_path, 'labels.json')
+        w.export_labels(path)
+        with open(path, encoding='utf-8') as f:
+            self.assertEqual({keys[2]: COFFEE}, {k: v for k, v in json.load(f).items() if k in keys})
+        w.import_labels(path)
+        self.assertEqual([None, None, None], [w._labels.get(k) for k in keys])
+        self.assertEqual(' \n', w._payment_notes[keys[0]]['description'])  # the record itself: as it came
+
 
 class TestTheLog(h.PayCase):
 
@@ -469,3 +513,25 @@ class TestTheLog(h.PayCase):
         self.assertIn('payment notes: dropped 1 of payments that did not happen', log)
         self.assertIn('a payment note left alone: ValueError', log)
         self.assertEqual([], [line for line in lines if any(word in line for word in words)])
+
+    async def test_n11_the_first_answer_of_an_lnurl_service(self):
+        """the real resolve of a link to pay, of a link to withdraw, and of a Lightning address whose server answers with a
+        withdrawal; the service's answer given in place of the network"""
+        pay = dict(tag='payRequest', callback='https://u@Pay.CB.example:8443/Zebrapath?k=Zebrakey', minSendable=1_000,
+                   maxSendable=2_000_000, metadata=json.dumps([['text/plain', 'Zebratext']]))
+        withdraw = dict(tag='withdrawRequest', callback='https://u@Pay.CB.example:8443/Zebrapath', k1='Zebrakey',
+                        minWithdrawable=1_000, maxWithdrawable=2_000_000, defaultDescription='Zebratext')
+        withdrawal = 'LNURL3Data(pay.cb.example, min_withdrawable_sat=1, max_withdrawable_sat=2000)'
+        for text, answer, state, said in (
+                (LUD01, pay, 'LNURLP_FINALIZE',
+                 'LNURL data: LNURL6Data(pay.cb.example, min_sendable_sat=1, max_sendable_sat=2000)'),
+                (LUD01, withdraw, 'LNURLW_FINALIZE', 'LNURL data: ' + withdrawal),
+                ('pay@coffee.example', withdraw, 'NOT_FOUND', 'result=' + withdrawal)):
+            with self.subTest(text=text[:20], answer=answer['tag']):
+                async def service(method, url, **kwargs):
+                    return json.dumps(answer)
+                pi = PaymentIdentifier(None, text, openalias=False)
+                with mock.patch.object(Network, 'async_send_http_on_proxy', new=service), h.logged() as lines:
+                    await pi._do_resolve()
+                self.assertEqual((state, []), (pi.state.name, [line for line in lines if 'zebra' in line.lower()]))
+                self.assertEqual(1, len([line for line in lines if said in line]), lines)

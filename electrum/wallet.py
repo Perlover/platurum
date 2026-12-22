@@ -43,6 +43,7 @@ import enum
 import asyncio
 from dataclasses import dataclass
 import base64
+import unicodedata
 
 import electrum_ecc as ecc
 from aiorpcx import ignore_after, run_in_thread
@@ -1587,6 +1588,16 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         with self.lock:
             return self._lnurl_records.get(key) or self._lnurl_pending.get(key)
 
+    def get_lnurl_payee(self, key: Optional[str]) -> Tuple[str, str]:
+        """Platurum (BR-194, BR-696): whom the LNURL payment `key` went to, by its stored record: (the typed Lightning
+        address, ''), for a bare LNURL ('', its callback's host); ('', '') without a record"""
+        record = self._lnurl_records.get(key) if key else None
+        if not isinstance(record, dict):
+            return '', ''
+        if address := record.get('address'):
+            return str(address), ''
+        return '', str(record.get('callback_host') or '')
+
     def _lnurl_record_unpaid(self, invoice: Invoice) -> bool:
         """the wallet's status of the invoice (lightning, on-chain fallback and the paid cache) is one of a payment that
         did not happen, and no HTLC of it is still out: only then may its record be replaced or deleted (D5')"""
@@ -1650,12 +1661,18 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             self.set_label(key, message, write_to_disk=False)
 
     def get_payment_note(self, key: Optional[str]) -> Optional[Dict[str, str]]:
-        """the texts of the record of the outgoing payment `key` (a copy), None without one or with a damaged one"""
+        """the texts of the record of the outgoing payment `key` (a copy), None without one or with a damaged one. A text of
+        the recipient with nothing to see in it (white space, control and zero-width characters) reads as none: here
+        alone, so History, the payment's page and the exported labels agree"""
         note = self._payment_notes.get(key) if key else None
         if not isinstance(note, dict):
             return None
         texts = {name: note.get(name) for name in ('description', 'service_text', 'message')}
-        return {name: text if isinstance(text, str) else '' for name, text in texts.items()}
+        texts = {name: text if isinstance(text, str) else '' for name, text in texts.items()}
+        for name in ('description', 'service_text'):
+            if all(c.isspace() or unicodedata.category(c) in ('Cc', 'Cf') for c in texts[name]):
+                texts[name] = ''
+        return texts
 
     def _get_payment_description_label(self, key: str) -> str:
         """the invoice's description as a payment's label shows it (one line), '' without one"""
@@ -2189,10 +2206,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             return description
         # Platurum (BR-194, plan lnurl-success D6): an LNURL payment is labelled by the typed Lightning address, a bare
         # LNURL by its callback's host (design §15 p.5); nothing is written into the labels
-        record = self._lnurl_records.get(rhash)
-        if record:
-            return record.get('address') or record.get('callback_host') or ''
-        return ''
+        address, host = self.get_lnurl_payee(rhash)
+        return address or host
 
     def get_label_for_rhash(self, rhash: str) -> str:
         return self._labels.get(rhash) or self._get_default_label_for_rhash(rhash)

@@ -1,0 +1,3 @@
+• Al pagar por Lightning, la aplicación ahora tiene en cuenta la comisión adicional que cobran algunos nodos del camino; antes, esos nodos rechazaban el pago.
+• La etiqueta de los nuevos pagos que envía por Lightning contiene solo lo que usted escribe; la descripción dada por el destinatario se muestra aparte.
+• La aplicación ya se abre aunque el archivo de ajustes esté dañado: en ese caso, arranca con los ajustes predeterminados y sus carteras siguen en su sitio.

@@ -1,0 +1,3 @@
+• Při platbě přes Lightning teď aplikace počítá i s dodatečným poplatkem, který si účtují některé uzly po cestě; dříve takové uzly platbu odmítaly.
+• Štítek nových plateb, které odešlete přes Lightning, obsahuje jen vaše vlastní slova; popis od příjemce se zobrazuje zvlášť.
+• Poškozený soubor nastavení už nebrání otevření aplikace: ta se spustí s výchozím nastavením a vaše peněženky jsou na svém místě.

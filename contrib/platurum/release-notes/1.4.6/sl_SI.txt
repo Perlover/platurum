@@ -1,0 +1,3 @@
+• Pri plačilu prek omrežja Lightning aplikacija zdaj upošteva dodatno provizijo, ki jo zaračunajo nekatera vozlišča na poti; prej so ta vozlišča plačilo zavračala.
+• Oznaka novih plačil, ki jih pošljete prek omrežja Lightning, vsebuje samo vaše besedilo; opis, ki ga je navedel prejemnik, je prikazan ločeno.
+• Aplikacija se zdaj odpre, tudi če je datoteka z nastavitvami poškodovana: v tem primeru se zažene s privzetimi nastavitvami, vaše denarnice pa ostanejo nedotaknjene.

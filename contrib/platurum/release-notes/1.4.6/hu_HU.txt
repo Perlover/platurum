@@ -1,0 +1,3 @@
+• Lightning fizetéskor az alkalmazás már azt a további díjat is figyelembe veszi, amelyet az útvonal egyes csomópontjai felszámítanak; korábban ezek a csomópontok elutasították a fizetést.
+• Az általad küldött új Lightning fizetések címkéjében csak a saját szöveged szerepel; a címzett által megadott leírás külön jelenik meg.
+• Egy sérült beállításfájl már nem akadályozza az alkalmazás megnyitását: az alapértelmezett beállításokkal indul el, a tárcáid pedig a helyükön vannak.

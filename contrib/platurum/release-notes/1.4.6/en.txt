@@ -1,0 +1,3 @@
+• When you pay over Lightning, the app now counts the extra fee some nodes on the way charge; before, they refused the payment.
+• The label of a new Lightning payment you make holds only your own words; the recipient's description is shown separately.
+• A damaged settings file no longer keeps the app from opening: it starts with default settings, your wallets in place.

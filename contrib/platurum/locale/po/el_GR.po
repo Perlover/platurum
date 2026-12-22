@@ -9930,6 +9930,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Παραλήπτης"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr ""
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Περιγραφή από τον παραλήπτη"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Τεχνικά χαρακτηριστικά"
@@ -10035,14 +10047,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Ενεργοποίηση εισόδου"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Παραλήπτης"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr ""
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
@@ -12151,6 +12155,10 @@ msgstr ""
 msgctxt "main|"
 msgid "Error"
 msgstr ""
+
+msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "Το αρχείο ρυθμίσεων ήταν κατεστραμμένο, γι' αυτό όλες οι ρυθμίσεις επανήλθαν στις προεπιλεγμένες τιμές τους. Τα πορτοφόλια σας δεν έχουν επηρεαστεί. Ελέγξτε «Ρυθμίσεις μεσολαβητή», «Απαίτηση ελέγχου ταυτότητας για πληρωμές» και τις υπόλοιπες ρυθμίσεις σας."
 
 msgctxt "main|"
 msgid "Close Platurum?"

@@ -10018,6 +10018,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr "Prekliči"
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Prejemnik"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Ponudnik"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Prejemnikov opis"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Tehnične lastnosti"
@@ -10123,14 +10135,6 @@ msgstr "Naprej"
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Omogoči prijavo"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Prejemnik"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Ponudnik"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
@@ -12261,6 +12265,10 @@ msgstr "Omrežje"
 msgctxt "main|"
 msgid "Error"
 msgstr ""
+
+msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "Datoteka z nastavitvami je bila poškodovana, zato so vse nastavitve spet na privzetih vrednostih. Na vaše denarnice to ne vpliva. Preverite „Nastavitve posredniškega strežnika“, „Zahtevaj avtentikacijo za plačila“ in svoje druge nastavitve."
 
 msgctxt "main|"
 msgid "Close Platurum?"

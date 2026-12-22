@@ -9974,6 +9974,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Destinatar"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Furnizor"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Descriere de la destinatar"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr "Proprietăți tehnice"
@@ -10079,14 +10091,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Activează conectarea"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Destinatar"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Furnizor"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
@@ -12206,6 +12210,10 @@ msgstr "Rețea"
 msgctxt "main|"
 msgid "Error"
 msgstr ""
+
+msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "Fișierul de setări era deteriorat, așa că toate setările au revenit la valorile implicite. Portofelele tale nu sunt afectate. Verifică „Setări proxy”, „Cere autentificare pentru plăți” și celelalte setări ale tale."
 
 msgctxt "main|"
 msgid "Close Platurum?"

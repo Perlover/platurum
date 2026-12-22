@@ -791,13 +791,18 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         except Exception:
             proxy.enabled = False
             # return
-        self.config.NETWORK_AUTO_CONNECT = net_params.auto_connect
-        self.config.NETWORK_ONESERVER = net_params.oneserver
-        self.config.NETWORK_PROXY_ENABLED = proxy_enabled
-        self.config.NETWORK_PROXY = proxy_str
-        self.config.NETWORK_PROXY_USER = proxy_user
-        self.config.NETWORK_PROXY_PASSWORD = proxy_pass
-        self.config.NETWORK_SERVER = str(server)
+        # Platurum (BR-694): one save for all of them, and it is on the disk when we go on. Saved one by one, a kill in
+        # between left "the server question is answered" without the proxy: the next start went out directly.
+        cv = self.config.cv
+        with self.config.lock:
+            cv.NETWORK_AUTO_CONNECT.set(net_params.auto_connect, save=False)
+            cv.NETWORK_ONESERVER.set(net_params.oneserver, save=False)
+            cv.NETWORK_PROXY_ENABLED.set(proxy_enabled, save=False)
+            cv.NETWORK_PROXY.set(proxy_str, save=False)
+            cv.NETWORK_PROXY_USER.set(proxy_user, save=False)
+            cv.NETWORK_PROXY_PASSWORD.set(proxy_pass, save=False)
+            cv.NETWORK_SERVER.set(str(server), save=False)
+            self.config.save_user_config(sync_folder=True)
         # abort if changes were not allowed by config
         if self.config.NETWORK_SERVER != str(server) \
                 or self.config.NETWORK_PROXY_ENABLED != proxy_enabled \

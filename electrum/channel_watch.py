@@ -674,6 +674,7 @@ LAST_OPEN_FILE_NAME = 'channel_watch_last_open'  # when the person last had the 
 REMINDER_FILE_NAME = 'channel_watch_reminder'  # {"first_seen": int, "reminded": int}; written by the check only
 RETRY_FILE_NAME = 'channel_watch_retry'  # a check started and did not end well: the job service asks for a retry
 REMINDER_PERIOD = 7 * 24 * 60 * 60  # seconds: the owner's word (BR-391, 08.12 ~02:48)
+NO_CHECK_REMINDER_PERIOD = 24 * 60 * 60  # seconds: while no check is made at all (BR-694, maybe_remind_of_no_check)
 
 
 def root_file_path(config: 'SimpleConfig', name: str) -> str:
@@ -768,6 +769,25 @@ def maybe_remind(config: 'SimpleConfig', *, now: float, post: Callable[[], bool]
         _write_file(root_file_path(config, REMINDER_FILE_NAME), json.dumps(state, sort_keys=True))
     if not due:
         return False
+    return _post_reminder(config, state, now=now, post=post)
+
+
+def maybe_remind_of_no_check(config: 'SimpleConfig', *, now: float, post: Callable[[], bool]) -> bool:
+    """Platurum (BR-694): the same reminder from a run that makes no check, and will make none until the person opens the
+    app: at once, and again after each NO_CHECK_REMINDER_PERIOD without a reminder. A week without a check may be the
+    whole time there is to answer a breach. To be called after maybe_remind: it shares the record `reminded`, which
+    counts there only by the week it falls in, and that week's reminder was then posted already. May raise, too."""
+    now = int(now)
+    if not count_watched_channels(config):
+        return False
+    state = _read_reminder_state(config)
+    reminded = state.get('reminded')
+    if reminded is not None and 0 <= now - reminded < NO_CHECK_REMINDER_PERIOD:  # (later than the clock: not trusted)
+        return False
+    return _post_reminder(config, state, now=now, post=post)
+
+
+def _post_reminder(config: 'SimpleConfig', state: dict, *, now: int, post: Callable[[], bool]) -> bool:
     posted = bool(post())
     _logger.info(f"reminder to open the app posted: {posted}")
     if posted:
@@ -776,10 +796,11 @@ def maybe_remind(config: 'SimpleConfig', *, now: float, post: Callable[[], bool]
     return posted
 
 
-def _fenced_reminder(config: 'SimpleConfig', post: Callable[[], bool]) -> None:
+def _fenced_reminder(config: 'SimpleConfig', post: Callable[[], bool], *,
+                     rule: Callable[..., bool] = maybe_remind) -> None:
     """The reminder, never in the way of the check: its failure is only logged (plan v2 D4, E2)."""
     try:
-        maybe_remind(config, now=time.time(), post=post)
+        rule(config, now=time.time(), post=post)
     except Exception as e:
         _logger.warning(f"the reminder to open the app failed: {e!r}")
 
@@ -1013,6 +1034,13 @@ def run(config: 'SimpleConfig', *, timeout: Optional[float] = None) -> dict:
             _logger.warning(f"could not look up the java classes: {e!r}")
         # Platurum (BR-391, plan v2 D4): after the language and the java classes, before the network; fenced
         _fenced_reminder(config, post_reminder_notification)
+        if not config.cv.NETWORK_AUTO_CONNECT.is_set():
+            # Platurum (BR-694): the app asks for the server and the proxy before it connects (main.qml): so do we. Here:
+            # the reminder needs no network, and no retry is asked for (a retry would find the same)
+            _logger.info("the server and the proxy are not chosen yet: no check")
+            _fenced_reminder(config, post_reminder_notification, rule=maybe_remind_of_no_check)
+            _logger.info("channels checked: 0 channels, 0 penalties broadcast")
+            return {}
         previous = _last_history_entry(config)  # (read before this run's own entry: plan v2 D6, E9)
         save_history_entry(config, entry)
         # Platurum (BR-395, plan v2 D6): left by a check that dies half-way too; the job service then asks for a retry
@@ -1109,6 +1137,11 @@ class ChannelWatchManager(EventListener):
 
     def update_schedule(self) -> None:
         if not was_any_terms_of_use_accepted(self.config):
+            if self.config.were_settings_reset():
+                # Platurum (BR-694): the config file was damaged, the channels are still there. Cancelled now, the check
+                # would come back only at the app's next start. run() makes no network before the server is chosen.
+                _logger.info("the settings were reset: the channel check in the background stays as it is")
+                return
             # Platurum (BR-248): nothing in the background before the person accepted the terms of use once. A later
             # version of the terms keeps the check: it guards the money already in the channels.
             self.job_service.cancel(self.context)

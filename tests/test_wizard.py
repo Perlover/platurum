@@ -1,3 +1,5 @@
+import asyncio
+import json
 import os
 from unittest import mock
 
@@ -36,6 +38,9 @@ class NetworkMock:
 
     def get_parameters(self):
         return self.parameters
+
+    def _set_proxy(self, proxy):
+        pass
 
 
 class DaemonMock:
@@ -109,6 +114,106 @@ class ServerConnectWizardTestCase(WizardTestCase):
         self.assertTrue(w._daemon.network.run_called)
         self.assertEqual(NetworkParameters(server=None, proxy=ProxySettings.from_dict(d_proxy), auto_connect=True, oneserver=None), w._daemon.network.parameters)
 
+    def _wizard_over_a_real_network(self) -> ServerConnectWizard:
+        """BR-694: a real Network writes the config (NetworkMock never does)"""
+        import electrum.network
+        self.addCleanup(setattr, electrum.network, '_INSTANCE', None)
+        daemon = DaemonMock(self.config)
+        daemon.network = electrum.network.Network(self.config)
+        return ServerConnectWizard(daemon)
+
+    async def _pages_with_a_real_network(self, *pages) -> list:
+        """BR-694, W1: what the config file holds after each page: is the server question answered, is the proxy on,
+        which one"""
+        w = self._wizard_over_a_real_network()
+        view, seen = w.start().view, []
+        for d in pages:
+            view = (await asyncio.to_thread(w.resolve_next, view, d)).view
+            stored = SimpleConfig({'electrum_path': self.config.cmdline_options['electrum_path']})
+            seen.append((stored.cv.NETWORK_AUTO_CONNECT.is_set(), stored.NETWORK_PROXY_ENABLED, stored.NETWORK_PROXY))
+        return seen
+
+    async def test_wanted_proxy_is_written_together_with_the_answer(self):  # BR-694, W1
+        first = {'autoconnect': True, 'want_proxy': True}
+        proxy = dict(first, proxy={'enabled': True, 'mode': 'socks5', 'host': 'localhost', 'port': '9050'})
+        self.assertEqual([(False, False, None), (True, True, 'socks5:localhost:9050')],
+                         await self._pages_with_a_real_network(first, proxy))
+
+    async def test_no_proxy_wanted_is_written_at_once(self):  # BR-694, W1
+        self.assertEqual([(True, False, None)],
+                         await self._pages_with_a_real_network({'autoconnect': True, 'want_proxy': False}))
+
+    async def _saves_of_the_pages(
+            self, *pages, keys=('auto_connect', 'oneserver', 'enable_proxy', 'proxy', 'server')) -> list:
+        """BR-694: for each page, what every save put under the name config, `keys` of it. The last save of each is one of
+        ours, of another key: whatever else saves the config while the next page is open writes no half answer either"""
+        w = self._wizard_over_a_real_network()
+        view, seen, real = w.start().view, [], os.replace
+
+        def replace(a, b):
+            if os.path.basename(b) == 'config':
+                with open(a, encoding='utf-8') as f:
+                    saved = json.load(f)
+                seen[-1].append({k: saved[k] for k in keys if k in saved})
+            real(a, b)
+        with mock.patch('os.replace', replace):
+            for i, d in enumerate(pages):
+                seen.append([])
+                view = (await asyncio.to_thread(w.resolve_next, view, d)).view
+                self.config.set_key('another_key', i)
+        return seen
+
+    PROXY = {'enabled': True, 'mode': 'socks5', 'host': 'localhost', 'port': '9050'}
+
+    async def test_the_proxy_page_never_saves_the_answer_without_the_proxy(self):  # BR-694, review B1
+        first = {'autoconnect': True, 'want_proxy': True}
+        both = {'auto_connect': True, 'enable_proxy': True, 'proxy': 'socks5:localhost:9050'}
+        self.assertEqual([[{}], [both, both]],   # (the server is a random one)
+                         await self._saves_of_the_pages(first, dict(first, proxy=self.PROXY), keys=tuple(both)))
+
+    async def test_nothing_is_saved_before_the_server_is_chosen(self):  # BR-694, review A1
+        first = {'autoconnect': False, 'want_proxy': True}
+        proxy = dict(first, proxy=self.PROXY)
+        server = dict(proxy, server='example.org:50002:s', one_server=True)
+        answer = {'auto_connect': False, 'oneserver': True, 'enable_proxy': True, 'proxy': 'socks5:localhost:9050',
+                  'server': 'example.org:50002:s'}
+        self.assertEqual([[{}], [{}], [answer, answer]], await self._saves_of_the_pages(first, proxy, server))
+
+    async def test_the_proxy_is_saved_whatever_the_server_page_says(self):  # BR-694, review A1
+        """the server page set back to automatic; an address that cannot be read (both GUIs refuse it before)"""
+        first = {'autoconnect': False, 'want_proxy': True}
+        proxy = dict(first, proxy=self.PROXY)
+        for answer, server in ((True, dict(proxy, autoconnect=True, server='')), (False, dict(proxy, server='a b'))):
+            with self.subTest(answer=answer):
+                path = os.path.join(self.electrum_path, str(answer))
+                os.mkdir(path)
+                self.config = SimpleConfig({'electrum_path': path})
+                self.assertEqual([(False, False, None), (False, False, None), (True, True, 'socks5:localhost:9050')],
+                                 await self._pages_with_a_real_network(first, proxy, server))
+                self.assertIs(answer, SimpleConfig({'electrum_path': path}).NETWORK_AUTO_CONNECT)
+                import electrum.network
+                electrum.network._INSTANCE = None
+
+    async def test_behind_tor_the_server_page_lists_onion_servers(self):  # BR-694: as before review A1
+        """the network, not started yet, knows the proxy as soon as the proxy page is answered, although nothing is saved"""
+        async def is_tor(host, port):
+            return (host, port) == ('localhost', 9050)
+        w = self._wizard_over_a_real_network()
+        network = w._daemon.network
+
+        def onions():
+            return [str(s) for s in network.get_disconnected_server_addrs() if s.host.endswith('.onion')]
+        self.assertEqual([], onions())
+        first = {'autoconnect': False, 'want_proxy': True}
+        with mock.patch('electrum.util.is_tor_socks_port', is_tor):
+            view = (await asyncio.to_thread(w.resolve_next, w.start().view, first)).view
+            await asyncio.to_thread(w.resolve_next, view, dict(first, proxy=self.PROXY))
+            for _ in range(500):   # (a hang guard)
+                if network.is_proxy_tor is not None:
+                    break
+                await asyncio.sleep(0.01)
+        self.assertNotEqual([], onions())
+
     async def test_proxy_and_server(self):
         w = ServerConnectWizard(DaemonMock(self.config))
         v_init = w.start()
@@ -133,7 +238,7 @@ class ServerConnectWizardTestCase(WizardTestCase):
 
         serverobj = ServerAddr.from_str_with_inference('localhost:1:t')
         self.assertTrue(w._daemon.network.run_called)
-        self.assertEqual(NetworkParameters(server=serverobj, proxy=None, auto_connect=False, oneserver=False), w._daemon.network.parameters)
+        self.assertEqual(NetworkParameters(server=serverobj, proxy=ProxySettings.from_dict(d_proxy), auto_connect=False, oneserver=False), w._daemon.network.parameters)
 
 
 class KeystoreWizardTestCase(WizardTestCase):

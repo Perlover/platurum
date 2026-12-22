@@ -9930,6 +9930,18 @@ msgctxt "LightningPaymentPage|"
 msgid "Cancel"
 msgstr ""
 
+msgctxt "SendDialog|"
+msgid "Recipient"
+msgstr "Получател"
+
+msgctxt "LnurlPayRequestDialog|"
+msgid "Provider"
+msgstr "Доставчик"
+
+msgctxt "LightningPaymentPage|"
+msgid "Recipient's description"
+msgstr "Описание от получателя"
+
 msgctxt "LightningPaymentDetails|"
 msgid "Technical properties"
 msgstr ""
@@ -10035,14 +10047,6 @@ msgstr ""
 msgctxt "LnurlAuthWordsDialog|"
 msgid "Enable login"
 msgstr "Включи вход"
-
-msgctxt "SendDialog|"
-msgid "Recipient"
-msgstr "Получател"
-
-msgctxt "LnurlPayRequestDialog|"
-msgid "Provider"
-msgstr "Доставчик"
 
 msgctxt "LnurlPayRequestDialog|"
 msgid "Description"
@@ -12151,6 +12155,10 @@ msgstr ""
 msgctxt "main|"
 msgid "Error"
 msgstr ""
+
+msgctxt "main|"
+msgid "The settings file was damaged, so all settings are back to their defaults. Your wallets are not affected. Check “Proxy settings”, “Request authentication for payments” and your other settings."
+msgstr "Файлът с настройките беше повреден, затова всички настройки са върнати към стойностите си по подразбиране. Портфейлите ви не са засегнати. Проверете „Прокси настройки“, „Изискване на удостоверяване за плащания“ и другите си настройки."
 
 msgctxt "main|"
 msgid "Close Platurum?"

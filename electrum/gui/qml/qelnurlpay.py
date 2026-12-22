@@ -26,7 +26,7 @@ from electrum import util
 from electrum.bitcoin import COIN, TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
 from electrum.i18n import _
 from electrum.invoices import PR_PAID, PR_UNPAID, PR_FAILED, PR_EXPIRED
-from electrum.lnurl import make_lnurl_pay_record, success_action_view, ascii_host, host_of_url
+from electrum.lnurl import make_lnurl_pay_record, success_action_view, ascii_host, host_of_url, _no_lone_surrogates
 from electrum.lnutil import PaymentFailure, SENT
 from electrum.logging import get_logger
 from electrum.offer_pay import paid_text, general_failure_text
@@ -192,7 +192,11 @@ class LnurlPayment:
             if refusal is not None:
                 result = ('refused', refusal)
             else:
-                success, log = await self.lnworker.pay_invoice(invoice)
+                # Platurum (BR-696, track pay-label plan v2 Р2, Р5): the comment sent is the payment's label; the
+                # service's description, which the page shows, is kept for the payment's own page
+                success, log = await self.lnworker.pay_invoice(
+                    invoice, message=self.comment,
+                    service_text=_no_lone_surrogates(self.pi.lnurl_data.metadata_plaintext or ''))
                 result = ('ok', bool(success))
         except BaseException as e:
             result = ('exc', e)

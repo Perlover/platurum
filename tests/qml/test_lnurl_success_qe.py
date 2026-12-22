@@ -24,7 +24,7 @@ from unittest import mock
 from electrum.invoices import Invoice, PR_PAID, PR_UNPAID
 from electrum.lnurl import LNURL6Data
 from electrum.lnutil import LnFeatures, SENT
-from electrum.lnworker import PaymentInfo
+from electrum.lnworker import PaymentDirection, PaymentInfo
 from electrum.network import Network
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 from electrum.gui.qml.qeinvoice import QEInvoice, QEInvoiceParser
@@ -213,7 +213,7 @@ class TestShown(_PayKit):
         self.pay(key)
         from types import SimpleNamespace
         item = SimpleNamespace(fee_msat=0, amount_msat=-21_000_000, label='pay@coffee.example', timestamp=1,
-                               payment_hash=key, preimage=KEY.hex())
+                               payment_hash=key, preimage=KEY.hex(), direction=PaymentDirection.SENT)
         d = QELnPaymentDetails()
         self.addCleanup(delete_qobject, d)
         d.wallet = self.qw

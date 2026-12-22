@@ -1,0 +1,3 @@
+• Kiam vi pagas al Lightning-adreso aŭ pagas oferton, super la pagbutono nun aperas la sumo aŭ la kialo, pro kiu vi ankoraŭ ne povas pagi.
+• Se la telefono fermas la aplikaĵon dum la konservo de monujo, provizora kopio de la dosiero ne plu aperas kiel dua monujo.
+• Post interrompita ŝanĝo de pasvorto, biometria konfirmo ne plu malsukcesas sen mesaĝo: la aplikaĵo petas la pasvorton de la monujo.

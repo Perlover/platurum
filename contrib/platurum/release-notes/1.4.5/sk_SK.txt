@@ -1,0 +1,3 @@
+• Keď platíte na adresu Lightning alebo platíte ponuku, nad tlačidlom platby sa teraz zobrazuje suma alebo dôvod, prečo zatiaľ nemôžete zaplatiť.
+• Ak telefón zatvorí aplikáciu počas ukladania peňaženky, dočasná kópia sa už nezobrazí ako ďalšia peňaženka.
+• Po prerušenej zmene hesla biometrické potvrdenie už nezlyhá bez hlásenia: aplikácia požiada o heslo peňaženky.

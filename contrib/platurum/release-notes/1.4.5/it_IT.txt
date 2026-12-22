@@ -1,0 +1,3 @@
+• Quando paghi un indirizzo Lightning o un'offerta, sopra il pulsante di pagamento ora compare l'importo oppure il motivo per cui non puoi ancora pagare.
+• Se il telefono chiude l'app durante il salvataggio di un portafoglio, la copia temporanea non compare più come un secondo portafoglio.
+• Dopo un cambio di password interrotto, la conferma biometrica non fallisce più senza alcun messaggio: l'app chiede la password del portafoglio.

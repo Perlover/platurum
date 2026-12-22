@@ -1,0 +1,3 @@
+• Saat Anda membayar ke alamat Lightning atau membayar penawaran, jumlahnya, atau alasan Anda belum dapat membayar, kini tampil di atas tombol bayar.
+• Jika ponsel menutup aplikasi saat dompet sedang disimpan, salinan sementara tidak lagi muncul sebagai dompet kedua.
+• Setelah perubahan kata sandi terhenti di tengah jalan, konfirmasi biometrik tidak lagi gagal tanpa pesan apa pun: aplikasi meminta kata sandi dompet.

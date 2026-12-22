@@ -1,0 +1,3 @@
+• Ao pagar para um endereço Lightning ou pagar uma oferta, vê agora acima do botão de pagamento a quantia ou o motivo pelo qual ainda não pode pagar.
+• Se o telemóvel fechar a aplicação enquanto esta está a guardar uma carteira, uma cópia temporária já não aparece como uma segunda carteira.
+• Se a alteração da palavra-passe foi interrompida, a confirmação biométrica já não falha sem qualquer mensagem: a aplicação pede a palavra-passe da carteira.

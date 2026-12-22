@@ -1,0 +1,3 @@
+• Ao pagar para um endereço Lightning ou pagar uma oferta, você agora vê acima do botão de pagamento o valor ou o motivo de ainda não poder pagar.
+• Se o celular fechar o app enquanto ele salva uma carteira, uma cópia temporária não aparece mais como uma segunda carteira.
+• Se a mudança de senha foi interrompida, a confirmação biométrica não falha mais sem nenhuma mensagem: o app pede a senha da carteira.

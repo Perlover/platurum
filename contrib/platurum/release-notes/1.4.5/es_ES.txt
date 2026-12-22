@@ -1,0 +1,3 @@
+• Al pagar a una dirección Lightning o pagar una oferta, encima del botón de pago aparece ahora la cantidad o el motivo por el que aún no puede pagar.
+• Si el teléfono cierra la app mientras se guarda una cartera, una copia temporal de su archivo ya no aparece como si fuera una segunda cartera.
+• Si se interrumpe un cambio de contraseña, la confirmación biométrica ya no falla sin mostrar ningún mensaje: la app pide la contraseña de la cartera.

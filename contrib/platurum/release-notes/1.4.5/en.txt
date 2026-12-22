@@ -1,0 +1,3 @@
+• When you pay a Lightning address or an offer, the amount, or why you cannot pay yet, now shows above the pay button.
+• If the phone closes the app while it saves a wallet, a temporary copy no longer shows up as a second wallet.
+• After an interrupted password change, biometric confirmation no longer fails silently: the app asks for the wallet password.

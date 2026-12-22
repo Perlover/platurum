@@ -1,0 +1,3 @@
+• Bir Lightning adresine ödeme yaparken veya bir teklifi öderken, artık ödeme düğmesinin üstünde miktar ya da henüz neden ödeme yapamadığınız gösteriliyor.
+• Cüzdan kaydedilirken telefon uygulamayı kapatırsa geçici kopya artık ikinci bir cüzdan olarak görünmüyor.
+• Yarıda kalan bir şifre değişikliğinden sonra biyometrik onay artık hiçbir uyarı vermeden başarısız olmuyor: uygulama cüzdan şifresini istiyor.

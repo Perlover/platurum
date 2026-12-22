@@ -1,0 +1,3 @@
+• Kad maksājat uz Lightning adresi vai apmaksājat piedāvājumu, virs maksāšanas pogas tagad redzama summa vai iemesls, kāpēc vēl nevarat samaksāt.
+• Ja tālrunis aizver lietotni, kamēr tā saglabā maciņu, pagaidu kopija vairs neparādās kā vēl viens maciņš.
+• Pēc pārtrauktas paroles maiņas biometriskais apstiprinājums vairs nebeidzas ar kļūmi bez paziņojuma: lietotne prasa ievadīt maciņa paroli.

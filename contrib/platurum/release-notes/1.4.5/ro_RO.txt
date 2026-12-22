@@ -1,0 +1,3 @@
+• Când plătești către o adresă Lightning sau plătești o ofertă, deasupra butonului de plată apare acum suma sau motivul pentru care nu poți plăti încă.
+• Dacă telefonul închide aplicația în timp ce aceasta salvează un portofel, o copie temporară nu mai apare ca un al doilea portofel.
+• Dacă schimbarea parolei a fost întreruptă, confirmarea biometrică nu mai eșuează fără niciun mesaj: aplicația cere parola portofelului.

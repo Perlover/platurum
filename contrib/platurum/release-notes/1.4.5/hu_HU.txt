@@ -1,0 +1,3 @@
+• Amikor Lightning címre fizetsz vagy ajánlatot fizetsz ki, a fizetési gomb fölött mostantól az összeg látható, vagy az, hogy egyelőre miért nem tudsz fizetni.
+• Ha a telefon bezárja az alkalmazást, miközben az a tárcát menti, az ideiglenes másolat már nem jelenik meg második tárcaként.
+• Félbeszakadt jelszómódosítás után a biometrikus megerősítés már nem hiúsul meg szó nélkül: az alkalmazás a tárca jelszavát kéri.

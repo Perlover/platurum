@@ -1,0 +1,3 @@
+• Als je naar een Lightning-adres betaalt of een aanbod betaalt, zie je nu boven de betaalknop het bedrag, of waarom je nog niet kunt betalen.
+• Als de telefoon de app sluit terwijl die een portemonnee opslaat, verschijnt een tijdelijke kopie niet meer als tweede portemonnee.
+• Na een onderbroken wachtwoordwijziging mislukt biometrische bevestiging niet meer zonder melding: de app vraagt om het portemonneewachtwoord.

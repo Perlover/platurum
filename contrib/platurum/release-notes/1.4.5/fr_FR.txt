@@ -1,0 +1,3 @@
+• Quand vous payez une adresse Lightning ou une offre, le montant, ou ce qui empêche encore de payer, s'affiche désormais au-dessus du bouton de paiement.
+• Si le téléphone ferme l'application pendant qu'elle enregistre un portefeuille, la copie temporaire n'apparaît plus comme un second portefeuille.
+• Après un changement de mot de passe interrompu, la confirmation biométrique n'échoue plus sans message : l'application demande le mot de passe du portefeuille.

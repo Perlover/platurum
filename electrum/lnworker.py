@@ -4268,6 +4268,10 @@ class LNWallet(Logger):
         path_finder.report_nodes_online([edge.start_node for edge in route[1:sender_idx + 2]])
 
         way_in_refused = False
+        # Platurum (BR-699, fix round 1): the fee found insufficient had the node's discount for the way in taken off
+        discount_taken = (
+            code == OnionFailureCode.FEE_INSUFFICIENT
+            and self._was_discount_taken(route=route, sender_idx=sender_idx, amount_msat=amount_msat))
         # handle failure codes that may include a channel update
         if code in failure_codes:
             offset = failure_codes[code]
@@ -4279,6 +4283,7 @@ class LNWallet(Logger):
                 # without an update we cannot correct our local policy for the channel, so we avoid (blacklist) it,
                 # except for liquidity failures, where the liquidity hint suffices to retry
                 blacklist = code != OnionFailureCode.TEMPORARY_CHANNEL_FAILURE
+                way_in_refused = discount_taken  # (no new price is stated: the one we know, in full, may do)
             elif (payload := self._decode_channel_update_msg(channel_update_as_received)) is None:
                 self.logger.info(f'could not decode channel_update for failed htlc: '
                                  f'{channel_update_as_received.hex()}')
@@ -4288,17 +4293,23 @@ class LNWallet(Logger):
                 blacklist = True
             else:
                 # (before the update is applied: that changes the payload, and may be what makes the prices equal)
+                # Without a discount to blame, only for a way in between two other nodes, in a payment of ours: our own
+                # channels are never given up for this, there the channel out is avoided.
                 way_in_refused = (
-                    paysession is not None and code == OnionFailureCode.FEE_INSUFFICIENT
+                    code == OnionFailureCode.FEE_INSUFFICIENT
+                    and (discount_taken or (paysession is not None and sender_idx >= 1))
                     and self._is_way_in_refused(payload, route=route, sender_idx=sender_idx))
                 # apply the channel update or get blacklisted
                 blacklist, handled = self._handle_chanupd_from_failed_htlc(
                     payload, route=route, sender_idx=sender_idx, failure_msg=failure_msg)
                 assert blacklist or handled, "some action has to be taken on a failure with channel update"
-                if way_in_refused:
-                    # Platurum (BR-699): the price of the channel out was paid, so that channel is not to blame
+            if way_in_refused:
+                # Platurum (BR-699): the channel out was paid its price, less a discount if any: it is not to blame
+                blacklist = False
+                if discount_taken:
+                    self._disbelieve_discount(route[sender_idx])
+                else:
                     paysession.record_refused_way_in(route=route, sender_idx=sender_idx)
-                    blacklist = False
             # we interpret a temporary channel failure as a liquidity issue
             # in the channel and update our liquidity hints accordingly
             if code == OnionFailureCode.TEMPORARY_CHANNEL_FAILURE:
@@ -4329,10 +4340,7 @@ class LNWallet(Logger):
     def _is_way_in_refused(self, payload: dict, *, route: LNPaymentRoute, sender_idx: int) -> bool:
         """Platurum (BR-699, track inbound-fee D5): whether a node that finds the fee insufficient must mean what it takes for
         the way in: the price for the channel out that it states with the refusal (its channel_update, for that channel) is
-        not above the one we paid. Only for a way in between two other nodes: our own channels are never given up for this,
-        there the channel out is avoided."""
-        if sender_idx < 1:
-            return False
+        not above the one we paid."""
         edge = route[sender_idx + 1]
         if (payload['fee_base_msat'] > edge.fee_base_msat
                 or payload['fee_proportional_millionths'] > edge.fee_proportional_millionths):
@@ -4344,6 +4352,25 @@ class LNWallet(Logger):
         except InvalidGossipMsg:
             return False
         return True
+
+    @staticmethod
+    def _was_discount_taken(*, route: LNPaymentRoute, sender_idx: int, amount_msat: int) -> bool:
+        """Platurum (BR-699, fix round 1): whether the node at sender_idx was to get less than its outgoing fee, because of its
+        record for the way in. Told by the amounts: the same record can be a discount for one and a surcharge for another."""
+        forwarded_msat = amount_msat + _route_fee_msat(route[sender_idx + 1:], amount_msat)
+        way_out = route[sender_idx + 1]
+        return (way_out.fee_of_start_node(forwarded_msat, way_in=route[sender_idx])
+                < way_out.fee_for_edge(forwarded_msat))
+
+    def _disbelieve_discount(self, way_in: RouteEdge) -> None:
+        """Platurum (BR-699, fix round 1): the node that way_in leads to does not give the discount of its record any more: from
+        now on it gets its outgoing fee in full, in any payment. The way itself stays open."""
+        base, millionths = way_in.inbound_fee_base_msat, way_in.inbound_fee_proportional_millionths
+        if self.channel_db.disbelieve_inbound_discount(
+                way_in.onion_short_channel_id or way_in.short_channel_id, way_in.end_node, refused=(base, millionths),
+                my_channels={chan.short_channel_id: chan for chan in self.channels.values()}):
+            self.logger.info(f"{way_in.end_node.hex()} refused the fee less its discount for the way in over "
+                             f"{_scid_for_log(way_in)}: {base}+{millionths}ppm is not believed until its next channel_update")
 
     def _handle_chanupd_from_failed_htlc(
         self, payload, *,
@@ -5205,11 +5232,12 @@ class LNWallet(Logger):
         try:
             route = find_route(max_fee_msat=max_fee_msat, penalty_weight=penalty_weight, search_info=search_info)
             if not route and search_info.get('budget_pruned'):
-                # (if the budget left no path out, there is none at all)
+                # (if no path was left out for its fees, there is none at all)
                 # Path finding keeps one path per node, so it can miss a path within the budget
                 # that costs more in penalties. The path with the lowest fees (the penalties only
                 # breaking ties) tells whether there is one: if it exceeds the budget, so does any
-                # other, and the caller can tell that the budget is the problem.
+                # other that path finding can find, and the caller can tell that the budget is the problem.
+                # (Platurum BR-698: a cheaper one may exist that it cannot find, with a discount for a way in)
                 self.logger.info(
                     f"no path found within the fee budget of {max_fee_msat} msat. "
                     f"looking for the path with the lowest fees, without the budget")

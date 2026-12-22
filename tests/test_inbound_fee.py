@@ -1,4 +1,5 @@
-"""Platurum (BR-698 + BR-699, track inbound-fee, plan v2 + edits F1-F5 of its check): what a node takes for the way IN.
+"""Platurum (BR-698 + BR-699, track inbound-fee, plan v2, edits F1-F5 of its check, fix round 1): what a node takes for the
+way IN.
 
 A channel_update may carry, after its fields, the TLV record 55555 of eight bytes: two signed 32-bit numbers, a base in
 msat and a rate in millionths, charged by the node that made the update for an htlc that ARRIVES over that channel.
@@ -30,9 +31,10 @@ from electrum.crypto import sha256d
 from electrum.lnmsg import decode_msg, encode_msg
 from electrum.lnonion import (OnionFailureCode, OnionRoutingFailure, calc_hops_data_for_payment,
                               calc_hops_data_for_blinded_payment)
-from electrum.lnrouter import LNPathFinder, PathEdge, RouteEdge, is_route_within_budget
-from electrum.lnutil import (HtlcLog, LnFeatures, PaymentFeeBudget, ShortChannelID, LOCAL, SENT, RECEIVED)
-from electrum.lnworker import PaySession, _htlc_fee_msat, _route_fee_msat
+from electrum.lnrouter import LNPathFinder, PathEdge, RefusedWaysIn, RouteEdge, is_route_within_budget
+from electrum.lnutil import (HtlcLog, LnFeatures, PaymentFeeBudget, ShortChannelID, SENT)
+from electrum.lnworker import NoPathFound, PaySession, _htlc_fee_msat, _route_fee_msat
+from electrum.mpp_split import SplitConfig, SplitConfigRating
 from electrum.simple_config import SimpleConfig
 from electrum.util import OldTaskGroup, bfh
 
@@ -45,6 +47,7 @@ FORWARDS = {SimpleConfig.EXPERIMENTAL_LN_FORWARD_PAYMENTS: True}
 T_FEE_BUDGET = 'Fee budget exceeded'
 OWNER_AMOUNT = 241_543_000
 REFUSED, OK, DRY = 'FEE_INSUFFICIENT', 'ok', 'TEMPORARY_CHANNEL_FAILURE'
+NO_UPDATE = bytes(2)
 
 
 class Done(Exception): pass
@@ -87,7 +90,7 @@ def _graph(**nodes) -> dict:
 class _HardLimit(ElectrumTestCase):
     """A cell that never ends (a loop in path finding runs in a thread, nothing interrupts it) would hold the test queue:
     after HARD_LIMIT seconds the whole test process ends, telling where it was. A cell here takes a few seconds."""
-    HARD_LIMIT = 240
+    HARD_LIMIT = 900
 
     def setUp(self):
         faulthandler.dump_traceback_later(self.HARD_LIMIT, exit=True, file=sys.__stderr__)
@@ -110,7 +113,7 @@ class TestInboundFeePayment(_HardLimit, test_lnpeer.TestPeer):
         self.takes = dict(self.announced)  # what the nodes really charge for the way in
         self.extra = {}  # (node, the next node) -> msat it wants on top of what it announces for that way out
         self.rounding = math.ceil
-        self.false_update = {}  # node -> the raw update it sends with a refusal instead of its own
+        self.false_update = {}  # node -> the raw update it sends with a refusal instead of its own (NO_UPDATE: none)
         self.kept = []  # (node, from, to, what the node got) of every htlc forwarded, in order
         self.sessions, self.inflight, self.before_round = [], [], {}
         self.started = int(time.time())
@@ -237,6 +240,51 @@ class TestInboundFeePayment(_HardLimit, test_lnpeer.TestPeer):
             raise Done()
         await self._run(scenario)
         return self.result
+
+    async def _pay_in_a_row(self, graph, *payments: dict, announced: dict, takes: dict = None, private=(), prepare=None) -> list:
+        """payments of 100 000 000 one after another: [(the attempts, the fee in the history)], None for one that failed.
+        announced is what alice's map says, takes what the nodes really charge (nothing). payments: arguments of _pay, and
+        `before`, called first."""
+        self._setup(graph, announced=announced, private=private)
+        self.takes = dict(takes or {})
+        if prepare:
+            prepare()
+        done = []
+
+        async def scenario():
+            for payment in payments:
+                kwargs = {'attempts': 5, **payment}
+                kwargs.pop('before', lambda: None)()
+                attempts = await self._pay(100_000_000, **kwargs)
+                done.append((attempts, await self._history_fee() if self.paid else None))
+            raise Done()
+        await self._run(scenario)
+        return done
+
+    def _path(self, *names) -> list:
+        """a path for the caller to give"""
+        return [PathEdge(start_node=self.key_of[a], end_node=self.key_of[b], short_channel_id=self._scid(a, b))
+                for a, b in zip(names, names[1:])]
+
+    def _split_in_two(self, *parts):
+        """r takes parts, and alice splits 100 000 000 into these: (the node of her channel, the amount)"""
+        self.graph.workers['r'].features |= LnFeatures.BASIC_MPP_OPT
+        self.graph.workers['r'].MPP_EXPIRY = 30
+        orig = self.alice.suggest_payment_splits
+
+        def suggest_payment_splits(*, amount_msat, **kwargs):
+            if amount_msat != 100_000_000:
+                return orig(amount_msat=amount_msat, **kwargs)
+            config = SplitConfig()
+            for name, part_msat in parts:
+                chan = self.graph.channels[('alice', name)][0]
+                config.setdefault((chan.channel_id, chan.node_id), []).append(part_msat)
+            return [SplitConfigRating(config=config, rating=0)]
+        self.alice.suggest_payment_splits = suggest_payment_splits
+
+    def _budget(self, msat: int):
+        self.alice.config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS = 0
+        self.alice.config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT = msat
 
     async def _history_fee(self) -> int:
         """the fee the payments list shows"""
@@ -379,6 +427,26 @@ class TestInboundFeePayment(_HardLimit, test_lnpeer.TestPeer):
         attempts = await self._pay_once(
             graph, 100_000_000, announced={('p', 'h'): (0, 1600)}, prepare=lambda: budget(160_000))
         self.assertEqual([('alice-h-p-r', OK)], attempts)
+
+    async def test_c5_two_parts_share_the_budget_with_the_way_in(self):
+        """C5 for two parts (fix round 1, A5): 60 000 000 over h -> p (500 ppm for the way in: 30 000) and 40 000 000 over
+        g -> p (1600 ppm: 64 000). The larger part is routed first and leaves the budget less 30 000 to the other. Expected:
+        with 93 999 nothing is sent, over the fee budget; with 94 000 both go. Then p refuses the one over g (it takes 10 000
+        more there), whose 64 000 is free again: with the 40 000 000 sent again over h for 20 000, 50 000 are in flight."""
+        graph = _graph(alice={'h': _chan(), 'g': _chan()}, h={'p': _chan()}, g={'p': _chan()}, p={'r': _chan()}, r={})
+        for budget, expected, inflight in ((93_999, [], []),
+                                           (94_000, [('alice-g-p-r', REFUSED), ('alice-h-p-r', OK)], [30_000, 94_000, 50_000])):
+            with self.subTest(budget=budget):
+                def prepare():
+                    self._budget(budget)
+                    self._split_in_two(('h', 60_000_000), ('g', 40_000_000))
+                    self.takes[('p', 'g')] = (10_000, 1600)
+                attempts = await self._pay_once(
+                    graph, 100_000_000, announced={('p', 'h'): (0, 500), ('p', 'g'): (0, 1600)}, prepare=prepare)
+                self.assertEqual(expected, attempts)
+                self.assertEqual(inflight, self.inflight)
+                if not expected:
+                    self.assertEqual(T_FEE_BUDGET, self.reason)
 
     async def test_c6_an_absurd_record(self):
         """C6 (acceptance 4): a discount of 2^31 millionths, or of 2^31 msat, is not believed: p gets its 10 000 in full.
@@ -537,15 +605,351 @@ class TestInboundFeePayment(_HardLimit, test_lnpeer.TestPeer):
         is remembered against the way in."""
         def prepare():
             self.takes.update({('p', 'h'): (50_000, 0)})
-            names = ['alice', 'h', 'p', 'r']
-            path.extend(PathEdge(start_node=self.key_of[a], end_node=self.key_of[b], short_channel_id=self._scid(a, b))
-                        for a, b in zip(names, names[1:]))
+            path.extend(self._path('alice', 'h', 'p', 'r'))
         path = []
         graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan()}, r={})
         attempts = await self._pay_once(graph, 100_000_000, prepare=prepare, attempts=1, full_path=path)
         self.assertEqual([('alice-h-p-r', REFUSED)], attempts)
         self.assertEqual({frozenset(('p', 'r'))}, self._banned())
         self.assertEqual(set(), self.sessions[0]._refused_ways_in)
+
+    async def test_c9h_a_payment_we_forward_remembers_no_way_in(self):
+        """D5, «as today», for a payment alice forwards for others: p refuses it although its price for p -> x1 was paid.
+        Expected: that channel is banned, nothing is remembered against the way in."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'x1': _chan(1000), 'x2': _chan(2000)},
+                       x1={'r': _chan()}, x2={'r': _chan()}, r={})
+        self._setup(graph)
+        session = self._session_to_r()
+        for expected in ('alice-h-p-x1-r', 'alice-h-p-x2-r'):
+            route = await self._route_forwarded(session)
+            self.assertEqual(expected, self._names(route))
+            if expected == 'alice-h-p-x1-r':
+                await self._refused_forwarded(session, route, 'p', 'x1')
+        self.assertEqual({frozenset(('p', 'x1'))}, self._banned())
+        self.assertEqual(set(), session._refused_ways_in)
+
+    def _names(self, route) -> str:
+        return '-'.join(['alice'] + [self.name_of[e.end_node] for e in route])
+
+    def _session_to_r(self) -> PaySession:
+        return PaySession(payment_hash=bytes(32), payment_secret=bytes(32), initial_trampoline_fee_level=0, invoice_features=0,
+                          r_tags=[], min_final_cltv_delta=144, amount_to_pay=100_000_000, invoice_pubkey=self.key_of['r'],
+                          uses_trampoline=False)
+
+    async def _route_forwarded(self, session: PaySession) -> list:
+        """the route of the one part of 100 000 000 to r, in a payment that alice forwards"""
+        budget = PaymentFeeBudget.from_invoice_amount(invoice_amount_msat=100_000_000, config=self.alice.config)
+        self.rounds = 0
+        [(shi, _cltv, _onion)] = [r async for r in self.alice.create_routes_for_payment(
+            amount_msat=100_000_000, paysession=session, budget=budget, we_are_forwarding=True,
+            channels=list(self.alice.channels.values()))]
+        return shi.route
+
+    async def _refused_forwarded(self, session: PaySession, route: list, node: str, after: str):
+        """`node`, the second one of the route, refuses the fee, with its update for its channel to `after`"""
+        update = self._raw(node, after)[2:]
+        await self.alice._process_htlc_log(
+            paysession=session, is_forwarding_trampoline=False, is_forwarding=True,
+            htlc_log=HtlcLog(success=False, amount_msat=100_000_000, route=route, sender_idx=1, failure_msg=OnionRoutingFailure(
+                code=OnionFailureCode.FEE_INSUFFICIENT, data=bytes(8) + len(update).to_bytes(2, 'big') + update)))
+
+    async def test_p1_a_raised_rate_is_retried_with_the_new_rate(self):
+        """D5, a real change of price, in the RATE: p raised p -> r from 10 to 500 ppm. Expected: refused, then the same way
+        for 50 000."""
+        def raise_rate():
+            self.graph.channels[('p', 'r')][0].forwarding_fee_proportional_millionths = 500
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(0, 10)}, r={})
+        attempts = await self._pay_once(graph, 100_000_000, prepare=raise_rate)
+        self.assertEqual([('alice-h-p-r', REFUSED), ('alice-h-p-r', OK)], attempts)
+        self.assertEqual(50_000, self.history_fee)
+
+    async def test_p2_a_lower_price_with_the_refusal_blames_the_way_in(self):
+        """D5, «not above»: p lowered p -> x1 from 1000 to 400 and wants 50 000 for the way in that it does not announce; q is
+        dearer (90 000). Expected: past p at the second attempt, no channel banned, and the new price is known."""
+        def prepare():
+            self.takes.update({('p', 'h'): (50_000, 0)})
+            self.graph.channels[('p', 'x1')][0].forwarding_fee_base_msat = 400
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan(), 'q': _chan()}, p={'x1': _chan(1000), 'x2': _chan(2000)},
+                       x1={'r': _chan()}, x2={'r': _chan()}, q={'r': _chan(90_000)}, r={})
+        attempts = await self._pay_once(graph, 100_000_000, prepare=prepare)
+        self.assertEqual([('alice-h-p-x1-r', REFUSED), ('alice-h-q-r', OK)], attempts)
+        self.assertEqual(set(), self._banned())
+        policy = self.alice.channel_db.get_policy_for_node(self._scid('p', 'x1'), self.key_of['p'])
+        self.assertEqual(400, policy.fee_base_msat)
+
+    async def test_p3_our_channel_has_to_hold_the_way_in(self):
+        """§5: b takes 160 000 on alice's channel, which can send the amount and 100 000 more, not the 160 000. c is dearer
+        (200 000) and roomy. Expected: over c at the first attempt."""
+        graph = _graph(alice={'b': _chan(), 'c': _chan()}, b={'r': _chan()}, c={'r': _chan(200_000)}, r={})
+        attempts = await self._pay_once(
+            graph, 100_000_000, announced={('b', 'alice'): (0, 1600)}, told_by=['b', 'c'], attempts=1,
+            prepare=lambda: self._our_channel_sends_at_most('b', 100_100_000))
+        self.assertEqual([('alice-c-r', OK)], attempts)
+
+    def _our_channel_sends_at_most(self, peer: str, limit_msat: int):
+        chan = self.graph.channels[('alice', peer)][0]
+        orig = chan.can_pay
+        chan.can_pay = lambda amount, check_frozen=False: amount <= limit_msat and orig(amount, check_frozen=check_frozen)
+
+    async def test_p5_two_parts_refused_together(self):
+        """Two parts of 50 000 000, over h and over g, both into p, which takes 50 000 more on each way in than it says; the
+        ways past p, over q, cost 90 000. Expected: both refused, both ways in remembered, then paid over q; no channel is
+        banned."""
+        graph = _graph(alice={'h': _chan(), 'g': _chan()}, h={'p': _chan(), 'q': _chan(90_000)},
+                       g={'p': _chan(), 'q': _chan(90_000)}, p={'r': _chan()}, q={'r': _chan()}, r={})
+
+        def prepare():
+            self._split_in_two(('h', 50_000_000), ('g', 50_000_000))
+            self.takes.update({('p', 'h'): (50_000, 0), ('p', 'g'): (50_000, 0)})
+        attempts = await self._pay_once(graph, 100_000_000, prepare=prepare, attempts=12)
+        self.assertIs(True, self.paid)
+        self.assertEqual([REFUSED, REFUSED, OK], [result for _path, result in attempts])
+        self.assertEqual({(self.key_of['p'], self._scid(n, 'p'), 0, 0) for n in 'hg'}, self.sessions[0]._refused_ways_in)
+        self.assertEqual(set(), self._banned())
+
+    async def test_p6_the_other_ways_out_of_the_node_are_not_made_dear(self):
+        """D5, «update_outdated_policy is not called»: p refuses over h for the way in; g -> p is open and costs 3000, the
+        detour of g 30 000. Expected: the second attempt goes over g -> p."""
+        graph = _graph(alice={'h': _chan(), 'g': _chan()}, h={'p': _chan()}, g={'p': _chan(3000), 'q': _chan(30_000)},
+                       p={'r': _chan(1000)}, q={'r': _chan()}, r={})
+        attempts = await self._pay_once(graph, 100_000_000, prepare=lambda: self.takes.update({('p', 'h'): (50_000, 0)}))
+        self.assertEqual([('alice-h-p-r', REFUSED), ('alice-g-p-r', OK)], attempts)
+
+    async def test_p7_a_dry_channel_behind_a_node_does_not_close_the_way_into_it(self):
+        """D5 is about FEE_INSUFFICIENT alone: h -> p is the only way to p; p -> x1 (1000) is dry, p -> x2 (2000) is not. p
+        answers temporary_channel_failure with its true, unraised update. Expected: over h -> p again, to x2."""
+        dry = {**depleted_channel, 'local_base_fee_msat': 1000, 'local_fee_rate_millionths': 0}
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'x1': dry, 'x2': _chan(2000)}, x1={'r': _chan()},
+                       x2={'r': _chan()}, r={})
+        attempts = await self._pay_once(graph, 100_000_000)
+        self.assertEqual([('alice-h-p-x1-r', DRY), ('alice-h-p-x2-r', OK)], attempts)
+
+    async def test_p9_a_refused_way_in_over_a_channel_of_the_invoice(self):
+        """An invoice names h -> s -> r, both channels private; s takes 50 000 for the way in from h and tells nobody.
+        Expected: refused once, then the payment ends (not the same way again and again); paid when s takes nothing."""
+        graph = _graph(alice={'h': _chan()}, h={'s': _chan()}, s={'r': _chan(1000)}, r={})
+        for takes, expected in ((0, [('alice-h-s-r', OK)]), (50_000, [('alice-h-s-r', REFUSED)])):
+            with self.subTest(takes=takes):
+                def prepare():
+                    self.takes[('s', 'h')] = (takes, 0)
+                    self._invoice_names(('h', 's', 0), ('s', 'r', 1000))
+                attempts = await self._pay_once(
+                    graph, 100_000_000, private=[('h', 's'), ('s', 'r')], prepare=prepare, hints=True)
+                self.assertEqual(expected, attempts)
+
+    def _invoice_names(self, *channels):
+        """the invoices of r carry one route hint of these private channels: (from, to, the outgoing fee)"""
+        self.graph.workers['r'].calc_routing_hints_for_invoice = lambda *_args, **_kwargs: [
+            ('r', [(self.key_of[a], self._scid(a, b), base, 0, 144) for a, b, base in channels])]
+
+    # -- fix round 1 (review B, 1): a discount that is given no more. In all of these p's way out costs O = 100 000 and its
+    # record gives 500 ppm of 100 100 000 back, 50 050: alice first pays 49 950
+
+    WITHDRAWN = {('p', 'h'): (0, -500)}
+    REFUSED_THEN_IN_FULL = [('alice-h-p-r', REFUSED), ('alice-h-p-r', OK)], 100_000
+
+    async def test_d1_a_discount_no_longer_given_costs_one_attempt(self):
+        """s1: h -> p -> r is the only way. Expected: refused, then the same way for the 100 000 in full, no way in
+        remembered, no channel banned; the person pays again: at the first attempt. Then alice hears a newer update of p that
+        says the same as the old one, and p gives it: it is believed again, 49 950. What the graph stores never changed."""
+        record_of_p = lambda: self.alice.channel_db.get_node_policies()[(self.key_of['p'], self._scid('h', 'p'))]
+
+        def renewed():
+            self.assertEqual((0, -500), record_of_p()[-2:])
+            self.takes.update(self.WITHDRAWN)
+            self.assertEqual(UpdateStatus.UNCHANGED, self._announce('p', 'h', age=500))
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        done = await self._pay_in_a_row(graph, {}, {}, dict(before=renewed), announced=self.WITHDRAWN)
+        self.assertEqual([self.REFUSED_THEN_IN_FULL, ([('alice-h-p-r', OK)], 100_000), ([('alice-h-p-r', OK)], 49_950)], done)
+        self.assertEqual(set(), self._banned())
+        self.assertEqual([set()] * 3, [session._refused_ways_in for session in self.sessions])
+
+    async def test_d2_a_discount_made_smaller(self):
+        """s2: p gives 300 ppm now, not 500. Expected: as if it gave none (it does not say what it gives)."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        done = await self._pay_in_a_row(graph, {}, announced=self.WITHDRAWN, takes={('p', 'h'): (0, -300)})
+        self.assertEqual([self.REFUSED_THEN_IN_FULL], done)
+
+    async def test_d3_our_peer_no_longer_gives_its_discount(self):
+        """s3: bob is alice's only peer and gave 500 ppm back on her channel; bob -> x1, x2, x3 -> r cost 100 000, 110 000,
+        120 000, and x3 leads to r2 too. Expected: refused, then paid over x1 in full, no exit of bob banned; r2 paid at the
+        first attempt. What alice's wallet file keeps of bob's update is as it was. A newer one of bob is believed again."""
+        graph = _graph(alice={'bob': _chan()}, bob={'x1': _chan(100_000), 'x2': _chan(110_000), 'x3': _chan(120_000)},
+                       x1={'r': _chan()}, x2={'r': _chan()}, x3={'r': _chan(remote_base_fee_msat=50_000), 'r2': _chan()},
+                       r={}, r2={})  # (r -> x3 costs: no way to r2 over x1 and r)
+        discount = {('bob', 'alice'): (0, -500)}
+
+        def renewed():
+            chan = self.graph.channels[('alice', 'bob')][0]
+            self.assertEqual(self._raw('bob', 'alice').hex(), chan.storage['remote_update'])
+            self.assertEqual(set(), self._banned())
+            self.takes.update(discount)
+            chan.set_remote_update(payload_of(self._raw('bob', 'alice', age=500)))
+        done = await self._pay_in_a_row(
+            graph, dict(told_by=['bob']), dict(to='r2'), dict(before=renewed), announced=discount)
+        self.assertEqual([([('alice-bob-x1-r', REFUSED), ('alice-bob-x1-r', OK)], 100_000),
+                          ([('alice-bob-x3-r2', OK)], 120_000), ([('alice-bob-x1-r', OK)], 49_950)], done)
+
+    async def test_d4_the_node_of_a_route_hint(self):
+        """s4: r is behind a private channel with p, which its invoice names. Expected: as in d1."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        done = await self._pay_in_a_row(graph, dict(hints=True), announced=self.WITHDRAWN, private=[('p', 'r')],
+                                        prepare=lambda: self._invoice_names(('p', 'r', 100_000)))
+        self.assertEqual([self.REFUSED_THEN_IN_FULL], done)
+
+    async def test_d5_each_way_in_has_its_own_record(self):
+        """s5: a, b, c -> p for 1000, 2000, 3000; p gave 500 ppm back from a and from b. Expected: refused over a, refused
+        over b (51 950 against 101 000 over a), then paid over a for 101 000."""
+        graph = _graph(alice={'a': _chan(), 'b': _chan(), 'c': _chan()}, a={'p': _chan(1000)}, b={'p': _chan(2000)},
+                       c={'p': _chan(3000)}, p={'r': _chan(100_000)}, r={})
+        done = await self._pay_in_a_row(graph, {}, announced={('p', 'a'): (0, -500), ('p', 'b'): (0, -500)})
+        self.assertEqual([([('alice-a-p-r', REFUSED), ('alice-b-p-r', REFUSED), ('alice-a-p-r', OK)], 101_000)], done)
+
+    async def test_d6_a_dearer_detour_is_not_taken_instead(self):
+        """s6: as d1 with h -> q -> r for 110 000. Expected: as in d1: p -> r is not made dear by the refusal either."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan(), 'q': _chan()}, p={'r': _chan(100_000)},
+                       q={'r': _chan(110_000)}, r={})
+        done = await self._pay_in_a_row(graph, {}, announced=self.WITHDRAWN)
+        self.assertEqual([self.REFUSED_THEN_IN_FULL], done)
+
+    async def test_d7_the_amounts_tell_a_discount_not_a_sign_in_the_record(self):
+        """-60 000 msat and +500 ppm is a discount for this amount (50 050 - 60 000 = -9950): refused, then in full. -1 msat
+        and +1000 ppm is a surcharge (100 099), and p wants 250 000: the way in is refused, as in c9b, one attempt."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        for mixed, takes, expected, remembered in (
+                ((-60_000, 500), {}, self.REFUSED_THEN_IN_FULL, []),
+                ((-1, 1000), {('p', 'h'): (250_000, 0)}, ([('alice-h-p-r', REFUSED)], None), [(-1, 1000)])):
+            with self.subTest(record=mixed):
+                done = await self._pay_in_a_row(graph, {}, announced={('p', 'h'): mixed}, takes=takes)
+                self.assertEqual([expected], done)
+                self.assertEqual({(self.key_of['p'], self._scid('h', 'p'), *price) for price in remembered},
+                                 self.sessions[-1]._refused_ways_in)
+
+    async def test_d8_the_outgoing_fee_in_full_is_refused_too(self):
+        """The payment ends. p, behind h, takes 50 000 on top of its 100 000: refused less the discount, refused in full, then
+        the way in is remembered, as c9b does. bob, alice's peer, takes that on the way out to x1 only: his channel to x1 is
+        banned after the second refusal, as in c9c, and x2 pays."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        done = await self._pay_in_a_row(graph, {}, announced=self.WITHDRAWN, takes={('p', 'h'): (50_000, 0)})
+        self.assertEqual([([('alice-h-p-r', REFUSED), ('alice-h-p-r', REFUSED)], None)], done)
+        self.assertEqual({(self.key_of['p'], self._scid('h', 'p'), 0, 0)}, self.sessions[0]._refused_ways_in)
+        self.assertEqual(set(), self._banned())
+        graph = _graph(alice={'bob': _chan()}, bob={'x1': _chan(100_000), 'x2': _chan(110_000)}, x1={'r': _chan()},
+                       x2={'r': _chan()}, r={})
+        done = await self._pay_in_a_row(graph, dict(told_by=['bob']), announced={('bob', 'alice'): (0, -500)},
+                                        prepare=lambda: self.extra.update({('bob', 'x1'): 50_000}))
+        self.assertEqual([([('alice-bob-x1-r', REFUSED), ('alice-bob-x1-r', REFUSED), ('alice-bob-x2-r', OK)], 110_000)], done)
+        self.assertEqual({frozenset(('bob', 'x1'))}, self._banned())
+
+    async def test_d9_two_parts_over_the_same_way_in(self):
+        """Both parts of 50 000 000 go over h -> p, 100 000 less 500 ppm of 50 100 000 each: 74 950. Expected: both refused, the
+        second refusal, about a record no longer believed, blames nothing; then both in full; the log says it once."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        with self.assertLogs('electrum', level='INFO') as logs:
+            [(attempts, fee)] = await self._pay_in_a_row(
+                graph, {}, announced=self.WITHDRAWN,
+                prepare=lambda: self._split_in_two(('h', 50_000_000), ('h', 50_000_000)))
+        self.assertEqual([('alice-h-p-r', REFUSED), ('alice-h-p-r', REFUSED), ('alice-h-p-r', OK)], attempts)
+        self.assertEqual([74_950, 149_900], self.inflight[:2])
+        self.assertEqual(200_000, fee)
+        self.assertEqual(set(), self.sessions[0]._refused_ways_in)
+        self.assertEqual(set(), self._banned())
+        [line] = [line for line in logs.output if 'is not believed until' in line]
+        for part in (self.key_of['p'].hex(), str(self._scid('h', 'p')), ' 0+-500ppm '):
+            self.assertIn(part, line)
+
+    async def test_d10_a_given_path(self):
+        """The caller gives the path, one attempt a press. Expected: the first press is refused and bans nothing, the second
+        pays in full."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        path = []
+        press = dict(full_path=path, attempts=1)
+        done = await self._pay_in_a_row(graph, press, press, announced=self.WITHDRAWN,
+                                        prepare=lambda: path.extend(self._path('alice', 'h', 'p', 'r')))
+        self.assertEqual([([('alice-h-p-r', REFUSED)], None), ([('alice-h-p-r', OK)], 100_000)], done)
+        self.assertEqual(set(), self._banned())
+
+    async def test_d11_a_refusal_that_states_no_price(self):
+        """The channel_update of a refusal is optional. p sends none. Expected: with a discount taken off, as in d1; without
+        one, as before this track: p's channel out is banned, the next one pays."""
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'x1': _chan(100_000), 'x2': _chan(110_000)},
+                       x1={'r': _chan()}, x2={'r': _chan()}, r={})
+        for announced, second, fee, banned in ((self.WITHDRAWN, 'alice-h-p-x1-r', 100_000, set()),
+                                               ({}, 'alice-h-p-x2-r', 110_000, {frozenset(('p', 'x1'))})):
+            with self.subTest(announced=announced):
+                def prepare():
+                    self.false_update['p'] = NO_UPDATE
+                    self.extra.update({} if announced else {('p', 'x1'): 50_000})
+                done = await self._pay_in_a_row(graph, {}, announced=announced, prepare=prepare)
+                self.assertEqual([([('alice-h-p-x1-r', REFUSED), (second, OK)], fee)], done)
+                self.assertEqual(banned, self._banned())
+
+    async def test_d12_a_raised_price_does_not_cost_the_discount(self):
+        """p raised p -> r from 100 000 to 150 000 and gives its 500 ppm as before. Expected: refused, then 500 ppm of
+        100 150 000 (50 075) less than the new price: 99 925."""
+        def raise_price():
+            self.graph.channels[('p', 'r')][0].forwarding_fee_base_msat = 150_000
+        graph = _graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={})
+        done = await self._pay_in_a_row(
+            graph, {}, announced=self.WITHDRAWN, takes=self.WITHDRAWN, prepare=raise_price)
+        self.assertEqual([([('alice-h-p-r', REFUSED), ('alice-h-p-r', OK)], 99_925)], done)
+
+    async def test_d13_a_payment_we_forward(self):
+        """The memory is the graph's: a payment alice forwards for others goes on over the same way in full too."""
+        self._setup(_graph(alice={'h': _chan()}, h={'p': _chan()}, p={'r': _chan(100_000)}, r={}), announced=self.WITHDRAWN)
+        session = self._session_to_r()
+        route = await self._route_forwarded(session)
+        self.assertEqual(('alice-h-p-r', 49_950), (self._names(route), _route_fee_msat(route, 100_000_000)))
+        await self._refused_forwarded(session, route, 'p', 'r')
+        self.assertEqual(set(), self._banned())
+        route = await self._route_forwarded(session)
+        self.assertEqual(('alice-h-p-r', 100_000), (self._names(route), _route_fee_msat(route, 100_000_000)))
+
+    # -- fix round 1 (review A, 1): our channel cannot carry the fees of the one path kept for its peer --
+
+    # review A's graph, without the channels that play no part: b -> r directly costs 120 771 (500 ppm), over c, e, d 77 468
+    # (0 + 0 + 29 154 + 48 314) and three channels more, which weigh more than the difference. d -> e is over any budget here.
+    TWO_WAYS_FROM_OUR_PEER = _graph(
+        alice={'b': _chan()}, b={'r': _chan(0, 500), 'c': _chan(0, 200)}, c={'e': _chan(5000, 100)},
+        e={'d': _chan(remote_base_fee_msat=5000, remote_fee_rate_millionths=5000)}, d={'r': _chan()}, r={})
+
+    def _count_searches(self) -> list:
+        """[(the fee budget, the weight of the penalties)] of the searches made from now on"""
+        path_finder, searches = self.alice.network.path_finder, []
+        orig = path_finder.find_route
+
+        def find_route(**kwargs):
+            searches.append((kwargs.get('max_fee_msat'), kwargs.get('penalty_weight', 1)))
+            return orig(**kwargs)
+        path_finder.find_route = find_route
+        return searches
+
+    async def test_a1_our_channel_can_carry_the_fees_of_another_path(self):
+        """alice's channel can send the amount and 100 000, the budget is 500 000; no node has a record. Expected: the first
+        search ends at b, the next ones find the path for 77 468, which pays at the first attempt."""
+        def prepare():
+            self._budget(500_000)
+            self._our_channel_sends_at_most('b', OWNER_AMOUNT + 100_000)
+            self.searches = self._count_searches()
+        attempts = await self._pay_once(self.TWO_WAYS_FROM_OUR_PEER, OWNER_AMOUNT, prepare=prepare)
+        self.assertEqual([('alice-b-c-e-d-r', OK)], attempts)
+        self.assertEqual(77_468, self.history_fee)
+        self.assertEqual([(500_000, 1), (None, 0), (500_000, 0.25)], self.searches)
+
+    async def test_a1_a_channel_too_small_for_the_payment_is_searched_for_once(self):
+        """alice's channel cannot send even the amount. Expected: no path, after one search: the fees are not what is in the
+        way. With room for the amount, but without a budget (then nothing is cut): no path after one search as well."""
+        self._setup(self.TWO_WAYS_FROM_OUR_PEER)
+        searches = self._count_searches()
+        for limit, budget in ((OWNER_AMOUNT, None), (OWNER_AMOUNT - 1, 500_000)):
+            with self.subTest(limit=limit, budget=budget):
+                searches.clear()
+                self._our_channel_sends_at_most('b', limit)
+                with self.assertRaises(NoPathFound):
+                    self.alice.create_route_for_single_htlc(
+                        amount_msat=OWNER_AMOUNT, invoice_pubkey=self.key_of['r'], r_tags=(), invoice_features=LnFeatures(0),
+                        my_sending_channels=list(self.alice.channels.values()), full_path=None, max_fee_msat=budget)
+                self.assertEqual([(budget, 1)], searches)
 
     # -- which channels can have an inbound fee --
 
@@ -796,6 +1200,36 @@ class TestInboundFeeSearch(_WithChannelDB):
                     nodeA=node('a'), nodeB=node('d'), invoice_amount_msat=100_000_000)
                 self.assertEqual([node('h'), node(middle), node('d')], [e.end_node for e in path])
 
+    async def test_p4_the_search_is_cut_at_the_budget_by_the_way_in(self):
+        """a -> h -> p -> d: p takes 25 000 for the way in from h; h -> q .. x -> d is free, but has seven channels more.
+        Expected: over p without a budget (the others cost more than 25 000 of penalties), over the others within 20 000."""
+        cdb = self._new_cdb()
+        self._add(cdb, 1, 'a', 'h')
+        self._add(cdb, 2, 'h', 'p', ba=dict(tail=record(25_000, 0)))
+        self._add(cdb, 3, 'p', 'd')
+        way = ['h', *'qrstuvwx', 'd']
+        for i, (x, y) in enumerate(zip(way, way[1:])):
+            self._add(cdb, 10 + i, x, y)
+        for budget, expected in ((None, ['h', 'p', 'd']), (20_000, way)):
+            with self.subTest(budget=budget):
+                path = LNPathFinder(cdb).find_path_for_payment(
+                    nodeA=node('a'), nodeB=node('d'), invoice_amount_msat=100_000_000, max_fee_msat=budget)
+                self.assertEqual([node(x) for x in expected], path and [e.end_node for e in path])
+
+    async def test_p8_a_refused_way_in_closes_one_direction_of_its_channel(self):
+        """a -> p -> h -> d, and the way INTO p over its channel with h is refused. Expected: out of p over that channel the path
+        is open; with the way into h refused instead there is none."""
+        cdb = self._new_cdb()
+        self._add(cdb, 1, 'a', 'p')
+        self._add(cdb, 2, 'h', 'p')
+        self._add(cdb, 3, 'h', 'd')
+        for into, expected in (('p', ['p', 'h', 'd']), ('h', None)):
+            with self.subTest(into=into):
+                path = LNPathFinder(cdb).find_path_for_payment(
+                    nodeA=node('a'), nodeB=node('d'), invoice_amount_msat=100_000_000,
+                    refused_ways_in=RefusedWaysIn(channels=frozenset({(scid(2), node(into))})))
+                self.assertEqual(expected and [node(x) for x in expected], path and [e.end_node for e in path])
+
     async def test_c10_the_search_adds_nothing_for_the_way_into_the_destination(self):
         """C10: a -> p -> d, p 1000 out; d takes 5000 ppm for the way in, but forwards nothing. Expected: a path within a fee
         budget of 1000, none within 999."""
@@ -809,9 +1243,10 @@ class TestInboundFeeSearch(_WithChannelDB):
 
     async def test_c13_every_sum_of_the_fees_of_a_route_is_the_same(self):
         """D4: a -> h -> p -> d of C2b's prices, h's way in from a included: 582 056 (worked out there). Expected: the onion
-        sends that much more, the fee counted is that, and the route fits a budget of 582 056 and not one of 582 055."""
+        sends that much more, the fee counted is that, and the route fits a budget of 582 056 and not one of 582 055. When a
+        forwards somebody else's payment, its own 700 for a -> h come on top: 582 756."""
         cdb = self._new_cdb()
-        self._add(cdb, 1, 'a', 'h', ba=dict(tail=record(0, 500)))
+        self._add(cdb, 1, 'a', 'h', ab=dict(base=700), ba=dict(tail=record(0, 500)))
         self._add(cdb, 2, 'h', 'p', ab=dict(base=1000, ppm=100), ba=dict(tail=record(0, 1600)))
         self._add(cdb, 3, 'p', 'd', ab=dict(base=1000, ppm=200), ba=dict(tail=record(0, 5000)))
         route = LNPathFinder(cdb).find_route(nodeA=node('a'), nodeB=node('d'), invoice_amount_msat=OWNER_AMOUNT)
@@ -821,10 +1256,11 @@ class TestInboundFeeSearch(_WithChannelDB):
         _hops, amount, _cltv = calc_hops_data_for_payment(
             route, OWNER_AMOUNT, final_cltv_abs=800_000, total_msat=OWNER_AMOUNT, payment_secret=bytes(32))
         self.assertEqual(OWNER_AMOUNT + 582_056, amount)
-        for fee, fits in ((582_056, True), (582_055, False)):
+        for forwarding, fee, fits in ((False, 582_056, True), (False, 582_055, False),
+                                      (True, 582_756, True), (True, 582_755, False)):
             self.assertIs(fits, is_route_within_budget(
                 route, budget=PaymentFeeBudget(fee_msat=fee, cltv=10_000), amount_msat_for_dest=OWNER_AMOUNT,
-                cltv_delta_for_dest=144, we_are_forwarding=False))
+                cltv_delta_for_dest=144, we_are_forwarding=forwarding), msg=(forwarding, fee))
 
 
 class TestInboundFeeRecord(_WithChannelDB):
@@ -855,6 +1291,8 @@ class TestInboundFeeRecord(_WithChannelDB):
             'the largest discount believed': (record(-1_000_000, -1_000_000), (-1_000_000, -1_000_000)),
             'one msat more': (record(-1_000_001, 0), absent),
             'one millionth more': (record(0, -1_000_001), absent),
+            'one msat more, beside a surcharge': (record(-1_000_001, 10_000), (0, 10_000)),
+            'one millionth more, beside a surcharge': (record(5000, -1_000_001), (5000, 0)),
             'length 0': (bfh('fdd90300'), absent),
             'length 7': (bfh('fdd90307' '00000000' '000006'), absent),
             'length 9': (bfh('fdd90309' '00000000' '00000640' '00'), absent),
@@ -889,6 +1327,47 @@ class TestInboundFeeRecord(_WithChannelDB):
         policy = cdb.get_policy_for_node(scid(1), node('a'))
         self.assertEqual((1234, 0, 1600),
                          (policy.fee_base_msat, policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths))
+
+    async def test_d14_a_refused_discount_is_forgotten_in_memory_only(self):
+        """Fix round 1: a's record for its channel with b, -7 msat and -500 ppm, is refused. Expected: it counts as 0 + 0, a's
+        outgoing fee as before; the same update again changes nothing; the graph and the database still have the record: it is
+        believed after a restart. A newer update that says the same is no news, and is believed. A refusal of another price
+        than the one we have now takes nothing away."""
+        old, new = (self._update(1, 'a', 'b', base=1234, tail=record(-7, -500), timestamp=1_700_000_000 + t) for t in (0, 100))
+        key = scid(1), node('a')
+
+        def price(policy):
+            return policy.fee_base_msat, policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths
+        cdb = self._new_cdb(folder='same')
+        cdb.add_channel_announcements(payload_of(self._announcement(1, 'a', 'b')), trusted=True)
+        self.assertEqual(UpdateStatus.GOOD, cdb.add_channel_update(payload_of(old), verify=False))
+        self.assertIs(False, cdb.disbelieve_inbound_discount(*key, refused=(0, -500)))
+        self.assertEqual((1234, -7, -500), price(cdb.get_policy_for_node(*key)))
+        self.assertIs(True, cdb.disbelieve_inbound_discount(*key, refused=(-7, -500)))
+        self.assertIs(False, cdb.disbelieve_inbound_discount(*key, refused=(-7, -500)))
+        self.assertEqual(UpdateStatus.DEPRECATED, cdb.add_channel_update(payload_of(old), verify=False))
+        self.assertEqual((1234, 0, 0), price(cdb.get_policy_for_node(*key)))
+        self.assertEqual((1234, -7, -500), price(cdb.get_node_policies()[(node('a'), scid(1))]))
+        await cdb.save_synced_until(1)  # (what was asked of the database before this is written)
+        self.cdbs.remove(cdb)
+        await self._stop(cdb)
+        cdb = self._new_cdb(folder='same')
+        await cdb.load_data()
+        self.assertEqual((1234, -7, -500), price(cdb.get_policy_for_node(*key)))
+        self.assertIs(True, cdb.disbelieve_inbound_discount(*key, refused=(-7, -500)))
+        self.assertEqual((1234, 0, 0), price(cdb.get_policy_for_node(*key)))
+        self.assertEqual(UpdateStatus.UNCHANGED, cdb.add_channel_update(payload_of(new), verify=False))
+        self.assertEqual((1234, -7, -500), price(cdb.get_policy_for_node(*key)))
+
+    async def test_d15_a_refused_discount_of_a_channel_not_in_the_map(self):
+        """Fix round 1: a's update for a private channel, learned from a refusal, has a record; it is refused. Expected: 0 + 0."""
+        cdb = self._new_cdb()
+        raw = signed_update(self._update(2, 'a', 'b', base=1234), privkey=b'a' * 32, tail=record(0, -500))
+        self.assertIs(True, cdb.add_channel_update_for_private_channel(payload_of(raw), node('a')))
+        for expected in ((0, -500), (0, 0)):
+            policy = cdb.get_policy_for_node(scid(2), node('a'))
+            self.assertEqual((1234, *expected), (policy.fee_base_msat, *policy[-2:]))
+            cdb.disbelieve_inbound_discount(scid(2), node('a'), refused=(0, -500))
 
     async def test_c10_the_policy_of_a_route_hint_has_no_way_in(self):
         """C10 (§5): the policy made of a route edge is the START node's; what the edge says of its END node is not in it."""

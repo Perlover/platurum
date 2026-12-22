@@ -1216,8 +1216,8 @@ class LNPathFinder(Logger):
                 edge_startnode = channel_info.node2_id if channel_info.node1_id == edge_endnode else channel_info.node1_id
                 if edge_startnode in explored:
                     # Not relabelled, see above, so all that follows would be for nothing.
-                    # A budget cut here would not be told to search_info: it does not stand between us and a path, as the
-                    # node was reached within the budget; a cut that leads to a node not explored yet is told below.
+                    # A budget cut here is not told to search_info: the node was reached within the budget. If our own channel
+                    # cannot carry the fees of the path that reached it, that is told below, at the channel.
                     continue
                 if node_filter:
                     node_info = self.channel_db.get_node_info_for_node_id(edge_startnode)
@@ -1245,11 +1245,17 @@ class LNPathFinder(Logger):
                         inbound_fee_base_msat=endnode_policy.inbound_fee_base_msat,
                         inbound_fee_proportional_millionths=endnode_policy.inbound_fee_proportional_millionths)
                 if is_first_channel:
+                    my_channel = my_sending_channels[edge_channel_id]
                     if not ignore_amount_constraints \
-                            and not my_sending_channels[edge_channel_id].can_pay(amount_over_channel_msat, check_frozen=True):
+                            and not my_channel.can_pay(amount_over_channel_msat, check_frozen=True):
                         # note: in case of MPP, we might be constructing multiple routes for different HTLCs around the same time,
                         #       and only a tiny bit later will the HTLCs get added to the channels. If another HTLC has not been
                         #       added yet but we already selected to use the same channel for it, this "can_pay()" can return a false positive.
+                        if (search_info is not None and max_fee_msat is not None
+                                and my_channel.can_pay(invoice_amount_msat, check_frozen=True)):
+                            # Platurum (BR-698, fix round 1): it can carry the payment, but not the fees of the one path we
+                            # keep for edge_endnode: like the budget, it may have left out a path with lower fees
+                            search_info['budget_pruned'] = True
                         continue
                 edge_cost, fee_for_edge_msat = self._edge_cost(
                     short_channel_id=edge_channel_id,
@@ -1315,7 +1321,8 @@ class LNPathFinder(Logger):
     ) -> Optional[LNPaymentPath]:
         """Return a path from nodeA to nodeB.
         With max_fee_msat, paths whose fees (not counting the first channel) exceed it are not considered,
-        and search_info['budget_pruned'] is set if a path was left out because of it.
+        and search_info['budget_pruned'] is set if a path was left out because of it, or because our channel cannot
+        carry its fees on top of the amount.
         penalty_weight scales the costs other than the fees (liquidity penalties, cltv). With 0, return the
         path with the lowest fees among channels that can be used, the other costs only breaking ties.
         dry_directions: see DRY_DIRECTION_PENALTY_MSAT.

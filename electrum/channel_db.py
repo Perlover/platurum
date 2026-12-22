@@ -66,7 +66,7 @@ FLAG_DIRECTION = 1 << 0
 # made the update charges for an htlc that ARRIVES over this channel (its other fields: for one that LEAVES over it).
 _CHANNEL_UPDATE_LEN = 138  # of the raw message, with its type (2 bytes), up to and including htlc_maximum_msat
 _INBOUND_FEE_TLV_TYPE = 55555
-# A discount beyond these is not believed: it is ignored, i.e. the node gets its outgoing fee in full, which it accepts.
+# A discount beyond these is not believed: that half of the record is ignored, the other one is kept.
 # (an absurd surcharge is kept: the way is dear then, and path finding leaves it out)
 _MIN_INBOUND_FEE_BASE_MSAT = -1_000_000
 _MIN_INBOUND_FEE_PROPORTIONAL_MILLIONTHS = -1_000_000
@@ -74,7 +74,7 @@ _MIN_INBOUND_FEE_PROPORTIONAL_MILLIONTHS = -1_000_000
 
 def inbound_fee_from_raw_channel_update(raw: Optional[bytes]) -> Tuple[int, int]:
     """(base in msat, proportional millionths) a raw channel_update states for the way in; (0, 0) without a record, or
-    with one that is not well-formed or not believed. Never raises: such an update is as good as any other."""
+    with one that is not well-formed, 0 for a half not believed. Never raises: such an update is as good as any other."""
     if raw is None or len(raw) <= _CHANNEL_UPDATE_LEN:  # (most of them)
         return 0, 0
     with io.BytesIO(raw[_CHANNEL_UPDATE_LEN:]) as fd:
@@ -91,10 +91,8 @@ def inbound_fee_from_raw_channel_update(raw: Optional[bytes]) -> Tuple[int, int]
                         return 0, 0
                     base = int.from_bytes(value[:4], 'big', signed=True)
                     proportional = int.from_bytes(value[4:], 'big', signed=True)
-                    if (base < _MIN_INBOUND_FEE_BASE_MSAT
-                            or proportional < _MIN_INBOUND_FEE_PROPORTIONAL_MILLIONTHS):
-                        return 0, 0
-                    return base, proportional
+                    return (base if base >= _MIN_INBOUND_FEE_BASE_MSAT else 0,
+                            proportional if proportional >= _MIN_INBOUND_FEE_PROPORTIONAL_MILLIONTHS else 0)
         except (FailedToParseMsg, OverflowError):
             pass
     return 0, 0
@@ -461,6 +459,9 @@ class ChannelDB(SqlDB):
         #       That would only make sense though if PaySessions were never too short
         #       (e.g. consider trampoline forwarding).
         self.ca_verifier = LNChannelVerifier(network, self)
+        # Platurum (BR-699, fix round 1): the raw channel_updates whose discount for the way in the node itself refused,
+        # see disbelieve_inbound_discount. In memory only.
+        self._refused_discounts = set()  # type: Set[bytes]
 
         # initialized in load_data
         # note: modify/iterate needs self.lock
@@ -1179,18 +1180,43 @@ class ChannelDB(SqlDB):
         if channel_info is not None:  # publicly announced channel
             policy = self._policies.get((node_id, short_channel_id))
             if policy:
-                return policy
+                # (path finding asks this twice per channel)
+                return self._without_refused_discount(policy) if self._refused_discounts else policy
         elif chan_upd_dict := self._get_channel_update_for_private_channel(node_id, update_scid, now=now):
-            return Policy.from_msg(chan_upd_dict)
+            return self._without_refused_discount(Policy.from_msg(chan_upd_dict))
         # check if it's one of our own channels
         if my_channels:
             policy = get_mychannel_policy(short_channel_id, node_id, my_channels)
             if policy:
-                return policy
+                return self._without_refused_discount(policy)
         if private_route_edges:
             route_edge = private_route_edges.get(short_channel_id, None)
             if route_edge:
                 return Policy.from_route_edge(route_edge)
+
+    def _without_refused_discount(self, policy: Policy) -> Policy:
+        if policy.raw in self._refused_discounts:
+            return policy._replace(inbound_fee_base_msat=0, inbound_fee_proportional_millionths=0)
+        return policy
+
+    def disbelieve_inbound_discount(
+            self,
+            short_channel_id: ShortChannelID,
+            node_id: bytes,
+            *,
+            refused: Tuple[int, int],
+            my_channels: Dict[ShortChannelID, 'Channel'] = None,
+    ) -> bool:
+        """Platurum (BR-699, fix round 1): node_id refused a fee that was less than its outgoing one because of `refused`, the
+        inbound fee (base in msat, millionths) of its record for this channel. The channel_update that states it counts as one
+        that states 0 + 0 from now on, until the node makes another, whatever that says. Nothing stored is changed: neither the
+        policy, nor the db, nor what our channel keeps. Returns whether that was what we believed until now."""
+        policy = self.get_policy_for_node(short_channel_id, node_id, my_channels=my_channels)
+        if policy is None or (policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths) != refused:
+            return False  # told by another part already, or the node has made another update since
+        with self.lock:
+            self._refused_discounts.add(policy.raw)
+        return True
 
     def get_channel_info(
             self,

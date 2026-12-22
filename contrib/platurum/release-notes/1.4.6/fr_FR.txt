@@ -1,0 +1,3 @@
+• Quand vous payez par Lightning, l'application tient désormais compte des frais supplémentaires de certains nœuds du trajet ; avant, ces nœuds refusaient le paiement.
+• Le libellé d'un paiement Lightning que vous envoyez ne contient plus que vos propres mots ; la description fournie par le destinataire s'affiche à part.
+• Un fichier de paramètres endommagé n'empêche plus l'application de s'ouvrir : elle démarre avec les paramètres par défaut, vos portefeuilles sont intacts.

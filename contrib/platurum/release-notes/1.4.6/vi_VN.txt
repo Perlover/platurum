@@ -1,0 +1,3 @@
+• Khi bạn thanh toán qua Lightning, ứng dụng nay đã tính đến khoản phí bổ sung mà một số nút mạng trên đường đi yêu cầu; trước đây các nút mạng đó từ chối khoản thanh toán.
+• Nhãn của các khoản thanh toán Lightning bạn gửi từ nay chỉ chứa nội dung do chính bạn nhập; mô tả từ người nhận sẽ hiển thị riêng.
+• Ứng dụng nay vẫn mở được khi tệp chứa các cài đặt bị hỏng: khi đó ứng dụng khởi động với các cài đặt mặc định, còn các ví của bạn vẫn nguyên vẹn.

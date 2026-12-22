@@ -1,0 +1,3 @@
+• Saat Anda membayar lewat Lightning, aplikasi kini memperhitungkan biaya tambahan yang dikenakan sebagian node di jalur pembayaran; sebelumnya, node tersebut menolak pembayaran.
+• Label pembayaran Lightning yang Anda kirim kini hanya berisi kata-kata Anda sendiri; keterangan dari penerima ditampilkan terpisah.
+• File pengaturan yang rusak tidak lagi membuat aplikasi gagal dibuka: aplikasi dimulai dengan pengaturan bawaan, dan dompet Anda tetap ada.

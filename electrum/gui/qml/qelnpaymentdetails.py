@@ -2,6 +2,7 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
 from electrum.logging import get_logger
 from electrum.lnurl import success_action_view
+from electrum.lnworker import PaymentDirection
 from electrum.util import bfh, format_time
 
 from .qetypes import QEAmount
@@ -19,6 +20,7 @@ class QELnPaymentDetails(QObject):
         self._wallet = None
         self._key = None
         self._label = ''
+        self._recipient_description = ''
         self._date = None
         self._timestamp = 0
         self._fee = QEAmount()
@@ -64,6 +66,12 @@ class QELnPaymentDetails(QObject):
             self._wallet.wallet.set_label(self._key, label)
             self._label = label
             self.labelChanged.emit()
+
+    # Platurum (BR-696, track pay-label plan v2 Р3): what the recipient of an outgoing payment said about it, '' when
+    # nothing or for a payment made before this was kept
+    @pyqtProperty(str, notify=detailsChanged)
+    def recipientDescription(self):
+        return self._recipient_description
 
     @pyqtProperty(str, notify=detailsChanged)
     def status(self):
@@ -117,11 +125,17 @@ class QELnPaymentDetails(QObject):
 
         # TODO this is horribly inefficient. need a payment getter/query method
         tx = self._wallet.wallet.lnworker.get_lightning_history()[self._key]
-        self._logger.debug(str(tx))
 
         self._fee.msatsInt = 0 if not tx.fee_msat else int(tx.fee_msat)
         self._amount.msatsInt = int(tx.amount_msat)
         self._label = tx.label
+        self._recipient_description = ''
+        # Platurum (BR-696, plan v2 Р3): with a record of the payment the label is the person's words alone, and the
+        # recipient's are apart; without one (an older payment) as before. (No text of a payment goes to the log.)
+        note = self._wallet.wallet.get_payment_note(self._key)
+        if note is not None and tx.direction != PaymentDirection.RECEIVED:
+            self._label = self._wallet.wallet.get_all_labels().get(self._key) or ''
+            self._recipient_description = note['description'] or note['service_text']
         self._date = format_time(tx.timestamp)
         self._timestamp = tx.timestamp
         self._status = 'settled'  # TODO: other states? get_lightning_history is deciding the filter for us :(

@@ -12,7 +12,7 @@ import "controls"
 // repeats: components/LightningPaymentDetails.qml:10-218: the page contract (key), the "Paid" notice,
 // date, amount received / sent, the fee of a sent payment, label and its editing, payment hash and preimage
 // with their share dialogs, the LnPaymentDetails object. Only the look differs; the details are M3DetailRow rows.
-// The classic page has no description row (the label is the description), so neither has this one.
+// Platurum (BR-696): «Label» holds the person's words alone; the description the recipient gave has its own row under it.
 // Strings keep the translation context of the classic file (qsTranslate('LightningPaymentDetails', ...)).
 M3Page {
     id: root
@@ -165,6 +165,13 @@ M3Page {
                             onClicked: labelEditRow.editmode = false
                         }
                     }
+                }
+
+                M3DetailRow {
+                    objectName: 'recipientDescription'
+                    visible: lnpaymentdetails.recipientDescription !== ''
+                    label: qsTr("Recipient's description")
+                    text: lnpaymentdetails.recipientDescription
                 }
             }
 

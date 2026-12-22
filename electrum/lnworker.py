@@ -3536,6 +3536,8 @@ class LNWallet(Logger):
             full_path: LNPaymentPath = None,
             channels: Optional[Sequence[Channel]] = None,  # my own direct channels
             budget: Optional[PaymentFeeBudget] = None,  # to limit max fee
+            message: Optional[str] = None,  # Platurum (BR-696): the text the person sent to the recipient; the label
+            service_text: Optional[str] = None,  # Platurum (BR-696): the text of the LNURL service's metadata
     ) -> Tuple[bool, List[HtlcLog]]:
         """Attempt to pay a Lightning invoice (find routes, do MPP, send HTLCs).
 
@@ -3594,9 +3596,10 @@ class LNWallet(Logger):
         )
         # Platurum (BR-654, track labels plan v2 E7, review A 1): the payment info first, in memory — it refuses a hash
         # already in use, and a refused payment leaves the hash's label as it was —, then the label, in memory; one write
-        # carries both before the HTLC goes out
+        # carries both before the HTLC goes out. BR-696 (track pay-label plan v2 Р2): the description goes into the
+        # payment's record, the label takes only the person's message
         self.save_payment_info(info, write_to_disk=False)
-        self.wallet.set_label(key, description, write_to_disk=False)
+        self.wallet.note_outgoing_payment(key, description=description, message=message, service_text=service_text)
         self.wallet.save_db()
         self.set_invoice_status(key, PR_INFLIGHT)
         if budget is None:
@@ -4414,6 +4417,7 @@ class LNWallet(Logger):
         requested, is refused by pay_invoice or is used up too, or the htlcs of the first do not resolve within
         PAYMENT_TIMEOUT, RecipientUnavailable. Otherwise as pay_invoice: (success, log). Never pays two invoices: the
         second is requested only when the first can no longer be paid. The invoices are not saved.
+        payer_note is also the label of the payment (Platurum, BR-696), whichever invoice is paid.
         on_invoice (Platurum, BR-616, plan v2 Р6): called with each invoice, on this thread, after it arrived and BEFORE
         anything is sent for it, so a caller knows the payment hashes of this call before any event about them;
         an exception it raises ends the call before that invoice is paid."""
@@ -4428,7 +4432,8 @@ class LNWallet(Logger):
             if on_invoice is not None:
                 on_invoice(invoice)
             try:
-                success, log = await self.pay_invoice(invoice, amount_msat=amount_msat, budget=budget)
+                success, log = await self.pay_invoice(
+                    invoice, amount_msat=amount_msat, budget=budget, message=payer_note)
             except (InvoiceError, IncompatibleLightningFeatures, PaymentFailure) as e:
                 if attempt == 1:
                     raise

@@ -1,0 +1,3 @@
+• De app mist nu minder van de kortingen die sommige nodes op de vergoeding voor een Lightning-betaling geven, zodat meer betalingen binnen je vergoedingslimiet passen.
+• Als je een BOLT12-aanbod betaalt, komen de teksten ervan en je bericht aan de ontvanger niet meer in het logbestand van de app.
+• Na een reset van de instellingen konden de controles van je kanalen op de achtergrond uitgeschakeld blijven tot de volgende start van de app; dit is verholpen.

@@ -1,0 +1,3 @@
+• Appen missar nu färre av de rabatter som vissa noder ger på avgiften för en Lightning-betalning, så fler betalningar ryms inom din avgiftsgräns.
+• När du betalar ett BOLT12-erbjudande skrivs erbjudandets texter och ditt meddelande till mottagaren inte längre in i appens loggfil.
+• När inställningarna hade återställts till standardvärdena kunde bakgrundskontrollen av dina kanaler utebli tills appen startades nästa gång; det är nu åtgärdat.

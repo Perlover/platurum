@@ -1,0 +1,3 @@
+• Aplikacja przeocza teraz mniej zniżek, które niektóre węzły dają na prowizję za płatność Lightning, więc więcej płatności mieści się w twoim limicie prowizji.
+• Gdy płacisz za ofertę BOLT12, jej teksty i twoja wiadomość dla odbiorcy nie są już zapisywane w pliku logu aplikacji.
+• Po zresetowaniu ustawień sprawdzanie twoich kanałów w tle mogło nie działać aż do następnego uruchomienia aplikacji; ten błąd naprawiono.

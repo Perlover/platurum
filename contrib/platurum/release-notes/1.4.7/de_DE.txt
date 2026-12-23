@@ -1,0 +1,3 @@
+• Die App übersieht jetzt weniger von den Rabatten, die manche Knoten auf die Gebühr einer Lightning-Zahlung geben. So bleiben mehr Zahlungen innerhalb Ihres Gebührenlimits.
+• Wenn Sie ein BOLT12-Angebot bezahlen, werden dessen Texte und Ihre Nachricht an den Empfänger nicht mehr in die Logdatei der App geschrieben.
+• Nach dem Zurücksetzen der Einstellungen konnte die Kanalprüfung im Hintergrund bis zum nächsten Start der App ausbleiben; das ist behoben.

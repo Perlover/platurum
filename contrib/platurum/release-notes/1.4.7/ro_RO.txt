@@ -1,0 +1,3 @@
+• Aplicația ratează acum mai puține dintre reducerile pe care unele noduri le dau la comisionul unei plăți Lightning, așa că mai multe plăți se încadrează în limita ta de comision.
+• Când plătești o ofertă BOLT12, textele ei și mesajul tău pentru destinatar nu mai sunt scrise în fișierul jurnal al aplicației.
+• După resetarea setărilor, verificarea canalelor tale în fundal putea rămâne oprită până la următoarea pornire a aplicației; problema a fost rezolvată.

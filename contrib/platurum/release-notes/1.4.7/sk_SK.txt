@@ -1,0 +1,3 @@
+• Aplikácii teraz uniká menej zliav, ktoré niektoré uzly dávajú z poplatku za platbu Lightning, takže sa do vášho limitu poplatkov zmestí viac platieb.
+• Keď platíte ponuku BOLT12, jej texty a vaša správa pre príjemcu sa už nezapisujú do súboru denníka aplikácie.
+• Po vrátení nastavení na predvolené hodnoty kontrola vašich kanálov na pozadí mohla nefungovať až do ďalšieho spustenia aplikácie; táto chyba je opravená.

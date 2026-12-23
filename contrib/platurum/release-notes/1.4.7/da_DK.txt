@@ -1,0 +1,3 @@
+• Appen overser nu færre af de rabatter, som nogle noder giver på gebyret for en Lightning-betaling, så flere betalinger holder sig inden for din gebyrgrænse.
+• Når du betaler et BOLT12-tilbud, skrives tilbuddets tekster og din besked til modtageren ikke længere i appens logfil.
+• Efter en nulstilling af indstillingerne kunne tjekket af dine kanaler i baggrunden være slået fra, indtil appen blev startet næste gang; det er rettet.

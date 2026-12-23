@@ -1,0 +1,3 @@
+• A aplicação deixa agora escapar menos dos descontos que alguns nós dão na taxa de um pagamento Lightning, pelo que mais pagamentos cabem no seu limite de taxas.
+• Ao pagar uma oferta BOLT12, os textos da oferta e a sua mensagem para o destinatário já não são escritos no ficheiro de registo da aplicação.
+• Depois de repor as predefinições, a verificação dos seus canais em segundo plano podia ficar desativada até ao arranque seguinte da aplicação; isto foi corrigido.

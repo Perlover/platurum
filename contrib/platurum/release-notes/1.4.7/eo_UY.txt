@@ -1,0 +1,3 @@
+• La aplikaĵo nun preteratentas malpli da rabatoj, kiujn iuj nodoj donas je la honorario de Lightning-pago, do pli da pagoj restas ene de via limo por honorarioj.
+• Kiam vi pagas BOLT12-oferton, ĝiaj tekstoj kaj via mesaĝo al la ricevonto ne plu estas skribataj en la protokolan dosieron de la aplikaĵo.
+• Post reveno de la agordoj al la defaŭltaj valoroj, la fona kontrolado de viaj kanaloj povis resti malŝaltita ĝis la sekva lanĉo de la aplikaĵo; tio estas riparita.

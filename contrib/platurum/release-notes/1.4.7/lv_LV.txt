@@ -1,0 +1,3 @@
+• Lietotne tagad palaiž garām mazāk to atlaižu, ko daži mezgli dod Lightning maksājuma komisijas maksai, tāpēc vairāk maksājumu iekļaujas jūsu komisijas maksas limitā.
+• Kad apmaksājat BOLT12 piedāvājumu, tā teksti un jūsu ziņa saņēmējam vairs netiek ierakstīti lietotnes žurnāla failā.
+• Pēc iestatījumu atiestatīšanas jūsu kanālu pārbaude fonā varēja nedarboties līdz nākamajai lietotnes palaišanai; tas ir izlabots.

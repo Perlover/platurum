@@ -1,4 +1,5 @@
 import asyncio
+import ssl
 import time
 import urllib
 import re
@@ -7,7 +8,9 @@ from decimal import Decimal, InvalidOperation
 from enum import IntEnum
 from typing import NamedTuple, Optional, Callable, List, TYPE_CHECKING, Tuple, Union
 
-from . import bitcoin, bolt12
+import aiohttp
+
+from . import bitcoin, bolt12, lnurl as lnurl_module
 from .contacts import AliasNotFoundException
 from .i18n import _
 from .invoices import Invoice
@@ -19,7 +22,8 @@ from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     lightning_address_to_url, try_resolve_lnurlpay, LNURL6Data,
                     LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
                     parse_success_action, LNURLSuccessActionError, lnurl_pay_domain,
-                    LNURLServerError, safe_server_reason, LNURL_AUTH_SCHEME, ascii_host, host_of_url)
+                    LNURLServerError, UntrustedLNURLError, safe_server_reason, LNURL_AUTH_SCHEME, ascii_host, host_of_url)
+from .network import HttpRedirectNotFollowed
 from .bitcoin import opcodes, construct_script
 from .bolt11 import BOLT11InvoiceException
 from .lnutil import IncompatibleOrInsaneFeatures
@@ -60,6 +64,26 @@ def read_bolt12_offer(text: str) -> Tuple[Optional['bolt12.BOLT12Offer'], Option
     if offer.is_expired:
         return None, _('This offer has expired.')
     return offer, None
+
+
+def _lnurl_failure(e: LNURLError) -> Tuple[Optional[str], Optional[int]]:
+    """Platurum (BR-716): what went wrong with a request to an LNURL server, read from the exception lnurl.py raised `e`
+    from: ('status', the HTTP status) an error status or a redirect that is not followed; ('unreachable', None) no
+    connection — the proxy's failure included (util.make_aiohttp_session raises it as a bare ClientError), and a
+    certificate that is refused (through a proxy it comes as a ClientOSError from the ssl error); ('no_answer',
+    None) a timeout or a connection lost on the way; ('bad_answer', None) an answer that is not JSON, without a field LNURL
+    asks for, or with an unknown tag; (None, None): `e` does not say"""
+    cause = e.__cause__
+    if isinstance(cause, (aiohttp.ClientResponseError, HttpRedirectNotFollowed)):
+        return 'status', cause.status
+    if (isinstance(cause, aiohttp.ClientConnectorError) or type(cause) is aiohttp.ClientError
+            or cause is not None and isinstance(cause.__cause__, ssl.SSLError)):
+        return 'unreachable', None
+    if isinstance(cause, (asyncio.TimeoutError, aiohttp.ClientError)):
+        return 'no_answer', None
+    if cause is not None or isinstance(e, UntrustedLNURLError) or isinstance(e.__context__, ValueError):
+        return 'bad_answer', None   # (ValueError: of json, or of the bytes that are no text)
+    return None, None
 
 
 def remove_uri_prefix(data: str, *, prefix: str) -> str:
@@ -611,7 +635,15 @@ class PaymentIdentifier(Logger):
                 else:
                     self.set_state(PaymentIdentifierState.NOT_FOUND)
             elif self.lnurl:
-                data = await request_lnurl(self.lnurl)
+                try:
+                    data = await request_lnurl(self.lnurl)
+                except LNURLServerError:
+                    raise  # its sentence is translated already, with the server's own reason
+                except LNURLError as e:
+                    self.error = self._first_request_error(e)
+                    self.logger.error(f"_do_resolve() got error: {e!r}")
+                    self.set_state(PaymentIdentifierState.ERROR)
+                    return
                 if self._lnurl_expected_tag and self._lnurl_expected_tag != (
                         'payRequest' if isinstance(data, LNURL6Data) else 'withdrawRequest'):
                     # Platurum (BR-566, D4): `lnurlw://` answered by a payRequest never opens Pay (and back)
@@ -666,6 +698,23 @@ class PaymentIdentifier(Logger):
             return _("The recipient's server answered with an error:") + '\n' + reason
         return _("The recipient's server answered with an error.")
 
+    def _first_request_error(self, e: LNURLError) -> str:
+        """Platurum (BR-716): the first request of a bare LNURL (its kind is not known yet, so no «recipient») gave nothing
+        to act on: in our words, the cause is in the log"""
+        if not lnurl_module._is_url_safe_enough_for_lnurl(self.lnurl) or isinstance(e.__context__, aiohttp.InvalidURL):
+            return str(e)  # the link's own URL, nobody was asked: no translated sentence says this yet
+        host = ascii_host(host_of_url(self.lnurl))
+        kind, status = _lnurl_failure(e)
+        if kind == 'status':
+            return _('The LNURL server answered with an error:') + f'\nHTTP {status}'
+        if kind == 'unreachable':
+            return _('Could not connect: {}').format(host)
+        if kind == 'no_answer':
+            return _('{} did not answer. Try again later.', context='ChannelBackup').format(host)
+        if kind == 'bad_answer':
+            return _('{} gave an answer the wallet does not understand.').format(host)
+        return str(e)
+
     def finalize(
         self,
         *,
@@ -711,6 +760,17 @@ class PaymentIdentifier(Logger):
             return _("The recipient's server answered with an error:") + '\n' + reason
         return _("The recipient's server sent no invoice.")
 
+    @classmethod
+    def _invoice_request_error(cls, e: LNURLError) -> str:
+        """Platurum (BR-716): the request for the invoice failed: in the sentences the wallet has for it (those of an
+        offer's request, offer_pay.py, and of BR-271), the cause is in the log"""
+        kind, status = _lnurl_failure(e)
+        if kind == 'unreachable':
+            return _('The request for an invoice could not be sent to the recipient.')
+        if kind == 'no_answer':
+            return _('The recipient did not answer the request for an invoice. Try again later.')
+        return cls._no_invoice_error(f'HTTP {status}' if kind == 'status' else None)
+
     @log_exceptions
     async def _do_finalize(
         self,
@@ -721,6 +781,7 @@ class PaymentIdentifier(Logger):
         can_show_success_action: bool = False,
     ):
         from .invoices import Invoice
+        refused_text = None  # Platurum (BR-716): once there is an invoice, what the person reads when it is refused
         try:
             if not self.lnurl_data:
                 raise Exception("Unexpected missing LNURL data")
@@ -744,7 +805,8 @@ class PaymentIdentifier(Logger):
                 self.set_state(PaymentIdentifierState.ERROR)
                 return
             except LNURLError as e:
-                self.error = f"LNURL request encountered error: {e}"
+                self.error = self._invoice_request_error(e)
+                self.logger.info(f"the request for the invoice failed: {e!r}")
                 self.set_state(PaymentIdentifierState.ERROR)
                 return
 
@@ -753,6 +815,8 @@ class PaymentIdentifier(Logger):
                 self.error = self._no_invoice_error(safe_server_reason(invoice_data.get('reason')))
                 self.set_state(PaymentIdentifierState.ERROR)
                 return
+            # the sentence qelnurlpay.py and offer_pay.py have for the same refusal
+            refused_text = _("The recipient's invoice did not pass the checks, so nothing was paid.")
             invoice = Invoice.from_bech32(bolt11_invoice)
             if invoice.get_amount_sat() != amount_sat:
                 raise Exception("lnurl returned invoice with wrong amount")
@@ -773,7 +837,7 @@ class PaymentIdentifier(Logger):
             self.bolt11 = invoice
             self.set_state(PaymentIdentifierState.AVAILABLE)
         except Exception as e:
-            self.error = str(e)
+            self.error = refused_text or str(e)
             self.logger.error(f"_do_finalize() got error: {e!r}")
             self.set_state(PaymentIdentifierState.ERROR)
         finally:

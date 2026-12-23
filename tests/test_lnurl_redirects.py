@@ -39,7 +39,7 @@ from .test_lnurl_success import ln_invoice
 
 K1 = '5a' * 32
 INVALID = 'Invalid response from LNURL server'
-PAY_CALLBACK_ERROR = 'LNURL request encountered error: Invalid response from LNURL server'
+LNURL_SERVER_ERROR = 'The LNURL server answered with an error:'
 RECIPIENT_ERROR = "The recipient's server answered with an error:"
 FOLLOWED = (301, 302, 303, 307, 308)
 
@@ -279,7 +279,8 @@ class TestTheFirstStep(_Sites):
         self.a.routes['/p'] = (301, {'Location': self.b.local_url('/q')}, pay_request(self.a.url('/cb')))
         self.b.routes['/q'] = (200, {}, pay_request(self.b.url('/cb')))
         got = await self.resolve(self.a.url('/p'))
-        self.assertEqual(((PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR, INVALID), (1, 0)),
+        self.assertEqual(((PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR,
+                           LNURL_SERVER_ERROR + '\nHTTP 301'), (1, 0)),
                          (got, self.counts((self.a, '/p'), (self.b, '/q'))))
 
     async def test_r1c_three_hops_resolve(self):
@@ -297,7 +298,8 @@ class TestTheFirstStep(_Sites):
             self.a.routes[f'/r{i}'] = (302, {'Location': f'/r{i + 1}'}, pay_request(self.a.url('/cb')))
         self.a.routes['/r4'] = (200, {}, pay_request(self.a.url('/cb')))
         got = await self.resolve(self.a.url('/r0'))
-        self.assertEqual(((PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR, INVALID), (1, 1, 1, 1, 0)),
+        self.assertEqual(((PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR,
+                           LNURL_SERVER_ERROR + '\nHTTP 302'), (1, 1, 1, 1, 0)),
                          (got, self.counts(*((self.a, f'/r{i}') for i in range(5)))))
 
     async def test_r1e_a_3xx_that_is_not_a_redirect_is_not_an_answer(self):
@@ -311,8 +313,9 @@ class TestTheFirstStep(_Sites):
             body = b'' if status == 304 else pay_request(self.a.url('/cb'))
             self.a.routes[path] = (status, headers, body)
             got[path] = await self.resolve(self.a.url(path))
-        refused = (PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR, INVALID)
-        self.assertEqual(({path: refused for path in cases}, 0), (got, self.b.count('/q')))
+        refused = {path: (PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR, f'{LNURL_SERVER_ERROR}\nHTTP {path[1:4]}')
+                   for path in cases}
+        self.assertEqual((refused, 0), (got, self.b.count('/q')))
 
     async def test_r1f_every_hop_is_gated_and_resolved_against_itself(self):
         # check-2 E4: A -> B (absolute) -> B/c (relative: on B, not on A) -> plain http (refused at hop 3)
@@ -322,7 +325,8 @@ class TestTheFirstStep(_Sites):
         self.a.routes['/c'] = (200, {}, pay_request(self.a.url('/cb')))
         self.c.routes['/d'] = (200, {}, pay_request(self.c.url('/cb')))
         got = await self.resolve(self.a.url('/a'))
-        self.assertEqual(((PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR, INVALID), (1, 1, 1, 0, 0)),
+        self.assertEqual(((PaymentIdentifierType.LNURL, PaymentIdentifierState.ERROR,
+                           LNURL_SERVER_ERROR + '\nHTTP 302'), (1, 1, 1, 0, 0)),
                          (got, self.counts((self.a, '/a'), (self.b, '/b'), (self.b, '/c'), (self.a, '/c'),
                                            (self.c, '/d'))))
 
@@ -421,7 +425,7 @@ class TestCallbacksAndLogin(_Sites):
             pi = await self.pay_pi(self.a.url(f'/cb{status}'))
             await pi._do_finalize(amount_sat=5000)
             got[status] = (pi.state, pi.error, pi.bolt11, self.a.count(f'/cb{status}'))
-        self.assertEqual(({status: (PaymentIdentifierState.ERROR, PAY_CALLBACK_ERROR, None, 1)
+        self.assertEqual(({status: (PaymentIdentifierState.ERROR, f'{RECIPIENT_ERROR}\nHTTP {status}', None, 1)
                            for status in FOLLOWED + (300,)}, 0), (got, self.b.count('/t')))
 
     async def test_r3_the_withdraw_callback(self):

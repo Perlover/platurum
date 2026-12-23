@@ -9675,7 +9675,10 @@ class LNWallet(Logger):
     def on_bolt12_invoice(self, recipient_data: Mapping, payload: Mapping):
         """the answer on the reply path of a pending invoice request (OnionMessageManager hands only those here).
         Platurum (BR-614): the first invoice that passes the checks resolves the request; one that fails them is noted
-        and the request waits on (another may come); an invoice_error ends it."""
+        and the request waits on (another may come); an invoice_error ends it.
+        Platurum (BR-707): nothing here logs, or puts into request.failures (logged by pay_bolt12_offer), the invoice, its
+        texts (the offer's issuer and description, our note to the payee) or an exception that may hold them: the log a
+        person shares has no rule that would replace free text (logging._LogRedactor)."""
         path_id: Optional[bytes] = recipient_data.get('path_id', {}).get('data')
         # we embedded our random signing key as path_id, so the sender can't guess any valid path id
         request = self._pending_bolt12_invoice_requests.get(path_id or b'')
@@ -9690,7 +9693,8 @@ class LNWallet(Logger):
                     invoice_error = OnionWireSerializer.read_tlv_stream(fd=fd, tlv_stream_name='invoice_error')
                 msg = invoice_error.get('error', {}).get('msg')
             except Exception as e:
-                self.logger.info(f"unreadable invoice_error: {e!r}")
+                # (the exception's text can hold the payee's, in hex)
+                self.logger.info(f"unreadable invoice_error: {type(e).__name__}")
             request.future.set_exception(Bolt12RequestError(RequestFailure.RECIPIENT_ERROR, msg))
             return
 
@@ -9698,7 +9702,8 @@ class LNWallet(Logger):
             invoice_tlv = payload['invoice']['invoice']
             invoice = BOLT12Invoice.decode(invoice_tlv)  # __post_init__ does spec validation
         except Exception as e:
-            request.failures.append(f"invalid invoice: {e}")
+            # a plain ValueError is a sentence of bolt12.py about a rule the invoice breaks; the others may quote its bytes
+            request.failures.append(f"invalid invoice: {e if type(e) is ValueError else type(e).__name__}")
             return
 
         # the usage of our reply path for offer based invreqs is already indirectly verified through the
@@ -9709,7 +9714,7 @@ class LNWallet(Logger):
         try:
             requested_by_us = self._verify_bolt12_invoice_requested_by_us(invoice)
         except Exception as e:  # a check that breaks on this invoice fails it: it must not pass for silence
-            request.failures.append(f"the invoice could not be checked: {e!r}")
+            request.failures.append(f"the invoice could not be checked: {type(e).__name__}")
             return
         if not requested_by_us:
             request.failures.append("the invoice does not repeat our invoice request")
@@ -9723,7 +9728,11 @@ class LNWallet(Logger):
             except lnutil.IncompatibleLightningFeatures:
                 request.failures.append(f"incompatible features: {invoice.invoice_features.get_names()}")
                 return
-        self.logger.debug(f'received bolt 12 invoice: {invoice=}')
+        features = invoice.invoice_features.get_names() if invoice.invoice_features is not None else []
+        self.logger.debug(
+            f"received bolt 12 invoice: payment_hash={invoice.invoice_payment_hash.hex()}, "
+            f"amount_msat={invoice.invoice_amount}, created_at={invoice.invoice_created_at}, "
+            f"relative_expiry={invoice.invoice_relative_expiry}, paths={len(invoice.invoice_paths)}, {features=}")
         request.future.set_result((invoice, invoice_tlv))
 
     def _verify_bolt12_invoice_requested_by_us(self, invoice: BOLT12Invoice) -> bool:
@@ -9731,7 +9740,7 @@ class LNWallet(Logger):
             return False
         invreq_from_invoice: BOLT12InvoiceRequest = extract_shared_fields(invoice, BOLT12InvoiceRequest)
         invreq_sig_digest, remaining_metadata = invoice.invreq_metadata[-32:], invoice.invreq_metadata[:-32]
-        assert len(invreq_sig_digest) == 32 and len(remaining_metadata) == 16, invoice
+        assert len(invreq_sig_digest) == 32 and len(remaining_metadata) == 16
         signing_key = hmac_oneshot(
             key=self.bolt12_secret_key,
             msg=b'invreq_key' + remaining_metadata,

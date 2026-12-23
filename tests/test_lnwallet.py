@@ -1707,7 +1707,7 @@ class TestBolt12InvoiceRequest(ElectrumTestCase):
         with patch('electrum.lnworker.extract_shared_fields', side_effect=ValueError('cannot extract')):
             e = await self.request_fails(self.offer())
         self.assertEqual(RequestFailure.INVOICE_INVALID, e.kind)
-        self.assertEqual("the invoice could not be checked: ValueError('cannot extract')", e.detail)
+        self.assertEqual("the invoice could not be checked: ValueError", e.detail)
 
     async def test_expired_invoice_rejected(self):
         """C2: an invoice created 10 000 s ago valid for 60 s: rejected"""

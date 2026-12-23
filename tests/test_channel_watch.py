@@ -1855,6 +1855,7 @@ class TestManager(ElectrumTestCase):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
         self.config.TERMS_OF_USE_ACCEPTED = 1  # BR-248: the person accepted the terms of use
+        self.config.NETWORK_AUTO_CONNECT = True  # BR-701: the person chose the server
         self.job = FakeJobService()
 
     async def asyncTearDown(self):

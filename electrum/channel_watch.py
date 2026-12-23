@@ -787,6 +787,16 @@ def maybe_remind_of_no_check(config: 'SimpleConfig', *, now: float, post: Callab
     return _post_reminder(config, state, now=now, post=post)
 
 
+def maybe_remind_of_no_check_in_app(config: 'SimpleConfig', *, now: float, post: Callable[[], bool]) -> bool:
+    """Platurum (BR-701): maybe_remind_of_no_check while the app is alive, away from the question about the server: not
+    before a whole NO_CHECK_REMINDER_PERIOD without the person having it in front, or the notification would pop up over
+    the open question. A recorded time later than the clock is not trusted, as in reminder_decision. May raise, too."""
+    last_open = _read_last_open(config)
+    if last_open is not None and 0 <= int(now) - last_open < NO_CHECK_REMINDER_PERIOD:
+        return False
+    return maybe_remind_of_no_check(config, now=now, post=post)
+
+
 def _post_reminder(config: 'SimpleConfig', state: dict, *, now: int, post: Callable[[], bool]) -> bool:
     posted = bool(post())
     _logger.info(f"reminder to open the app posted: {posted}")
@@ -1214,6 +1224,15 @@ class ChannelWatchManager(EventListener):
     async def run_job_in_app(self, network: Optional['Network']) -> dict:
         """The OS woke the app up to check the channels: it does so on its own network, lets the loaded wallets
         catch up (their lnwatcher has keys: it can sweep what the store cannot), and tells the OS it is done."""
+        if not self.config.cv.NETWORK_AUTO_CONNECT.is_set():
+            # Platurum (BR-701): as in run(): the person has not answered the question about the server (the settings were
+            # reset), so the network is not started and no wallet is open: nothing to wait for, and no retry is asked for
+            # (it would find the same). The rule of the day alone: it covers the week's, and one record keeps it to one
+            # reminder a day
+            _logger.info("woken up to check the channels: the server and the proxy are not chosen yet: no check")
+            _fenced_reminder(self.config, self.post_reminder or (lambda: False), rule=maybe_remind_of_no_check_in_app)
+            self.job_service.finishJobInApp(False)
+            return {}
         entry = {'started': int(time.time()), 'in_app': True}
         # Platurum (BR-391, plan v2 D4): fenced from the check
         _fenced_reminder(self.config, self.post_reminder or (lambda: False))

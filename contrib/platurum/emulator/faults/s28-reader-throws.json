@@ -1,0 +1,12 @@
+{
+ "id": "s28-reader-throws",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.message",
+ "br": "BR-694",
+ "why": "BR-694 undone in the reader, as 1.4.5 was: a file that is no JSON raises a plain ValueError, which nothing replaces by the default settings - the app ends at its start without a word",
+ "target": "electrum/simple_config.py",
+ "old": "        raise ConfigFileDamaged(f\"Invalid config file at {config_path}: {str(e)}\", folder=path) from e\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s28-reader-throws'\n        raise ValueError(f\"Invalid config file at {config_path}: {str(e)}\") from e\n",
+ "expect": "the app's Python ends at the start, no message"
+}

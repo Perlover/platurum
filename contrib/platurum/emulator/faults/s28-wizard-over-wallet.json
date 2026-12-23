@@ -1,0 +1,12 @@
+{
+ "id": "s28-wizard-over-wallet",
+ "layer": "qml",
+ "scenario": "S28",
+ "check": "s28.list",
+ "br": "BR-694",
+ "why": "after the answer the new-wallet wizard opens over the wallet that is there, as on a first start",
+ "target": "electrum/gui/qml/components_m3/main.qml",
+ "old": "                    if (Daemon.availableWallets.rowCount() > 0)\n                        return\n",
+ "new": "                    /* PLATURUM-FAULT s28-wizard-over-wallet */\n",
+ "expect": "a page of the new-wallet wizard over the list"
+}

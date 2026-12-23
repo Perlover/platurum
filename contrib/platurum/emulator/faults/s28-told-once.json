@@ -1,0 +1,12 @@
+{
+ "id": "s28-told-once",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.told_again",
+ "br": "BR-694",
+ "why": "the message is told once: it counts as told when it was shown, not when the person went on - killed in between, the person never learns of the reset",
+ "target": "electrum/gui/qml/qeconfig.py",
+ "old": "        return self.config.were_settings_reset()\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s28-told-once'\n        told = self.config.get('s28_told')\n        self.config.set_key('s28_told', True)\n        return self.config.were_settings_reset() and not told\n",
+ "expect": "at the start after the kill the terms of use, no message"
+}

@@ -1,0 +1,12 @@
+{
+ "id": "s28-tap-closes",
+ "layer": "qml",
+ "scenario": "S28",
+ "check": "s28.outside",
+ "br": "BR-694",
+ "why": "the back button is still refused, but a stray tap outside closes the message (the popup's own closePolicy, which allowClose sets for both)",
+ "target": "electrum/gui/qml/components_m3/main.qml",
+ "old": "                allowClose: false,\n                text: qsTr('The settings file was damaged,",
+ "new": "                allowClose: false, closePolicy: Popup.CloseOnPressOutside,  /* PLATURUM-FAULT s28-tap-closes */\n                text: qsTr('The settings file was damaged,",
+ "expect": "after a tap above the message the terms of use, no message"
+}

@@ -218,11 +218,73 @@ class TestSettleInFinally(unittest.TestCase):
             if calls:
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
-                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27'],
+                           'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27',
+                           'S28'],
                           # BR-618 (track amount-btc): S24's request is paid by B; BR-632 (track emu-offer): S25 pays CLN,
                           # never B; BR-644 (track emu-update): S26 pays B over its own channel, read by its own Peer;
-                          # BR-654 (track labels): S27 pays the miner on-chain, never B
+                          # BR-654 (track labels): S27 pays the miner on-chain, never B; BR-704: S28 pays nobody
                           ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24']), (sids, settled))
+
+
+class TestSettingsDamagedReaders(unittest.TestCase):
+    """BR-704: what S28 claims «no connection» by, and how its outcomes become checks. No emulator here"""
+    UID = '10192'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.s28 = _runner().load_scenario('S28')
+
+    @staticmethod
+    def line(local, rem, state, uid):
+        """a line of /proc/net/tcp as the kernel prints it (Documentation/networking/proc_net_tcp)"""
+        return f'   0: {local} {rem} {state} 00000000:00000000 00:00000000 00000000 {uid}        0 4242 1 0000000000000000 20 4 30 10 -1'
+
+    def test_the_table_of_sockets(self):
+        # by hand: 10.0.2.2 is 0A.00.02.02, printed in host order 0202000A; port 51001 = C739; 127.0.0.1 is 0100007F, 51002 = C73A
+        stand, default, local = '0202000A:C739', '0100007F:C73A', '0F02000A:9C40'
+        mapped = '0000000000000000FFFF0000' + stand
+        lines = ['T', self.line(local, stand, '01', self.UID), self.line(local, stand, '01', '1000'),
+                 'T', self.line('0' * 24 + local, mapped, '01', self.UID), self.line(local, default, '02', self.UID),
+                 'T', self.line('0100007F:1F90', '00000000:0000', '0A', self.UID), '', 'T']
+        got = {'three sockets': self.s28.socket_reads(lines, self.UID), 'none': self.s28.socket_reads(['T', 'T'], self.UID),
+               'never read': self.s28.socket_reads([''], self.UID)}
+        self.assertEqual({'three sockets': (4, {'10.0.2.2:51001': 2, '127.0.0.1:51002': 1}), 'none': (2, {}),
+                          'never read': (0, {})}, got)
+
+    def test_a_reader_that_saw_nothing_is_blind(self):
+        read = {'log_lines': 9, 'net_lines': ['starting network'], 'socket_reads': 9, 'remotes': {'10.0.2.2:51001': 3},
+                'default_server': 1}
+        got = {'all three': self.s28.blind(read), 'no log line': self.s28.blind({**read, 'net_lines': []}),
+               'another address': self.s28.blind({**read, 'remotes': {'127.0.0.1:51002': 1}}),
+               'nothing at the default server': self.s28.blind({**read, 'default_server': 0})}
+        self.assertEqual({'all three': [], 'no log line': ['the log'], 'another address': ['the table of sockets'],
+                          'nothing at the default server': ['the listener at the default server']}, got)
+
+    def outcome(self, steps):
+        """the status and the kind of s28.app_quiet after `steps` of a Run without a device"""
+        ctx = types.SimpleNamespace(save_evidence=lambda name: name)
+        r = self.s28.Run(ctx)
+        for method, args in steps:
+            getattr(r, method)(*args)
+        c = {x.id: x for x in r.checks()}['s28.app_quiet']
+        return c.ok, c.kind
+
+    def test_quiet_is_green_only_with_its_control(self):
+        none = {'log_lines': 9, 'net_lines': [], 'socket_reads': 9, 'remotes': {}, 'default_server': 0}
+        seen = {**none, 'net_lines': ['starting network'], 'remotes': {'10.0.2.2:51001': 3}, 'default_server': 1}
+        cid = 's28.app_quiet'
+        quiet, control = ('judge_quiet', (cid, 'before', none)), ('judge_control', (cid, 'after', seen))
+        got = {'quiet, then seen by all': self.outcome([quiet, control]),
+               'quiet, no control reached': self.outcome([quiet]),
+               'quiet, the control blind': self.outcome([quiet, ('judge_control', (cid, 'after', {**seen, 'remotes': {}}))]),
+               'a log line alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'net_lines': ['x']})), control]),
+               'a socket alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'remotes': {'1.2.3.4:5': 1}})), control]),
+               'the default server alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'default_server': 1})), control]),
+               'the sockets never read': self.outcome([('judge_quiet', (cid, 'before', {**none, 'socket_reads': 0})), control])}
+        self.assertEqual({'quiet, then seen by all': (True, 'assert'), 'quiet, no control reached': (False, 'missing'),
+                          'quiet, the control blind': (False, 'missing'), 'a log line alone': (False, 'assert'),
+                          'a socket alone': (False, 'assert'), 'the default server alone': (False, 'assert'),
+                          'the sockets never read': (False, 'missing')}, got)
 
 
 def chan(point, local, ctn=5):

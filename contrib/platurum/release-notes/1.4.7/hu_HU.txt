@@ -1,0 +1,3 @@
+• Egyes csomópontok kedvezményt adnak a Lightning fizetések díjából; az alkalmazás most már kevesebb ilyen kedvezményt hagy ki, így több fizetés fér bele a díjkorlátodba.
+• BOLT12 ajánlat fizetésekor az ajánlat szövegei és a címzettnek írt üzeneted már nem kerülnek be az alkalmazás naplófájljába.
+• A beállítások alaphelyzetbe állítása után a csatornáid háttérben végzett ellenőrzése kimaradhatott az alkalmazás következő indításáig; ezt kijavítottuk.

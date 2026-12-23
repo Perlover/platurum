@@ -1,0 +1,3 @@
+• Algunos nodos rebajan la comisión de un pago Lightning; ahora la app pasa por alto menos de esas rebajas, así que más pagos entran en su límite de comisiones.
+• Al pagar una oferta BOLT12, los textos de la oferta y el mensaje que usted escribe al destinatario ya no se guardan en el archivo de registro de la app.
+• Tras restablecer los ajustes, la comprobación de sus canales en segundo plano podía quedar inactiva hasta el siguiente inicio de la app; ya está corregido.

@@ -1,0 +1,3 @@
+• Uygulama, bazı düğümlerin Lightning ödemelerinin ücretinde yaptığı indirimlerin artık daha azını kaçırıyor; böylece daha çok ödeme ücret sınırınızın içinde kalıyor.
+• Bir BOLT12 teklifini ödediğinizde, teklifin metinleri ve alıcıya yazdığınız not artık uygulamanın günlük dosyasına kaydedilmiyor.
+• Ayarlar sıfırlandıktan sonra, kanallarınızın arka plandaki kontrolü uygulamanın bir sonraki açılışına kadar kapalı kalabiliyordu; bu sorun giderildi.

@@ -1,0 +1,12 @@
+{
+ "id": "s29-text-lost",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.page",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 2: the page no longer shows the service's text (QELnurlPay.description is empty, its row hidden): the person pays without the words of the one who is paid",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "        return (self._data.metadata_plaintext or '') if self._data is not None else ''\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s29-text-lost'\n        return ''\n",
+ "expect": "the page opens without the description «xqz p…»"
+}

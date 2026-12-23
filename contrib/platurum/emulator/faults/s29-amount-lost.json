@@ -1,0 +1,12 @@
+{
+ "id": "s29-amount-lost",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.service.amount",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 3 (the amount lost on the way to the service): the callback carries the sats where LUD-06 wants msat",
+ "target": "electrum/payment_identifier.py",
+ "old": "            params = {'amount': amount_sat * 1000}\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s29-amount-lost'\n            params = {'amount': amount_sat}\n",
+ "expect": "the service is asked for 12345 msat"
+}

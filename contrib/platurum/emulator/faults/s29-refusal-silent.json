@@ -1,0 +1,12 @@
+{
+ "id": "s29-refusal-silent",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.refused",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 4: the page comes back to «Pay...» without a word of why nothing was paid",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "            return None, pi.get_error() or general_failure_text()\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s29-refusal-silent'\n            return None, ''\n",
+ "expect": "no text of the refusal on the page"
+}

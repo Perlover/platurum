@@ -1,0 +1,12 @@
+{
+ "id": "s29-early-outcome",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.paying",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 3 (the outcome before the end of the payment): the page is told «Payment succeeded» when the payment only begins",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "        self.hooks.on_phase('paying')\n        return invoice, None\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s29-early-outcome'\n        self.hooks.on_phase('paying')\n        self.hooks.on_outcome(True, paid_text())\n        return invoice, None\n",
+ "expect": "with the payment held on its way (CLN: unpaid) the page shows «Payment succeeded» and «Done»"
+}

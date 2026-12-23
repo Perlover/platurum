@@ -1,0 +1,12 @@
+{
+ "id": "s29-label-lost",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.history",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 3 (the label lost; BR-696): the person's message does not become the payment's label",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "                success, log = await self.lnworker.pay_invoice(\n                    invoice, message=self.comment,\n",
+ "new": "                _platurum_fault = 'PLATURUM-FAULT s29-label-lost'\n                success, log = await self.lnworker.pay_invoice(\n                    invoice, message=None,\n",
+ "expect": "no History row carries the message"
+}

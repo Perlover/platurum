@@ -1,0 +1,12 @@
+{
+ "id": "s29-reply-lost",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.reply",
+ "br": "BR-679",
+ "why": "BR-193 on this page (BR-679 acceptance 2): the service's answer after the payment is not shown",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "            return success_action_view(record, preimage)\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s29-reply-lost'\n            return {}\n",
+ "expect": "under «Payment succeeded» no «Message from pemu.invalid»"
+}

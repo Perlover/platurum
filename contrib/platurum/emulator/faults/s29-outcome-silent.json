@@ -1,0 +1,12 @@
+{
+ "id": "s29-outcome-silent",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.outcome",
+ "br": "BR-679",
+ "why": "the track's own: the hub never hands the outcome to the page that is still open - CLN is paid, the page keeps «Paying…» (S25's s25-outcome-silent for the offer page; this page has a hub of its own)",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "        if view is not None:\n            try:\n                view._show_outcome(paid, text)\n                return\n",
+ "new": "        if view is not None:\n            try:\n                _platurum_fault = 'PLATURUM-FAULT s29-outcome-silent'\n                return\n",
+ "expect": "the page shows no «Payment succeeded» and no «Done» though CLN says paid"
+}

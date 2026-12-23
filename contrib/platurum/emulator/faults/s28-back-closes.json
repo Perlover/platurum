@@ -1,0 +1,12 @@
+{
+ "id": "s28-back-closes",
+ "layer": "qml",
+ "scenario": "S28",
+ "check": "s28.back",
+ "br": "BR-694",
+ "why": "the message is an ordinary one again: the back button closes it, and the person may never have read it",
+ "target": "electrum/gui/qml/components_m3/main.qml",
+ "old": "                allowClose: false,\n                text: qsTr('The settings file was damaged,",
+ "new": "                allowClose: true,  /* PLATURUM-FAULT s28-back-closes */\n                text: qsTr('The settings file was damaged,",
+ "expect": "after Back the terms of use, no message"
+}

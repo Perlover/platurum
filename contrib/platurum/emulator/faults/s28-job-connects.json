@@ -1,0 +1,12 @@
+{
+ "id": "s28-job-connects",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.job_quiet",
+ "br": "BR-694",
+ "why": "the background channel check no longer waits for the person's choice of the server and the proxy",
+ "target": "electrum/channel_watch.py",
+ "old": "        if not config.cv.NETWORK_AUTO_CONNECT.is_set():\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s28-job-connects'\n        if False:\n",
+ "expect": "«starting network» of :channelwatch and a connection to the chain's default server"
+}

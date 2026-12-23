@@ -18,3 +18,6 @@ S25
 S26
 # S27 (BR-654 + BR-657) stands alone: its five faults are proven one per session (prove ONLY=S27:<fault>).
 S27
+# S28 (BR-704) stands alone: it runs the app under an overlay that fixes the chain, damages the app's settings and lets a log
+# line of the damage pass; its faults are proven one per session (prove ONLY=S28:<fault>).
+S28

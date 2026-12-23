@@ -1,0 +1,12 @@
+{
+ "id": "s28-app-connects",
+ "layer": "qml",
+ "scenario": "S28",
+ "check": "s28.app_quiet",
+ "br": "BR-694",
+ "why": "the app starts its network while the message is on the screen: past the proxy or Tor the person had chosen before the damage",
+ "target": "electrum/gui/qml/components_m3/main.qml",
+ "old": "            note.closed.connect(continueWithTermsOfUse)\n",
+ "new": "            note.closed.connect(continueWithTermsOfUse)\n            Daemon.startNetwork()  /* PLATURUM-FAULT s28-app-connects */\n",
+ "expect": "«starting network» in the app's log and a connection to the chain's default server"
+}

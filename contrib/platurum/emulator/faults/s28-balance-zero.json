@@ -1,0 +1,12 @@
+{
+ "id": "s28-balance-zero",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.balance",
+ "br": "BR-694",
+ "why": "after a reset of the settings the wallet opens with nothing in it (from the reset on only: the reading before the damage stays right)",
+ "target": "electrum/gui/qml/qewallet.py",
+ "old": "        self._confirmedbalance.satsInt = c+x\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s28-balance-zero'\n        self._confirmedbalance.satsInt = 0 if __import__('os').path.exists(__import__('os').path.join(self.wallet.config.path, 'config.damaged.1')) else c+x\n",
+ "expect": "Home's on-chain part «0»"
+}

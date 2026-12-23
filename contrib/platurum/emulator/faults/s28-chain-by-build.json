@@ -1,0 +1,11 @@
+{
+ "id": "s28-chain-by-build",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.message",
+ "br": "BR-694",
+ "why": "S28's stimulus, no break (INJECTED: overlaid by S28 for its whole run, reverted at its end). What it changes in the app under test: the chain (regtest) and the probe's key come as options of the start, in every process of the app, as the release's chain (mainnet) comes from its build and not from the settings file. Without it the reset of the settings would turn the stand's regtest into mainnet and switch the probe off. Its one side effect: the settings, their copies and the store lie in files/data/regtest, not in files/data. Why it does not hide what S28 proves: it touches neither the reading of the file, the setting aside, the message, the questions nor the gates of the network - all of them run as shipped, and each named fault turns its check red with this overlay in place",
+ "target": "electrum/gossip_catch_up.py",
+ "old": "    if os.environ.get('PYTHON_SERVICE_ARGUMENT') != ANDROID_SERVICE_ARGUMENT:\n        return False\n    from .simple_config import SimpleConfig\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s28-chain-by-build'\n    config_options['regtest'] = True\n    config_options['platurum_testkit'] = True\n    if os.environ.get('PYTHON_SERVICE_ARGUMENT') != ANDROID_SERVICE_ARGUMENT:\n        return False\n    from .simple_config import SimpleConfig\n"
+}

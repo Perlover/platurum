@@ -1,0 +1,12 @@
+{
+ "id": "s28-channels-closed",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.channels",
+ "br": "BR-694",
+ "why": "after a reset of the settings the channels are not the ones of before: shown closed (in the list's model only, so that no peer of the stand hears of it)",
+ "target": "electrum/gui/qml/qechannellistmodel.py",
+ "old": "        if lnc.is_backup():\n            item['can_send'] = QEAmount()\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s28-channels-closed'\n        if __import__('os').path.exists(__import__('os').path.join(self.wallet.config.path, 'config.damaged.1')):\n            item['state_text'] = 'Closed'\n        if lnc.is_backup():\n            item['can_send'] = QEAmount()\n",
+ "expect": "six rows «Closed», no «Open»"
+}

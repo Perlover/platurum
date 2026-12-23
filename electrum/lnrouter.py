@@ -1257,7 +1257,8 @@ class LNPathFinder(Logger):
         # - the amount that has to arrive at the node with its outgoing fee, the node, and that fee, a part of the amount: what
         #   it takes for the way in depends on the channel before it, and is added when that one is looked at
         # - a number, so that what follows is not compared; and for the same path whether it is its turn (else it is early)
-        # - the distance; the path: (its first edge, the path of that one's end node) or None; the _EarlyLabel, if it has one
+        # - the distance; the path: (its first edge, the path of that one's end node, how many edges) or None; the _EarlyLabel, if it
+        #   has one
         nodes_to_explore = [(0, invoice_amount_msat or 0, nodeB, 0, 0, True, 0, None, None)]
         path_number = 0
         # Platurum (BR-698, D3): a discount for the way in can make a step cost less than nothing, so a shorter distance to a
@@ -1276,7 +1277,7 @@ class LNPathFinder(Logger):
                 # previous_hops has the last path that was found for each node, which may not be the one this path takes
                 path_hops = {}  # type: Dict[bytes, PathEdge]
                 while path is not None:
-                    edge, path = path
+                    edge, path, _num_edges = path
                     assert edge.start_node not in path_hops, "a node twice"
                     path_hops[edge.start_node] = edge
                 previous_hops.update(path_hops)
@@ -1444,7 +1445,8 @@ class LNPathFinder(Logger):
                 if max_fee_msat is not None and amount_to_forward_msat - invoice_amount_msat > max_fee_msat:
                     # The path would exceed the fee budget: don't extend it, so that the node can be
                     # reached over another path within the budget. Note: as we keep one path per node,
-                    # we can still miss one within the budget, unless the cost is the fee (penalty_weight=0).
+                    # we can still miss one within the budget, unless the cost is the fee (penalty_weight=0). With
+                    # discounts even then, rarely: see find_path_for_payment.
                     if search_info is not None:
                         search_info['budget_pruned'] = True
                     if amount_to_forward_msat - discount_msat - invoice_amount_msat > max_fee_msat:
@@ -1452,7 +1454,9 @@ class LNPathFinder(Logger):
                     is_within_budget = False  # (only a discount may bring it back)
                 is_better = is_within_budget and alt_dist_to_neighbour < best_distance
                 alt_early = None  # type: Optional[_EarlyLabel]
-                if discount_msat and alt_dist_to_neighbour - discount_msat < best_distance:
+                num_edges = path[2] + 1 if path is not None else 1
+                if (discount_msat and alt_dist_to_neighbour - discount_msat < best_distance
+                        and num_edges < NUM_MAX_EDGES_IN_PAYMENT_PATH):  # (with the way in it is one more: no payment takes that)
                     alt_early = _EarlyLabel(
                         key=alt_dist_to_neighbour - discount_msat,
                         distance=alt_dist_to_neighbour,
@@ -1467,7 +1471,7 @@ class LNPathFinder(Logger):
                     end_node=edge_endnode,
                     short_channel_id=ShortChannelID(edge_channel_id))
                 previous_hops[edge_startnode] = hop
-                alt_path = hop, path
+                alt_path = hop, path, num_edges
                 if alt_early is not None:
                     heapq.heappush(nodes_to_explore, (
                         alt_early.key, amount_to_forward_msat, edge_startnode, fee_for_edge_msat, path_number, False,
@@ -1505,6 +1509,8 @@ class LNPathFinder(Logger):
         carry its fees on top of the amount.
         penalty_weight scales the costs other than the fees (liquidity penalties, cltv). With 0, return the
         path with the lowest fees among channels that can be used, the other costs only breaking ties.
+        (Platurum, BR-709: with discounts for a way in there may rarely be one with lower fees still: where the path taken
+        for its discount leads back to a node of its own, or a channel does not take its amount, see htlc_minimum_msat.)
         dry_directions: see DRY_DIRECTION_PENALTY_MSAT.
         refused_ways_in: see RefusedWaysIn.
         """

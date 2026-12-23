@@ -7,6 +7,7 @@ order of the outgoing fees, does not find, and about the map's list of such ways
 In the graphs: s pays, d is paid 100 000 000 msat unless said otherwise. Channels cost what the cell says and nothing where it
 says nothing; `back` is a record 55555 with a discount. Fees in msat, worked out by hand in the docstrings. To compare paths, the
 search adds penalties: 15 060 for a channel here (5000 + 100 ppm, and 60 for 40 blocks), 500 for the first one."""
+import functools
 import itertools
 import json
 import os
@@ -16,8 +17,9 @@ from types import SimpleNamespace
 from unittest import mock
 
 from electrum.channel_db import ChannelDB, ChannelInfo, NodeInfo, Policy, UpdateStatus, WaysInWithDiscount
-from electrum.lnrouter import LNPathFinder, RouteEdge, _add_early_label, _EarlyLabel
-from electrum.lnutil import LnFeatures
+from electrum import lnrouter
+from electrum.lnrouter import LNPathFinder, RefusedWaysIn, RouteEdge, _add_early_label, _EarlyLabel
+from electrum.lnutil import LnFeatures, NUM_MAX_EDGES_IN_PAYMENT_PATH
 from electrum.lnworker import _route_fee_msat
 
 from . import test_inbound_fee as inbound  # (the module, not its classes: pytest would collect those here again)
@@ -51,6 +53,11 @@ class _OwnChannel:
         return amount_msat <= self.can_send
 
 
+@functools.lru_cache
+def _names() -> dict:
+    return {node(chr(c)): chr(c) for c in range(ord('!'), ord('~') + 1)}
+
+
 class _Search(inbound._WithChannelDB):
 
     def _map(self, *channels) -> ChannelDB:
@@ -73,7 +80,7 @@ class _Search(inbound._WithChannelDB):
             private_route_edges=kwargs.pop('hints', {}), search_info={} if info is None else info, **kwargs)
         if route is None:
             return None
-        names = {node(chr(c)): chr(c) for c in range(ord('a'), ord('z') + 1)}
+        names = _names()
         return a + ''.join(names[edge.end_node] for edge in route), _route_fee_msat(route, amount)
 
 
@@ -170,11 +177,12 @@ class TestDiscountSearch(_Search):
 
     async def test_s8_the_discount_of_our_own_peer(self):
         """S8 (acceptance 5): s has two channels with p and one with q; p (100 000 out) gives 400 ppm back on one of its two and
-        told only us. q takes 80 000. Expected: over that channel for 59 960, whether the channels are announced or not (then
-        the map has them, without policies); if it cannot carry the fee over q, and with a budget of 60 000 none, which is told."""
-        for announced in (False, True):
-            with self.subTest(announced=announced):
-                cdb = self._map((3, 'p', 'd', 100_000, (0, 0)), (5, 'q', 'd', 80_000, (0, 0)))
+        told only us; for the way in from x it gives 10 ppm back and told everybody, or nothing. q takes 80 000. Expected: over
+        that channel for 59 960, whether the channels are announced or not (then the map has them, without policies); if it
+        cannot carry the fee over q, and with a budget of 60 000 none, which is told."""
+        for announced, from_x in itertools.product((False, True), ((0, 0), (0, -10))):
+            with self.subTest(announced=announced, from_x=from_x):
+                cdb = self._map((3, 'p', 'd', 100_000, (0, 0)), (5, 'q', 'd', 80_000, (0, 0)), (6, 'x', 'p', 0, from_x))
                 ours = [_OwnChannel(1, 'p'), _OwnChannel(2, 'p', back=self.BACK_400), _OwnChannel(4, 'q')]
                 if announced:
                     for number, peer in ((1, 'p'), (2, 'p'), (4, 'q')):
@@ -199,6 +207,47 @@ class TestDiscountSearch(_Search):
         self.assertEqual(('shpd', 90_050), self._find(cdb))
         self.assertEqual(('shqd', 95_000), self._find(cdb, amount=2 * AMOUNT))
 
+    async def test_s12_a_refused_way_in_is_not_looked_at_early(self):
+        """S12 (BR-699; fix round 1): S1's prices, and p refused what we pay it for the way in from h: that way, or every way
+        into p. Expected: over q for 80 000."""
+        cdb = self._two_ways(100_000, 80_000)
+        for refused in (dict(channels=frozenset({(scid(2), node('p'))})), dict(nodes=frozenset({node('p')}))):
+            with self.subTest(**refused):
+                self.assertEqual(('shqd', 80_000), self._find(cdb, refused_ways_in=RefusedWaysIn(**refused)))
+
+    def _chain(self, length: int, *, all_give_back: bool) -> ChannelDB:
+        """a way from s to d of `length` channels, over A, B, C ... The node after s takes 100 000 and gives 400 ppm back for the
+        way in from s, the others are free; or each of them takes 100 000 and gives it all back. Beside it s - q - d for 80 000"""
+        middle = [chr(c) for c in range(ord('A'), ord('~')) if chr(c) not in 'sqd'][:length - 1]
+        channels = [(number, a, b, 0, (0, 0)) for number, (a, b) in enumerate(zip(['s', *middle], [*middle, 'd']), start=10)]
+        if all_give_back:
+            channels = [(n, a, b, 0 if a == 's' else 100_000, (0, 0) if b == 'd' else (-100_000, 0)) for n, a, b, *_ in channels]
+        else:
+            channels[0] = (10, 's', 'A', 0, self.BACK_400)
+            channels[1] = (11, 'A', 'B', 100_000, (0, 0))
+        return self._map((1, 's', 'q', 0, (0, 0)), (2, 'q', 'd', 80_000, (0, 0)), *channels)
+
+    async def test_s13_the_longest_path_a_payment_takes(self):
+        """S13 (fix round 1): a payment takes at most 20 channels. Without penalties. Expected: a way of 20 is found over its
+        discount at the first node after s, for 59 960; of 21 it is not looked for, over q for 80 000."""
+        self.assertEqual(20, NUM_MAX_EDGES_IN_PAYMENT_PATH)
+        self.assertEqual(('sABCDEFGHIJKLMNOPQRSd', 59_960), self._find(self._chain(20, all_give_back=False), penalty_weight=0))
+        self.assertEqual(('sqd', 80_000), self._find(self._chain(21, all_give_back=False), penalty_weight=0))
+
+    async def test_s13_a_long_chain_of_discounts_is_left_early(self):
+        """S13 (fix round 1): 50 channels, every node between takes 100 000 and gives it all back, so all of them cost nothing
+        to a search that looks early. Without penalties. Expected: looked at early are the 19 nodes nearest to d, the longest of
+        their paths with one channel more has 20; and over q for 80 000. (The others in their own turn, after s is found.)"""
+        cdb = self._chain(50, all_give_back=True)
+        looked_at = []
+
+        def add(kept, label):
+            looked_at.append(label)
+            return _add_early_label(kept, label)
+        with mock.patch.object(lnrouter, '_add_early_label', side_effect=add):
+            self.assertEqual(('sqd', 80_000), self._find(cdb, penalty_weight=0))
+        self.assertEqual(19, len(looked_at))
+
     # -- the examples of the design (notes/design/inbound-fee-search) --
 
     async def test_g1_a_discount_nobody_on_the_way_gets(self):
@@ -210,8 +259,8 @@ class TestDiscountSearch(_Search):
 
     async def test_g2_after_the_last_discount_is_gone(self):
         """v has four ways on, for 90 + 10, 70 + 20, 50 + 30 and 30 + 40 thousand (its own fee and the next node's). It gave
-        100 000 back for the way in from x and has taken that back. (A list that keeps it would spend its three early looks
-        and give 80 000.) Expected: 70 000, and the list is empty."""
+        100 000 back for the way in from x and has taken that back. Expected: 70 000, and the list is empty. (Only the list can
+        go red for a discount that is kept there: every node is looked at in its own turn too, so the path is the same.)"""
         cdb = self._map((1, 's', 'v', 0, (0, 0)), (2, 'x', 'v', 0, (-100_000, 0)),
                         *((10 + i, 'v', w, own, (0, 0)) for i, (w, own) in enumerate(
                             (('e', 90_000), ('f', 70_000), ('g', 50_000), ('h', 30_000)))),
@@ -547,6 +596,31 @@ class TestWaysInWithDiscount(_Search):
         self._hear(cdb, 1, 'a')
         self.assertEqual({'p': (0, 100, {(0, -100): ['b2']})}, self._listed(cdb))
         self.assertEqual({node('p'): before}, taken)
+
+    async def test_i14_nobody_changes_the_map_while_the_list_is_made(self):
+        """Fix round 1: the list is made anew from the channels and policies of a node. Expected: meanwhile another thread, one
+        that brings gossip, does not get the lock; afterwards it does."""
+        cdb = self._p(a=(0, -900))
+        got_lock = []
+
+        def gossip():
+            got_lock.append(cdb.lock.acquire(blocking=False))
+            if got_lock[-1]:
+                cdb.lock.release()
+
+        def in_another_thread():
+            thread = threading.Thread(target=gossip)
+            thread.start()
+            thread.join()
+        make = WaysInWithDiscount.from_policies
+
+        def meanwhile(policies):
+            in_another_thread()
+            return make(policies)
+        with mock.patch.object(WaysInWithDiscount, 'from_policies', side_effect=meanwhile):
+            self.assertEqual({'p': (0, 900, {(0, -900): ['a1']})}, self._listed(cdb))
+        in_another_thread()
+        self.assertEqual([False, True], got_lock)
 
     async def test_i13_two_updates_at_once(self):
         """E7: gossip (in a worker thread) and a failed payment bring updates of p for a at the same time. The one that was

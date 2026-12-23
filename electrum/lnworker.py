@@ -9702,7 +9702,8 @@ class LNWallet(Logger):
             invoice_tlv = payload['invoice']['invoice']
             invoice = BOLT12Invoice.decode(invoice_tlv)  # __post_init__ does spec validation
         except Exception as e:
-            # a plain ValueError is a sentence of bolt12.py about a rule the invoice breaks; the others may quote its bytes
+            # a plain ValueError is a sentence of bolt12.py about a rule the invoice breaks (a new one there must not quote
+            # a text of the invoice); the others may quote its bytes
             request.failures.append(f"invalid invoice: {e if type(e) is ValueError else type(e).__name__}")
             return
 

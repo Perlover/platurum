@@ -32,6 +32,7 @@ from unittest import mock
 from electrum import channel_watch, util
 from electrum.channel_watch import ChannelWatchManager, ChannelWatchStore, store_path
 from electrum.simple_config import SimpleConfig
+from electrum.wizard import ServerConnectWizard
 
 from . import ElectrumTestCase
 from .test_channel_watch import FakeNetwork, _ChannelsBase, scripthash_of
@@ -49,7 +50,7 @@ GOOD = {'channels': 1, 'penalties': 0, 'broadcast_calls': 0, 'new_breaches': 0}
 
 
 class JobServiceStandIn:
-    """org.electrum.watch.ChannelWatchJobService as python sees it: records the posts and the finish."""
+    """org.electrum.watch.ChannelWatchJobService as python sees it: records the posts and the finish, the job's end."""
 
     def __init__(self, answer=True, paused=True):
         self.posts = []
@@ -76,6 +77,7 @@ class JobServiceStandIn:
 
     def finishJobInApp(self, *args):
         self.finished.append(args)
+        self.running = False
 
     def isPausedIfUnused(self, context):
         return self.paused
@@ -529,6 +531,44 @@ class TestNoServerChosenInTheApp(_Files):
                 posted, finished, waits = await self.job_at(T0 + days * DAY)
                 self.assertEqual((posts, [(True,)], 'server'), (posted, finished, waits[0]))
                 self.assertIn('wallets', waits)
+
+    async def test_a_server_chosen_in_the_same_session_brings_the_check_back(self):
+        """BR-701: the app has one manager for its whole life, made before the question about the server: the job before
+        the answer makes no check, the next one does"""
+        self.config.TERMS_OF_USE_ACCEPTED = 1
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        job, posts, steps = JobServiceStandIn(), [], []
+        manager = ChannelWatchManager(self.config, job_service=job, context='context',
+                                      post_reminder=lambda: posts.append(1) or True)
+        self.addCleanup(manager.unregister_callbacks)
+
+        async def connected(network, **kwargs):
+            steps.append('server')
+            return True
+
+        async def no_wait(network, **kwargs):
+            return None
+
+        async def stand_in(network, store, **kwargs):
+            steps.append('check')
+            return dict(GOOD)
+
+        async def job_at_hour(hour):
+            job.running = True   # the OS brings a job; the app sees it at its next poll
+            with mock.patch.object(channel_watch, 'check', stand_in), \
+                    mock.patch.object(channel_watch, 'wait_until_connected', connected), \
+                    mock.patch.object(channel_watch, 'wait_for_fee_estimates', no_wait), \
+                    mock.patch.object(channel_watch.time, 'time', return_value=T0 + hour * 3600):
+                manager.poll(object())
+                await manager._job_task
+                manager.poll(object())   # the job is over
+        await job_at_hour(25)
+        self.assertEqual(([], [1], [(False,)]), (steps, posts, job.finished))
+        self.opened(T0 + 26 * 3600)   # the person is back, and answers: the wizard writes the answer
+        ServerConnectWizard(SimpleNamespace(config=self.config, network=None)).do_enable_autoconnect({'autoconnect': True})
+        await job_at_hour(37)
+        self.assertEqual((['server', 'check'], [1], [(False,), (False,)]), (steps, posts, job.finished))
 
 
 class TestABrokenReminderInTheBackground(_ChannelsBase):

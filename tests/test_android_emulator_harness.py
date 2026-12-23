@@ -1272,6 +1272,10 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's28-chain-by-build': 1, 's28-reader-throws': 1, 's28-back-closes': 1, 's28-tap-closes': 1,
                           's28-told-once': 1, 's28-app-connects': 1, 's28-job-connects': 1, 's28-copy-emptied': 1,
                           's28-wizard-over-wallet': 1, 's28-balance-zero': 1, 's28-channels-closed': 1,   # BR-704
+                          's29-stand-ca': 'harness', 's29-text-lost': 1, 's29-early-outcome': 1, 's29-page-replaced': 1,
+                          's29-outcome-silent': 1, 's29-reply-lost': 1, 's29-snackbar-too': 1, 's29-amount-lost': 1,
+                          's29-comment-lost': 1, 's29-asks-plus-sat': 1, 's29-label-lost': 1, 's29-refusal-silent': 1,
+                          's29-invoice-trusted': 1,   # BR-679 (track emu-lnurl)
                           }, got)
 
 
@@ -1813,7 +1817,8 @@ class TestContainerFlagsLinter(unittest.TestCase):
                           'stand.sh pemu-$RUN-cli': [], 'stand.sh pemu-$RUN-gossip': [], 'stand.sh pemu-$RUN-seed': [],
                           'stand.sh pemu-$RUN-bmk': [], 'stand.sh pemu-$RUN-b': [], 'stand.sh pemu-$RUN-w1': [],
                           'stand.sh pemu-$RUN-handover': [], 'stand.sh pemu-$RUN-cmk': [], 'stand.sh pemu-$RUN-c$i': [],
-                          'stand.sh pemu-$RUN-dec': [], 'stand.sh pemu-$RUN-cln': []}, found)   # BR-632: CLN
+                          'stand.sh pemu-$RUN-dec': [], 'stand.sh pemu-$RUN-cln': [],   # BR-632: CLN
+                          'stand.sh pemu-$RUN-lnurl': []}, found)   # BR-679: the LNURL-pay service
 
 
 class TestCleanLeavesLiveRuns(unittest.TestCase):

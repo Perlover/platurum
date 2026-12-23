@@ -1,0 +1,12 @@
+{
+ "id": "s29-asks-plus-sat",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.cln.received",
+ "br": "BR-679",
+ "why": "the track's own (cell rule 6): the press asks for and pays one sat more than the page shows; the page says «Payment succeeded» all the same",
+ "target": "electrum/gui/qml/qelnurlpay.py",
+ "old": "        session = LnurlPayment(self._wallet.wallet, self._pi, amount_sat=self._asked_sat(),\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s29-asks-plus-sat'\n        session = LnurlPayment(self._wallet.wallet, self._pi, amount_sat=self._asked_sat() + 1,\n",
+ "expect": "CLN received 12 346 000 msat"
+}

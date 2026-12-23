@@ -21,3 +21,6 @@ S27
 # S28 (BR-704) stands alone: it runs the app under an overlay that fixes the chain, damages the app's settings and lets a log
 # line of the damage pass; its faults are proven one per session (prove ONLY=S28:<fault>).
 S28
+# S29 (BR-679) stands alone: it changes the app's list of CAs and the device's hosts file, and opens a channel from the app
+# to the stand's CLN through the runner's relay; its faults are proven one per session (prove ONLY=S29:<fault>).
+S29

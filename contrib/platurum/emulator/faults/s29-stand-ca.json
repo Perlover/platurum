@@ -1,0 +1,11 @@
+{
+ "id": "s29-stand-ca",
+ "layer": "harness",
+ "scenario": "S29",
+ "check": "s29.page",
+ "br": "BR-679",
+ "why": "S29's stimulus, no break (INJECTED by S29 for its whole run, taken back at its end). The app takes an LNURL over https alone and checks the certificate against certifi's list; a stand has no public certificate. What it changes in the app under test: ONE data file, packages/certifi/cacert.pem, gains at its end the CA this run's service made (the shipped bytes are put back, their sha256 checked). On the device, not in the app: /system/etc/hosts names pemu.invalid (a name no resolver ever answers, RFC 6761) as 10.0.2.2. Why it does not hide what S29 proves: no code is changed and no check is off - the gate for https, the certificate's chain, dates and host name are checked as shipped, against one more CA; the page, the request, the invoice's checks, the payment and the label run as shipped, and each named fault turns its check red with this in place. What it does hide: whether the shipped list of CAs is good for the real services, and DNS. A .onion name was the other way: http and no certificate, but the app's whole network through a SOCKS proxy",
+ "harness": {
+  "ca_append": "packages/certifi/cacert.pem"
+ }
+}

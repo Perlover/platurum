@@ -1,0 +1,12 @@
+{
+ "id": "s29-page-replaced",
+ "layer": "qml",
+ "scenario": "S29",
+ "check": "s29.same_page",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 3 (the page replaced by another window, the behaviour before BR-676): once the invoice is requested another page takes the place of the LNURL-pay page; the payment goes on without it",
+ "target": "electrum/gui/qml/components_m3/LnurlPayPage.qml",
+ "old": "            root._statusScrollPending = lnurlPay.state === 'done'\n",
+ "new": "            root._statusScrollPending = lnurlPay.state === 'done'\n            if (lnurlPay.state === 'requesting')  /* PLATURUM-FAULT s29-page-replaced */\n                app.stack.replace(root, Qt.resolvedUrl('InvoicesPage.qml'))\n",
+ "expect": "after «Yes» the page «Saved Invoices» stands where the LNURL-pay page was"
+}

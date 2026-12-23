@@ -1,0 +1,12 @@
+{
+ "id": "s29-comment-lost",
+ "layer": "py",
+ "scenario": "S29",
+ "check": "s29.service.comment",
+ "br": "BR-679",
+ "why": "BR-679 acceptance 3 (the message lost on the way to the service): the callback goes without the comment of LUD-12; the page says nothing of it",
+ "target": "electrum/payment_identifier.py",
+ "old": "                params['comment'] = comment\n",
+ "new": "                _platurum_fault = 'PLATURUM-FAULT s29-comment-lost'\n",
+ "expect": "the service gets no comment"
+}

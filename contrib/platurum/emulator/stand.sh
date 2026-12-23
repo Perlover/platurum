@@ -21,6 +21,9 @@
 #   pemu-<run>-cln   BR-632 (track emu-offer): CLN (REF's pinned CLN_IMAGE), lightning 127.0.0.1:9750 (the app:
 #                    10.0.2.2:9750), its RPC the unix socket <work>/stand/cln/regtest/lightning-rpc; no funds, no channel
 #                    (S25 opens one from the app); `cln.json` says its image, port, or why it did not start
+#   pemu-<run>-lnurl BR-679 (track emu-lnurl): stand/lnurlpay.py, an LNURL-pay service (LUD-06, LUD-16) on https
+#                    127.0.0.1:443 (the app: pemu.invalid, a name S29 gives the device for 10.0.2.2), its certificate signed
+#                    by a CA of the run, its invoices from CLN; `lnurl.json` says its host, port, or why it did not start
 # BR-462 (track emu-safety-1, plan v2 D1, D3, D6, D7 + checks E7, E8):
 #   top-up           0.08 BTC to W1's second receiving address once Ф1's channel is OPEN (S11 opens channels; §2h)
 #   Ф6               peers C1–C5 (pemu-<run>-c<i>: REF's daemon, lightning_listen 127.0.0.1:973<5+i>, RPC 772<i>), each
@@ -106,6 +109,22 @@ else
   else
     cln_json "CLN's container did not start"
   fi
+fi
+
+# BR-679 (track emu-lnurl): the LNURL-pay service of S29 — as CLN above, started and never waited for (its own
+# <work>/stand/lnurl/state.json says when it is ready): without it S29 alone is a harness error. Port 443: a Lightning
+# address carries no port; any uid may bind it here (Docker opens a new namespace with ip_unprivileged_port_start 0)
+LNURL_HOST=pemu.invalid; LNURL_PORT=443
+lnurl_json() { python3 -I -c 'import json,sys; json.dump({"host": sys.argv[1], "port": int(sys.argv[2]), "error": sys.argv[3] or None}, open(sys.argv[4], "w"))' "$LNURL_HOST" "$LNURL_PORT" "$1" "$S/lnurl.json"; }
+mkdir -p "$S/lnurl"
+if [ -n "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["error"] or "")' "$S/cln.json")" ]; then
+  lnurl_json "no CLN to make its invoices (cln.json)"
+elif docker run -d --name "pemu-$RUN-lnurl" "${COMMON[@]}" -v "$HERE/stand":/stand:ro -w /tmp "$STAND_IMAGE" \
+    python3 -I /stand/lnurlpay.py /work/lnurl /work/cln/regtest/lightning-rpc "$LNURL_HOST" "$LNURL_PORT" >/dev/null; then
+  lnurl_json ""
+  say "LNURL-pay service started (https 127.0.0.1:$LNURL_PORT, the app: $LNURL_HOST)"
+else
+  lnurl_json "its container did not start"
 fi
 
 # the seed (D8'), then W1 offline: REF's CLI; the seed lives only under /dev/shm

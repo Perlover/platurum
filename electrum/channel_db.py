@@ -29,7 +29,7 @@ import time
 import random
 import os
 from collections import defaultdict
-from typing import Sequence, List, Tuple, Optional, Dict, NamedTuple, TYPE_CHECKING, Set, Iterable
+from typing import Sequence, List, Tuple, Optional, Dict, NamedTuple, TYPE_CHECKING, Set, Iterable, Mapping
 import binascii
 import base64
 import asyncio
@@ -201,6 +201,10 @@ class Policy(NamedTuple):
     def is_disabled(self):
         return self.channel_flags & FLAG_DISABLE
 
+    def may_give_discount(self) -> bool:
+        """Platurum (BR-709): whether start_node gives something back for the way in over this channel, for some amount"""
+        return self.inbound_fee_base_msat < 0 or self.inbound_fee_proportional_millionths < 0
+
     @property
     def short_channel_id(self) -> ShortChannelID:
         return ShortChannelID.normalize(self.key[0:8])
@@ -208,6 +212,38 @@ class Policy(NamedTuple):
     @property
     def start_node(self) -> bytes:
         return self.key[8:]
+
+
+class WaysInWithDiscount(NamedTuple):
+    """Platurum (BR-709): the channels over which an htlc may arrive at a node for a discount. Not changed once made."""
+    max_base_msat: int  # the largest discounts among them, each by itself: together no way in gives more back
+    max_proportional_millionths: int
+    channels: Mapping[Tuple[int, int], Sequence[Tuple[bytes, ShortChannelID]]]  # inbound (base, rate) -> [(start node, scid)]
+
+    @staticmethod
+    def from_policies(policies: Iterable[Tuple[bytes, ShortChannelID, Policy]]) -> Optional['WaysInWithDiscount']:
+        """policies: (start node of the way in, scid, policy of the node it leads to); those without a discount are left out"""
+        channels = {}  # type: Dict[Tuple[int, int], List[Tuple[bytes, ShortChannelID]]]
+        for start_node, scid, policy in policies:
+            if policy.may_give_discount():
+                price = policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths
+                channels.setdefault(price, []).append((start_node, scid))
+        return WaysInWithDiscount._from_channels(channels) if channels else None
+
+    @staticmethod
+    def _from_channels(channels) -> 'WaysInWithDiscount':
+        return WaysInWithDiscount(
+            max_base_msat=max(0, -min(base for base, _rate in channels)),
+            max_proportional_millionths=max(0, -min(rate for _base, rate in channels)),
+            channels=channels)
+
+    def with_channel(self, start_node: bytes, scid: ShortChannelID, policy: Policy) -> 'WaysInWithDiscount':
+        """a new one, with one channel more (policy: as above, it may give a discount)"""
+        price = policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths
+        same_price = self.channels.get(price, ())
+        if (start_node, scid) in same_price:
+            return self
+        return self._from_channels({**self.channels, price: [*same_price, (start_node, scid)]})
 
 
 class NodeInfo(NamedTuple):
@@ -463,6 +499,9 @@ class ChannelDB(SqlDB):
         # see disbelieve_inbound_discount. In memory only.
         self._refused_discounts = set()  # type: Set[bytes]
         self._nodes_with_one_refused_discount = set()  # type: Set[bytes]  # (fix round 2) the next one ends them all
+        # Platurum (BR-709): node -> its ways in with a discount, in the public map: see get_ways_in_with_discount
+        self._ways_in_with_discount = {}  # type: Mapping[bytes, WaysInWithDiscount]  # replaced, not changed
+        self._nodes_with_stale_discounts = set()  # type: Set[bytes]  # modify needs self.lock
 
         # initialized in load_data
         # note: modify/iterate needs self.lock
@@ -610,6 +649,7 @@ class ChannelDB(SqlDB):
             self._channels_for_node[channel_info.node1_id].add(channel_info.short_channel_id)
             self._channels_for_node[channel_info.node2_id].add(channel_info.short_channel_id)
             self._chans_announced_since_last_prune.add(channel_info.short_channel_id)
+            self._mark_discounts_of_channel_stale(channel_info)  # (we may still have its policies)
         self._update_num_policies_for_chan(channel_info.short_channel_id)
         if 'raw' in msg:
             self._db_save_channel(channel_info.short_channel_id, msg['raw'])
@@ -683,6 +723,7 @@ class ChannelDB(SqlDB):
             self.verify_channel_update(payload)
         policy = Policy.from_msg(payload)
         with self.lock:
+            self._mark_discounts_stale(start_node, self._policies.get(key), policy)
             self._policies[key] = policy
         self._update_num_policies_for_chan(short_channel_id)
         if 'raw' in payload:
@@ -888,7 +929,8 @@ class ChannelDB(SqlDB):
             for key in old_policies:
                 node_id, scid = key
                 with self.lock:
-                    self._policies.pop(key, None)  # note: might have been removed concurrently
+                    policy = self._policies.pop(key, None)  # note: might have been removed concurrently
+                    self._mark_discounts_stale(node_id, policy)
                 self._db_delete_policy(*key)
                 self._update_num_policies_for_chan(scid)
             self.update_counts()
@@ -943,6 +985,7 @@ class ChannelDB(SqlDB):
             for node_id in (channel_info.node1_id, channel_info.node2_id):
                 with self.lock:
                     policy = self._policies.pop((node_id, short_channel_id), None)
+                    self._mark_discounts_stale(node_id, policy)
                 if policy is not None:
                     self._db_delete_policy(node_id, short_channel_id)
             self.remove_channel(short_channel_id)
@@ -1028,6 +1071,7 @@ class ChannelDB(SqlDB):
             if channel_info:
                 self._channels_for_node[channel_info.node1_id].remove(channel_info.short_channel_id)
                 self._channels_for_node[channel_info.node2_id].remove(channel_info.short_channel_id)
+                self._mark_discounts_of_channel_stale(channel_info)
         self._update_num_policies_for_chan(short_channel_id)
         # delete from database
         self._db_delete_channel(short_channel_id)
@@ -1125,6 +1169,10 @@ class ChannelDB(SqlDB):
             self._channels_for_node[channel_info.node1_id].add(channel_info.short_channel_id)
             self._channels_for_node[channel_info.node2_id].add(channel_info.short_channel_id)
             self._update_num_policies_for_chan(channel_info.short_channel_id)
+        with self.lock:
+            for (node_id, _scid), policy in self._policies.items():
+                self._mark_discounts_stale(node_id, policy)
+        self.get_ways_in_with_discount()  # (so that the first payment does not wait for it)
         self.logger.info(f'data loaded. {len(self._channels)} chans. {len(self._policies)} policies. '
                          f'{len(self._channels_for_node)} nodes.')
         self.update_counts()
@@ -1200,6 +1248,39 @@ class ChannelDB(SqlDB):
             return policy._replace(inbound_fee_base_msat=0, inbound_fee_proportional_millionths=0)
         return policy
 
+    def _mark_discounts_stale(self, node_id: bytes, *policies: Optional[Policy]) -> None:
+        """policies: of node_id, that come or go. Needs self.lock, held since before the change."""
+        if any(policy is not None and policy.may_give_discount() for policy in policies):
+            self._nodes_with_stale_discounts.add(node_id)
+
+    def _mark_discounts_of_channel_stale(self, channel_info: ChannelInfo) -> None:
+        for node_id in (channel_info.node1_id, channel_info.node2_id):
+            self._mark_discounts_stale(node_id, self._policies.get((node_id, channel_info.short_channel_id)))
+
+    def get_ways_in_with_discount(self) -> Mapping[bytes, WaysInWithDiscount]:
+        """Platurum (BR-709): the nodes that may give a discount for a way in, as far as the public map tells and we believe
+        them. For path finding, which has to look at those ways early: what is returned does not change any more. (Not here:
+        our own channels and those of route hints, see LNPathFinder._get_ways_in_with_discount.)"""
+        with self.lock:
+            if self._nodes_with_stale_discounts:
+                ways_in = dict(self._ways_in_with_discount)
+                for node_id in self._nodes_with_stale_discounts:
+                    ways_in.pop(node_id, None)
+                    if found := WaysInWithDiscount.from_policies(self._get_believed_policies_with_start_nodes(node_id)):
+                        ways_in[node_id] = found
+                self._ways_in_with_discount = ways_in
+                self._nodes_with_stale_discounts = set()
+            return self._ways_in_with_discount
+
+    def _get_believed_policies_with_start_nodes(self, node_id: bytes) -> Iterable[Tuple[bytes, ShortChannelID, Policy]]:
+        """(the other end, scid, policy of node_id) of its public channels. Needs self.lock."""
+        for scid in self._channels_for_node.get(node_id, ()):
+            policy = self._policies.get((node_id, scid))
+            channel_info = self._channels.get(scid)
+            if policy is not None and channel_info is not None:
+                other = channel_info.node2_id if channel_info.node1_id == node_id else channel_info.node1_id
+                yield other, scid, self._without_refused_discount(policy)
+
     def disbelieve_inbound_discount(
             self,
             short_channel_id: ShortChannelID,
@@ -1218,6 +1299,7 @@ class ChannelDB(SqlDB):
         if policy is None or (policy.inbound_fee_base_msat, policy.inbound_fee_proportional_millionths) != refused:
             return False  # told by another part already, or the node has made another update since
         with self.lock:
+            self._nodes_with_stale_discounts.add(node_id)
             self._refused_discounts.add(policy.raw)
             if node_id not in self._nodes_with_one_refused_discount:
                 self._nodes_with_one_refused_discount.add(node_id)

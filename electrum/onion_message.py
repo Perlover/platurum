@@ -91,8 +91,11 @@ class RequestFailure(Enum):
 
 
 class Bolt12RequestError(Exception):
+    """Platurum (BR-707): the detail of a RECIPIENT_ERROR is the payee's own text: str() and repr(), which get logged, leave
+    it out; `detail` has it."""
     def __init__(self, kind: RequestFailure, detail: Optional[str] = None):
-        Exception.__init__(self, f'{kind.value}: {detail}' if detail else kind.value)
+        own_words = detail and kind is not RequestFailure.RECIPIENT_ERROR
+        Exception.__init__(self, f'{kind.value}: {detail}' if own_words else kind.value)
         self.kind = kind
         self.detail = detail
 
@@ -961,7 +964,8 @@ class OnionMessageManager(Logger):
         processed_onion_packet = process_onion_packet(onion_packet, our_privkey, tlv_stream_name='onionmsg_tlv')
         payload = processed_onion_packet.hop_data.payload
 
-        self.logger.debug(f'onion peeled: {processed_onion_packet!r}')
+        # Platurum (BR-707): names only: an invoice in it repeats the offer's texts and the note to the payee
+        self.logger.debug(f'onion peeled: are_we_final={processed_onion_packet.are_we_final}, fields {sorted(payload)}')
 
         if reply_only and not processed_onion_packet.are_we_final:
             # a forward or a dummy hop: our reply paths have neither, and we do not forward

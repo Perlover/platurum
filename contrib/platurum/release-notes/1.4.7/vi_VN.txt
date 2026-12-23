@@ -1,0 +1,3 @@
+• Một số nút Lightning giảm phí cho thanh toán; ứng dụng nay bỏ lỡ ít khoản giảm này hơn, nên nhiều thanh toán hơn nằm trong giới hạn phí của bạn.
+• Khi bạn thanh toán offer BOLT12, nội dung của offer và lời nhắn của bạn cho người nhận không còn bị ghi vào tệp nhật kí của ứng dụng.
+• Trước đây, sau khi đặt lại cài đặt, việc kiểm tra kênh của bạn trong nền có thể không chạy cho đến lần mở ứng dụng tiếp theo; lỗi này đã được sửa.

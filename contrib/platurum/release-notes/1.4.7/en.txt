@@ -1,0 +1,3 @@
+• The app now misses fewer of the discounts some nodes give on a Lightning payment, so more payments fit your fee limit.
+• When you pay a BOLT12 offer, its texts and your message to the recipient no longer go into the app's log.
+• After a settings reset, the background check of your channels might not run until the next start; this is fixed.

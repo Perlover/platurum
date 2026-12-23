@@ -1,0 +1,3 @@
+• Aplikacija zdaj spregleda manj popustov, ki jih nekatera vozlišča dajejo na provizijo za plačilo Lightning, zato je več plačil v okviru vaše omejitve provizije.
+• Ko plačate ponudbo BOLT12, se njena besedila in vaše sporočilo prejemniku ne zapisujejo več v dnevniško datoteko aplikacije.
+• Po ponastavitvi nastavitev je preverjanje vaših kanalov v ozadju lahko ostalo izklopljeno do naslednjega zagona aplikacije; to je odpravljeno.

@@ -1,0 +1,3 @@
+• Certains nœuds offrent des remises sur les frais Lightning : l'application en rate désormais moins, et davantage de paiements respectent votre limite de frais.
+• Quand vous payez une offre BOLT12, ses textes et votre message au destinataire ne sont plus écrits dans le fichier journal de l'application.
+• Après la réinitialisation des paramètres, la vérification de vos canaux en arrière-plan pouvait rester inactive jusqu'au prochain démarrage de l'application ; c'est corrigé.

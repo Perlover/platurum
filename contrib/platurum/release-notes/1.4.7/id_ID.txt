@@ -1,0 +1,3 @@
+• Beberapa node memberi diskon biaya untuk pembayaran Lightning. Kini lebih sedikit diskon itu yang terlewat oleh aplikasi, sehingga lebih banyak pembayaran masuk dalam batas biaya Anda.
+• Saat Anda membayar penawaran BOLT12, teks penawaran itu dan pesan Anda untuk penerima tidak lagi ditulis ke file log aplikasi.
+• Setelah pengaturan diatur ulang, pemeriksaan saluran Anda di latar belakang bisa saja tidak berjalan sampai aplikasi dijalankan lagi; ini sudah diperbaiki.

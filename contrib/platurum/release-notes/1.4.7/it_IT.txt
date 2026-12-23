@@ -1,0 +1,3 @@
+• Alcuni nodi fanno uno sconto sulla commissione dei pagamenti Lightning: ora all'app sfuggono meno sconti, quindi più pagamenti rientrano nel tuo limite di commissione.
+• Quando paghi un'offerta BOLT12, i suoi testi e il tuo messaggio al destinatario non finiscono più nel file di registro dell'app.
+• Dopo il ripristino delle impostazioni predefinite, il controllo dei canali in secondo piano poteva restare inattivo fino al successivo avvio dell'app; il problema è risolto.

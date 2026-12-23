@@ -1,0 +1,3 @@
+• Als je via Lightning betaalt, houdt de app nu rekening met de extra vergoeding die sommige nodes onderweg vragen; voorheen weigerden die nodes de betaling.
+• Het label van nieuwe Lightning-betalingen die je doet, bevat alleen je eigen tekst; de beschrijving door de ontvanger staat apart vermeld.
+• Een beschadigd instellingenbestand verhindert niet langer dat de app opent: de app start met de standaardinstellingen en je portemonnees zijn er nog.

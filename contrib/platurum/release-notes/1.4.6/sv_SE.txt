@@ -1,0 +1,3 @@
+• När du betalar via Lightning räknar appen nu med den extra avgift som vissa noder på vägen tar ut; tidigare avvisade de noderna betalningen.
+• Etiketten på nya Lightning-betalningar som du skickar innehåller bara din egen text; beskrivningen från mottagaren visas separat.
+• En skadad inställningsfil hindrar inte längre appen från att öppnas: appen startar med standardinställningarna och dina plånböcker finns kvar.

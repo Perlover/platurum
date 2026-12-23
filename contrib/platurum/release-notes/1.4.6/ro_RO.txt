@@ -1,0 +1,3 @@
+• Când plătești prin Lightning, aplicația ia acum în calcul comisionul suplimentar pe care îl percep unele noduri de pe traseu; înainte, aceste noduri refuzau plata.
+• Eticheta plăților Lightning noi pe care le faci conține doar cuvintele tale; descrierea de la destinatar e afișată separat.
+• Un fișier de setări deteriorat nu mai împiedică deschiderea aplicației: aceasta pornește cu setările implicite, iar portofelele tale sunt la locul lor.

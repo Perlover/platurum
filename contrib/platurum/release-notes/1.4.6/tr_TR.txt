@@ -1,0 +1,3 @@
+• Lightning üzerinden ödeme yaparken uygulama artık yoldaki bazı düğümlerin aldığı ek ücreti hesaba katıyor; önceden bu düğümler ödemeyi reddediyordu.
+• Bundan sonra yapacağınız Lightning ödemelerinin etiketinde yalnızca sizin yazdıklarınız yer alır; alıcının açıklaması ayrı olarak gösterilir.
+• Bozulmuş bir ayarlar dosyası artık uygulamanın açılmasını engellemiyor: uygulama varsayılan ayarlarla başlıyor, cüzdanlarınız yerinde duruyor.

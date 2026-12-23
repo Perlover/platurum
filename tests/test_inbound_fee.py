@@ -382,14 +382,26 @@ class TestInboundFeePayment(_HardLimit, test_lnpeer.TestPeer):
                     self.assertEqual([(f'alice-h-{taken}-r', OK)], attempts)
                     self.assertEqual((taken, 'h', 'r', kept), self.kept[-1])
 
-    async def test_c3_the_known_limit_of_discounts(self):
-        """D3, the known limit, recorded and not promised: as above, p1 100 000 out and 400 ppm back (59 960), p2 80 000 out.
-        The search comes to h over p2 before it looks at p1, whose discount it cannot know yet, and h is not looked at
-        again. Expected: over p2 for its 80 000, paid at the first attempt: a valid way, not the cheapest one."""
+    async def test_c3_the_discount_that_is_seen_late(self):
+        """BR-709 (acceptance 1): as above, p1 100 000 out and 400 ppm back (59 960), p2 80 000 out. By the outgoing fees alone
+        the search comes to h over p2 before it looks at p1. Expected: over p1, for 59 960, at the first attempt."""
         graph = _graph(alice={'h': _chan()}, h={'p1': _chan(), 'p2': _chan()}, p1={'r': _chan(100_000)}, p2={'r': _chan(80_000)}, r={})
         attempts = await self._pay_once(graph, 100_000_000, announced={('p1', 'h'): (0, -400)}, attempts=1)
-        self.assertEqual([('alice-h-p2-r', OK)], attempts)
-        self.assertEqual(80_000, self.history_fee)
+        self.assertEqual([('alice-h-p1-r', OK)], attempts)
+        self.assertEqual(59_960, self.history_fee)
+
+    async def test_c3_a_discount_brings_the_payment_back_within_the_budget(self):
+        """BR-709 (acceptance 2): both 100 000 out, p1 gives 400 ppm back: 59 960. Expected: with a budget of 59 960 it is paid
+        for that; with 59 959 nothing is sent, and the payment ends as one over the fee budget."""
+        graph = _graph(alice={'h': _chan()}, h={'p1': _chan(), 'p2': _chan()}, p1={'r': _chan(100_000)}, p2={'r': _chan(100_000)}, r={})
+        attempts = await self._pay_once(
+            graph, 100_000_000, announced={('p1', 'h'): (0, -400)}, prepare=lambda: self._budget(59_960))
+        self.assertEqual([('alice-h-p1-r', OK)], attempts)
+        self.assertEqual(59_960, self.history_fee)
+        attempts = await self._pay_once(
+            graph, 100_000_000, announced={('p1', 'h'): (0, -400)}, prepare=lambda: self._budget(59_959))
+        self.assertEqual([], attempts)
+        self.assertEqual(T_FEE_BUDGET, self.reason)
 
     async def test_c3_a_discount_beyond_the_fee_leaves_the_neighbour_its_own(self):
         """C3: h 5000 out, p 10 000 out and -500 ppm in (100 010 000 * 500 / 10^6 = 50 005 back). Expected: p gets 0, h
@@ -1227,12 +1239,12 @@ class _WithChannelDB(_HardLimit):
 
     @staticmethod
     def _update(number: int, a: str, b: str, *, base=0, ppm=0, tail: bytes = b'', timestamp=1_700_000_000,
-                htlc_max=10**12) -> bytes:
+                htlc_min=1, htlc_max=10**12) -> bytes:
         """the raw update of a for its channel with b"""
         return encode_msg(
             'channel_update', signature=bytes(64), chain_hash=constants.net.rev_genesis_bytes(),
             short_channel_id=scid(number), timestamp=timestamp, message_flags=b'\x01',
-            channel_flags=b'\x00' if node(a) < node(b) else b'\x01', cltv_expiry_delta=40, htlc_minimum_msat=1,
+            channel_flags=b'\x00' if node(a) < node(b) else b'\x01', cltv_expiry_delta=40, htlc_minimum_msat=htlc_min,
             fee_base_msat=base, fee_proportional_millionths=ppm, htlc_maximum_msat=htlc_max) + tail
 
     def _add(self, cdb: ChannelDB, number: int, a: str, b: str, *, ab: dict = None, ba: dict = None):

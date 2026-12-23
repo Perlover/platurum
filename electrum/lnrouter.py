@@ -23,22 +23,22 @@
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+import heapq
 import json
-import queue
-from collections import defaultdict
-from typing import Sequence, Tuple, Optional, Dict, TYPE_CHECKING, Set, Callable, NamedTuple, Container, Mapping, FrozenSet
+from typing import Sequence, Tuple, Optional, Dict, List, TYPE_CHECKING, Set, Callable, NamedTuple, Container, Mapping, FrozenSet
 import time
 import threading
 from threading import RLock
 from math import inf
 import dataclasses
+from functools import partial
 
 from .util import profiler, with_lock, now, repr_dataclass
 from .crypto import sha256
 from .logging import Logger
 from .lnutil import (NUM_MAX_EDGES_IN_PAYMENT_PATH, ShortChannelID, LnFeatures,
                      NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE, PaymentFeeBudget)
-from .channel_db import ChannelDB, Policy, NodeInfo
+from .channel_db import ChannelDB, Policy, NodeInfo, WaysInWithDiscount
 
 if TYPE_CHECKING:
     from .lnchannel import Channel
@@ -102,6 +102,44 @@ class RefusedWaysIn(NamedTuple):
     penalty weight: the node would refuse the same again. Never our own channels, nor the ways into the destination."""
     channels: FrozenSet[Tuple[ShortChannelID, bytes]] = frozenset()  # (channel, the node it leads into)
     nodes: FrozenSet[bytes] = frozenset()  # nodes that no other node may forward to
+
+
+# Platurum (BR-709): how many paths of a node path finding looks at early, for the ways into it with a discount
+MAX_EARLY_LABELS = 3
+
+
+@dataclasses.dataclass(slots=True, eq=False)
+class _EarlyLabel:
+    """Platurum (BR-709): a path from a node to the destination that is worth a look before its turn, as the node may give a
+    part of its outgoing fee back: over a way in with a discount, see LNPathFinder.get_shortest_path_hops."""
+    key: float  # the least the path costs with a discount, when it is looked at
+    distance: float  # what it costs without one
+    distance_without_fee: float  # and without the outgoing fee of the node
+    dropped: bool = False  # others are better
+    # once it was looked at: the ways in that were extended, and those whose price the search has not reached
+    looked_at: Optional[Set[ShortChannelID]] = None
+    to_look_at: Optional[List[Tuple[float, Tuple[int, int]]]] = None  # (price, key in WaysInWithDiscount.channels), dearest first
+
+    def is_as_good_as(self, other: '_EarlyLabel') -> bool:
+        """it costs no more, neither without a discount nor with the largest one"""
+        return self.distance_without_fee <= other.key and self.distance <= other.distance
+
+
+def _add_early_label(kept: List[_EarlyLabel], label: _EarlyLabel) -> bool:
+    """Whether label is worth keeping among those of the same node; the ones it makes needless are dropped."""
+    if any(k.is_as_good_as(label) for k in kept):
+        return False
+    for k in [k for k in kept if k.looked_at is None and label.is_as_good_as(k)]:
+        kept.remove(k)
+        k.dropped = True
+    if len(kept) >= MAX_EARLY_LABELS:
+        worst = max((k for k in kept if k.looked_at is None), key=lambda k: (k.key, k.distance), default=None)
+        if worst is None or (worst.key, worst.distance) <= (label.key, label.distance):
+            return False
+        kept.remove(worst)
+        worst.dropped = True
+    kept.append(label)
+    return True
 
 
 def penalty_base_msat(amount_msat: int) -> int:
@@ -1064,6 +1102,7 @@ class LNPathFinder(Logger):
             now: int,  # unix ts
             penalty_weight: float = 1,
             channel_policy_backwards: Optional[Policy],  # of end_node
+            supports_var_onion: Dict[int, bool],  # remembered for one search: feature bits -> the answer
     ) -> Tuple[float, int]:
         """Heuristic cost (distance metric) of going through a channel.
         Returns (heuristic_cost, fee_for_edge_msat): the outgoing fee of start_node.
@@ -1104,8 +1143,11 @@ class LNPathFinder(Logger):
             if node_info:
                 # it's ok if we are missing the node_announcement (node_info) for this node,
                 # but if we have it, we enforce that they support var_onion_optin
-                node_features = LnFeatures(node_info.features)
-                if not node_features.supports(LnFeatures.VAR_ONION_OPT):  # note: this is kind of slow. could be cached.
+                supported = supports_var_onion.get(node_info.features)
+                if supported is None:  # (kind of slow, and the nodes have few different features)
+                    supported = LnFeatures(node_info.features).supports(LnFeatures.VAR_ONION_OPT)
+                    supports_var_onion[node_info.features] = supported
+                if not supported:
                     return float('inf'), 0
             route_edge = RouteEdge.from_channel_policy(
                 channel_policy=channel_policy,
@@ -1139,6 +1181,32 @@ class LNPathFinder(Logger):
         overall_cost = fee_msat + cltv_cost + liquidity_penalty
         return overall_cost, fee_msat
 
+    def _get_ways_in_with_discount(
+            self,
+            *,
+            my_sending_channels: Dict[ShortChannelID, 'Channel'],
+            private_route_edges: Optional[Dict[ShortChannelID, RouteEdge]],
+            now: int,  # unix ts
+    ) -> Mapping[bytes, WaysInWithDiscount]:
+        """Platurum (BR-709): what the public map tells, and the channels it may not tell about: ours, whose peers send us
+        their updates, and those of route hints, where a failed payment may have left an update for a while."""
+        ways_in = self.channel_db.get_ways_in_with_discount()
+        others = [(chan.get_local_pubkey(), chan.node_id, scid) for scid, chan in my_sending_channels.items()]
+        others += [(edge.start_node, edge.end_node, scid) for scid, edge in (private_route_edges or {}).items()]
+        for start_node, end_node, scid in others:
+            policy = self.channel_db.get_policy_for_node(
+                scid, end_node, my_channels=my_sending_channels, private_route_edges=private_route_edges, now=now)
+            if policy is None or not policy.may_give_discount():
+                continue
+            of_node = ways_in.get(end_node)
+            if of_node is None:
+                with_channel = WaysInWithDiscount.from_policies([(start_node, scid, policy)])
+            else:
+                with_channel = of_node.with_channel(start_node, scid, policy)
+            if with_channel is not of_node:
+                ways_in = {**ways_in, end_node: with_channel}
+        return ways_in
+
     def get_shortest_path_hops(
             self,
             *,
@@ -1153,7 +1221,16 @@ class LNPathFinder(Logger):
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
             refused_ways_in: Optional[RefusedWaysIn] = None,
+            ways_in_with_discount: Optional[Mapping[bytes, WaysInWithDiscount]] = None,
     ) -> Dict[bytes, PathEdge]:
+        """Returns the next hop of the nodes that were reached: followed from nodeA, if it is among them, they are the path to
+        nodeB. (From another node they need not be one that was looked at.)
+
+        Dijkstra, with one path for every node: the one that costs least with the outgoing fee of the node in full.
+        Platurum (BR-709): what the node gives back for a way in is known only at the channel before it, which can be too
+        late: its neighbour has got a dearer path by then. So for nodes in ways_in_with_discount (None: look them up, empty:
+        nothing is looked at early) there are also up to MAX_EARLY_LABELS paths that are looked at earlier, when the search
+        gets to the least they can cost, and only from the ways in with a discount, each at its own price."""
         # note: we don't lock self.channel_db, so while the path finding runs,
         #       the underlying graph could potentially change... (not good but maybe ~OK?)
 
@@ -1166,47 +1243,101 @@ class LNPathFinder(Logger):
         # run Dijkstra
         # The search is run in the REVERSE direction, from nodeB to nodeA,
         # to properly calculate compound routing fees.
-        ignore_amount_constraints = invoice_amount_msat is None  # e.g. onion messages
-        distance_from_start = defaultdict(lambda: float('inf'))
-        distance_from_start[nodeB] = 0
-        previous_hops = {}  # type: Dict[bytes, PathEdge]
-        nodes_to_explore = queue.PriorityQueue()
-        # order of fields (in tuple) matters! The last one is the outgoing fee of the node, part of the amount: what it takes
-        # for the way in depends on the channel before it, and is added when that one is looked at.
-        nodes_to_explore.put((0, invoice_amount_msat or 0, nodeB, 0))
-        # Platurum (BR-698, D3): a discount for the way in can make a step cost less than nothing, so a shorter distance to a
-        # node may be found after the paths over it were extended. It is not taken: previous_hops could form a loop.
-        explored = set()  # type: Set[bytes]
         now = int(time.time())
+        ignore_amount_constraints = invoice_amount_msat is None  # e.g. onion messages
+        if ignore_amount_constraints:
+            ways_in_with_discount = {}
+        elif ways_in_with_discount is None:
+            ways_in_with_discount = self._get_ways_in_with_discount(
+                my_sending_channels=my_sending_channels, private_route_edges=private_route_edges, now=now)
+        distance_from_start = {nodeB: 0}  # type: Dict[bytes, float]  # of the nodes that were reached
+        previous_hops = {}  # type: Dict[bytes, PathEdge]
+        # The order of the fields matters!
+        # - the distance, or the price at which a way in is looked at
+        # - the amount that has to arrive at the node with its outgoing fee, the node, and that fee, a part of the amount: what
+        #   it takes for the way in depends on the channel before it, and is added when that one is looked at
+        # - a number, so that what follows is not compared; and for the same path whether it is its turn (else it is early)
+        # - the distance; the path: (its first edge, the path of that one's end node) or None; the _EarlyLabel, if it has one
+        nodes_to_explore = [(0, invoice_amount_msat or 0, nodeB, 0, 0, True, 0, None, None)]
+        path_number = 0
+        # Platurum (BR-698, D3): a discount for the way in can make a step cost less than nothing, so a shorter distance to a
+        # node may be found after the paths over it were extended. It is not taken.
+        explored = set()  # type: Set[bytes]
+        early_labels = {}  # type: Dict[bytes, List[_EarlyLabel]]
+        looked_at_early = set()  # type: Set[bytes]  # nodes; not explored yet, so a path from there could come back to them
+        supports_var_onion = {}  # type: Dict[int, bool]
 
         # main loop of search
-        while nodes_to_explore.qsize() > 0:
-            dist_to_edge_endnode, amount_msat, edge_endnode, outgoing_fee_msat = nodes_to_explore.get()
+        while nodes_to_explore:
+            (price, amount_msat, edge_endnode, outgoing_fee_msat, number, is_its_turn, dist_to_edge_endnode, path, early
+             ) = heapq.heappop(nodes_to_explore)
             if edge_endnode == nodeA and previous_hops:  # previous_hops check for circular paths
                 self.logger.info(f"found a path. cost={dist_to_edge_endnode:.0f} (fees and penalties, msat)")
+                # previous_hops has the last path that was found for each node, which may not be the one this path takes
+                path_hops = {}  # type: Dict[bytes, PathEdge]
+                while path is not None:
+                    edge, path = path
+                    assert edge.start_node not in path_hops, "a node twice"
+                    path_hops[edge.start_node] = edge
+                previous_hops.update(path_hops)
                 break
-            if dist_to_edge_endnode != distance_from_start[edge_endnode]:
-                # queue.PriorityQueue does not implement decrease_priority,
-                # so instead of decreasing priorities, we add items again into the queue.
-                # so there are duplicates in the queue, that we discard now:
-                continue
+            looked_at = None  # type: Optional[Container[ShortChannelID]]
+            if is_its_turn:
+                if dist_to_edge_endnode != distance_from_start[edge_endnode]:
+                    # heapq does not implement decrease_priority,
+                    # so instead of decreasing priorities, we add items again into the queue.
+                    # so there are duplicates in the queue, that we discard now:
+                    continue
 
-            if edge_endnode != nodeA:  # (the start of a circular path is reached again)
-                explored.add(edge_endnode)
+                if edge_endnode != nodeA:  # (the start of a circular path is reached again)
+                    explored.add(edge_endnode)
 
-            if nodeA == nodeB:  # we want circular paths
-                if not previous_hops:  # in the first node exploration step, we only take receiving channels
+                if nodeA == nodeB:  # we want circular paths
+                    if not previous_hops:  # in the first node exploration step, we only take receiving channels
+                        channels_for_endnode = self.channel_db.get_channels_for_node(
+                            edge_endnode, my_channels={}, private_route_edges=private_route_edges)
+                    else:  # in the next steps, we only take sending channels
+                        channels_for_endnode = self.channel_db.get_channels_for_node(
+                            edge_endnode, my_channels=my_sending_channels, private_route_edges={})
+                else:
                     channels_for_endnode = self.channel_db.get_channels_for_node(
-                        edge_endnode, my_channels={}, private_route_edges=private_route_edges)
-                else:  # in the next steps, we only take sending channels
-                    channels_for_endnode = self.channel_db.get_channels_for_node(
-                        edge_endnode, my_channels=my_sending_channels, private_route_edges={})
+                        edge_endnode, my_channels=my_sending_channels, private_route_edges=private_route_edges)
+                if early is not None:
+                    looked_at = early.looked_at
             else:
-                channels_for_endnode = self.channel_db.get_channels_for_node(
-                    edge_endnode, my_channels=my_sending_channels, private_route_edges=private_route_edges)
+                if early.dropped or edge_endnode in explored:
+                    continue
+                ways_in = ways_in_with_discount[edge_endnode].channels
+                if early.looked_at is None:
+                    looked_at_early.add(edge_endnode)
+                    early.looked_at = set()
+                    forwarded_amount_msat = amount_msat - outgoing_fee_msat
+                    early.to_look_at = sorted((
+                        (early.distance_without_fee + fee_with_way_in_msat(
+                            outgoing_fee_msat, forwarded_amount_msat=forwarded_amount_msat,
+                            inbound_fee_base_msat=base, inbound_fee_proportional_millionths=rate), (base, rate))
+                        for base, rate in ways_in), reverse=True)
+                channels_for_endnode = []
+                while early.to_look_at:
+                    way_in_price, inbound_fee = early.to_look_at[-1]
+                    if channels_for_endnode and way_in_price > price:
+                        break
+                    improving = [scid for start_node, scid in ways_in[inbound_fee]
+                                 if start_node not in explored and way_in_price < distance_from_start.get(start_node, inf)]
+                    if improving and way_in_price > price:
+                        break
+                    early.to_look_at.pop()
+                    early.looked_at.update(scid for _start_node, scid in ways_in[inbound_fee])
+                    channels_for_endnode += improving
+                if early.to_look_at:  # the others when it is their turn
+                    heapq.heappush(nodes_to_explore, (
+                        early.to_look_at[-1][0], amount_msat, edge_endnode, outgoing_fee_msat, number, False,
+                        dist_to_edge_endnode, path, early))
 
             for edge_channel_id in channels_for_endnode:
                 assert isinstance(edge_channel_id, bytes)
+                if looked_at is not None and edge_channel_id in looked_at:
+                    continue
                 if self._is_edge_blacklisted(edge_channel_id, now=now):
                     continue
                 channel_info = self.channel_db.get_channel_info(
@@ -1244,6 +1375,25 @@ class LNPathFinder(Logger):
                         outgoing_fee_msat, forwarded_amount_msat=forwarded_amount_msat,
                         inbound_fee_base_msat=endnode_policy.inbound_fee_base_msat,
                         inbound_fee_proportional_millionths=endnode_policy.inbound_fee_proportional_millionths)
+                way_in_cost_msat = amount_over_channel_msat - amount_msat  # what edge_endnode takes, or gives back, for it
+                best_distance = distance_from_start.get(edge_startnode, inf)
+                startnode_ways_in = None  # type: Optional[WaysInWithDiscount]
+                if ways_in_with_discount:
+                    if (not is_its_turn and max_fee_msat is not None
+                            and amount_over_channel_msat - invoice_amount_msat > max_fee_msat):
+                        if search_info is not None:
+                            search_info['budget_pruned'] = True
+                        continue
+                    if dist_to_edge_endnode + way_in_cost_msat >= best_distance:
+                        continue  # a channel costs nothing at the least, so this path cannot be better (as above for the budget)
+                    if edge_startnode in looked_at_early:
+                        rest = path
+                        while rest is not None and rest[0].start_node != edge_startnode:
+                            rest = rest[1]
+                        if rest is not None:
+                            continue  # the path goes over edge_startnode already
+                    if edge_startnode != nodeA:
+                        startnode_ways_in = ways_in_with_discount.get(edge_startnode)
                 if is_first_channel:
                     my_channel = my_sending_channels[edge_channel_id]
                     if not ignore_amount_constraints \
@@ -1270,37 +1420,67 @@ class LNPathFinder(Logger):
                     now=now,
                     penalty_weight=penalty_weight,
                     channel_policy_backwards=endnode_policy,
+                    supports_var_onion=supports_var_onion,
                 )
-                edge_cost += amount_over_channel_msat - amount_msat  # what edge_endnode takes, or gives back, for this way in
+                edge_cost += way_in_cost_msat
                 if penalty_weight and self._is_node_likely_offline(edge_startnode, now=now):
                     edge_cost += OFFLINE_NODE_PENALTY_MSAT
                 if (penalty_weight and dry_directions
                         and (dry := dry_directions.get(edge_startnode)) is not None
-                        and (continuation := previous_hops.get(edge_endnode)) is not None
-                        and (dry_from_msat := dry.get(continuation.end_node)) is not None
+                        and path is not None
+                        and (dry_from_msat := dry.get(path[0].end_node)) is not None
                         and invoice_amount_msat >= dry_from_msat):
-                    # (the search runs from the destination: edge_endnode's path onward is final by now)
+                    # (the search runs from the destination: this path of edge_endnode onward is final by now)
                     edge_cost += DRY_DIRECTION_PENALTY_MSAT
+                alt_dist_to_neighbour = dist_to_edge_endnode + edge_cost
                 amount_to_forward_msat = amount_over_channel_msat + fee_for_edge_msat
+                discount_msat = 0  # the most edge_startnode may give back of its outgoing fee
+                if startnode_ways_in is not None and alt_dist_to_neighbour - fee_for_edge_msat < best_distance:
+                    discount_msat = min(
+                        fee_for_edge_msat,
+                        startnode_ways_in.max_base_msat
+                        + amount_to_forward_msat * startnode_ways_in.max_proportional_millionths // 1_000_000)
+                is_within_budget = True
                 if max_fee_msat is not None and amount_to_forward_msat - invoice_amount_msat > max_fee_msat:
                     # The path would exceed the fee budget: don't extend it, so that the node can be
                     # reached over another path within the budget. Note: as we keep one path per node,
                     # we can still miss one within the budget, unless the cost is the fee (penalty_weight=0).
                     if search_info is not None:
                         search_info['budget_pruned'] = True
+                    if amount_to_forward_msat - discount_msat - invoice_amount_msat > max_fee_msat:
+                        continue
+                    is_within_budget = False  # (only a discount may bring it back)
+                is_better = is_within_budget and alt_dist_to_neighbour < best_distance
+                alt_early = None  # type: Optional[_EarlyLabel]
+                if discount_msat and alt_dist_to_neighbour - discount_msat < best_distance:
+                    alt_early = _EarlyLabel(
+                        key=alt_dist_to_neighbour - discount_msat,
+                        distance=alt_dist_to_neighbour,
+                        distance_without_fee=alt_dist_to_neighbour - fee_for_edge_msat)
+                    if not _add_early_label(early_labels.setdefault(edge_startnode, []), alt_early):
+                        alt_early = None
+                if not is_better and alt_early is None:
                     continue
-                alt_dist_to_neighbour = distance_from_start[edge_endnode] + edge_cost
-                if alt_dist_to_neighbour < distance_from_start[edge_startnode]:
+                path_number += 1
+                hop = PathEdge(
+                    start_node=edge_startnode,
+                    end_node=edge_endnode,
+                    short_channel_id=ShortChannelID(edge_channel_id))
+                previous_hops[edge_startnode] = hop
+                alt_path = hop, path
+                if alt_early is not None:
+                    heapq.heappush(nodes_to_explore, (
+                        alt_early.key, amount_to_forward_msat, edge_startnode, fee_for_edge_msat, path_number, False,
+                        alt_dist_to_neighbour, alt_path, alt_early))
+                if is_better:
                     distance_from_start[edge_startnode] = alt_dist_to_neighbour
-                    previous_hops[edge_startnode] = PathEdge(
-                        start_node=edge_startnode,
-                        end_node=edge_endnode,
-                        short_channel_id=ShortChannelID(edge_channel_id))
-                    nodes_to_explore.put((alt_dist_to_neighbour, amount_to_forward_msat, edge_startnode, fee_for_edge_msat))
+                    heapq.heappush(nodes_to_explore, (
+                        alt_dist_to_neighbour, amount_to_forward_msat, edge_startnode, fee_for_edge_msat, path_number, True,
+                        alt_dist_to_neighbour, alt_path, alt_early))
             # for circular paths, we already explored the end node, but this
             # is also our start node, so set it to unexplored
             if edge_endnode == nodeB and nodeA == nodeB:
-                distance_from_start[edge_endnode] = float('inf')
+                distance_from_start[edge_endnode] = inf
         return previous_hops
 
     @profiler
@@ -1334,7 +1514,12 @@ class LNPathFinder(Logger):
         if my_sending_channels is None:
             my_sending_channels = {}
 
-        previous_hops = self.get_shortest_path_hops(
+        ways_in_with_discount = {}  # type: Mapping[bytes, WaysInWithDiscount]
+        if invoice_amount_msat is not None:
+            ways_in_with_discount = self._get_ways_in_with_discount(
+                my_sending_channels=my_sending_channels, private_route_edges=private_route_edges, now=int(time.time()))
+        search = partial(
+            self.get_shortest_path_hops,
             nodeA=nodeA,
             nodeB=nodeB,
             invoice_amount_msat=invoice_amount_msat,
@@ -1346,6 +1531,12 @@ class LNPathFinder(Logger):
             search_info=search_info,
             dry_directions=dry_directions,
             refused_ways_in=refused_ways_in)
+        previous_hops = search(ways_in_with_discount=ways_in_with_discount)
+        if nodeA not in previous_hops and ways_in_with_discount:
+            # Platurum (BR-709): what is looked at early can take the place of the path without a discount and then lead
+            # nowhere (back to a node of its own, or an amount a channel does not take). Where there is a path without
+            # looking early, a payment must not end for that.
+            previous_hops = search(ways_in_with_discount={})
 
         if nodeA not in previous_hops:
             return None  # no path found

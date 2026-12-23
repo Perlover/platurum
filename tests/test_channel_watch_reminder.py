@@ -8,6 +8,8 @@ stops the check of the channels (electrum/channel_watch.py: reminder_decision, m
   with stand-ins for the java class and, where a server would be needed, for the check.
 - TestNoServerChosen (BR-694, review A2 of track save-edges): the real run() before the server question is answered, so
   without a check: the same reminder at once, at most once a day, none without channels; the weekly rule is as it was.
+- TestNoServerChosenInTheApp (BR-701, track log-and-watch): the same while the app's process is alive (run_job_in_app):
+  nothing is waited for, no retry; the reminder a day after the last use at the earliest, at most one a day.
 - TestTheUseOfTheApp (M7): qenetwork._note_channel_watch_state over every state of the application (N4).
 - TestTheCard (K1, BR-539): the state of the card of the Channels tab (ask / still / done / hidden, its dot) and of the
   Settings row, through the real properties and slots of QENetwork over the real manager, config and store of channels;
@@ -430,6 +432,103 @@ class TestNoServerChosen(_Files):
         self.assertEqual(["the reminder to open the app failed: RuntimeError('the reminder broke')"],
                          [r.getMessage() for r in logs.records])
         self.assertFalse(os.path.exists(self.reminder))
+
+
+class TestNoServerChosenInTheApp(_Files):
+    """BR-701: the settings were reset, the person left the app at the question about the server and its process is alive:
+    the OS brings the job to the app"""
+
+    def setUp(self):
+        super().setUp()
+        os.unlink(os.path.join(self.electrum_path, 'config'))
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+
+    async def job_at(self, when, *, post=None) -> tuple:
+        """one job in the app at `when`: (reminders posted, what finishJobInApp got, what it waited for or looked at)"""
+        posts, waits = [], []
+        job = JobServiceStandIn()
+        manager = ChannelWatchManager(self.config, job_service=job, context='context',
+                                      post_reminder=post or (lambda: posts.append(1) or True))
+        manager.get_wallets = lambda: waits.append('wallets') or []
+
+        async def not_connected(network, **kwargs):
+            waits.append('server')
+            return False
+        try:
+            with mock.patch.object(channel_watch, 'wait_until_connected', not_connected), \
+                    mock.patch.object(channel_watch.time, 'time', return_value=when):
+                await manager.run_job_in_app(object())
+        finally:
+            manager.unregister_callbacks()
+        return len(posts), job.finished, waits
+
+    async def hours(self, *hours) -> list:
+        """the reminders of the jobs at these hours after the use; none of them waits or asks for a retry"""
+        found = []
+        for h in hours:
+            posted, finished, waits = await self.job_at(T0 + h * 3600)
+            self.assertEqual(([(False,)], []), (finished, waits), f'hour {h}')
+            found.append((h, posted))
+        return found
+
+    async def test_a_day_after_the_use_then_once_a_day(self):
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        self.assertEqual([(1, 0), (13, 0), (23, 0), (25, 1), (37, 0), (48, 0), (49, 1), (61, 0)],
+                         await self.hours(1, 13, 23, 25, 37, 48, 49, 61))
+        self.assertEqual({'reminded': T0 + 49 * 3600}, self.state())
+        self.assertEqual([], channel_watch.read_history(self.config))   # no check was made: none is recorded
+
+    async def test_exactly_a_day_after_the_use(self):
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        self.assertEqual((0, 1), ((await self.job_at(T0 + DAY - 1))[0], (await self.job_at(T0 + DAY))[0]))
+
+    async def test_the_app_in_front_again_starts_the_day_again(self):
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        self.assertEqual([(25, 1)], await self.hours(25))
+        self.opened(T0 + 40 * 3600)
+        self.assertEqual([(50, 0), (63, 0), (64, 1)], await self.hours(50, 63, 64))
+
+    async def test_the_week_adds_no_second_reminder_to_a_day(self):
+        """day 7 is hour 168: the reminder of hour 157 stands for it, the next one comes a day later"""
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        self.assertEqual([(157, 1), (169, 0), (181, 1)], await self.hours(157, 169, 181))
+
+    async def test_a_use_later_than_the_clock_or_not_recorded(self):
+        """such a use tells nothing: the reminder comes, as in the background"""
+        await self.make_store_with_a_channel()
+        self.assertEqual([(0, 1), (12, 0)], await self.hours(0, 12))
+        os.remove(self.reminder)
+        self.opened(T0 + 365 * DAY)
+        self.assertEqual([(0, 1), (12, 0)], await self.hours(0, 12))
+
+    async def test_none_without_channels(self):
+        self.opened(T0)
+        self.assertEqual([(25, 0), (200, 0)], await self.hours(25, 200))
+        self.assertFalse(os.path.exists(self.reminder))
+
+    async def test_a_reminder_that_breaks_still_ends_the_job(self):
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+
+        def broken():
+            raise RuntimeError('the reminder broke')
+        self.assertEqual((0, [(False,)], []), await self.job_at(T0 + 2 * DAY, post=broken))
+
+    async def test_with_a_chosen_server_all_is_as_it_was(self):
+        """the contrast: a day without a use is no reason then, the week is; the server and the wallets are waited for, and
+        a server that is not reached asks for a retry"""
+        self.config.NETWORK_AUTO_CONNECT = False   # chosen: a server of one's own
+        await self.make_store_with_a_channel()
+        self.opened(T0)
+        for days, posts in ((2, 0), (7, 1), (8, 0), (14, 1)):
+            with self.subTest(days=days):
+                posted, finished, waits = await self.job_at(T0 + days * DAY)
+                self.assertEqual((posts, [(True,)], 'server'), (posted, finished, waits[0]))
+                self.assertIn('wallets', waits)
 
 
 class TestABrokenReminderInTheBackground(_ChannelsBase):

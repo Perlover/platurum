@@ -22,6 +22,7 @@ import "controls"
 // Strings keep the translation context of the classic file (qsTranslate('AddressDetails', ...)).
 M3Page {
     id: root
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
 
     property string address
 

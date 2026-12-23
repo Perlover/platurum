@@ -12,13 +12,14 @@ import "controls"
 // wallet_name; shown for 5 s, a new show() replaces the text; the wallet name only when it is not the current
 // wallet; clicks on it do not reach the page below; an Item of the window, not a Popup, so it is not in
 // app.activeDialogs and the back button does not close it).
-// Differences: at the bottom of the window, on m3.inverseSurface, above the system
-// navigation bar (app.navigationBarHeight, while the keyboard is hidden), above the bottom navigation when the
-// Material 3 wallet root is on top of the stack, plus m3.space8; the text is `message`, the wallet name a
-// labelSmall line above it; it slides up and fades in instead of the classic drop-down from the top.
+// Differences: at the bottom of the window, on m3.inverseSurface, above the system navigation bar
+// (app.navigationBarHeight, while the keyboard is hidden) and above what the page on top keeps at its bottom
+// (M3Page.bottomRowsHeight, BR-715: a row of buttons, the bottom navigation of the wallet root), plus m3.space8, so
+// that a page's buttons take their first tap while it is shown; the text is `message`, the wallet name a labelSmall
+// line above it; it slides up and fades in instead of the classic drop-down from the top.
 // A new show() restarts the 5 s (closetimer.restart()): the classic calls start(), which does nothing on a running
 // Timer, so there a second notification is hidden 5 s after the FIRST one. A tap on the snackbar hides it at once
-// (the classic only swallows the tap; here the snackbar may lie over the bottom buttons of a page).
+// (the classic only swallows the tap; here the snackbar lies over the content of a page).
 // Platurum (BR-656, track pay-notice): showPaymentSucceeded() shows nothing while the payment's own page is on top — the
 // page of that invoice (its green «Paid!» status, and a service's reply in its own block) or the offer page that paid it
 // (its green «Payment succeeded»): that page is the one notice, and its bottom buttons stay free at once. Left, the
@@ -43,18 +44,19 @@ Item {
     // the bottom of the free content area: the window content without the top app bar and the keyboard
     readonly property real _bottom: Math.min(parent ? parent.height : 0,
         app.keyboardFreeZone.height - (app.header ? app.header.height : 0))
-    readonly property bool _walletRootOnTop: app.stack.currentItem
-        ? app.stack.currentItem.m3WalletRoot === true
-        : false
+    // what the page on top keeps at its bottom: its buttons, the bottom navigation of the wallet root
+    readonly property real _pageRows: app.stack.currentItem && app.stack.currentItem.bottomRowsHeight
+        ? app.stack.currentItem.bottomRowsHeight : 0
     readonly property real _bottomOffset: (app.keyboardFreeZone.state != 'visible' ? app.navigationBarHeight : 0)
-        + (_walletRootOnTop ? m3.navigationBarHeight : 0)
+        + _pageRows
         + m3.space8
 
     readonly property bool _showWallet: root.wallet_name !== ''
         && !(Daemon.currentWallet && root.wallet_name == Daemon.currentWallet.name)
 
     height: snackbar.height
-    y: _bottom - _bottomOffset - height + (_hide ? m3.space16 : 0)
+    // never above the free content area: where the rows and a long message do not both fit, it covers the rows
+    y: Math.max(m3.space8, _bottom - _bottomOffset - height) + (_hide ? m3.space16 : 0)
     z: 100
     visible: opacity > 0
     opacity: _hide ? 0 : 1
@@ -126,8 +128,8 @@ Item {
         radius: m3.radiusXS
         color: m3.inverseSurface
 
-        // capture all clicks; a tap hides the snackbar (it may cover the bottom buttons of a page); with an action the
-        // tap is the action, and a sideways swipe hides it without the action
+        // capture all clicks; a tap hides the snackbar; with an action the tap is the action, and a sideways swipe hides
+        // it without the action
         MouseArea {
             id: touch
             objectName: 'snackbarTouch'

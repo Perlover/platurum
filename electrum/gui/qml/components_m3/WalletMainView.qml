@@ -16,6 +16,7 @@ import "controls"
 // deleted wallet lives in PaymentFlow (Daemon.onWalletLoaded).
 M3Page {
     id: root
+    noticeArea: tabArea  // BR-715: the notice stands above the bottom navigation
     objectName: 'M3WalletMainView'
 
     readonly property bool m3WalletRoot: true
@@ -122,6 +123,7 @@ M3Page {
         spacing: 0
 
         StackLayout {
+            id: tabArea
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: root.currentTab

@@ -21,6 +21,7 @@ import "controls"
 // Strings carried over from InvoiceDialog.qml keep its translation context (qsTranslate('InvoiceDialog', ...)).
 M3Page {
     id: root
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
 
     readonly property bool m3InvoicePage: true
 

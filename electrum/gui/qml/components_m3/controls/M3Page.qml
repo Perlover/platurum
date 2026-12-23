@@ -11,6 +11,13 @@ Page {
     // color of the strip under the Android navigation bar (drawn by main.qml, its only owner)
     property color navigationBarBackgroundColor: m3.surface
 
+    // Platurum (BR-715): the page's part that takes the free height (its Flickable, its list), when the page keeps
+    // something below it: a row of buttons, a card. A child of the column that fills the page. The notice of the window
+    // (NotificationPopup) stands above all that is below it. A page that names none has nothing at its bottom: the
+    // notice stands at the bottom of the window (tests/qml/test_qml_notice_place.py goes through every page)
+    property Item noticeArea: null
+    readonly property real bottomRowsHeight: noticeArea ? Math.max(0, height - noticeArea.y - noticeArea.height) : 0
+
     // return true when the page consumed the Android back button (see main.qml onClosing)
     function handleBack() {
         return false

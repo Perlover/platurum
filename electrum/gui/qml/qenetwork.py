@@ -285,6 +285,10 @@ class QENetwork(QObject, QtEventListener):
             daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
             return list(daemon.get_wallets().values()) if daemon else []
         manager.get_wallets = loaded_wallets
+        # Platurum (BR-712): after a reset of the settings update_schedule leaves the job as it is until the terms of use
+        # are accepted; a job the OS had dropped by then ("Force stop") comes back here, not at the app's next start. A
+        # job that is scheduled already keeps its period (ChannelWatchJobService.schedule)
+        QEConfig.instance.termsOfUseChanged.connect(manager.update_schedule)
         if not manager.is_started:  # normally done already, before the daemon got created
             manager.on_app_start()
         asyncio.run_coroutine_threadsafe(manager.poll_loop(self.network), self.network.asyncio_loop)

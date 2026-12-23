@@ -5241,7 +5241,7 @@ class LNWallet(Logger):
                 # that costs more in penalties. The path with the lowest fees (the penalties only
                 # breaking ties) tells whether there is one: if it exceeds the budget, so does any
                 # other that path finding can find, and the caller can tell that the budget is the problem.
-                # (Platurum BR-698: a cheaper one may exist that it cannot find, with a discount for a way in)
+                # (Platurum BR-709: with discounts for a way in, it may rarely miss a cheaper one: LNPathFinder says why)
                 self.logger.info(
                     f"no path found within the fee budget of {max_fee_msat} msat. "
                     f"looking for the path with the lowest fees, without the budget")

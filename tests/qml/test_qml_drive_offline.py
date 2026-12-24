@@ -22,7 +22,7 @@ from electrum.lnchannel import ChannelState
 from electrum.network import ProxySettings
 from electrum.util import InvalidPassword
 
-from electrum.gui.qml import qesaf, qecloud
+from electrum.gui.qml import qechannelgate, qesaf, qecloud
 from electrum.gui.qml import qechannelbackup as cbm
 from electrum.gui.qml.qechannelbackup import update_store, PlaceResult
 from electrum.gui.qml.play.cloud import PlayCloud
@@ -939,16 +939,27 @@ class TestTheDotInside(_Offline):
         self.assertEqual(((True, False, []), (True, True, ['f2'])), (first, self.dots(b)))
 
     async def test_an_opening_that_waits_lights_the_row_alone(self):
-        """the third who lights the button: the gate of an own opening (qechannelgate, _show) writes the store's dot itself"""
-        lw, b = await self.refused()
-        b.dotSeen()
-        b.dotRowPressed()
-        b.dotPlacePressed('d1')
-        first = self.dots(b)
-        self.change_store(lw, dot=True)
-        lit = self.dots(b)
-        b.dotSeen()
-        self.assertEqual([(False, False, []), (True, True, []), (False, True, [])], [first, lit, self.dots(b)])
+        """the third who lights the button: the real gate of an own opening shows its row (QEChannelGate._show; the opening itself is
+        a stand-in) after the row was pressed — with the tab opened before the gate, and with the button still lit"""
+        got = {}
+        for opened in (True, False):
+            self.file_id = self.drive.put('cloud.txt')
+            self.glue.mode = None
+            lw, b = await self.refused()
+            if opened:
+                b.dotSeen()
+            b.dotRowPressed()
+            b.dotPlacePressed('d1')
+            seen = [self.dots(b)]
+            gate = qechannelgate.QEChannelGate(lw.wallet, b)
+            self.addCleanup(gate.stop)
+            gate._show(qechannelgate._Gate(cid=b'\xab' * 32, chan=None, live=False))
+            seen.append(self.dots(b))
+            b.dotSeen()                   # the tab opened by the button's dot
+            got[opened] = seen + [self.dots(b)]
+            b.stop(join=3)
+        self.assertEqual({True: [(False, False, []), (True, True, []), (False, True, [])],
+                          False: [(True, False, []), (True, True, []), (False, True, [])]}, got)
 
     async def test_after_a_restart(self):  # decision 1
         for dot, want in ((True, (True, True, ['d1'])), (False, (False, False, []))):

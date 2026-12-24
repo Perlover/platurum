@@ -676,6 +676,7 @@ class QEChannelGate(QObject):
             try:
                 def fn(st):
                     st['dot'] = True
+                    self.backup._light_inside(set())  # BR-729: the backup's row leads to it, also one pressed before
                 update_store(self.wallet.db, fn, wallet=self.wallet, alive=self._alive)
             except WalletStopped:
                 pass

@@ -27,6 +27,7 @@ settings, «Hide» for good. The Settings row of BR-391 stays (TestTheSettingsRo
 - TestTheDotInside, TestTheDotsPlace (BR-729, track channels-dot): the same tab over the REAL QEChannelBackup (its store, its
   end of a round, its properties; no thread of it runs), the real page «Channel backup» on the same stack: where the dot of
   the tab leads, what puts each dot out, and where it stands (against M3ListItem, TextMetrics and the drawn capitals).
+- TestTheCardsDotInTheRealNetwork (BR-729): a QML binding to the real QENetwork follows the dot of the card's title.
 - TestNothingCut: the card at 320 and 360 dp, x1 and x3 (system font 2.0 x «Text size» 150 %), light and dark,
   English, Russian and Arabic from the shipped catalog (the app's translator): every text whole and inside the card,
   the buttons inside the card, the card inside the window; Arabic mirrored (the window given main.qml's two
@@ -47,10 +48,18 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+
+from PyQt6.QtCore import QUrl
+from PyQt6.QtQml import QQmlComponent, QQmlEngine
+
+from electrum.channel_watch import ChannelWatchManager
+from electrum.gui.qml.qenetwork import QENetwork
 
 from . import test_qml_full_log as full_log
+from . import test_qml_gossip_default as gossip
 from . import test_qml_whats_new_scenes as wn
-from .qt_util import create_qcoreapplication
+from .qt_util import create_qcoreapplication, delete_qobject
 from .test_qml_full_log import M3, ROOT, ICONS
 
 TITLE = 'Channel checks in the background'
@@ -1112,6 +1121,7 @@ class TestTheDotInside(_Scenes):
     def walk(self, steps, **kw):
         kw.setdefault('paused', False)
         r = self.play(_DOTS, [['q', ['open']], REST] + steps, copy='wallet', driver=_DOTS_DRIVER, **kw)
+        self.assertEqual([], [x for x in self.said if 'Binding loop' in x])  # (what QML logged in the scene)
         return [(x['badge'], x['inside']) for x in r[1:] if x is not None and 'inside' in x]
 
     def test_the_copys_row_then_the_place(self):  # acceptance 1, 3, 5
@@ -1159,6 +1169,13 @@ class TestTheDotInside(_Scenes):
                          ['q', ['tapButton', 'unusedAppCardOpen']]])
         self.assertEqual([(False, []), (True, [TITLE]), (True, [])], got)
 
+    def test_a_pressed_card_stays_without_it_when_the_tab_is_opened_again(self):
+        """pressed before the tab counted it as seen: the next opening, at the tab's beginning, puts out the button's dot only"""
+        got = self.walk([['q', ['tab', 1]], REST, ['q', ['dragged', -40]], ['back', True], REST, D,
+                         ['q', ['tapButton', 'unusedAppCardOpen']], ['back', True], ['q', ['tab', 0]], D, ['q', ['tab', 1]],
+                         REST, D])
+        self.assertEqual([(False, []), (True, [TITLE]), (True, []), (True, []), (False, [])], got)
+
     def test_the_cause_gone_on_the_open_tab_and_on_the_page(self):  # acceptance 4
         got = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, D, ['write', 'f2'], D, ['back', False], D,
                          ['back', True], REST, D, ['fail', 'f2'], ['q', ['tapRow']], ['write', 'f2'], D], paused=True)
@@ -1177,6 +1194,42 @@ class TestTheDotInside(_Scenes):
         got = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, D, ['wallet', 1], D, ['q', ['tab', 1]], REST, D,
                          ['wallet', 0], ['q', ['tab', 1]], REST, D])
         self.assertEqual([(False, [COPY4]), (False, []), (False, []), (False, [COPY4])], got)
+
+
+class TestTheCardsDotInTheRealNetwork(gossip._QEConfigMixin, unittest.TestCase):
+    """behaviour: a QML binding to the real QENetwork (the scenes above have a stand-in of it with the signals of their own) over
+    the real ChannelWatchManager and config; the job service and the count of watched channels are stand-ins"""
+
+    def test_a_binding_follows_the_card(self):
+        patcher = mock.patch('electrum.channel_watch.count_watched_channels', lambda config: 1)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        job = mock.Mock()
+        job.isPausedIfUnused.return_value = False
+        job.openUnusedAppSettings.return_value = True
+        net = QENetwork(gossip.FakeNetwork())
+        self.addCleanup(delete_qobject, net)
+        self.addCleanup(net.unregister_callbacks)
+        net._channel_watch = ChannelWatchManager(self.config, job_service=job, context='context')
+        engine = QQmlEngine()
+        self.addCleanup(delete_qobject, engine)
+        engine.rootContext().setContextProperty('Network', net)
+        component = QQmlComponent(engine)
+        self.addCleanup(delete_qobject, component)
+        component.setData(b'import QtQml\nQtObject { property bool dot: Network.unusedAppCardTitleDot }', QUrl())
+        item = component.create()
+        self.assertIsNotNone(item, component.errorString())
+        self.addCleanup(delete_qobject, item)
+        got = [item.property('dot')]
+        job.isPausedIfUnused.return_value = True    # the card appears in the running app
+        for step in (net.refreshUnusedAppRestricted, net.markUnusedAppCardSeen, net.unusedAppCardPressed):
+            step()
+            got.append(item.property('dot'))
+        net.openUnusedAppSettingsFromCard()
+        net.refreshUnusedAppRestricted()            # come back, the switch still on
+        self.assertEqual('still', net.unusedAppCard)
+        got.append(item.property('dot'))
+        self.assertEqual([False, True, True, False, False], got)
 
 
 # a row of a place and M3ListItem's own dot over the same headline and the same trailing box, at a width set from here
@@ -1240,7 +1293,9 @@ class TestTheDotsPlace(_Scenes):
     def sweep(self, name, scale=100, mirrored=False):
         scene = _PLACES.replace('SCENE_NAME', json.dumps(name)).replace('@MIRRORING@', _mirroring_lines() if mirrored else '')
         keys = dict(qml_m3_text_scale=scale, **({'language': 'ar_SA'} if mirrored else {}))
-        return self.play(scene, [['q', ['sweep', 220, 412, 6]]], keys=keys)[0]
+        r = self.play(scene, [['q', ['sweep', 220, 412, 6]]], keys=keys)[0]
+        self.assertEqual([], [x for x in self.said if 'Binding loop' in x])
+        return r
 
     def test_the_row_of_a_place(self):
         """linter part: in the mirrored runs the window's two LayoutMirroring lines are main.qml's, cut out as text"""

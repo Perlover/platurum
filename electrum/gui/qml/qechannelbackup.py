@@ -2538,7 +2538,8 @@ class QEChannelBackup(QObject):
             return False
         return True
 
-    # --- BR-729: the dots inside the Channels tab (the callers hold the db's lock) ---
+    # --- BR-729: the dots inside the Channels tab. _light_inside and _settle_inside go with the store's `dot`: their callers hold
+    # the db's lock (QEChannelGate._show too). _put_place_out touches no `dot`: any thread calls it, _dots_lock is enough ---
 
     def _light_inside(self, place_ids: Set[str]) -> None:
         """the button's dot was lit (again): the row carries it whatever was pressed before, and so do these places"""

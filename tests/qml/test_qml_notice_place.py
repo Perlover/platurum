@@ -17,6 +17,11 @@ channel's backup whose funding is seen, and an open channel for the page of an o
 - TestTheTap: a real incoming transaction reaches the real TxNotifier while «Send» holds an address: the notice is there,
   one tap on «Next» opens the next page, the notice stays; the same with the keyboard open: one tap, the button not moved.
   A tap on the notice hides it and presses nothing.
+- TestTheFieldInFocus (review F1): a recipient, an amount, a label or a message typed on «Send» and the pages of an
+  invoice, a Lightning address and an offer, the keyboard open, two windows, 100 % and 150 %: the notice covers 0 dp of the
+  field and nothing of «Next» / «Pay...», which takes its first tap; while the finger rests on it the notice does not move.
+  A notice already shown follows the keyboard, the focus, a scroll and a row that changes its height, and stops looking
+  when it hides or the keyboard closes.
 Expected values: written by hand from the brief (8 dp, the bars, the pages, the texts).
 """
 import json
@@ -31,14 +36,15 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 
-# every page of the app: does it keep buttons at its bottom in the state it is opened in here?
+# every page of the app: where the notice's bottom edge stands at 360 x 640 and 100 % text (y from the window's top, typed by
+# hand) on a page that keeps buttons at its bottom in the state it is opened in here; None: a page without them
 BOTTOM = {
-    'AddressDetailsPage': True, 'AddressesPage': True, 'BalanceDetailsPage': True, 'ChannelDetailsPage': True,
-    'InvoicePage': True, 'LnurlPayPage': True, 'OfferPayPage': True, 'ReceivePage': True, 'SendPage': True,
-    'TxDetailsPage': True, 'WalletDetailsPage': True, 'Wallets': True, 'WalletMainView': True,
-    'AboutPage': False, 'AddressHistoryPage': False, 'ChannelBackupPage': False, 'ChannelBackupRestorePage': False,
-    'InvoicesPage': False, 'LightningPaymentPage': False, 'NetworkPage': False, 'RequestsPage': False,
-    'SettingsPage': False,
+    'AddressDetailsPage': 432, 'AddressesPage': 496, 'BalanceDetailsPage': 432, 'ChannelDetailsPage': 496,
+    'InvoicePage': 440, 'LnurlPayPage': 392, 'OfferPayPage': 392, 'ReceivePage': 496, 'SendPage': 504,
+    'TxDetailsPage': 432, 'WalletDetailsPage': 496, 'Wallets': 504, 'WalletMainView': 504,
+    'AboutPage': None, 'AddressHistoryPage': None, 'ChannelBackupPage': None, 'ChannelBackupRestorePage': None,
+    'InvoicesPage': None, 'LightningPaymentPage': None, 'NetworkPage': None, 'RequestsPage': None,
+    'SettingsPage': None,
 }
 GAP = 8          # dp between the notice and what is under it
 NAVIGATION = 48  # dp: Android's navigation bar
@@ -66,6 +72,7 @@ from electrum.simple_config import SimpleConfig
 from electrum.wallet import restore_wallet_from_text
 from electrum.gui.qml import ElectrumGui, qeapp
 from electrum.gui.qml.qeinvoice import QEInvoiceParser
+from electrum.gui.qml.qewallet import QEWallet
 from tests.qml.qt_util import receive_incoming_tx
 
 constants.BitcoinRegtest.set_as_network()
@@ -89,7 +96,7 @@ daemon.start_network = lambda: None
 qeapp.QEAppController._getSystemBarHeight = lambda self, bar: {'status': 24, 'navigation': 48}.get(bar, 0)
 
 PAY_REQUEST = {'tag': 'payRequest', 'callback': 'https://pay.cb.example/cb', 'minSendable': 1000,
-               'maxSendable': 1000000000, 'metadata': '[["text/plain","coffee"]]'}
+               'maxSendable': 1000000000, 'commentAllowed': 50, 'metadata': '[["text/plain","coffee"]]'}
 
 
 async def http(method, url, **kwargs):
@@ -242,6 +249,8 @@ def run():
     assert wallet.is_up_to_date()
     if args['what'] == 'tap':
         return tap(wallet, on_loop)
+    if args['what'] in ('typing', 'moves'):
+        return {'typing': typing, 'moves': moves}[args['what']](wallet, on_loop)
     address = wallet.get_receiving_addresses()[0]
     txid = on_loop(lambda: receive_incoming_tx(wallet, '21', [(address, 100_000)]))
     pump(30, shown)   # its own notice: the queue of the app is empty after it
@@ -392,6 +401,131 @@ def tap(wallet, on_loop):
     return out
 
 
+def keyboard(open_):
+    zone = window.property('keyboardFreeZone')
+    zone.setProperty('screenHeight', float(args['height']))
+    zone.setProperty('keyboardTop', float(args['keyboard']) if open_ else 0.0)
+    pump(0.6)
+
+
+def fields():
+    return [i for i in items(page()) if i.isVisible() and i.isEnabled() and i.property('cursorRectangle') is not None
+            and i.property('inputMethodHints') is not None and i.property('readOnly') is not True]
+
+
+def close_dialogs():
+    js("""(function() { while (app.activeDialogs.length) app.activeDialogs[app.activeDialogs.length - 1].close() })()""")
+    pump(0.6)
+
+
+def payments(wallet, on_loop):
+    """the pages with a field and a main button: how each is opened, the button's text, a value for its first field"""
+    QEWallet.lightning_can_send_msat = lambda self: 10 ** 9
+    address = wallet.get_receiving_addresses()[0]
+    on_loop(lambda: receive_incoming_tx(wallet, '21', [(address, 100_000)]))
+    pump(30, shown)
+    hide()
+    flow = 'app.stack.get(0).paymentFlow.'
+    offer = BOLT12Offer(offer_description='coffee', offer_chains=[constants.net.rev_genesis_bytes()],
+                        offer_issuer_id=bytes.fromhex('0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'))
+    return [('SendPage', flow + 'openSendDialog()', 'Next', address),
+            ('InvoicePage', flow + "dispatch('bitcoin:%s')" % address, 'Pay...', '1000'),
+            ('LnurlPayPage', flow + "dispatch('%s')" % encode_lnurl('https://coffee.example/l'), 'Pay...', '1000'),
+            ('OfferPayPage', flow + "dispatch('%s')" % offer.encode(as_bech32=True), 'Pay...', '1000')]
+
+
+def opened(how, wanted):
+    js(how)
+    pump(30, lambda: name() == wanted)
+    still()
+
+
+def geometry(field, main):
+    return dict(field=rect(field), notice=rect(notice), main=rect(main), frame=rect(page()), shown=shown(),
+                focus=field.hasActiveFocus())
+
+
+def typing(wallet, on_loop):
+    """each field of each page typed into with the keyboard open, a notice arriving; then one tap on the main button"""
+    out = {}
+    for wanted, how, text, value in payments(wallet, on_loop):
+        opened(how, wanted)
+        main = button(text)
+        fields()[0].forceActiveFocus()
+        keyboard(True)
+        fields()[0].setProperty('text', value)
+        pump(0.5)
+        seen = []
+        for field in fields():
+            field.forceActiveFocus()
+            pump(0.6)
+            tell(args['message'])
+            seen.append(geometry(field, main))
+            hide()
+        first = fields()[0]
+        first.forceActiveFocus()
+        pump(0.6)
+        tell(args['message'])
+        clicks = []
+        main.clicked.connect(lambda: clicks.append(1))
+        at, was, button_was = middle(main), rect(notice), rect(main)
+        QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+        pump(0.5)   # the finger rests: the field has lost the focus, the zone holds
+        held = [window.property('keyboardFreeZone').property('held'), first.hasActiveFocus(), rect(notice) == was,
+                rect(main) == button_was]
+        QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+        pump(0.5)
+        out[wanted] = dict(fields=seen, held=held, clicks=len(clicks))
+        close_dialogs()
+        keyboard(False)
+        hide()
+        home()
+    return out
+
+
+def moves(wallet, on_loop):
+    """one notice on the page of a Lightning address while everything under it moves"""
+    looks = [i for i in notice.parentItem().children() if i.metaObject().className() == 'QQuickFrameAnimation']
+    assert len(looks) == 1, looks
+    looking = lambda: looks[0].property('running')
+    wanted, how, text, value = payments(wallet, on_loop)[2]
+    opened(how, wanted)
+    main, (amount, message) = button(text), fields()
+    scrolled = [i for i in items(page()) if i.property('contentY') is not None and i.property('flicking') is not None][0]
+    out = {'looking': [looking()]}
+    tell(args['message'])
+    out['rest'] = rect(notice)[3]
+    out['looking'].append(looking())        # shown, no keyboard
+    amount.forceActiveFocus()
+    keyboard(True)
+    still()
+    out['opens'] = geometry(amount, main)
+    out['looking'].append(looking())        # shown, the keyboard open
+    tell(args['message'])                   # (each step has its own 5 s; nothing tells the notice of the step)
+    message.forceActiveFocus()
+    pump(1)
+    out['focus'] = geometry(message, main)
+    for step, by in (('scroll up', 50.0), ('scroll back', -50.0)):
+        tell(args['message'])
+        scrolled.setProperty('contentY', scrolled.property('contentY') + by)
+        pump(0.6)
+        out[step] = geometry(message, main)
+    tell(args['message'])
+    [i for i in items(page()) if i.objectName() == 'paySlot'][0].setProperty('visible', False)
+    pump(0.6)
+    out['row'] = geometry(message, main)
+    tell(args['message'])
+    keyboard(False)
+    still()
+    out['closes'] = shown()
+    out['looking'].append(looking())        # shown, the keyboard closed
+    keyboard(True)
+    tell(args['message'])
+    hide()
+    out['looking'].append(looking())        # hidden, the keyboard open
+    return out
+
+
 try:
     result = run()
 except Exception:
@@ -431,7 +565,7 @@ class TestEveryPage(unittest.TestCase):
                 left, top, right, bottom = r['notice']
                 self.assertEqual((16, 344), (left, right))
                 self.assertGreaterEqual(top, r['frame'][1] + GAP)       # under the top bar
-                self.assertEqual(BOTTOM[name], bool(r['buttons']), r['buttons'])
+                self.assertEqual(BOTTOM[name] is not None, bool(r['buttons']), r['buttons'])
                 if BOTTOM[name]:
                     # the highest button of the row
                     self.assertLessEqual(bottom, min(rect[1] for _text, rect in r['buttons']) - GAP, r)
@@ -444,6 +578,8 @@ class TestEveryPage(unittest.TestCase):
         seen = play('pages', message=message)
         print('NOTICE-PLACE ' + json.dumps({k: [v['notice'], v['buttons']] for k, v in seen.items()}))
         self.check(seen, lines=[message])
+        self.assertEqual({k: v for k, v in BOTTOM.items() if v is not None},
+                         {k: v['notice'][3] for k, v in seen.items() if BOTTOM[k] is not None})
         # the bottom navigation is 80 dp high (Material 3): the root as before the track
         self.assertEqual(640 - NAVIGATION - 80 - GAP, seen['WalletMainView']['notice'][3])
 
@@ -498,6 +634,58 @@ class TestTheTap(unittest.TestCase):
 
     def test_a_tap_on_the_notice_hides_it_only(self):
         self.assertEqual(['SendPage', False], self.r['on_the_notice'])
+
+
+def covered(r) -> float:
+    """how many dp of the field (of its part on the page) are under the notice"""
+    top, bottom = max(r['field'][1], r['frame'][1]), min(r['field'][3], r['frame'][3])
+    return max(0, min(bottom, r['notice'][3]) - max(top, r['notice'][1]))
+
+
+class TestTheFieldInFocus(unittest.TestCase):
+    """review F1: with the keyboard open the notice covers neither the field being typed into nor the main button"""
+    SIZES = [(640, 400, 100), (640, 400, 150), (800, 500, 100), (800, 500, 150)]   # the window, the keyboard's top, the text
+    # the one page where a notice of two lines (80 dp) has no place: 76 dp above the field, 48 between it and «Pay...», 76
+    # below: the lowest 4 dp of «Pay...» are under it
+    NO_PLACE = {(640, 150, 'InvoicePage'): 4}
+
+    def test_every_field_of_the_payments_pages(self):
+        for height, top, scale in self.SIZES:
+            seen = play('typing', height=height, keyboard=top, scale=scale)
+            self.assertEqual({'SendPage': 1, 'InvoicePage': 2, 'LnurlPayPage': 2, 'OfferPayPage': 2},
+                             {page: len(r['fields']) for page, r in seen.items()})
+            for page, r in seen.items():
+                for i, g in enumerate(r['fields']):
+                    with self.subTest(height=height, scale=scale, page=page, field=i):
+                        self.assertEqual((True, True, 0), (g['shown'], g['focus'], covered(g)), g)
+                        self.assertEqual(self.NO_PLACE.get((height, scale, page), 0),
+                                         max(0, min(g['notice'][3], g['main'][3]) - max(g['notice'][1], g['main'][1])), g)
+                        self.assertGreaterEqual(g['notice'][1], g['frame'][1] + GAP)
+                        self.assertLessEqual(g['notice'][3], top)
+                with self.subTest(height=height, scale=scale, page=page):
+                    # a finger rests on the button: held, the field without the focus, the notice and the button still
+                    self.assertEqual(([True, False, True, True], 1), (r['held'], r['clicks']))
+
+    def test_a_long_message_leaves_the_field_free_too(self):
+        # higher than any place on the page: it may cover the buttons and reach behind the keyboard, never the field
+        for page, r in play('typing', height=640, keyboard=400, scale=150, message=TestEveryPage.LONG).items():
+            for i, g in enumerate(r['fields']):
+                with self.subTest(page=page, field=i):
+                    self.assertEqual((True, True, 0), (g['shown'], g['focus'], covered(g)), g)
+
+    def test_what_moves_under_a_notice_is_followed(self):
+        r = play('moves', height=800, keyboard=500)
+        for step in ('opens', 'focus', 'scroll up', 'scroll back', 'row'):
+            with self.subTest(step=step):
+                g = r[step]
+                self.assertEqual((True, True, 0), (g['shown'], g['focus'], covered(g)), g)
+                # 8 dp above the field; the field scrolled up leaves room above the row again (the row begins at 308)
+                self.assertEqual((308 if step == 'scroll up' else g['field'][1]) - GAP, g['notice'][3], g)
+        self.assertEqual([-50, 50], [r[b]['field'][1] - r[a]['field'][1]
+                                     for a, b in (('focus', 'scroll up'), ('scroll up', 'scroll back'))])
+        # it looks at every frame only while it is shown over an open keyboard
+        self.assertEqual([False, False, True, False, False], r['looking'])
+        self.assertTrue(r['closes'])
 
 
 if __name__ == '__main__':

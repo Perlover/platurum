@@ -18,6 +18,10 @@ Page {
     property Item noticeArea: null
     readonly property real bottomRowsHeight: noticeArea ? Math.max(0, height - noticeArea.y - noticeArea.height) : 0
 
+    // the button a page with a field to type into is about («Next», «Pay...»): with the on-screen keyboard open the notice
+    // keeps off it as long as there is another place (NotificationPopup._place)
+    property Item mainButton: null
+
     // return true when the page consumed the Android back button (see main.qml onClosing)
     function handleBack() {
         return false

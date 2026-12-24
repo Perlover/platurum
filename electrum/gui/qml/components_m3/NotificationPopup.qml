@@ -15,7 +15,8 @@ import "controls"
 // Differences: at the bottom of the window, on m3.inverseSurface, above the system navigation bar
 // (app.navigationBarHeight, while the keyboard is hidden) and above what the page on top keeps at its bottom
 // (M3Page.bottomRowsHeight, BR-715: a row of buttons, the bottom navigation of the wallet root), plus m3.space8, so
-// that a page's buttons take their first tap while it is shown; the text is `message`, the wallet name a labelSmall
+// that a page's buttons take their first tap while it is shown; with the on-screen keyboard open it never covers the
+// field being typed into (_place); the text is `message`, the wallet name a labelSmall
 // line above it; it slides up and fades in instead of the classic drop-down from the top.
 // A new show() restarts the 5 s (closetimer.restart()): the classic calls start(), which does nothing on a running
 // Timer, so there a second notification is hidden 5 s after the FIRST one. A tap on the snackbar hides it at once
@@ -47,7 +48,8 @@ Item {
     // what the page on top keeps at its bottom: its buttons, the bottom navigation of the wallet root
     readonly property real _pageRows: app.stack.currentItem && app.stack.currentItem.bottomRowsHeight
         ? app.stack.currentItem.bottomRowsHeight : 0
-    readonly property real _bottomOffset: (app.keyboardFreeZone.state != 'visible' ? app.navigationBarHeight : 0)
+    readonly property bool _keyboardOpen: app.keyboardFreeZone.state === 'visible'
+    readonly property real _bottomOffset: (_keyboardOpen ? 0 : app.navigationBarHeight)
         + _pageRows
         + m3.space8
 
@@ -55,14 +57,86 @@ Item {
         && !(Daemon.currentWallet && root.wallet_name == Daemon.currentWallet.name)
 
     height: snackbar.height
-    // never above the free content area: where the rows and a long message do not both fit, it covers the rows
-    y: Math.max(m3.space8, _bottom - _bottomOffset - height) + (_hide ? m3.space16 : 0)
+    // the bottom edge: it moves animated while the notice is shown, at once while it is not (a new height moves the top)
+    property real _edge: _place(height)
+    property real _slide: _hide ? m3.space16 : 0
+    y: _edge - height + _slide
     z: 100
     visible: opacity > 0
     opacity: _hide ? 0 : 1
 
     Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
-    Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
+    Behavior on _slide { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
+    Behavior on _edge {
+        enabled: root.visible && !root._hide
+        NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
+    }
+
+    // With the on-screen keyboard open: the field being typed into (the part in view, with what it keeps in view under
+    // it: M3AmountField's badge) and the page's main button, top and bottom in the parent's coordinates; empty at -1.
+    property real _fieldTop: -1
+    property real _fieldBottom: -1
+    property real _mainTop: -1
+    property real _mainBottom: -1
+
+    // Platurum (BR-715, review F1): the bottom edge of a notice as high as `h`. Above the page's rows; when it would
+    // cover the field there: above the field; when that does not fit under the top bar: at the bottom, over the page's
+    // last buttons, unless that covers the field or the main button; then between the two, when it fits there; else at
+    // the very bottom, or lower when the field reaches down there — over the main button, never over the field.
+    // (Never above the free content area: where the rows and a long message do not both fit, it covers the rows.)
+    function _place(h) {
+        var aboveRows = Math.max(m3.space8, _bottom - _bottomOffset - h) + h
+        if (!_keyboardOpen || _fieldBottom <= _fieldTop || aboveRows - h >= _fieldBottom || aboveRows <= _fieldTop - m3.space8)
+            return aboveRows
+        if (_fieldTop - m3.space8 - h >= m3.space8)
+            return _fieldTop - m3.space8
+        var low = _bottom - m3.space8
+        var overMain = _mainBottom > _mainTop && low > _mainTop && low - h < _mainBottom
+        if (low - h >= _fieldBottom && !overMain)
+            return low
+        if (_mainBottom > _mainTop && _mainTop - _fieldBottom >= h)
+            return _mainTop - Math.min(m3.space8, (_mainTop - _fieldBottom - h) / 2)
+        return Math.max(_bottom, _fieldBottom + h)
+    }
+
+    // the field and the main button as they are now. Not while a press is held (M3KeyboardZone.held): the press takes
+    // the focus from the field, and nothing moves under the finger
+    function _look() {
+        if (app.keyboardFreeZone.held === true)
+            return
+        var page = app.stack.currentItem
+        var field = _keyboardOpen && page ? _typedInto(app.activeFocusItem, page) : null
+        _fieldTop = field ? field.top : -1
+        _fieldBottom = field ? field.bottom : -1
+        var main = field && page.mainButton && page.mainButton.visible ? page.mainButton : null
+        _mainTop = main ? main.mapToItem(root.parent, 0, 0).y : -1
+        _mainBottom = main ? main.mapToItem(root.parent, 0, main.height).y : -1
+    }
+
+    // the part in view of the editable `item` of `page`; null when there is none
+    function _typedInto(item, page) {
+        if (!item || item.cursorRectangle === undefined || item.inputMethodHints === undefined || item.readOnly === true)
+            return null
+        var top = item.mapToItem(root.parent, 0, 0).y
+        var bottom = item.mapToItem(root.parent, 0, item.height).y
+        for (var p = item.parent; p && p !== page; p = p.parent) {
+            var kept = p.keptInViewBelow
+            if (kept && kept.visible === true)
+                bottom = Math.max(bottom, kept.mapToItem(root.parent, 0, kept.height).y)
+            if (p.contentY !== undefined && p.flicking !== undefined) {  // cut by the Flickable it is in
+                top = Math.max(top, p.mapToItem(root.parent, 0, 0).y)
+                bottom = Math.min(bottom, p.mapToItem(root.parent, 0, p.height).y)
+            }
+        }
+        return p === page && bottom > top ? { top: top, bottom: bottom } : null
+    }
+
+    // the keyboard, the focus, a scroll, the page's rows: whatever moves them is followed at the next frame
+    FrameAnimation {
+        running: root._keyboardOpen && !root._hide
+        onTriggered: root._look()
+    }
+    on_KeyboardOpenChanged: _look()
 
     function show(wallet_name, message) {
         root.line = ''
@@ -74,6 +148,7 @@ Item {
         root.wallet_name = wallet_name
         root.message = message
         root._dx = 0
+        _look()
         root._hide = false
         closetimer.restart()
     }

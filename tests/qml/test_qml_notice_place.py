@@ -21,7 +21,8 @@ channel's backup whose funding is seen, and an open channel for the page of an o
   invoice, a Lightning address and an offer, the keyboard open, two windows, 100 % and 150 %: the notice covers 0 dp of the
   field and nothing of «Next» / «Pay...», which takes its first tap; while the finger rests on it the notice does not move.
   A notice already shown follows the keyboard, the focus, a scroll and a row that changes its height, and stops looking
-  when it hides or the keyboard closes.
+  when it hides or the keyboard closes. A notice that comes while a finger rests keeps off the field too; one of three
+  lines keeps off «Pay...»; the line of the amount's badge is kept free with the field.
 Expected values: written by hand from the brief (8 dp, the bars, the pages, the texts).
 """
 import json
@@ -249,8 +250,8 @@ def run():
     assert wallet.is_up_to_date()
     if args['what'] == 'tap':
         return tap(wallet, on_loop)
-    if args['what'] in ('typing', 'moves'):
-        return {'typing': typing, 'moves': moves}[args['what']](wallet, on_loop)
+    if args['what'] in ('typing', 'moves', 'finger'):
+        return {'typing': typing, 'moves': moves, 'finger': finger}[args['what']](wallet, on_loop)
     address = wallet.get_receiving_addresses()[0]
     txid = on_loop(lambda: receive_incoming_tx(wallet, '21', [(address, 100_000)]))
     pump(30, shown)   # its own notice: the queue of the app is empty after it
@@ -449,6 +450,8 @@ def typing(wallet, on_loop):
     """each field of each page typed into with the keyboard open, a notice arriving; then one tap on the main button"""
     out = {}
     for wanted, how, text, value in payments(wallet, on_loop):
+        if args.get('only', wanted) != wanted:
+            continue
         opened(how, wanted)
         main = button(text)
         fields()[0].forceActiveFocus()
@@ -523,6 +526,54 @@ def moves(wallet, on_loop):
     tell(args['message'])
     hide()
     out['looking'].append(looking())        # hidden, the keyboard open
+    return out
+
+
+def finger(wallet, on_loop):
+    """a notice that comes while a finger rests: beside the fields, then on the main button; one with the badge's line"""
+    out = {}
+    wanted, how, text, value = payments(wallet, on_loop)[2]
+    opened(how, wanted)
+    main, amount = button(text), fields()[0]
+    amount.forceActiveFocus()
+    keyboard(True)
+    amount.setProperty('text', value)
+    pump(0.5)
+    clicks = []
+    main.clicked.connect(lambda: clicks.append(1))
+    for where, at in (('content', QPoint(5, middle(amount).y())), ('button', middle(main))):
+        amount.forceActiveFocus()
+        pump(0.5)
+        QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+        pump(0.2)
+        app.appController.userNotify.emit('wallet_1', args['message'])
+        pump(0.6)
+        came = geometry(amount, main)
+        pump(0.6)
+        out[where] = dict(came, held=window.property('keyboardFreeZone').property('held'),
+                          still=rect(notice) == came['notice'])
+        QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+        pump(0.5)
+        out[where]['clicks'] = len(clicks)
+        close_dialogs()
+        hide()
+    # bitcoins typed into the amount: the line of the badge («= 12 345 sat») comes under the field. The field ends above the
+    # notice's place over the row (196..276), so only that line is in its way
+    # (on a page opened anew: the press above has paid from the other one)
+    keyboard(False)
+    home()
+    opened(how, wanted)
+    main, amount = button(text), fields()[0]
+    amount.forceActiveFocus()
+    keyboard(True)
+    scrolled = [i for i in items(page()) if i.property('contentY') is not None and i.property('flicking') is not None][0]
+    amount.setProperty('text', '0.00012345')
+    pump(0.8)
+    line = [i for i in items(page()) if i.property('badgeRowShown')][0].property('badgeRow')
+    scrolled.setProperty('contentY', scrolled.property('contentY') + rect(amount)[3] - 194)
+    pump(0.3)
+    tell(args['message'])
+    out['badge'] = dict(geometry(amount, main), line=rect(line))
     return out
 
 
@@ -672,6 +723,28 @@ class TestTheFieldInFocus(unittest.TestCase):
             for i, g in enumerate(r['fields']):
                 with self.subTest(page=page, field=i):
                     self.assertEqual((True, True, 0), (g['shown'], g['focus'], covered(g)), g)
+
+    def test_a_notice_of_three_lines_keeps_off_the_button(self):
+        # 108 dp on the invoice page: 118 above the field, so its gaps shrink to 5; at the bottom it would lie on «Pay...»
+        r = play('typing', height=800, keyboard=500, scale=150, only='InvoicePage',
+                 message='New transaction:\nreceived\n100 000 sat')['InvoicePage']
+        g = r['fields'][0]
+        self.assertEqual((108, 0), (g['notice'][3] - g['notice'][1], covered(g)), g)
+        self.assertEqual((g['frame'][1] + 5, g['field'][1] - 5), (g['notice'][1], g['notice'][3]), g)
+        self.assertEqual(1, r['clicks'])
+
+    def test_a_notice_that_comes_under_a_resting_finger_and_the_badge(self):
+        r = play('finger', height=800, keyboard=500, scale=150)
+        g = r['content']   # the finger beside the field: the focus stays in it, and the notice comes off the field
+        self.assertEqual((True, True, True, 0), (g['held'], g['shown'], g['focus'], covered(g)), g)
+        self.assertEqual((True, 0), (g['still'], g['clicks']))
+        g = r['button']    # the finger on «Pay...» took the focus: no field is typed into, the notice comes above the row
+        self.assertEqual((True, True, False), (g['held'], g['shown'], g['focus']), g)
+        self.assertLessEqual(g['notice'][3], g['main'][1] - GAP)
+        self.assertEqual((True, 1), (g['still'], g['clicks']))
+        g = r['badge']     # the line of the amount's badge belongs to the field: the notice stands between it and «Pay...»
+        self.assertEqual((194, True), (g['field'][3], 196 < g['line'][3] <= g['notice'][1]), g)
+        self.assertEqual((True, True, g['main'][1] - GAP), (g['shown'], g['focus'], g['notice'][3]), g)
 
     def test_what_moves_under_a_notice_is_followed(self):
         r = play('moves', height=800, keyboard=500)

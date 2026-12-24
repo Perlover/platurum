@@ -81,8 +81,9 @@ Item {
 
     // Platurum (BR-715, review F1): the bottom edge of a notice as high as `h`. Above the page's rows; when it would
     // cover the field there: above the field; when that does not fit under the top bar: at the bottom, over the page's
-    // last buttons, unless that covers the field or the main button; then between the two, when it fits there; else at
-    // the very bottom, or lower when the field reaches down there — over the main button, never over the field.
+    // last buttons, unless that covers the field or the main button; then between the two, when it fits there; then above
+    // the field with smaller gaps; else at the very bottom, or lower when the field reaches down there — over the main
+    // button, never over the field.
     // (Never above the free content area: where the rows and a long message do not both fit, it covers the rows.)
     function _place(h) {
         var aboveRows = Math.max(m3.space8, _bottom - _bottomOffset - h) + h
@@ -96,13 +97,16 @@ Item {
             return low
         if (_mainBottom > _mainTop && _mainTop - _fieldBottom >= h)
             return _mainTop - Math.min(m3.space8, (_mainTop - _fieldBottom - h) / 2)
+        if (_fieldTop >= h)
+            return _fieldTop - Math.min(m3.space8, (_fieldTop - h) / 2)
         return Math.max(_bottom, _fieldBottom + h)
     }
 
     // the field and the main button as they are now. Not while a press is held (M3KeyboardZone.held): the press takes
-    // the focus from the field, and nothing moves under the finger
-    function _look() {
-        if (app.keyboardFreeZone.held === true)
+    // the focus from the field, and nothing moves under the finger. A notice that is about to come (`coming`) looks all the
+    // same: it is not there yet to move, and the last look may be of another field, or of none
+    function _look(coming) {
+        if (app.keyboardFreeZone.held === true && !coming)
             return
         var page = app.stack.currentItem
         var field = _keyboardOpen && page ? _typedInto(app.activeFocusItem, page) : null
@@ -134,9 +138,9 @@ Item {
     // the keyboard, the focus, a scroll, the page's rows: whatever moves them is followed at the next frame
     FrameAnimation {
         running: root._keyboardOpen && !root._hide
-        onTriggered: root._look()
+        onTriggered: root._look(false)
     }
-    on_KeyboardOpenChanged: _look()
+    on_KeyboardOpenChanged: _look(false)
 
     function show(wallet_name, message) {
         root.line = ''
@@ -148,7 +152,7 @@ Item {
         root.wallet_name = wallet_name
         root.message = message
         root._dx = 0
-        _look()
+        _look(root._hide)
         root._hide = false
         closetimer.restart()
     }

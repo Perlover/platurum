@@ -24,6 +24,10 @@ settings, «Hide» for good. The Settings row of BR-391 stays (TestTheSettingsRo
   open tab and while another tab is open), no card at all, «Hide», a list with no channel. A list the person scrolled
   away stays where it is while the card comes and goes; once they are back at the top it stays at the top again; opened
   by the tab's dot it shows its beginning, what the dot is for. Real touches and drags.
+- TestTheDotInside, TestTheDotsPlace (BR-729, track channels-dot): the same tab over the REAL QEChannelBackup (its store, its
+  end of a round, its properties; no thread of it runs), the real page «Channel backup» on the same stack: where the dot of
+  the tab leads, what puts each dot out, and where it stands (against M3ListItem, TextMetrics and the drawn capitals).
+- TestTheCardsDotInTheRealNetwork (BR-729): a QML binding to the real QENetwork follows the dot of the card's title.
 - TestNothingCut: the card at 320 and 360 dp, x1 and x3 (system font 2.0 x «Text size» 150 %), light and dark,
   English, Russian and Arabic from the shipped catalog (the app's translator): every text whole and inside the card,
   the buttons inside the card, the card inside the window; Arabic mirrored (the window given main.qml's two
@@ -44,10 +48,18 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+
+from PyQt6.QtCore import QUrl
+from PyQt6.QtQml import QQmlComponent, QQmlEngine
+
+from electrum.channel_watch import ChannelWatchManager
+from electrum.gui.qml.qenetwork import QENetwork
 
 from . import test_qml_full_log as full_log
+from . import test_qml_gossip_default as gossip
 from . import test_qml_whats_new_scenes as wn
-from .qt_util import create_qcoreapplication
+from .qt_util import create_qcoreapplication, delete_qobject
 from .test_qml_full_log import M3, ROOT, ICONS
 
 TITLE = 'Channel checks in the background'
@@ -204,11 +216,14 @@ job = JobService()
 
 class Network(QObject):
     unusedAppRestrictedChanged = pyqtSignal()
+    unusedAppCardTitleDotChanged = pyqtSignal()
 
     def __init__(self):
         super().__init__()
+        self.unusedAppRestrictedChanged.connect(self.unusedAppCardTitleDotChanged)
         self._channel_watch = ChannelWatchManager(sc, job_service=job, context='context')
         self._unused_app_card_opened = False
+        self._unused_app_card_lit = None
         self._logger = logging.getLogger('scene.network')
 
     _unused_app_card = QENetwork._unused_app_card
@@ -217,6 +232,8 @@ class Network(QObject):
     unusedAppCard = pyqtProperty(str, QENetwork.__dict__['unusedAppCard'].fget, notify=unusedAppRestrictedChanged)
     unusedAppCardDot = pyqtProperty(bool, QENetwork.__dict__['unusedAppCardDot'].fget,
                                     notify=unusedAppRestrictedChanged)
+    unusedAppCardTitleDot = pyqtProperty(bool, QENetwork.__dict__['unusedAppCardTitleDot'].fget,
+                                         notify=unusedAppCardTitleDotChanged)
     unusedAppSwitchKind = pyqtProperty(str, QENetwork.__dict__['unusedAppSwitchKind'].fget,
                                        notify=unusedAppRestrictedChanged)
 
@@ -243,6 +260,10 @@ class Network(QObject):
     @pyqtSlot()
     def hideUnusedAppCard(self):
         QENetwork.hideUnusedAppCard(self)
+
+    @pyqtSlot()
+    def unusedAppCardPressed(self):
+        QENetwork.unusedAppCardPressed(self)
 
     @pyqtSlot()
     def openUnusedAppSettingsFromCard(self):
@@ -933,6 +954,425 @@ class TestNothingCut(_Scenes):
             # the title's icon on the right of the title, as an Arabic line starts on the right
             self.assertGreater(m['iconBox'][0], m['titleBox'][0] + m['titleBox'][2] - 0.5, (where, m))
             self.assertNotEqual(m['texts'][0], TITLE, where)  # translated, not the English fallback
+
+
+# ------------------------------------------------------------------------- BR-729: the dots inside the Channels tab
+# the tab's wallet with the real QEChannelBackup: `places` (id: file name) all written; a second wallet beside it
+_REAL_BACKUPS = r"""
+import copy, tempfile, threading, types
+from electrum.gui.qml import qechannelbackup as cbm
+from electrum.gui.qml import qesaf
+
+CID, H = b'\x01' * 32, b'\x11' * 32
+
+
+class DB:
+    def __init__(self): self.d = {}; self.lock = threading.RLock()
+    def get(self, k, default=None): return copy.deepcopy(self.d.get(k, default))
+    def put(self, k, v): self.d[k] = copy.deepcopy(v)
+
+
+class LW:
+    channels = {}
+    node_keypair = types.SimpleNamespace(pubkey=b'\x02' * 33)
+    def channel_backups_are_private(self): return True
+    def wallet_channel_backup_records(self): return []
+
+
+class CoreWallet:
+    def __init__(self): self.db = DB(); self.lnworker = LW(); self.storage = None
+    def save_db(self): pass
+
+
+def Backup(places=None):
+    folder = tempfile.mkdtemp(prefix='channels-dot-')
+    made = []
+    for pid, name in (places or args.get('places', {'f1': 'mine.txt', 'f2': 'cloud.txt'})).items():
+        made.append(dict(cbm.PLACE_DEFAULTS, id=pid, name=name, provider='Files', uri=qesaf.PlainDocuments.uri_for(
+                         os.path.join(folder, name)), local=pid == 'phone', synced=False if pid == 'phone' else None,
+                         written_hash=H.hex(), written_seq=1, written_ts=1764700860, written_ids=[CID.hex()]))
+    core = CoreWallet()
+    core.db.put(cbm.STORE_KEY, dict(cbm.default_store(), places=made))
+    b = cbm.QEChannelBackup(core, documents=qesaf.PlainDocuments(folder), daemon_lookup=lambda: None, start=False)
+    b._package = cbm.Package(H, frozenset([CID]), frozenset(), frozenset([CID]), 1, static_hash=H, states={})
+    b._verified = {p['id'] for p in made}
+    return b
+
+
+def end_of_round(b, errors, ran, incoming=()):
+    # what the writers and the coordinator do: the places' errors into the store, then the end of the round
+    before = {p['id']: p['error'] for p in b._store()['places']}
+    def fn(st):
+        for p in st['places']:
+            if p['id'] in errors:
+                p['error'] = errors[p['id']]
+    b._update(fn)
+    results = {p['id']: cbm.PlaceResult(not p['error'], p['error']) for p in b._store()['places']}
+    b._round_finished(b._package, frozenset(incoming), results, frozenset(ran), before)
+    settle(0.2)
+
+
+"""
+
+_BACKUP_STEPS = r"""
+    elif op == 'fail':
+        end_of_round(daemon._w._backup, {arg: 'no_access'}, [arg])
+        out.append(None)
+    elif op == 'write':
+        end_of_round(daemon._w._backup, {arg: None}, [arg])
+        out.append(None)
+    elif op == 'incoming':
+        end_of_round(daemon._w._backup, {}, [], incoming=[CID])
+        out.append(None)
+    elif op == 'closeSheets':  # the sheets of the places («Where the backup is kept»)
+        from PyQt6.QtCore import QMetaObject
+        sheets = [x for x in w.findChildren(QObject, 'backupPlaceSheet') if x.property('visible')]
+        assert sheets
+        for x in sheets:
+            QMetaObject.invokeMethod(x, 'closeNow')
+        settle(0.4)
+        out.append(None)
+    elif op == 'wallet':  # another wallet opened, or the first one again
+        daemon.open(arg)
+        settle(0.2)
+        out.append(None)
+    else:
+        raise SystemExit('unknown step ' + op)"""
+
+
+def _dots_driver():
+    d = _TAB_DRIVER
+    a, b = d.index('class Backup(QObject):'), d.index('class Wallet(QObject):')
+    d = d[:a] + _REAL_BACKUPS + d[b:]
+    a, b = d.index('class Daemon(QObject):'), d.index("sc = SimpleConfig({'electrum_path': args['data']})")
+    d = d[:a] + """class Daemon(QObject):
+    walletLoaded = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.wallets = [Wallet(), Wallet()]
+        self._w = self.wallets[0]
+
+    def open(self, n):
+        self._w = self.wallets[n]
+        self.walletLoaded.emit()
+
+    @pyqtProperty(QObject, notify=walletLoaded)
+    def currentWallet(self):
+        return self._w
+
+
+""" + d[b:]
+    old = "    else:\n        raise SystemExit('unknown step ' + op)"
+    assert d.count(old) == 1
+    return d.replace(old, _BACKUP_STEPS)
+
+
+_DOTS_DRIVER = _dots_driver()
+
+assert _TAB.endswith('}\n') and _TAB.count('    property var routes: ({})\n') == 1
+_DOTS = _TAB.replace('    property var routes: ({})\n', """    property var routes: ({ channelBackup: Qt.resolvedUrl('ChannelBackupPage.qml') })
+    function pushPageOnRoot(url) { stackView.push(url, {}, StackView.Immediate) }
+""")[:-2] + r"""
+    // the dots after a text that are drawn now: whose title carries one (the bottom bar's are in `badge`)
+    function dots() {
+        var inside = _all(stackView, 'm3Badge', []).filter(function(d) { return d.visible && d.parent.text !== undefined })
+        return JSON.stringify({ badge: view._channelsBadge, inside: inside.map(function(d) { return '' + d.parent.text }),
+                                page: stackView.currentItem.objectName })
+    }
+    function leavePage() { stackView.pop(StackView.Immediate); return dots() }
+    function place(name) {  // the row of a place on the page
+        return _all(stackView, 'channelBackupPagePlace', []).filter(function(r) { return r.headline.indexOf(name) >= 0 })[0]
+    }
+    function _tapAt(item, fx) {
+        var p = item.mapToItem(null, item.width * fx, item.height / 2)
+        _touch('press', p.x, p.y)
+        tc.wait(30)
+        _touch('release', p.x, p.y)
+        tc.wait(400)
+        return dots()
+    }
+    function tapPlace(name) { return _tapAt(place(name), 0.3) }
+    function tapBox(name) { return _tapAt(place(name).trailingItem, 0.5) }
+    function tapSynced(fx) {
+        var r = _all(stackView, 'channelBackupPageSynced', []).filter(function(x) { return x.visible })[0]
+        return fx < 0 ? _tapAt(r.trailingItem, 0.5) : _tapAt(r, fx)
+    }
+    function tapRow() { return _tapAt(_named(view, 'channelBackupStateTitle'), 0.3) }
+    function tapButton(name) { return _tapAt(_named(view, name), 0.5) }
+    function dragged(dy) { drag(dy); return dots() }
+}
+"""
+
+D = ['q', ['dots']]
+COPY4 = 'One of the places is not reachable'
+COPY3 = 'No access to the backup place'
+
+
+class TestTheDotInside(_Scenes):
+    """behaviour: the real tab and the real page over the real QEChannelBackup and the real state of QENetwork; real touches"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        shutil.copy(os.path.join(M3, 'ChannelsTab.qml'),
+                    os.path.join(cls.tmp, 'wallet', 'electrum', 'gui', 'qml', 'components_m3', 'ChannelsTab.qml'))
+
+    def walk(self, steps, **kw):
+        kw.setdefault('paused', False)
+        r = self.play(_DOTS, [['q', ['open']], REST] + steps, copy='wallet', driver=_DOTS_DRIVER, **kw)
+        self.assertEqual([], [x for x in self.said if 'Binding loop' in x])  # (what QML logged in the scene)
+        return [(x['badge'], x['inside']) for x in r[1:] if x is not None and 'inside' in x]
+
+    def test_the_copys_row_then_the_place(self):  # acceptance 1, 3, 5
+        got = self.walk([
+            ['fail', 'f2'], D, ['q', ['tab', 1]], REST, D,                              # the tab opened
+            ['q', ['dragged', -60]], ['q', ['dragged', 300]], ['q', ['tab', 0]], D, ['q', ['tab', 1]], REST, D,
+            ['q', ['tapRow']], ['q', ['leavePage']], ['q', ['tapRow']],                 # the page, back, the page again
+            ['q', ['tapPlace', 'mine.txt']], ['closeSheets', None], ['q', ['tapPlace', 'cloud.txt']]])
+        row, name = [COPY4], ['“cloud.txt”']
+        self.assertEqual([(True, []), (False, row), (False, row), (False, row), (False, []), (False, row),
+                          (False, name), (False, []), (False, name), (False, name), (False, [])], got)
+
+    def test_the_box_of_the_place_is_its_row_too(self):
+        got = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, ['q', ['tapRow']], ['q', ['tapBox', 'cloud.txt']],
+                         ['q', ['tapBox', 'cloud.txt']]])  # unticked, then ticked again: the same place, no new dot
+        self.assertEqual([(False, ['“cloud.txt”']), (False, []), (False, [])], got)
+
+    def test_the_syncthing_row_and_its_switch_belong_to_the_place(self):
+        for fx in (0.3, -1):  # the row (it opens the place's sheet), its switch
+            with self.subTest(fx=fx):
+                got = self.walk([['fail', 'phone'], ['q', ['tab', 1]], REST, ['q', ['tapRow']], ['q', ['tapSynced', fx]]],
+                                places={'f1': 'cloud.txt', 'phone': 'mine.txt'})
+                self.assertEqual([(False, ['“mine.txt”']), (False, [])], got)
+
+    def test_a_button_of_the_row(self):  # state 3: «Retry» opens nothing
+        got = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, D, ['q', ['tapButton', 'channelBackupStateButton']]],
+                        places={'f2': 'cloud.txt'})
+        self.assertEqual([(False, [COPY3]), (False, [])], got)
+
+    def test_the_card_and_both(self):  # acceptance 2, 3
+        card = self.walk([D, ['q', ['tab', 1]], REST, D, ['q', ['tab', 0]], ['q', ['tab', 1]], REST, D,
+                          ['q', ['tapButton', 'unusedAppCardOpen']], ['back', True], D], paused=True)
+        self.assertEqual([(True, []), (False, [TITLE]), (False, [TITLE]), (False, []), (False, [])], card)
+        both = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, D, ['q', ['tapButton', 'unusedAppCardHide']],
+                          ['q', ['tapRow']], ['q', ['leavePage']]], paused=True)
+        self.assertEqual([(False, [COPY4, TITLE]), (False, [COPY4]), (False, ['“cloud.txt”']), (False, [])], both)
+
+    def test_a_card_seen_in_an_earlier_run_has_none(self):  # decision 1
+        got = self.walk([['q', ['tab', 1]], REST, D], paused=True, keys={'platurum_unused_app_card_seen': True})
+        self.assertEqual([(False, [])], got)
+
+    def test_the_card_pressed_above_which_the_tab_kept_its_dot(self):
+        """the card partly above the edge of a list scrolled away: the tab's own dot stays, as before; the pressed card has none"""
+        got = self.walk([['q', ['tab', 1]], REST, ['q', ['dragged', -40]], ['back', True], REST, D,
+                         ['q', ['tapButton', 'unusedAppCardOpen']]])
+        self.assertEqual([(False, []), (True, [TITLE]), (True, [])], got)
+
+    def test_a_pressed_card_stays_without_it_when_the_tab_is_opened_again(self):
+        """pressed before the tab counted it as seen: the next opening, at the tab's beginning, puts out the button's dot only"""
+        got = self.walk([['q', ['tab', 1]], REST, ['q', ['dragged', -40]], ['back', True], REST, D,
+                         ['q', ['tapButton', 'unusedAppCardOpen']], ['back', True], ['q', ['tab', 0]], D, ['q', ['tab', 1]],
+                         REST, D])
+        self.assertEqual([(False, []), (True, [TITLE]), (True, []), (True, []), (False, [])], got)
+
+    def test_the_cause_gone_on_the_open_tab_and_on_the_page(self):  # acceptance 4
+        got = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, D, ['write', 'f2'], D, ['back', False], D,
+                         ['back', True], REST, D, ['fail', 'f2'], ['q', ['tapRow']], ['write', 'f2'], D], paused=True)
+        self.assertEqual([(False, [COPY4, TITLE]), (False, [TITLE]), (False, []), (False, []),
+                          (True, ['“cloud.txt”']), (False, [])], got)
+
+    def test_an_incoming_channel_no_place_failed(self):  # acceptance 6: state 6, the file only on this phone
+        got = self.walk([['incoming', None], D, ['q', ['tab', 1]], REST, D, ['q', ['tapRow']]], places={'phone': 'mine.txt'})
+        self.assertEqual([(True, []), (False, ['Backup only on this phone']), (False, [])], got)
+
+    def test_it_arises_on_the_open_tab(self):  # acceptance 7; the button's own is lit there, as before
+        got = self.walk([['q', ['tab', 1]], REST, D, ['fail', 'f2'], D])
+        self.assertEqual([(False, []), (True, [COPY4])], got)
+
+    def test_another_wallet_has_its_own(self):  # acceptance 8
+        got = self.walk([['fail', 'f2'], ['q', ['tab', 1]], REST, D, ['wallet', 1], D, ['q', ['tab', 1]], REST, D,
+                         ['wallet', 0], ['q', ['tab', 1]], REST, D])
+        self.assertEqual([(False, [COPY4]), (False, []), (False, []), (False, [COPY4])], got)
+
+
+class TestTheCardsDotInTheRealNetwork(gossip._QEConfigMixin, unittest.TestCase):
+    """behaviour: a QML binding to the real QENetwork (the scenes above have a stand-in of it with the signals of their own) over
+    the real ChannelWatchManager and config; the job service and the count of watched channels are stand-ins"""
+
+    def test_a_binding_follows_the_card(self):
+        patcher = mock.patch('electrum.channel_watch.count_watched_channels', lambda config: 1)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        job = mock.Mock()
+        job.isPausedIfUnused.return_value = False
+        job.openUnusedAppSettings.return_value = True
+        net = QENetwork(gossip.FakeNetwork())
+        self.addCleanup(delete_qobject, net)
+        self.addCleanup(net.unregister_callbacks)
+        net._channel_watch = ChannelWatchManager(self.config, job_service=job, context='context')
+        engine = QQmlEngine()
+        self.addCleanup(delete_qobject, engine)
+        engine.rootContext().setContextProperty('Network', net)
+        component = QQmlComponent(engine)
+        self.addCleanup(delete_qobject, component)
+        component.setData(b'import QtQml\nQtObject { property bool dot: Network.unusedAppCardTitleDot }', QUrl())
+        item = component.create()
+        self.assertIsNotNone(item, component.errorString())
+        self.addCleanup(delete_qobject, item)
+        got = [item.property('dot')]
+        job.isPausedIfUnused.return_value = True    # the card appears in the running app
+        for step in (net.refreshUnusedAppRestricted, net.markUnusedAppCardSeen, net.unusedAppCardPressed):
+            step()
+            got.append(item.property('dot'))
+        net.openUnusedAppSettingsFromCard()
+        net.refreshUnusedAppRestricted()            # come back, the switch still on
+        self.assertEqual('still', net.unusedAppCard)
+        got.append(item.property('dot'))
+        self.assertEqual([False, True, True, False, False], got)
+
+
+# a row of a place and M3ListItem's own dot over the same headline and the same trailing box, at a width set from here
+_PLACES = wn._WINDOW_HEAD.replace('import "controls"', 'import QtTest\n\nimport "controls"') + r"""
+    @MIRRORING@
+    TestCase { id: tc; when: false; name: 'places' }
+    TextMetrics { id: tm }
+    property real w: 360
+    property bool on: false
+    property string name: SCENE_NAME
+    M3CheckOpenRow { id: row; width: app.w; headline: app.name; supporting: 'x'; iconName: 'save'; trouble: true; checked: true; dot: app.on }
+    M3ListItem {
+        id: ref; y: 400; width: app.w; headline: app.name; supporting: 'x'; headlineMaxLines: 100; badge: app.on
+        leadingIconName: 'save'; trailing: boxed
+    }
+    // as wide again as the dot and its gap: M3ListItem takes them from its headline, whose lines are then the row's
+    M3ListItem {
+        id: wide; y: 600; width: app.w + 4 + badgeItem.width; headline: app.name; supporting: 'x'; headlineMaxLines: 100
+        badge: true; leadingIconName: 'save'; trailing: boxed
+    }
+    Component { id: boxed; CheckBox { implicitWidth: Math.max(48, implicitContentWidth + leftPadding + rightPadding, implicitIndicatorWidth); implicitHeight: 48 } }
+    function _of(r) {
+        var dot = _all(r, 'm3Badge', []).filter(function(d) { return d.visible })[0]
+        var head = r.badgeItem.parent
+        var a = r.mapToItem(null, 0, 0), t = r.trailingItem.mapToItem(null, 0, 0)
+        return { width: r.width, height: r.implicitHeight, lines: head.lineCount, cut: head.truncated, trailing: [t.x - a.x, r.trailingItem.width],
+                 dot: dot ? [dot.mapToItem(null, 0, 0).x - a.x, dot.mapToItem(null, 0, 0).y - a.y, dot.width] : null }
+    }
+    function sweep(from, to, step) {
+        var out = []
+        for (var x = from; x <= to; x += step) {
+            app.w = x
+            app.on = false
+            tc.wait(15)
+            var off = [_of(row), _of(ref)]
+            app.on = true
+            tc.wait(15)
+            out.push({ w: x, row: [off[0], _of(row)], ref: [off[1], _of(ref)], wide: _of(wide) })
+        }
+        return JSON.stringify(out)
+    }
+}
+"""
+
+# a title of a card: an M3Text of the role titleSmall with the dot
+_CARD_TITLE = wn._WINDOW_HEAD + r"""
+    M3Text { id: title; x: 16; y: 40; width: 300; role: 'titleSmall'; wrapMode: Text.Wrap; text: 'VERSION'
+             M3Badge { id: dot; inRow: true; afterText: true } }
+    TextMetrics { id: tm; font: title.font; text: title.text }
+    function measure() { return JSON.stringify({ head: _box(title), box: _box(title), dot: _box(dot), advance: tm.advanceWidth }) }
+    function hideDot() { dot.visible = false; return measure() }
+}
+"""
+
+
+class TestTheDotsPlace(_Scenes):
+    """acceptance 9: the dot stands where M3ListItem puts its own, nothing is cut, no height changes when it comes"""
+
+    NAMES = {'file': '“platurum-channels-1a2b3c4d5e6f backup of my phone.txt”', 'arabic': 'النسخة الاحتياطية للقنوات على هاتفي القديم'}
+
+    def sweep(self, name, scale=100, mirrored=False):
+        scene = _PLACES.replace('SCENE_NAME', json.dumps(name)).replace('@MIRRORING@', _mirroring_lines() if mirrored else '')
+        keys = dict(qml_m3_text_scale=scale, **({'language': 'ar_SA'} if mirrored else {}))
+        r = self.play(scene, [['q', ['sweep', 220, 412, 6]]], keys=keys)[0]
+        self.assertEqual([], [x for x in self.said if 'Binding loop' in x])
+        return r
+
+    def test_the_row_of_a_place(self):
+        """linter part: in the mirrored runs the window's two LayoutMirroring lines are main.qml's, cut out as text"""
+        for label, scale, mirrored in (('file', 100, False), ('file', 150, False), ('file', 100, True), ('arabic', 100, True),
+                                       ('arabic', 150, True)):
+            with self.subTest(label=label, scale=scale, mirrored=mirrored):
+                rows = self.sweep(self.NAMES[label], scale, mirrored)
+                size = 6 if scale == 100 else 8
+                grown = 0
+                for r in rows:
+                    off, on = r['row']
+                    wide = r['wide']
+                    self.assertIsNone(off['dot'], r)
+                    self.assertEqual((off['height'], off['lines'], False, size), (on['height'], on['lines'], on['cut'], on['dot'][2]), r)
+                    # clear of the box beside it, inside the row
+                    x, (box, width) = on['dot'][0], on['trailing']
+                    if mirrored:
+                        self.assertGreaterEqual(x, box + width, r)
+                    else:
+                        self.assertLessEqual(x + size, box, r)
+                    # where M3ListItem puts its own over the same lines (in the mirrored app measured from the row's start, the right)
+                    self.assertEqual(wide['lines'], on['lines'], r)
+                    shift = wide['width'] - on['width'] if mirrored else 0
+                    self.assertAlmostEqual(wide['dot'][0] - shift, x, delta=0.5, msg=r)
+                    self.assertAlmostEqual(wide['dot'][1], on['dot'][1], delta=0.5, msg=r)
+                    grown += r['ref'][1]['height'] != r['ref'][0]['height']
+                # the control: the widths see a headline that its dot makes a line longer (M3ListItem narrows it)
+                self.assertGreater(grown, 0)
+
+    def test_the_title_of_a_card_at_the_top_of_its_capitals(self):
+        for scale, size in ((100, 6), (150, 8)):
+            with self.subTest(scale=scale):
+                r = self.play(_CARD_TITLE, [M, ['q', ['hideDot']], ['settle', 0.3], ['grab', 0]], keys={'qml_m3_text_scale': scale})
+                m, ink = r[0], r[3]
+                self.assertEqual(m['dot'][2], size)
+                self.assertAlmostEqual(m['dot'][0], m['head'][0] + m['advance'] + 4, delta=1)
+                self.assertAlmostEqual(m['dot'][1] - m['head'][1], ink, delta=1)
+
+    def test_the_card_narrow_large_and_mirrored(self):
+        """linter part as above. The last line of the title by a word wrap of its own over TextMetrics"""
+        measure = r"""
+    TextMetrics { id: tm }
+    function dotted() {
+        var t = _named(card, 'unusedAppCardTitle')
+        var d = _all(card, 'm3Badge', []).filter(function(x) { return x.visible })[0]
+        tm.font = t.font
+        var line = '', lines = 1
+        ;('' + t.text).split(' ').forEach(function(word) {
+            tm.text = line === '' ? word : line + ' ' + word
+            if (tm.advanceWidth > t.width && line !== '') { lines++; line = word } else { line = tm.text }
+        })
+        tm.text = line
+        return JSON.stringify({ title: _box(t), card: _box(card), dot: d ? _box(d) : null, last: tm.advanceWidth, lines: lines,
+                                drawn: t.lineCount, cut: t.truncated })
+    }
+}
+"""
+        for width, system, scale in WIDTHS:
+            for lang in ('en_UK', 'ru_RU', 'ar_SA'):
+                with self.subTest(width=width, scale=scale, lang=lang):
+                    ar = lang == 'ar_SA'
+                    scene = _CARD_MIRRORED if ar else _CARD
+                    steps = [['translate', lang]] if lang != 'en_UK' else []
+                    keys = dict(qml_m3_text_scale=scale, **({'language': lang} if ar else {}))
+                    r = self.play(scene[:-2] + measure, steps + [['q', ['dotted']], ['q', ['tapOpen']], ['q', ['dotted']]],
+                                  paused=True, system=system, width=width, keys=keys)
+                    lit, out = r[-3], r[-1]
+                    title, card, dot = lit['title'], lit['card'], lit['dot']
+                    self.assertEqual((lit['lines'], False), (lit['drawn'], lit['cut']))
+                    self.assertGreaterEqual(dot[0], card[0])
+                    self.assertLessEqual(dot[0] + dot[2], card[0] + card[2])
+                    end = title[0] + title[2] - lit['last'] - 4 - dot[2] if ar else title[0] + lit['last'] + 4
+                    self.assertAlmostEqual(dot[0], end, delta=1.5)
+                    line = title[3] / lit['drawn']
+                    self.assertGreaterEqual(dot[1], title[1] + line * (lit['drawn'] - 1))   # on the last line
+                    self.assertLess(dot[1], title[1] + line * (lit['drawn'] - 0.5))
+                    self.assertEqual((None, title, card), (out['dot'], out['title'], out['card']))
 
 
 # ------------------------------------------------------------------------------------- BR-391's Settings row, kept

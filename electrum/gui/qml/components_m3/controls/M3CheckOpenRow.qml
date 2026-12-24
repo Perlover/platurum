@@ -20,6 +20,9 @@ M3ListItem {
 
     property string iconName
     property bool trouble: false
+    // BR-729: the red dot after the headline, for what lit the dot of the Channels tab. Not M3ListItem's `badge`: that one
+    // narrows the headline while it is shown, which can add a line to a name that fills its column
+    property bool dot: false
     signal userToggled(bool checked)
     signal opened()
 
@@ -42,6 +45,13 @@ M3ListItem {
         button: root
     }
     on_FingerDownChanged: rowGuard.swiped = false
+
+    M3Badge {
+        parent: root.badgeItem.parent  // the headline
+        inRow: true
+        afterText: true
+        visible: root.dot
+    }
 
     leading: Component {
         M3Icon {

@@ -37,7 +37,8 @@ stand, its own turn in the test queue and its own 45 minutes; between two sessio
 A session that ended red, in an error or at its bound does not stop the ones after it (one run shows everything); a cancel
 does, and so does a session that never began (no APK). A session refused by the queue or the lock before it began is queued
 again, three times at most; one that began is never repeated. The exit code is 3 if a session ended so, else the first
-that is not 0; `smoke.txt` sums the run up with each session's minutes.
+that is not 0; `smoke.txt` sums the run up with each session's minutes and names every scenario green on its second try only,
+with its first red message (BR-724).
 
 **What runs is a copy of this directory**, taken when the command starts (`emu.py snapshot`; without `__pycache__/` and
 `*.pyc`): a tree edited while the run waits or runs changes nothing of it. `harness.commit` is the commit whose
@@ -144,7 +145,8 @@ the proof says how many (`expected_log_lines`). `allowlist.txt` would silence th
 | 529 place-persist-after-reboot | the half «after a force-stop» | not taken by S18: `s10.file.rewritten` holds it, red under `s10-no-persist` (`222590f0e-20261212-003855-prove`) |
 
 Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario red on an assertion is retried once and
-the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
+the retry is written into the verdict (`verdict.txt`: `retried once; first: …`) and said by `smoke-result` and the release
+gate (BR-724); a detector hit, a missing element or a
 timeout is never retried, nor a check its scenario names in `NO_RETRY` (BR-711: one red of it is the defect). `prove` never
 retries. What a scenario judged before a harness error stays in the verdict when it hands its checks over with the error (S28,
 S29): the scenario's `checks` of a smoke and `checks_before_error` of the measurements; the status stays `error`, exit 3. Not so when S28 fails on its WAY OUT (closing the readers, `as_before`):
@@ -255,6 +257,9 @@ in words naming both. Parts of different runs never make a smoke: a red
 scenario is not made up for by another run of it. A run of before BR-553 — `format` 1, one session, `verdict.json` in the
 run's own dir — is judged by the rules it was written under. So the smoke is run on the commit that is then tagged — the version already raised and committed —
 from a checkout without changes here (release README, "The release order": version commit → smoke → tag → release).
+A scenario red once and green on its retry is accepted, and the gate says so under the run it took: `retried: S<n> (part-<k>)
+was red, then green on its second try; first red: …` (BR-724; printable ASCII) — whether that red is a finding is decided by
+who releases, before the tag is signed.
 Its refusal names `make -C contrib/platurum/emulator smoke REF=<sha>` and, one line each, why every run of that commit
 here was not accepted. It lives in `emu.py`, not in `emutest/`, so it is not part of `harness.emutest`.
 

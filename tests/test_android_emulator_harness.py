@@ -681,6 +681,92 @@ class TestSmokeGateParts(_GateCase):
                               f'  {n}-5-smoke: part-02: not a part; part-2 of 2 is missing']), self.gate(a))
 
 
+class TestRetriedIsSaid(_GateCase):
+    """BR-724: a scenario red once and green on its retry is accepted, and both `smoke-result` (smoke.txt too) and `smoke-gate`
+    say so: its id, its part, the first red message, in printable ASCII; the decision and the exit code stay. The message of S7 is
+    the recorded one of the smoke ab3eebf3f-20261206-095008 (S7 red three times that day, green each time on its second try)"""
+
+    PARTS, part, run_dir = TestSmokeGateParts.PARTS, TestSmokeGateParts.part, TestSmokeGateParts.run_dir
+    put = TestSmokeGate.put
+    S7 = "expected B's request «Paid» (status 3) and B's side +50000 sat; got status 0, B's side 500000 → 500000 (+0)"
+    S7_SAID = ('expected B\'s request "Paid" (status 3) and B\'s side +50000 sat; got status 0, B\'s side 500000 -> 500000 (+0)')
+
+    def retry(self, name, sid, messages, **fields):
+        """the entry of `sid` in a written run, as runner.smoke writes a retry"""
+        for at, _d, files in os.walk(os.path.join(self.runs, name)):
+            if 'verdict.json' not in files:
+                continue
+            path = os.path.join(at, 'verdict.json')
+            with open(path) as f:
+                v = json.load(f)
+            for s in v['scenarios']:
+                if s['id'] == sid:
+                    s.update({'retried': True, 'first_messages': messages, **fields})
+            with open(path, 'w') as f:
+                json.dump(v, f)
+
+    def result(self, name):
+        """(exit code, the lines printed, whether smoke.txt holds the same)"""
+        d = os.path.join(self.runs, name)
+        r = subprocess.run([sys.executable, '-I', '-B', os.path.join(EMU, 'emu.py'), 'smoke-result', '--evidence', d],
+                           capture_output=True, text=True, timeout=60)
+        with open(os.path.join(d, 'smoke.txt'), encoding='utf-8') as f:
+            return r.returncode, r.stdout.splitlines(), f.read() == r.stdout
+
+    def test_a_run_of_parts(self):
+        n = f'{self.a[:9]}-1-smoke'
+        green = f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{n}'
+        summary = ['part-1: no session; S1 green S2 green', 'part-2: no session; S10 green', 'smoke: GREEN, every part']
+        self.run_dir(n, self.part(1), self.part(2))
+        self.assertEqual(((0, [green]), (0, summary, True)), (self.gate(self.a), self.result(n)))   # as before BR-724
+        self.retry(n, 'S2', [self.S7, 'a second red of the same try'])
+        self.retry(n, 'S10', ['«Open» — 1\u00a0500 sat, −2…\nand Проба \x07'])
+        said = [f'  retried: S2 (part-1) was red, then green on its second try; first red: {self.S7_SAID}',
+                '  retried: S10 (part-2) was red, then green on its second try; first red: "Open" - 1 500 sat, -2... and '
+                '\\u041f\\u0440\\u043e\\u0431\\u0430 \\x07']
+        self.assertEqual(((0, [green] + said), (0, summary + said, True)), (self.gate(self.a), self.result(n)))
+
+    def test_a_run_of_before_br_553(self):
+        n = f'{self.a[:9]}-1-smoke'
+        self.put(n, self.a)
+        self.retry(n, 'S2', [self.S7])
+        self.assertEqual((0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{n}',
+                              '  retried: S2 (a run without parts) was red, then green on its second try; first red: '
+                              + self.S7_SAID]), self.gate(self.a))
+
+    def test_it_is_said_of_the_run_that_is_named(self):
+        """two accepted runs: the gate names the last one and says the retries of that one only"""
+        old, new = f'{self.a[:9]}-1-smoke', f'{self.a[:9]}-2-smoke'
+        for n in (old, new):
+            self.run_dir(n, self.part(1), self.part(2))
+        self.retry(old, 'S2', [self.S7])
+        self.assertEqual((0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{new}']), self.gate(self.a))
+
+    def test_what_is_not_accepted_is_not_said_to_be(self):
+        """a scenario red on its second try too is red as before; a refused run gets its reasons only"""
+        n = f'{self.a[:9]}-1-smoke'
+        self.run_dir(n, self.part(1, result='red', exit=1, status={'S2': 'red'}), self.part(2))
+        before = self.gate(self.a), self.result(n)
+        self.retry(n, 'S2', [self.S7])
+        self.assertEqual(before, (self.gate(self.a), self.result(n)))
+        self.assertEqual((1, 1), (before[0][0], before[1][0]))
+        self.retry(n, 'S1', [self.S7])        # the green beside it: said by the summary of the run
+        self.assertEqual((before[0], before[1][1] + ['  retried: S1 (part-1) was red, then green on its second try; first red: '
+                                                     + self.S7_SAID]), (self.gate(self.a), self.result(n)[1]))
+
+    def test_a_message_of_no_form_changes_no_decision(self):
+        n = f'{self.a[:9]}-1-smoke'
+        got = {}
+        for label, messages in (('none', None), ('empty', []), ('a text', 'red'), ('a number', 5), ('long', ['x' * 400])):
+            shutil.rmtree(self.runs)
+            self.run_dir(n, self.part(1), self.part(2))
+            self.retry(n, 'S1', messages)
+            code, lines = self.gate(self.a)
+            got[label] = code, len(lines), lines[-1].split('first red: ')[-1]
+        self.assertEqual({'none': (0, 2, 'no message in the verdict'), 'empty': (0, 2, 'no message in the verdict'),
+                          'a text': (0, 2, 'red'), 'a number': (0, 2, '5'), 'long': (0, 2, 'x' * 297 + '...')}, got)
+
+
 class TestSmokeGatePrevious(_GateCase):
     """BR-651: _GateCase's repository with B tagged `v0.9.0` and A tagged `v1.0.0` (a tag on the gated commit itself is not
     the release it updates): the release A updates is v0.9.0 at B. HEAD stands on C, a commit above A, as release-tag.sh

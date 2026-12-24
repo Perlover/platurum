@@ -196,6 +196,7 @@ class QENetwork(QObject, QtEventListener):
     gossipUpdated = pyqtSignal()
     backgroundRestrictedChanged = pyqtSignal()
     unusedAppRestrictedChanged = pyqtSignal()
+    unusedAppCardTitleDotChanged = pyqtSignal()  # BR-729: with every unusedAppRestrictedChanged, and a press alone
     gossipMapChanged = pyqtSignal()  # the state of the network map (GossipMapState), on any change of it
 
     # shared signal for static properties
@@ -238,6 +239,10 @@ class QENetwork(QObject, QtEventListener):
         self._background_catch_up = None  # type: Optional[BackgroundCatchUpManager]
         self._channel_watch = None  # type: Optional[ChannelWatchManager]  # (Android: _init_channel_watch)
         self._unused_app_card_opened = False  # BR-539: «Open settings» of the card pressed, the tab not left since
+        # BR-729: the dot at the card's title, memory of the running app only. None: as the tab's own dot; True: the tab put
+        # its dot out, the card was not pressed since; False: «Open settings» or «Hide» pressed
+        self._unused_app_card_lit = None  # type: Optional[bool]
+        self.unusedAppRestrictedChanged.connect(self.unusedAppCardTitleDotChanged)
         if 'ANDROID_DATA' in os.environ:
             try:
                 self._init_background_catch_up()
@@ -646,6 +651,20 @@ class QENetwork(QObject, QtEventListener):
             self._logger.exception("could not tell whether the card about pausing the app was seen")
             return False
 
+    @pyqtProperty(bool, notify=unusedAppCardTitleDotChanged)
+    def unusedAppCardTitleDot(self):
+        """BR-729: the dot at the title of the card that lit the tab's dot, until the card is pressed"""
+        lit = getattr(self, '_unused_app_card_lit', None)
+        if lit is None:
+            return self.unusedAppCardDot
+        return lit and self.unusedAppCard == 'ask'
+
+    @pyqtSlot()
+    def unusedAppCardPressed(self):
+        """BR-729: a button of the card: the dot of its title goes out, nothing else of the card changes under the finger"""
+        self._unused_app_card_lit = False
+        self.unusedAppCardTitleDotChanged.emit()
+
     @pyqtProperty(str, notify=unusedAppRestrictedChanged)
     def unusedAppSwitchKind(self):
         """how this phone's settings name the switch: 'samsung' («Remove permissions if app is unused»), 'manage'
@@ -664,6 +683,8 @@ class QENetwork(QObject, QtEventListener):
         try:
             if manager and self._unused_app_card() == 'ask' and not manager.is_unused_app_card_seen():
                 manager.mark_unused_app_card_seen()
+                if getattr(self, '_unused_app_card_lit', None) is None:
+                    self._unused_app_card_lit = True  # BR-729: the card keeps the dot
                 self.unusedAppRestrictedChanged.emit()
         except Exception:
             self._logger.exception("could not record that the card about pausing the app was seen")
@@ -708,6 +729,11 @@ class QENetwork(QObject, QtEventListener):
     @pyqtSlot()
     def refreshUnusedAppRestricted(self):
         """to be called when the user comes back to the app: they might have changed it in the settings of the OS"""
+        try:
+            if self._unused_app_card() not in ('ask', 'still'):
+                self._unused_app_card_lit = None  # BR-729: the cause is gone, and the dot of the title with it
+        except Exception:
+            self._logger.exception("could not tell whether the card about pausing the app is still due")
         self.unusedAppRestrictedChanged.emit()
 
     @pyqtSlot()

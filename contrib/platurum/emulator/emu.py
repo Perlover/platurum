@@ -577,6 +577,36 @@ def run_gate_reasons(d, commit, ids, want=None) -> list:
     return out
 
 
+# BR-724: a scenario green only on its second try is accepted, and said: the decision is the person's who releases
+PLAIN = str.maketrans({'«': '"', '»': '"', '“': '"', '”': '"', '„': '"', '‘': "'", '’': "'", '—': '-', '–': '-', '−': '-',
+                       '…': '...', '→': '->', '←': '<-', '≈': '~', '×': 'x'})
+
+
+def plain(text) -> str:
+    """one line of printable ASCII (release-tag.sh drops everything else): the marks above by their ASCII, any other
+    character by its escape, so that nothing is lost without a trace; at most 300 characters"""
+    out = ' '.join(str(text).split()).translate(PLAIN).encode('ascii', 'backslashreplace').decode('ascii')
+    out = ''.join(c if ' ' <= c <= '~' else f'\\x{ord(c):02x}' for c in out)
+    return out if len(out) <= 300 else out[:297] + '...'
+
+
+def retried_lines(d) -> list:
+    """a line for every scenario of the run in `d` that is green on its second try only: its id, its part and the first red
+    message (verdict.json: `retried`, `first_messages`). A run of before BR-553 has one verdict and no part"""
+    out = []
+    for name in part_names(d) or ['']:
+        v, _why = load_part(d, name)
+        scenarios = v.get('scenarios') if isinstance(v, dict) else None
+        for s in scenarios if isinstance(scenarios, list) else []:
+            if not isinstance(s, dict) or not s.get('retried') or s.get('status') != 'green':
+                continue
+            first = s.get('first_messages')
+            first = first[0] if isinstance(first, list) and first else first
+            out.append(f'  retried: {plain(s.get("id"))} ({plain(name) or "a run without parts"}) was red, then green on its '
+                       f'second try; first red: {plain(first or "no message in the verdict")}')
+    return out
+
+
 def show_run(d) -> int:
     """a smoke's run: every part's verdict, then the run's; exit 0 only for a whole green one"""
     from emutest import verdict
@@ -596,7 +626,8 @@ def show_run(d) -> int:
 
 def cmd_smoke_result(a):
     """smoke.txt for a person: the sessions with their minutes, and whether the parts are one green run (the same
-    run_reasons the release gate uses); exit 0 only then"""
+    run_reasons the release gate uses), then the scenarios green on their second try only (BR-724); exit 0 only for a green
+    run"""
     lines = []
     for name in part_names(a.evidence):
         v, why = load_part(a.evidence, name)
@@ -610,6 +641,7 @@ def cmd_smoke_result(a):
     if any((v.get('smoke') or {}).get('only') for v in vs) or any(
             str((v.get('harness') or {}).get('commit')).endswith('-dirty') for v in vs):
         lines.append('not a smoke the release gate takes (ONLY=, or a harness of no commit)')
+    lines += retried_lines(a.evidence)
     body = '\n'.join(lines) + '\n'
     with open(os.path.join(a.evidence, 'smoke.txt'), 'w', encoding='utf-8') as f:
         f.write(body)
@@ -681,6 +713,8 @@ def cmd_smoke_gate(a):
     accepted, rejected = smoke_gate(a.runs, a.commit, ids, previous)
     if accepted:
         print(f'emulator: green smoke of {a.commit} ({span(ids)}): {os.path.join(a.runs, accepted[-1])}')
+        for line in retried_lines(os.path.join(a.runs, accepted[-1])):
+            print(line)
         return 0
     print(f'refused: no green emulator smoke of {a.commit} covering {span(ids)} in {a.runs}; '
           f'run make -C contrib/platurum/emulator smoke REF={a.commit} (in the background), then this command again')

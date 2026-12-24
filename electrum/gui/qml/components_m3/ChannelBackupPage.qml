@@ -30,6 +30,9 @@ M3Page {
         if (backup) {
             backup.beginEdit()
             backup.verifyIfStale()
+            // BR-729: this page opened by any way counts as pressing the backup's row on the Channels tab
+            if (typeof backup.dotRowPressed === 'function')
+                backup.dotRowPressed()
         }
     }
     Component.onDestruction: {
@@ -39,6 +42,13 @@ M3Page {
     Connections {
         target: root.backup
         function onClassified() { root.backup.commitIfValid() }
+    }
+
+    // BR-729: the places that lit the dot of the Channels tab; the row of a place pressed anywhere puts its dot out
+    readonly property var _dotPlaces: backup && backup.dotPlaces ? backup.dotPlaces : []
+    function _placePressed(placeId) {
+        if (backup && typeof backup.dotPlacePressed === 'function')
+            backup.dotPlacePressed(placeId)
     }
 
     function _toneColor(tone) {
@@ -57,6 +67,7 @@ M3Page {
     function openPlace(placeId) {
         if (!backup)
             return
+        _placePressed(placeId)
         var component = Qt.createComponent(Qt.resolvedUrl('BackupPlaceSheet.qml'))
         if (component.status !== Component.Ready) {
             console.log('M3: cannot load BackupPlaceSheet.qml')
@@ -259,6 +270,7 @@ M3Page {
                                 Layout.fillWidth: true
                                 iconName: placeRow.modelData.cloud ? 'cloud' : 'save'
                                 trouble: placeRow.modelData.trouble === true
+                                dot: trouble && root._dotPlaces.indexOf(placeRow.modelData.id) >= 0
                                 // BR-260 (plan v2 D2): the file in the cloud without quotes, its second line says where
                                 headline: placeRow.modelData.cloud ? placeRow.modelData.name
                                                                    : qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
@@ -267,6 +279,7 @@ M3Page {
                                 onUserToggled: (checked) => {
                                     // the call rebuilds this delegate: everything it needs is taken first
                                     var backup = root.backup, id = placeRow.modelData.id
+                                    root._placePressed(id)
                                     if (checked)
                                         backup.restoreDraftPlace(id)
                                     else
@@ -331,6 +344,7 @@ M3Page {
                                 onUserToggled: (checked) => {
                                     // the call rebuilds this delegate: everything it needs is taken first
                                     var backup = root.backup, id = placeRow.modelData.id
+                                    root._placePressed(id)
                                     backup.answerLocal(id, checked)
                                     backup.commitIfValid()
                                 }

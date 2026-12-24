@@ -1471,6 +1471,7 @@ class QEChannelBackup(QObject):
     _threadChanged = pyqtSignal()
     _mapChanged = pyqtSignal()
     shareRequested = pyqtSignal()
+    dotsChanged = pyqtSignal()  # BR-729: rowDot, dotPlaces (with every `changed`, and a press alone)
 
     # the app sets it (qeapp.ElectrumQmlApplication): an object made by QEWallet starts its threads only then — a QEWallet
     # made by a cell does not leave non-daemon threads behind; the cells start the object they measure themselves
@@ -1507,6 +1508,15 @@ class QEChannelBackup(QObject):
         # time of the last one; None: before this process); and the places whose refusal the dot has not told yet
         self._refused = {}           # type: Dict[str, Tuple[int, Optional[float]]]
         self._untold = set()         # type: Set[str]
+        # BR-729 (track channels-dot): where the dot of the Channels tab leads — the backup's row on the tab and the places on its
+        # page. Memory of the running app only, never stored. Changed together with the store's `dot` (inside its section) under a
+        # leaf lock: nothing else is locked while it is held
+        self._dots_lock = threading.Lock()
+        self._row_seen = False       # the tab put the button's dot out, the row was not pressed since
+        self._row_pressed = False    # the row was pressed while the button's dot is still lit (the page opened past the tab)
+        # the places that lit it; after a start with a stored dot: those that refuse
+        st = self._store()
+        self._lit_places = frozenset(p['id'] for p in st['places'] if st['dot'] and p.get('error') in FAILED)
         self._err_hash = {}          # place id -> the package hash its error was found with
         # track carry-harden (plan v1 D4, BR-338 E1): place id -> the `known` its last submitted job was judged with
         # (the coordinator thread only: _round → _due)
@@ -2257,6 +2267,7 @@ class QEChannelBackup(QObject):
             self._set_anchor(place_id, behind_since(place, self.package(), time.time()), reset=True)  # fix round 1 F1
             self._retry.pop(place_id, None)
             self._untold.discard(place_id)
+            self._put_place_out(place_id)  # BR-729: its cause is gone, whatever keeps the row's dot
             self._stalled.discard(place_id)
             self._place_verified(place_id)
         _logger.info(f'channel backup: place {place_id} written and read back: number {job.seq}, {len(job.ids)} records')
@@ -2341,6 +2352,7 @@ class QEChannelBackup(QObject):
         self._retry.pop(place_id, None)
         self._refused.pop(place_id, None)
         self._untold.discard(place_id)
+        self._put_place_out(place_id)
         self._stalled.discard(place_id)
         self._err_hash.pop(place_id, None)
         self._due_known.pop(place_id, None)
@@ -2468,16 +2480,19 @@ class QEChannelBackup(QObject):
             ran |= untold
         written_before = {p['id'] for p in places if p.get('written_ts')}
         raise_dot = False
+        lit = set()  # BR-729: the places that light it — for an incoming channel those that did not take it
         if new_incoming and state.number in (2, 3, 6):
             raise_dot = True
+            lit |= {p['id'] for p in places if not results.get(p['id'], PlaceResult(False)).ok}
         # review B F6 = A N3: only a write that ran in this round (in state 3 the dot came back after every round)
-        if state.number == 3 and any(not results[pid].ok and results[pid].error in FAILED for pid in ran):
-            raise_dot = True
+        refused = {pid for pid in ran if state.number == 3 and not results[pid].ok and results[pid].error in FAILED}
         # design v2 §4 and §6 E5 (the coordinator's decision, fix round 1): in state 4, once — a place the wallet HAD
         # written fails by itself in a write of this round (not a file the user saw refused in the sheet)
-        if state.number == 4 and any(results[pid].error in ('gone', 'no_access') and pid in written_before
-                                     and before.get(pid) not in FAILED for pid in ran):
+        refused |= {pid for pid in ran if state.number == 4 and results[pid].error in ('gone', 'no_access')
+                    and pid in written_before and before.get(pid) not in FAILED}
+        if refused:
             raise_dot = True
+            lit |= refused
         if raise_dot:
             with self._lock:
                 self._untold.clear()  # the dot tells them all
@@ -2485,6 +2500,7 @@ class QEChannelBackup(QObject):
             def fn(st):  # the store read again: a later round may have written everything meanwhile
                 if not dot_settled(st, self.package().hash):
                     st['dot'] = True
+                    self._light_inside({p['id'] for p in st['places'] if p['id'] in lit and p.get('error')})
             try:
                 self._update(fn)
             except WalletStopped:
@@ -2500,18 +2516,47 @@ class QEChannelBackup(QObject):
 
     def _settle_dot(self, store: dict, settled: Callable[[dict], bool]) -> bool:
         """BR-722 (plan v2 D6): the dot goes out when its cause is gone, judged again inside the store section (`settled` is a pure
-        look at the store); False: the wallet stopped. `store`: a snapshot — no section at all while there is nothing to do"""
-        if not store['dot'] or not settled(store):
+        look at the store); False: the wallet stopped. `store`: a snapshot — no section at all while there is nothing to do.
+        BR-729: the dots inside go out with it, also when the opened tab put the button's dot out before (nothing is stored then)"""
+        if not settled(store):
+            return True
+        if not store['dot']:
+            if self._row_seen or self._row_pressed or self._lit_places:
+                with self.wallet.db.lock:
+                    st = self._store()
+                    if not st['dot'] and settled(st):
+                        self._settle_inside()
             return True
 
         def fn(st):
             if settled(st):
                 st['dot'] = False
+                self._settle_inside()
         try:
             self._update(fn)
         except WalletStopped:
             return False
         return True
+
+    # --- BR-729: the dots inside the Channels tab. _light_inside and _settle_inside go with the store's `dot`: their callers hold
+    # the db's lock (QEChannelGate._show too). _put_place_out touches no `dot`: any thread calls it, _dots_lock is enough ---
+
+    def _light_inside(self, place_ids: Set[str]) -> None:
+        """the button's dot was lit (again): the row carries it whatever was pressed before, and so do these places"""
+        with self._dots_lock:
+            self._row_pressed = False
+            self._lit_places |= place_ids
+
+    def _settle_inside(self) -> None:
+        with self._dots_lock:
+            self._row_seen = self._row_pressed = False
+            self._lit_places = frozenset()
+
+    def _put_place_out(self, place_id: str) -> bool:
+        with self._dots_lock:
+            was = place_id in self._lit_places
+            self._lit_places -= {place_id}
+            return was
 
     # --- the API for slices 2 and 3 (plan v2 §2) ---
 
@@ -2588,6 +2633,7 @@ class QEChannelBackup(QObject):
         """BR-569: every `changed` notifies the state row; the row its readers read now is the next comparison's base"""
         self._shown_state = None
         self.stateChanged.emit()
+        self.dotsChanged.emit()
 
     def _on_map_event(self, *args) -> None:
         """BR-569: gossip_db_loaded / ln_gossip_sync_progress (the asyncio thread): the GUI thread looks again"""
@@ -2631,6 +2677,23 @@ class QEChannelBackup(QObject):
     @pyqtProperty(bool, notify=changed)
     def dot(self):
         return bool(self._store()['dot'])
+
+    @pyqtProperty(bool, notify=dotsChanged)
+    def rowDot(self):
+        """BR-729: the dot at the title of the backup's row on the Channels tab: what lit the button's dot, until the row is
+        pressed (dotRowPressed) or the cause is gone — the opened tab puts out the button's alone (dotSeen)"""
+        return self._row_seen or (not self._row_pressed and bool(self._store()['dot']))
+
+    @pyqtProperty('QVariantList', notify=dotsChanged)
+    def dotPlaces(self):
+        """BR-729: the ids of the places that carry a dot on the page «Channel backup»: those that lit the button's dot, not
+        pressed since (dotPlacePressed) and still in trouble (framed as well: place_trouble)"""
+        lit = self._lit_places
+        if not lit:
+            return []
+        package, verified, anchors, now = self.package(), set(self._verified), self.anchors(), time.time()
+        return [p['id'] for p in self._store()['places']
+                if p['id'] in lit and place_trouble(p, package, verified, anchors, now)]
 
     @pyqtProperty(bool, notify=changed)
     def hasPackage(self):
@@ -2739,6 +2802,10 @@ class QEChannelBackup(QObject):
         if store['dot']:
             try:
                 def fn(st):
+                    if st['dot']:  # BR-729: the row keeps it, unless it was pressed already
+                        with self._dots_lock:
+                            self._row_seen = self._row_seen or not self._row_pressed
+                            self._row_pressed = False
                     st['dot'] = False
                 self._update(fn)
             except WalletStopped:
@@ -2751,6 +2818,24 @@ class QEChannelBackup(QObject):
                 controller.cancelIncomingChannelNotification()
         except Exception:
             pass
+
+    @pyqtSlot()
+    def dotRowPressed(self):
+        """BR-729: the backup's row on the Channels tab, a button in it, or the page «Channel backup» opened by any way. The
+        button's dot is not touched"""
+        with self.wallet.db.lock:
+            dot = bool(self._store()['dot'])
+            with self._dots_lock:
+                was = self._row_seen or (dot and not self._row_pressed)
+                self._row_seen, self._row_pressed = False, dot
+        if was:
+            self.dotsChanged.emit()
+
+    @pyqtSlot(str)
+    def dotPlacePressed(self, place_id):
+        """BR-729: the row of a place on the page «Channel backup»"""
+        if self._put_place_out(place_id):
+            self.dotsChanged.emit()
 
     @pyqtSlot()
     def verifyIfStale(self):

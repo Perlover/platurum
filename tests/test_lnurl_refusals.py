@@ -7,18 +7,23 @@ Network.async_send_http_on_proxy, as aiohttp and util.make_aiohttp_session raise
 - TestTheInvoice: the second request (PaymentIdentifier._do_finalize): an invoice for another amount, one that cannot be
   read, an HTTP error, a page instead of JSON, a closed port, a dropped connection, a timeout, the proxy's failure. The text
   in English and in Russian (the shipped catalog); no invoice to pay is left; the log names the cause, and for another amount
-  it is the very line the emulator's S29 looks for (scenarios/s29.py, WRONG_AMOUNT_LOG).
-- TestTheFirstRequest: the same of the first request of a bare LNURL (_do_resolve).
+  it is the very line the emulator's S29 looks for (scenarios/s29.py, WRONG_AMOUNT_LOG). Every payment has a comment and a
+  token in the address of its service: neither is in any line of the log, of any level.
+- TestTheFirstRequest: the same of the first request of a bare LNURL (_do_resolve); a redirect to a host that is not there
+  names that host; a `callback` that is no address.
+- In both: a proxy that hangs up in the middle of its greeting (a real one here), a host name that is too long.
 Expected values: literals by hand (the sentences and their translations as the catalog had them before the track).
 """
 import asyncio
+import logging
 import re
+from types import SimpleNamespace
 from unittest import mock
 
 import aiohttp
 
 from electrum.lnurl import LNURL6Data
-from electrum.network import Network
+from electrum.network import Network, ProxySettings
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 
 from .i18n_fixtures import LoaderStateMixin
@@ -39,6 +44,8 @@ NOT_UNDERSTOOD = ('127.0.0.1 gave an answer the wallet does not understand.',
                   'Сайт 127.0.0.1 прислал ответ, который кошелёк не понимает.')
 NOT_CONNECTED = ('Could not connect: 127.0.0.1', 'Не удалось подключиться: 127.0.0.1')
 SILENT = ('127.0.0.1 did not answer. Try again later.', '127.0.0.1 не ответил. Попробуйте позже.')
+GENERAL = ('The payment could not be made.', 'Не удалось выполнить платёж.')
+COMMENT, TOKEN = 'coffee for Anna', 'k7Zq'
 # contrib/platurum/emulator/scenarios/s29.py:69, copied by hand
 S29_LOG = r"_do_finalize\(\) got error: Exception\('lnurl returned invoice with wrong amount'\)$"
 
@@ -78,7 +85,7 @@ class _Refusals(LoaderStateMixin, _Sites):
             for name, (url, raises) in self.cases().items():
                 with self.subTest(case=name, lang=lang):
                     pi = await ask(url)
-                    with self.assertLogs('electrum', 'INFO') as logs:
+                    with self.assertLogs('electrum', 'DEBUG') as logs:
                         if raises is None:
                             await self.go(pi)
                         else:
@@ -86,15 +93,39 @@ class _Refusals(LoaderStateMixin, _Sites):
                                 await self.go(pi)
                     self.assertEqual((PaymentIdentifierState.ERROR, expected[name][column], None),
                                      (pi.state, pi.error, pi.bolt11))
-                    self.assertEqual(1, sum(cause[name] in r.getMessage() for r in logs.records), logs.output)
+                    self.assertEqual(1, sum(cause[name] in r.getMessage() for r in logs.records
+                                            if r.levelno >= logging.INFO), logs.output)
+                    self.no_secret(logs)
+
+    def no_secret(self, logs):
+        said = '\n'.join(logs.output)
+        self.assertEqual([], [x for x in (COMMENT, COMMENT.replace(' ', '+'), 'Anna', TOKEN) if x in said], said)
+
+    async def hung_up(self, pi):
+        """through a proxy that hangs up after the first bytes of its greeting"""
+        async def handle(reader, writer):
+            await reader.readexactly(3)
+            writer.write(b'\x05\x00')
+            await writer.drain()
+            await reader.read(100)
+            writer.close()
+        server = await asyncio.start_server(handle, '127.0.0.1', 0)
+        settings = ProxySettings()
+        settings.enabled, settings.mode, settings.host = True, 'socks5', '127.0.0.1'
+        settings.port = str(server.sockets[0].getsockname()[1])
+        try:
+            with mock.patch.object(Network, 'get_instance', return_value=SimpleNamespace(proxy=settings)):
+                await self.go(pi)
+        finally:
+            server.close()
 
 
 def pay_pi(callback) -> PaymentIdentifier:
     pi = PaymentIdentifier(None, 'pay@coffee.example')
     pi._type = PaymentIdentifierType.LNADDR
     pi.lnurl = 'https://coffee.example/.well-known/lnurlp/pay'
-    pi.lnurl_data = LNURL6Data(callback_url=callback, max_sendable_sat=10_000, min_sendable_sat=1,
-                               metadata_plaintext='', comment_allowed=0)
+    pi.lnurl_data = LNURL6Data(callback_url=callback + '?token=' + TOKEN, max_sendable_sat=10_000, min_sendable_sat=1,
+                               metadata_plaintext='', comment_allowed=100)
     pi.set_state(PaymentIdentifierState.LNURLP_FINALIZE)
     return pi
 
@@ -103,7 +134,7 @@ class TestTheInvoice(_Refusals):
 
     @staticmethod
     async def go(pi):
-        await pi._do_finalize(amount_sat=1000, can_show_success_action=True)
+        await pi._do_finalize(amount_sat=1000, comment=COMMENT, can_show_success_action=True)
 
     async def test_the_request_fails(self):
         async def ask(url):
@@ -123,12 +154,27 @@ class TestTheInvoice(_Refusals):
             for path in ('/other', '/garbage'):
                 with self.subTest(path=path, lang=lang):
                     pi = pay_pi(self.a.url(path))
-                    with self.assertLogs('electrum', 'ERROR') as logs:
+                    with self.assertLogs('electrum', 'DEBUG') as logs:
                         await self.go(pi)
+                    self.no_secret(logs)
+                    errors = [r for r in logs.records if r.levelno >= logging.ERROR]
                     self.assertEqual((PaymentIdentifierState.ERROR, REFUSED[column], None),
                                      (pi.state, pi.error, pi.bolt11))
-                    self.assertEqual(1, len(logs.records), logs.output)   # S29 counts one ERROR line of a refusal
-                    self.assertEqual(path == '/other', bool(re.search(S29_LOG, logs.records[0].getMessage())), logs.output)
+                    self.assertEqual(1, len(errors), logs.output)   # S29 counts one ERROR line of a refusal
+                    self.assertEqual(path == '/other', bool(re.search(S29_LOG, errors[0].getMessage())), logs.output)
+
+    async def test_the_request_cannot_be_made(self):
+        for column, lang in enumerate((None, 'ru_RU')):
+            if lang:
+                self.install_shipped_fork(lang)
+            for name, url, go in (('proxy', self.a.url('/x'), self.hung_up),
+                                  ('name', 'https://' + 'a' * 70 + '.example/x', self.go)):
+                with self.subTest(case=name, lang=lang):
+                    pi = pay_pi(url)
+                    with self.assertLogs('electrum', 'DEBUG') as logs:
+                        await go(pi)
+                    self.assertEqual((PaymentIdentifierState.ERROR, GENERAL[column], None), (pi.state, pi.error, pi.bolt11))
+                    self.no_secret(logs)
 
 
 class TestTheFirstRequest(_Refusals):
@@ -154,6 +200,33 @@ class TestTheFirstRequest(_Refusals):
                 pi = PaymentIdentifier(None, lnurl_of(self.a.url(path)))
                 await self.go(pi)
                 self.assertEqual((PaymentIdentifierState.ERROR, NOT_UNDERSTOOD[0]), (pi.state, pi.error))
+
+    async def test_a_callback_that_is_no_address(self):
+        for column, lang in enumerate((None, 'ru_RU')):
+            if lang:
+                self.install_shipped_fork(lang)
+            for i, callback in enumerate((None, 5, 'https://[bad')):
+                with self.subTest(callback=callback, lang=lang):
+                    self.a.routes[f'/c{i}'] = (200, {}, pay_request(callback))
+                    pi = PaymentIdentifier(None, lnurl_of(self.a.url(f'/c{i}')))
+                    await self.go(pi)
+                    self.assertEqual((PaymentIdentifierState.ERROR, NOT_UNDERSTOOD[column]), (pi.state, pi.error))
+
+    async def test_nobody_was_asked(self):
+        long = 'a' * 70 + '.example'
+        for name, url, go, host in (('proxy', self.a.url('/x'), self.hung_up, '127.0.0.1'),
+                                    ('name', f'https://{long}/x', self.go, long)):
+            with self.subTest(case=name):
+                pi = PaymentIdentifier(None, lnurl_of(url))
+                await go(pi)
+                self.assertEqual((PaymentIdentifierState.ERROR, f'Could not connect: {host}'), (pi.state, pi.error))
+
+    async def test_a_redirect_to_a_host_that_is_not_there(self):
+        self.a.routes['/r'] = (302, {'Location': f'https://localhost:{self.closed_port}/x'}, b'{}')
+        pi = PaymentIdentifier(None, lnurl_of(self.a.url('/r')))   # the link's host is 127.0.0.1, and it did answer
+        await self.go(pi)
+        self.assertEqual((PaymentIdentifierState.ERROR, 'Could not connect: localhost', 1),
+                         (pi.state, pi.error, self.a.count('/r')))
 
     async def test_a_link_that_is_not_https_asks_nobody(self):
         # no translated sentence says it yet: as before the track

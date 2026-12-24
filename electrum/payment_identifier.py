@@ -644,6 +644,16 @@ class PaymentIdentifier(Logger):
                     self.logger.error(f"_do_resolve() got error: {e!r}")
                     self.set_state(PaymentIdentifierState.ERROR)
                     return
+                except Exception as e:
+                    # what lnurl.py lets through as it came: a proxy that hangs up in the middle of its greeting (EOFError)
+                    # and a host name that cannot be looked up (UnicodeError) — nobody was asked; else a field of the
+                    # answer that is not what it should be
+                    host = ascii_host(host_of_url(self.lnurl))
+                    self.error = (_('Could not connect: {}') if isinstance(e, (EOFError, UnicodeError))
+                                  else _('{} gave an answer the wallet does not understand.')).format(host)
+                    self.logger.error(f"_do_resolve() got error: {e!r}")
+                    self.set_state(PaymentIdentifierState.ERROR)
+                    return
                 if self._lnurl_expected_tag and self._lnurl_expected_tag != (
                         'payRequest' if isinstance(data, LNURL6Data) else 'withdrawRequest'):
                     # Platurum (BR-566, D4): `lnurlw://` answered by a payRequest never opens Pay (and back)
@@ -708,7 +718,8 @@ class PaymentIdentifier(Logger):
         if kind == 'status':
             return _('The LNURL server answered with an error:') + f'\nHTTP {status}'
         if kind == 'unreachable':
-            return _('Could not connect: {}').format(host)
+            # after a redirect it is another host than the link's: aiohttp names the one that is not there
+            return _('Could not connect: {}').format(ascii_host(getattr(e.__cause__, 'host', None) or host))
         if kind == 'no_answer':
             return _('{} did not answer. Try again later.', context='ChannelBackup').format(host)
         if kind == 'bad_answer':
@@ -837,7 +848,7 @@ class PaymentIdentifier(Logger):
             self.bolt11 = invoice
             self.set_state(PaymentIdentifierState.AVAILABLE)
         except Exception as e:
-            self.error = refused_text or str(e)
+            self.error = refused_text or _('The payment could not be made.')  # the cause is in the log
             self.logger.error(f"_do_finalize() got error: {e!r}")
             self.set_state(PaymentIdentifierState.ERROR)
         finally:

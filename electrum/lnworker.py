@@ -1708,6 +1708,10 @@ class PaySession(Logger):
     # Platurum (BR-699, track inbound-fee D5): after refusals over this many different ways into a node, no other node
     # forwards to it for the rest of the payment: its outgoing price may be the false one, whatever the way in
     REFUSED_WAYS_IN_PER_NODE = 2
+    # Platurum (BR-721, track dry-partner): see price_climb
+    PRICE_CLIMB_AFTER_FAILURES = 10
+    PRICE_CLIMB_PER_FAILURE = 0.2
+    MAX_PRICE_CLIMB = 5  # weaker than what a failure of the node pair or of the next node weighs, see PAIR_FAILURE_PENALTY_FACTOR
 
     def __init__(
             self,
@@ -1764,6 +1768,9 @@ class PaySession(Logger):
         # Platurum (BR-501, track pay-ceiling D1): (node, the node after its failed channel) ->
         # {the failed channel: the smallest part amount, in msat, it failed for}. For this payment only.
         self._failed_directions = {}  # type: Dict[Tuple[bytes, bytes], Dict[ShortChannelID, int]]
+        # Platurum (BR-721, track dry-partner): how many htlcs of the payment a node on the way had no liquidity to pass on
+        # (temporary channel failure). Without those of a payment we forward.
+        self.num_failed_for_liquidity = 0
         # Platurum (BR-699, track inbound-fee D5): (node, the channel an htlc arrived over, what we took for the node's
         # inbound fee there: base in msat, millionths) it refused as paid too little. For this payment only.
         self._refused_ways_in = set()  # type: Set[Tuple[bytes, ShortChannelID, int, int]]
@@ -1784,6 +1791,21 @@ class PaySession(Logger):
         (each part of a multi-part payment counts). The fee budget still applies.
         """
         return min(1 + self.num_failed_htlcs / self.FAILED_HTLCS_PER_PENALTY_WEIGHT, self.MAX_PENALTY_WEIGHT)
+
+    def count_failure_for_liquidity(self) -> None:
+        """Platurum (BR-721, track dry-partner): a node on the way had no liquidity to pass an htlc of the payment on"""
+        self.num_failed_for_liquidity += 1
+
+    def price_climb(self) -> float:
+        """Platurum (BR-721, track dry-partner): how much less the next search trusts the channels the cheaper they are, see
+        lnrouter.PRICE_CLIMB_UP_TO_MILLIONTHS. A partner of ours with one low price for all its channels, most of them without
+        liquidity, is the cheapest way to anywhere: its channels are tried one by one, each into another node, until the time
+        is up. So from the 11th failure for liquidity on, the search after every other one looks for a dearer path, the more
+        the more have failed. The searches in between go on as before: the liquidity may be in a cheap channel after all."""
+        n = self.num_failed_for_liquidity - self.PRICE_CLIMB_AFTER_FAILURES
+        if n <= 0 or n % 2 == 0:
+            return 0
+        return min(self.MAX_PRICE_CLIMB, self.PRICE_CLIMB_PER_FAILURE * n)
 
     def maybe_raise_trampoline_fee(self, htlc_log: HtlcLog):
         if htlc_log.trampoline_fee_level == self.trampoline_fee_level:
@@ -4092,6 +4114,8 @@ class LNWallet(Logger):
                 self.logger.info("htlc failed at the recipient's only way in: the payment ends, nothing is recorded")
                 raise RecipientUnavailable()
             if not is_forwarding and code == OnionFailureCode.TEMPORARY_CHANNEL_FAILURE:
+                # (dry-partner) counted here: record_failed_direction leaves out the channels into the destination
+                paysession.count_failure_for_liquidity()
                 # (pay-ceiling D1) the direction the erring node could not forward to, for the rest of this payment
                 paysession.record_failed_direction(
                     route=route, sender_idx=sender_idx,
@@ -4760,7 +4784,8 @@ class LNWallet(Logger):
         if not paysession.uses_trampoline and paysession.penalty_weight() != 1:
             self.logger.info(
                 f"path finding with the penalties weighted {paysession.penalty_weight()}, "
-                f"after {paysession.num_failed_htlcs} failed htlcs")
+                f"after {paysession.num_failed_htlcs} failed htlcs; price climb {paysession.price_climb():.1f}, "
+                f"after {paysession.num_failed_for_liquidity} failures for liquidity")
         if channels:
             my_active_channels = channels
         else:
@@ -4904,6 +4929,7 @@ class LNWallet(Logger):
                     # the first pass was sent: the routes are yielded only once every part of a configuration has one.
                     by_amount = not we_are_forwarding and fwd_trampoline_onion is None
                     dry_directions = paysession.dry_directions()
+                    price_climb = paysession.price_climb()
                     paysession.path_is_given = full_path is not None
                     refused_ways_in = paysession.refused_ways_in(self.channel_db) if self.channel_db else None
                     for shares_by_amount in ((True, False) if by_amount else (False,)):
@@ -4933,6 +4959,7 @@ class LNWallet(Logger):
                                         part_budget=part_budget,
                                         dry_directions=dry_directions,
                                         refused_ways_in=refused_ways_in,
+                                        price_climb=price_climb,
                                     )
                                     dest_amount_msat, dest_budget, dest_cltv_delta = self._blinded_route_target(
                                         paysession, blinded_path, part_amount_msat, part_budget)
@@ -4958,6 +4985,7 @@ class LNWallet(Logger):
                                             penalty_weight=paysession.penalty_weight(),
                                             dry_directions=dry_directions,
                                             refused_ways_in=refused_ways_in,
+                                            price_climb=price_climb,
                                         ))
                                 if not is_route_within_budget(
                                         route, budget=dest_budget,
@@ -5064,6 +5092,7 @@ class LNWallet(Logger):
             part_budget: PaymentFeeBudget,
             dry_directions: Optional[DryDirections] = None,
             refused_ways_in: Optional[RefusedWaysIn] = None,
+            price_climb: float = 0,
     ) -> Tuple[int, BlindedPathInfo, LNPaymentRoute]:
         """Selects the invoice blinded path to use for a single htlc and creates a route to
         its introduction node. Prefers a direct channel to an introduction node, otherwise
@@ -5104,6 +5133,7 @@ class LNWallet(Logger):
                         penalty_weight=paysession.penalty_weight(),
                         dry_directions=dry_directions,
                         refused_ways_in=refused_ways_in,
+                        price_climb=price_climb,
                     ))
                 except NoPathFound:
                     continue
@@ -5153,6 +5183,7 @@ class LNWallet(Logger):
             penalty_weight: float = 1,  # of the costs other than fees, see PaySession.penalty_weight
             dry_directions: Optional[DryDirections] = None,  # see PaySession.dry_directions (pay-ceiling D1)
             refused_ways_in: Optional[RefusedWaysIn] = None,  # see PaySession.refused_ways_in (inbound-fee D5)
+            price_climb: float = 0,  # see PaySession.price_climb (dry-partner)
     ) -> LNPaymentRoute:
 
         my_sending_aliases = set(chan.get_local_scid_alias() for chan in my_sending_channels)
@@ -5231,7 +5262,8 @@ class LNWallet(Logger):
             my_sending_channels=my_sending_channels,
             private_route_edges=private_route_edges,
             dry_directions=dry_directions,
-            refused_ways_in=refused_ways_in)
+            refused_ways_in=refused_ways_in,
+            price_climb=price_climb)
         search_info = {}
         try:
             route = find_route(max_fee_msat=max_fee_msat, penalty_weight=penalty_weight, search_info=search_info)

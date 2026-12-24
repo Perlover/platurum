@@ -29,7 +29,7 @@ from typing import Sequence, Tuple, Optional, Dict, List, TYPE_CHECKING, Set, Ca
 import time
 import threading
 from threading import RLock
-from math import inf
+from math import inf, log
 import dataclasses
 from functools import partial
 
@@ -94,6 +94,14 @@ OFFLINE_NODE_PENALTY_MSAT = 10**12
 DRY_DIRECTION_PENALTY_MSAT = 10**11
 # node -> {the node after its channel: the smallest part amount, in msat, the direction counts as dry for}
 DryDirections = Mapping[bytes, Mapping[bytes, int]]
+
+
+# Platurum (BR-721, track dry-partner): when a payment has met many channels without liquidity, some of its searches trust the
+# cheap channels less, whatever node they are of (see PaySession.price_climb): where liquidity is scarce it is expensive, as
+# above. A channel that charges nothing gets price_climb times the default penalty, one that charges this many millionths of
+# the amount or more gets none, and in between it goes with the logarithm of the price. No channel is excluded.
+PRICE_CLIMB_UP_TO_MILLIONTHS = 2000
+_LOG_OF_PRICE_CLIMB_UP_TO = log(1 + PRICE_CLIMB_UP_TO_MILLIONTHS)
 
 
 class RefusedWaysIn(NamedTuple):
@@ -700,6 +708,7 @@ class LiquidityHintMgr:
         *,
         amount_msat: int,
         policy: Optional[EdgePolicy] = None,
+        price_climb: float = 0,
     ) -> float:
         """Gives a penalty when sending from node1 to node2 over channel_id with an
         amount in units of millisatoshi. policy is that of the channel in that direction.
@@ -720,6 +729,8 @@ class LiquidityHintMgr:
         and DEFAULT_PENALTY_PROPORTIONAL_MILLIONTH. A base _and_ relative penalty
         was chosen such that the penalty will be able to compete with the regular
         base and relative fees.
+
+        price_climb: see PRICE_CLIMB_UP_TO_MILLIONTHS.
         """
         # note: self.lock is not taken for performance reasons, as we are called ~100k times per path-finding,
         #       and just acquiring+releasing locks that many times is expensive(?).
@@ -798,6 +809,10 @@ class LiquidityHintMgr:
         if node_failed:
             likely_cannotsend_factor += NODE_FAILURE_PENALTY_FACTOR
         likely_cannotsend_factor += OLD_FAILURE_PENALTY_FACTOR * old_failure_weight
+        if price_climb and policy is not None:
+            fee_millionths = policy[1] + policy[0] * 1_000_000 // amount_msat
+            if fee_millionths < PRICE_CLIMB_UP_TO_MILLIONTHS:
+                likely_cannotsend_factor += price_climb * (1 - log(1 + fee_millionths) / _LOG_OF_PRICE_CLIMB_UP_TO)
         price_penalty_msat = 0
         if node_failed and highest_failed_fee_msat and policy is not None:
             # see NODE_FAILURE_PRICE_STEP
@@ -1103,6 +1118,7 @@ class LNPathFinder(Logger):
             penalty_weight: float = 1,
             channel_policy_backwards: Optional[Policy],  # of end_node
             supports_var_onion: Dict[int, bool],  # remembered for one search: feature bits -> the answer
+            price_climb: float = 0,
     ) -> Tuple[float, int]:
         """Heuristic cost (distance metric) of going through a channel.
         Returns (heuristic_cost, fee_for_edge_msat): the outgoing fee of start_node.
@@ -1172,7 +1188,8 @@ class LNPathFinder(Logger):
         # the payment and penalize edges that cannot
         liquidity_penalty = self.liquidity_hints.penalty(
             start_node, end_node, short_channel_id, amount_msat=payment_amt_msat,
-            policy=(route_edge.fee_base_msat, route_edge.fee_proportional_millionths, route_edge.cltv_delta))
+            policy=(route_edge.fee_base_msat, route_edge.fee_proportional_millionths, route_edge.cltv_delta),
+            price_climb=price_climb)
         if penalty_weight != 1 and liquidity_penalty != inf:
             # (with a weight of 1e-9, the other costs of a path stay below 1 msat for amounts
             #  up to about 0.1 BTC; for larger ones, they may outweigh a difference in fees of a few msat)
@@ -1221,6 +1238,7 @@ class LNPathFinder(Logger):
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
             refused_ways_in: Optional[RefusedWaysIn] = None,
+            price_climb: float = 0,
             ways_in_with_discount: Optional[Mapping[bytes, WaysInWithDiscount]] = None,
     ) -> Dict[bytes, PathEdge]:
         """Returns the next hop of the nodes that were reached: followed from nodeA, if it is among them, they are the path to
@@ -1239,6 +1257,9 @@ class LNPathFinder(Logger):
             node_info = self.channel_db.get_node_info_for_node_id(nodeB)
             if not node_filter(nodeB, node_info):
                 return {}
+
+        if not penalty_weight:  # looking for the lowest fees
+            price_climb = 0
 
         # run Dijkstra
         # The search is run in the REVERSE direction, from nodeB to nodeA,
@@ -1422,6 +1443,7 @@ class LNPathFinder(Logger):
                     penalty_weight=penalty_weight,
                     channel_policy_backwards=endnode_policy,
                     supports_var_onion=supports_var_onion,
+                    price_climb=price_climb,
                 )
                 edge_cost += way_in_cost_msat
                 if penalty_weight and self._is_node_likely_offline(edge_startnode, now=now):
@@ -1502,6 +1524,7 @@ class LNPathFinder(Logger):
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
             refused_ways_in: Optional[RefusedWaysIn] = None,
+            price_climb: float = 0,
     ) -> Optional[LNPaymentPath]:
         """Return a path from nodeA to nodeB.
         With max_fee_msat, paths whose fees (not counting the first channel) exceed it are not considered,
@@ -1513,6 +1536,7 @@ class LNPathFinder(Logger):
         for its discount leads back to a node of its own, or a channel does not take its amount, see htlc_minimum_msat.)
         dry_directions: see DRY_DIRECTION_PENALTY_MSAT.
         refused_ways_in: see RefusedWaysIn.
+        price_climb: see PRICE_CLIMB_UP_TO_MILLIONTHS; not applied with a penalty_weight of 0.
         """
         assert type(nodeA) is bytes
         assert type(nodeB) is bytes
@@ -1536,7 +1560,8 @@ class LNPathFinder(Logger):
             penalty_weight=penalty_weight,
             search_info=search_info,
             dry_directions=dry_directions,
-            refused_ways_in=refused_ways_in)
+            refused_ways_in=refused_ways_in,
+            price_climb=price_climb)
         previous_hops = search(ways_in_with_discount=ways_in_with_discount)
         if nodeA not in previous_hops and ways_in_with_discount:
             # Platurum (BR-709): what is looked at early can take the place of the path without a discount and then lead
@@ -1643,6 +1668,7 @@ class LNPathFinder(Logger):
             search_info: Optional[dict] = None,
             dry_directions: Optional[DryDirections] = None,
             refused_ways_in: Optional[RefusedWaysIn] = None,
+            price_climb: float = 0,
     ) -> Optional[LNPaymentRoute]:
         route = None
         if not path:
@@ -1656,7 +1682,8 @@ class LNPathFinder(Logger):
                 penalty_weight=penalty_weight,
                 search_info=search_info,
                 dry_directions=dry_directions,
-                refused_ways_in=refused_ways_in)
+                refused_ways_in=refused_ways_in,
+                price_climb=price_climb)
         if path:
             route = self.create_route_from_path(
                 path, my_channels=my_sending_channels, private_route_edges=private_route_edges)

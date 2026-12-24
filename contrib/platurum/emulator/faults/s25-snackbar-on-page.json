@@ -4,9 +4,9 @@
  "scenario": "S25",
  "check": "s25.one-notice",
  "br": "BR-656",
- "why": "BR-656 (track pay-notice, the track's own break, cell rule 6): NotificationPopup shows the «Payment succeeded» snackbar even while the payment's own page is on top — the offer page's green outcome and the snackbar both tell the payment, the snackbar over «Done»",
+ "why": "BR-656 (track pay-notice, the track's own break, cell rule 6): NotificationPopup shows the «Payment succeeded» snackbar even while the payment's own page is on top — the offer page's green outcome and the snackbar both tell the payment (since BR-715 the snackbar stands above «Done», not over it: the check is red by the count of notices)",
  "target": "electrum/gui/qml/components_m3/NotificationPopup.qml",
  "old": "        if (paymentPageOnTop(key))\n            return\n",
  "new": "        if (false && paymentPageOnTop(key))  /* PLATURUM-FAULT s25-snackbar-on-page */\n            return\n",
- "expect": "after the offer is paid two texts «Payment succeeded» are on the screen (the page's and the snackbar's), the snackbar over «Done»"
+ "expect": "after the offer is paid two texts «Payment succeeded» are on the screen (the page's and the snackbar's), the snackbar above «Done»"
 }

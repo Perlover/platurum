@@ -1,0 +1,12 @@
+{
+ "id": "s28-job-not-back",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.job_back",
+ "br": "BR-712",
+ "why": "BR-712 undone: the accepted terms of use reach nobody who schedules the channel check, so a job Android had dropped («Force stop») comes back at the app's next start only",
+ "target": "electrum/gui/qml/qenetwork.py",
+ "old": "        QEConfig.instance.termsOfUseChanged.connect(manager.update_schedule)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s28-job-not-back'\n",
+ "expect": "job 7615 still unknown after the terms are accepted"
+}

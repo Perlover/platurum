@@ -4,9 +4,9 @@
  "scenario": "S29",
  "check": "s29.once",
  "br": "BR-679",
- "why": "BR-679 acceptance 3 (the outcome told twice): the page no longer knows the payment as its own, so the wallet's snackbar «Payment succeeded» comes over it (the rule of BR-656 for this page)",
+ "why": "BR-679 acceptance 3 (the outcome told twice): the page no longer knows the payment as its own, so the wallet's snackbar «Payment succeeded» comes beside it (the rule of BR-656 for this page)",
  "target": "electrum/gui/qml/components_m3/LnurlPayPage.qml",
  "old": "        return lnurlPay.paysKey(key)\n",
  "new": "        return false  /* PLATURUM-FAULT s29-snackbar-too */\n",
- "expect": "a second «Payment succeeded» over «Done»"
+ "expect": "a second «Payment succeeded» above «Done» (since BR-715 not over it): red by the count of notices"
 }

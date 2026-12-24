@@ -1,0 +1,12 @@
+{
+ "id": "s28-job-cancelled",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.job_kept",
+ "br": "BR-711",
+ "why": "BR-694's decision undone: at the start with reset settings the terms of use count as never accepted, so the channel check in the background is cancelled - nobody watches the channels until the person has answered",
+ "target": "electrum/channel_watch.py",
+ "old": "            if self.config.were_settings_reset():\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s28-job-cancelled'\n            if False:\n",
+ "expect": "job 7615 unknown while the message is on the screen"
+}

@@ -7,19 +7,25 @@ INJECTED, one overlay for the whole run (s28-chain-by-build, its `why`): the cha
 the start, as the release's chain comes from its build. So every file the app keeps by its settings lies in
 files/data/regtest here. The damage itself is the harness's write of the first half of the file's own bytes.
 
-Order: W1 with the stand's six open channels (B, C1-C5), job 7615 scheduled -> the app SIGKILLed (`am force-stop` would
-cancel the job: README, D3) -> `config` cut in half -> the job forced -> the app started: the message, Back, taps above and
-below it -> SIGKILL with the message on the screen -> the job forced -> the app started: the message again -> Ok, the terms,
-the server typed by hand -> the list of wallets -> W1 unlocked: Home, Channels -> SIGKILL -> the job forced (the control).
+Order: W1 with the stand's six open channels (B, C1-C5), job 7615 scheduled, Back tried over Home (it opens «Close
+Platurum?», a second one closes it) -> the app SIGKILLed (`am force-stop` would cancel the job: the last step) -> `config` cut
+in half -> the job forced -> the app started: the message, Back, taps above and below it -> SIGKILL with the message on the
+screen -> the job forced -> the app started: the message again -> Ok, the terms, the server typed by hand -> the list of
+wallets -> W1 unlocked: Home, Channels -> SIGKILL -> the job forced (the control) -> `config` cut again and `am force-stop`,
+which takes the job away -> the app started: the message, Ok, the terms: the job is back.
 Named checks, each with its faults (all of the product):
   s28.message    - at the start with half a `config` the message is on the screen <- s28-reader-throws [py];
-  s28.back       - Back does not close it <- s28-back-closes [qml];
+  s28.back       - Back does not close it; claimed only when a press of Back was seen to arrive over Home
+                   <- s28-back-closes [qml];
   s28.outside    - a tap above it and one below it do not close it <- s28-tap-closes [qml];
   s28.told_again - killed with the message on the screen, the app tells it again <- s28-told-once [py];
-  s28.app_quiet  - from each of the two starts until the press that answers the server question the app opens no
-                   connection <- s28-app-connects [qml];
+  s28.app_quiet  - from each of the two starts, up to the press that answers the server question, the app opens no connection
+                   and asks nobody by name <- s28-app-connects [qml], s28-rates-asked [py];
   s28.job_quiet  - neither does the job, forced over the cut file and once more over the reset settings
                    <- s28-job-connects [py];
+  s28.job_kept   - the reset does not cancel the job: scheduled at both messages and between them <- s28-job-cancelled [py];
+  s28.job_back   - taken away by `am force-stop`, the job is `waiting` again once the terms are accepted, in the same session
+                   (BR-712) <- s28-job-not-back [py];
   s28.copy       - the job leaves the cut file alone; from the first start on config.damaged.1 is the only copy and holds
                    the cut bytes, after the kill and after the answer too <- s28-copy-emptied [py];
   s28.list       - after the answer the list of wallets with W1 alone, no wizard over it <- s28-wizard-over-wallet [qml];
@@ -29,12 +35,16 @@ Named checks, each with its faults (all of the product):
 the device's table of TCP sockets by the app's uid (read in a loop on the device), and a listener in the place of the
 chain's default server, 127.0.0.1:51002 and :51001 (`adb reverse`), which a core without a chosen server goes to. Each of
 the three must SEE the app connect, and the job, after the answer in the same run; one that saw nothing is blind and the
-check is red (`missing`), never green.
+check is red (`missing`), never green. A request BY NAME (the exchange rates) opens no socket here - the container has no
+network, it dies at the name - so the line the core logs before it is read (NAMES): none before the answer, and after it the
+app's own one is demanded, as the control. The job asks for no rates: for it that line has no control.
+One red of «no connection» or of s28.copy proves the defect: `smoke` does not try again (NO_RETRY).
 Expected values: bitcoind's UTXO sum of W1; the peers' own sides of the six channels; the bytes the harness wrote.
-After a red the run goes on while it can; what was not reached is `missing`. The scenario ends as it began: the overlay
-reverted, the settings whole, the app at Home.
+After a red the run goes on while it can; what was not reached is `missing`; what was judged before a harness error stays in
+the verdict. The scenario ends as it began: the overlay reverted, the settings whole, the app at Home.
 Diagnostics, proven by no fault: the bytes and sha256 of the file before and after the cut, the reminder of the job, the
-job's state after each stage, the check of the channels working again, the product's one ERROR line, the seconds.
+job's state after each stage, the check of the channels working again, the product's one ERROR line, the seconds. Parts of a
+named check no fault reddens: the second Back, the tap below, the job leaving the cut file alone, the copy being the only one.
 """
 import hashlib
 import json
@@ -54,11 +64,13 @@ ID = 'S28'
 TITLE = 'settings-damaged'
 BOOTS = True                     # the scenario starts the app itself (a fault is overlaid before it)
 FAULTS = {'s28-reader-throws': 's28.message', 's28-back-closes': 's28.back', 's28-tap-closes': 's28.outside',
-          's28-told-once': 's28.told_again', 's28-app-connects': 's28.app_quiet', 's28-job-connects': 's28.job_quiet',
+          's28-told-once': 's28.told_again', 's28-app-connects': 's28.app_quiet', 's28-rates-asked': 's28.app_quiet',
+          's28-job-connects': 's28.job_quiet', 's28-job-cancelled': 's28.job_kept', 's28-job-not-back': 's28.job_back',
           's28-copy-emptied': 's28.copy', 's28-wizard-over-wallet': 's28.list', 's28-balance-zero': 's28.balance',
           's28-channels-closed': 's28.channels'}
 STIMULI = ('s28-chain-by-build',)
 NAMED = tuple(dict.fromkeys(FAULTS.values()))
+NO_RETRY = ('s28.app_quiet', 's28.job_quiet', 's28.copy')      # one red proves the defect (runner.smoke)
 
 NET_DIR = f'{DATA_DIR}/regtest'
 CONFIG = f'{NET_DIR}/config'
@@ -73,8 +85,12 @@ CHANNELS = 6                                     # the stand: B's and C1-C5's
 SCREEN_S = 90
 QUIET_JOB_S = 60                                 # a run without a network ends in about 5 s
 JOB_S = 300                                      # the job's own bound (240 s) and the process's start
+JOB_BACK_S = 15                                  # from the accepted terms to the job's `waiting`
+MIN_READS_PER_S = 1.0                            # of the table of sockets, below it a window was not read
 # what the core logs when it opens a connection
 NET = re.compile(r'starting network|as new interface|switching to \S+:\d+:[st]|\| interface\.|\| lnpeer\.')
+# what the core logs right before it asks a named host for the exchange rates (exchange_rate.py)
+NAMES = re.compile(r'\| (?:getting fx quotes|requesting fx history) for ')
 # the product's own ERROR line of the damage: expected once a run, counted (s28.error_line)
 SET_ASIDE = r'the config file is damaged: kept as \S+/config\.damaged\.1, starting with the default settings\. .*$'
 _LAST_LINE = re.compile(r'^(?:\w+\.)*\w*(?:Error|Exception|Damaged)\b: ')
@@ -114,11 +130,36 @@ def socket_reads(lines, uid: str):
     return reads, seen
 
 
+def lines_between(body: bytes, a: int, b: int) -> list:
+    """the lines of a growing file that were finished between its sizes `a` and `b`: one under way at `a` counts whole, one
+    under way at `b` is the next window's"""
+    start = body.rfind(b'\n', 0, a) + 1
+    end = body.rfind(b'\n', 0, b) + 1
+    return body[start:end].decode(errors='replace').replace('\r', '').split('\n')[:-1] if end > start else []
+
+
+def said(lines) -> dict:
+    """what a log says of connections: how many lines were read, those of a connection, those of a request by name"""
+    lines = [l for l in lines if l.strip()]
+    return {'log_lines': len(lines), 'net_lines': [l[:200] for l in lines if NET.search(l)][:4],
+            'name_lines': [l[:200] for l in lines if NAMES.search(l)][:4]}
+
+
+def unread(read: dict) -> str:
+    """why a window cannot be called quiet: a reader that did not read; '' when both did"""
+    if read['log_lines'] and read['socket_reads'] and read['socket_reads'] >= MIN_READS_PER_S * read['window_s']:
+        return ''
+    return (f'not read ({read["log_lines"]} log lines, {read["socket_reads"]} reads of the sockets in '
+            f'{read["window_s"]} s)')
+
+
 def connections(read: dict) -> list:
-    """what the three readers saw, in words; []: no connection"""
+    """what the readers saw, in words; []: no connection and no request by name"""
     out = []
     if read['net_lines']:
         out.append(f'log {read["net_lines"][:2]}')
+    if read['name_lines']:
+        out.append(f'by name {read["name_lines"][:2]}')
     if read['remotes']:
         out.append(f'sockets {read["remotes"]}')
     if read['default_server']:
@@ -126,11 +167,14 @@ def connections(read: dict) -> list:
     return out
 
 
-def blind(read: dict) -> list:
-    """the readers that saw no connection in a reading where there was one (the control after the answer)"""
+def blind(read: dict, by_name=False) -> list:
+    """the readers that saw no connection in a reading where there was one (the control after the answer); `by_name`: a
+    request by name is due in it too"""
     out = []
     if not read['net_lines']:
         out.append('the log')
+    if by_name and not read['name_lines']:
+        out.append('the log of requests by name')
     if STAND_SERVER not in read['remotes']:
         out.append('the table of sockets')
     if not read['default_server']:
@@ -154,11 +198,9 @@ class Sockets:
     def mark(self) -> int:
         return os.path.getsize(self.path)
 
-    def since(self, mark: int):
+    def between(self, a: int, b: int):
         with open(self.path, 'rb') as f:
-            f.seek(mark)
-            lines = f.read().decode(errors='replace').replace('\r', '').split('\n')
-        return socket_reads(lines[1:] if mark else lines, self.uid)      # the first line may be a cut one
+            return socket_reads(lines_between(f.read(b), a, b), self.uid)
 
     def stop(self):
         self.proc.kill()
@@ -336,6 +378,20 @@ def dead(ctx, off) -> str:
     return ''.join(f', then «{re.sub(r"^.*?(Fatal signal)", r"\1", l)[:60]}»' for l in fatal)
 
 
+def back_arrives(ctx) -> str:
+    """the control of s28.back: over Home a press of Back opens «Close Platurum?» and a second one closes it (main.qml,
+    onClosing); '' when both were seen, else what was not. Whatever is left open is the caller's to answer (away.back_home)"""
+    def is_open(its):
+        return away.CLOSE_APP in away.open_popups(its)
+    ctx.dev.keyevent('4')
+    if not ctx.wait_for(lambda its: is_open(its) or None, 8, step=0.5):
+        return f'over Home a press of Back opened no «{away.CLOSE_APP}»'
+    ctx.dev.keyevent('4')
+    if not ctx.wait_for(lambda its: not is_open(its) or None, 8, step=0.5):
+        return f'a second press of Back did not close «{away.CLOSE_APP}»'
+    return ''
+
+
 def buttons(its, label) -> list:
     return [i for i in find(its, text=label) if its[i].get('class', '').startswith('M3Button') and its[i].get('enabled', True)]
 
@@ -394,6 +450,7 @@ class Run:
         self.why = 'the run stopped before it'
         self.evidence = {}
         self.sockets = self.server = None
+        self.no_back = 'not tried'                             # back_arrives' answer over Home
         self.states, self.quiet, self.seconds = {}, {}, {}
 
     # --- the outcomes ---
@@ -426,28 +483,41 @@ class Run:
         return out + self.notes
 
     # --- the readers of a connection ---
-    def mark(self):
-        return self.sockets.mark(), self.server.hits
+    def mark(self) -> dict:
+        """where every reader is now: a window lies between two of them. The app's logs by their sizes: read later, up to
+        here only"""
+        log = self.ctx.dev.app_log_sizes()
+        return {'log': log, 'sockets': self.sockets.mark(), 'hits': self.server.hits, 'at': time.time()}
 
-    def app_read(self, mark) -> dict:
-        log = self.ctx.dev.app_log(self.ctx.app_pid)
-        reads, remotes = self.sockets.since(mark[0])
-        return {'log_lines': len(log), 'net_lines': [l[:200] for l in log if NET.search(l)][:4], 'socket_reads': reads,
-                'remotes': remotes, 'default_server': self.server.hits - mark[1]}
+    def log_between(self, a: dict, b: dict) -> list:
+        out = []
+        for name, size in sorted(b.items()):
+            if size != a.get(name):
+                out += lines_between(self.ctx.dev.get(name) or b'', a.get(name, 0), size)
+        return out
+
+    def read_between(self, mark, end, lines) -> dict:
+        reads, remotes = self.sockets.between(mark['sockets'], end['sockets'])
+        return {**said(lines), 'socket_reads': reads, 'remotes': remotes, 'default_server': end['hits'] - mark['hits'],
+                'window_s': round(end['at'] - mark['at'], 1)}
+
+    def app_read(self, mark, end=None) -> dict:
+        end = end or self.mark()
+        return self.read_between(mark, end, self.log_between(mark['log'], end['log']))
 
     def judge_quiet(self, cid, stage, read):
         self.quiet[stage] = read
-        if not read['log_lines'] or not read['socket_reads']:
-            self.red(cid, f'{stage}: not read ({read["log_lines"]} log lines, {read["socket_reads"]} reads of the sockets)',
-                     kind='missing')
+        why = unread(read)
+        if why:
+            self.red(cid, f'{stage}: {why}', kind='missing')
         seen = connections(read)
         if seen:
             self.red(cid, f'{stage}: a connection before the person answered: {"; ".join(seen)}')
 
-    def judge_control(self, cid, stage, read):
+    def judge_control(self, cid, stage, read, by_name=False):
         """«no connection» is claimed only when each reader has seen one in this run"""
         self.quiet[stage] = read
-        dark = blind(read)
+        dark = blind(read, by_name)
         if dark:
             self.red(cid, f'not claimed: {" and ".join(dark)} saw no connection {stage} either', kind='missing')
         elif cid not in self.reds:
@@ -455,12 +525,17 @@ class Run:
                       for s, r in self.quiet.items() if (s.startswith('job') == stage.startswith('job')) and s != stage]
             self.greens[cid] = f'{"; ".join(before)}; {stage} the same readers saw {"; ".join(connections(read))}'
 
-    def job(self, stage, bound, quiet) -> dict:
-        """one forced run of job 7615 with the app dead; a quiet one ends at the first connection seen"""
-        ctx = self.ctx
-        self.states[stage] = job_state(ctx)
+    def kept(self, stage) -> bool:
+        """is the job there? The app may not cancel it: a reset is no answer of the person (BR-694)"""
+        self.states[stage] = job_state(self.ctx)
         if self.states[stage] == 'unknown':
-            raise HarnessError(f'S28: job {safety.JOB_ID} is not scheduled ({stage}): {self.states}')
+            self.red('s28.job_kept', f'{stage}: job {safety.JOB_ID} is not scheduled any more: nobody watches the channels '
+                                     f'while the app is closed')
+        return self.states[stage] != 'unknown'
+
+    def job(self, stage, bound, quiet) -> dict:
+        """one forced run of the scheduled job 7615 with the app dead; a quiet one ends at the first connection seen"""
+        ctx = self.ctx
         off, mark = ctx.dev.logcat_offset(), self.mark()
         ctx.dev.shell(f'cmd jobscheduler run -f {PKG} {safety.JOB_ID}', check=False)
         t0, end, read, py = time.time(), None, {}, []
@@ -472,9 +547,7 @@ class Run:
             end = next((p[2] for p in parsed if 'ChannelWatchJob' in p[1]
                         and ('the job is done' in p[2] or 'the job got stopped' in p[2])), None)
             py = [p[2] for p in parsed if p[0] == h['watch_pid'] and p[1] == 'channelwatch']
-            reads, remotes = self.sockets.since(mark[0])
-            read = {'log_lines': len(py), 'net_lines': [l for l in py if NET.search(l)][:4], 'socket_reads': reads,
-                    'remotes': remotes, 'default_server': self.server.hits - mark[1]}
+            read = self.read_between(mark, {'sockets': self.sockets.mark(), 'hits': self.server.hits, 'at': time.time()}, py)
             if quiet and connections(read):
                 break
         read.update(end=end, seconds=round(time.time() - t0),
@@ -488,11 +561,17 @@ class Run:
         return read
 
     def quiet_job(self, stage):
-        read = self.job(stage, QUIET_JOB_S, quiet=True)
+        self.judge_job(stage, self.job(stage, QUIET_JOB_S, quiet=True))
+
+    def judge_job(self, stage, read):
         self.judge_quiet('s28.job_quiet', stage, read)
-        if not connections(read) and (not read['end'] or read['no_check'] != 1):
-            self.red('s28.job_quiet', f'{stage}: the run did not end by itself with «not chosen yet: no check» (end '
-                                      f'{read["end"]!r}, that line {read["no_check"]} times)')
+        if connections(read):
+            return
+        if not read['end']:
+            self.red('s28.job_quiet', f'{stage}: the run did not end in {QUIET_JOB_S} s', kind='timeout')
+        elif read['no_check'] != 1:
+            self.red('s28.job_quiet', f'{stage}: the run did not end with «not chosen yet: no check» (end {read["end"]!r}, '
+                                      f'that line {read["no_check"]} times)')
 
     def files(self, stage, want: dict):
         """the settings file and its copies: {name: bytes the harness wrote} of `want`, every copy named there"""
@@ -535,6 +614,8 @@ class Run:
                                f'the store, job {state}')
         places.nav(ctx, 'Wallet')
         away.back_home(ctx)
+        self.no_back = back_arrives(ctx)
+        away.back_home(ctx)
         ctx.dev.keyevent('3')
         time.sleep(1)
         away.wait_no_hold(ctx)
@@ -559,8 +640,11 @@ class Run:
                                 f'{sha(self.cut)}')
 
     def c_job(self):
-        since = away.device_ms(self.ctx)
-        self.quiet_job('job №1 (config damaged)')
+        since, stage = away.device_ms(self.ctx), 'job №1 (config damaged)'
+        self.states[stage] = job_state(self.ctx)
+        if self.states[stage] == 'unknown':          # the app has not run over the damage yet: not its doing
+            raise HarnessError(f'S28: job {safety.JOB_ID} is not scheduled ({stage})')
+        self.quiet_job(stage)
         self.files('after that job', {'config': self.cut})
         self.reminders = [[n for n in away.shade(self.ctx) if n['id'] == REMINDER_ID and (n['when'] or 0) >= since]]
 
@@ -578,12 +662,20 @@ class Run:
             its = raw(ctx)
             if not message(its):
                 self.stop('s28.back', f'the message is gone after Back number {n}: {screen(its)}')
-        self.greens['s28.back'] = 'still there after two presses of Back'
+        self.judge_back()
         for where in ('above', 'below'):
             self.tap_outside(where)
         self.greens['s28.outside'] = 'still there after a tap above it and one below it'
         self.judge_quiet('s28.app_quiet', 'the message on the screen', self.app_read(mark))
-        self.states['message'] = job_state(ctx)
+        self.kept('the message on the screen')
+
+    def judge_back(self):
+        """the message stood two presses of Back: claimed only when a press was seen to arrive in this run"""
+        if self.no_back:
+            self.red('s28.back', f'not claimed: {self.no_back}', kind='missing')
+        else:
+            self.greens['s28.back'] = f'still there after two presses of Back; over Home Back opened «{away.CLOSE_APP}» and ' \
+                                      f'closed it'
 
     def tap_outside(self, where):
         """one tap over (or under) the message, proved by the probe to have reached the window outside its rectangle"""
@@ -604,7 +696,11 @@ class Run:
     def e_restart(self):
         ctx = self.ctx
         kill(ctx)
-        self.quiet_job('job №2 (config reset)')
+        stage = 'job №2 (config reset)'
+        if self.kept(stage):
+            self.quiet_job(stage)
+        else:
+            self.red('s28.job_quiet', f'{stage}: not run, the job is cancelled', kind='missing')
         self.reminders.append([n for n in away.shade(ctx) if n['id'] == REMINDER_ID])
         self.second = self.mark()
         what, text = start(ctx)
@@ -613,19 +709,24 @@ class Run:
                                         f'got: {text}', kind='timeout' if what == 'nothing' else 'assert')
         self.greens['s28.told_again'] = 'killed with the message on the screen, the next start tells it again'
         self.files('at the second start', {'config.damaged.1': self.cut})
+        if self.kept('the message told again') and 's28.job_kept' not in self.reds:
+            self.greens['s28.job_kept'] = f'job {safety.JOB_ID}: {self.states}'
 
-    def press(self, label, page=None):
+    def press(self, label, page=None, cid='s28.list'):
         """a button of the message or of the wizard, then the page it leads to; a way that does not lead there is a red
-        `missing` of s28.list: the person does not get back to the list"""
+        `missing` of `cid` (s28.list: the person does not get back to the list). Returns the readers' mark taken right
+        before the tap"""
         ctx = self.ctx
         if not until(ctx, lambda its: buttons(its, label), 30):
-            self.stop('s28.list', f'no enabled button «{label}» in 30 s: {screen(raw(ctx))}', kind='missing')
+            self.stop(cid, f'no enabled button «{label}» in 30 s: {screen(raw(ctx))}', kind='missing')
         time.sleep(0.9)                          # Wizard.qml takes no press within 300 ms of a page change
         its = raw(ctx)
+        mark = self.mark()
         ctx.tap_item(its[buttons(its, label)[-1]])
         if page and not until(ctx, lambda its: restore.wizard_page(its) == page, 30):
-            self.stop('s28.list', f'no page {page} in 30 s after «{label}»: {screen(raw(ctx))}', kind='missing')
+            self.stop(cid, f'no page {page} in 30 s after «{label}»: {screen(raw(ctx))}', kind='missing')
         time.sleep(0.9)
+        return mark
 
     def type_server(self):
         """the address typed into the page's field (emptied first), read back with the keyboard down"""
@@ -664,9 +765,8 @@ class Run:
         time.sleep(1)
         self.press('Next', 'WCServerConfig')
         self.type_server()
-        self.judge_quiet('s28.app_quiet', 'the second start up to the answer', self.app_read(self.second))
-        self.answered = self.mark()
-        self.press('Next')
+        self.answered = self.press('Next')
+        self.judge_quiet('s28.app_quiet', 'the second start up to the answer', self.app_read(self.second, self.answered))
         # the list lies under the wizard all the time: it counts once no page is over it, and stays so
         if not until(ctx, lambda its: restore.wizard_page(its) != 'WCServerConfig', 30):
             self.stop('s28.list', f'the server question stays 30 s after its answer: {screen(raw(ctx))}', kind='missing')
@@ -704,7 +804,7 @@ class Run:
         if 's28.copy' not in self.reds:
             self.greens['s28.copy'] = (f'config.damaged.1 holds the {len(self.cut)} cut bytes, sha256 {sha(self.cut)}, '
                                        f'the only copy')
-        self.judge_control('s28.app_quiet', 'after the answer', self.app_read(self.answered))
+        self.judge_control('s28.app_quiet', 'after the answer', self.app_read(self.answered), by_name=True)
         log = ctx.dev.app_log_since(ctx.log_sizes)
         n = sum(bool(re.search(SET_ASIDE, l)) for l in log)
         self.note('s28.error_line', f'{n} ERROR line(s) «kept as …/config.damaged.1» in the app\'s logs, by design one', n == 1)
@@ -717,10 +817,46 @@ class Run:
         kill(ctx)
 
     def h_job(self):
-        read = self.job('job №3 (answered)', JOB_S, quiet=False)
-        self.judge_control('s28.job_quiet', 'job №3 (answered)', read)
+        stage = 'job №3 (answered)'
+        if not self.kept(stage):
+            self.red('s28.job_quiet', f'{stage}: not claimed, the job is not there to be seen connecting', kind='missing')
+            return
+        read = self.job(stage, JOB_S, quiet=False)
+        self.judge_control('s28.job_quiet', stage, read)
         self.note('s28.job_works_again', f'{read["checked"]} in {read["seconds"]} s',
                   any(f'channels checked: {CHANNELS} channels' in m for m in read['checked']))
+
+    def i_stopped(self):
+        """BR-712: the settings damaged AND the job taken away by `am force-stop` («Force stop» of Android's settings): the
+        accepted terms bring it back in this very session, not only at the app's next start"""
+        ctx, cid = self.ctx, 's28.job_back'
+        ctx.dev.stop_all()
+        self.whole_settings()
+        ctx.dev.put(CONFIG, self.cut)
+        gone = job_state(ctx)
+        if gone != 'unknown':
+            raise HarnessError(f'S28: job {safety.JOB_ID} is {gone!r} after `am force-stop`: nothing to bring back')
+        what, text = start(ctx)
+        if what != 'message':
+            self.stop(cid, f'after `am force-stop` and the damage expected the message, got: {text}', kind='missing')
+        pid, before = ctx.app_pid, job_state(ctx)
+        self.press('Ok', 'WCTermsOfUseRequest', cid)
+        self.press('Next', 'WCWelcome', cid)
+        t0 = time.time()
+        while True:
+            state = job_state(ctx)
+            if state == 'waiting' or time.time() - t0 > JOB_BACK_S:
+                break
+            time.sleep(1)
+        self.judge_job_back(before, state, pid == ctx.dev.pid())
+
+    def judge_job_back(self, before, after, same_session):
+        if after == 'waiting' and same_session:
+            self.greens['s28.job_back'] = (f'job {safety.JOB_ID} after `am force-stop`: unknown, at the message: {before}, the '
+                                           f'terms accepted: {after}')
+        else:
+            self.red('s28.job_back', f'{JOB_BACK_S} s after the terms were accepted expected job {safety.JOB_ID} `waiting` in '
+                                     f'the same session, got {after!r} (the same process: {same_session})')
 
     # --- the way in and out ---
     def py_targets(self) -> list:
@@ -756,7 +892,8 @@ def run(ctx):
     ctx.options['expect_log'] = [SET_ASIDE]
     r = Run(ctx)
     try:
-        for step in (r.a_ready, r.b_damage, r.c_job, r.d_start, r.e_restart, r.f_answer, r.g_wallet, r.h_job):
+        for step in (r.a_ready, r.b_damage, r.c_job, r.d_start, r.e_restart, r.f_answer, r.g_wallet, r.h_job,
+                     r.i_stopped):
             t0 = time.time()
             try:
                 step()
@@ -764,7 +901,8 @@ def run(ctx):
                 r.seconds[step.__name__] = round(time.time() - t0)
     except Stop:
         pass
-    except Exception:
+    except Exception as err:
+        err.checks = r.checks()                  # what was judged before it stays in the verdict (runner.run_scenario)
         r.close()
         try:
             r.as_before()                        # the next run of a `prove` starts from it; this error is the one told

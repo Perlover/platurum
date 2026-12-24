@@ -734,6 +734,14 @@ class TestRetriedIsSaid(_GateCase):
                               '  retried: S2 (a run without parts) was red, then green on its second try; first red: '
                               + self.S7_SAID]), self.gate(self.a))
 
+    def test_it_is_said_of_the_run_that_is_named(self):
+        """two accepted runs: the gate names the last one and says the retries of that one only"""
+        old, new = f'{self.a[:9]}-1-smoke', f'{self.a[:9]}-2-smoke'
+        for n in (old, new):
+            self.run_dir(n, self.part(1), self.part(2))
+        self.retry(old, 'S2', [self.S7])
+        self.assertEqual((0, [f'emulator: green smoke of {self.a} (S1-S2, S10): {self.runs}/{new}']), self.gate(self.a))
+
     def test_what_is_not_accepted_is_not_said_to_be(self):
         """a scenario red on its second try too is red as before; a refused run gets its reasons only"""
         n = f'{self.a[:9]}-1-smoke'

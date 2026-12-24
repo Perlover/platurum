@@ -461,7 +461,8 @@ were those of no commit; a clean checkout of another commit is fine), and accept
 `emu.py smoke-gate` (this checkout's). The refusal names the commit and the command of step 2, and one line per run of
 that commit it did not accept, with why (a prove, a red or error result, the scenarios not run, a session missing,
 interrupted or of another run, a harness of no commit, the validation's problems); sessions of different runs never make
-one smoke; a run it accepts is named on the terminal.
+one smoke; a run it accepts is named on the terminal, and under it every scenario that was red once and green on its second
+try, with the first red message (`retried: …`, BR-724): it refuses nothing, read it before you go on.
 No flag skips it; a rehearsal (`--arch x86_64`, `--module softhsm`, its own `--codes-log`) is judged as a release, and
 so is `release-finish` (it spends the APK's code and places a release); `release-export` is not (it builds, signs and
 logs nothing; the finish that follows is judged).

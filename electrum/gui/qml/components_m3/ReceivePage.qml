@@ -24,6 +24,7 @@ import "controls"
 // literals in ReceiveDialog.qml) take the context of GenericShareDialog.qml, where they are translated.
 M3Page {
     id: root
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
 
     readonly property bool m3ReceivePage: true
 

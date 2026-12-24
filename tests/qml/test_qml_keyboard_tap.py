@@ -59,7 +59,7 @@ move of 1 px (a finger is never still), the release.
   object and the REAL LnurlWithdrawDialog over stand-in details) — the badge's line under the field, shown while typing, stands whole above the
   keyboard before the press; then one tap of the screen's button = one action with the typed bitcoins, moved 0.
 Linter (reads a product source as text): TestNotificationPopupLinter — NotificationPopup.qml's keyboard inputs are the
-zone's height and state only (the plan's closure E3f).
+zone's height, state and hold only (the plan's closure E3f).
 """
 import json
 import os
@@ -1202,15 +1202,16 @@ class TestTheBadgeLineInView(unittest.TestCase):
 
 
 class TestNotificationPopupLinter(unittest.TestCase):
-    """linter: reads NotificationPopup.qml as text — its keyboard inputs are the zone's height and state only (plan v2,
-    closure E3f): a third input (another read of the zone, the keyboard's rectangle, the input method) would escape the
-    hold"""
+    """linter: reads NotificationPopup.qml as text — its keyboard inputs are the zone's height, state and `held` only (plan
+    v2, closure E3f): another input (another read of the zone, the keyboard's rectangle, the input method) would escape the
+    hold. `held` (BR-715) is the hold itself: while it is true the notice does not look where the field is, since the press
+    took the focus from it (the behaviour: test_qml_notice_place.py, TestTheFieldInFocus)"""
 
     def test_its_keyboard_inputs(self):
         with open(os.path.join(M3, 'NotificationPopup.qml'), encoding='utf-8') as f:
             src = f.read()
         got = re.findall(r'keyboardFreeZone\.\w+|keyboardRectangle|Qt\.inputMethod', src)
-        self.assertEqual(['keyboardFreeZone.height', 'keyboardFreeZone.state'], got)
+        self.assertEqual(['keyboardFreeZone.height', 'keyboardFreeZone.state', 'keyboardFreeZone.held'], got)
 
 
 class TestTheLabelField(unittest.TestCase):

@@ -19,6 +19,7 @@ delivered at once, and util.trigger_callback calls its listeners inline, as on t
   as the outcome (plan v2 V6); the same payment hash failing in ANOTHER wallet object (review A2); numbers of the
   service past the page's types (review A6). A second class of this file on purpose: the object works in a process where
   an earlier test class ended (review I2).
+- TestTheRefusalInRussian (BR-716): the service's invoice for another amount, in sat and in msat, refused in Russian.
 Expected values: literals written here by hand (the amounts, the query, the sentences of the app).
 """
 import asyncio
@@ -46,6 +47,7 @@ from electrum.gui.qml.qewallet import QEWallet
 from .lnurl_pay_scene import fresh_registry
 from .qt_util import delete_qobject
 from .test_qml_privacy_send import _Labels
+from ..i18n_fixtures import LoaderStateMixin
 from ..test_lnurl_success import ln_invoice, CANARY
 from ..test_lnurl_error import RECORDED, PAY_ERROR, RECORDED_SHOWN
 
@@ -311,7 +313,7 @@ class TestLnurlPayObject(_ObjectCells):
 
     async def test_an_invoice_of_another_amount(self):
         # today's two checks: the sat amount (finalize) and the msat amount (the parser's rule, here D3 step 4)
-        for amount_msat, text in ((1_001_000, 'lnurl returned invoice with wrong amount'), (1_000_001, T_REFUSED)):
+        for amount_msat, text in ((1_001_000, T_REFUSED), (1_000_001, T_REFUSED)):
             with self.subTest(amount_msat=amount_msat):
                 pr = ln_invoice(amount_msat=amount_msat)
                 qw, lp, rec = await self.make(Service({'pr': pr}))
@@ -799,3 +801,21 @@ class TestWhatMovesWhileThePageWaits(_ObjectCells):
         self.typed(page, 1_000)
         await self.press(page)
         self.assertEqual(([{'amount': 1_000_000}], [1_000_000], True), (rec.service.queries, rec.paid, page.paid))
+
+
+class TestTheRefusalInRussian(LoaderStateMixin, _ObjectCells):
+    """BR-716 (track notice-place): with the shipped Russian catalog"""
+
+    async def test_an_invoice_of_another_amount(self):
+        self.install_shipped_fork('ru_RU')
+        for amount_msat in (1_001_000, 1_000_001):   # each of the two checks of the amount
+            with self.subTest(amount_msat=amount_msat):
+                qw, lp, rec = await self.make(Service({'pr': ln_invoice(amount_msat=amount_msat)},
+                                                      {'pr': ln_invoice(amount_msat=1_000_000)}))
+                self.typed(lp, 1_000)
+                await self.press(lp)
+                self.assertEqual(('done', False, 'Счёт получателя не прошёл проверку, поэтому ничего не оплачено.', []),
+                                 (lp.state, lp.paid, lp.outcomeText, rec.paid))
+                self.assertTrue(lp.canPay)   # the page is used again: the next press pays
+                await self.press(lp)
+                self.assertEqual((True, [1_000_000]), (lp.paid, rec.paid))

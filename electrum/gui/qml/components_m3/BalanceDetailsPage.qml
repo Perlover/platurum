@@ -24,6 +24,7 @@ import "controls"
 // Strings keep the translation context of the classic file (qsTranslate('BalanceDetails', ...)).
 M3Page {
     id: rootItem
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
     objectName: 'BalanceDetails'
 
     title: qsTranslate('BalanceDetails', 'Wallet balance')

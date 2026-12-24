@@ -19,6 +19,8 @@ import "controls"
 // gone (OfferPay.leave). No way to open a channel is offered anywhere (BR-605).
 M3Page {
     id: root
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
+    mainButton: payButton
 
     readonly property bool m3OfferPayPage: true
 

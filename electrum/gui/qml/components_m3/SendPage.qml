@@ -15,6 +15,8 @@ import "controls"
 // Strings carried over from SendDialog.qml keep its translation context (qsTranslate('SendDialog', ...)).
 M3Page {
     id: root
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
+    mainButton: nextButton
 
     readonly property bool m3SendPage: true
     property QtObject flow  // PaymentFlow, set on creation
@@ -220,6 +222,7 @@ M3Page {
 
                 Item { Layout.fillWidth: true }
                 M3Button {
+                    id: nextButton
                     variant: 'filled'
                     size: 40
                     text: qsTranslate('ServerConnectWizard', 'Next')

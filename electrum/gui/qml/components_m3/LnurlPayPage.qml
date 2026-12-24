@@ -20,6 +20,8 @@ import "controls"
 // (LnurlPay.leave). The words of the offer page and of the former LNURL window keep their translation contexts.
 M3Page {
     id: root
+    noticeArea: flickable  // BR-715: the notice stands above the rows below it
+    mainButton: payButton
 
     readonly property bool m3LnurlPayPage: true
 

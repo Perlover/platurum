@@ -1,0 +1,4 @@
+• Când canalele ieftine refuză repetat o plată Lightning, aplicația încearcă acum mai devreme canale mai scumpe, în limita ta de comision.
+• Copia de rezervă din cloud a canalelor putea să nu se mai actualizeze până la următoarea pornire dacă aplicația era pornită fără conexiune; s-a remediat.
+• Când fila „Canale” are un punct roșu, elementul care l-a provocat are acum și el unul.
+• Mesajele scurte care apar pe ecran nu mai acoperă butoanele din partea de jos a paginii.

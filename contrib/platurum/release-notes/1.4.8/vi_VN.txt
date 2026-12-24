@@ -1,0 +1,4 @@
+• Khi các kênh phí thấp liên tục từ chối một khoản thanh toán Lightning, ứng dụng nay chuyển sang thử các kênh phí cao hơn sớm hơn trước, vẫn trong giới hạn phí của bạn.
+• Trước đây, nếu mở ứng dụng khi không có kết nối, bản sao lưu kênh trên đám mây có thể ngừng cập nhật cho đến lần mở ứng dụng tiếp theo; lỗi này đã được sửa.
+• Khi thẻ “Kênh” có chấm đỏ, mục gây ra chấm đó nay cũng có chấm đỏ.
+• Các thông báo ngắn hiện lên trong ứng dụng không còn che các nút ở cuối trang.

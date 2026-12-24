@@ -1,0 +1,4 @@
+• Quando canais baratos recusam repetidamente um pagamento Lightning, o app agora recorre mais cedo a canais mais caros, dentro do seu limite de taxas.
+• O backup dos canais na nuvem podia parar de ser atualizado até a próxima abertura se o app fosse iniciado sem conexão; isso foi corrigido.
+• Quando a aba “Canais” tem um ponto vermelho, o item que o causou agora também tem um.
+• Mensagens curtas que surgem na tela não cobrem mais os botões na parte inferior da página.

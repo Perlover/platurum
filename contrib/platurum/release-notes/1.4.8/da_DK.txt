@@ -1,0 +1,4 @@
+• Når billige kanaler bliver ved med at afvise en Lightning-betaling, prøver appen nu dyrere kanaler tidligere, inden for din gebyrgrænse.
+• Kanalbackuppen i skyen kunne holde op med at blive opdateret indtil næste start, hvis appen blev åbnet uden forbindelse; det er rettet.
+• Når fanen »Kanaler« har en rød prik, har det element, der udløste den, nu også en.
+• Korte pop op-beskeder dækker ikke længere knapperne nederst på en side.

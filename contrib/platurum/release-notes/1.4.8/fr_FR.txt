@@ -1,0 +1,4 @@
+• Si les canaux bon marché refusent sans cesse un paiement Lightning, l'application en essaie désormais plus tôt de plus chers, dans votre limite de frais.
+• Ouverte sans connexion, l'application pouvait cesser de mettre à jour la sauvegarde de vos canaux dans le cloud jusqu'au démarrage suivant ; c'est corrigé.
+• Quand l'onglet « Canaux » a un point rouge, l'élément en cause en a désormais un aussi.
+• Les brefs messages à l'écran ne couvrent plus les boutons en bas de page.

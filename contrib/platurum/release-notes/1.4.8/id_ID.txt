@@ -1,0 +1,4 @@
+• Saat saluran murah terus menolak pembayaran Lightning, aplikasi kini mencoba saluran yang lebih mahal lebih awal, dalam batas biaya Anda.
+• Dulu, jika aplikasi dibuka tanpa koneksi, cadangan saluran Anda di cloud bisa berhenti diperbarui sampai aplikasi dijalankan lagi; ini sudah diperbaiki.
+• Saat tab “Saluran” memiliki titik merah, item penyebabnya kini juga memiliki titik merah.
+• Pesan yang muncul sebentar di layar tidak lagi menutupi tombol di bagian bawah halaman.

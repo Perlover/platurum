@@ -1,0 +1,4 @@
+• Si los canales baratos rechazan repetidamente un pago Lightning, ahora se prueban más pronto otros más caros, dentro de su límite de comisiones.
+• La copia de seguridad de sus canales en la nube podía dejar de actualizarse hasta el próximo inicio si la aplicación se abría sin conexión; se ha corregido.
+• Si la pestaña «Canales» tiene un punto rojo, ahora también lo tiene el elemento que lo causó.
+• Los mensajes emergentes breves ya no tapan los botones al pie de la página.

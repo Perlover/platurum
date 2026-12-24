@@ -1,0 +1,4 @@
+• Quando canais baratos recusam repetidamente um pagamento Lightning, a aplicação passa agora mais cedo a outros mais caros, dentro do seu limite de taxas.
+• A cópia de segurança dos canais na nuvem podia deixar de ser atualizada até ao arranque seguinte se a aplicação abrisse sem conexão; erro corrigido.
+• Quando o separador «Canais» tem um ponto vermelho, o item que o causou agora também tem um.
+• As mensagens que surgem no ecrã já não tapam os botões no fundo da página.

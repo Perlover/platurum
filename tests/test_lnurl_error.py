@@ -17,8 +17,9 @@ words — never «Invalid bech32 checksum».
   error status in any letter case with an LNURLError — what the withdrawal screens catch (qerequestdetails.py,
   qt/send_tab.py) — carrying the server's reason after our sentence.
 - E7 an answer that is valid JSON but not an object (a list, a string, null, a number): an LNURLError «Invalid response
-  from LNURL server» in both steps, as for a text that is not JSON — in the pay step and in the first step of a bare
-  LNURL too — never Python's «'list' object has no attribute 'get'».
+  from LNURL server» in both steps, as for a text that is not JSON — in the first step of a bare
+  LNURL too; in the pay step the person reads that the server sent no invoice (BR-716) — never Python's «'list' object
+  has no attribute 'get'».
 - F2 (track privacy-send, below): the FIRST request of a Lightning address where OpenAlias is not looked up.
 (The mobile dialog's text, QEInvoiceParser.lnurlError: tests/qml/test_lnurl_error_qe.py; of the first step,
 QEPIResolver.resolveError: tests/qml/test_qml_privacy_send.py.)
@@ -249,7 +250,7 @@ class TestNotAnObject(_Finalize):
     async def test_the_pay_step(self):
         for reply in self.REPLIES:
             with self.subTest(reply=reply):
-                self.assertRefused(await self.finalize(reply), 'LNURL request encountered error: ' + INVALID)
+                self.assertRefused(await self.finalize(reply), NO_INVOICE)
 
     async def test_the_first_step_of_a_bare_lnurl(self):
         for reply in self.REPLIES:

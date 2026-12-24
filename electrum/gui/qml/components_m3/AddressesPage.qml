@@ -22,6 +22,7 @@ import "controls"
 // Strings carried over from Addresses.qml keep its translation context.
 M3Page {
     id: rootItem
+    noticeArea: listview  // BR-715: the notice stands above the rows below it
     objectName: 'Addresses'
 
     title: qsTranslate('WalletMainView', 'Addresses/Coins')

@@ -636,7 +636,10 @@ class TxNotifier(Logger):
 
     The wallet stage is the one QEWallet had: a list per wallet, a tick every TICK s while the list is not empty, no
     batch while the wallet syncs (it waits), one batch per RATE_LIMIT s per wallet; a batch becomes the messages of
-    wallet.get_user_notifications_for_new_txns. Each message takes one route, chosen when its batch is made:
+    wallet.get_user_notifications_for_new_txns. A tx is in a batch once (BR-715): the opening of a channel adds its
+    funding tx to the wallet twice in a row, unsigned, then signed (LNWallet._open_channel_coroutine), and both events
+    wait here — it was told twice, the second time a RATE_LIMIT later. Each message takes one route, chosen when its
+    batch is made:
     - in front, or not on Android: handed to Qt (to_front: a queued signal to QEAppController.on_wallet_usernotify —
       the app's queue, the request of POST_NOTIFICATIONS, the snackbar and the system notification, as before);
     - in the background on Android: the background queue — the first message at once, then one per RATE_LIMIT s (as the
@@ -844,7 +847,7 @@ class TxNotifier(Logger):
             # notice); a released hold is a tx as any other. Only the others make this batch; a batch with none of them
             # takes no RATE_LIMIT slot. (Lock order: this lock, then the registry's, which never calls out.)
             waiting, txns, quiet = [], [], 0
-            for tx in entry[0]:
+            for tx in self._once_each(entry[0]):
                 state = self._notice_state(wallet, tx)
                 if state == 'pending':
                     waiting.append(tx)
@@ -863,6 +866,19 @@ class TxNotifier(Logger):
         self.logger.info('notifying about new transactions')
         for message in wallet.get_user_notifications_for_new_txns(txns):
             self._route(wallet, message)
+
+    @staticmethod
+    def _once_each(txns) -> list:
+        """Platurum (BR-715): one entry per txid, the last one that came, in the order of the first; a tx without a txid
+        stays as it is"""
+        by_id = {}
+        for tx in txns:
+            try:
+                key = tx.txid()
+            except Exception:
+                key = None
+            by_id[key or id(tx)] = tx
+        return list(by_id.values())
 
     def _notice_state(self, wallet, tx) -> Optional[str]:
         try:

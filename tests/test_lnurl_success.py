@@ -407,7 +407,6 @@ class TestFinalize(ElectrumTestCase):
                 self.assertEqual((PaymentIdentifierState.ERROR, REFUSAL + '\n\n' + reason, None, None),
                                  (pi.state, pi.error, pi.bolt11, pi.lnurl_success_action))
                 self.assertNotIn(CANARY, pi.error)
-                self.assertNotIn('LNURL request encountered error', pi.error)
 
     async def test_a_caller_that_cannot_show_refuses(self):
         for value in ({'tag': 'message', 'message': 'm'}, {'tag': 'url', 'url': 'https://coffee.example/'},

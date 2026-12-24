@@ -24,6 +24,7 @@ import "controls"
 // Strings carried over keep the translation context of Wallets.qml.
 M3Page {
     id: rootItem
+    noticeArea: column  // BR-715: the notice stands above the rows below it
     objectName: 'Wallets'
 
     title: qsTranslate('Wallets', 'Wallets')

@@ -1,4 +1,4 @@
-• Gdy tanie kanały raz po raz odrzucają płatność Lightning, aplikacja teraz wcześniej próbuje droższych, w granicach twojego limitu prowizji.
+• Gdy tanie kanały raz po raz odrzucają płatność Lightning, aplikacja próbuje droższych wcześniej niż dotąd, w granicach twojego limitu prowizji.
 • Kopia zapasowa kanałów w chmurze mogła przestać się aktualizować do następnego uruchomienia aplikacji, jeśli otwarto ją bez połączenia; naprawiono to.
 • Gdy na karcie „Kanały” jest czerwona kropka, taka sama jest teraz też przy elemencie, który ją wywołał.
-• Krótkie wyskakujące komunikaty nie zasłaniają już przycisków u dołu strony.
+• Wyskakujące komunikaty nie zasłaniają już przycisków u dołu strony.

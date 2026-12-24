@@ -1,4 +1,4 @@
-• Quando i canali economici continuano a rifiutare un pagamento Lightning, l'app passa a quelli più cari prima che in passato, entro il tuo limite di commissioni.
+• Quando i canali economici continuano a rifiutare un pagamento Lightning, l'app passa ad altri più cari prima che in passato, entro il tuo limite di commissioni.
 • Se l'app veniva aperta senza connessione, il backup dei canali nel cloud poteva non aggiornarsi fino all'avvio successivo; problema risolto.
 • Quando la scheda «Canali» ha un punto rosso, ora ne ha uno anche l'elemento che l'ha causato.
 • I brevi messaggi a comparsa non coprono più i pulsanti in fondo alla pagina.

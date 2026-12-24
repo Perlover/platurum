@@ -927,7 +927,7 @@ class TestTheTreesVersion(_NewsBase):
     # the lines of 1.4.8, written here by hand: en and ru are the coordinator's texts of BR-730
     # (notes/tracks/release-148, en-draft.txt and ru-draft.txt; U+00A0 where they have it)
     EN_1_4_8 = [
-        'When cheap channels keep refusing a Lightning payment, the app now moves on to dearer ones sooner, '
+        'When cheap channels keep refusing a Lightning payment, the app now starts trying dearer ones sooner, '
         'within your fee limit.',
         'The cloud backup of your channels could stop until the next start if the app was opened without a connection; '
         'this is fixed.',
@@ -935,8 +935,8 @@ class TestTheTreesVersion(_NewsBase):
         'Pop-up messages no longer cover the buttons at the bottom of a page.',
     ]
     RU_1_4_8 = [
-        'Если дешёвые каналы раз за разом не пропускают платёж Lightning, приложение теперь раньше переходит '
-        'к\u00a0каналам подороже, в\u00a0пределах вашего лимита комиссии.',
+        'Если дешёвые каналы раз за разом не пропускают платёж Lightning, приложение теперь раньше '
+        'начинает пробовать каналы подороже, в\u00a0пределах вашего лимита комиссии.',
         'Копия каналов в\u00a0облаке могла не обновляться до следующего запуска, если приложение открыли без связи; '
         'это исправлено.',
         'Если на вкладке «Каналы» горит красная точка, теперь такая\u00a0же стоит и\u00a0у\u00a0того пункта, '

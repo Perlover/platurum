@@ -1,4 +1,4 @@
-• Když levné kanály opakovaně odmítají platbu Lightning, aplikace teď dříve zkusí dražší, v rámci vašeho limitu poplatků.
+• Když levné kanály opakovaně odmítají platbu Lightning, aplikace teď přejde na dražší kanály dříve než dosud, v rámci vašeho limitu poplatků.
 • Záloha vašich kanálů v cloudu se mohla přestat aktualizovat až do dalšího spuštění, pokud byla aplikace otevřena bez připojení; to je opraveno.
 • Když je na kartě „Kanály“ červená tečka, má ji teď i položka, která ji vyvolala.
 • Krátké vyskakovací zprávy už nezakrývají tlačítka dole na stránce.

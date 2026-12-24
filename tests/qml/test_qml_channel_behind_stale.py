@@ -118,7 +118,7 @@ class TestTheBehindWriter(_Behind):
         pid = draft['id']
         await self.until(lambda: self.place(lw, pid)['written_hash'] is not None
                          and self.complete_states(lw, new) is not None)
-        written = self.kinds(self.states_in(lw, new))
+        written = self.kinds(await self.states_when(lw, new))
         self.assertEqual({x.channel_id: ('stale', 0, True), y.channel_id: ('clean', 0, False)}, written)
         self.assertEqual(p1_before, sha(p1))  # the proving place is not touched
         # B: a second wallet of the same words restores from the new file alone
@@ -148,8 +148,8 @@ class TestTheBehindWriter(_Behind):
         await self.until(lambda: self.place(lw, 'f3')['written_hash'] is not None and x.is_behind())
         self.assertEqual((['clean', 'stale'], True, 'second_device'),
                          (p3_kinds(), x.is_behind(), self.place(lw, 'f1')['error']))
-        self.assertEqual(('stale', 0), (self.states_in(lw, p3)[x.channel_id].kind,
-                                        self.states_in(lw, p3)[x.channel_id].ctn))
+        r = (await self.states_when(lw, p3, lambda st: st[x.channel_id].kind == 'stale'))[x.channel_id]
+        self.assertEqual(('stale', 0), (r.kind, r.ctn))
         self.assertEqual([], [uri for uri, _d in docs.writes if uri != uri3])  # the proving place: never written
         b.stop(join=3)
 
@@ -180,7 +180,7 @@ class TestTheBehindWriter(_Behind):
         self.add_place(lw, path)
         self.make(lw)
         await self.until(lambda: self.place(lw)['written_hash'] is not None and self.complete_states(lw, path) is not None)
-        st = self.states_in(lw, path)
+        st = await self.states_when(lw, path)
         self.assertEqual((None, {x.channel_id: ('stale', 0, True)}),
                          (self.place(lw)['error'], self.kinds(st)))
         self.assertNotIn(other.commitment, [r.commitment for r in st.values()])

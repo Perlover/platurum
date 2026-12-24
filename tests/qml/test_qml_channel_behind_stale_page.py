@@ -30,7 +30,7 @@ class TestTheBehindPageSteady(_Behind):
         self.add_place(lw, path)
         b = self.make(lw)
         await self.until(lambda: self.place(lw)['written_hash'] is not None and self.complete_states(lw, path) is not None)
-        self.assertEqual(('clean', 0), (self.states_in(lw, path)[x.channel_id].kind, x.get_latest_ctn(LOCAL)))
+        self.assertEqual(('clean', 0), ((await self.states_when(lw, path))[x.channel_id].kind, x.get_latest_ctn(LOCAL)))
         # the core's mark: a place holds ctn 2 of x (two ahead of our 0), its static record names x's node
         self.assertEqual([x.channel_id], lw.note_channels_behind({x.channel_id: (2, False, x.node_id)}))
 
@@ -42,6 +42,6 @@ class TestTheBehindPageSteady(_Behind):
         await self.until(steady)  # a hang guard: the round comes from the mark's own event
         lines = b.detailsFor(x.channel_id.hex()).split('\n')
         self.assertEqual((True, 'stale', 'stale', FINAL_LINE),
-                         (x.is_behind(), self.states_in(lw, path)[x.channel_id].kind,
+                         (x.is_behind(), (await self.states_when(lw, path))[x.channel_id].kind,
                           b.package().states[x.channel_id].kind, lines[1] if len(lines) > 1 else ''))
         b.stop(join=3)

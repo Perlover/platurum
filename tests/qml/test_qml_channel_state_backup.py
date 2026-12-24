@@ -222,15 +222,22 @@ class TestRuleG(_Case):
 
 class _StateCase(_Case):
 
-    def states_in(self, lw, path):
-        pkg = self.records_in(lw, path)
+    @staticmethod
+    def states_of(pkg):
         return {ChannelStateRecord.from_bytes(r).channel_id: ChannelStateRecord.from_bytes(r) for r in pkg.states}
+
+    def states_in(self, lw, path):
+        return self.states_of(self.records_in(lw, path))
 
     def complete_states(self, lw, path):
         try:
             return self.states_in(lw, path)
         except Exception:
             return None
+
+    async def states_when(self, lw, path, cond=lambda st: True, timeout=15.0):
+        """the states of the ONE complete read for which `cond` holds (package_when, BR-653)"""
+        return self.states_of(await self.package_when(lw, path, lambda pkg: cond(self.states_of(pkg)), timeout))
 
     def settle(self, payer, payee, preimage, payer_id, payee_id):
         payee.settle_htlc(preimage, payee_id)
@@ -273,8 +280,7 @@ class TestTheRounds(_StateCase):
                 self.settle(theirs, mine, preimage, b_id, a_id)
         # every payment is two transitions: ctn 10 after the 5th
         util.trigger_callback('channel', lw.wallet, mine)
-        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].ctn == 10)
-        r = self.states_in(lw, path)[mine.channel_id]
+        r = (await self.states_when(lw, path, lambda st: st[mine.channel_id].ctn == 10))[mine.channel_id]
         self.assertEqual(('clean', 10), (r.kind, r.ctn))
 
     async def test_leaving_calm_does_not_wait(self):  # W2 (S4, L16): debounce 60 s, the stale lands at once
@@ -287,8 +293,7 @@ class TestTheRounds(_StateCase):
         b.debounce = 60.0
         pay_alice_to_bob(mine, theirs, b'\x21' * 32)
         util.trigger_callback('channel', lw.wallet, mine)
-        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].kind == 'stale')
-        r = self.states_in(lw, path)[mine.channel_id]
+        r = (await self.states_when(lw, path, lambda st: st[mine.channel_id].kind == 'stale'))[mine.channel_id]
         self.assertEqual(('stale', 1), (r.kind, r.ctn))
 
     async def test_an_urgent_event_during_the_compute(self):  # C14 (E8): `_urgent` cleared BEFORE the compute
@@ -313,8 +318,7 @@ class TestTheRounds(_StateCase):
         armed.append(1)
         pay_alice_to_bob(m1, t1, b'\x22' * 32)
         util.trigger_callback('channel', lw.wallet, m1)
-        await self.until(lambda: (st := self.complete_states(lw, path)) and st[m2.channel_id].kind == 'stale')
-        st = self.states_in(lw, path)
+        st = await self.states_when(lw, path, lambda st: st[m2.channel_id].kind == 'stale')
         self.assertEqual(('stale', 'stale'), (st[m1.channel_id].kind, st[m2.channel_id].kind))
 
     async def test_a_return_to_calm_is_one_write(self):  # W3 (MPP: a burst is one write)
@@ -340,8 +344,8 @@ class TestTheRounds(_StateCase):
         util.trigger_callback('channel', lw.wallet, mine)
         await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].ctn == 2)
         await asyncio.sleep(0.6)
-        self.assertEqual((1, 'clean', 2), (len(writes) - n0, self.states_in(lw, path)[mine.channel_id].kind,
-                                           self.states_in(lw, path)[mine.channel_id].ctn))
+        r = (await self.states_when(lw, path))[mine.channel_id]
+        self.assertEqual((1, 'clean', 2), (len(writes) - n0, r.kind, r.ctn))
 
     async def test_a_newer_state_in_the_place_is_kept(self):  # W5 (S11 write half, acceptance 1)
         lw = self.alice()
@@ -387,7 +391,7 @@ class TestTheRounds(_StateCase):
         self.assertEqual((text, seq0 + 1, cache, seq0 + 1),
                          (again, pkg.seq, b._cache, self.store(lw)['package_seq']))
         # the round's own package does carry the state
-        self.assertEqual(1, len(self.records_in(lw, path).states))
+        self.assertEqual(1, len(await self.states_when(lw, path)))
 
     async def test_a_removed_place_is_not_written(self):  # W7 (acceptance 5, plan v2 D10)
         lw = self.alice()
@@ -420,15 +424,14 @@ class TestTheRounds(_StateCase):
         stored = dict(self.place(lw))
         b._place_written = lambda pid, job: int(time.time())  # Android killed the app before the store's write
         util.trigger_callback('channel', lw.wallet, mine)
-        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].ctn == 2)
-        crashed = self.states_in(lw, path)[mine.channel_id]
+        crashed = (await self.states_when(lw, path, lambda st: st[mine.channel_id].ctn == 2))[mine.channel_id]
         b.stop(join=3)
         self.assertEqual(stored['written_state'], self.place(lw)['written_state'])
         await asyncio.sleep(1.1)  # another second: the new object stamps the pair anew
         b2 = self.make(lw)
         await self.until(lambda: self.place(lw)['written_hash'] != stored['written_hash'])
         await self.until(lambda: self.place(lw)['error'] is None and b2.rounds_run > 0)
-        again = self.states_in(lw, path)[mine.channel_id]
+        again = (await self.states_when(lw, path))[mine.channel_id]
         self.assertEqual((None, 2, 'clean', crashed.commitment), (self.place(lw)['error'], again.ctn, again.kind,
                                                                  again.commitment))
         self.assertNotEqual(crashed.saved_at, again.saved_at)
@@ -455,12 +458,11 @@ class TestTheRounds(_StateCase):
         self.add_place(lw, path)
         b = self.make(lw)
         await self.written(lw, path)
-        self.assertEqual(('clean', 0), (self.states_in(lw, path)[mine.channel_id].kind,
-                                        self.states_in(lw, path)[mine.channel_id].ctn))
+        r = (await self.states_when(lw, path))[mine.channel_id]
+        self.assertEqual(('clean', 0), (r.kind, r.ctn))
         mine._state = ChannelState.WE_ARE_TOXIC
         util.trigger_callback('channel', lw.wallet, mine)
-        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].kind == 'final')
-        r = self.states_in(lw, path)[mine.channel_id]
+        r = (await self.states_when(lw, path, lambda st: st[mine.channel_id].kind == 'final'))[mine.channel_id]
         self.assertEqual(('final', 0, None, None), (r.kind, r.ctn, r.commitment, self.place(lw)['error']))
 
     async def test_b2_the_same_pair_the_same_bytes(self):  # C11
@@ -533,9 +535,8 @@ class TestTheRounds(_StateCase):
         await asyncio.sleep(0.5)
         pay_alice_to_bob(mine, theirs, b'\x5b' * 32)  # leaves calm during the pause: our ctn 1 with the HTLC
         util.trigger_callback('channel', lw.wallet, mine)
-        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].kind == 'stale',
-                         timeout=10.0)
-        r = (self.complete_states(lw, path) or {}).get(mine.channel_id)
+        r = (await self.states_when(lw, path, lambda st: st[mine.channel_id].kind == 'stale',
+                                    timeout=10.0)).get(mine.channel_id)
         self.assertEqual(('stale', 1), (r.kind if r else None, r.ctn if r else None))
 
     async def test_p3_a_newer_stale_or_final_is_kept(self):  # fix round 1, review B P3 (MB): (г) for every kind

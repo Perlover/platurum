@@ -54,6 +54,9 @@ STORE_VERSION = 1
 DEBOUNCE = 2.0                      # s: the pause after an event before a round
 IO_STALL = 15.0                     # s: a provider's call without an answer → the place shows `timeout`
 RETRY_TEMPORARY = (10, 60, 300, 900)  # s: the retries after a temporary error, then every 900 s
+# BR-722 (track drive-offline, plan v2 D2): a cloud place is named `no_access` at this counted refusal of the provider; a refusal
+# counts when the wallet was connected and retry_delays[0] passed since the last counted one
+REFUSALS_NAMED = 2
 LOCKED_POLL = 5.0                   # s: a locked wallet is looked at again (no I/O)
 # Platurum (BR-299, track state-carry, plan v2 D3; design state-lock §12 Р-5 (а)): the wallet's package carries field 5 —
 # the state records of channels imported from another instance — only while this is on. OFF in state-carry: the
@@ -666,6 +669,21 @@ def behind_since(place: dict, package: Package, now: float) -> List[float]:
     return behind
 
 
+def dot_settled(store: dict, package_hash: Optional[bytes]) -> bool:
+    """BR-722 (track drive-offline, plan v2 D6): nothing is left for the dot of the Channels tab to say — every place holds the
+    package without an error, one of them outside the phone, no opening waits for its backup. A pure look at the store: it runs
+    under the db's lock, where nothing of the gate, lnworker or gossip may be called (the gate takes the db's lock under its own)"""
+    places = store['places']
+    return (bool(package_hash) and _nothing_waits(store)
+            and bool(places) and any(outside(p) for p in places)
+            and all(not p.get('error') and p.get('written_hash') == package_hash.hex() for p in places))
+
+
+def _nothing_waits(store: dict) -> bool:
+    """no restore step pending, no opening held for its backup (a mark of the gate not `sent`)"""
+    return store['restore'] != 'pending' and all(isinstance(m, dict) and m.get('sent') for m in store['gate'].values())
+
+
 def place_written(place: dict, package: Package, verified: Set[str]) -> bool:
     if not package.hash or place.get('error'):
         return False
@@ -864,8 +882,8 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     pending = [p for p in places if not shown_written(p, package, verified, anchors, now)]
     if pending:
         # BR-398 (audit A-10): the place the card speaks of — the first stop or place waiting for the unlock (its
-        # warning: do not force-close; «locked» stays first), else the first place without a refusal (a refused place is
-        # not retried by itself); a refused place only when nothing else is pending (states 3 and 4 take that case)
+        # warning: do not force-close; «locked» stays first), else the first place without a refusal (a refused place has
+        # its own states 3 and 4, also while a cloud place is retried, BR-722); a refused place only when nothing else is pending (states 3 and 4 take that case)
         p = next((q for q in pending if q.get('error') in STOPPED or q.get('error') == 'locked'), None) \
             or next((q for q in pending if q.get('error') not in FAILED), None) or pending[0]
         err = p.get('error')
@@ -1063,6 +1081,9 @@ class PlaceResult:
     ok: bool
     error: Optional[str] = None
     written_ts: Optional[int] = None
+    # BR-722 (check of plan v2, E3): the place kept its stored refusal and this try learned nothing of it (no connection, no
+    # answer) — never news, also in the first round of the process
+    kept: bool = False
 
 
 class WriteRound:
@@ -1337,8 +1358,12 @@ class _PlaceWriter:
             'no_access' if isinstance(e, qesaf.DocumentNoAccess) else 'io')
         if error == 'io':
             _logger.info(f'channel backup: place {self.place_id}: io at {step}')
-        self.owner._set_place_error(self.place_id, error)
-        return PlaceResult(False, error)
+        if not getattr(e, 'passing', False):
+            self.owner._set_place_error(self.place_id, error)
+            return PlaceResult(False, error)
+        # BR-722 (plan v2 D4): what a passing failure of the cloud means is decided where it is recorded
+        recorded = self.owner._set_place_error(self.place_id, error, passing=True, connected=getattr(e, 'connected', False))
+        return recorded or PlaceResult(False, error)  # None: the place left the store, nothing was recorded
 
     def _execute(self, job: _Job) -> Optional[PlaceResult]:
         owner = self.owner
@@ -1478,6 +1503,10 @@ class QEChannelBackup(QObject):
         self._verified = set()       # places verified in this process (edit E2)
         self._verified_at = {}       # place id -> monotonic time (memory only, edit E2)
         self._retry = {}             # place id -> (attempts, due monotonic)
+        # BR-722 (track drive-offline, plan v2 D2, D6; check E4, E5), under self._lock: place id -> (counted refusals, monotonic
+        # time of the last one; None: before this process); and the places whose refusal the dot has not told yet
+        self._refused = {}           # type: Dict[str, Tuple[int, Optional[float]]]
+        self._untold = set()         # type: Set[str]
         self._err_hash = {}          # place id -> the package hash its error was found with
         # track carry-harden (plan v1 D4, BR-338 E1): place id -> the `known` its last submitted job was judged with
         # (the coordinator thread only: _round → _due)
@@ -1791,6 +1820,7 @@ class QEChannelBackup(QObject):
                     break
                 except Exception:
                     _logger.exception('channel backup: a round')
+                    self._reschedule_overdue()
         finally:
             for r, _pids, _f in self._drain_requests():
                 r.resolve_all(PlaceResult(False, 'timeout'))
@@ -1902,6 +1932,7 @@ class QEChannelBackup(QObject):
                         raise
                     except Exception:
                         _logger.exception('channel backup: marking a place')
+            self._reschedule_overdue()
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(False, 'package'))
             self._signal()
@@ -1948,6 +1979,8 @@ class QEChannelBackup(QObject):
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(True))
             self._first_round_done = True
+            self._reschedule_overdue()
+            self._settle_dot(store, _nothing_waits)  # BR-722 (plan v2 D6): no channel, nothing to protect
             self._signal()
             return
         text, seq = self._text_for(package, records, store)
@@ -1956,6 +1989,7 @@ class QEChannelBackup(QObject):
             for p in places:
                 if p.get('written_hash') != package.hash.hex():
                     self._set_place_error(p['id'], 'locked')
+            self._reschedule_overdue()
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(False, 'locked'))
             self._signal()
@@ -1963,7 +1997,8 @@ class QEChannelBackup(QObject):
         self._locked = False
         now = time.monotonic()
         finishing = _RoundFinish(self, package, new_incoming, [p['id'] for p in places],
-                                 before={p['id']: p.get('error') for p in places})
+                                 before={p['id']: p.get('error') for p in places},
+                                 explicit=explicit, first=not self._first_round_done)
         for p in places:
             pid = p['id']
             due = self._due(p, package, explicit, now)
@@ -1981,6 +2016,14 @@ class QEChannelBackup(QObject):
                        states=dict(package.states or {}), live_ids=package.live_ids,
                        carried=dict(package.carried) if package.carried is not None else None,
                        known=dict(package.known) if package.known is not None else None)
+            with self._lock:
+                if not self._first_round_done and is_cloud_place(p) and p.get('error') in ('io', 'timeout'):
+                    # BR-722 (check E5): the process before did not write it either — its first counted refusal names it
+                    self._refused.setdefault(pid, (REFUSALS_NAMED - 1, None))
+                if p.get('error') and pid in self._retry:
+                    # BR-722 (plan v2 D5): not due again while this job runs; the writer's report puts the real time. BEFORE
+                    # submit (a report may come at once), and never for a place without an error (a verification reports none)
+                    self._retry[pid] = (self._retry[pid][0], time.monotonic() + max(self.retry_delays))
             self._writer(pid).submit(job)
         self._first_round_done = True
         finishing.armed()
@@ -1989,7 +2032,8 @@ class QEChannelBackup(QObject):
     def _due(self, p: dict, package: Package, explicit: Set[str], now: float) -> bool:
         """plan v2 Р-Ж: the first round after a load takes every place; then a place written with this hash waits for
         verify_if_stale; a temporary error waits for its retry or a new hash; no_access / gone / unreadable / other_node
-        wait for the next load or the user; second_device / diverged are read again at a new hash. Track carry-harden
+        wait for the next load or the user (BR-722: a cloud place refused without Drive's own answer has a retry, and is taken as
+        after a temporary error); second_device / diverged are read again at a new hash. Track carry-harden
         (plan v1 D4, BR-338 E1): a place stopped `state_ahead` is also read again when `known` differs from the one its
         last submitted job was judged with (rule (г) branches b/c read `known` and give only `state_ahead`); every True
         keeps the `known` that job carries"""
@@ -2004,11 +2048,11 @@ class QEChannelBackup(QObject):
             return True
         err = p.get('error')
         changed = self._err_hash.get(pid) != package.hash
-        if err in ('no_access', 'gone', 'unreadable', 'other_node'):
+        if err in FAILED and not (err in ('no_access', 'gone') and pid in self._retry):
             return False
         if err in STOPPED:
             return changed or (err == 'state_ahead' and self._due_known.get(pid) != package.known)
-        if err in TEMPORARY:
+        if err in TEMPORARY or err in FAILED:
             retry = self._retry.get(pid)
             return changed or retry is None or retry[1] <= now
         return p.get('written_hash') != package.hash.hex()
@@ -2058,6 +2102,39 @@ class QEChannelBackup(QObject):
         delay = delays[min(attempts, len(delays) - 1)]
         self._retry[place_id] = (attempts + 1, time.monotonic() + delay)
 
+    def _reschedule_overdue(self) -> None:
+        """BR-722 (check of plan v2, E1): a round that gave out no job leaves no retry in the past — the coordinator would run
+        round after round without a pause. Rescheduled, never dropped: a refused cloud place is taken only while it has a retry.
+        Never raises: the coordinator calls it outside a round's try as well"""
+        try:
+            with self._lock:
+                now = time.monotonic()
+                for pid, (_attempts, due) in list(self._retry.items()):
+                    if due <= now:
+                        self._schedule_retry(pid)
+        except Exception:
+            _logger.exception('channel backup: moving the overdue retries')
+
+    def _count_refusal(self, place_id: str, connected: bool) -> bool:
+        """BR-722 (plan v2 D2 + check E2): a refusal of the cloud's provider counted (or not) and its retry scheduled; True when the
+        refusals counted name the place `no_access`. The caller holds self._lock"""
+        count, last = self._refused.get(place_id, (0, None))
+        now = time.monotonic()
+        if connected and (last is None or now - last >= self.retry_delays[0]):
+            if last is None:  # the first one counted in this process: the delays from their beginning
+                self._retry.pop(place_id, None)
+            count = min(count + 1, REFUSALS_NAMED)
+            self._refused[place_id] = (count, now)
+            self._schedule_retry(place_id)
+        elif connected and count < REFUSALS_NAMED:  # too early to count: the retry that will count stays where it is
+            attempts, _due = self._retry.get(place_id, (0, 0))
+            self._retry[place_id] = (attempts, last + self.retry_delays[0])
+        else:
+            self._schedule_retry(place_id)
+        _logger.info(f'channel backup: place {place_id}: refused, {"connected" if connected else "not connected"}, '
+                     f'counted {count}')
+        return count >= REFUSALS_NAMED
+
     def _note_behind(self, behind) -> None:
         """BR-328 (track state-behind, plan v2 D3, F12): the verdict's behind channels → the core's mark, written on the
         asyncio loop (the core's channels live there) and waited for (bounded), so that the place never says «do not
@@ -2087,17 +2164,35 @@ class QEChannelBackup(QObject):
             _logger.warning(f'channel backup: the behind mark was not set: {type(e).__name__}')  # R-STUCK
 
     def _set_place_error(self, place_id: str, error: str, *, cid: Optional[str] = None,
-                         node: Optional[str] = None) -> None:
+                         node: Optional[str] = None, passing: bool = False, connected: bool = False) -> Optional[PlaceResult]:
         """`cid` / `node` (hex): the channel and its node of a stop of rule (г) — computed by the caller BEFORE this
         store section (BR-267 plan v2 D5, E5). BR-375 (plan v2 D4′): one `self._lock` section with _commit's — a place
         that is not stored then (it left the store: an untick on the page, its writer held until the page is left) gets
         nothing: no store write, no retry, no error hash. THE RULE of these sections (re-check B1): they never wait on the
-        asyncio loop or on a provider's call (_note_behind and the _io waits stay outside) — the GUI's _commit waits on them"""
+        asyncio loop or on a provider's call (_note_behind and the _io waits stay outside) — the GUI's _commit waits on them.
+        BR-722 (track drive-offline, plan v2 D2-D4 + check E2-E4): `passing` — the cloud failed without an answer of Drive;
+        `connected` — with it, a refusal of the provider came while the wallet was connected. A refusal is `io` until it is named
+        (_count_refusal); a refusal already stored for a cloud place is not taken back by a passing failure or a `timeout`: only
+        its retry moves. Returns what the place's error is now (None: not stored)"""
         with self._lock:
             current = self._place(place_id)
             if current is None:
-                return
-            if not (current.get('error') == error and error in ('locked', 'timeout', 'package')):
+                return None
+            stored = current.get('error')
+            refusal = passing and error == 'no_access'
+            named = refusal and self._count_refusal(place_id, connected)
+            if refusal and not named:
+                error = 'io'
+            kept = (stored in ('no_access', 'gone') and is_cloud_place(current)
+                    and (passing or error == 'timeout') and not (named and stored == 'gone'))
+            if kept:
+                error = stored
+            if not passing and not kept and error not in ('timeout', 'package', 'locked'):
+                # the place answered: the refusals before it are over (`kept`: a `timeout` over a stored refusal is no answer)
+                self._refused.pop(place_id, None)
+            if error in ('no_access', 'gone') and stored not in FAILED:
+                self._untold.add(place_id)
+            if not kept and not (current.get('error') == error and error in ('locked', 'timeout', 'package')):
                 def fn(st):
                     for p in st['places']:
                         if p['id'] == place_id:
@@ -2108,13 +2203,16 @@ class QEChannelBackup(QObject):
                 self._update(fn)  # (a poll of the same 'locked' writes nothing)
                 _logger.info(f'channel backup: place {place_id}: {error}')
             self._err_hash[place_id] = self._package.hash if self._package else None
-            if error in TEMPORARY:
+            if refusal:
+                self._resched.set()  # (scheduled by _count_refusal)
+            elif error in TEMPORARY or kept or passing:
                 self._schedule_retry(place_id)
                 self._resched.set()  # the coordinator recomputes when to wake
             else:
                 self._retry.pop(place_id, None)
             self._verified.discard(place_id)
         self._signal()
+        return PlaceResult(False, error, kept=kept and not (refusal and connected))
 
     def _place_stalled(self, place_id: str) -> None:
         """the provider's call hangs past IO_STALL: the place shows `timeout` (the call goes on); BR-375 (D4′, re-check A2):
@@ -2158,6 +2256,7 @@ class QEChannelBackup(QObject):
             place = dict(PLACE_DEFAULTS, id=place_id, written_hash=job.hash.hex(), written_state=written_state)
             self._set_anchor(place_id, behind_since(place, self.package(), time.time()), reset=True)  # fix round 1 F1
             self._retry.pop(place_id, None)
+            self._untold.discard(place_id)
             self._stalled.discard(place_id)
             self._place_verified(place_id)
         _logger.info(f'channel backup: place {place_id} written and read back: number {job.seq}, {len(job.ids)} records')
@@ -2195,6 +2294,7 @@ class QEChannelBackup(QObject):
                 return
             self._verified.add(place_id)
             self._verified_at[place_id] = time.monotonic()
+            self._refused.pop(place_id, None)  # BR-722: the access is there
             self._note_account(place)
         self._signal()
 
@@ -2239,6 +2339,8 @@ class QEChannelBackup(QObject):
         self._verified.discard(place_id)
         self._verified_at.pop(place_id, None)
         self._retry.pop(place_id, None)
+        self._refused.pop(place_id, None)
+        self._untold.discard(place_id)
         self._stalled.discard(place_id)
         self._err_hash.pop(place_id, None)
         self._due_known.pop(place_id, None)
@@ -2344,7 +2446,9 @@ class QEChannelBackup(QObject):
     def _round_finished(self, package: Package, new_incoming: FrozenSet[bytes], results: Dict[str, PlaceResult],
                         ran: FrozenSet[str] = frozenset(), before: Optional[Dict[str, Optional[str]]] = None):
         """`ran`: the places whose job ran in this round (a skipped place reports its STORED error, nothing new);
-        `before`: the places' errors when the round began"""
+        `before`: the places' errors when the round began. BR-722 (track drive-offline, plan v2 D6 + check E4): here the dot also
+        goes out by itself, and a refusal recorded while another place kept the card in state 5 is told by the first round that
+        ends in state 3 or 4. The store is written by the places first, the dot after them, in a section of its own"""
         store = self._store()
         places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
         # BR-375 (plan v2 D10): only a place still stored at the round's end counts as «ran» — a place that left the store
@@ -2352,7 +2456,16 @@ class QEChannelBackup(QObject):
         ran = frozenset(ran) & {p['id'] for p in places}
         saved = bool(places) and all(results.get(p['id'], PlaceResult(False)).ok for p in places)
         state = self.state_view(store=store)
-        before = before or {}
+        before = dict(before or {})
+        untold = set()
+        if state.number in (3, 4):
+            errors = {p['id']: p.get('error') for p in places}
+            with self._lock:
+                untold = {pid for pid in self._untold if errors.get(pid) in ('no_access', 'gone')}
+                self._untold -= untold
+            results = {**results, **{pid: PlaceResult(False, errors[pid]) for pid in untold}}
+            before.update({pid: None for pid in untold})
+            ran |= untold
         written_before = {p['id'] for p in places if p.get('written_ts')}
         raise_dot = False
         if new_incoming and state.number in (2, 3, 6):
@@ -2365,19 +2478,40 @@ class QEChannelBackup(QObject):
         if state.number == 4 and any(results[pid].error in ('gone', 'no_access') and pid in written_before
                                      and before.get(pid) not in FAILED for pid in ran):
             raise_dot = True
-        if raise_dot and not store['dot']:
-            try:
-                def fn(st):
+        if raise_dot:
+            with self._lock:
+                self._untold.clear()  # the dot tells them all
+
+            def fn(st):  # the store read again: a later round may have written everything meanwhile
+                if not dot_settled(st, self.package().hash):
                     st['dot'] = True
+            try:
                 self._update(fn)
             except WalletStopped:
                 return
+        elif not self._settle_dot(store, lambda st: dot_settled(st, self.package().hash)):
+            return
         for cid in sorted(new_incoming):
             try:
                 trigger_callback('channel_backup_incoming', self.wallet, cid, saved)
             except Exception:
                 _logger.exception('channel backup: the incoming channel event')
         self._signal()
+
+    def _settle_dot(self, store: dict, settled: Callable[[dict], bool]) -> bool:
+        """BR-722 (plan v2 D6): the dot goes out when its cause is gone, judged again inside the store section (`settled` is a pure
+        look at the store); False: the wallet stopped. `store`: a snapshot — no section at all while there is nothing to do"""
+        if not store['dot'] or not settled(store):
+            return True
+
+        def fn(st):
+            if settled(st):
+                st['dot'] = False
+        try:
+            self._update(fn)
+        except WalletStopped:
+            return False
+        return True
 
     # --- the API for slices 2 and 3 (plan v2 §2) ---
 
@@ -3379,8 +3513,10 @@ class _RoundFinish:
     """collects the results of a round's places; once all came (or stalled), the notification and the dot (edit E5)"""
 
     def __init__(self, owner: QEChannelBackup, package: Package, new_incoming: FrozenSet[bytes], place_ids: List[str],
-                 before: Optional[Dict[str, Optional[str]]] = None):
+                 before: Optional[Dict[str, Optional[str]]] = None, *, explicit: Set[str] = frozenset(), first: bool = False):
         self.owner = owner
+        self.explicit = frozenset(explicit)  # the places a request asked for
+        self.first = first                   # the first round of the process
         self.package = package
         self.new_incoming = new_incoming
         self.waiting = set(place_ids)
@@ -3403,7 +3539,11 @@ class _RoundFinish:
         with self._lock:
             self.waiting.discard(place_id)
             self.results[place_id] = result
-            self.ran.add(place_id)
+            # BR-722 (plan v2 D6 + check E3): a retry by itself that ends with the refusal stored before it is no news (in state 3
+            # the dot would come back after every one); in the first round only when the refusal was merely kept
+            same = result.error in FAILED and result.error == self.before.get(place_id)
+            if not (same and place_id not in self.explicit and (not self.first or result.kept)):
+                self.ran.add(place_id)
         self._maybe_fire()
 
     def armed(self) -> None:

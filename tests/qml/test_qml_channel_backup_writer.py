@@ -146,6 +146,21 @@ class _Case(ElectrumTestCase):
         except Exception:
             return None
 
+    async def package_when(self, lw, path, cond=lambda pkg: True, timeout=15.0):
+        """the package of ONE complete read of the file for which `cond` holds. A second read after a wait may meet the next
+        write, which empties the file first (BR-653). A hang guard: the last complete read when cond never held"""
+        seen = {}
+
+        def look():
+            pkg = self.complete_package(lw, path)
+            if pkg is None:
+                return False
+            seen['pkg'] = pkg
+            return cond(pkg)
+        await self.until(look, timeout=timeout)
+        self.assertIn('pkg', seen, 'the file never held a complete package')
+        return seen['pkg']
+
     async def rewritten(self, lw, path, old_sha):
         """a hang guard: wait until the file holds a COMPLETE package other than old_sha (a wait for «the file differs»
         alone can end on the empty moment of the write)"""

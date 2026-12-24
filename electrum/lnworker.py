@@ -1801,7 +1801,9 @@ class PaySession(Logger):
         lnrouter.PRICE_CLIMB_UP_TO_MILLIONTHS. A partner of ours with one low price for all its channels, most of them without
         liquidity, is the cheapest way to anywhere: its channels are tried one by one, each into another node, until the time
         is up. So from the 11th failure for liquidity on, the search after every other one looks for a dearer path, the more
-        the more have failed. The searches in between go on as before: the liquidity may be in a cheap channel after all."""
+        the more have failed. The searches in between go on as before: the liquidity may be in a cheap channel after all.
+        (Failures are counted, not searches: with several parts of a payment in flight, whose failures may come in pairs, it can
+        be that no search looks for a dearer path, or that every one does.)"""
         n = self.num_failed_for_liquidity - self.PRICE_CLIMB_AFTER_FAILURES
         if n <= 0 or n % 2 == 0:
             return 0

@@ -103,6 +103,24 @@ class TestTheRule(search._Search):
         self.assertEqual(inf, hints.penalty(A, B, scid(1), amount_msat=AMOUNT, policy=free, price_climb=5))
         self.assertAlmostEqual(16 * 9600, hints.penalty(A, B, scid(2), amount_msat=AMOUNT, policy=free, price_climb=5), delta=0.1)
 
+    def test_p4c_it_adds_to_the_penalty_of_a_node_that_cannot_receive(self):
+        """P4 (plan P4; review B5): two nodes failed to forward to B. A third one's free channel to it costs 1 + 10 = 11 penalties
+        of 9600, 105 600; at a climb of 5 it is 16 of them, 153 600."""
+        hints, free = LiquidityHintMgr(), (0, 0, 40)
+        for i, sender in enumerate((b'\x02' + b'c' * 32, b'\x02' + b'd' * 32)):
+            hints.update_cannot_send(sender, B, scid(i + 1), amount_msat=AMOUNT, policy=free)
+        self.assertAlmostEqual(105_600, hints.penalty(A, B, scid(3), amount_msat=AMOUNT, policy=free), delta=0.1)
+        self.assertAlmostEqual(153_600, hints.penalty(A, B, scid(3), amount_msat=AMOUNT, policy=free, price_climb=5), delta=0.1)
+
+    def test_p4d_small_amounts(self):
+        """P4 (edit E5; review B5): the base fee makes a channel dear for a small amount. At 1000 msat + 1 ppm and a climb of 5:
+        1 000 000 msat, f = 1001, share 0.090990: 1100 * (1 + 5 * 0.090990) = 1600.4; 100 000 msat, f = 10 001, past 2000: the
+        500 + 10 as ever; 1000 msat and 1 msat: 500."""
+        hints = LiquidityHintMgr()
+        for amount, expected in ((1_000_000, 1600.4), (100_000, 510), (1000, 500), (1, 500)):
+            got = hints.penalty(A, B, scid(1), amount_msat=amount, policy=(1000, 1, 40), price_climb=5)
+            self.assertAlmostEqual(expected, got, delta=0.1, msg=str(amount))
+
     def _cheap_or_dear(self):
         """s - h, h - p - d for nothing, h - q - d for 23 000 msat (q's channel: 500 ppm of the amount)"""
         return self._map((1, 's', 'h', 0, (0, 0)), (2, 'h', 'p', 0, (0, 0)), (3, 'p', 'd', 0, (0, 0)),
@@ -139,18 +157,21 @@ class TestTheRule(search._Search):
 class TestTheCount(test_lnpeer.TestPeer):
     """what alice's handler of a failed htlc counts"""
 
-    async def _climb_after(self, *failures, is_forwarding=False) -> float:
+    async def _climb_after(self, *failures, is_forwarding=False, sender_idx=0, parts_in_flight=0, blinded_path=None) -> float:
+        """failures: (code, data, whether the channel that failed leads to the recipient); sender_idx: the node that answers"""
         graph = self.prepare_chans_and_peers_in_graph(copy.deepcopy(SQUARE))
         alice, session = graph.workers['alice'], _session()
         us, n, payee = alice.node_keypair.pubkey, b'\x02' + b'n' * 32, session.invoice_pubkey
+        session._nhtlcs_inflight, session._amount_inflight = parts_in_flight, 1_000_000 * parts_in_flight
         for i, (code, data, to_payee) in enumerate(failures):
             x, f = (b'\x02' + bytes([c, i]) * 16 for c in b'xf')
             rest = [(n, payee)] if to_payee else [(n, x), (x, f), (f, payee)]
             route = [ceiling._edge(us, n, 1)] + [ceiling._edge(a, b, 100 * i + j + 2) for j, (a, b) in enumerate(rest)]
             await alice._process_htlc_log(
                 paysession=session, is_forwarding_trampoline=False, is_forwarding=is_forwarding,
-                htlc_log=HtlcLog(success=False, amount_msat=5_000_000, route=route, sender_idx=0,
-                                 failure_msg=OnionRoutingFailure(code=code, data=data)))
+                htlc_log=HtlcLog(success=False, amount_msat=5_000_000, route=route, sender_idx=sender_idx,
+                                 failure_msg=OnionRoutingFailure(code=code, data=data),
+                                 blinded_path=blinded_path, blinded_path_idx=None if blinded_path is None else 0))
         return session.price_climb()
 
     NO_LIQUIDITY = (OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, bytes(2))
@@ -167,6 +188,21 @@ class TestTheCount(test_lnpeer.TestPeer):
         """P3 (edit E1): eleven temporary channel failures on channels into the recipient itself (record_failed_direction
         leaves those out): 0.2."""
         self.assertAlmostEqual(0.2, await self._climb_after(*[(*self.NO_LIQUIDITY, True)] * 11))
+
+    async def test_p3c_a_failure_beyond_our_partner_counts(self):
+        """P3 (plan P1: any node on the way; review B1): the same partner n every time, and eleven different nodes after it (the
+        senders of the errors) had no liquidity: 0.2."""
+        self.assertAlmostEqual(0.2, await self._climb_after(*[(*self.NO_LIQUIDITY, False)] * 11, sender_idx=1))
+
+    async def test_p3d_a_failure_counts_while_other_parts_are_in_flight(self):
+        """P3 (plan P1: every part on its own; review A, R2): eleven failures, three other parts of the payment in flight: 0.2."""
+        self.assertAlmostEqual(0.2, await self._climb_after(*[(*self.NO_LIQUIDITY, False)] * 11, parts_in_flight=3))
+
+    async def test_p3e_a_failure_on_the_way_to_a_blinded_path_counts(self):
+        """P3 (review B3): eleven failures of parts along a blinded path, before its introduction node: 0.2."""
+        introduction_node = ECPrivkey(sha256('ip')).get_public_key_bytes()
+        path = bolt12.blinded_path(introduction_node, bolt12.payinfo(base=1000, ppm=1000, cltv=221))
+        self.assertAlmostEqual(0.2, await self._climb_after(*[(*self.NO_LIQUIDITY, False)] * 11, blinded_path=path))
 
     async def test_p10_not_when_forwarding(self):
         """P10 (plan P1): eleven temporary channel failures of a payment we forward: 0."""
@@ -206,6 +242,38 @@ class TestTheWayToTheSearch(test_lnpeer.TestPeer):
             result = await self._pay(self.offer_pay)
         self.assertEqual(True, result[0])
         self.assertEqual([{2.2}], climbs.passes)
+
+
+class TestThePartsOfAPayment(test_lnpeer.TestPeer):
+    _setup = ceiling.TestReverseSideOfSharesByAmount._setup
+
+    async def test_p5d_every_part_in_both_passes_of_a_configuration(self):
+        """P5 (plan P6: the parts of one round see one count; review A F1, B2, B4). C3k's configuration, 90 000 000 msat over bob
+        and 10 000 000 over carol, is routed twice, by amount and with equal shares. Before that 25 htlcs of the payment failed,
+        21 of them for liquidity: 0.2 * (21 - 10) = 2.2 for each of the four searches, and the log tells the two numbers apart."""
+        self._setup()
+        handed, orig = [], self.alice.create_route_for_single_htlc
+
+        def create_route_for_single_htlc(**kwargs):
+            handed.append((kwargs['amount_msat'], round(kwargs['price_climb'], 9)))
+            return orig(**kwargs)
+        self.alice.create_route_for_single_htlc = create_route_for_single_htlc
+        records = ceiling._LogRecords()
+        logging.getLogger('electrum').addHandler(records)
+        self.addCleanup(logging.getLogger('electrum').removeHandler, records)
+        lnaddr, _invoice = self.prepare_invoice(self.dave, amount_msat=100_000_000, include_routing_hints=False)
+        session = PaySession(
+            payment_hash=lnaddr.paymenthash, payment_secret=lnaddr.payment_secret, initial_trampoline_fee_level=0,
+            invoice_features=lnaddr.get_features(), r_tags=lnaddr.get_routing_info(),
+            min_final_cltv_delta=lnaddr.get_min_final_cltv_delta(), amount_to_pay=100_000_000,
+            invoice_pubkey=lnaddr.pubkey.serialize(), uses_trampoline=False)
+        session.num_failed_htlcs, session.num_failed_for_liquidity = 25, 21
+        routes = [r async for r in self.alice.create_routes_for_payment(
+            paysession=session, amount_msat=100_000_000, budget=self.budget, we_are_forwarding=False)]
+        self.assertEqual(2, len(routes))
+        self.assertEqual([(90_000_000, 2.2), (10_000_000, 2.2)] * 2, handed)
+        self.assertEqual(['after 25 failed htlcs; price climb 2.2, after 21 failures for liquidity'],
+                         [m.split(', ', 1)[1] for m in records.messages() if 'price climb' in m])
 
 
 class _FortyDry(test_lnpeer.TestPeer):

@@ -644,10 +644,11 @@ class PaymentIdentifier(Logger):
                     self.logger.error(f"_do_resolve() got error: {e!r}")
                     self.set_state(PaymentIdentifierState.ERROR)
                     return
-                except Exception as e:
+                except (EOFError, TypeError, AttributeError, ValueError, RecursionError) as e:
                     # what lnurl.py lets through as it came: a proxy that hangs up in the middle of its greeting (EOFError)
-                    # and a host name that cannot be looked up (UnicodeError) — nobody was asked; else a field of the
-                    # answer that is not what it should be
+                    # and a host name that cannot be looked up (UnicodeError, a ValueError) — nobody was asked; the others:
+                    # a field of the answer that is not what it should be. Any other exception says nothing of the
+                    # service: it is shown as it is, below
                     host = ascii_host(host_of_url(self.lnurl))
                     self.error = (_('Could not connect: {}') if isinstance(e, (EOFError, UnicodeError))
                                   else _('{} gave an answer the wallet does not understand.')).format(host)

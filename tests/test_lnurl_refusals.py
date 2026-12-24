@@ -209,8 +209,22 @@ class TestTheFirstRequest(_Refusals):
                 with self.subTest(callback=callback, lang=lang):
                     self.a.routes[f'/c{i}'] = (200, {}, pay_request(callback))
                     pi = PaymentIdentifier(None, lnurl_of(self.a.url(f'/c{i}')))
-                    await self.go(pi)
+                    with self.assertLogs('electrum', 'ERROR') as logs:
+                        await self.go(pi)
                     self.assertEqual((PaymentIdentifierState.ERROR, NOT_UNDERSTOOD[column]), (pi.state, pi.error))
+                    # the cause is only here: what Python says of the value
+                    cause = ('TypeError(', 'AttributeError(', "ValueError('Invalid IPv6 URL')")[i]
+                    self.assertEqual([True], [r.getMessage().startswith('_do_resolve() got error: ' + cause)
+                                              for r in logs.records], logs.output)
+
+    async def test_a_failure_of_our_own_is_not_the_services(self):
+        for raises, said in ((OSError(24, 'Too many open files'), '[Errno 24] Too many open files'),
+                             (RuntimeError('no loop'), 'no loop')):
+            with self.subTest(raises=raises):
+                pi = PaymentIdentifier(None, lnurl_of(self.a.url('/x')))
+                with mock.patch.object(Network, 'async_send_http_on_proxy', side_effect=raises):
+                    await self.go(pi)
+                self.assertEqual((PaymentIdentifierState.ERROR, said), (pi.state, pi.error))
 
     async def test_nobody_was_asked(self):
         long = 'a' * 70 + '.example'

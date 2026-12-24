@@ -108,10 +108,20 @@ def without_ca(bundle: bytes, ca: bytes) -> bytes:
     return bundle.replace(b'\n' + ca, b'') if ca in bundle else bundle
 
 
-def reach(ctx, service: Service, bundle_path: str) -> bytes:
+def shipped_list(ctx, service: Service, bundle_path: str) -> bytes:
+    """the app's list of CAs as it was shipped (without the run's CA an earlier run may have left): what `unreach` puts back.
+    Changes nothing"""
+    path = f'{APP_DIR}/{bundle_path}'
+    shipped = ctx.dev.get(path)
+    if not shipped or b'BEGIN CERTIFICATE' not in shipped:
+        raise HarnessError(f'no list of CAs at {path} in the app')
+    return without_ca(shipped, service.ca())
+
+
+def reach(ctx, service: Service, bundle_path: str, shipped: bytes):
     """the device's hosts file with the service's name for 10.0.2.2 (a bind mount over the read-only one, by the image's
     `su`: adbd stays as it is, so the session's `adb logcat` lives on), and the run's CA in the app's list `bundle_path`
-    (read by the app at each request, so no start is needed). Returns the list's shipped bytes for `unreach`"""
+    (read by the app at each request, so no start is needed). It may fail half-way: `unreach` is owed from its first line on"""
     dev = ctx.dev
     if service.host not in dev.shell(f'cat {HOSTS}', check=False):
         body = f'127.0.0.1 localhost\n::1 ip6-localhost\n10.0.2.2 {service.host}\n'
@@ -122,20 +132,27 @@ def reach(ctx, service: Service, bundle_path: str) -> bytes:
     seen = dev.shell(f'ping -c 1 -W 1 {service.host}', check=False).split('\n')[0]
     if '(10.0.2.2)' not in seen:
         raise HarnessError(f'the device does not find {service.host} at 10.0.2.2: {seen[:200]!r}')
-    path = f'{APP_DIR}/{bundle_path}'
-    shipped = dev.get(path)
-    if not shipped or b'BEGIN CERTIFICATE' not in shipped:
-        raise HarnessError(f'no list of CAs at {path} in the app')
-    shipped = without_ca(shipped, service.ca())
-    dev.put(path, with_ca(shipped, service.ca()))
-    return shipped
+    dev.put(f'{APP_DIR}/{bundle_path}', with_ca(shipped, service.ca()))
 
 
-def unreach(ctx, service: Service, bundle_path: str, shipped: bytes) -> bool:
-    """the app's list of CAs as shipped (its sha256 checked by put), the device's own hosts file: is it back?"""
-    ctx.dev.put(f'{APP_DIR}/{bundle_path}', shipped)
-    ctx.dev.shell(f'su 0 umount {HOSTS}', check=False)
-    return service.host not in ctx.dev.shell(f'cat {HOSTS}', check=False)
+def unreach(ctx, service: Service, bundle_path: str, shipped: bytes) -> list:
+    """the app's list of CAs as shipped and the device's own hosts file put back, each tried whatever became of the other,
+    then read again. What is NOT back, in words; []: everything is"""
+    left, path = [], f'{APP_DIR}/{bundle_path}'
+    try:
+        ctx.dev.put(path, shipped)
+        if ctx.dev.get(path) != shipped:
+            left.append('the app\'s list of CAs is not the shipped one')
+    except Exception as e:
+        left.append(f'the app\'s list of CAs: {type(e).__name__}: {e}')
+    try:
+        ctx.dev.shell(f'su 0 umount {HOSTS}', check=False)
+        hosts = ctx.dev.shell(f'cat {HOSTS}', check=False)
+        if service.host in hosts or 'localhost' not in hosts:
+            left.append(f'the device\'s hosts file is not its own: {hosts[:200]!r}')
+    except Exception as e:
+        left.append(f'the device\'s hosts file: {type(e).__name__}: {e}')
+    return left
 
 
 # --- the link between the app and CLN ---

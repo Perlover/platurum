@@ -639,6 +639,14 @@ class Ctx:
         self.last_teardown = None
         try:
             checks = scen.run(self)
+        except Exception as e:
+            # BR-711: what a scenario judged before its harness error (it hands the checks over as `checks` of the error) is
+            # in the verdict's measurements whatever runs it - a smoke, a prove's baseline, its fault, the run after
+            if getattr(e, 'checks', None):
+                self.__dict__.setdefault('measure', {}).setdefault('checks_before_error', []).append(
+                    {'scenario': getattr(scen, 'ID', None), 'error': f'{type(e).__name__}: {e}',
+                     'checks': [c.as_dict() for c in e.checks]})
+            raise
         finally:
             # BR-462 F5 (plan v2 D8): B settled FIRST, before the detectors and before anything may stop the app (the next
             # scenario's boot, prove's revert) — a payment in flight is never cut by a force-stop. Its failure is kept
@@ -694,6 +702,18 @@ def scenario_entry(sid, scen, result, retried=None):
     return entry
 
 
+def error_entry(ctx, sid, scen, e, t0):
+    """a harness failure is this scenario's (status error, exit 3), the others keep their results; what it judged before the
+    failure stays under its names (BR-711)"""
+    entry = {'id': sid, 'title': scen.TITLE, 'status': 'error', 'note': str(e),
+             'checks': [c.as_dict() for c in getattr(e, 'checks', None) or []],
+             'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')}
+    if ctx.last_teardown:
+        entry['teardown'] = ctx.last_teardown
+    entry['seconds'] = round(time.time() - t0)
+    return entry
+
+
 def smoke(ctx, sids):
     out = []
     for sid in sids:
@@ -702,20 +722,19 @@ def smoke(ctx, sids):
         try:
             res = ctx.run_scenario(scen)
         except HarnessError as e:
-            # a harness failure is this scenario's (status error, exit 3), the others keep their results
-            entry = {'id': sid, 'title': scen.TITLE, 'status': 'error', 'note': str(e), 'checks': [],
-                     'detectors': [], 'evidence': ctx.save_evidence(f'{sid.lower()}-harness-error')}
-            if ctx.last_teardown:
-                entry['teardown'] = ctx.last_teardown
-            entry['seconds'] = round(time.time() - t0)
-            out.append(entry)
+            out.append(error_entry(ctx, sid, scen, e, t0))
             continue
         failed = [c for c in res['checks'] if not c.diagnostic and not c.ok]
-        if check_status(res) == 'red' and not res['detectors'] and all(c.kind == 'assert' for c in failed):
+        if check_status(res) == 'red' and not res['detectors'] and all(c.kind == 'assert' for c in failed) \
+                and not any(c.id in getattr(scen, 'NO_RETRY', ()) for c in failed):
             # D4: one retry, for an assertion red only, written into the verdict; a detector hit, a missing element or
-            # a timeout is never retried
+            # a timeout is never retried, nor (BR-711) a check the scenario names in NO_RETRY: one red of it is the defect
             first = [c.message for c in failed]
-            res = ctx.run_scenario(scen)
+            try:
+                res = ctx.run_scenario(scen)
+            except HarnessError as e:                    # BR-711: the first red is not lost with the second try
+                out.append({**error_entry(ctx, sid, scen, e, t0), 'retried': True, 'first_messages': first})
+                continue
             out.append(scenario_entry(sid, scen, res, retried=first))
         else:
             out.append(scenario_entry(sid, scen, res))

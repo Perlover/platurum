@@ -1272,10 +1272,12 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's28-chain-by-build': 1, 's28-reader-throws': 1, 's28-back-closes': 1, 's28-tap-closes': 1,
                           's28-told-once': 1, 's28-app-connects': 1, 's28-job-connects': 1, 's28-copy-emptied': 1,
                           's28-wizard-over-wallet': 1, 's28-balance-zero': 1, 's28-channels-closed': 1,   # BR-704
+                          's28-rates-asked': 1, 's28-job-cancelled': 1, 's28-job-not-back': 1,   # BR-711
                           's29-stand-ca': 'harness', 's29-text-lost': 1, 's29-early-outcome': 1, 's29-page-replaced': 1,
                           's29-outcome-silent': 1, 's29-reply-lost': 1, 's29-snackbar-too': 1, 's29-amount-lost': 1,
                           's29-comment-lost': 1, 's29-asks-plus-sat': 1, 's29-label-lost': 1, 's29-refusal-silent': 1,
                           's29-invoice-trusted': 1,   # BR-679 (track emu-lnurl)
+                          's29-done-elsewhere': 1, 's29-notice-over-button': 1,   # BR-717
                           }, got)
 
 
@@ -1405,7 +1407,15 @@ class _JudgeCtx:
     def run_scenario(self, scen):
         self.calls += 1
         self.seen.append(dict(self.options))
-        return self.runs.pop(0)
+        out = self.runs.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+    last_teardown = None
+
+    def save_evidence(self, name):
+        return name
 
     def overlay(self, fid):
         pass
@@ -1432,8 +1442,8 @@ class TestProofJudge(unittest.TestCase):
     NAMED = 'x.named'
     DET = [{'kind': 'fatal_signal', 'line': 'Fatal signal 6'}]
 
-    def scen(self):
-        return types.SimpleNamespace(TITLE='t', FAULTS={'f': self.NAMED}, BOOTS=False, DETECTORS=True)
+    def scen(self, **kw):
+        return types.SimpleNamespace(TITLE='t', FAULTS={'f': self.NAMED}, BOOTS=False, DETECTORS=True, **kw)
 
     def green(self):
         return {'checks': [_runner().Check(self.NAMED, True)], 'detectors': []}
@@ -1448,10 +1458,10 @@ class TestProofJudge(unittest.TestCase):
             scens, proofs = runner.prove(ctx, sid)
         return proofs[0]['status'], verdict.overall(scens, proofs, [])[1]
 
-    def smoke(self, runs):
+    def smoke(self, runs, **kw):
         runner = _runner()
         ctx = _JudgeCtx(runs)
-        with mock.patch.object(runner, 'load_scenario', lambda _sid: self.scen()):
+        with mock.patch.object(runner, 'load_scenario', lambda _sid: self.scen(**kw)):
             out, _ = runner.smoke(ctx, ['S1'])
         return out[0], ctx.calls
 
@@ -1486,6 +1496,28 @@ class TestProofJudge(unittest.TestCase):
             entry, calls = self.smoke(runs)
             got[label] = (entry['status'], calls, bool(entry.get('retried')))
         self.assertEqual({label: w for label, (_r, w) in rows.items()}, got)
+
+    def test_a_check_named_in_no_retry_is_red_at_once(self):
+        """BR-711: one red «no connection» is the defect; a second try that saw none does not make it green"""
+        got = {}
+        for label, names in {'named': (self.NAMED,), 'another one named': ('x.other',)}.items():
+            entry, calls = self.smoke([self.red(), self.green()], NO_RETRY=names)
+            got[label] = (entry['status'], calls, bool(entry.get('retried')))
+        self.assertEqual({'named': ('red', 1, False), 'another one named': ('green', 2, True)}, got)
+
+    def test_a_red_found_before_a_harness_error_stays(self):
+        """BR-711: in the first try (the scenario hands its checks over with the error) and in the second one"""
+        from emutest.device import HarnessError
+        err = HarnessError('the job is not scheduled')
+        err.checks = self.red()['checks']
+        rows = {'in the first try': [err], 'in the second try': [self.red(), HarnessError('no dialog')]}
+        got = {}
+        for label, runs in rows.items():
+            entry, _calls = self.smoke(runs)
+            got[label] = (entry['status'], entry['note'], [(c['id'], c['status'], c['message']) for c in entry['checks']],
+                          entry.get('first_messages'))
+        self.assertEqual({'in the first try': ('error', 'the job is not scheduled', [('x.named', 'red', 'm')], None),
+                          'in the second try': ('error', 'no dialog', [], ['m'])}, got)
 
     def test_r6_the_verdict_text_shows_the_retry(self):
         entry, _calls = self.smoke([self.red(), self.green()])

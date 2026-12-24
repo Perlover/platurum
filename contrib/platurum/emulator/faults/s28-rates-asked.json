@@ -1,0 +1,12 @@
+{
+ "id": "s28-rates-asked",
+ "layer": "py",
+ "scenario": "S28",
+ "check": "s28.app_quiet",
+ "br": "BR-711",
+ "why": "the exchange rates are asked for while the message is on the screen (the reset turns fiat on right then): a request by host name, past the proxy or Tor the person had chosen before the damage. In the stand it dies at the name: no socket, nothing at the default server, only the line the core logs before it",
+ "target": "electrum/gui/qml/qefx.py",
+ "old": "        self._logger.info('fx: fiat turned on at the first start')\n",
+ "new": "        self._logger.info('fx: fiat turned on at the first start')\n        _platurum_fault = 'PLATURUM-FAULT s28-rates-asked'\n        import asyncio\n        from electrum.util import get_asyncio_loop\n        asyncio.run_coroutine_threadsafe(self.fx.exchange.update_spot_rates_safe(self.fx.ccy), get_asyncio_loop())\n",
+ "expect": "«getting fx quotes for …» in the app's log before the answer, no other reader sees anything"
+}

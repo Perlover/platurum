@@ -14,6 +14,7 @@ import tempfile
 import threading
 import types
 import unittest
+from unittest import mock
 
 import certifi
 
@@ -211,6 +212,46 @@ STATUS = [_item(6, 'M3InfoText_QMLTYPE_7', 'lnurlStatus', text='Payment succeede
           _item(7, 'M3Text_QMLTYPE_2', text='Payment succeeded')]
 
 
+def notice(y, enabled=True, opacity=1.0):
+    """the app's notice at `y`, as an evidence tree names its parts (e5a313c46-20261214-050350): its text narrower than it"""
+    kw = dict(enabled=enabled, opacity=opacity)
+    return [_item(3, 'NotificationPopup_QMLTYPE_89', rect=[0, y, 90, 25], **kw),
+            _item(4, 'QQuickRectangle_QML_90', rect=[10, y, 70, 25], **kw),
+            _item(5, 'QQuickMouseArea_QML_91', 'snackbarTouch', rect=[10, y, 70, 25], **kw),
+            _item(7, 'M3Text_QMLTYPE_10', text='New transaction: received 10\u00a0000 sat', rect=[20, y + 5, 50, 15], **kw)]
+
+
+class _Files:
+    """a device that holds the app's list of CAs and a hosts file; what it refuses is the case's"""
+    SHIPPED = b'-----BEGIN CERTIFICATE-----\nSHIPPED\n'
+
+    def __init__(self, puts=9, found=True, umounts=True):
+        self.bundle, self.mounted, self.puts, self.found, self.umounts = self.SHIPPED, False, puts, found, umounts
+
+    def get(self, path):
+        return self.bundle
+
+    def put(self, path, data):
+        self.puts -= 1
+        if self.puts < 0:
+            raise HarnessError('writing failed')
+        self.bundle = data
+
+    def adb(self, *args, data=None):
+        pass
+
+    def shell(self, cmd, check=True):
+        if 'umount' in cmd:
+            self.mounted = self.mounted and not self.umounts
+        elif 'mount -o bind' in cmd:
+            self.mounted = True
+        elif cmd.startswith('ping'):
+            return f'PING {HOST} (10.0.2.2) 56(84) bytes of data.' if self.found and self.mounted else f'ping: unknown host {HOST}'
+        elif cmd.startswith('cat /system/etc/hosts'):
+            return '127.0.0.1 localhost\n' + (f'10.0.2.2 {HOST}\n' if self.mounted else '')
+        return ''
+
+
 class TestS29Readings(unittest.TestCase):
     maxDiff = None
 
@@ -257,6 +298,142 @@ class TestS29Readings(unittest.TestCase):
                           'over it': self.s29.covering(PAGE + [BUTTON] + label + snack, i),
                           'above it': self.s29.covering(PAGE + [BUTTON] + label + above, i)})
 
+    def test_the_surface_of_a_notice_covers_too(self):
+        """a button under the edge of the notice, beside its text, does not get the tap; a notice that goes takes none"""
+        button = {**BUTTON, 'text': 'Next', 'rect': [0, 100, 15, 20]}
+        got = {k: (self.s29.covering(PAGE + [button] + n, len(PAGE)), self.s29.notice(PAGE + [button] + n))
+               for k, n in {'over it': notice(90), 'above it': notice(50), 'going': notice(90, enabled=False),
+                            'coming': notice(50, opacity=0.4), 'none': []}.items()}
+        words = 'New transaction: received 10 000 sat'
+        self.assertEqual({'over it': (['the surface of a notice'], words), 'above it': ([], words), 'going': ([], None),
+                          'coming': ([], None), 'none': ([], None)}, got)
+
+    # --- the judges (BR-717): each is fed by hand what CLN or the page may hold ---
+    def run_of(self, **ctx):
+        return self.s29.Run(types.SimpleNamespace(measure={}, save_evidence=lambda name: name, **ctx), None, None)
+
+    def judged(self, cid, method, *args):
+        r = self.run_of()
+        getattr(r, method)(*args)
+        return r.got[cid].ok
+
+    def test_the_judge_of_what_cln_received(self):
+        rows = {'paid': [('paid', 12345000)], 'one sat more': [('paid', 12346000)], 'unpaid': [('unpaid', None)],
+                'twice': [('paid', 12345000)] * 2, 'none': [], 'a second one unpaid': [('paid', 12345000), ('unpaid', None)]}
+        self.assertEqual({'paid': True, 'one sat more': False, 'unpaid': False, 'twice': False, 'none': False,
+                          'a second one unpaid': False},
+                         {k: self.judged('s29.cln.received', 'judge_received', v) for k, v in rows.items()})
+
+    def test_the_judge_of_the_refused_invoice(self):
+        rows = {'unpaid': [('unpaid', None)], 'paid': [('paid', 15000000)], 'none': [], 'expired': [('expired', None)],
+                'a second one paid': [('unpaid', None), ('paid', 1500000)]}
+        self.assertEqual({'unpaid': True, 'paid': False, 'none': False, 'expired': False, 'a second one paid': False},
+                         {k: self.judged('s29.refused.unpaid', 'judge_unpaid', v) for k, v in rows.items()})
+
+    def test_the_judge_of_a_payment_on_its_way(self):
+        asks, pays = 'Requesting an invoice from the recipient…', 'Paying…'
+
+        def held(progress, statuses, pay=None):
+            return self.judged('s29.paying', 'judge_held', types.SimpleNamespace(progress=progress, last={'pay': pay}), statuses, [])
+        self.assertEqual({'as it should': True, 'an outcome at one look': False, 'no «Requesting…»': False, 'never «Paying…»': False,
+                          'the other way round': False, 'a button': False},
+                         {'as it should': held([asks, pays], [None, None]),
+                          'an outcome at one look': held([asks, pays], [None, 'Payment succeeded', None]),
+                          'no «Requesting…»': held([pays], [None]), 'never «Paying…»': held([asks], [None]),
+                          'the other way round': held([pays, asks], [None]), 'a button': held([asks, pays], [None], 'Done')})
+
+    def test_what_was_not_judged_is_red(self):
+        r = self.run_of()
+        r.judge_received([('paid', 12345000)])
+        got = {c.id: (c.ok, c.kind) for c in r.checks()}
+        self.assertEqual((13, ['s29.cln.received'], {(False, 'missing')}),
+                         (len(got), [k for k, v in got.items() if v[0]], {v for v in got.values() if not v[0]}))
+
+    def press(self, *screens):
+        """the real press over these screens, one a look: (s29.button_free, the record of the press, taps); 5 s a look"""
+        left, taps, clock = list(screens), [], [0.0]
+        r = self.run_of(tree=lambda: left.pop(0) if len(left) > 1 else left[0], tap_item=lambda it: taps.append(it['text']))
+        with mock.patch.multiple(self.s29.time, time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + 5)):
+            try:
+                r.press(lambda its: len(PAGE), 'Next')
+            except HarnessError:
+                taps.append('an error')
+        c = r.got['s29.button_free']
+        p = r.presses[0]
+        return (c.ok, c.kind), (p['looks'], p['covered_s'], p['under']), taps
+
+    def test_a_notice_over_a_button_is_red_and_counted(self):
+        button = {**BUTTON, 'text': 'Next'}
+        free, over = PAGE + [button] + notice(50), PAGE + [button] + notice(90)
+        words = ['New transaction: received 10 000 sat', 'the surface of a notice']
+        self.assertEqual({'above it': ((True, 'assert'), (1, 0.0, []), ['Next']),
+                          'over it, then gone': ((False, 'assert'), (3, 10.0, words), ['Next']),
+                          'over it for good': ((False, 'assert'), (6, 25.0, words), ['an error']),
+                          'no notice at all': ((False, 'missing'), (1, 0.0, []), ['Next'])},
+                         {'above it': self.press(free), 'over it, then gone': self.press(over, over, PAGE + [button]),
+                          'over it for good': self.press(over), 'no notice at all': self.press(PAGE + [button])})
+
+    def test_done_leads_to_the_wallets_page(self):
+        """the real one_notice: 1 s a look, the press of «Done» changes the page"""
+        done = PAGE + STATUS + [{**BUTTON, 'text': 'Done'}]
+        root, other = (PAGE[:2] + [_item(5, f'{n}_QMLTYPE_12')] for n in ('WalletMainView', 'InvoicesPage'))
+        moving = root + [_item(5, 'LnurlPayPage_QMLTYPE_370')]
+        got = {}
+        for label, after in {'the wallet': [moving, root], 'another page': [other], 'it stays': [done]}.items():
+            clock, now = [0.0], {'screens': [done]}
+
+            def tree():
+                clock[0] += 1
+                return now['screens'].pop(0) if len(now['screens']) > 1 else now['screens'][0]
+
+            def wait_for(pred, timeout, step=1.0):
+                return next((v for v in (pred(tree()) for _ in range(int(timeout))) if v), None)
+            ctx = types.SimpleNamespace(tree=tree, wait_for=wait_for, tap_item=lambda it: now.update(screens=list(after)))
+            with mock.patch.multiple(self.s29.time, time=lambda: clock[0], sleep=lambda s: None):
+                got[label] = self.s29.one_notice(ctx)
+        self.assertEqual({k: {'notices': 0, 'over_done': [], 'then': v} for k, v in {
+            'the wallet': ['WalletMainView'], 'another page': ['InvoicesPage'], 'it stays': ['LnurlPayPage']}.items()}, got)
+
+    # --- the stimulus ---
+    def stimulus(self, dev, steps):
+        """the real with_stimulus over a device of files: (what came of it, the device after it)"""
+        ctx = types.SimpleNamespace(dev=dev, measure={}, evidence_n=0, write_text=lambda name, text: None,
+                                    save_evidence=lambda name: name,
+                                    faults={'s29-stand-ca': {'harness': {'ca_append': 'cacert.pem'}}})
+        service = types.SimpleNamespace(host=HOST, ca=lambda: b'-----BEGIN CERTIFICATE-----\nRUN\n')
+        r = self.s29.Run(ctx, types.SimpleNamespace(log_tail=lambda: 'log'), service)
+        r.judge('s29.page', False, 'no page')
+        try:
+            out = self.s29.with_stimulus(ctx, r, lambda: steps(dev))
+        except Exception as e:
+            out = (type(e).__name__, str(e), e.checks[0].id, e.checks[0].ok, len(e.checks))
+        return out, (dev.bundle == _Files.SHIPPED, dev.mounted)
+
+    def test_the_stimulus_is_taken_back_or_it_is_an_error(self):
+        def fail(dev):
+            raise HarnessError('no field')
+        there = lambda dev: (dev.bundle.endswith(b'RUN\n'), dev.mounted)  # noqa: E731
+        got = {'all well': self.stimulus(_Files(), there), 'the steps fail': self.stimulus(_Files(), fail),
+               'half of it in place': self.stimulus(_Files(found=False), there),
+               'the hosts file stays': self.stimulus(_Files(umounts=False), there),
+               'the list stays': self.stimulus(_Files(puts=1), there),
+               'the steps fail and the list stays': self.stimulus(_Files(puts=1), fail)}
+        # (by hand: the red judged before the error is the first of the thirteen checks)
+        red, left = ('s29.page', False, 13), 'the stimulus was not taken back: '
+        hosts = "the device's hosts file is not its own: '127.0.0.1 localhost\\n10.0.2.2 pemu.invalid\\n'"
+        cas = "the app's list of CAs: HarnessError: writing failed"
+        self.assertEqual({'all well': (True, True), 'the steps fail': ('HarnessError', 'no field', *red),
+                          'half of it in place': ('HarnessError', "the device does not find pemu.invalid at 10.0.2.2: 'ping: "
+                                                                  "unknown host pemu.invalid'", *red),
+                          'the hosts file stays': ('HarnessError', f'S29: {left}{hosts}', *red),
+                          'the list stays': ('HarnessError', f'S29: {left}{cas}', *red),
+                          'the steps fail and the list stays': (
+                              'HarnessError', f'S29: HarnessError: no field; then {left}{cas}', *red)},
+                         {k: v for k, (v, _dev) in got.items()})
+        self.assertEqual({'all well': (True, False), 'the steps fail': (True, False), 'half of it in place': (True, False),
+                          'the hosts file stays': (True, True), 'the list stays': (False, False),
+                          'the steps fail and the list stays': (False, False)}, {k: dev for k, (_v, dev) in got.items()})
+
     def test_a_wrong_invoice_that_was_not_made(self):
         """the app that asks for another sum, or twice, is a red of the scenario, a service without an invoice an error of the
         stand (measured, prove 1f84e98f7-20261223-095725: s29-amount-lost ended as a harness error)"""
@@ -278,8 +455,9 @@ class TestS29Readings(unittest.TestCase):
                           's29-outcome-silent': 's29.outcome', 's29-reply-lost': 's29.reply', 's29-snackbar-too': 's29.once',
                           's29-amount-lost': 's29.service.amount', 's29-comment-lost': 's29.service.comment',
                           's29-asks-plus-sat': 's29.cln.received', 's29-label-lost': 's29.history',
-                          's29-refusal-silent': 's29.refused', 's29-invoice-trusted': 's29.refused.unpaid'}, files)
-        self.assertEqual((files, 12, ('12345', '12345000', '-12 345'), ('1500', '1500000', 15000000)),
+                          's29-refusal-silent': 's29.refused', 's29-invoice-trusted': 's29.refused.unpaid',
+                          's29-done-elsewhere': 's29.once', 's29-notice-over-button': 's29.button_free'}, files)
+        self.assertEqual((files, 13, ('12345', '12345000', '-12 345'), ('1500', '1500000', 15000000)),
                          (self.s29.FAULTS, len(set(self.s29.NAMED)), (self.s29.ASKED, self.s29.ASKED_MSAT, self.s29.ASKED_ROW),
                           (self.s29.WRONG_ASKED, self.s29.WRONG_ASKED_MSAT, self.s29.WRONG_MSAT)))
 

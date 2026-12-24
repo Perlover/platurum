@@ -22,6 +22,9 @@ Fix round 1 of track emu-sessions (BR-553, review B):
 - TestIncomingAfterTheAppIsLeft (B 5): the REAL run() of S19 and S20 — B opens its channel only after Android resumed
   another package's activity and 1 s more; an app never left is a harness error.
 - TestS20ReadsDownload (B 3): S20's «the channel in no file» reads every file of Download.
+- TestS28Controls (review of track emu-exact, finding 1): the controls of S28 WHERE its run uses them — the control after
+  the answer asks for a request by name, «Back» is tried over Home before the damage, the job must have gone before it
+  comes back; the device is answered by hand.
 Linters (they read files as TEXT — labelled each):
 - TestMemoWordsLinter (F1): no B request memo of a scenario holds a BIP39 word.
 - TestPinnedDecoderLinter (D3): stand.sh pins the commit of the tag v1.0.3 and the decoder's container mounts no /ref.
@@ -34,6 +37,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
@@ -230,6 +234,7 @@ class TestSettleInFinally(unittest.TestCase):
 class TestSettingsDamagedReaders(unittest.TestCase):
     """BR-704: what S28 claims «no connection» by, and how its outcomes become checks. No emulator here"""
     UID = '10192'
+    maxDiff = None
 
     @classmethod
     def setUpClass(cls):
@@ -253,26 +258,29 @@ class TestSettingsDamagedReaders(unittest.TestCase):
                           'never read': (0, {})}, got)
 
     def test_a_reader_that_saw_nothing_is_blind(self):
-        read = {'log_lines': 9, 'net_lines': ['starting network'], 'socket_reads': 9, 'remotes': {'10.0.2.2:51001': 3},
-                'default_server': 1}
+        read = {'log_lines': 9, 'net_lines': ['starting network'], 'name_lines': ['getting fx quotes'], 'socket_reads': 9,
+                'remotes': {'10.0.2.2:51001': 3}, 'default_server': 1}
+        nameless = {**read, 'name_lines': []}
+        self.assertEqual(([], ['the log of requests by name'], []),
+                         (self.s28.blind(read, by_name=True), self.s28.blind(nameless, by_name=True), self.s28.blind(nameless)))
         got = {'all three': self.s28.blind(read), 'no log line': self.s28.blind({**read, 'net_lines': []}),
                'another address': self.s28.blind({**read, 'remotes': {'127.0.0.1:51002': 1}}),
                'nothing at the default server': self.s28.blind({**read, 'default_server': 0})}
         self.assertEqual({'all three': [], 'no log line': ['the log'], 'another address': ['the table of sockets'],
                           'nothing at the default server': ['the listener at the default server']}, got)
 
-    def outcome(self, steps):
-        """the status and the kind of s28.app_quiet after `steps` of a Run without a device"""
-        ctx = types.SimpleNamespace(save_evidence=lambda name: name)
-        r = self.s28.Run(ctx)
+    def outcome(self, steps, cid='s28.app_quiet', **ctx):
+        """the status and the kind of the check `cid` after `steps` of a Run without a device"""
+        r = self.s28.Run(types.SimpleNamespace(save_evidence=lambda name: name, **ctx))
         for method, args in steps:
             getattr(r, method)(*args)
-        c = {x.id: x for x in r.checks()}['s28.app_quiet']
+        c = {x.id: x for x in r.checks()}[cid]
         return c.ok, c.kind
 
     def test_quiet_is_green_only_with_its_control(self):
-        none = {'log_lines': 9, 'net_lines': [], 'socket_reads': 9, 'remotes': {}, 'default_server': 0}
-        seen = {**none, 'net_lines': ['starting network'], 'remotes': {'10.0.2.2:51001': 3}, 'default_server': 1}
+        none = {'log_lines': 9, 'net_lines': [], 'name_lines': [], 'socket_reads': 9, 'window_s': 3.0, 'remotes': {},
+                'default_server': 0}
+        seen = {**none, 'net_lines': ['starting network'], 'name_lines': ['getting fx quotes'], 'remotes': {'10.0.2.2:51001': 3}, 'default_server': 1}
         cid = 's28.app_quiet'
         quiet, control = ('judge_quiet', (cid, 'before', none)), ('judge_control', (cid, 'after', seen))
         got = {'quiet, then seen by all': self.outcome([quiet, control]),
@@ -281,11 +289,130 @@ class TestSettingsDamagedReaders(unittest.TestCase):
                'a log line alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'net_lines': ['x']})), control]),
                'a socket alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'remotes': {'1.2.3.4:5': 1}})), control]),
                'the default server alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'default_server': 1})), control]),
-               'the sockets never read': self.outcome([('judge_quiet', (cid, 'before', {**none, 'socket_reads': 0})), control])}
+               'a request by name alone': self.outcome([('judge_quiet', (cid, 'before', {**none, 'name_lines': ['x']})), control]),
+               'the control without a name': self.outcome([quiet, ('judge_control', (cid, 'after', {**seen, 'name_lines': []},
+                                                                                      True))]),
+               'the sockets never read': self.outcome([('judge_quiet', (cid, 'before', {**none, 'socket_reads': 0})), control]),
+               'the log empty': self.outcome([('judge_quiet', (cid, 'before', {**none, 'log_lines': 0})), control]),
+               'the sockets read too seldom': self.outcome([('judge_quiet', (cid, 'before', {**none, 'window_s': 10.0})), control])}
         self.assertEqual({'quiet, then seen by all': (True, 'assert'), 'quiet, no control reached': (False, 'missing'),
                           'quiet, the control blind': (False, 'missing'), 'a log line alone': (False, 'assert'),
                           'a socket alone': (False, 'assert'), 'the default server alone': (False, 'assert'),
-                          'the sockets never read': (False, 'missing')}, got)
+                          'a request by name alone': (False, 'assert'), 'the control without a name': (False, 'missing'),
+                          'the sockets never read': (False, 'missing'), 'the log empty': (False, 'missing'),
+                          'the sockets read too seldom': (False, 'missing')}, got)
+
+    def test_what_the_log_says(self):
+        """lines as the app writes them (the green run cce61c074-20261223-181016-smoke; the rates' line: exchange_rate.py)"""
+        net = '20261223T193738.658121Z |     INFO | network | starting network'
+        name = '20261223T193739.101010Z |     INFO | exchange_rate.CoinGecko | getting fx quotes for USD'
+        history = '20261223T193739.101010Z |     INFO | exchange_rate.CoinGecko | requesting fx history for USD'
+        other = '20261223T193701.000000Z |     INFO | gui.qml.qefx | fx: fiat turned on at the first start'
+        self.assertEqual([{'log_lines': 0, 'net_lines': [], 'name_lines': []},
+                          {'log_lines': 4, 'net_lines': [net], 'name_lines': [name, history]}],
+                         [self.s28.said(['']), self.s28.said([other, net, '', name, history])])
+
+    def test_a_window_of_a_growing_file(self):
+        """by hand: `one` and `two` were finished before 8, `three` was under way at 10 and finished at 15, `four` never"""
+        body = b'one\ntwo\nthree\r\nfour'
+        got = [self.s28.lines_between(body, a, b) for a, b in ((0, 8), (8, 10), (10, 15), (0, 19), (15, 19), (19, 19))]
+        self.assertEqual([['one', 'two'], [], ['three'], ['one', 'two', 'three'], [], []], got)
+
+    def test_the_kinds_of_a_quiet_run_of_the_job(self):
+        """a run that never ended is a timeout (no assertion was made), one that ended otherwise an assertion"""
+        ended = {'log_lines': 9, 'net_lines': [], 'name_lines': [], 'socket_reads': 9, 'window_s': 3.0, 'remotes': {},
+                 'default_server': 0, 'end': 'the job is done', 'no_check': 1}
+        cid = 's28.job_quiet'
+        got = {k: self.outcome([('judge_job', ('job №1', {**ended, **v}))], cid)
+               for k, v in {'ended by itself': {}, 'never ended': {'end': None, 'no_check': 0}, 'checked': {'no_check': 0},
+                            'connected': {'remotes': {'1.2.3.4:5': 1}, 'end': None}}.items()}
+        self.assertEqual({'ended by itself': (False, 'missing'), 'never ended': (False, 'timeout'),      # (no control yet)
+                          'checked': (False, 'assert'), 'connected': (False, 'assert')}, got)
+
+    def test_the_job_is_kept_or_not(self):
+        """the answers of `cmd jobscheduler get-job-state` as recorded (fixtures/s12-job-state-*.txt)"""
+        got = {}
+        for state in ('scheduled', 'unknown'):
+            with open(os.path.join(EMU, 'fixtures', f's12-job-state-{state}.txt'), encoding='utf-8') as f:
+                dev = types.SimpleNamespace(shell=lambda cmd, check=True, out=f.read(): out)
+            r = self.s28.Run(types.SimpleNamespace(save_evidence=lambda name: name, dev=dev))
+            got[state] = (r.kept('the message'), {k: v[0] for k, v in r.reds.items()})
+        self.assertEqual({'scheduled': (True, {}), 'unknown': (False, {'s28.job_kept': 'assert'})}, got)
+
+    def test_the_job_is_back_or_not(self):
+        cid = 's28.job_back'
+        got = {k: self.outcome([('judge_job_back', v)] if v else [], cid) for k, v in {
+            'back': ('unknown', 'waiting', True), 'not back': ('unknown', 'unknown', True),
+            'back in another session': ('unknown', 'waiting', False), 'not reached': None}.items()}
+        self.assertEqual({'back': (True, 'assert'), 'not back': (False, 'assert'), 'back in another session': (False, 'assert'),
+                          'not reached': (False, 'missing')}, got)
+
+    def test_back_is_claimed_only_when_it_arrives(self):
+        """Back over Home: the trees after each press; then what s28.back becomes when the message stood its two presses"""
+        home = [{'depth': 0, 'class': 'QQuickRootItem', 'name': '', 'opacity': 1.0}]
+        asks = home + [{'depth': 1, 'class': 'QQuickPopupItem', 'name': '', 'opacity': 1.0, 'title': 'Close Platurum?'}]
+        got = {}
+        for label, screens in {'opens and closes': [asks, home], 'never arrives': [home, home],
+                               'only the first arrives': [asks, asks]}.items():
+            left, now = list(screens), []
+
+            def press(code):
+                now[:] = [left.pop(0)] if code == '4' else now
+            ctx = types.SimpleNamespace(dev=types.SimpleNamespace(keyevent=press), save_evidence=lambda name: name,
+                                        wait_for=lambda pred, timeout, step=1.0: pred(now[0]))
+            r = self.s28.Run(ctx)
+            r.no_back = self.s28.back_arrives(ctx)
+            r.judge_back()
+            c = {x.id: x for x in r.checks()}['s28.back']
+            got[label] = (c.ok, c.kind, len(left))
+        r = self.s28.Run(ctx)
+        r.judge_back()
+        got['never tried'] = 's28.back' in r.greens
+        self.assertEqual({'opens and closes': (True, 'assert', 0), 'never arrives': (False, 'missing', 1),
+                          'only the first arrives': (False, 'missing', 0), 'never tried': False}, got)
+
+    def test_a_window_ends_right_before_the_tap(self):
+        """the readers' mark of a press is taken after the button is found and before it is tapped"""
+        order = []
+        button = {'depth': 1, 'class': 'M3Button_QMLTYPE_9', 'name': '', 'opacity': 1.0, 'text': 'Next', 'enabled': True}
+        ctx = types.SimpleNamespace(probe=types.SimpleNamespace(tree=lambda: order.append('look') or {'result': {'items': [button]}}),
+                                    tap_item=lambda it: order.append('tap'))
+        r = self.s28.Run(ctx)
+        r.mark = lambda: order.append('mark') or 'the mark'
+        with mock.patch.object(self.s28.time, 'sleep', lambda s: None):
+            got = r.press('Next')
+        self.assertEqual(('the mark', ['look', 'look', 'mark', 'tap']), (got, order))
+
+    def test_the_checks_go_with_a_harness_error(self):
+        """the real run(): a red, then a harness error in the next step"""
+        def damaged(r):
+            r.red('s28.message', 'no message')
+
+        def broken(r):
+            raise HarnessError('adb is gone')
+        ctx = types.SimpleNamespace(options={}, measure={}, save_evidence=lambda name: name)
+        steps = dict(a_ready=lambda r: None, b_damage=damaged, c_job=broken, as_before=lambda r: None)
+        with mock.patch.multiple(self.s28.Run, **steps), self.assertRaises(HarnessError) as e:
+            self.s28.run(ctx)
+        got = {c.id: (c.ok, c.kind, c.message) for c in e.exception.checks}
+        self.assertEqual((12, (False, 'assert', 'no message'), (False, 'missing', 'the run stopped before it')),
+                         (len(got), got['s28.message'], got['s28.back']))
+
+    def test_the_faults_and_the_checks_of_s28(self):
+        """every fault file of S28 names the check the scenario gives it; which reds are never tried again: by hand"""
+        files = {}
+        for n in os.listdir(os.path.join(EMU, 'faults')):
+            if n.startswith('s28-') and n != 's28-chain-by-build.json':
+                with open(os.path.join(EMU, 'faults', n), encoding='utf-8') as f:
+                    d = json.load(f)
+                files[d['id']] = d['check']
+        self.assertEqual({'s28-reader-throws': 's28.message', 's28-back-closes': 's28.back', 's28-tap-closes': 's28.outside',
+                          's28-told-once': 's28.told_again', 's28-app-connects': 's28.app_quiet',
+                          's28-rates-asked': 's28.app_quiet', 's28-job-connects': 's28.job_quiet',
+                          's28-job-cancelled': 's28.job_kept', 's28-job-not-back': 's28.job_back',
+                          's28-copy-emptied': 's28.copy', 's28-wizard-over-wallet': 's28.list',
+                          's28-balance-zero': 's28.balance', 's28-channels-closed': 's28.channels'}, files)
+        self.assertEqual((files, {'s28.app_quiet', 's28.job_quiet', 's28.copy'}), (self.s28.FAULTS, set(self.s28.NO_RETRY)))
 
 
 def chan(point, local, ctn=5):
@@ -1041,6 +1168,79 @@ class TestDecoder(unittest.TestCase):
                                     {'id': other, 'ctn': 258, 'kind': 'stale', 'txid': None}]),
                          (got['kind'], sorted(got['states'], key=lambda s: s['ctn'])))
         self.assertNotIn(secret.hex(), json.dumps(got))
+
+
+class TestS28Controls(unittest.TestCase):
+    """S28's run() steps with the device answered by hand: a control that is judged well but never asked guards nothing"""
+    READ = {'log_lines': 9, 'net_lines': ['starting network'], 'name_lines': ['getting fx quotes for USD'], 'socket_reads': 99,
+            'window_s': 9.0, 'remotes': {'10.0.2.2:51001': 3}, 'default_server': 1}
+    QUIET = {**READ, 'net_lines': [], 'name_lines': [], 'remotes': {}, 'default_server': 0}
+
+    @classmethod
+    def setUpClass(cls):
+        from emutest import runner
+        cls.s28 = runner.load_scenario('S28')
+
+    def run_of(self):
+        ctx = mock.MagicMock()
+        ctx.save_evidence = lambda name: name
+        ctx.options, ctx.measure = {}, {}
+        return self.s28.Run(ctx)
+
+    def device(self, **kw):
+        """the module's readers of the device, answered by hand"""
+        calm = dict(read_home=lambda ctx, want: want, wait_channels=lambda ctx, good: ['a row'], job_state=lambda ctx: 'waiting',
+                    kill=lambda ctx: None, places=mock.MagicMock(), away=mock.MagicMock(CLOSE_APP='Close Platurum?'))
+        return mock.patch.multiple(self.s28, **{**calm, **kw})
+
+    def test_the_control_after_the_answer_asks_for_a_name(self):
+        got = {}
+        for label, read in {'all seen': self.READ, 'no request by name': {**self.READ, 'name_lines': []}}.items():
+            r = self.run_of()
+            r.want, r.rows, r.cut, r.answered = {'onchain': '1'}, ['a row'], b'{', 'the mark'
+            r.quiet = {'before': self.QUIET}
+            with self.device(), mock.patch.multiple(r, files=lambda *a: None, app_read=lambda mark: read), \
+                    mock.patch.object(self.s28.time, 'sleep', lambda s: None):
+                r.g_wallet()
+            c = {x.id: x for x in r.checks()}['s28.app_quiet']
+            got[label] = (c.ok, c.kind)
+        self.assertEqual({'all seen': (True, 'assert'), 'no request by name': (False, 'missing')}, got)
+
+    def test_back_is_tried_over_home_before_the_damage(self):
+        r = self.run_of()
+        peer = mock.MagicMock()
+        peer.settled.return_value = {'capacity': 300000, 'local_balance': 0}
+        r.ctx.stand.w1_confirmed_btc.return_value = None
+        r.ctx.stand.b, r.ctx.stand.c = peer, {}
+        rows = [f'n{i} | Open | 1' for i in range(6)]
+        with self.device(back_arrives=lambda ctx: 'no answer', wait_channels=lambda ctx, good: rows, store_channels=lambda ctx: 6,
+                         Sockets=mock.MagicMock(), DefaultServer=mock.MagicMock(), br31=mock.MagicMock()), \
+                mock.patch.multiple(r, whole_settings=lambda: None, py_targets=lambda: []), \
+                mock.patch.object(self.s28.time, 'sleep', lambda s: None):
+            r.a_ready()
+        self.assertEqual('no answer', r.no_back)
+
+    def stopped(self, *states):
+        r = self.run_of()
+        r.cut = b'{'
+        left, clock = list(states), [0.0]
+        r.ctx.app_pid = 7
+        r.ctx.dev.pid.return_value = 7
+        with self.device(job_state=lambda ctx: left.pop(0) if len(left) > 1 else left[0], start=lambda ctx: ('message', 'x')), \
+                mock.patch.multiple(r, whole_settings=lambda: None, press=lambda *a: None), \
+                mock.patch.multiple(self.s28.time, time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s)):
+            try:
+                r.i_stopped()
+            except HarnessError as e:
+                return 'error: ' + str(e)[:42]
+        c = {x.id: x for x in r.checks()}['s28.job_back']
+        return c.ok, c.kind
+
+    def test_the_job_must_have_gone_before_it_comes_back(self):
+        self.assertEqual({'back': (True, 'assert'), 'never back': (False, 'assert'),
+                          'never gone': "error: S28: job 7615 is 'waiting' after `am force"},
+                         {'back': self.stopped('unknown', 'unknown', 'waiting'), 'never back': self.stopped('unknown'),
+                          'never gone': self.stopped('waiting')})
 
 
 class TestMemoWordsLinter(unittest.TestCase):

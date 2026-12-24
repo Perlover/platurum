@@ -1,0 +1,12 @@
+{
+ "id": "s29-notice-over-button",
+ "layer": "qml",
+ "scenario": "S29",
+ "check": "s29.button_free",
+ "br": "BR-715",
+ "why": "BR-715 undone: the app's notice stands 8 dp above the system bar again, whatever buttons the page keeps there, and takes the first tap meant for them (a Binding over the notice's own `y`, so that the anchor does not depend on how the place is computed)",
+ "target": "electrum/gui/qml/components_m3/NotificationPopup.qml",
+ "old": "    property bool _hide: true\n",
+ "new": "    property bool _hide: true\n    Binding {  /* PLATURUM-FAULT s29-notice-over-button */\n        target: root\n        property: 'y'\n        value: root._bottom - app.navigationBarHeight - m3.space8 - root.height\n    }\n",
+ "expect": "«New transaction: received …» over «Next» of the page «Send»"
+}

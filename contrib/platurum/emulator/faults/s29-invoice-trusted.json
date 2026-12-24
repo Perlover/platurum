@@ -4,7 +4,7 @@
  "scenario": "S29",
  "check": "s29.refused.unpaid",
  "br": "BR-679",
- "why": "BR-679 acceptance 4 (the one that costs money): the app takes the amount it asked for as the invoice's without reading the invoice, so both guards of the amount (here and in LnurlPayment._request) see what they want; one guard removed alone changes nothing on the device - the other one refuses",
+ "why": "BR-679 acceptance 4 (the one that costs money): the app takes the amount it asked for as the invoice's without reading the invoice, so both guards of the amount (here and in LnurlPayment._request) see what they want; one guard removed alone leaves the page as it is, for the other one refuses in the same words (BR-716): without this one S29 loses only its diagnostic s29.error_line, the line this guard logs; without the one in LnurlPayment._request it sees nothing at all, the desktop cell test_an_invoice_of_another_amount does",
  "target": "electrum/payment_identifier.py",
  "old": "            invoice = Invoice.from_bech32(bolt11_invoice)\n            if invoice.get_amount_sat() != amount_sat:\n",
  "new": "            invoice = Invoice.from_bech32(bolt11_invoice)\n            _platurum_fault = 'PLATURUM-FAULT s29-invoice-trusted'\n            invoice.amount_msat = amount_sat * 1000\n            if invoice.get_amount_sat() != amount_sat:\n",

@@ -1,0 +1,12 @@
+{
+ "id": "s29-done-elsewhere",
+ "layer": "qml",
+ "scenario": "S29",
+ "check": "s29.once",
+ "br": "BR-717",
+ "why": "«Done» takes the payment's page away and opens another one in its place («Saved Invoices») instead of leading back to the wallet: the page is gone, which is all S29 asked for before",
+ "target": "electrum/gui/qml/components_m3/LnurlPayPage.qml",
+ "old": "                            root.close()\n                            return\n",
+ "new": "                            app.stack.replace(root, Qt.resolvedUrl('InvoicesPage.qml'))  /* PLATURUM-FAULT s29-done-elsewhere */\n                            return\n",
+ "expect": "after «Done» the page «Saved Invoices», not the wallet's root page"
+}

@@ -1989,6 +1989,7 @@ class QEChannelBackup(QObject):
             for p in places:
                 if p.get('written_hash') != package.hash.hex():
                     self._set_place_error(p['id'], 'locked')
+            self._reschedule_overdue()
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(False, 'locked'))
             self._signal()
@@ -2186,8 +2187,9 @@ class QEChannelBackup(QObject):
                     and (passing or error == 'timeout') and not (named and stored == 'gone'))
             if kept:
                 error = stored
-            if not passing and error not in ('timeout', 'package', 'locked'):
-                self._refused.pop(place_id, None)  # the place answered: the refusals before it are over
+            if not passing and not kept and error not in ('timeout', 'package', 'locked'):
+                # the place answered: the refusals before it are over (`kept`: a `timeout` over a stored refusal is no answer)
+                self._refused.pop(place_id, None)
             if error in ('no_access', 'gone') and stored not in FAILED:
                 self._untold.add(place_id)
             if not kept and not (current.get('error') == error and error in ('locked', 'timeout', 'package')):

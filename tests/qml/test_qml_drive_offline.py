@@ -1,4 +1,4 @@
-"""Platurum, track drive-offline (BR-722), plan v2 + edits E1-E7 of its check: a start without a connection does not switch the
+"""Platurum, track drive-offline (BR-722), plan v2 + edits E1-E7 of its check, and round 1 of its two reviews: a start without a connection does not switch the
 Google Drive copy off, and the dot of the Channels tab goes out with its cause.
 
 Behaviour: the real QEChannelBackup over the real PlayCloud (its HTTP on a fake Drive on 127.0.0.1) and a stand-in of the Java
@@ -19,6 +19,7 @@ from unittest import mock
 from electrum import util
 from electrum.lnchannel import ChannelState
 from electrum.network import ProxySettings
+from electrum.util import InvalidPassword
 
 from electrum.gui.qml import qesaf, qecloud
 from electrum.gui.qml import qechannelbackup as cbm
@@ -27,6 +28,7 @@ from electrum.gui.qml.play.cloud import PlayCloud
 
 from ..test_lnchannel import pay_alice_to_bob
 from .test_qml_channel_state_backup import _StateCase
+from .test_qml_drive_account import capture_logs
 from .test_qml_cloud_play import FakeDrive, FakeGlue, _LoopThread, _drive_error
 
 REFUSED = ['resolution', '']        # Play services' answer, with a taken access and without a connection alike
@@ -35,17 +37,19 @@ LATER = 60.0                        # s: a delay no cell lives to see
 
 
 class Glue(FakeGlue):
-    """silent_token answers `mode` (None: the current token), after `delay` s"""
+    """silent_token answers `mode` (None: the current token), after `delay` s; `meanwhile`: called while it is being asked"""
 
     def __init__(self):
         super().__init__()
         self.mode = None
         self.delay = 0.0
+        self.meanwhile = lambda: None
 
     def silent_token(self, keep, account=''):
         self._rec('silent_token', keep)
         if self.delay:
             time.sleep(self.delay)
+        self.meanwhile()
         if self.silent:
             return self.silent.pop(0)
         return list(self.mode) if self.mode is not None else ['token', self.current]
@@ -221,15 +225,18 @@ class TestWhatTheProviderSays(_LoopThread, unittest.TestCase):
                 got.append(self.said(lambda: c.read('drive:f1', 10)))
         self.assertEqual([('DocumentNoAccess', True, x) for x in (False, False, True)], got)
 
-    def test_n2_the_connection_is_read_after_the_answer(self):
-        state = {'online': False}
+    def test_n2_the_connection_before_the_request_and_after_the_answer(self):  # round 1, A2
+        got = {}
+        for before, after in ((False, True), (True, False), (True, True), (False, False)):
+            state = {'online': before}
 
-        def answer():
-            state['online'] = True  # the connection comes while Play services are being asked
-            return ['resolution', '']
-        self.glue.silent = [answer]
-        c = self.cloud(connected=lambda: state['online'])
-        self.assertEqual(('DocumentNoAccess', True, True), self.said(lambda: c.read('drive:f1', 10)))
+            def answer():
+                state['online'] = after  # while Play services are being asked
+                return ['resolution', '']
+            self.glue.silent = [answer]
+            c = self.cloud(connected=lambda: state['online'])
+            got[before, after] = self.said(lambda: c.read('drive:f1', 10))[2]
+        self.assertEqual({(False, True): False, (True, False): False, (True, True): True, (False, False): False}, got)
 
 
 def closed_port() -> str:
@@ -300,6 +307,7 @@ class TestTheRetries(_Offline):
         self.glue.mode, self.glue.delay = REFUSED, 0.6
         b.request_write(['d1'])
         await self.is_error(lw, 'no_access')
+        await self.until(lambda: len(said) >= 4)  # the store is written before the report returns
         self.assertEqual([('timeout', 'timeout'), ('no_access', 'io'), ('timeout', 'timeout'), ('no_access', 'no_access')], said)
 
     async def test_n6_the_retries_go_on_after_the_name_and_stay_silent(self):  # acceptance 2, 6
@@ -320,6 +328,57 @@ class TestTheRetries(_Offline):
         await self.new_channel(lw, 2)
         await asyncio.sleep(1.0)
         self.assertEqual((n, 'gone'), (self.asks(), self.error(lw)))
+
+    async def test_n6_the_row_grows_after_the_name(self):  # acceptance 2: no endless requests (review B, B1)
+        lw, _m, _t, b = await self.written_wallet(delays=(0.2, 0.7, LATER))
+        self.glue.mode = REFUSED
+        n = self.asks()
+        b.request_write(['d1'])
+        await self.is_error(lw, 'no_access')
+        await asyncio.sleep(2.0)
+        self.assertEqual(n + 3, self.asks())  # the press, its retry (the name), one more; the next one LATER
+        self.glue.mode = None  # and a new package does not wait for it (plan v2 D2)
+        await self.new_channel(lw, 2)
+        self.assertTrue(await self.until(lambda: not self.error(lw)))
+
+    async def test_c4_a_stall_over_a_named_refusal_keeps_the_count(self):  # review A, A1
+        lw, _m, _t, b = await self.written_wallet(delays=(0.3, 0.6, 1.5, LATER))
+        b.io_stall = 0.2
+        self.glue.mode, self.glue.delay = REFUSED, 0.5
+        b.request_write(['d1'])
+        await self.is_error(lw, 'no_access')
+        n = self.asks()
+        await asyncio.sleep(6.0)
+        self.assertEqual((2, 1), (b._refused.get('d1', (0, None))[0], self.asks() - n))
+
+    async def test_c3_a_stalled_file_place_says_timeout_as_before(self):  # review A, A7: only a cloud place keeps its refusal
+        lw = self.alice()
+        self.pair(lw, own=True)
+        self.add_place(lw, self.file())
+        b = self.backup(lw)
+        await self.until(lambda: 'f1' in b._verified)
+        b._set_place_error('f1', 'no_access')
+        b._place_stalled('f1')
+        self.assertEqual('timeout', self.error(lw, 'f1'))
+
+    async def test_the_log_line_of_a_refusal(self):  # what the owner's phone tests the hypothesis by
+        logs = capture_logs(self)
+        address = 'bob@example.com'
+        lw, _m, _t, b = await self.written_wallet(delays=(0.3, LATER))
+        self.change_store(lw, account=address)
+        token = self.glue.current
+        self.online, self.glue.mode = False, REFUSED
+        await self.press(b)
+        self.online = True
+        await self.press(b)
+        await self.is_error(lw, 'no_access')
+        writer = 'channel backup: place d1: refused, '
+        await self.until(lambda: len([x for x in logs.lines if x.startswith(writer)]) >= 3)
+        self.assertEqual(['not connected, counted 0', 'connected, counted 1', 'connected, counted 2'],
+                         [x[len(writer):] for x in logs.lines if x.startswith(writer)])
+        self.assertEqual(['not connected', 'connected', 'connected'],
+                         [x.split(', ', 1)[1] for x in logs.lines if x.startswith('cloud: no token: resolution, ')])
+        self.assertEqual([], [x for x in logs.lines if address in x or token in x])
 
     async def test_n7_an_answer_of_drive_between_refusals_starts_the_count_again(self):
         for label, inject in (('503', lambda req: (503, b'')), ('written', None)):
@@ -360,8 +419,15 @@ class TestTheRetries(_Offline):
         await step('Drive not reached')
         self.cloud._base_url = self.drive.url
         self.glue.mode, self.glue.delay = REFUSED, 1.0
+        reported, real = [], b._set_place_error
+
+        def recorded(place_id, error, **kw):
+            res = real(place_id, error, **kw)
+            reported.append(error)
+            return res
+        b._set_place_error = recorded
         r = b.request_write(['d1'])
-        await self.until(lambda: 'd1' in b._stalled)
+        await self.until(lambda: 'timeout' in reported)  # the stall is recorded, the call still runs
         stalled = (self.error(lw), r.done.done())
         await self.until(lambda: r.done.done())
         self.glue.delay = 0.0
@@ -425,6 +491,21 @@ class TestTheRetries(_Offline):
         await self.until(lambda: self.dot(lw))
         self.assertEqual((('io', False), ('no_access', True)), (first, (self.error(lw), self.dot(lw))))
 
+    async def test_e5_the_connection_comes_while_play_services_answer(self):  # round 1, A2: one refusal lights nothing
+        lw, _m, _t, b = await self.written_wallet()
+        self.online, self.glue.mode = False, REFUSED
+        await self.press(b)                               # the process before wrote `io`
+        b.stop(join=3)
+        self.glue.log.clear()
+        self.glue.meanwhile = lambda: setattr(self, 'online', True)
+        b = self.backup(lw, delays=(1.0, LATER))
+        await self.until(lambda: self.asks() == 1 and 'd1' in b._retry)
+        await asyncio.sleep(0.3)
+        first = (self.asks(), self.error(lw), self.dot(lw))
+        await self.is_error(lw, 'no_access')
+        await self.until(lambda: self.dot(lw))
+        self.assertEqual(((1, 'io', False), (2, 'no_access', True)), (first, (self.asks(), self.error(lw), self.dot(lw))))
+
 
 # --- a round that gives out no job (check E1) ------------------------------------------------------------------------
 
@@ -463,6 +544,17 @@ class TestNoSpin(_Offline):
         self.assertLessEqual(await self.rounds_in_a_second(b), 2)
         self.assertEqual('no_access', self.error(lw))
         b._compute_on_loop, self.glue.mode = real, None
+        self.assertTrue(await self.until(lambda: not self.error(lw)))
+
+    async def test_a_locked_wallet(self):  # review A, A6
+        lw, _mine, b = await self.refused()
+        b.locked_poll = LATER
+        b._cache = None
+        with mock.patch.object(b.lnworker, 'export_channel_backup_records', side_effect=InvalidPassword()):
+            self.assertTrue(await self.until(lambda: b._locked))  # its retry is due: the round ends at the lock
+            self.assertLessEqual(await self.rounds_in_a_second(b), 2)
+            self.assertEqual('no_access', self.error(lw))  # its hash is the package's: no `locked` over the refusal
+        self.glue.mode = None
         self.assertTrue(await self.until(lambda: not self.error(lw)))
 
     async def test_a_round_that_raises(self):  # the third way, agreed with the coordinator 24.12
@@ -615,6 +707,31 @@ class TestTheDot(_Offline):
             await self.until(lambda: self.place(lw, 'f2')['written_hash'] == b.package().hash.hex())
             await asyncio.sleep(0.3)
             self.assertEqual((4, False), (b.state_view().number, self.dot(lw)))
+
+    async def test_c1_deleted_while_another_place_does_not_answer(self):  # check E4 for `gone`; review A, A7
+        lw, _m, _t, b = await self.written_wallet(others=('f2',))
+        real, down = qesaf.PlainDocuments.read, [True]
+
+        def read(docs, uri, max_bytes):
+            if down[0]:
+                raise qesaf.DocumentIOError('no answer')
+            return real(docs, uri, max_bytes)
+        with mock.patch.object(qesaf.PlainDocuments, 'read', read):
+            self.drive.files.clear()
+            await self.new_channel(lw, 7)
+            await self.is_error(lw, 'gone')
+            await self.is_error(lw, 'io', 'f2')
+            await asyncio.sleep(0.3)
+            first = (b.state_view().number, self.dot(lw))
+            down[0] = False
+            await self.press(b, 'f2')
+            await self.until(lambda: self.dot(lw), timeout=5)
+            self.assertEqual(((5, False), (4, True)), (first, (b.state_view().number, self.dot(lw))))
+
+    async def test_c2_a_copy_of_the_package_before_settles_nothing(self):  # review A, A7
+        old, new = b'\x01' * 32, b'\x02' * 32
+        store = dict(cbm.default_store(), places=[dict(cbm.PLACE_DEFAULTS, id='d1', uri='drive:x', written_hash=old.hex())])
+        self.assertEqual((True, False), (cbm.dot_settled(store, old), cbm.dot_settled(store, new)))
 
     async def test_limit_3_an_incoming_channel_with_a_copy_only_on_the_phone(self):  # scene D, the coordinator's condition
         lw = self.alice()

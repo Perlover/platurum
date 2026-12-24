@@ -275,8 +275,9 @@ class TestOneCaseOneMark(_Honest):
         counts.append((r.done.result()['f1'].error, self.marks(lw)))
         self.assertEqual([('io', 1), ('io', 1), ('io', 1), (None, 1)], counts)
         # the latest package is written (a restart may number a new one): the file holds what the place says it holds
+        pkg = await self.package_when(lw, path, lambda pkg: pkg.seq == self.place(lw)['written_seq'])
         self.assertEqual((self.place(lw)['written_seq'], False),
-                         (self.records_in(lw, path).seq, sha(path) == hashlib.sha256(kept[1]).hexdigest()))
+                         (pkg.seq, sha(path) == hashlib.sha256(kept[1]).hexdigest()))
 
     async def test_wb_a_good_write_between_two_cases(self):  # W-b (the reverse of D2)
         lw = self.alice()

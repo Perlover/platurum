@@ -27,7 +27,8 @@ BR-368 (track drive-account, plan v2 D2′/D3′/D4′/D8 + edits E1, E2, B2 of 
 BR-722 (track drive-offline, plan v2 D1 + edits E6, E7 of its check): what a failure says of the place's access. Without a connection Play
 services answer the silent request with a resolution, as they do when the access was taken away, so their refusal alone proves nothing. A
 failure Drive did not answer carries `passing` = True (an attribute of the instance, the class stays); a refusal of Play services also
-carries `connected`: the wallet reached its server at the moment of the answer. Without `passing`, an answer to be taken as it is: Drive's
+carries `connected`: the wallet reached its server both before the request and after its answer (a connection that came meanwhile
+proves nothing). Without `passing`, an answer to be taken as it is: Drive's
 own statuses, a bad answer, two 401 in a row, a token of another account, `denied`, `unavailable`. The channel backup's writer
 (qechannelbackup._set_place_error) counts the refusals; every other caller sees the exceptions of before.
 
@@ -367,6 +368,7 @@ class PlayCloud(CloudDocuments):
 
     def _token(self, account: str = '') -> Tuple[str, str]:
         """(token, the account the answer named) for `account` ('' — none named)"""
+        connected = self._is_connected()
         try:
             raw = self._glue.silent_token(False, account)
         except Exception as e:
@@ -380,7 +382,7 @@ class PlayCloud(CloudDocuments):
             return value, learned
         if kind in ('resolution', 'consent'):  # BR-722: a taken access or no connection — the writer decides by counting
             refusal = DocumentNoAccess(f'no access: {kind}')
-            refusal.connected = self._is_connected()  # read after the answer came
+            refusal.connected = connected and self._is_connected()  # before the request and after its answer
             _logger.info(f'cloud: no token: {kind}, {"connected" if refusal.connected else "not connected"}')
             raise refusal
         _logger.info(f'cloud: no token: {kind}')

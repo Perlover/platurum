@@ -222,9 +222,12 @@ class TestRuleG(_Case):
 
 class _StateCase(_Case):
 
-    def states_in(self, lw, path):
-        pkg = self.records_in(lw, path)
+    @staticmethod
+    def states_of(pkg):
         return {ChannelStateRecord.from_bytes(r).channel_id: ChannelStateRecord.from_bytes(r) for r in pkg.states}
+
+    def states_in(self, lw, path):
+        return self.states_of(self.records_in(lw, path))
 
     def complete_states(self, lw, path):
         try:
@@ -233,19 +236,8 @@ class _StateCase(_Case):
             return None
 
     async def states_when(self, lw, path, cond=lambda st: True, timeout=15.0):
-        """the states of ONE complete read of the file for which `cond` holds. A second read after the wait may meet the next
-        write, which empties the file first (BR-653). A hang guard: the last complete read when cond never held"""
-        seen = {}
-
-        def look():
-            st = self.complete_states(lw, path)
-            if st is None:
-                return False
-            seen['st'] = st
-            return cond(st)
-        await self.until(look, timeout=timeout)
-        self.assertIn('st', seen, 'the file never held a complete package')
-        return seen['st']
+        """the states of the ONE complete read for which `cond` holds (package_when, BR-653)"""
+        return self.states_of(await self.package_when(lw, path, lambda pkg: cond(self.states_of(pkg)), timeout))
 
     def settle(self, payer, payee, preimage, payer_id, payee_id):
         payee.settle_htlc(preimage, payee_id)

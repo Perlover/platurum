@@ -22,6 +22,9 @@ Fix round 1 of track emu-sessions (BR-553, review B):
 - TestIncomingAfterTheAppIsLeft (B 5): the REAL run() of S19 and S20 — B opens its channel only after Android resumed
   another package's activity and 1 s more; an app never left is a harness error.
 - TestS20ReadsDownload (B 3): S20's «the channel in no file» reads every file of Download.
+- TestS28Controls (review of track emu-exact, finding 1): the controls of S28 WHERE its run uses them — the control after
+  the answer asks for a request by name, «Back» is tried over Home before the damage, the job must have gone before it
+  comes back; the device is answered by hand.
 Linters (they read files as TEXT — labelled each):
 - TestMemoWordsLinter (F1): no B request memo of a scenario holds a BIP39 word.
 - TestPinnedDecoderLinter (D3): stand.sh pins the commit of the tag v1.0.3 and the decoder's container mounts no /ref.
@@ -1165,6 +1168,79 @@ class TestDecoder(unittest.TestCase):
                                     {'id': other, 'ctn': 258, 'kind': 'stale', 'txid': None}]),
                          (got['kind'], sorted(got['states'], key=lambda s: s['ctn'])))
         self.assertNotIn(secret.hex(), json.dumps(got))
+
+
+class TestS28Controls(unittest.TestCase):
+    """S28's run() steps with the device answered by hand: a control that is judged well but never asked guards nothing"""
+    READ = {'log_lines': 9, 'net_lines': ['starting network'], 'name_lines': ['getting fx quotes for USD'], 'socket_reads': 99,
+            'window_s': 9.0, 'remotes': {'10.0.2.2:51001': 3}, 'default_server': 1}
+    QUIET = {**READ, 'net_lines': [], 'name_lines': [], 'remotes': {}, 'default_server': 0}
+
+    @classmethod
+    def setUpClass(cls):
+        from emutest import runner
+        cls.s28 = runner.load_scenario('S28')
+
+    def run_of(self):
+        ctx = mock.MagicMock()
+        ctx.save_evidence = lambda name: name
+        ctx.options, ctx.measure = {}, {}
+        return self.s28.Run(ctx)
+
+    def device(self, **kw):
+        """the module's readers of the device, answered by hand"""
+        calm = dict(read_home=lambda ctx, want: want, wait_channels=lambda ctx, good: ['a row'], job_state=lambda ctx: 'waiting',
+                    kill=lambda ctx: None, places=mock.MagicMock(), away=mock.MagicMock(CLOSE_APP='Close Platurum?'))
+        return mock.patch.multiple(self.s28, **{**calm, **kw})
+
+    def test_the_control_after_the_answer_asks_for_a_name(self):
+        got = {}
+        for label, read in {'all seen': self.READ, 'no request by name': {**self.READ, 'name_lines': []}}.items():
+            r = self.run_of()
+            r.want, r.rows, r.cut, r.answered = {'onchain': '1'}, ['a row'], b'{', 'the mark'
+            r.quiet = {'before': self.QUIET}
+            with self.device(), mock.patch.multiple(r, files=lambda *a: None, app_read=lambda mark: read), \
+                    mock.patch.object(self.s28.time, 'sleep', lambda s: None):
+                r.g_wallet()
+            c = {x.id: x for x in r.checks()}['s28.app_quiet']
+            got[label] = (c.ok, c.kind)
+        self.assertEqual({'all seen': (True, 'assert'), 'no request by name': (False, 'missing')}, got)
+
+    def test_back_is_tried_over_home_before_the_damage(self):
+        r = self.run_of()
+        peer = mock.MagicMock()
+        peer.settled.return_value = {'capacity': 300000, 'local_balance': 0}
+        r.ctx.stand.w1_confirmed_btc.return_value = None
+        r.ctx.stand.b, r.ctx.stand.c = peer, {}
+        rows = [f'n{i} | Open | 1' for i in range(6)]
+        with self.device(back_arrives=lambda ctx: 'no answer', wait_channels=lambda ctx, good: rows, store_channels=lambda ctx: 6,
+                         Sockets=mock.MagicMock(), DefaultServer=mock.MagicMock(), br31=mock.MagicMock()), \
+                mock.patch.multiple(r, whole_settings=lambda: None, py_targets=lambda: []), \
+                mock.patch.object(self.s28.time, 'sleep', lambda s: None):
+            r.a_ready()
+        self.assertEqual('no answer', r.no_back)
+
+    def stopped(self, *states):
+        r = self.run_of()
+        r.cut = b'{'
+        left, clock = list(states), [0.0]
+        r.ctx.app_pid = 7
+        r.ctx.dev.pid.return_value = 7
+        with self.device(job_state=lambda ctx: left.pop(0) if len(left) > 1 else left[0], start=lambda ctx: ('message', 'x')), \
+                mock.patch.multiple(r, whole_settings=lambda: None, press=lambda *a: None), \
+                mock.patch.multiple(self.s28.time, time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s)):
+            try:
+                r.i_stopped()
+            except HarnessError as e:
+                return 'error: ' + str(e)[:42]
+        c = {x.id: x for x in r.checks()}['s28.job_back']
+        return c.ok, c.kind
+
+    def test_the_job_must_have_gone_before_it_comes_back(self):
+        self.assertEqual({'back': (True, 'assert'), 'never back': (False, 'assert'),
+                          'never gone': "error: S28: job 7615 is 'waiting' after `am force"},
+                         {'back': self.stopped('unknown', 'unknown', 'waiting'), 'never back': self.stopped('unknown'),
+                          'never gone': self.stopped('waiting')})
 
 
 class TestMemoWordsLinter(unittest.TestCase):

@@ -147,7 +147,9 @@ Other checks of a scenario are diagnostics, not proven. In `smoke` a scenario re
 the retry is written into the verdict (`verdict.txt`: `retried once; first: …`); a detector hit, a missing element or a
 timeout is never retried, nor a check its scenario names in `NO_RETRY` (BR-711: one red of it is the defect). `prove` never
 retries. What a scenario judged before a harness error stays in the verdict when it hands its checks over with the error (S28,
-S29): the scenario's `checks` of a smoke and `checks_before_error` of the measurements; the status stays `error`, exit 3. S1 refuses (harness error) a stand whose bitcoind does not hold for W1
+S29): the scenario's `checks` of a smoke and `checks_before_error` of the measurements; the status stays `error`, exit 3. Not so when S28 fails on its WAY OUT (closing the readers, `as_before`):
+the reds are lost from the verdict then, so after an `error` of S28 look for `NN-s28-*` files beside it (BR-723). S29 leaves behind a channel to
+CLN, up to two unconfirmed receipts and its log allowance: nothing may run after it in one session. S1 refuses (harness error) a stand whose bitcoind does not hold for W1
 the stand's floor (0.025 BTC funded, less the 0.02 BTC channel and the funding transaction's fee read from bitcoind).
 S7–S9 start with a live gate (B sees the app's W1 and the channel's peer is GOOD within 90 s, else a harness error);
 B's balance is read only settled (no HTLC in flight and two reads 2 s apart with the same ctns); B's ctns never go back.

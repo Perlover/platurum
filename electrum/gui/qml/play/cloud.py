@@ -24,6 +24,13 @@ BR-368 (track drive-account, plan v2 D2′/D3′/D4′/D8 + edits E1, E2, B2 of 
   account are refused with no call to Java.
 - An address is never logged and never put into an exception's text.
 
+BR-722 (track drive-offline, plan v2 D1 + edits E6, E7 of its check): what a failure says of the place's access. Without a connection Play
+services answer the silent request with a resolution, as they do when the access was taken away, so their refusal alone proves nothing. A
+failure Drive did not answer carries `passing` = True (an attribute of the instance, the class stays); a refusal of Play services also
+carries `connected`: the wallet reached its server at the moment of the answer. Without `passing`, an answer to be taken as it is: Drive's
+own statuses, a bad answer, two 401 in a row, a token of another account, `denied`, `unavailable`. The channel backup's writer
+(qechannelbackup._set_place_error) counts the refusals; every other caller sees the exceptions of before.
+
 Every failure reaches the caller as one of qesaf's three exceptions (table D7 of the plan); no other exception leaves a public method.
 Nothing is logged of a token, a header or a request.
 """
@@ -131,6 +138,19 @@ def _network_proxy():
     return network.proxy
 
 
+def _network_connected() -> bool:
+    """BR-722 (plan v2 D1): the wallet is connected to its server now (no Network: an app running offline)"""
+    from electrum.network import Network
+    network = Network.get_instance()
+    return network is not None and bool(network.is_connected())
+
+
+def _final(e: DocumentError) -> DocumentError:
+    """BR-722 (check of plan v2, E7): an answer about the document, not a passing failure (_call marks every other one)"""
+    e.passing = False
+    return e
+
+
 class _Unauthorized(Exception):
     pass
 
@@ -141,12 +161,14 @@ class PlayCloud(CloudDocuments):
     present = True
 
     def __init__(self, glue, *, base_url: str = DRIVE_URL, call_timeout: float = CALL_TIMEOUT,
-                 request_timeout: float = REQUEST_TIMEOUT, proxy: Optional[Callable[[], object]] = None):
+                 request_timeout: float = REQUEST_TIMEOUT, proxy: Optional[Callable[[], object]] = None,
+                 connected: Optional[Callable[[], bool]] = None):
         self._glue = glue
         self._base_url = base_url.rstrip('/')
         self._call_timeout = call_timeout
         self._request_timeout = request_timeout
         self._proxy = proxy or _network_proxy
+        self._connected = connected or _network_connected
         self._lock = threading.Lock()
         self._names = {}  # type: Dict[str, str]   # file id -> name, learned by this process
         self._accounts = {}  # type: Dict[str, str]   # BR-368: file id -> the account it belongs to (bound or learned)
@@ -354,12 +376,24 @@ class PlayCloud(CloudDocuments):
             learned = learned_of(raw)
             if mismatch(account, learned):
                 _logger.info('cloud: no token: mismatch')
-                raise DocumentNoAccess('no access: the token is of another account')
+                raise _final(DocumentNoAccess('no access: the token is of another account'))
             return value, learned
+        if kind in ('resolution', 'consent'):  # BR-722: a taken access or no connection — the writer decides by counting
+            refusal = DocumentNoAccess(f'no access: {kind}')
+            refusal.connected = self._is_connected()  # read after the answer came
+            _logger.info(f'cloud: no token: {kind}, {"connected" if refusal.connected else "not connected"}')
+            raise refusal
         _logger.info(f'cloud: no token: {kind}')
-        if kind in ('resolution', 'consent', 'denied', 'unavailable'):
-            raise DocumentNoAccess(f'no access: {kind}')
+        if kind in ('denied', 'unavailable'):
+            raise _final(DocumentNoAccess(f'no access: {kind}'))
         raise DocumentIOError(f'no token: {kind}')
+
+    def _is_connected(self) -> bool:
+        try:
+            return bool(self._connected())
+        except Exception as e:
+            _logger.info(f'cloud: the connection could not be read: {type(e).__name__}')
+            return False
 
     def _send(self, loop, request: drive.Request, token: str) -> drive.Reply:
         proxy = self._proxy()
@@ -387,20 +421,28 @@ class PlayCloud(CloudDocuments):
         if status == 401:
             raise _Unauthorized()
         if status == 404:
-            raise DocumentGone(what)
+            raise _final(DocumentGone(what))
         if status == 403:
             reasons = drive.error_reasons(reply.body)
             if reasons is None:
                 _logger.info(f'cloud: {what}, not a Drive error')
-                raise DocumentIOError(f'{what}: not a Drive error')
+                raise _final(DocumentIOError(f'{what}: not a Drive error'))
             _logger.info(f'cloud: {what}, reasons {",".join(reasons)}')
             if reasons and all(r in drive.TEMPORARY_403 for r in reasons):
-                raise DocumentIOError(f'{what}: {",".join(reasons)}')
-            raise DocumentNoAccess(f'{what}: {",".join(reasons)}')
+                raise _final(DocumentIOError(f'{what}: {",".join(reasons)}'))
+            raise _final(DocumentNoAccess(f'{what}: {",".join(reasons)}'))
         _logger.info(f'cloud: {what}')
-        raise DocumentIOError(what)
+        raise _final(DocumentIOError(what))
 
     def _call(self, op, *, account: str = '', uri: Optional[str] = None):
+        """_call_op, its failure marked (BR-722): `passing` unless _final() said otherwise"""
+        try:
+            return self._call_op(op, account=account, uri=uri)
+        except DocumentError as e:
+            e.passing = getattr(e, 'passing', True)
+            raise
+
+    def _call_op(self, op, *, account: str = '', uri: Optional[str] = None):
         """op(loop, token) on this worker: the token for `account`, the op, and on a 401 one more try with a fresh token; every
         failure as one of the three. BR-368 (plan v2 D4′): `uri` of a document never bound (account '') learns the account the
         token named — only after the op answered 2xx"""
@@ -422,13 +464,13 @@ class PlayCloud(CloudDocuments):
             try:
                 result = op(loop, token)
             except _Unauthorized:
-                raise DocumentNoAccess('401 with a fresh token')
+                raise _final(DocumentNoAccess('401 with a fresh token'))
             self._learn(uri, account, learned)
             return result
         except DocumentError:
             raise
         except drive.BadAnswer as e:
-            raise DocumentIOError(f'a bad answer: {e}') from e
+            raise _final(DocumentIOError(f'a bad answer: {e}')) from e
         except Exception as e:
             _logger.info(f'cloud: unexpected {type(e).__name__}')
             raise DocumentIOError(f'unexpected {type(e).__name__}') from e

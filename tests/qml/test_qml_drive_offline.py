@@ -10,6 +10,7 @@ What was NOT measured here: the real Play services without a connection (the own
 not connected, counted N» is what refutes the hypothesis).
 """
 import asyncio
+import os
 import socket
 import threading
 import time
@@ -791,3 +792,223 @@ class TestTheDot(_Offline):
         got['raise, seen meanwhile'] = end(*failed, lambda: self.change_store(lw, dot=False))
         self.assertEqual({'raise, written meanwhile': False, 'settle, failed meanwhile': True, 'raise, seen meanwhile': True}, got)
         self.assertEqual({False}, set(owned))  # nothing of the gate or gossip under the db's lock
+
+
+# --- the dots inside the Channels tab (BR-729, track channels-dot) ---------------------------------------------------
+
+class TestTheDotInside(_Offline):
+    """behaviour: where the dot of the tab leads — (the button's dot, the row's, the places with one). Expected values are the
+    acceptance points of the brief 2026-12-24-channels-dot, written by hand"""
+
+    def dots(self, b):
+        return b.dot, b.rowDot, b.dotPlaces
+
+    def lose(self, pid):
+        """the file of a place is deleted by someone else: its next write or check answers `gone`"""
+        os.remove(os.path.join(self.dir, f'{pid}.txt'))
+
+    async def refused(self, others=('f2',), delays=(0.3, LATER)):
+        """the Drive place refuses: the dot is lit by it"""
+        lw, _m, _t, b = await self.written_wallet(delays=delays, others=others)
+        self.glue.mode = REFUSED
+        b.request_write(['d1'])
+        self.assertTrue(await self.until(lambda: self.dot(lw)))
+        return lw, b
+
+    def count(self, b):
+        """how often the dots and everything else of the object were announced from now on"""
+        told = {'dots': 0, 'changed': 0}
+        b.dotsChanged.connect(lambda: told.update(dots=told['dots'] + 1))
+        b.changed.connect(lambda: told.update(changed=told['changed'] + 1))
+        return told
+
+    async def test_the_row_and_the_place_until_each_is_pressed(self):  # acceptance 1, 3, 5
+        lw, b = await self.refused()
+        keys = set(lw.wallet.db.get(cbm.STORE_KEY))
+        got = [self.dots(b)]
+        b.dotSeen()                       # the tab opened
+        got.append(self.dots(b))
+        b.dotSeen()                       # left and opened again
+        got.append(self.dots(b))
+        b.dotRowPressed()
+        got.append(self.dots(b))
+        b.dotPlacePressed('f2')           # another place
+        got.append(self.dots(b))
+        b.dotPlacePressed('d1')
+        got.append(self.dots(b))
+        b.dotSeen()
+        got.append(self.dots(b))
+        self.assertEqual([(True, True, ['d1']), (False, True, ['d1']), (False, True, ['d1']), (False, False, ['d1']),
+                          (False, False, ['d1']), (False, False, []), (False, False, [])], got)
+        self.assertEqual({'version', 'places', 'manual', 'shared_ids', 'shared_ts', 'gone_ids', 'package_seq', 'gate',
+                          'restore', 'dot'}, keys | set(lw.wallet.db.get(cbm.STORE_KEY)))  # nothing new is stored
+
+    async def test_a_press_is_told_once_and_alone(self):
+        _lw, b = await self.refused()
+        b.dotSeen()
+        b.stop(join=3)
+        await asyncio.sleep(0.2)
+        told = self.count(b)
+        for _i in range(2):
+            b.dotRowPressed()
+            b.dotPlacePressed('d1')
+        self.assertEqual({'dots': 2, 'changed': 0}, told)
+
+    async def test_they_go_out_with_their_cause(self):  # acceptance 4: the button lit, and put out by the tab before
+        for seen in (False, True):
+            with self.subTest(seen=seen):
+                self.file_id = self.drive.put('cloud.txt')
+                self.glue.mode = None
+                lw, b = await self.refused(delays=(0.3, 0.3))
+                if seen:
+                    b.dotSeen()
+                first = self.dots(b)
+                self.glue.mode = None
+                self.assertTrue(await self.until(lambda: not self.error(lw)))
+                await self.until(lambda: not b.rowDot)
+                self.assertEqual(((not seen, True, ['d1']), (False, False, [])), (first, self.dots(b)))
+                self.assertEqual((False, False, frozenset()), (b._row_seen, b._row_pressed, b._lit_places))
+                b.stop(join=3)
+
+    async def test_one_of_two_places_comes_back(self):  # acceptance 5: its own cause
+        lw, b = await self.refused(others=('f2', 'f3'), delays=(0.3, 0.3))
+        self.lose('f2')
+        b.request_write(['f2'])
+        self.assertTrue(await self.until(lambda: len(b.dotPlaces) == 2))
+        b.dotSeen()
+        first = self.dots(b)
+        self.glue.mode = None
+        self.assertTrue(await self.until(lambda: not self.error(lw)))
+        await asyncio.sleep(0.3)
+        self.assertEqual(((False, True, ['f2', 'd1']), (False, True, ['f2'])), (first, self.dots(b)))
+
+    async def test_a_place_that_failed_before_is_not_what_lit_it(self):  # decision 2: not every amber place
+        lw, _m, _t, b = await self.written_wallet(others=('f2', 'f3'))
+        b.stop(join=3)
+        self.change_store(lw, error='no_access')
+        self.glue.mode = REFUSED
+        b = self.again(lw, b)
+        await self.until(lambda: b.rounds_run >= 1)
+        await asyncio.sleep(0.4)
+        first = self.dots(b)
+        self.lose('f2')
+        b.request_write(['f2'])
+        self.assertTrue(await self.until(lambda: self.dot(lw)))
+        framed = [r['id'] for r in b.places if r['trouble']]
+        self.assertEqual(((False, False, []), ['f2', 'd1'], (True, True, ['f2'])), (first, framed, self.dots(b)))
+
+    async def test_an_incoming_channel_and_no_place_that_failed(self):  # acceptance 6: only on the phone
+        lw = self.alice()
+        self.pair(lw, own=True)
+        self.add_place(lw, self.file(), local=True, synced=False)
+        b = self.backup(lw)
+        await self.until(lambda: 'f1' in b._verified)
+        await self.new_channel(lw, 5, own=False)
+        self.assertTrue(await self.until(lambda: self.dot(lw)))
+        self.assertEqual((True, True, []), self.dots(b))
+
+    async def test_an_incoming_channel_and_the_place_that_did_not_take_it(self):
+        lw, _m, _t, b = await self.written_wallet(delays=(0.2, 0.2))
+        self.online, self.glue.mode = False, REFUSED
+        await self.new_channel(lw, 4, own=False)
+        self.assertTrue(await self.until(lambda: self.dot(lw)))
+        self.assertEqual(('io', (True, True, ['d1'])), (self.error(lw), self.dots(b)))
+
+    async def test_pressed_before_the_tab_was_opened(self):  # acceptance 3: the page by another way; the button is not touched
+        lw, b = await self.refused()
+        b.dotRowPressed()
+        pressed = self.dots(b)
+        b.dotSeen()
+        opened = self.dots(b)
+        self.glue.mode = None
+        await self.press(b)                 # written, then it fails again: a new dot
+        self.glue.mode = REFUSED
+        b.request_write(['d1'])
+        self.assertTrue(await self.until(lambda: self.dot(lw)))
+        self.assertEqual([(True, False, ['d1']), (False, False, ['d1']), (True, True, ['d1'])],
+                         [pressed, opened, self.dots(b)])
+
+    async def test_a_new_failure_lights_a_pressed_row_again(self):  # the button's dot still lit, the row pressed
+        lw, b = await self.refused(others=('f2', 'f3'))
+        b.dotRowPressed()
+        b.dotPlacePressed('d1')
+        first = self.dots(b)
+        self.lose('f2')
+        b.request_write(['f2'])
+        self.assertTrue(await self.until(lambda: b.rowDot))
+        self.assertEqual(((True, False, []), (True, True, ['f2'])), (first, self.dots(b)))
+
+    async def test_an_opening_that_waits_lights_the_row_alone(self):
+        """the third who lights the button: the gate of an own opening (qechannelgate, _show) writes the store's dot itself"""
+        lw, b = await self.refused()
+        b.dotSeen()
+        b.dotRowPressed()
+        b.dotPlacePressed('d1')
+        first = self.dots(b)
+        self.change_store(lw, dot=True)
+        lit = self.dots(b)
+        b.dotSeen()
+        self.assertEqual([(False, False, []), (True, True, []), (False, True, [])], [first, lit, self.dots(b)])
+
+    async def test_after_a_restart(self):  # decision 1
+        for dot, want in ((True, (True, True, ['d1'])), (False, (False, False, []))):
+            with self.subTest(dot=dot):
+                self.file_id = self.drive.put('cloud.txt')
+                self.glue.mode = None
+                lw, _m, _t, b = await self.written_wallet(others=('f2',))
+                b.stop(join=3)
+                self.change_store(lw, error='no_access', dot=dot)
+                b = self.backup(lw, start=False)
+                b.refresh_package()
+                self.assertEqual(want, self.dots(b))
+
+    async def test_a_place_taken_away_leaves_no_dot(self):
+        lw, b = await self.refused()
+        b.beginEdit()
+        b.removeDraftPlace('d1')
+        b.commitIfValid()
+        b.cancelEdit()
+        self.assertEqual(([], frozenset()), (b.dotPlaces, b._lit_places))
+        self.assertTrue(await self.until(lambda: not self.dot(lw)))
+        await self.until(lambda: not b.rowDot)
+        self.assertEqual((False, False, []), self.dots(b))
+
+    async def test_written_while_the_round_ends(self):  # as n17: no dot inside without a cause, none lost
+        lw, _m, _t, b0 = await self.written_wallet(others=('f2', 'f3'))
+        b0.stop(join=3)
+        b = self.backup(lw, start=False)
+        b._package = package = b0.package()
+        real = b._update
+
+        def end(results, before, meanwhile):
+            def update(fn):
+                b._update = real
+                meanwhile()
+                return real(fn)
+            b._update = update
+            b._round_finished(package, frozenset(), results, frozenset(results), before)
+            b._update = real
+            return self.dots(b)
+        ok, bad = PlaceResult(True), PlaceResult(False, 'no_access')
+        failed = {'d1': bad, 'f2': ok, 'f3': ok}, {'d1': 'io', 'f2': None, 'f3': None}
+        self.change_store(lw, error='no_access', dot=False)
+        got = [end(*failed, lambda: self.change_store(lw, error=None))]
+        self.change_store(lw, error='no_access', dot=False)
+        got.append(end(*failed, lambda: None))
+        b.dotSeen()
+        # everything written by the round's look, a new failure meanwhile: the seen dots stay
+        self.change_store(lw, error=None, dot=False)
+        fine = dict.fromkeys(('d1', 'f2', 'f3'), ok)
+        store = b._store
+        looks = []
+
+        def look():
+            looks.append(1)
+            if len(looks) == 2:  # the look inside the section
+                self.change_store(lw, error='no_access')
+            return store()
+        b._store = look
+        b._round_finished(package, frozenset(), fine, frozenset(fine), dict.fromkeys(fine))
+        b._store = store
+        got.append(self.dots(b))
+        self.assertEqual([(False, False, []), (True, True, ['d1']), (False, True, ['d1'])], got)

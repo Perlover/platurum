@@ -167,6 +167,9 @@ Item {
                     onClicked: app.pushPageOnRoot(app.routes.channelBackup)
 
                     function act(action, place) {
+                        // BR-729: a button of the row pressed is the row pressed (the page of a tap on the row says it itself)
+                        if (backup && typeof backup.dotRowPressed === 'function')
+                            backup.dotRowPressed()
                         // Platurum (BR-259, track open-gate, plan v2 Р13): state 1, an own opening waits for its backup
                         if (action.indexOf('gate_') === 0) {
                             var gate = Daemon.currentWallet ? Daemon.currentWallet.channelGate : null
@@ -217,6 +220,13 @@ Item {
                                 color: backupRow.contentColor
                                 wrapMode: Text.Wrap
                                 text: backupRow.st.title || ''
+
+                                // BR-729: what lit the dot of the tab, until it is pressed or its cause is gone
+                                M3Badge {
+                                    inRow: true
+                                    afterText: true
+                                    visible: !!backupRow.backup && backupRow.backup.rowDot === true
+                                }
                             }
                         }
                         Repeater {

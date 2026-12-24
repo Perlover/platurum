@@ -23,6 +23,12 @@ M3Card {
     readonly property string switchKind: typeof Network !== 'undefined' && Network !== null
         && typeof Network.unusedAppSwitchKind === 'string' ? Network.unusedAppSwitchKind : 'pause'
 
+    // BR-729: a button of the card pressed: the dot of its title goes out
+    function _pressed() {
+        if (typeof Network.unusedAppCardPressed === 'function')
+            Network.unusedAppCardPressed()
+    }
+
     visible: cardState !== ''
     color: done ? m3.successContainer : m3.surfaceContainerLow
     contentColor: done ? m3.successContainerOn : m3.surfaceOn
@@ -49,6 +55,13 @@ M3Card {
                 wrapMode: Text.Wrap
                 text: card.done ? qsTr('Done: Platurum will keep checking your channels')
                                 : qsTr('Channel checks in the background')
+
+                // BR-729: the card lit the dot of the tab and was not pressed since
+                M3Badge {
+                    inRow: true
+                    afterText: true
+                    visible: typeof Network !== 'undefined' && Network !== null && Network.unusedAppCardTitleDot === true
+                }
             }
         }
 
@@ -137,13 +150,19 @@ M3Card {
                 objectName: 'unusedAppCardOpen'
                 variant: 'tonal'
                 text: qsTranslate('Preferences', 'Open settings')
-                onClicked: Network.openUnusedAppSettingsFromCard()
+                onClicked: {
+                    card._pressed()
+                    Network.openUnusedAppSettingsFromCard()
+                }
             }
             CardButton {
                 objectName: 'unusedAppCardHide'
                 variant: 'text'
                 text: qsTr('Hide')
-                onClicked: Network.hideUnusedAppCard()
+                onClicked: {
+                    card._pressed()
+                    Network.hideUnusedAppCard()
+                }
             }
         }
     }

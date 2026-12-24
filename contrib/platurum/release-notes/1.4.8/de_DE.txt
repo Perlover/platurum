@@ -1,0 +1,4 @@
+• Lehnen günstige Kanäle eine Lightning-Zahlung immer wieder ab, versucht es die App jetzt früher über teurere, innerhalb Ihres Gebührenlimits.
+• Das Kanal-Backup in der Cloud wurde nach einem App-Start ohne Verbindung manchmal bis zum nächsten Start nicht aktualisiert; das ist behoben.
+• Hat der Tab „Kanäle“ einen roten Punkt, steht jetzt auch einer am Eintrag, der ihn ausgelöst hat.
+• Kurz eingeblendete Meldungen verdecken die Schaltflächen unten auf der Seite nicht mehr.

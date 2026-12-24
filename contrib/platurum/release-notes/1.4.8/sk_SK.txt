@@ -1,0 +1,4 @@
+• Keď lacné kanály opakovane odmietajú platbu Lightning, aplikácia teraz prejde na drahšie skôr ako doteraz, v rámci vášho limitu poplatkov.
+• Záloha kanálov v cloude sa mohla prestať aktualizovať až do ďalšieho spustenia, ak bola aplikácia otvorená bez pripojenia; je to opravené.
+• Keď je na karte „Kanály“ červená bodka, má ju teraz aj položka, ktorá ju vyvolala.
+• Krátke vyskakovacie hlásenia už nezakrývajú tlačidlá v dolnej časti stránky.

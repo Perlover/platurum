@@ -1,0 +1,4 @@
+• Kadar poceni kanali znova in znova zavračajo plačilo Lightning, aplikacija zdaj preide na dražje prej kot doslej, v okviru vaše omejitve provizij.
+• Varnostna kopija kanalov v oblaku se je lahko nehala posodabljati do naslednjega zagona, če ste aplikacijo odprli brez povezave; to je odpravljeno.
+• Kadar je na zavihku „Kanali“ rdeča pika, jo ima zdaj tudi element, zaradi katerega se je pojavila.
+• Kratka pojavna sporočila ne prekrivajo več gumbov na dnu strani.

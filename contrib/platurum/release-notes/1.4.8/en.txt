@@ -1,0 +1,4 @@
+• When cheap channels keep refusing a Lightning payment, the app now moves on to dearer ones sooner, within your fee limit.
+• The cloud backup of your channels could stop until the next start if the app was opened without a connection; this is fixed.
+• When the Channels tab has a red dot, the item that caused it now has one too.
+• Pop-up messages no longer cover the buttons at the bottom of a page.

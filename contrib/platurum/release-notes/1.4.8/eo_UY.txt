@@ -1,0 +1,4 @@
+• Kiam malmultekostaj kanaloj ree kaj ree rifuzas Lightning-pagon, la aplikaĵo nun pli frue provas pli multekostajn, ene de via honoraria limo.
+• La kanala savkopio en la nubo povis ĉesi ĝisdatiĝi ĝis la sekva lanĉo, se la aplikaĵo estis malfermita sen konekto; tio estas korektita.
+• Kiam la langeto “Kanaloj” havas ruĝan punkton, nun ankaŭ la ero, kiu kaŭzis ĝin, havas punkton.
+• Mallongaj ŝprucmesaĝoj ne plu kovras la butonojn ĉe la malsupro de paĝo.

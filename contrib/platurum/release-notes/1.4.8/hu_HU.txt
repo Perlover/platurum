@@ -1,0 +1,4 @@
+• Ha az olcsó csatornák újra és újra elutasítanak egy Lightning fizetést, az alkalmazás most hamarabb próbálkozik a drágábbakkal, a díjkorlátodon belül.
+• Ha az alkalmazást kapcsolat nélkül nyitottad meg, a csatornáid felhőbeli mentésének frissítése a következő indításig leállhatott; ezt kijavítottuk.
+• Ha a „Csatornák” fülön piros pont van, most már az azt kiváltó elem mellett is van egy.
+• A rövid felugró üzenetek már nem takarják el az oldal alján lévő gombokat.

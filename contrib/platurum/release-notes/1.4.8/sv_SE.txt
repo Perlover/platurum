@@ -1,0 +1,4 @@
+• När billiga kanaler gång på gång avvisar en Lightning-betalning, provar appen nu dyrare kanaler tidigare, inom din avgiftsgräns.
+• Kanalsäkerhetskopian i molnet kunde sluta uppdateras fram till nästa start om appen öppnades utan anslutning; det är åtgärdat.
+• När fliken ”Kanaler” har en röd prick visas nu en likadan prick även vid det objekt som orsakade den.
+• Korta popupmeddelanden täcker inte längre knapparna längst ned på sidan.

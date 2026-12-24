@@ -1,0 +1,4 @@
+• Ja lēti kanāli atkal un atkal noraida Lightning maksājumu, lietotne tagad agrāk pāriet pie dārgākiem, nepārsniedzot jūsu komisijas maksas limitu.
+• Kanālu rezerves kopijas atjaunināšana mākonī varēja apstāties līdz nākamajai palaišanai, ja lietotne tika atvērta bez savienojuma; tas ir izlabots.
+• Ja uz cilnes „Kanāli“ ir sarkans punkts, tāds pats tagad ir arī pie vienuma, kura dēļ tas parādījās.
+• Īsie uznirstošie ziņojumi vairs neaizsedz pogas lapas apakšā.

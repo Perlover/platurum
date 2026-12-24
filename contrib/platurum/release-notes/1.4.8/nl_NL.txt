@@ -1,0 +1,4 @@
+• Als goedkope kanalen een Lightning-betaling steeds weigeren, probeert de app duurdere nu eerder dan voorheen, binnen je limiet voor vergoedingen.
+• De kanaalback-up in de cloud werd soms tot de volgende start niet meer bijgewerkt als de app zonder verbinding was geopend; dit is opgelost.
+• Staat er een rode stip op het tabblad ‘Kanalen’, dan heeft het onderdeel dat die veroorzaakt er nu ook een.
+• Korte pop-upmeldingen bedekken de knoppen onder aan een pagina niet meer.

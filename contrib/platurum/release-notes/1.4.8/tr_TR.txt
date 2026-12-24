@@ -1,0 +1,4 @@
+• Ucuz kanallar bir Lightning ödemesini üst üste reddettiğinde, uygulama artık daha pahalı kanallara daha erken geçiyor; ücret sınırınız aşılmıyor.
+• Uygulama bağlantı yokken açıldığında buluttaki kanal yedeğinin güncellenmesi bir sonraki açılışa kadar durabiliyordu; bu düzeltildi.
+• “Kanallar” sekmesinde kırmızı nokta olduğunda, buna neden olan öğede de artık aynı nokta görünüyor.
+• Ekranda kısa süre beliren mesajlar artık sayfanın alt kısmındaki düğmeleri örtmüyor.

@@ -116,7 +116,7 @@ for every build of the version (the store build and the site build).
    scripts, builds, tests, tooling, CI, refactors, review rounds, docs. Fold small related changes into one phrase
    ("the channel-opening window …"). Changes planned for the release but not merged yet may be written only if the
    report says so, one line each, so a change that misses the release leaves as one line.
-4. **Write en.txt.** One line per change, the most important for the person first, 3–5 items (7 at most). Plain words of
+4. **Write en.txt.** One line per change, the most important for the person first, usually 3–6 items (1 to 7). Plain words of
    a user ("a tap on a backup place no longer turns it off"), no technical words — except the name of a protocol a
    person meets on sites and in other wallets, which is named, not paraphrased: "LNURL-auth", "LNURL-withdraw",
    "LNURL", "Lightning address" (the owner, 15.12.2026: "log in to sites" alone does not tell a user it is
@@ -174,7 +174,8 @@ for every build of the version (the store build and the site build).
 ### Dropping a line later
 
 A change that misses the release leaves as one line: remove line N from all 35 files (the files are aligned — check.py
-refuses a different number of items), keep at least one, re-run both checks:
+refuses a different number of items), keep at least one, take the line out of the
+literals of its cells too (`EN_<version>` / `RU_<version>` in tests/qml/test_qml_whats_new.py), re-run both checks:
 ```
 python3 -I - <version> <N> <<'PY'
 import glob, sys

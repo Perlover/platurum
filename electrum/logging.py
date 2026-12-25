@@ -14,7 +14,7 @@ import pathlib
 import os
 import platform as py_platform
 import re
-from typing import Optional, TYPE_CHECKING, Set, Iterable, List, Callable
+from typing import Optional, TYPE_CHECKING, Set, Iterable, Iterator, List, Callable, Tuple
 import copy
 import subprocess
 import hashlib
@@ -429,13 +429,19 @@ _LOG_ENTRY_HEAD = re.compile(r'^\d{8}T\d{6}\.\d+Z \|\s*\w+ \| ([^.| \[]+)')
 def filter_log_for_sharing(text: str) -> str:
     """Keeps the entries of the log written by SHARED_LOG_SOURCES, with the lines that continue them."""
     kept = []
-    keep = False
+    _filter_lines_for_sharing(text, keep=False, kept=kept)
+    return ''.join(kept)
+
+
+def _filter_lines_for_sharing(text: str, *, keep: bool, kept: List[str]) -> bool:
+    """Adds to `kept` the lines of `text` that filter_log_for_sharing keeps. keep: whether the entry that the first
+    lines of `text` may continue is kept. Returns the same for the text that follows."""
     for line in text.splitlines(keepends=True):
         if m := _LOG_ENTRY_HEAD.match(line):
             keep = m.group(1) in SHARED_LOG_SOURCES
         if keep:
             kept.append(line)
-    return ''.join(kept)
+    return keep
 
 
 class _LogRedactor:
@@ -446,6 +452,7 @@ class _LogRedactor:
 
     _BECH32 = '02-9ac-hj-np-z'
     _BYTES = re.compile(r"""\bb(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""")
+    _OPEN_SERVER = re.compile(r'interface\.\[([^\]]+)\]')  # the one rule that can match across the end of a line
     _RULES = (  # (kind, pattern, group to replace or 0). order matters
         ('invoice', re.compile(rf'\b(?:lightning:)?ln(?:bc|tbs|tb|bcrt|sb)[0-9]*[munp]?1[{_BECH32}]{{20,}}', re.I), 0),
         ('invoice', re.compile(rf'\b(?:lightning:)?ln[oir]1[{_BECH32}]{{20,}}', re.I), 0),
@@ -470,7 +477,7 @@ class _LogRedactor:
         ('ip', re.compile(r'(?<![\w.:])(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?::'
                           r'(?:(?:[0-9a-fA-F]{1,4}:)*(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F]{1,4}))?(?![\w:.])'), 0),
         ('ip', re.compile(r'(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)(?!\w)'), 0),
-        ('server', re.compile(r'interface\.\[([^\]]+)\]'), 1),
+        ('server', _OPEN_SERVER, 1),
         # elsewhere as host:port:protocol, e.g. the server a job on the default server starts with. (host names
         # may have _ and end with a dot, but not end with a part of digits only, so that a time like 10:30:s is not one;
         # an ip or onion address got its label above)
@@ -542,22 +549,68 @@ class _LogRedactor:
         return self._label('bytes', value.hex())
 
     def redact(self, text: str) -> str:
+        return self._replace(text, self._learn(text))
+
+    def redact_in_parts(self, text: str, *, part_size: int, between_parts: Callable[[], None]) -> str:
+        """Platurum (BR-733): what redact(text) returns, character for character, made in parts of about `part_size`
+        characters: a rule that goes over a text of megabytes in one call keeps every other thread of the interpreter
+        waiting until it ends. `between_parts` is called after each part; what it raises ends the work, with no result.
+
+        First the whole text is read for what is ours (_learn), then the parts are replaced: so a value has the same
+        label in every part. A part ends after a line feed, and no rule but one can match across it: their patterns
+        exclude it (`.` without DOTALL, classes without white space), and what they look at around a match finds
+        at the start of a part what it finds after a line feed. The one is the rule of _OPEN_SERVER: a part that
+        ends inside its match is not taken, it is done again together with the text that follows (see _replace)."""
+        if '\n' in self._home or any('\n' in name for name in self._wallet_names):
+            part_size = len(text)  # (names of files may have one: then a name could be cut)
+        names = set()
+        for start, end in _parts_of_whole_lines(text, part_size):
+            names |= self._learn(text[start:end])
+            between_parts()
+        parts = []
+        start = 0
+        size = part_size
+        while start < len(text):
+            end = _end_of_whole_lines(text, start, size)
+            part = self._replace(text[start:end], names, more_follows=end < len(text))
+            if part is None:
+                size *= 2
+            else:
+                parts.append(part)
+                start = end
+                size = part_size
+            between_parts()
+        return ''.join(parts)
+
+    def _learn(self, text: str) -> Set[str]:
+        """Remembers the channels and nodes that the text says are ours; returns the names of wallets that are in the
+        names of its loggers."""
         self._our_channels.update(m.group(1) for m in self._OUR_CHANNEL.finditer(text))
         for m in self._ABOUT_OUR_CHANNELS.finditer(text):
             self._our_channels.update(self._SCID.findall(m.group(0)))
         for m in self._OUR_FIRST_HOP.finditer(text):
             self._our_nodes.add(m.group(1))
             self._our_channels.add(m.group(2))
-        # (names in logger names, any of them; elsewhere, those long enough not to be found in other words)
-        names_in_logger_names = {
+        return {
             name for pattern in self._WALLET_NAMES for m in pattern.finditer(text)
             if not self._LABEL.fullmatch(name := m.group(1))}
+
+    def _replace(self, text: str, names_in_logger_names: Set[str], *, more_follows: bool = False) -> Optional[str]:
+        """The text with the labels. more_follows: the text is a part, and others follow it; None is returned if a rule
+        may match across its end: it has to be done together with what follows."""
+        # (names in logger names, any of them; elsewhere, those long enough not to be found in other words)
         wallet_names = {name for name in names_in_logger_names | self._wallet_names if len(name) >= 3}
         if self._home:
             text = text.replace(self._home, '~')
         text = self._CHANNELS_WITH_FUNDS.sub('channels_with_funds: <balances>', text)
         text = self._BYTES.sub(lambda m: self._label_of_bytes(m.group(0)), text)
         for kind, pattern, group in self._RULES:
+            if more_follows and pattern is self._OPEN_SERVER:
+                # (looked for here, not in the text as it came: the rules before this one may take a "]" away)
+                last = text.rfind('interface.[')
+                if last >= 0 and ']' not in text[last:]:
+                    return None
+
             def replace(m, kind=kind, group=group):
                 if group == 0:
                     return self._label(kind, m.group(0))
@@ -596,6 +649,20 @@ class _LogRedactor:
         return text
 
 
+def _end_of_whole_lines(text: str, start: int, size: int) -> int:
+    """where a part of `text` ends that has at least `size` characters from `start` and ends after a line feed"""
+    end = text.find('\n', start + max(size, 1) - 1)
+    return len(text) if end < 0 else end + 1
+
+
+def _parts_of_whole_lines(text: str, size: int) -> Iterator[Tuple[int, int]]:
+    start = 0
+    while start < len(text):
+        end = _end_of_whole_lines(text, start, size)
+        yield start, end
+        start = end
+
+
 def what_identifies_us_in_logs(wallets: Iterable['Abstract_Wallet']) -> dict:
     """The node ids, channels and wallet names of these wallets, as redact_log_text takes them."""
     from .lnutil import ShortChannelID
@@ -632,6 +699,24 @@ def redact_log_text(text: str, *, key: Optional[bytes] = None, our_node_ids: Ite
     them as ours, and are replaced all the same."""
     return _LogRedactor(key=key if key is not None else os.urandom(32), our_node_ids=our_node_ids,
                         our_channels=our_channels, wallet_names=wallet_names).redact(text)
+
+
+SHARED_LOG_PART_SIZE = 250_000  # characters that go through the rules at a time, see log_for_sharing
+
+
+def log_for_sharing(text: str, *, key: bytes, our_node_ids: Iterable[str] = (), our_channels: Iterable[str] = (),
+                    wallet_names: Iterable[str] = (), between_parts: Callable[[], None] = lambda: None) -> str:
+    """Platurum (BR-733): redact_log_text(filter_log_for_sharing(text)), character for character, made in parts, so that
+    the other threads (the GUI) are not kept waiting for long. `between_parts` is called after every part, where the
+    caller lets them run; what it raises, and any other error, ends the work with no result: a part of a log is never
+    returned."""
+    kept = []  # type: List[str]
+    keep = False
+    for start, end in _parts_of_whole_lines(text, SHARED_LOG_PART_SIZE):
+        keep = _filter_lines_for_sharing(text[start:end], keep=keep, kept=kept)
+        between_parts()
+    redactor = _LogRedactor(key=key, our_node_ids=our_node_ids, our_channels=our_channels, wallet_names=wallet_names)
+    return redactor.redact_in_parts(''.join(kept), part_size=SHARED_LOG_PART_SIZE, between_parts=between_parts)
 
 
 # Platurum (BR-95): the full log a user may send to a developer he trusts ("Share full log file") keeps his data as

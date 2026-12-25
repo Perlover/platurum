@@ -1,0 +1,1 @@
+• Kad dalāties ar žurnāla failu, poga tagad rāda, ka fails tiek veidots, un tikmēr pogu nevar nospiest vēlreiz; faila veidošanu varat atcelt.

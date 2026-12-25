@@ -1,0 +1,1 @@
+• Når du deler loggen, viser knappen nå at filen er under oppretting, og knappen kan ikke trykkes på igjen i mellomtiden; du kan avbryte opprettingen.

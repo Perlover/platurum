@@ -83,7 +83,8 @@ for every build of the version (the store build and the site build).
 - `contrib/platurum/release-notes/<version>/en.txt` (the reference) + `<catalogue>.txt` for each of the 34 languages of
   `contrib/platurum/locale/po/*.po` (ar_SA … zh_TW) — 35 files, the same names as the previous version's directory.
 - Format (checked by `contrib/platurum/release-notes/check.py`): UTF-8, LF, a line end after the last line; every line
-  `• ` + one item; 3 to 7 items, no empty line; at most 500 characters per file (Unicode code points, `• ` and the line
+  `• ` + one item; 1 to 7 items (usually 3–6; fewer only when the release really is small — never add a line for the
+  count), no empty line; at most 500 characters per file (Unicode code points, `• ` and the line
   ends between items counted, the last line end not); no markup, links, emoji; no invisible characters inside a line
   (control and format characters, U+2028/U+2029) except U+200C (ZWNJ, Persian); **every language file has as many
   items as en.txt** — line N is the same change in every language.
@@ -115,7 +116,7 @@ for every build of the version (the store build and the site build).
    scripts, builds, tests, tooling, CI, refactors, review rounds, docs. Fold small related changes into one phrase
    ("the channel-opening window …"). Changes planned for the release but not merged yet may be written only if the
    report says so, one line each, so a change that misses the release leaves as one line.
-4. **Write en.txt.** One line per change, the most important for the person first, 3–5 items (7 at most). Plain words of
+4. **Write en.txt.** One line per change, the most important for the person first, usually 3–6 items (1 to 7). Plain words of
    a user ("a tap on a backup place no longer turns it off"), no technical words — except the name of a protocol a
    person meets on sites and in other wallets, which is named, not paraphrased: "LNURL-auth", "LNURL-withdraw",
    "LNURL", "Lightning address" (the owner, 15.12.2026: "log in to sites" alone does not tell a user it is
@@ -173,7 +174,8 @@ for every build of the version (the store build and the site build).
 ### Dropping a line later
 
 A change that misses the release leaves as one line: remove line N from all 35 files (the files are aligned — check.py
-refuses a different number of items), keep at least 3 items, re-run both checks:
+refuses a different number of items), keep at least one, take the line out of the
+literals of its cells too (`EN_<version>` / `RU_<version>` in tests/qml/test_qml_whats_new.py), re-run both checks:
 ```
 python3 -I - <version> <N> <<'PY'
 import glob, sys

@@ -1,26 +1,33 @@
 """The remote force-closes with a commitment 2 or more states newer than ours, and we never got their per-commitment
 point: to_remote still comes back to the wallet."""
+import asyncio
+import contextlib
 import hashlib
 import json
 import logging
+import os
 import time
 from unittest import mock
 
 import electrum_ecc as ecc
 
-from electrum import bitcoin, lnsweep
+from electrum import bitcoin, lnsweep, lnwatcher, stored_dict
 from electrum.crypto import sha256
 from electrum.lnchannel import Channel, ChannelBackup, ChannelState
+from electrum.lnpeer import Peer
 from electrum.lnsweep import SweepInfo, KeepWatchingTXO
 from electrum.lnutil import LOCAL, REMOTE, UpdateAddHtlc
+from electrum.storage import WalletStorage
 from electrum.transaction import (
-    PartialTransaction, PartialTxInput, PartialTxOutput, Transaction, tx_from_any)
+    PartialTransaction, PartialTxInput, PartialTxOutput, Transaction, TxOutpoint, tx_from_any)
 from electrum.util import TxMinedInfo
+from electrum.wallet import Abstract_Wallet, Wallet
 from electrum.wallet_db import WalletDB
 
 from . import ElectrumTestCase
-from .lnhelpers import create_test_channels
+from .lnhelpers import create_test_channels, find_free_port
 from .test_lnchannel import force_state_transition
+from .toyserver.testcase import ToyServerTestCase
 
 
 OPEN, CLOSED, REDEEMED = ChannelState.OPEN, ChannelState.CLOSED, ChannelState.REDEEMED
@@ -75,6 +82,24 @@ KNOWN_PATHS = {
 
 def _double_sha256(b: bytes) -> bytes:
     return hashlib.sha256(hashlib.sha256(b).digest()).digest()
+
+
+# --- our output, found without lnsweep: BOLT-03, "to_remote Output", option_anchors
+
+def to_remote_script(chan: Channel) -> bytes:
+    """<remotepubkey> OP_CHECKSIGVERIFY 1 OP_CHECKSEQUENCEVERIFY"""
+    return b'\x21' + chan.config[LOCAL].payment_basepoint.pubkey + b'\xad\x51\xb2'
+
+
+def to_remote_of(chan: Channel, ctx) -> str:
+    (idx,) = [i for i, o in enumerate(ctx.outputs()) if o.scriptpubkey == b'\x00\x20' + sha256(to_remote_script(chan))]
+    return f'{ctx.txid()}:{idx}'
+
+
+def written_and_read(content: str, path: str) -> WalletDB:
+    """a wallet file with this content: written to the disk, and read by the next start of the app"""
+    WalletStorage(path).write(content)
+    return WalletDB(WalletStorage(path).read(), storage=None, upgrade=False)
 
 
 class _Closed(ElectrumTestCase):
@@ -162,6 +187,10 @@ class _Closed(ElectrumTestCase):
         self.adb.add_verified_tx(tx.txid(), TxMinedInfo(
             _height=self.adb.get_local_height(), timestamp=1, txpos=1, header_hash='00' * 32))
 
+    def set_fees(self, sat_per_kvb: int) -> None:
+        for target in list(self.alice.network.fee_estimates.data):
+            self.alice.network.fee_estimates.set_data(target, sat_per_kvb)
+
     def up_to_date(self, value: bool = True):
         return mock.patch.object(self.adb, 'is_up_to_date', return_value=value)
 
@@ -177,11 +206,23 @@ class _Closed(ElectrumTestCase):
             keep_watching=keep_watching)
         return chan.get_state()
 
+    def in_the_wallet(self, chan: Channel) -> Channel:
+        """the channel, kept in the wallet's db: those of create_test_channels have a dict of their own"""
+        chan.storage['state'] = chan.get_state().name
+        return self.alice.add_new_channel(chan)
+
+    def all_restarted(self, chans: list[Channel]) -> list[Channel]:
+        """the channels, as the next start of the app reads them from the wallet file"""
+        (db,) = {id(chan.storage._db): chan.storage._db for chan in chans}.values()
+        channels = written_and_read(db.dump(), os.path.join(self.unittest_base_path, 'wallet_file')).get_dict('channels')
+        out = []
+        for chan in chans:
+            out.append(Channel(channels[chan.channel_id.hex()], lnworker=self.alice))
+            self.alice._add_channel(out[-1])
+        return out
+
     def restarted(self, chan: Channel) -> Channel:
-        """the channel, as the next start of the app reads it"""
-        again = Channel(chan.storage, lnworker=self.alice)
-        self.alice._add_channel(again)
-        return again
+        return self.all_restarted([chan])[0]
 
     async def broadcast_sweep(self):
         """what the wallet's batcher broadcasts now, or None"""
@@ -202,18 +243,6 @@ class _Closed(ElectrumTestCase):
         x = tx.inputs()[0]
         x.witness = x.make_witness(tx.sign_txin(0, x.privkey))
         return Transaction(tx.serialize())
-
-    # --- our output, found without lnsweep: BOLT-03, "to_remote Output", option_anchors
-
-    @staticmethod
-    def to_remote_script(chan: Channel) -> bytes:
-        """<remotepubkey> OP_CHECKSIGVERIFY 1 OP_CHECKSEQUENCEVERIFY"""
-        return b'\x21' + chan.config[LOCAL].payment_basepoint.pubkey + b'\xad\x51\xb2'
-
-    def to_remote_of(self, chan: Channel, ctx) -> str:
-        (idx,) = [i for i, o in enumerate(ctx.outputs())
-                  if o.scriptpubkey == b'\x00\x20' + sha256(self.to_remote_script(chan))]
-        return f'{ctx.txid()}:{idx}'
 
     @staticmethod
     def names(infos) -> set[str]:
@@ -243,6 +272,11 @@ class _Warnings:
     def __enter__(self) -> list[str]:
         self.lines = []
         lines = self.lines
+        # a logger lives as long as the process, and so does what it logs "only once": another cell may have a channel of
+        # the same name, and would hide the line from this one
+        for name, logger in list(logging.getLogger('electrum').manager.loggerDict.items()):
+            if 'lnchannel' in name and isinstance(logger, logging.Logger):
+                logger.msg_hashes_seen.clear()
 
         class H(logging.Handler):
             def emit(self, record):
@@ -355,7 +389,7 @@ class TestToRemoteComesBack(_Closed):
         ctx = self.ctx_of(bob_chan)
         self.assertEqual((4, 0), (bob_chan.get_latest_ctn(LOCAL), old.get_oldest_unrevoked_ctn(REMOTE)))
         self.assertIsNone(old.get_data_loss_protect_remote_pcp(4))
-        ours = self.to_remote_of(old, ctx)
+        ours = to_remote_of(old, ctx)
         # 5 BTC, minus two payments, the fee of the ctx (1124 weight units at 6000 sat/kw) and both anchors: she funded it
         self.assertEqual(500_000_000 - 2 * 10_000 - 6_744 - 2 * 330, ctx.outputs()[int(ours.split(':')[1])].value)
         states = []
@@ -384,7 +418,7 @@ class TestToRemoteComesBack(_Closed):
         sweep = await self.broadcast_sweep()
         (txin,) = sweep.inputs()
         sig, script = txin.witness_elements()
-        self.assertEqual(self.to_remote_script(old), script)
+        self.assertEqual(to_remote_script(old), script)
         self.assertEqual((1, 2), (txin.nsequence, sweep.version))  # CSV 1
         value = ctx.outputs()[txin.prevout.out_idx].value
         # BIP-143, by hand
@@ -400,6 +434,42 @@ class TestToRemoteComesBack(_Closed):
         pubkey = ecc.ECPubkey(old.config[LOCAL].payment_basepoint.pubkey)
         self.assertTrue(pubkey.ecdsa_verify(ecc.ecdsa_sig64_from_der_sig(sig[:-1]), digest))
 
+    async def test_the_outputs_are_handed_over_as_on_the_known_way(self):
+        """her newest channel knows the point of this ctx: the same ctx, swept on the known way"""
+        old, bob_chan, new = self.ahead(0x36)
+        ctx = self.ctx_of(bob_chan)
+        infos = old.get_ctx_sweep_info(ctx)[1]
+        self.assertEqual({
+            # our anchor is worth less than any fee: it is there to pay for the ctx
+            'remote_anchor': dict(sat=330, nsequence=0xfffffffd, cltv=(None, None), contested=False, dust_override=True),
+            'their_ctx_to_remote': dict(
+                sat=499_972_596, nsequence=1, cltv=(None, None), contested=False, dust_override=False),
+        }, {i.name: dict(sat=i.txin.value_sats(), nsequence=i.txin.nsequence, cltv=(i.our_cltv_abs, i.their_cltv_abs),
+                         contested=i.can_be_contested, dust_override=i.dust_override) for i in infos.values()})
+        shown = TestTheKnownPathsAreAsBefore.shown
+        self.assertEqual(shown(ctx, new.get_ctx_sweep_info(ctx)[1]), shown(ctx, infos))
+
+    async def test_it_waits_for_lower_fees_rather_than_be_swept_at_a_loss(self):
+        """our part is worth less than its sweep costs now, and the wallet has a coin that could pay the difference"""
+        old, bob_chan, _new = self.left_with(0x37, sat=3_000)
+        ctx = self.ctx_of(bob_chan)
+        ours = to_remote_of(old, ctx)
+        nobodys = PartialTxInput(prevout=TxOutpoint(txid=b'\x01' * 32, out_idx=0))
+        nobodys._trusted_value_sats, nobodys.script_sig, nobodys.witness = 1_001_000, b'', b'\x01\x01\x01'
+        address = self.alice.wallet.get_receiving_address()
+        self.mined(Transaction(PartialTransaction.from_io(
+            [nobodys], [PartialTxOutput.from_address_and_value(address, 1_000_000)]).serialize()))
+        self.assertEqual([1_000_000], [coin.value_sats() for coin in self.alice.wallet.get_spendable_coins()])
+        self.mined(ctx)
+        got = {}
+        with self.up_to_date():
+            for sat_per_vb in (50, 1):
+                self.set_fees(1000 * sat_per_vb)
+                state = await self.watch(old, ctx)
+                sweep = await self.broadcast_sweep()
+                got[sat_per_vb] = state, sweep and ours in [txin.prevout.to_str() for txin in sweep.inputs()]
+        self.assertEqual({50: (CLOSED, None), 1: (CLOSED, True)}, got)
+
     async def test_they_proved_one_ctx_and_published_the_next(self):
         old, bob_chan, new = self.ahead(0x33)
         old.set_data_loss_protect_remote_pcp(4, bob_chan.keys.per_commitment_point(4))
@@ -412,7 +482,7 @@ class TestToRemoteComesBack(_Closed):
     async def test_htlcs_are_not_claimed_and_not_hidden(self):
         old, bob_chan, _new = self.ahead(0x34, htlcs=True)
         ctx = self.ctx_of(bob_chan)
-        ours = self.to_remote_of(old, ctx)
+        ours = to_remote_of(old, ctx)
         bobs_own = max(o.value for i, o in enumerate(ctx.outputs()) if i != int(ours.split(':')[1]))
         self.mined(ctx)
         with self.warnings() as lines, self.up_to_date():
@@ -453,7 +523,7 @@ class TestCollaborativeClose(_Closed):
         for name, seed in (('theirs', 0x41), ('our to_remote', 0x42)):
             a, b = self.pair(seed)
             self.alice._add_channel(a)
-            script = b'\x00\x20' + (sha256(self.to_remote_script(a)) if name == 'our to_remote' else b'\x07' * 32)
+            script = b'\x00\x20' + (sha256(to_remote_script(a)) if name == 'our to_remote' else b'\x07' * 32)
             ctx = self.coop_close(a, b, script)
             self.assertIn(script, [o.scriptpubkey for o in ctx.outputs()])
             self.mined(ctx)
@@ -515,10 +585,26 @@ class TestWithoutAnchors(_Closed):
 class TestRedeemedChannels(_Closed):
     """channels that older versions marked REDEEMED while our output was still there"""
 
-    async def redeemed(self, chan, ctx) -> Channel:
-        """the state an older version leaves: its passes over the closed channel, then a restart"""
+    @contextlib.contextmanager
+    def older_version(self):
+        """without the point it sweeps nothing, and once it has read its file, the keys of the stored points are strings"""
+        keys = dict(stored_dict.registered_keys['channels']['*'])
+        keys.pop('data_loss_protect_remote_pcp', None)
+        with mock.patch.object(lnsweep, 'sweep_their_ctx_without_pcp', lambda **kw: None), \
+                mock.patch.dict(stored_dict.registered_keys['channels'], {'*': keys}):
+            yield
+
+    async def redeemed(self, chan, ctx, *, proof: tuple[int, bytes] = None) -> Channel:
+        """the state an older version leaves: it reads its wallet file, watches the closed channel, and is then updated.
+        proof: the ctn and the point that the remote had sent to it"""
+        chan = self.in_the_wallet(chan)
+        if proof:
+            chan.set_data_loss_protect_remote_pcp(*proof)
         self.mined(ctx)
-        with mock.patch.object(lnsweep, 'sweep_their_ctx_without_pcp', lambda **kw: None), self.up_to_date():
+        with self.older_version(), self.up_to_date():
+            chan = self.restarted(chan)
+            if proof:
+                self.assertIsNone(chan.get_data_loss_protect_remote_pcp(proof[0]))
             first = await self.watch(chan, ctx)
             self.mine_blocks(DEEP)
             self.assertEqual((CLOSED, REDEEMED), (first, await self.watch(chan, ctx)))
@@ -532,7 +618,7 @@ class TestRedeemedChannels(_Closed):
         with self.up_to_date():
             self.assertEqual((CLOSED, False), (await self.watch(chan, ctx), chan.can_be_deleted()))
             sweep = await self.broadcast_sweep()
-            self.assertEqual([self.to_remote_of(old, ctx)], [txin.prevout.to_str() for txin in sweep.inputs()])
+            self.assertEqual([to_remote_of(old, ctx)], [txin.prevout.to_str() for txin in sweep.inputs()])
             chan = self.restarted(chan)
             self.assertEqual(CLOSED, chan.get_state())  # stored
             self.mined(sweep)
@@ -563,8 +649,7 @@ class TestRedeemedChannels(_Closed):
         def reorged(chan, ctx):
             self.adb.db.remove_verified_tx(ctx.txid())
             self.adb.add_unverified_or_unconfirmed_tx(ctx.txid(), 0)
-        for target in list(self.alice.network.fee_estimates.data):
-            self.alice.network.fee_estimates.set_data(target, 1000)
+        self.set_fees(1000)
         got = {
             'control': await self._state_after(0x81),
             'not up to date': await self._state_after(0x82, up_to_date=False),
@@ -584,6 +669,63 @@ class TestRedeemedChannels(_Closed):
             '657 sat': REDEEMED,
             '658 sat': CLOSED,
         }, got)
+
+    async def _proven(self, seed: int):
+        """an old REDEEMED channel with htlcs, whose point was stored by the older version"""
+        old, bob_chan, _new = self.ahead(seed, htlcs=True)
+        ctx, ctn = self.ctx_of(bob_chan), bob_chan.get_latest_ctn(LOCAL)
+        point = bob_chan.keys.per_commitment_point(ctn)
+        chan = await self.redeemed(old, ctx, proof=(ctn, point))
+        self.assertEqual(point, chan.get_data_loss_protect_remote_pcp(ctn))
+        return chan, ctx
+
+    async def test_a_point_that_an_older_version_stored(self):
+        """the htlcs come back too"""
+        chan, ctx = await self._proven(0x72)
+        idx_of = {o.value: i for i, o in enumerate(ctx.outputs())}
+        with self.warnings() as lines, self.up_to_date():
+            state = await self.watch(chan, ctx)
+        batches = self.alice.wallet.txbatcher.tx_batches.values()
+        handed_over = {info.name for batch in batches for info in batch.batch_inputs.values()}
+        self.assertEqual((CLOSED, {
+            'remote_anchor', 'their_ctx_to_remote',
+            f'their_ctx_htlc_{idx_of[100_000]}', f'their_ctx_htlc_{idx_of[200_000]}',
+        }, []), (state, handed_over, lines))
+
+    async def test_an_htlc_counts_as_well(self):
+        """which of our outputs are spent (and mined) -> the state after one pass"""
+        got = {}
+        for seed, spent in enumerate((('to_remote',), ('to_remote', 100_000), ('to_remote', 200_000),
+                                      ('to_remote', 100_000, 200_000)), start=0x73):
+            chan, ctx = await self._proven(seed)
+            for info in chan.get_ctx_sweep_info(ctx)[1].values():
+                if ('to_remote' if info.name == 'their_ctx_to_remote' else info.txin.value_sats()) in spent:
+                    self.mined(self.spend(info.txin))
+            with self.up_to_date():
+                got[spent] = await self.watch(chan, ctx)
+        self.assertEqual({
+            ('to_remote',): CLOSED,
+            ('to_remote', 100_000): CLOSED,
+            ('to_remote', 200_000): CLOSED,
+            ('to_remote', 100_000, 200_000): REDEEMED,
+        }, got)
+
+    async def _swept_although(self, seed: int, failure) -> None:
+        old, bob_chan, _new = self.ahead(seed)
+        ctx = self.ctx_of(bob_chan)
+        chan = await self.redeemed(old, ctx)
+        with self.up_to_date(), failure, self.assertRaises(OSError):
+            await self.alice.lnwatcher.sweep_commitment_transaction(chan.funding_outpoint.to_str(), ctx)
+        sweep = await self.broadcast_sweep()
+        self.assertEqual([to_remote_of(old, ctx)], [txin.prevout.to_str() for txin in sweep.inputs()] if sweep else [])
+
+    async def test_it_is_swept_even_if_the_state_cannot_be_saved(self):
+        await self._swept_although(
+            0x78, mock.patch.object(self.alice.wallet, 'save_db', side_effect=OSError('disk full')))
+
+    async def test_it_is_swept_even_if_the_log_line_fails(self):
+        await self._swept_although(
+            0x79, mock.patch.object(lnwatcher, 'describe_ctx_without_pcp', side_effect=OSError('any')))
 
     async def test_not_for_an_anchor_or_an_htlc_that_we_only_watch(self):
         """our balance is trimmed, and bob's htlc is not ours without its preimage"""
@@ -657,12 +799,13 @@ class TestRedeemedChannels(_Closed):
                         continue  # nobody spends it
                     txin = bobs.txin if info.name == 'to_local_for_revoked_ctx' else info.txin  # bob was faster
                     self.mined(self.spend(txin))
-                out.append((kind, a, ctx))
+                out.append((kind, self.in_the_wallet(a), ctx))
         self.mine_blocks(DEEP)
         with self.up_to_date():
             for _kind, chan, ctx in out:
                 self.assertEqual((OPEN, REDEEMED), (chan.get_state(), await self.watch(chan, ctx)))
-        return [(kind, self.restarted(chan), ctx) for kind, chan, ctx in out]
+        again = self.all_restarted([chan for _kind, chan, _ctx in out])
+        return [(kind, chan, ctx) for (kind, _chan, ctx), chan in zip(out, again)]
 
     async def test_many_ordinary_ones_are_left_alone(self):
         n = 75
@@ -684,3 +827,173 @@ class TestRedeemedChannels(_Closed):
         self.assertEqual([], saved)
         self.assertNotIn('collaborative', keys)
         self.assertEqual(n, keys['theirs'])  # the counter counts: the known path needs the key too
+
+
+class _TwoWallets(ToyServerTestCase):
+    """alice and bob: two wallets, a real opening over a real transport, a toy server with a chain"""
+
+    FUNDING_SAT = 5_000_000
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.alice_instance = await self.create_instance('alice')
+        bob_instance = await self.create_instance('bob')
+        bob_instance.config.LIGHTNING_LISTEN = f'127.0.0.1:{find_free_port()}'
+        self.bob = self.create_wallet('bob', instance=bob_instance, gap_limit=10, gap_limit_for_change=10)
+        await self.wait_until(lambda: self.bob.lnworker.lnpeermgr.listen_server is not None)
+
+    def create_config(self, name=None):
+        config = super().create_config(name)
+        config.LIGHTNING_USE_RECOVERABLE_CHANNELS = False
+        return config
+
+    async def connected(self, alice: Abstract_Wallet) -> Peer:
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        peer = await alice.lnworker.lnpeermgr.add_peer(f'{bob_id.hex()}@{self.bob.config.LIGHTNING_LISTEN}')
+        await peer.initialized
+        return peer
+
+    async def opened(self):
+        """(alice, her channel, bob's, her connection, her wallet file as it was while the channel was opening).
+        The channel is open, and both sides are at ctn 1: alice's wallet updated the fee by itself, nobody paid"""
+        alice = self.create_wallet('alice', instance=self.alice_instance, gap_limit=10, gap_limit_for_change=10)
+        await self.pay_to_address(alice.get_receiving_address(), bitcoin.COIN)
+        await self.mine_blocks(1)
+        peer = await self.connected(alice)
+        chan, _funding_tx = await alice.lnworker.open_channel_with_peer(peer, self.FUNDING_SAT, password=None)
+        early = alice.db.dump()
+        await self.mine_blocks(chan.funding_txn_minimum_depth() + 1)
+        bob_chan = self.bob.lnworker.get_channel_by_id(chan.channel_id)
+        await self.wait_until(lambda: chan.is_open() and bob_chan.is_open())
+        peer.maybe_update_fee(chan)  # does nothing if it was done when the channel became open
+        await self.both_at(chan, bob_chan, 1)
+        return alice, chan, bob_chan, peer, early
+
+    async def both_at(self, chan: Channel, bob_chan: Channel, ctn: int) -> None:
+        await self.wait_until(lambda: {ctn} == {
+            c.get_latest_ctn(side) for c in (chan, bob_chan) for side in (LOCAL, REMOTE)} | {
+            c.get_oldest_unrevoked_ctn(side) for c in (chan, bob_chan) for side in (LOCAL, REMOTE)})
+
+    async def closed_app(self, alice: Abstract_Wallet) -> None:
+        """alice's app is closed, and bob knows that she is away"""
+        alice_id = alice.lnworker.node_keypair.pubkey
+        await self.stop_wallet(alice)
+        await self.wait_until(lambda: self.bob.lnworker.lnpeermgr.get_peer_by_pubkey(alice_id) is None)
+
+    def started_from(self, content: str) -> Abstract_Wallet:
+        """alice's app, started with this wallet file"""
+        db = written_and_read(content, os.path.join(self.unittest_base_path, 'alice_wallet_file'))
+        with mock.patch.object(Abstract_Wallet, 'basename', lambda wallet: 'alice'):
+            alice = Wallet(db, config=self.alice_instance.config)
+            alice.start_network(self.alice_instance.network)
+        alice.basename = lambda: 'alice'
+        alice.txbatcher.SLEEP_INTERVAL *= self.TIME_STEP
+        self.alice_instance.wallets.append(alice)
+        return alice
+
+    async def bob_proves_his_ctx(self, alice: Abstract_Wallet, bob_chan: Channel, point: bytes) -> None:
+        """alice connects, and bob's channel_reestablish is the first. Electrum sends a dummy point in it: here the real
+        one, as other implementations do"""
+        alice_id = alice.lnworker.node_keypair.pubkey
+        bobs_peers = self.bob.lnworker.lnpeermgr
+        await self.connected(alice)
+        await self.wait_until(lambda: (p := bobs_peers.get_peer_by_pubkey(alice_id)) is not None and p.is_initialized())
+        peer = bobs_peers.get_peer_by_pubkey(alice_id)
+        send = peer.send_message
+
+        def send_message(name, **kw):
+            send(name, **{**kw, 'my_current_per_commitment_point': point})
+        with mock.patch.object(peer, 'send_message', send_message):
+            peer._send_channel_reestablish(bob_chan)
+
+    async def ctx_of_bob(self, chan: Channel) -> Transaction:
+        """bob force-closes, and his ctx is mined"""
+        txid = await self.bob.lnworker.force_close_channel(chan.channel_id)
+        await self.mine_blocks(1)
+        return Transaction(self.server.txs[txid])
+
+    async def state_of(self, chan: Channel, expected: ChannelState) -> ChannelState:
+        """the state, once it is the expected one or some seconds have passed: to assert it, not to time out"""
+        with contextlib.suppress(asyncio.TimeoutError, TimeoutError):
+            await self.wait_until(lambda: chan.get_state() == expected, timeout=5)
+        return chan.get_state()
+
+    async def spent_with(self, prevout: str) -> list[str]:
+        """what the tx that spends it (if one comes) spends"""
+        tx = await self.spender_of_within(TxOutpoint.from_str(prevout), timeout=5)
+        return [txin.prevout.to_str() for txin in tx.inputs()] if tx else []
+
+    async def from_closed_to_redeemed(self, alice: Abstract_Wallet, chan: Channel, ctx: Transaction) -> None:
+        """nobody calls the watcher: it is alice's running wallet that sees the chain"""
+        ours = to_remote_of(chan, ctx)
+        self.assertIn(ours, await self.spent_with(ours))
+        chan = alice.lnworker.channels[chan.channel_id]
+        self.assertEqual(CLOSED, await self.state_of(chan, CLOSED))
+        await self.mine_blocks(DEEP)
+        self.assertEqual(REDEEMED, await self.state_of(chan, REDEEMED))
+        sweep = Transaction(self.server.txs[self.spender_of(TxOutpoint.from_str(ours))])
+        self.assertEqual({True}, {alice.is_mine(o.address) for o in sweep.outputs()})
+
+
+class TestAFileFromBeforeChannelReady(_TwoWallets):
+    """the wallet file was copied while the channel was opening: the second point of the remote comes with channel_ready,
+    so the file lacks the point of the very next ctx"""
+
+    async def story(self, *, proven: bool) -> list[str]:
+        alice, chan, bob_chan, _peer, early = await self.opened()
+        saved = json.loads(early)['channels'][chan.channel_id.hex()]
+        self.assertEqual(('OPENING', False, None), (
+            saved['state'], saved['funding_locked_received'], saved['remote_config']['next_per_commitment_point']))
+        self.assertEqual(1, bob_chan.get_latest_ctn(LOCAL))
+        point = bob_chan.keys.per_commitment_point(1)
+        await self.closed_app(alice)
+        with _Warnings() as lines:
+            if proven:
+                alice = self.started_from(early)
+                await self.bob_proves_his_ctx(alice, bob_chan, point)
+                old = alice.lnworker.channels[chan.channel_id]
+                self.assertEqual(ChannelState.WE_ARE_TOXIC, await self.state_of(old, ChannelState.WE_ARE_TOXIC))
+                self.assertEqual(point, old.get_data_loss_protect_remote_pcp(1))
+                ctx = await self.ctx_of_bob(chan)
+            else:
+                ctx = await self.ctx_of_bob(chan)
+                alice = self.started_from(early)
+                await self.sync()
+                self.assertIsNone(alice.lnworker.channels[chan.channel_id].get_data_loss_protect_remote_pcp(1))
+            await self.from_closed_to_redeemed(alice, chan, ctx)
+        return [line for line in lines if 'per-commitment point' in line]
+
+    async def test_no_proof(self):
+        lines = await self.story(proven=False)
+        self.assertEqual(1, len(lines))
+        self.assertIn('ctn=1,', lines[0])
+
+    async def test_the_point_they_proved_is_used(self):
+        self.assertEqual([], await self.story(proven=True))
+
+
+class TestTheWatcherFindsAnOldRedeemedChannel(_TwoWallets):
+
+    async def test_after_the_update_by_itself(self):
+        """an older version left the channel REDEEMED in its wallet file, our output is still there"""
+        alice, chan, bob_chan, peer, _early = await self.opened()
+        content = alice.db.dump()
+        for ctn, feerate in ((2, 4_000), (3, 4_500)):
+            chan.update_fee(feerate, True)
+            peer.send_message('update_fee', channel_id=chan.channel_id, feerate_per_kw=feerate)
+            peer.maybe_send_commitment(chan)
+            await self.both_at(chan, bob_chan, ctn)
+        await self.closed_app(alice)
+        ctx = await self.ctx_of_bob(chan)
+        with mock.patch.object(lnsweep, 'sweep_their_ctx_without_pcp', lambda **kw: None):  # the older version
+            alice = self.started_from(content)
+            await self.sync()
+            await self.mine_blocks(DEEP)
+            old = alice.lnworker.channels[chan.channel_id]
+            self.assertEqual(REDEEMED, await self.state_of(old, REDEEMED))
+            await self.closed_app(alice)
+        content = alice.db.dump()
+        self.assertEqual('REDEEMED', json.loads(content)['channels'][chan.channel_id.hex()]['state'])
+        self.assertIsNone(self.spender_of(TxOutpoint.from_str(to_remote_of(chan, ctx))))
+        alice = self.started_from(content)
+        await self.from_closed_to_redeemed(alice, chan, ctx)

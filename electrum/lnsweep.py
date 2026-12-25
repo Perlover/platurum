@@ -420,7 +420,8 @@ def extract_ctx_secrets(chan: 'Channel', ctx: Transaction):
     if ctn == oldest_unrevoked_remote_ctn:
         their_pcp = their_conf.current_per_commitment_point
         is_revocation = False
-    elif ctn == oldest_unrevoked_remote_ctn + 1:
+    elif ctn == oldest_unrevoked_remote_ctn + 1 and their_conf.next_per_commitment_point:
+        # note: until they send channel_ready, we do not have their next point
         their_pcp = their_conf.next_per_commitment_point
         is_revocation = False
     elif ctn < oldest_unrevoked_remote_ctn:  # breach

@@ -896,15 +896,16 @@ class _TwoWallets(ToyServerTestCase):
         one, as other implementations do"""
         alice_id = alice.lnworker.node_keypair.pubkey
         bobs_peers = self.bob.lnworker.lnpeermgr
-        await self.connected(alice)
-        await self.wait_until(lambda: (p := bobs_peers.get_peer_by_pubkey(alice_id)) is not None and p.is_initialized())
-        peer = bobs_peers.get_peer_by_pubkey(alice_id)
-        send = peer.send_message
+        send = Peer.send_message
 
-        def send_message(name, **kw):
-            send(name, **{**kw, 'my_current_per_commitment_point': point})
-        with mock.patch.object(peer, 'send_message', send_message):
-            peer._send_channel_reestablish(bob_chan)
+        def send_message(peer, name, **kw):
+            if peer.lnworker is self.bob.lnworker and name == 'channel_reestablish':
+                kw['my_current_per_commitment_point'] = point
+            send(peer, name, **kw)
+        with mock.patch.object(Peer, 'send_message', send_message):  # before they meet: bob's own loop can be the first to send it
+            await self.connected(alice)
+            await self.wait_until(lambda: (p := bobs_peers.get_peer_by_pubkey(alice_id)) is not None and p.is_initialized())
+            bobs_peers.get_peer_by_pubkey(alice_id)._send_channel_reestablish(bob_chan)
 
     async def ctx_of_bob(self, chan: Channel) -> Transaction:
         """bob force-closes, and his ctx is mined"""

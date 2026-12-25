@@ -557,20 +557,21 @@ Item {
                     onUserToggled: (checked) => { Config.writeLogsToDisk = checked }
                 }
 
-                // first what the file contains, the file is shared only after Yes
+                // first what the file contains, the file is shared only after Yes; the window stays and says so while
+                // the log is collected (BR-733, ShareLogDialog)
                 M3ListItem {
                     visible: root._isAndroid && Config.writeLogsToDisk
                     startPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Share log file')
                     leadingIconName: 'share'
                     onClicked: {
-                        var dialog = app.messageDialog.createObject(app, {
+                        var dialog = shareLogDialog.createObject(app, {
                             title: qsTranslate('Preferences', 'Share log file'),
                             text: qsTranslate('Preferences', 'The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers.'),
-                            yesno: true
+                            cancelText: qsTranslate('main', 'Cancel')
                         })
                         dialog.accepted.connect(function() {
-                            AppController.shareLogFile()
+                            AppController.shareLogFile(dialog)
                         })
                         dialog.open()
                     }
@@ -648,6 +649,13 @@ Item {
         M3Icon {
             iconName: 'chevron_right'
             color: m3.surfaceVariantOn
+        }
+    }
+
+    Component {
+        id: shareLogDialog
+        ShareLogDialog {
+            onClosed: destroy()
         }
     }
 

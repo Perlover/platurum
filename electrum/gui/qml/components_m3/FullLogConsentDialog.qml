@@ -1,16 +1,14 @@
-// (the two buttons below replace the buttons of MessageDialog: without this they would be added to them, and "Ok",
-// which accepts, would be shown beside them)
+// (the two buttons below replace the buttons of ShareLogDialog: without this they would be added to them)
 pragma ListPropertyAssignBehavior: Replace
 
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls
-import QtQuick.Controls.Material
 
 import "controls"
 
 // Platurum (BR-95): the consent window of "Share full log file" (Settings). A MessageDialog (the text scrolls when
-// it is longer than the free height, the buttons stay visible) with its own two buttons.
+// it is longer than the free height, the buttons stay visible) with its own two buttons; after the consent it stays
+// until the file is ready and says so, as ShareLogDialog does (BR-733).
 // It is created and opened by the backend, never by QML: AppController.askToShareFullLogFile() makes one window per
 // tap and collects the log only from this window's `accepted`. Nothing here calls the backend.
 // "Cancel" is the first button: it takes the right edge, where "Yes" is in the window of "Share log file", it is the
@@ -24,7 +22,7 @@ import "controls"
 // which does not go through doReject(), and while the closing transition runs the window is still on the screen
 // and still gets the taps. `opened` is false from the moment the closing starts, so the button is disabled, and
 // looks so, at once - also when the second of `armingDelay` ends while the window closes.
-MessageDialog {
+ShareLogDialog {
     id: dialog
 
     objectName: 'fullLogConsent'
@@ -51,26 +49,17 @@ MessageDialog {
             text: qsTranslate('main', 'Cancel')
             onClicked: dialog.doReject()
         },
-        M3Button {
+        // Never wider than the row of buttons: at a large text size, or in a language where this name is long, the
+        // label takes a second line instead of leaving the window (a consent button must be read whole)
+        ShareLogDialog.ConsentButton {
             id: shareButton
             objectName: 'fullLogConsentShare'
-            variant: 'text'
-            enabled: dialog._armed && dialog.opened
-            text: qsTranslate('Preferences', 'Share full log file')
-            // Never wider than the row of buttons: at a large text size, or in a language where this name is long,
-            // the label takes a second line instead of leaving the window (the label of M3Button is one line that
-            // is cut with "…": a consent button must be read whole)
-            width: Math.min(implicitWidth, dialog.width - 2 * m3.space16)
-            contentItem: Text {
-                text: shareButton.text
-                font: shareButton.font
-                color: shareButton._fg
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
-            onClicked: dialog.doAccept()
+            name: qsTranslate('Preferences', 'Share full log file')
+            collecting: dialog.collecting
+            collectingText: dialog.collectingText
+            room: dialog.buttonRoom
+            enabled: dialog._armed && dialog.opened && !dialog.collecting
+            onClicked: dialog.accepted()
         }
     ]
 

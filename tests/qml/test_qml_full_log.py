@@ -659,10 +659,10 @@ def step(op, arg):
     if op == 'counts':
         return {'open': seen['open'], 'list': seen['list'], 'saved': len(saved), 'shared': len(shared),
                 'plain': len(plain), 'toasts': list(toasts), 'windows': len(windows()),
-                'consent': controller._full_log_consent is not None, 'busy': controller._full_log_busy}
+                'consent': controller._full_log_consent is not None, 'busy': controller._log_run is not None}
     if op == 'wait':        # until the run and its window are over ('run': the run alone)
         t0 = time.monotonic()
-        while (controller._full_log_busy or (arg != 'run' and controller._full_log_consent is not None)) \
+        while (controller._log_run is not None or (arg != 'run' and controller._full_log_consent is not None)) \
                 and time.monotonic() - t0 < 30:
             settle(0.05)
         settle(0.2)
@@ -671,7 +671,7 @@ def step(op, arg):
         return list(saved)
     if op == 'anonymised':  # after "Share log file": waits for its thread
         t0 = time.monotonic()
-        while controller._log_file_busy and time.monotonic() - t0 < 30:
+        while controller._log_run is not None and time.monotonic() - t0 < 30:
             settle(0.05)
         settle(0.2)
         return list(anonymised)
@@ -912,7 +912,7 @@ class TestTheConsent(_Scenes):
         self.assertEqual(tries, ['_start_full_log: TypeError', '_on_full_log_consent_accepted: TypeError',
                                  '_on_full_log_ready: TypeError', '_collect_full_log: TypeError',
                                  'shareFullLogFile: TypeError'])
-        self.assertEqual(names, ['_fullLogReady', '_logFileReady', 'askToShareFullLogFile', 'shareLogFile'])
+        self.assertEqual(names, ['_fullLogReady', 'askToShareFullLogFile', 'shareLogFile'])
         self.assertEqual(counts, NOTHING)
 
     def test_the_signal_of_the_run_emitted_by_qml_shares_nothing(self):
@@ -943,7 +943,7 @@ class TestAnAcceptedRun(_Scenes):
         self.assertGreater(counts['open'], 0)  # the counter of «nothing read» is alive
         self.assertGreater(counts['list'], 0)
         self.assertRegex(saved[0]['filename'], r'^platurum-full-log-\d{8}-\d{6}\.txt$')
-        self.assertEqual(counts['toasts'], ['Collecting the log...', 'Saved to Downloads: ' + saved[0]['filename']])
+        self.assertEqual(counts['toasts'], ['Saved to Downloads: ' + saved[0]['filename']])
         self.assertEqual(shared, [{'uri': 'content://downloads/' + saved[0]['filename'], 'title': ROW}])
         header, part_1, part_2 = _file_of(saved[0])
         self.assertEqual(header, HEADER)
@@ -970,39 +970,39 @@ class TestAnAcceptedRun(_Scenes):
             ['fail_save', True], TAP, ['q', ['tapButton', SHARE]], ['wait', None], COUNTS, ['shared', None],
             ['fail_save', False], TAP, ['q', ['tapButton', SHARE]], ['wait', None], COUNTS])[2:]
         self.assertTrue(waited)
-        self.assertEqual(failed['toasts'], ['Collecting the log...', "Could not save the log: Exception('no room')"])
+        self.assertEqual(failed['toasts'], ["Could not save the log: Exception('no room')"])
         self.assertEqual((failed['saved'], failed['shared'], failed['plain'], failed['busy']), (0, 0, 0, False))
         self.assertEqual(shared, [])  # no system sheet for a file that does not exist
         self.assertEqual((again['saved'], again['shared'], again['busy']), (1, 1, False))
 
-    def test_a_window_left_open_after_its_file_was_made_cannot_make_another(self):
-        # (a bare emission of `accepted` does not close the window: the run ends, the window is still there)
-        _, _, _, first, _, _, second, _, closed = self.play(ON + [
-            TAP, ['emit', 1], ['wait', 'run'], COUNTS, ['emit', 1], ['wait', 'run'], COUNTS,
-            ['q', ['tapButton', CANCEL]], ['wait', None]])[2:]
-        self.assertEqual((first['saved'], first['consent'], first['busy']), (1, True, False))
-        self.assertEqual((second['saved'], second['shared'], second['consent']), (1, 1, True))
-        self.assertTrue(closed)
+    def test_a_window_closes_when_its_file_was_made_and_cannot_make_another(self):
+        # (BR-733: the window closes by itself; `accepted` is emitted once more as it closes)
+        r = self.play(ON + [TAP, ['emit_at_closed', None], ['emit', 1], ['wait', None], COUNTS, ['fired', None],
+                            ['settle', 0.5], COUNTS])[2:]
+        first, fired, second = r[4], r[5], r[7]
+        self.assertEqual((first['saved'], first['consent'], first['windows'], first['busy']), (1, False, 0, False))
+        self.assertEqual(fired, [1])
+        self.assertEqual((second['saved'], second['shared'], second['consent']), (1, 1, False))
 
     def test_two_accepts_of_one_window_make_one_file(self):
-        # (a bare emission of the signal, twice: it starts what `accepted` starts and does not close the window)
-        _, _, waited, counts, _, closed = self.play(ON + [
-            TAP, ['emit', 2], ['wait', 'run'], COUNTS, ['q', ['tapButton', CANCEL]], ['wait', None]])[2:]
+        # (a bare emission of the signal, twice, is what two taps on the button would be if it took the second)
+        _, _, waited, counts, closed = self.play(ON + [
+            TAP, ['emit', 2], ['wait', 'run'], COUNTS, ['wait', None]])[2:]
         self.assertTrue(waited)
-        self.assertEqual((counts['saved'], counts['shared'], counts['toasts'][0], len(counts['toasts'])),
-                         (1, 1, 'Collecting the log...', 2))
+        self.assertEqual((counts['saved'], counts['shared'], counts['toasts'][0][:20], len(counts['toasts'])),
+                         (1, 1, 'Saved to Downloads: ', 1))
         self.assertTrue(closed)
 
     def test_while_a_file_is_collected_nothing_starts_another_and_the_signal_from_qml_takes_nothing(self):
         steps = ON + [['hold', True], TAP, ['q', ['tapButton', SHARE]], COUNTS,  # the collection waits
                       ['q', ['emitReady']], COUNTS,                               # QML emits the signal of the run
-                      ['ask', None], TAP, COUNTS,                                 # a tap while busy
+                      ['ask', None], ['q', ['tapButton', SHARE]], COUNTS,         # a request and a tap while busy
                       ['hold', False], ['wait', None], COUNTS, ['saved', None]]
         r = self.play(steps)[2:]
         busy, after_emit, after_tap, done, saved = r[3], r[5], r[8], r[11], r[12]
-        self.assertEqual((busy['busy'], busy['saved'], busy['toasts']), (True, 0, ['Collecting the log...']))
+        self.assertEqual((busy['busy'], busy['saved'], busy['toasts'], busy['windows']), (True, 0, [], 1))
         self.assertEqual((after_emit['busy'], after_emit['saved'], after_emit['shared']), (True, 0, 0))
-        self.assertEqual((after_tap['windows'], after_tap['consent'], after_tap['saved']), (0, False, 0))
+        self.assertEqual((after_tap['windows'], after_tap['consent'], after_tap['saved']), (1, True, 0))
         self.assertEqual((done['busy'], done['saved'], done['shared']), (False, 1, 1))
         header, part_1, part_2 = _file_of(saved[0])
         self.assertEqual((header, part_1), (HEADER, GOLDEN_PART_1))  # the whole content, once
@@ -1023,7 +1023,7 @@ class TestACollectionThatFails(_Scenes):
     def test_a_collection_that_raises_says_so_and_the_row_works_again(self):
         waited, failed, waited_again, again = self._run('error')
         self.assertEqual(failed['toasts'],
-                         ['Collecting the log...', "Could not collect the log: RuntimeError('canary boom')"])
+                         ["Could not collect the log: RuntimeError('canary boom')"])
         self.assertEqual((failed['busy'], failed['saved'], failed['shared'], failed['plain'], failed['windows']),
                          (False, 0, 0, 0, 0))
         self.assertEqual((again['saved'], again['shared'], again['busy']), (1, 1, False))
@@ -1031,7 +1031,7 @@ class TestACollectionThatFails(_Scenes):
 
     def test_without_a_log_it_says_that_the_log_is_empty_and_the_row_works_again(self):
         waited, failed, waited_again, again = self._run('empty')
-        self.assertEqual(failed['toasts'], ['Collecting the log...', 'The log is empty'])
+        self.assertEqual(failed['toasts'], ['The log is empty'])
         self.assertEqual((failed['busy'], failed['saved'], failed['shared'], failed['plain'], failed['windows']),
                          (False, 0, 0, 0, 0))
         self.assertEqual((again['saved'], again['shared'], again['busy']), (1, 1, False))
@@ -1244,7 +1244,7 @@ class TestBelowAndroid10(_Scenes):
             ['sdk', 28], TAP, ['q', ['tapButton', SHARE]], ['wait', None], COUNTS, ['plain', None]])[2:]
         self.assertTrue(waited)
         self.assertEqual((counts['saved'], counts['shared'], counts['plain']), (0, 0, 1))
-        self.assertEqual(counts['toasts'], ['Collecting the log...'])
+        self.assertEqual(counts['toasts'], [])
         self.assertEqual(plain[0]['title'], ROW)
         text = plain[0]['text']
         self.assertTrue(text.startswith(HEADER + GOLDEN_PART_1 + SEPARATOR + GOLDEN_OLDER_LOG + GOLDEN_NEWER_LOG))

@@ -1,0 +1,2 @@
+• L'argent d'un canal fermé par l'autre nœud pouvait ne pas arriver dans votre portefeuille si le fichier du portefeuille avait été restauré depuis une copie plus ancienne ; l'application retrouve désormais cet argent et l'y ramène, y compris celui des canaux fermés auparavant.
+• Si l'un des emplacements de la sauvegarde des canaux n'a pas répondu pendant un certain temps, l'application se remet désormais d'elle-même à l'utiliser, sans que vous ayez à la redémarrer.

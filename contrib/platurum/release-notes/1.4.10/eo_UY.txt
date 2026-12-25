@@ -1,0 +1,2 @@
+• Mono el kanalo, kiun la alia nodo fermis, povis manki en via monujo, se la monuja dosiero estis restaŭrita el pli malnova kopio; nun la aplikaĵo trovas tiun monon kaj revenigas ĝin en vian monujon, ankaŭ el kanaloj fermitaj pli frue.
+• Se iu loko de la kanala savkopio dum iom da tempo ne respondis, la aplikaĵo nun mem rekomencas uzi ĝin, kaj ne necesas relanĉi la aplikaĵon.

@@ -1,0 +1,2 @@
+• Penge fra en kanal, som den anden node havde lukket, kunne mangle i din tegnebog, hvis tegnebogsfilen var blevet gendannet fra en ældre kopi; nu finder appen dem og henter dem tilbage til din tegnebog, også fra kanaler, der blev lukket tidligere.
+• Hvis et backupsted til dine kanaler ikke svarede i et stykke tid, begynder appen nu selv at bruge det igen, uden at appen skal genstartes.

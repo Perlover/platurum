@@ -1,0 +1,2 @@
+• Nauda no kanāla, ko aizvēra otrs mezgls, varēja nenonākt jūsu maciņā, ja maciņa fails bija atjaunots no vecākas kopijas; tagad lietotne šo naudu atrod un atgriež maciņā, arī no agrāk aizvērtiem kanāliem.
+• Ja kāda no kanālu rezerves kopijas vietām kādu laiku nav atbildējusi, lietotne tagad pati atsāk to izmantot, bez lietotnes pārstartēšanas.

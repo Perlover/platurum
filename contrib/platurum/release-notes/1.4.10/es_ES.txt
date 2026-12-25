@@ -1,0 +1,2 @@
+• El dinero de un canal cerrado por el otro nodo podía no llegar a su cartera si el archivo de la cartera se había restaurado desde una copia anterior; ahora la aplicación encuentra ese dinero y lo lleva de vuelta a su cartera, también el de canales cerrados anteriormente.
+• Si uno de los lugares de la copia de seguridad de los canales no ha respondido durante un tiempo, la aplicación ahora vuelve a usarlo por sí sola, sin necesidad de reiniciarla.

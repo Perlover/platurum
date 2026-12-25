@@ -1,0 +1,2 @@
+• Pengar från en kanal som den andra noden stängt kunde saknas i din plånbok om plånboksfilen hade återställts från en äldre kopia; appen hittar nu pengarna och för tillbaka dem till plånboken, även från kanaler som stängts tidigare.
+• Om en av platserna för kanalsäkerhetskopian inte svarade under en tid börjar appen nu använda platsen igen av sig själv, utan att appen behöver startas om.

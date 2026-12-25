@@ -1,0 +1,2 @@
+• Geld uit een kanaal dat door de andere node was gesloten, kon in je portemonnee ontbreken als het portemonneebestand was hersteld uit een oudere kopie; de app vindt dit geld nu en haalt het terug naar je portemonnee, ook uit kanalen die eerder zijn gesloten.
+• Als een van de plekken van de kanaalback-up een tijdje niet heeft geantwoord, gaat de app die plek nu vanzelf weer gebruiken, zonder dat je de app opnieuw hoeft te starten.

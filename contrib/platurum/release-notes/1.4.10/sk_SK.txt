@@ -1,0 +1,2 @@
+• Peniaze z kanála, ktorý zatvoril druhý uzol, sa nemuseli dostať do vašej peňaženky, ak bol súbor peňaženky obnovený zo staršej kópie; aplikácia ich teraz nájde a vráti do peňaženky, a to aj z kanálov zatvorených už predtým.
+• Ak niektoré z miest zálohy kanálov istý čas neodpovedalo, aplikácia sa k nemu teraz vracia sama, bez reštartu aplikácie.

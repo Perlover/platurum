@@ -1,0 +1,2 @@
+• Geld aus einem Kanal, den der andere Knoten geschlossen hat, konnte in Ihrer Geldbörse fehlen, wenn die Geldbörsen-Datei aus einer älteren Kopie wiederhergestellt worden war; die App findet es jetzt und holt es in die Geldbörse zurück, auch aus früher geschlossenen Kanälen.
+• Hat ein Speicherort des Kanal-Backups eine Zeit lang nicht geantwortet, verwendet die App ihn jetzt von selbst wieder, ohne dass sie neu gestartet werden muss.

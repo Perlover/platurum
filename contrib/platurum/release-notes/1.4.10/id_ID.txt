@@ -1,0 +1,2 @@
+• Dulu, dana dari saluran yang ditutup oleh node di sisi lain bisa saja tidak masuk ke dompet Anda jika file dompet dipulihkan dari salinan yang lebih lama; kini aplikasi menemukan dana itu dan mengembalikannya ke dompet Anda, termasuk dari saluran yang sudah ditutup sebelumnya.
+• Jika salah satu tempat penyimpanan cadangan saluran tidak menjawab selama beberapa waktu, aplikasi kini otomatis memakai tempat itu lagi, tanpa perlu dimulai ulang.

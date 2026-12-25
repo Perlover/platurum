@@ -1,0 +1,12 @@
+{
+ "id": "s34-window-slot",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.alive",
+ "br": "BR-755",
+ "why": "the code of 1.4.9: the window that asked for the log holds functions that lead back to it, and the garbage collector comes while the person is in the app that got the file: the window calls an emptied function as it goes. (The collector is made to come twice a second: left to itself it came at that moment once in some thirty requests)",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        run.cancel = self._cancel_log_run\n        window.aboutToHide.connect(run.on_window_gone)\n        window.destroyed.connect(run.on_window_gone)\n",
+ "new": "        import gc\n        _platurum_fault = 'PLATURUM-FAULT s34-window-slot'\n        window.aboutToHide.connect(lambda: self._cancel_log_run(run))\n        window.destroyed.connect(lambda: self._cancel_log_run(run))\n        collector = QTimer(self)\n        collector.timeout.connect(gc.collect)\n        collector.start(500)\n",
+ "expect": "the app's process gone after a «Share» or a «Cancel», signal 11 in the logcat"
+}

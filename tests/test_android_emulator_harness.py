@@ -1370,7 +1370,7 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's30-force-instead': 1, 's31-mark-not-read': 1, 's31-stale-as-clean': 1,
                           's32-window-skipped': 1, 's32-no-sweep': 1, 's33-nobody-asked': 1, 's33-no-sweep': 1,   # BR-732
                           's34-button-on': 1, 's34-full-button-on': 1, 's34-cancel-keeps-file': 1,
-                          's34-thread-aborts': 1,   # BR-747 (track emu-sharelog)
+                          's34-window-slot': 1,     # BR-747 (track emu-sharelog)
                           }, got)
 
 

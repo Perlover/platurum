@@ -21,7 +21,8 @@ Named checks, each with its fault:
   s34.shared     - the chooser, the window closed on return, the file, both logs (no fault of its own);
   s34.cancelled  - no «Share», no file after a cancel, both logs <- s34-cancel-keeps-file [py]; and after a
                    «Cancel» at the sight of the file (no fault turns that part red);
-  s34.alive      - one process from before the first tap to ALIVE_S after the last one <- s34-thread-aborts [py].
+  s34.alive      - one process from before the first tap to ALIVE_S after the last one <- s34-window-slot [py]: the crash of 1.4.9 (BR-755),
+                   which this check was the first to see.
 The work is seen from outside: a loop on the device reads every thread of the app (/proc/<pid>/task/*/stat); the thread that
 was born after the consent and used the processor is the work. A cancel pressed when that thread was not alive proves
 nothing: a harness error, never green.
@@ -40,7 +41,7 @@ from emutest.runner import Check
 ID = 'S34'
 TITLE = 'share-log'
 FAULTS = {'s34-button-on': 's34.collecting', 's34-full-button-on': 's34.collecting', 's34-cancel-keeps-file': 's34.cancelled',
-          's34-thread-aborts': 's34.alive'}
+          's34-window-slot': 's34.alive'}
 STIMULI = ()
 NAMED = ('s34.collecting', 's34.shared', 's34.cancelled', 's34.alive')
 NO_RETRY = ('s34.cancelled', 's34.alive')        # one red of them is the defect (runner.smoke)

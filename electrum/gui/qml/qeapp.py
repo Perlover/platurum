@@ -9,6 +9,7 @@ import html
 import inspect
 import threading
 import weakref
+from collections import deque
 from functools import partial
 from typing import TYPE_CHECKING, Set, List, Optional, Callable
 
@@ -21,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 import electrum
 from electrum import version, constants, platform
 from electrum.i18n import _
-from electrum.logging import (Logger, get_logger, read_recent_logs, redact_log_text, filter_log_for_sharing,
+from electrum.logging import (Logger, get_logger, read_recent_logs, log_for_sharing,
                               what_identifies_us_in_logs, log_sharing_key, mark_secrets_in_full_log,
                               FULL_LOG_MARK_PRIVATE_KEY, FULL_LOG_MARK_PRIVATE_KEYS, FULL_LOG_MARK_LNURL,
                               FULL_LOG_MARK_LNURL_SECRET, FULL_LOG_MARK_PASSWORD)
@@ -171,23 +172,12 @@ def _android_restore_system_bars() -> None:
 
 def _save_text_to_downloads(filename: str, text: str):
     """Creates a text file in the public Downloads folder (android 10+). returns its content uri."""
-    jMediaDownloads = autoclass('android.provider.MediaStore$Downloads')
-    jContentValues = autoclass('android.content.ContentValues')
-    values = jContentValues()
-    values.put('_display_name', filename)
-    values.put('mime_type', 'text/plain')
-    resolver = jpythonActivity.getContentResolver()
-    uri = resolver.insert(jMediaDownloads.EXTERNAL_CONTENT_URI, values)
-    if uri is None:
-        raise Exception('could not create the file in Downloads')
-    pfd = resolver.openFileDescriptor(uri, 'w')
-    with os.fdopen(pfd.detachFd(), 'wb') as f:
-        f.write(text.encode('utf-8'))
-    return uri
+    return _save_chunks_to_downloads(filename, (text.encode('utf-8'),))
 
 
 def _save_chunks_to_downloads(filename: str, chunks) -> object:
-    """As _save_text_to_downloads, for a text given in parts (utf-8 bytes), so that a big file is never one string."""
+    """As _save_text_to_downloads, for a text given in parts (utf-8 bytes), so that a big file is never one string.
+    If it fails, or `chunks` raises, no file is left there."""
     jMediaDownloads = autoclass('android.provider.MediaStore$Downloads')
     jContentValues = autoclass('android.content.ContentValues')
     values = jContentValues()
@@ -197,11 +187,34 @@ def _save_chunks_to_downloads(filename: str, chunks) -> object:
     uri = resolver.insert(jMediaDownloads.EXTERNAL_CONTENT_URI, values)
     if uri is None:
         raise Exception('could not create the file in Downloads')
-    pfd = resolver.openFileDescriptor(uri, 'w')
-    with os.fdopen(pfd.detachFd(), 'wb') as f:
-        for chunk in chunks:
-            f.write(chunk)
+    try:
+        pfd = resolver.openFileDescriptor(uri, 'w')
+        with os.fdopen(pfd.detachFd(), 'wb') as f:
+            for chunk in chunks:
+                f.write(chunk)
+    except BaseException:
+        _delete_from_downloads(uri)
+        raise
     return uri
+
+
+def _delete_from_downloads(uri) -> None:
+    """Deletes a file that _save_chunks_to_downloads made. Never raises."""
+    try:
+        jpythonActivity.getContentResolver().delete(uri, None, None)
+    except Exception:
+        get_logger(__name__).exception('failed to delete a file from Downloads')
+
+
+def _detach_thread_from_java() -> None:
+    """Called by a thread that used Java, as the last thing it does: a thread that ends attached to the VM aborts the
+    app (as qesaf.Documents.thread_done). By then the thread must hold no Java object any more, not in an argument, a
+    local or the traceback of an exception either: pyjnius attaches the thread again to let go of one (LocalRef)."""
+    try:
+        import jnius
+        jnius.detach()
+    except Exception:
+        pass
 
 
 # Platurum (BR-95): "Share full log file". _collect_routing_log is the collector of the test builds of Electrum
@@ -220,7 +233,6 @@ def _collect_routing_log(
     returned is the same text, character for character; only less is held in memory on the way.
     """
     import glob
-    from collections import deque
     pattern = re.compile('|'.join(re.escape(p) for p in (
         'UPDATE_FAIL_HTLC', 'error reported by', 'report ', 'pay_to_node', 'pay_invoice', 'trying split',
         'rejecting route', 'payment failure', 'Giving up', 'gossip_db status', 'suggest_split',
@@ -296,12 +308,12 @@ class _FullLog:
         self.part2 = []  # type: List[bytes]
 
     @staticmethod
-    def _add(part: List[bytes], text: str) -> None:
+    def _add(part: List[bytes], text: str, between_parts: Callable[[], None]) -> None:
         if text and not text.endswith('\n'):
             text += '\n'
         for lines in _whole_lines(text, FULL_LOG_CHUNK_SIZE):
             part.append(mark_secrets_in_full_log(lines).encode('utf-8'))
-            time.sleep(0.001)  # let the GUI thread run
+            between_parts()
 
     def chunks(self):
         yield FULL_LOG_HEADER.encode('utf-8')
@@ -328,17 +340,61 @@ class _FullLog:
                 + FULL_LOG_SEPARATOR + self._end(self.part2, FULL_LOG_SHORT_PART))
 
 
-def _collect_full_log(config: 'SimpleConfig', *, max_size: int) -> Optional[_FullLog]:
+def _let_others_run() -> None:
+    time.sleep(0.001)  # let the GUI thread run
+
+
+def _collect_full_log(config: 'SimpleConfig', *, max_size: int,
+                      between_parts: Callable[[], None] = _let_others_run) -> Optional[_FullLog]:
     """Reads the logs for "Share full log file" (to be called in a thread: the files can be big). None: no log.
     Part 1 is what the test builds of Electrum saved; part 2 is the end of the log that "Share log file" reads,
-    with every line. Only what mark_secrets_in_full_log cuts out is changed."""
+    with every line. Only what mark_secrets_in_full_log cuts out is changed.
+    between_parts is called often on the way; what it raises ends the work."""
     full_log = _FullLog()
-    full_log._add(full_log.part1, _collect_routing_log(os.path.join(config.path, 'logs')))
+    full_log._add(full_log.part1, _collect_routing_log(os.path.join(config.path, 'logs')), between_parts)
     end_of_log = read_recent_logs(config, max_size=max_size)
     if not end_of_log:
         return None
-    full_log._add(full_log.part2, end_of_log)
+    full_log._add(full_log.part2, end_of_log, between_parts)
     return full_log
+
+
+class _LogRunCancelled(Exception):
+    """The window of a _LogRun was closed before its file was ready."""
+
+
+class _LogRun:
+    """Platurum (BR-733): one run of "Share log file" or of "Share full log file": one consent, at most one file. It is
+    made, cancelled and handed over on the GUI thread (QEAppController._start_log_run); in between a thread of its own
+    collects the log and writes the file (QEAppController._make_log_file)."""
+
+    def __init__(self, *, window: Optional[QObject], title: str, filename: str,
+                 collect: Callable[[Callable[[], None]], object], save: Callable[[str, object, Callable], object],
+                 short_text: Callable[[object], str]):
+        self.window = window  # the window that says the log is being collected; closing it cancels the run
+        self.title = title  # of the system "Share"
+        self.filename = filename
+        self.collect = collect  # (is given what to call between the parts of its work) -> the log, falsy: there is none
+        # (name of the file, the log, `each`: what the parts of the file go through) -> the uri of the new file in Downloads.
+        # (`each` is given, not kept in it: a run that holds itself would live until the garbage collector comes)
+        self.save = save
+        self.short_text = short_text  # of the log, for where no file can be shared
+        self.cancelled = False  # written by the GUI thread only
+        # what the thread made: one of the three
+        self.message = ''  # why there is nothing to share
+        self.text = None  # type: Optional[str]
+        self.uri = None  # a Java object: made on the thread, taken out of here by the GUI thread (_on_full_log_ready)
+
+    def between_parts(self) -> None:
+        """The thread calls this often: the GUI thread gets its turn, and a run that was cancelled ends here."""
+        _let_others_run()
+        if self.cancelled:
+            raise _LogRunCancelled()
+
+    def each(self, chunks):
+        for chunk in chunks:
+            self.between_parts()
+            yield chunk
 
 
 def _share_file(uri, title: str) -> None:
@@ -1516,11 +1572,11 @@ def take_links(inbox, emit: Callable[[str], None], log: Callable[[str], None]) -
 
 class QEAppController(BaseCrashReporter, QObject):
     _dummy = pyqtSignal()
-    _logFileReady = pyqtSignal(str, str)
-    _fullLogReady = pyqtSignal()  # (carries nothing: what was collected waits in _full_log_result)
+    _fullLogReady = pyqtSignal()  # (carries nothing: a _LogRun whose thread has ended waits in _ended_log_runs)
     _linksWaiting = pyqtSignal()  # a new intent reached the activity: take the waiting payment links
     _txNotify = pyqtSignal(object, str)  # BR-108: a message of new transactions for the app in front (TxNotifier)
     MAX_SHARED_LOG_SIZE = 20_000_000  # bytes read from the end of the newest log files, before filtering
+    LOG_RUN_WAITS_FOR_FRAME = 500  # ms, at most (_when_drawn)
     userNotify = pyqtSignal(str, str)
     uriReceived = pyqtSignal(str)
     showException = pyqtSignal('QVariantMap')
@@ -1573,11 +1629,10 @@ class QEAppController(BaseCrashReporter, QObject):
         QEDaemon.instance.walletLoaded.connect(self.on_wallet_loaded)
 
         self.userNotify.connect(self.doNotify)
-        self._log_file_busy = False
-        self._logFileReady.connect(self._on_log_file_ready)
         self._full_log_consent = None  # type: Optional[QObject]  # the consent window, while it exists
-        self._full_log_busy = False
-        self._full_log_result = None  # what the thread collected: a _FullLog, [] (no log) or an Exception
+        self._log_run = None  # type: Optional[_LogRun]  # the run whose window waits for its file (not a cancelled one)
+        self._log_run_lock = threading.Lock()  # held by the thread that works: one at a time
+        self._ended_log_runs = deque()  # type: deque[_LogRun]  # their threads have ended; for _on_full_log_ready
         self._fullLogReady.connect(self._on_full_log_ready)
 
         if self.isAndroid():
@@ -2054,51 +2109,185 @@ class QEAppController(BaseCrashReporter, QObject):
         jpythonActivity.startActivity(it)
 
     @pyqtSlot()
-    def shareLogFile(self):
+    @pyqtSlot(QObject)
+    def shareLogFile(self, window: QObject = None):
         """Saves the end of the log files, without private data (see redact_log_text), to a file, and shares it:
-        e.g. to send it to the developers. The files can be big, so they are read in a thread."""
-        if self._log_file_busy or not self.isAndroid():
+        e.g. to send it to the developers. The files can be big, so they are read in a thread; meanwhile `window`, the
+        one that asked (ShareLogDialog.qml), stays open, see _start_log_run."""
+        if self._log_run is not None or not self.isAndroid():
             return
-        self._log_file_busy = True
+        config = self.config
         try:
             daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
             ours = what_identifies_us_in_logs(daemon.get_wallets().values() if daemon else [])
-            key = log_sharing_key(self.config)
+            key = log_sharing_key(config)
         except Exception:
             self.logger.exception('failed to collect what to remove from the logs')
-            self._log_file_busy = False
+            if window is not None:
+                window.close()
             self.userNotify.emit('', _('Could not collect the log'))
             return
 
-        def task():
-            try:
-                text = filter_log_for_sharing(read_recent_logs(self.config, max_size=self.MAX_SHARED_LOG_SIZE))
-                self._logFileReady.emit(redact_log_text(text, key=key, **ours), '')
-            except Exception as e:
-                self.logger.exception('failed to collect the logs')
-                self._logFileReady.emit('', repr(e))
-        self.userNotify.emit('', _('Collecting the log...'))
-        threading.Thread(target=task, daemon=True, name='log-file').start()
+        def collect(between_parts):
+            return log_for_sharing(read_recent_logs(config, max_size=self.MAX_SHARED_LOG_SIZE), key=key, **ours,
+                                   between_parts=between_parts)
 
-    def _on_log_file_ready(self, text: str, error: str):
-        self._log_file_busy = False
-        if error:
-            self.userNotify.emit('', _('Could not collect the log') + f': {error}')
+        def short_text(text):  # the end of it
+            end = text[-100_000:]
+            return end[end.find('\n') + 1:] if len(text) > len(end) else end
+
+        self._start_log_run(_LogRun(
+            window=window, title=_('Platurum log'), filename='platurum-log', collect=collect,
+            save=lambda filename, text, each: _save_text_to_downloads(filename, text), short_text=short_text))
+
+    # Platurum (BR-733): what "Share log file" and "Share full log file" have in common, from the consent on. The window
+    # that asked stays open and says that the log is being collected; it closes when the file is ready, and the
+    # system "Share" opens. A window closed before that (its button, the back button, a tap outside) cancels the run.
+    def _start_log_run(self, run: '_LogRun') -> None:
+        self._log_run = run
+
+        def work():
+            if run.cancelled:
+                return
+            try:
+                threading.Thread(target=self._work_on_log, args=(run,), daemon=True, name='log-file').start()
+            except RuntimeError:  # the system gives no thread: the window must not wait for ever
+                self.logger.exception('failed to start the thread of a log')
+                run.message = _('Could not collect the log')
+                self._ended_log_runs.append(run)
+                self._on_full_log_ready()
+
+        window = run.window
+        if window is None:
+            work()
             return
-        if not text:
-            self.userNotify.emit('', _('The log is empty'))
+        # (as the closing starts, not when it has ended: a file that is ready in between must not be shared)
+        window.aboutToHide.connect(lambda: self._cancel_log_run(run))
+        window.destroyed.connect(lambda: self._cancel_log_run(run))
+        window.setProperty('collectingText', _('Collecting the log...'))
+        window.setProperty('collecting', True)
+        self._when_drawn(work)
+
+    def _when_drawn(self, callback: Callable[[], None]) -> None:
+        """Calls back once the window of the app has shown what it is now. (The work on a log takes the interpreter
+        from the GUI thread again and again, so it starts after the person has been told of it.)"""
+        scene = self._app.engine.rootObjects()[0]
+        frames = 0
+
+        def on_frame():
+            nonlocal frames
+            frames += 1
+            if frames == 1:
+                scene.update()  # the first may have been under way before the change; the second has it
+            else:
+                go_on()
+
+        def go_on():
+            nonlocal callback
+            if callback is None:
+                return
+            called, callback = callback, None
+            timer.stop()
+            timer.deleteLater()
+            scene.frameSwapped.disconnect(on_frame)
+            called()
+
+        timer = QTimer(self)  # nothing is drawn while the app is not in front: go on without it
+        timer.setSingleShot(True)
+        timer.setInterval(self.LOG_RUN_WAITS_FOR_FRAME)
+        timer.timeout.connect(go_on)
+        timer.start()
+        scene.frameSwapped.connect(on_frame, Qt.ConnectionType.QueuedConnection)  # (emitted by the render thread)
+        scene.update()
+
+    def _cancel_log_run(self, run: '_LogRun') -> None:
+        """The window of the run closes. Its thread ends at the next occasion and leaves no file (_make_log_file); the
+        next run waits for that end (_log_run_lock)."""
+        if self._log_run is run:
+            run.cancelled = True
+            self._log_run = None
+
+    def _work_on_log(self, run: '_LogRun') -> None:
+        """The thread of a run."""
+        try:
+            with self._log_run_lock:
+                self._make_log_file(run)
+        except BaseException:  # (none is expected; its traceback would hold Java objects while the thread detaches)
+            self.logger.exception('the thread of a log ended in an unexpected way')
+            run.message = _('Could not collect the log')
+        # The thread goes on holding the run, not what is in run.uri: that is the GUI thread's to take, and to let go of
+        _detach_thread_from_java()
+        self._ended_log_runs.append(run)  # (whole, before the signal)
+        self._fullLogReady.emit()
+
+    def _make_log_file(self, run: '_LogRun') -> None:
+        """Collects the log and writes its file: on the thread of the run. Its outcome is left in the run."""
+        try:
+            run.between_parts()
+            log = run.collect(run.between_parts)
+            run.between_parts()
+        except _LogRunCancelled:
+            return
+        except Exception as e:
+            self.logger.exception('failed to collect the log')
+            run.message = _('Could not collect the log') + f': {e!r}'
+            return
+        if not log:
+            run.message = _('The log is empty')
             return
         try:
             if systemSdkVersion < 29:  # no MediaStore.Downloads: share the end of it as plain text instead
-                end = text[-100_000:]
-                self.doShare(end[end.find('\n') + 1:] if len(text) > len(end) else end, _('Platurum log'))
+                run.text = run.short_text(log)
                 return
-            filename = f'platurum-log-{time.strftime("%Y%m%d-%H%M%S")}.txt'
-            uri = _save_text_to_downloads(filename, text)
-            self.userNotify.emit('', _('Saved to Downloads') + f': {filename}')
-            _share_file(uri, _('Platurum log'))
+            run.filename = f'{run.filename}-{time.strftime("%Y%m%d-%H%M%S")}.txt'
+            uri = run.save(run.filename, log, run.each)
+            if run.cancelled:  # (here, while the next run waits for this one)
+                _delete_from_downloads(uri)
+                return
+            run.uri = uri
+        except _LogRunCancelled:
+            return
         except Exception as e:
             self.logger.exception('failed to save the log file')
+            run.message = _('Could not save the log') + f': {e!r}'
+
+    def _on_full_log_ready(self):
+        """GUI thread: threads of runs have ended. What was made is shared here and nowhere else, so a window that was
+        closed before this has cancelled it for good. (The signal emitted by someone else finds no run here.)"""
+        while self._ended_log_runs:
+            run = self._ended_log_runs.popleft()
+            uri, run.uri = run.uri, None  # (the thread may still hold the run: the file is this thread's alone)
+            if run.cancelled:
+                if uri is not None:  # the window was closed after its thread had ended, before this was called
+                    try:
+                        threading.Thread(target=self._drop_log_file, args=([uri],), daemon=True, name='log-file').start()
+                    except RuntimeError:  # the system gives no thread: a file nobody asked for is worse than a pause
+                        _delete_from_downloads(uri)
+                continue
+            self._log_run = None  # (before its window closes, which would cancel it)
+            if run.window is not None:
+                run.window.close()
+            self._share_log_run(run, uri)
+
+    @staticmethod
+    def _drop_log_file(uris: list) -> None:
+        """A thread of its own. The uri comes in a list, to be taken out of it: the arguments of a thread live longer
+        than its work."""
+        _delete_from_downloads(uris.pop())
+        _detach_thread_from_java()
+
+    def _share_log_run(self, run: '_LogRun', uri) -> None:
+        if run.message:
+            self.userNotify.emit('', run.message)
+            return
+        try:
+            if run.text is not None:
+                self.doShare(run.text, run.title)
+                return
+            self.userNotify.emit('', _('Saved to Downloads') + f': {run.filename}')
+            _share_file(uri, run.title)
+        except Exception as e:
+            self.logger.exception('failed to share the log file')
             self.userNotify.emit('', _('Could not save the log') + f': {e!r}')
 
     # Platurum (BR-95): "Share full log file": the log with the data of the user as they are, for a developer he
@@ -2110,7 +2299,7 @@ class QEAppController(BaseCrashReporter, QObject):
     @pyqtSlot()
     def askToShareFullLogFile(self):
         """Opens the window that says what the full log holds. Nothing is read, written or stored here."""
-        if not self.isAndroid() or self._full_log_busy or self._full_log_consent is not None:
+        if not self.isAndroid() or self._log_run is not None or self._full_log_consent is not None:
             return
         dialog = None
         try:
@@ -2161,46 +2350,18 @@ class QEAppController(BaseCrashReporter, QObject):
         self._full_log_consent = None
 
     def _start_full_log(self):
-        """Collects the full log, in a thread. Not a slot: called only by the consent window that was accepted."""
-        if self._full_log_busy:
+        """Collects the full log, in a thread. Not a slot: called only by the consent window that was accepted. The
+        window stays open until the file is ready, see _start_log_run."""
+        if self._log_run is not None:
             return
-        self._full_log_busy = True
         config = self.config
-
-        def task():
-            try:
-                result = _collect_full_log(config, max_size=self.MAX_SHARED_LOG_SIZE) or []
-            except Exception as e:
-                self.logger.exception('failed to collect the full log')
-                result = e
-            self._full_log_result = result  # (whole, before the signal)
-            self._fullLogReady.emit()
-        self.userNotify.emit('', _('Collecting the log...'))
-        threading.Thread(target=task, daemon=True, name='full-log').start()
-
-    def _on_full_log_ready(self):
-        result, self._full_log_result = self._full_log_result, None
-        if result is None:
-            return  # nothing waits (the signal did not come from the thread): a collection in flight stays busy
-        self._full_log_busy = False
-        if isinstance(result, Exception):
-            self.userNotify.emit('', _('Could not collect the log') + f': {result!r}')
-            return
-        if not result:
-            self.userNotify.emit('', _('The log is empty'))
-            return
-        try:
-            title = _('Share full log file', context='Preferences')
-            if systemSdkVersion < 29:  # no MediaStore.Downloads: share the end of both parts as plain text instead
-                self.doShare(result.short_text(), title)
-                return
-            filename = f'platurum-full-log-{time.strftime("%Y%m%d-%H%M%S")}.txt'
-            uri = _save_chunks_to_downloads(filename, result.chunks())
-            self.userNotify.emit('', _('Saved to Downloads') + f': {filename}')
-            _share_file(uri, title)
-        except Exception as e:
-            self.logger.exception('failed to save the full log file')
-            self.userNotify.emit('', _('Could not save the log') + f': {e!r}')
+        self._start_log_run(_LogRun(
+            window=self._full_log_consent, title=_('Share full log file', context='Preferences'),
+            filename='platurum-full-log',
+            collect=lambda between_parts: _collect_full_log(config, max_size=self.MAX_SHARED_LOG_SIZE,
+                                                            between_parts=between_parts),
+            save=lambda filename, log, each: _save_chunks_to_downloads(filename, each(log.chunks())),
+            short_text=lambda log: log.short_text()))
 
     @pyqtSlot(result=bool)
     def isMaxBrightnessOnQrDisplayEnabled(self):

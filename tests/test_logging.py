@@ -613,3 +613,139 @@ class TestMarkSecretsInFullLog(ElectrumTestCase):
         with self.assertLogs('electrum', level='DEBUG') as control:  # the capture sees what this module logs
             electrum_logging.get_logger('electrum.logging').info('control')
         self.assertEqual(1, len(control.records))
+
+
+class TestTheSharedLogIsMadeInParts(ElectrumTestCase):
+    """BR-733: "Share log file" replaces the values part by part (log_for_sharing), so that no rule keeps the other
+    threads waiting while it goes over megabytes. What it returns is, character for character, what the two functions
+    that take the text whole return, wherever the parts end; a work that is broken off returns nothing.
+
+    The expected text is that of redact_log_text(filter_log_for_sharing(...)): the same rules, with no parts; what the
+    rules themselves do is told by the cells above and by the recorded file of tests/qml/test_qml_share_log.py."""
+
+    NODE_A, NODE_B = '03' + 'ab' * 32, '02' + 'cd' * 32
+    # one line at least for every rule; an entry of a module that is shared before every line that continues one
+    LINES = [
+        _line('lnworker.LNWallet.[w]', 'a channel that only the last line says is ours: 812345x1200x1'),
+        _line('lnworker.LNWallet.[w]', 'a name that only a later logger name says is one: holiday money'),
+        _line('gui.qml.qeinvoice', 'an entry that is not shared'),
+        'and its second line\n',
+        _line('lnworker.LNWallet.[holiday money]', 'pay lightning:lnbc2500u1' + 'qpzry9x8' * 5),
+        _line('lnworker.LNWallet.[w]', 'pay lno1' + 'qpzry9x8' * 5 + ' and LNURL1' + 'QPZRY9X8' * 5),
+        _line('lnworker.LNWallet.[w]', 'to bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 or 1BoatSLRHtKNngkdXEeobR76b53LETtpyT'),
+        _line('lnworker.LNWallet.[w]', 'xpub' + 'A1' * 53 + ' and L' + '1a' * 25 + 'b'),
+        _line('lnpeer.Peer.[w, 02cdcdcdcd-1a2b3c4d]', 'at ' + 'ab2' * 18 + 'cd.onion', 'DEBUG'),
+        _line('lnworker.LNWallet.[w]', "htlcs {'0c6539" + '0004b0' + "0001:7': 1}"),
+        _line('lnpeer.Peer.[LNGossip, 03abababab-1a2b3c4d]', f'connected to {NODE_A}@peer.example.org:9735', 'DEBUG'),
+        _line('lnworker.LNWallet.[w]', 'failed to connect 03abababab@host_1.example. again, 700123x456x7'),
+        _line('lnpeer.Peer.[holiday money, 02cdcdcdcd-1a2b3c4d]', 'Received 700123x456x7', 'DEBUG'),
+        _line('lnworker.LNWallet.[w]', 'hash ' + '5e' * 32 + ' data ' + 'cHNidP8BAN8CAAAAAVY' * 3 + '=='),
+        _line('lnrouter.LNPathFinder', f'route: {NODE_B[:10]} -[700124x456x7 fee=1000msat]-> {NODE_A[:10]}'),
+        _line('gossip_catch_up', 'peers (msgs/s, old updates): 03abab 1 2, 02cdcd 3 4'),
+        _line('lnworker.LNWallet.[w]', 'ips 2001:db8:0:0:0:0:0:1, fe80::1 and 10.1.2.3'),
+        _line('lnworker.LNWallet.[w]', "job of interface.[myhome.example] and electrum.example.org:50002:s, b'\\x03\\x04'"),
+        _line('lnworker.PaySession.[d9f3aa74-419e]', "channels_with_funds: {(b'\\x01', 5): [7]}, have_direct_channel"),
+        _line('lnworker.LNWallet.[w]', 'Exception in PaySession.[d9f3aa74-419e]: PaymentFailure()', 'ERROR'),
+        'Traceback (most recent call last):\n',
+        '  File "/data/wallets/holiday money", line 2938, in pay_to_node\n',
+        f'PaymentFailure: Giving up at {NODE_A}\n',
+        '\n',
+        # the one rule that goes over the end of a line: a name of a server that is cut by line ends, once with a "]"
+        # that another rule takes away before it, and a second such name right after the first
+        _line('lnworker.LNWallet.[w]', 'job of interface.[half a name'),
+        'and more of the name\n',
+        "with b'bytes ] of' it\n",
+        'to its end] and interface.[another\n',
+        'name], done\n',
+        # ends of lines that are not line feeds: "^" does not match after them
+        'cut\r20261116T015645.543541Z |     INFO | lnworker.LNWallet.[after a return] | x\n',
+        'cut\u202820261116T015645.543541Z |     INFO | lnworker.LNWallet.[after a separator] | x\n',
+        _line('lnworker.LNWallet.[w]', 'sent htlc 7 over 812345x1200x1: amount=250000 msat'),
+        _line('lnworker.LNWallet.[w]', 'and a server whose name never ends: interface.[abc'),
+        'the last line, without an end',
+    ]
+
+    def _whole(self, text: str) -> str:
+        return redact_log_text(filter_log_for_sharing(text), key=KEY, wallet_names=['savings'])
+
+    def _in_parts(self, text: str, size: int, **kwargs) -> str:
+        with mock.patch.object(electrum_logging, 'SHARED_LOG_PART_SIZE', size):
+            return electrum_logging.log_for_sharing(text, key=KEY, wallet_names=['savings'], **kwargs)
+
+    def test_the_lines_of_this_cell_have_a_match_for_every_rule(self):
+        text = ''.join(self.LINES)
+        shared = self._whole(text)
+        redactor = electrum_logging._LogRedactor
+        for kind, pattern, _group in redactor._RULES:
+            self.assertRegex(text, pattern, kind)
+        for pattern in (redactor._BYTES, redactor._CHANNELS_WITH_FUNDS, *redactor._WALLET_NAMES, redactor._WALLET_PATH,
+                        redactor._OUR_CHANNEL, redactor._ABOUT_OUR_CHANNELS, redactor._OUR_FIRST_HOP):
+            self.assertRegex(text, pattern)
+        # by hand: what is said only later in the log is known in its first lines
+        first, second = shared.splitlines()[:2]
+        self.assertTrue(first.endswith('is ours: ' + label('channel', '812345x1200x1', 'our channel')), first)
+        self.assertTrue(second.endswith('is one: ' + label('wallet', 'holiday money')), second)
+        # ... and the name of a server is replaced over the ends of its lines
+        server = "half a name\nand more of the name\nwith " + label('bytes', b'bytes ] of'.hex()) + ' it\nto its end'
+        self.assertIn('interface.[' + label('server', server) + ']', shared)
+
+    def test_the_text_is_the_same_wherever_the_parts_end(self):
+        text = ''.join(self.LINES)
+        whole = self._whole(text)
+        for size in (*range(1, len(text), 5), len(text), len(text) + 1):  # (1: every line is a part of its own)
+            self.assertEqual(whole, self._in_parts(text, size), size)
+
+    def test_the_text_is_the_same_whichever_line_a_log_ends_or_starts_with(self):
+        for n in range(1, len(self.LINES)):
+            for text in (''.join(self.LINES[:n]), ''.join(self.LINES[n:]), ''.join(self.LINES[n:] + self.LINES[:n])):
+                whole = self._whole(text)
+                for size in (1, 90, 700):
+                    self.assertEqual(whole, self._in_parts(text, size), (n, size))
+
+    def test_the_text_of_a_big_log_is_the_same_with_the_parts_of_the_product(self):
+        lines = self.LINES[:-1]
+        text = ''.join(line.replace('5e5e', f'{n:04x}') for n in range(450) for line in lines) + self.LINES[-1]
+        self.assertGreater(len(filter_log_for_sharing(text)), 5 * electrum_logging.SHARED_LOG_PART_SIZE)
+        parts = []
+        shared = electrum_logging.log_for_sharing(text, key=KEY, wallet_names=['savings'],
+                                                  between_parts=lambda: parts.append(1))
+        self.assertTrue(self._whole(text) == shared, 'the text made in parts is another one')
+        self.assertGreater(len(parts), 15)  # three goes over the text, more than five parts each
+
+    def test_a_name_with_a_line_feed_in_it_is_replaced_whole(self):
+        text = _line('lnworker.LNWallet.[w]', 'the wallet two\nlines is open') * 3
+        with mock.patch.object(electrum_logging, 'SHARED_LOG_PART_SIZE', 1):
+            shared = electrum_logging.log_for_sharing(text, key=KEY, wallet_names=['two\nlines'])
+        self.assertEqual(redact_log_text(text, key=KEY, wallet_names=['two\nlines']), shared)
+        self.assertEqual(3, shared.count('the wallet ' + label('wallet', 'two\nlines') + ' is open'))
+
+    def test_a_work_that_is_broken_off_returns_nothing(self):
+        class BrokenOff(Exception):
+            pass
+
+        text = ''.join(self.LINES)
+        calls = []
+        self._in_parts(text, 1, between_parts=lambda: calls.append(1))
+        self.assertGreater(len(calls), 60)
+        for n in range(len(calls)):  # at every occasion
+            left = [None] * n
+
+            def between_parts():
+                if not left:
+                    raise BrokenOff()
+                left.pop()
+            with self.assertRaises(BrokenOff):
+                self._in_parts(text, 1, between_parts=between_parts)
+
+    def test_an_error_in_the_middle_of_the_parts_is_not_a_shorter_log(self):
+        replace, done = electrum_logging._LogRedactor._replace, []
+
+        def failing(redactor, *args, **kwargs):
+            done.append(1)
+            if len(done) == 5:
+                raise MemoryError()
+            return replace(redactor, *args, **kwargs)
+        with mock.patch.object(electrum_logging._LogRedactor, '_replace', failing):
+            with self.assertRaises(MemoryError):
+                self._in_parts(''.join(self.LINES), 1)
+        self.assertEqual(5, len(done))

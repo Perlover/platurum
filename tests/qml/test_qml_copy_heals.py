@@ -1,5 +1,5 @@
-"""Platurum, track copy-heals (BR-728, BR-725, BR-727), plan v2 + edits E1-E4 of its re-check: a place of the channel copy that failed for a
-passing reason comes back by itself, and the opening window sees what the copy knows.
+"""Platurum, track copy-heals (BR-728, BR-725, BR-727), plan v2 + edits E1-E4 of its re-check, fix round 1 (reviews C and D): a place of
+the channel copy that failed for a passing reason comes back by itself, and the opening window sees what the copy knows.
 
 Behaviour: the real QEChannelBackup and QEChannelGate; a file place goes through the real qesaf.AndroidDocuments over a stand-in of
 Android's resolver (_Phone) whose files are real files and whose failures the cell sets; Google Drive through the real PlayCloud
@@ -84,8 +84,9 @@ class _Phone:
         self.how, self.writes, self.last = {}, {}, {}
         self.opens = []            # (name, mode, monotonic time)
         self.held = True
-        self.hang = threading.Event()
+        self.hang, self.hang_write = threading.Event(), threading.Event()  # cleared: every open waits; the opens for writing do
         self.hang.set()
+        self.hang_write.set()
 
     def path(self, uri):
         return os.path.join(self.root, uri.rsplit('/', 1)[-1])
@@ -94,6 +95,8 @@ class _Phone:
         name = os.path.basename(self.path(uri))
         self.opens.append((name, mode, time.monotonic()))
         self.hang.wait(30)
+        if mode != 'r':
+            self.hang_write.wait(30)
         row = (self.how if mode == 'r' else self.writes).get(name)
         answer = None
         if row:
@@ -139,6 +142,7 @@ class _Heals(W._Case):
         self.docs._String = str
         self.docs._autoclass = lambda _name: types.SimpleNamespace(DISPLAY_NAME='_display_name')
         self.addCleanup(self.phone.hang.set)
+        self.addCleanup(self.phone.hang_write.set)
 
     @staticmethod
     def uri(name):
@@ -569,6 +573,44 @@ class TestTheDocumentIsBack(_Heals):
                 self.assertTrue(await self.until(lambda: not self.error(lw)))
                 b.stop(join=3)
 
+    async def test_h19_a_document_just_read_is_not_named_by_an_older_answer(self):  # re-check, E2; review C, F3
+        lw, b = await self.written_wallet((0.3, 1.0, 0.3))
+        self.phone.how['backup.txt'] = [NULL, None]       # not found once, then it reads
+        self.phone.writes['backup.txt'] = [NULL]          # … and its open for writing finds nothing
+        self.new_state(lw, 1)
+        self.assertTrue(await self.until(lambda: len(self.phone.reads()) >= 5))
+        reads = self.phone.reads()
+        self.assertGreaterEqual(reads[3] - reads[0], 1.0)  # the hold of the first answer ran out before the last refusals (a bound)
+        self.assertEqual([('io', False)], self.trail)
+
+
+class TestTheSeconds(_Heals):
+    """the other cells shorten the delays; here they are the product's: the object as the wallet makes it, its clock set by hand to every
+    try the place asks for"""
+
+    async def test_h20_the_row_of_the_retries_and_the_hold(self):  # plan v2: the row, the hold; review D, 5
+        got = {}
+        for answer in (SILENT, NULL):
+            lw = self.alice()
+            self.add_file(lw)
+            b = cbm.QEChannelBackup(lw.wallet, documents=self.docs, daemon_lookup=lambda: None, start=False)
+            self.objects.append(b)
+            self.phone.how['backup.txt'] = [answer]
+            clock, got[answer] = 0, []
+            with mock.patch.object(cbm, 'time', mock.Mock(wraps=time, monotonic=lambda: clock)):
+                for _try in range(6):
+                    with self.assertRaises(qesaf.DocumentError) as said:
+                        self.docs.read(self.uri('backup.txt'), 10)
+                    b._writer('f1')._doc_failed(said.exception, 'read')
+                    got[answer].append((clock, self.error(lw)))
+                    clock = b._retry['f1'][1]
+        self.assertEqual({
+            # 10, 60, 300, 900 s after the try before, then every 900 s
+            SILENT: [(0, 'io'), (10, 'io'), (70, 'io'), (370, 'io'), (1270, 'io'), (2170, 'io')],
+            # not found: named 60 s after the first answer, then the same row
+            NULL: [(0, 'io'), (10, 'io'), (60, 'gone'), (360, 'gone'), (1260, 'gone'), (2160, 'gone')],
+        }, got)
+
 
 class TestTheStoreOf148(_Heals):
 
@@ -653,6 +695,15 @@ class _Openings(_Heals):
             st['gate'][chan.channel_id.hex()] = {'since': int(time.time() - hours * HOUR)}
         update_store(lw.wallet.db, fn)
 
+    def may_send(self, lw, chan):
+        """what an object asks before it sends an opening it did not begin: the complete transaction, its inputs unspent, a young one"""
+        chan.storage['init_height'] = 1000
+        for patch in (mock.patch.object(gm, '_complete_tx', lambda w, c: object()),
+                      mock.patch.object(gm, '_inputs_unspent', lambda w, tx: True),
+                      mock.patch.object(lw.wallet.adb, 'get_local_height', lambda: 1010)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
     def holds(self, lw, chan, pid='f1'):
         p = self.place(lw, pid)
         return chan.channel_id.hex() in p['written_ids'] and not p['error']
@@ -722,6 +773,7 @@ class TestTheWindowGoesOn(_Openings):
 
     async def test_g3_two_gates_of_one_wallet(self):
         lw, b, g, chan, log, task = await self.held()
+        self.may_send(lw, chan)                             # so that only the registry keeps the second one from it (review D, 2)
         other = self.gate(lw, b)                            # a QEWallet made again
         other._synced = True
         other._scan()
@@ -831,7 +883,8 @@ class TestTheAge(_Openings):
             await self.until(lambda: self.holds(lw, chan))
             await asyncio.sleep(0.5)
             got[hours] = self.ends(log)
-            if hours == 25:                                 # everything is written: «Retry» reads every place again, then sends
+            if hours == 25:                                 # everything is written: «Retry» asks for every place, then sends
+                # one place in the window is read before that; not measured: several places, the row — nothing waits for them (BR-748)
                 ids, reads, real = [], len(self.phone.reads()), b.request_write
                 state = g.live_view()['state']
                 b.request_write = lambda pids=None, **kw: (ids.append(pids), real(pids, **kw))[1]
@@ -861,21 +914,41 @@ class TestTheAge(_Openings):
         self.assertTrue(await self.until(task.done))
         self.assertEqual(([], ['broadcast']), (early, self.ends(log)))
 
+    async def test_g9_the_request_before_ends_after_retry(self):  # plan v2 D6, `n == g.round_no`; review C, F2
+        lw = self.alice()
+        self.add_file(lw)
+        b = self.backup(lw, (LATER,))
+        await self.until(lambda: b._first_round_done)
+        b.debounce = LATER                                  # no round of the channel's own event: the first write is the opening's request
+        g = self.gate(lw, b, wait=0.3)
+        chan, _t = self.pair(lw, own=True)
+        chan.set_state(ChannelState.OPENING, force=True)
+        log = []
+        self.recorder(lw, log)
+        self.phone.hang_write.clear()                       # the opening's own request hangs in its write …
+        self.phone.writes['backup.txt'] = [BROKEN, None]    # … which fails in the end; the next one is good
+        task = await self.live(g, chan)
+        self.age(lw, chan, 25)
+        self.assertTrue(await self.until(lambda: g.live_view()['state'] == 'backup_failed' and self.error(lw) == 'timeout'))
+        g.act('retry', '')
+        self.assertTrue(await self.until(lambda: g._gate(chan.channel_id).round_no == 2 and b._writers['f1']._newer_waiting()))
+        self.phone.hang_write.set()
+        await self.until(lambda: self.holds(lw, chan))
+        await self.until(task.done, timeout=3)              # not asserted: the sending is the measure
+        writes = [name for name, mode, _t in self.phone.opens if mode != 'r']
+        self.assertEqual((['backup.txt'] * 2, True, ['broadcast']), (writes, self.holds(lw, chan), self.ends(log)))
+        await self.end(g, task)
+
     async def row(self, name, hours):
         """the wallet loaded again with an opening that waited: its file does not answer, the row of the Channels tab shows"""
         lw = wallet_from_text(self, ELECTRUM_WORDS, passphrase=name)
         chan, _t = self.pair(lw, own=True)
         chan.set_state(ChannelState.OPENING, force=True)
-        chan.storage['init_height'] = 1000
         self.add_file(lw)
         self.age(lw, chan, hours)
         log = []
         self.recorder(lw, log)
-        for patch in (mock.patch.object(gm, '_complete_tx', lambda w, c: object()),
-                      mock.patch.object(gm, '_inputs_unspent', lambda w, tx: True),
-                      mock.patch.object(lw.wallet.adb, 'get_local_height', lambda: 1010)):
-            patch.start()
-            self.addCleanup(patch.stop)
+        self.may_send(lw, chan)
         self.phone.how['backup.txt'] = [SILENT]
         b = self.backup(lw, (0.8, 0.8))
         g = self.gate(lw, b)
@@ -885,6 +958,7 @@ class TestTheAge(_Openings):
         return lw, b, g, chan, log
 
     async def test_g7_the_row_of_the_channels_tab(self):  # acceptance 10
+        # the sendings while Qt's queue stood, as while Android has the app away (review D, 3); the same after it ran; the row shows
         got = {}
         for name, hours, retry in (('1 h', 1, None), ('25 h', 25, None), ('25 h, a failed Retry', 25, 'fails'),
                                    ('25 h, a good Retry', 25, 'good')):
@@ -897,13 +971,15 @@ class TestTheAge(_Openings):
             elif retry == 'fails':
                 n = g._gate(cid).rounds_done
                 g.act('gate_retry', cid.hex())
-                await self.until(lambda: g._gate(cid).rounds_done > n)
+                await self.quiet(lambda: g._gate(cid).rounds_done > n)
             self.phone.how.clear()
-            await self.until(lambda: self.holds(lw, chan))
+            await self.quiet(lambda: self.holds(lw, chan))
             await asyncio.sleep(0.6)
+            away = self.ends(log)
             QCoreApplication.processEvents()
-            got[name] = (self.ends(log), b.state_view().number == 1)
+            await asyncio.sleep(0.2)                        # what the queue held posts to the loop
+            got[name] = (away, self.ends(log), b.state_view().number == 1)
             g.stop()
             b.stop(join=3)
-        self.assertEqual({'1 h': (['broadcast'], False), '25 h': ([], True), '25 h, a failed Retry': ([], True),
-                          '25 h, a good Retry': (['broadcast'], False)}, got)
+        self.assertEqual({'1 h': (['broadcast'], ['broadcast'], False), '25 h': ([], [], True), '25 h, a failed Retry': ([], [], True),
+                          '25 h, a good Retry': (['broadcast'], ['broadcast'], False)}, got)

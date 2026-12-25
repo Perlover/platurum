@@ -777,7 +777,9 @@ class QEChannelGate(QObject):
                 g.auto = False
                 for pid in [pid for pid, r in g.results.items() if not r.ok]:  # also of a place written since (check E6)
                     g.results.pop(pid, None)
-            self._request(g, failed or None)  # nothing fails: every place is read again before the sending
+            # nothing fails: every place is asked, but the sending does not wait for their reads: `rounds_done` counts the rounds before
+            # too, so the store may decide at the first place's answer in the window, at once in the row (BR-748)
+            self._request(g, failed or None)
             if not g.live:
                 with self._lock:
                     g.phase = 'decide'

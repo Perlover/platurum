@@ -1,0 +1,12 @@
+{
+ "id": "s31-mark-not-read",
+ "layer": "py",
+ "scenario": "S31",
+ "check": "s31.no_local",
+ "br": "BR-328",
+ "why": "BR-328 undone where every guard reads it: the mark a backup place left on a channel that is behind is not seen, so both locks (get_close_options and LNWallet._force_close_channel) are open",
+ "target": "electrum/lnchannel.py",
+ "old": "        mark = self.storage.get(self.BEHIND_KEY)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s31-mark-not-read'\n        mark = None\n",
+ "expect": "«Local Force-close» enabled and chosen by the press; the wallet's revoked commitment spends the funding"
+}

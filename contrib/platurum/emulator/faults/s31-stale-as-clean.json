@@ -1,0 +1,12 @@
+{
+ "id": "s31-stale-as-clean",
+ "layer": "py",
+ "scenario": "S31",
+ "check": "s31.place",
+ "br": "BR-334",
+ "why": "BR-334 undone: a channel that is behind is written as `clean` to a place added later (the inventory's second fault of behind-no-local-force-close)",
+ "target": "electrum/lnchannel.py",
+ "old": "            kind = STATE_CLEAN if not behind and self.is_calm() else STATE_STALE\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s31-stale-as-clean'\n            kind = STATE_CLEAN if self.is_calm() else STATE_STALE\n",
+ "expect": "the new place's record of the channel is clean at the older ctn"
+}

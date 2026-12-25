@@ -6,7 +6,7 @@
 # stand's channel, and its payments would move another channel's state (peer.lnpay refuses then).
 S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 S11 S12
 S13 S14 S15 S16 S17 S18 S19 S20
-S21 S22 S23
+S21 S22 S23 S33
 # S24 (BR-618) stands alone: its diagnostic R7 leaves the device's locale Russian.
 S24
 # S25 (BR-632) stands alone: it stops C1–C5 and opens a channel from the app to the stand's CLN (its own stand; a prove
@@ -24,3 +24,6 @@ S28
 # S29 (BR-679) stands alone: it changes the app's list of CAs and the device's hosts file, and opens a channel from the app
 # to the stand's CLN through the runner's relay; its faults are proven one per session (prove ONLY=S29:<fault>).
 S29
+# S30–S32 (BR-732) stand in one session, S32 last: it mines the blocks of a channel's delay (about a thousand). Each run spends
+# one of the stand's five channels with C1–C5.
+S30 S31 S32

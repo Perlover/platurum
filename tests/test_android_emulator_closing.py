@@ -1,0 +1,385 @@
+"""Platurum (BR-732, track emu-close): the desktop cells of what S30–S33 share (contrib/platurum/emulator/emutest/closing.py)
+and of the scenarios' own turns — no emulator, no Docker. Expected values are typed here by hand; the transactions, the rows
+of the close window and the lines of the app's log are the ones recorded on the emulator in the track's measurement
+(580ba7760-20261225-022618-smoke, part-1) and in the first run of the scenarios (the close named at COOP).
+
+Behaviour (the harness's modules run):
+- TestJudges: every judge of a named check, green on the recorded closing and red on each thing it says.
+- TestReads: the close window's rows, the wallet's own output of a commitment, who sent channel_reestablish first.
+- TestSilence: a peer is silent only when its port refuses and its daemon lives; it is back only with its port.
+- TestLeftOpen: a channel S31's tail left open is closed by its node; one closed already is left alone.
+- TestSheets: S33's windows, one a node whatever its title says and however many taps it took, none when nobody was asked.
+- TestOneCiARun: the run's channel: the first unspent and alive one, its wallet loaded again when a cut run left it closed.
+- TestFaults: every fault file of S30–S33 names the check its scenario gives it.
+"""
+import json
+import os
+import sys
+import types
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
+sys.path.insert(0, EMU)
+
+from emutest import closing, restore, runner  # noqa: E402
+from emutest.device import HarnessError  # noqa: E402
+
+
+def out(n, sat, kind='witness_v0_scripthash', w1=False):
+    return {'n': n, 'sat': sat, 'type': kind, 'address': f'bcrt1-{n}', 'w1': w1}
+
+
+# the peer's commitment (C3) and the wallet's own (C4) as bitcoind gave them; capacity 300 000 sat each
+THEIRS = {'txid': '5924f3e5', 'sequence': 2152297278, 'locktime': 547734079,
+          'outs': [out(0, 330), out(1, 330), out(2, 78_000), out(3, 158_115)]}
+OURS = {'txid': '08f2e2c8', 'sequence': 2155970577, 'locktime': 547635695,
+        'outs': [out(0, 330), out(1, 330), out(2, 80_000), out(3, 156_115)]}
+# the coop close of C2 (580ba7760-20261225-025405-smoke, part-2, s30.default)
+COOP = {'txid': 'fb735b29', 'sequence': 4294967295, 'locktime': 0,
+        'outs': [out(0, 80_000, 'witness_v0_keyhash'), out(1, 194_650, 'witness_v0_keyhash', True)]}
+SWEPT = {'outpoint': '5924f3e5:3', 'spender': {'txid': 'dd', 'confirmations': 1}, 'outputs_ismine': [('bcrt1q', True)]}
+CARD = ['Changes waiting to be saved',
+        'platurum-channels-311330852f91.txt holds a newer state of the channel with 0262d36efd16e21d than this phone has. '
+        'Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it.',
+        'platurum-channels-311330852f91.txt · last written 2026-12-25 01:42']
+OFF, ON, CHOSEN = (False, False), (True, False), (True, True)
+BEHIND_WINDOW = {'Cooperative close': OFF, 'Request Force-close': CHOSEN, 'Local Force-close': OFF}
+
+
+class TestJudges(unittest.TestCase):
+    maxDiff = None
+
+    def verdicts(self, judge, rows, *more):
+        return {k: judge(v, *more) for k, v in rows.items()}
+
+    def test_cooperative(self):
+        """the recorded close (COOP): 300 000 = 80 000 + 194 650 + the fee 25 350; the commitment's fee was 63 225"""
+        good = {'closing': COOP, 'capacity': 300_000, 'peer_sat': 80_000, 'w1_sat': 220_000, 'fee_max': 63_225,
+                'confirmed': True}
+        key = 'witness_v0_keyhash'
+
+        def but(*outs, **kw):
+            c = {**COOP, **({'outs': [out(n, sat, key, w1) for n, (sat, w1) in enumerate(outs)]} if outs else {})}
+            return {**good, 'closing': {**c, 'locktime': kw.pop('locktime', 0)}, **kw}
+        rows = {'good': good, 'open': {**good, 'closing': None}, 'by force': {**good, 'closing': OURS},
+                'the peer short': but((79_999, False), (194_650, True)), 'W1 paid elsewhere': but((80_000, False), (194_650, False)),
+                'no fee': but((80_000, False), (220_000, True)), 'a fee above the commitment\'s': but((80_000, False), (156_774, True)),
+                'a locktime': but(locktime=5), 'not mined': but(confirmed=False)}
+        got = self.verdicts(closing.judge_cooperative, rows)
+        self.assertEqual((True, ''), got.pop('good'))
+        forced, msg = got.pop('by force')
+        self.assertEqual({
+            'open': (False, 'the funding is unspent: the channel is not closed'),
+            'the peer short': (False, 'the peer is paid [79999], its balance was 80000; W1 (w1watch) is paid [194650], its '
+                                      'balance less the fee is 220000 - 25351'),
+            'W1 paid elsewhere': (False, 'the peer is paid [80000, 194650], its balance was 80000; W1 (w1watch) is paid [], '
+                                         'its balance less the fee is 220000 - 25350'),
+            'no fee': (False, 'the fee is 0 sat, expected 1 to 63225, the commitment\'s'),
+            'a fee above the commitment\'s': (False, 'the fee is 63226 sat, expected 1 to 63225, the commitment\'s'),
+            'a locktime': (False, 'the locktime is 5, a cooperative close has 0'),
+            'not mined': (False, 'fb735b29 is not in a block')}, got)
+        self.assertEqual((False, [True] * 4), (forced, [x in msg for x in (
+            'are not the two sides\' plain ones', 'the peer is paid [330, 330, 80000, 156115]', 'W1 (w1watch) is paid []',
+            'the locktime is 547635695')]))
+
+    def test_no_local_close(self):
+        good = {'card': CARD, 'before': BEHIND_WINDOW, 'after': BEHIND_WINDOW, 'closing': None, 'revoked': 'rr', 'at_end': 'pp'}
+        chosen = {**BEHIND_WINDOW, 'Request Force-close': ON, 'Local Force-close': CHOSEN}
+        rows = {'good': good, 'still open at the end': {**good, 'at_end': None},
+                'no card': {**good, 'card': ['Channel backup written']},
+                'a card without the advice': {**good, 'card': [CARD[1].replace(' Do not force-close', ' Do')
+                                                               .replace('ask the node to close it.', '')]},
+                'the row takes it': {**good, 'before': {**BEHIND_WINDOW, 'Local Force-close': ON}, 'after': chosen,
+                                     'closing': {'txid': 'rr'}, 'at_end': 'rr'},
+                'no row': {**good, 'before': {'Request Force-close': CHOSEN}, 'after': {'Request Force-close': CHOSEN}},
+                'published later': {**good, 'at_end': 'rr'}}
+        got = self.verdicts(closing.judge_no_local_close, rows)
+        self.assertEqual({'good': True, 'still open at the end': True, 'no card': False, 'a card without the advice': False,
+                          'the row takes it': False, 'no row': False, 'published later': False},
+                         {k: ok for k, (ok, _m) in got.items()})
+        self.assertEqual((
+            '«Local Force-close» before the press: (enabled, chosen) (True, False), expected it there, off and not chosen; '
+            '«Local Force-close» after the press: (enabled, chosen) (True, True), expected it there, off and not chosen; '
+            'the funding is spent by rr — the wallet\'s REVOKED commitment',
+            'at the end of the run the funding is spent by rr — the wallet\'s REVOKED commitment'),
+            (got['the row takes it'][1], got['published later'][1]))
+
+    def test_stale(self):
+        a, b, c = 'aa' * 32, 'bb' * 32, 'cc' * 32       # a: behind; b: another open channel; c: closed earlier (S30)
+        rows = {'good': {a: (3, 'stale'), b: (1, 'clean'), c: (3, 'final')}, 'clean': {a: (3, 'clean'), b: (1, 'clean')},
+                'stale at the newer state': {a: (7, 'stale'), b: (1, 'clean')}, 'not in it': {b: (1, 'clean')},
+                'all stale': {a: (3, 'stale'), b: (1, 'stale')}, 'the other lost': {a: (3, 'stale')}}
+        got = self.verdicts(closing.judge_stale, rows, a, 3, [b])
+        got['no other channel open'] = closing.judge_stale(rows['good'], a, 3, [])
+        self.assertEqual({
+            'good': (True, ''),
+            'clean': (False, 'the new place holds (3, \'clean\') of the channel that is behind, expected (3, stale)'),
+            'stale at the newer state': (False, 'the new place holds (7, \'stale\') of the channel that is behind, expected '
+                                                '(3, stale)'),
+            'not in it': (False, 'the new place holds None of the channel that is behind, expected (3, stale)'),
+            'all stale': (False, "the other open channels of the new place are not all clean: {'bbbbbbbbbbbbbbbb': (1, 'stale')}"),
+            'the other lost': (False, "the other open channels of the new place are not all clean: {'bbbbbbbbbbbbbbbb': None}"),
+            'no other channel open': (False, 'the other open channels of the new place are not all clean: there is none')}, got)
+
+    def test_returned(self):
+        good = {'closing': THEIRS, 'want': '5924f3e5', 'sweep': SWEPT}
+        rows = {'good': good, 'open': {**good, 'closing': None}, 'another commitment': {**good, 'want': 'ee'},
+                'no output of ours': {**good, 'sweep': None}, 'unswept': {**good, 'sweep': {**SWEPT, 'spender': None}},
+                'swept elsewhere': {**good, 'sweep': {**SWEPT, 'outputs_ismine': [('bcrt1qx', False)]}}}
+        self.assertEqual({
+            'good': (True, ''),
+            'open': (False, 'the funding is unspent: the node\'s commitment 5924f3e5 was not published'),
+            'another commitment': (False, 'the funding is spent by 5924f3e5, not by the node\'s commitment ee'),
+            'no output of ours': (False, 'the node\'s commitment has no single output of the wallet'),
+            'unswept': (False, 'the wallet\'s part did not come back: expected a confirmed transaction spending 5924f3e5:3 '
+                               '(the wallet\'s output) to W1; it is unspent'),
+            'swept elsewhere': (False, "the wallet's part did not come back: the spender dd of 5924f3e5:3 pays addresses that "
+                                       "are not W1's (w1watch): ['bcrt1qx']")},
+            self.verdicts(closing.judge_returned, rows, 'the node\'s'))
+
+    def test_saved_first(self):
+        good = {'window': True, 'qr': True, 'question': False, 'closing': None, 'question_after': True}
+        rows = {'good': good, 'skipped': {**good, 'window': False, 'qr': False, 'question': True, 'question_after': False},
+                'no code': {**good, 'qr': False}, 'published under it': {**good, 'closing': {'txid': 'oo'}},
+                'nothing after it': {**good, 'question_after': False}}
+        self.assertEqual({
+            'good': (True, ''),
+            'skipped': (False, 'no «Save channel backup and force close» before the force-close; «Close Lightning channel?» '
+                               'asked before the backup was offered'),
+            'no code': (False, '«Save channel backup and force close» shows no QR code'),
+            'published under it': (False, 'the commitment oo is out before the person confirmed'),
+            'nothing after it': (False, 'no «Close Lightning channel?» after the window was closed')},
+            self.verdicts(closing.judge_saved_first, rows))
+
+    def test_requested(self):
+        b, c2 = '038987420e16d475' + '2b' * 25, '02e5fe5b7cdcc275' + '71' * 25
+        good = {'closing': THEIRS, 'want': '5924f3e5', 'silent': {'B': None, 'C2': None}, 'nodes': [b, c2],
+                'windows': ['02e5fe5b7cdcc275', '038987420e16d475']}
+        rows = {'good': good, 'nobody asked': {**good, 'closing': None, 'windows': []},
+                'a silent one closed': {**good, 'silent': {'B': None, 'C2': 'ee'}},
+                'one window missing': {**good, 'windows': ['02e5fe5b7cdcc275']},
+                'no silent node': {**good, 'silent': {}, 'nodes': [], 'windows': []}}
+        self.assertEqual({
+            'good': (True, ''),
+            'nobody asked': (False, 'the funding is unspent: the live peer\'s commitment 5924f3e5 was not published; the windows '
+                                    "about a node that does not answer: [], expected one of each of ['02e5fe5b7cdcc275', "
+                                    "'038987420e16d475']"),
+            'a silent one closed': (False, "a silent node's channel is closed: {'C2': 'ee'}"),
+            'one window missing': (False, "the windows about a node that does not answer: ['02e5fe5b7cdcc275'], expected one of "
+                                          "each of ['02e5fe5b7cdcc275', '038987420e16d475']"),
+            'no silent node': (False, "a silent node's channel is closed: no silent channel to look at")},
+            self.verdicts(closing.judge_requested, rows))
+
+
+def item(cls, depth, text=None, name='', rect=(0, 0, 100, 20), **kw):
+    d = {'class': cls, 'depth': depth, 'rect': list(rect), 'name': name, 'opacity': 1.0, **kw}
+    if text is not None:
+        d['text'] = text
+    return d
+
+
+def radio(text, y, enabled, checked):
+    return item('M3RadioRow_QMLTYPE_284_QML_366', 10, text, rect=(16, y, 379, 56), enabled=enabled, checked=checked)
+
+
+class TestReads(unittest.TestCase):
+    def test_the_rows_of_the_window(self):
+        """the recorded rows of the behind wallet's window; the labels inside the rows carry the same texts"""
+        its = [item('QQuickPopupItem', 2), radio('Cooperative close', 436, False, False),
+               item('M3Text_QMLTYPE_3', 13, 'Cooperative close', enabled=False),
+               radio('Request Force-close', 492, True, True), radio('Local Force-close', 548, False, False),
+               item('M3Text_QMLTYPE_3', 13, 'Local Force-close', enabled=False)]
+        self.assertEqual((BEHIND_WINDOW, 4, None),
+                         (closing.methods(its), closing.method(its, 'Local Force-close'), closing.method(its[:4], 'Local Force-close')))
+
+    def test_the_wallets_output(self):
+        self.assertEqual(['5924f3e5:3', '08f2e2c8:3', None],
+                         [closing.paid_part(THEIRS, 78_000), closing.paid_part(OURS, 80_000), closing.paid_part(OURS, 78_000)])
+
+    def test_who_spoke_first(self):
+        """the line is the app's of 25.12 (C3, 122x1x1); the peer's by lnpeer.on_channel_reestablish's own words"""
+        head = '20261225T014724.369000Z |     INFO | lnpeer.Peer.[w1, 0262d36efd-c1da6180] | channel_reestablish ({}): '
+        sent = head.format('122x1x1') + 'sent channel_reestablish with (next_local_ctn=4, oldest_unrevoked_remote_ctn=3)'
+        came = head.format('122x1x1') + ('received channel_reestablish with (their_next_local_ctn=8, '
+                                         'their_oldest_unrevoked_remote_ctn=7)')
+        proof = head.format('122x1x1') + 'remote is ahead of us (with proof)! They should force-close.'
+        other = came.replace('122x1x1', '122x1x11')
+        rows = {'the wallet, no proof (25.12)': [sent], 'the node first': [came, proof, sent], 'crossed': [sent, came, proof],
+                'another channel': [other, sent], 'nothing': []}
+        self.assertEqual({'the wallet, no proof (25.12)': ('wallet', False), 'the node first': ('node', True),
+                          'crossed': ('wallet', True), 'another channel': ('wallet', False), 'nothing': (None, False)},
+                         {k: tuple(closing.reestablish_order(v, '122x1x1').values()) for k, v in rows.items()})
+
+
+class _Node:
+    """a peer whose wallet opens and closes its Lightning port"""
+
+    def __init__(self, up=True, closes=True, opens=True, dead=False, state='GOOD'):
+        self.up, self.closes, self.opens, self.dead, self.state = up, closes, opens, dead, state
+        self.calls = []
+
+    def call(self, method, timeout=60, **params):
+        if self.dead:
+            raise HarnessError('refused')
+        self.calls.append(method)
+        if method == 'close_wallet':
+            was, self.up = self.up, self.up and not self.closes
+            return was
+        if method == 'load_wallet':
+            self.up = self.up or self.opens
+        return {}
+
+    def channel(self):
+        return {'peer_state': self.state, 'local_balance': 80_000}
+
+    settled = channel
+
+
+class _Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def patch(self, node):
+        return mock.patch.multiple(closing, _port_open=lambda port: node.up,
+                                   time=types.SimpleNamespace(time=lambda: self.now, sleep=self.sleep))
+
+    def sleep(self, s):
+        self.now += s
+
+
+def outcome(f):
+    try:
+        return f()
+    except HarnessError as e:
+        return str(e)
+
+
+class TestSilence(unittest.TestCase):
+    def test_silent_and_back(self):
+        got = {}
+        for label, node in (('silent', _Node()), ('no wallet loaded', _Node(up=False)), ('keeps answering', _Node(closes=False))):
+            with _Clock().patch(node):
+                got[label] = (outcome(lambda: closing.silence(node, 9738)), node.calls)
+        for label, node in (('back', _Node(up=False)), ('never back', _Node(up=False, opens=False))):
+            with _Clock().patch(node):
+                got[label] = (outcome(lambda: closing.wake(node, 9738)), node.calls)
+        self.assertEqual({
+            'silent': (0.0, ['close_wallet', 'getinfo']),
+            'no wallet loaded': ('the peer had no wallet to close', ['close_wallet']),
+            'keeps answering': ("the peer's Lightning port 9738 still answers 30 s after its `close_wallet`", ['close_wallet']),
+            'back': (0.0, ['load_wallet']),
+            'never back': ("the peer's Lightning port 9738 still refuses 60 s after its `load_wallet`", ['load_wallet'])}, got)
+
+    def test_every_node_awake_but_the_stopped_one(self):
+        up, asleep, dead = _Node(), _Node(up=False), _Node(up=False, dead=True)
+        by_port = {9735: up, 9736: asleep, 9737: dead}
+        st = types.SimpleNamespace(b=up, f1={'b_ln_port': 9735, 'channel_point': 'b:0', 'b_node': 'nb', 'channel_id': 'ib'}, c={1: asleep, 2: dead},
+                                   f6=[{'i': 1, 'port': 9736, 'channel_point': 'c1:0', 'node': 'n1', 'channel_id': 'i1'},
+                                       {'i': 2, 'port': 9737, 'channel_point': 'c2:0', 'node': 'n2', 'channel_id': 'i2'}])
+        with mock.patch.object(closing, '_port_open', lambda port: by_port[port].up), \
+                mock.patch.object(restore, 'funding_unspent', lambda point: point != 'c2:0'):
+            closing.wake_all(st)
+            left = [n['label'] for n in closing.open_nodes(st, but=1)]
+        self.assertEqual((['getinfo'], ['getinfo', 'load_wallet'], [], ['B']), (up.calls, asleep.calls, dead.calls, left))
+
+
+class TestLeftOpen(unittest.TestCase):
+    def test_finish(self):
+        got = {}
+        for label, spent, closes in (('closed already', 'ee', True), ('left open', None, True), ('refuses', None, False)):
+            chain, node, mined, clock = {'by': spent}, _Node(), [], _Clock()
+            asked = []
+
+            def call(method, chain=chain, closes=closes, asked=asked, **params):
+                asked.append((method, params))
+                chain['by'] = 'ff' if closes else None
+            node.call = call
+            with clock.patch(node), mock.patch.object(restore, 'spender', lambda p, chain=chain: chain['by']), \
+                    mock.patch.object(closing, 'closing', lambda p, chain=chain: chain['by'] and {'txid': chain['by']}), \
+                    mock.patch.object(restore, 'mine', mined.append):
+                got[label] = (outcome(lambda: closing.finish(node, 'aa:1')), asked, mined)
+        force = [('close_channel', {'channel_point': 'aa:1', 'force': True})]
+        self.assertEqual({'closed already': (None, [], [1]), 'left open': (None, force, [1]),
+                          'refuses': ('the node did not close the channel the run left open', force, [])}, got)
+
+
+class TestSheets(unittest.TestCase):
+    A, B, C = '02e5fe5b7cdcc275', '038987420e16d475', '03632c78e809d71b'
+
+    def answered(self, titles, lost=0):
+        """the page busy for three looks, then one sheet per title — the popup that carries the title, «Later» inside it; the
+        first `lost` taps on «Later» do nothing; every other one shows the next sheet"""
+        left, taps, clock, looks = list(titles), [], _Clock(), {'n': 0}
+
+        def tree():
+            looks['n'] += 1
+            if looks['n'] <= 3:
+                return [item('M3BusyIndicator_QMLTYPE_9', 3)]
+            if not left:
+                return [item('M3Page', 1, title='Get your Lightning funds back')]
+            return [item('M3Page', 1, title='Get your Lightning funds back'), item('QQuickPopupItem', 2, title=left[0]),
+                    item('M3Text', 5, 'the lead'), item('M3Button', 5, 'Later', name='savedStateChoiceLater')]
+
+        def tap(ctx, name):
+            taps.append(name)
+            if len(taps) > lost:
+                left.pop(0)
+        ctx = types.SimpleNamespace(tree=tree, wait_for=lambda pred, timeout, step=1.0: pred(tree()))
+        with clock.patch(_Node()), mock.patch.object(restore, 'tap_named', tap):
+            seen, _last = closing.answer_later(ctx)
+        return seen, len(taps)
+
+    def test_each_node_once(self):
+        a, b = f'{self.A} does not answer', f'{self.B} does not answer'
+        unsure = f'The wallet cannot tell whether {self.C} answers'
+        self.assertEqual({'two': ({self.A: a, self.B: b}, 2), 'a tap lost': ({self.A: a, self.B: b}, 3),
+                          'another title': ({self.C: unsure, self.A: a}, 2), 'none': ({}, 0)},
+                         {'two': self.answered([a, b]), 'a tap lost': self.answered([a, b], lost=1),
+                          'another title': self.answered([unsure, a]), 'none': self.answered([])})
+
+    def test_the_buttons_text(self):
+        self.assertEqual(['Close 1 channel and get the funds back…', 'Close 6 channels and get the funds back…'],
+                         [closing.button_text(1), closing.button_text(6)])
+
+
+class TestOneCiARun(unittest.TestCase):
+    def test_next_ci(self):
+        got = {}
+        for label, nodes, spent in (('the first', [_Node(), _Node()], ()), ('the first is spent', [_Node(), _Node()], ('p1',)),
+                                    ('its wallet closed by a cut run', [_Node(up=False), _Node()], ()),
+                                    ('never connected', [_Node(state='DISCONNECTED')], ()), ('none left', [_Node()], ('p1',))):
+            f6 = [{'i': n, 'port': n, 'channel_point': f'p{n}'} for n in range(1, len(nodes) + 1)]
+            ctx = types.SimpleNamespace(stand=types.SimpleNamespace(f6=f6, c=dict(enumerate(nodes, 1))))
+            clock = _Clock()
+            with clock.patch(nodes[0]), mock.patch.object(closing, '_port_open', lambda port, nodes=nodes: nodes[port - 1].up), \
+                    mock.patch.object(restore, 'funding_unspent', lambda p, spent=spent: p not in spent):
+                r = outcome(lambda: closing.next_ci(ctx, 'S30'))
+            got[label] = r if isinstance(r, str) else (r[0]['i'], nodes[r[0]['i'] - 1].calls)
+        self.assertEqual({
+            'the first': (1, ['getinfo']), 'the first is spent': (2, ['getinfo']),
+            'its wallet closed by a cut run': (1, ['getinfo', 'load_wallet']),
+            'never connected': 'S30: C1 has no live connection with the app after 120 s',
+            'none left': 'S30: no Ф6 channel left with its funding unspent and its node alive (five runs per session)'}, got)
+
+
+class TestFaults(unittest.TestCase):
+    def test_every_fault_of_s30_to_s33_names_its_check(self):
+        files, want = {}, {}
+        for n in sorted(os.listdir(os.path.join(EMU, 'faults'))):
+            if n.startswith(('s30-', 's31-', 's32-', 's33-')):
+                with open(os.path.join(EMU, 'faults', n), encoding='utf-8') as f:
+                    d = json.load(f)
+                files[d['id']] = (d['scenario'], d['check'])
+        for sid in ('S30', 'S31', 'S32', 'S33'):
+            want.update({k: (sid, v) for k, v in runner.load_scenario(sid).FAULTS.items()})
+        self.assertEqual({'s30-force-instead': ('S30', 's30.chain.close'), 's31-mark-not-read': ('S31', 's31.no_local'),
+                          's31-stale-as-clean': ('S31', 's31.place'), 's32-window-skipped': ('S32', 's32.saved_first'),
+                          's32-no-sweep': ('S32', 's32.swept'), 's33-nobody-asked': ('S33', 's33.closed'),
+                          's33-no-sweep': ('S33', 's33.swept')}, files)
+        self.assertEqual(want, files)
+
+
+if __name__ == '__main__':
+    unittest.main()

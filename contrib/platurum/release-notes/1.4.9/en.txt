@@ -1,2 +1,1 @@
 • When you share the log, the button now shows that the file is being made and cannot be pressed again until it is ready; you can cancel.
-• If a place of the channel backup did not answer for a while, the app now returns to it by itself, without a restart.

@@ -1,2 +1,1 @@
 • Kiam vi kunhavigas la protokolon, la butono nun montras, ke la dosiero estas kreata, kaj dume ne eblas premi la butonon denove; vi povas nuligi la kreadon.
-• Se iu loko de la kanala savkopio dum iom da tempo ne respondis, la aplikaĵo nun mem rekomencas uzi ĝin, kaj ne necesas relanĉi la aplikaĵon.

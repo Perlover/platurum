@@ -945,14 +945,10 @@ class TestTheTreesVersion(_NewsBase):
     EN_1_4_9 = [
         'When you share the log, the button now shows that the file is being made and cannot be pressed again '
         'until it is ready; you can cancel.',
-        'If a place of the channel backup did not answer for a while, the app now returns to it by itself, '
-        'without a restart.',
     ]
     RU_1_4_9 = [
         'Когда вы делитесь журналом, кнопка теперь показывает, что файл собирается, и, пока он не\u00a0готов, '
         'второй раз не\u00a0нажимается; сбор файла можно отменить.',
-        'Если место копии каналов какое-то время не\u00a0отвечало, приложение теперь само возвращается к\u00a0нему, '
-        'без перезапуска.',
     ]
 
     # the lines of 1.4.8, written here by hand: en and ru are the coordinator's texts of BR-730
@@ -1160,7 +1156,7 @@ class TestTheTreesVersion(_NewsBase):
         return QENews(cfg, debug_build=False, language=lang)
 
     def test_an_update_from_1_4_8_seen(self):
-        # BR-741 acceptance: after 1.4.8 the sheet shows the two lines of 1.4.9, and 1.4.8 sits below them behind
+        # BR-741 acceptance: after 1.4.8 the sheet shows the one line of 1.4.9, and 1.4.8 sits below them behind
         # "Earlier versions", with its four lines
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.8'}, platurum_whatsnew_from='1.4.7')
@@ -1178,7 +1174,7 @@ class TestTheTreesVersion(_NewsBase):
         self.assertEqual(en.lit, [])
 
     def test_an_update_from_1_4_7_seen(self):
-        # 1.4.8 skipped (BR-741 acceptance): the sheet shows the two lines of 1.4.9 above the four lines of 1.4.8
+        # 1.4.8 skipped (BR-741 acceptance): the sheet shows the one line of 1.4.9 above the four lines of 1.4.8
         # (BR-730), newest first (design 4.6), and 1.4.7 sits below them behind "Earlier versions"
         cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
                           platurum_news_seen={'whatsnew': '1.4.7'}, platurum_whatsnew_from='1.4.6')

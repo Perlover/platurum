@@ -1,2 +1,1 @@
 • Al compartir el registro, el botón ahora indica que el archivo se está creando, y mientras tanto el botón no se puede volver a pulsar; puede cancelar la creación.
-• Si uno de los lugares de la copia de seguridad de los canales no ha respondido durante un tiempo, la aplicación ahora vuelve a usarlo por sí sola, sin necesidad de reiniciarla.

@@ -1,2 +1,1 @@
 • Når du deler loggen, viser knappen nå at filen er under oppretting, og knappen kan ikke trykkes på igjen i mellomtiden; du kan avbryte opprettingen.
-• Hvis et av stedene for kanalsikkerhetskopien ikke svarte en stund, begynner appen nå å bruke det igjen av seg selv, uten at du må starte appen på nytt.

@@ -1,2 +1,1 @@
 • Wenn Sie das Log teilen, zeigt die Schaltfläche jetzt, dass die Datei gerade erstellt wird, und lässt sich währenddessen nicht erneut drücken; Sie können das Erstellen abbrechen.
-• Hat ein Speicherort des Kanal-Backups eine Zeit lang nicht geantwortet, verwendet die App ihn jetzt von selbst wieder, ohne dass sie neu gestartet werden muss.

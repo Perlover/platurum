@@ -1,2 +1,1 @@
 • Kad dalāties ar žurnāla failu, poga tagad rāda, ka fails tiek veidots, un tikmēr pogu nevar nospiest vēlreiz; faila veidošanu varat atcelt.
-• Ja kāda no kanālu rezerves kopijas vietām kādu laiku nav atbildējusi, lietotne tagad pati atsāk to izmantot, bez lietotnes pārstartēšanas.

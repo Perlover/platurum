@@ -1,2 +1,1 @@
 • Quando partilha o registo, o botão mostra agora que o ficheiro está a ser criado e, entretanto, não é possível voltar a tocar no botão; pode cancelar a criação.
-• Se um dos locais da cópia de segurança dos canais não tiver respondido durante algum tempo, a aplicação volta agora a usá-lo automaticamente, sem ter de ser reiniciada.

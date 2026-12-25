@@ -1,2 +1,1 @@
 • Als je de log deelt, laat de knop nu zien dat het bestand wordt gemaakt en kun je er intussen niet nog een keer op drukken; je kunt het maken van het bestand annuleren.
-• Als een van de plekken van de kanaalback-up een tijdje niet heeft geantwoord, gaat de app die plek nu vanzelf weer gebruiken, zonder dat je de app opnieuw hoeft te starten.

@@ -1,2 +1,1 @@
 • Když sdílíte log, tlačítko teď ukazuje, že se soubor právě vytváří, a tlačítko mezitím nelze stisknout znovu; vytváření souboru můžete zrušit.
-• Pokud některé z míst zálohy kanálů nějakou dobu neodpovídalo, aplikace se k němu teď vrátí sama, aniž byste ji museli restartovat.

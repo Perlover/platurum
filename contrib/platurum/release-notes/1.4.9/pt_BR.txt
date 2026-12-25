@@ -1,2 +1,1 @@
 • Quando você compartilha o log, o botão agora mostra que o arquivo está sendo criado e, enquanto isso, não dá para tocar no botão de novo; você pode cancelar a criação.
-• Se um dos locais do backup dos canais ficou algum tempo sem responder, o app agora volta a usá-lo automaticamente, sem precisar ser reiniciado.

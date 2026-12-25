@@ -94,17 +94,17 @@ class TestJudges(unittest.TestCase):
                 'the row takes it': {**good, 'before': {**BEHIND_WINDOW, 'Local Force-close': ON}, 'after': chosen,
                                      'closing': {'txid': 'rr'}, 'at_end': 'rr'},
                 'no row': {**good, 'before': {'Request Force-close': CHOSEN}, 'after': {'Request Force-close': CHOSEN}},
-                'published later': {**good, 'at_end': 'rr'}}
+                'published later': {**good, 'at_end': 'rr'}, 'spent by another tx': {**good, 'closing': {'txid': 'ee'}}}
         got = self.verdicts(closing.judge_no_local_close, rows)
         self.assertEqual({'good': True, 'still open at the end': True, 'no card': False, 'a card without the advice': False,
-                          'the row takes it': False, 'no row': False, 'published later': False},
+                          'the row takes it': False, 'no row': False, 'published later': False, 'spent by another tx': False},
                          {k: ok for k, (ok, _m) in got.items()})
         self.assertEqual((
             '«Local Force-close» before the press: (enabled, chosen) (True, False), expected it there, off and not chosen; '
             '«Local Force-close» after the press: (enabled, chosen) (True, True), expected it there, off and not chosen; '
             'the funding is spent by rr — the wallet\'s REVOKED commitment',
-            'at the end of the run the funding is spent by rr — the wallet\'s REVOKED commitment'),
-            (got['the row takes it'][1], got['published later'][1]))
+            'at the end of the run the funding is spent by rr — the wallet\'s REVOKED commitment', 'the funding is spent by ee'),
+            (got['the row takes it'][1], got['published later'][1], got['spent by another tx'][1]))
 
     def test_stale(self):
         a, b, c = 'aa' * 32, 'bb' * 32, 'cc' * 32       # a: behind; b: another open channel; c: closed earlier (S30)

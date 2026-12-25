@@ -1,0 +1,12 @@
+{
+ "id": "s34-button-on",
+ "layer": "qml",
+ "scenario": "S34",
+ "check": "s34.collecting",
+ "br": "BR-733",
+ "why": "the button of «Share log file» stays pressable while the log is collected, as before BR-733",
+ "target": "electrum/gui/qml/components_m3/ShareLogDialog.qml",
+ "old": "            enabled: !dialog.collecting && !dialog.closing\n",
+ "new": "            enabled: true  /* PLATURUM-FAULT s34-button-on */\n",
+ "expect": "the looks at the anonymised log's window: the button says «Collecting the log...», enabled True"
+}

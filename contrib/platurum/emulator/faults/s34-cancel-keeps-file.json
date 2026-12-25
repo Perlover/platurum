@@ -1,0 +1,12 @@
+{
+ "id": "s34-cancel-keeps-file",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.cancelled",
+ "br": "BR-733",
+ "why": "a cancelled request works on to its end and leaves its file in Downloads: a log nobody asked for any more",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "            run.between_parts()\n            log = run.collect(run.between_parts)\n            run.between_parts()\n        except _LogRunCancelled:\n            return\n        except Exception as e:\n            self.logger.exception('failed to collect the log')\n            run.message = _('Could not collect the log') + f': {e!r}'\n            return\n        if not log:\n            run.message = _('The log is empty')\n            return\n        try:\n            if systemSdkVersion < 29:  # no MediaStore.Downloads: share the end of it as plain text instead\n                run.text = run.short_text(log)\n                return\n            run.filename = f'{run.filename}-{time.strftime(\"%Y%m%d-%H%M%S\")}.txt'\n            uri = run.save(run.filename, log, run.each)\n            if run.cancelled:  # (here, while the next run waits for this one)\n                _delete_from_downloads(uri)\n                return\n",
+ "new": "            _platurum_fault = 'PLATURUM-FAULT s34-cancel-keeps-file'\n            log = run.collect(_let_others_run)\n        except _LogRunCancelled:\n            return\n        except Exception as e:\n            self.logger.exception('failed to collect the log')\n            run.message = _('Could not collect the log') + f': {e!r}'\n            return\n        if not log:\n            run.message = _('The log is empty')\n            return\n        try:\n            if systemSdkVersion < 29:  # no MediaStore.Downloads: share the end of it as plain text instead\n                run.text = run.short_text(log)\n                return\n            run.filename = f'{run.filename}-{time.strftime(\"%Y%m%d-%H%M%S\")}.txt'\n            uri = run.save(run.filename, log, iter)\n            if run.cancelled:  # (here, while the next run waits for this one)\n                return\n",
+ "expect": "no «Share», and one new file in Download after each «Cancel»"
+}

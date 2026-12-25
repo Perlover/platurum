@@ -1,0 +1,12 @@
+{
+ "id": "s34-full-button-on",
+ "layer": "qml",
+ "scenario": "S34",
+ "check": "s34.collecting",
+ "br": "BR-733",
+ "why": "the button of «Share full log file» stays pressable while the log is collected (a line of its own in the window made from the other)",
+ "target": "electrum/gui/qml/components_m3/FullLogConsentDialog.qml",
+ "old": "            enabled: dialog._armed && dialog.opened && !dialog.collecting\n",
+ "new": "            enabled: dialog._armed && dialog.opened  /* PLATURUM-FAULT s34-full-button-on */\n",
+ "expect": "the looks at the full log's window: the button says «Collecting the log...», enabled True"
+}

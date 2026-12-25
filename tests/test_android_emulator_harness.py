@@ -53,6 +53,9 @@ BR-651 + BR-667 (track s26-prev):
   every dump died says so in its error, a wait that read a screen without the node does not.
 - TestTapUnderABar (expansion 1, BR-578): the recorded geometry of S23's acknowledgement under CloseChannelDialog's
   button bar — the named tap scrolls it into its Flickable's area first, and a row that cannot get there fails in words.
+BR-747 (track emu-sharelog):
+- TestShareLog: S34's own logic — the thread of the work told from the other threads of the app, the judges of the window,
+  the file and the press, a cancel that came too late, the death of the app told once.
 Linters (they read files as TEXT — labelled each):
 - TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
   exists in the tree (untracked included).
@@ -1364,6 +1367,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's29-comment-lost': 1, 's29-asks-plus-sat': 1, 's29-label-lost': 1, 's29-refusal-silent': 1,
                           's29-invoice-trusted': 1,   # BR-679 (track emu-lnurl)
                           's29-done-elsewhere': 1, 's29-notice-over-button': 1,   # BR-717
+                          's34-button-on': 1, 's34-full-button-on': 1, 's34-cancel-keeps-file': 1,
+                          's34-no-detach': 1,   # BR-747 (track emu-sharelog)
                           }, got)
 
 
@@ -2159,6 +2164,164 @@ class TestDeviceReboot(unittest.TestCase):
             if logcat is not None:
                 logcat.kill()
                 logcat.wait()
+
+
+
+class TestShareLog(unittest.TestCase):
+    """BR-747: scenarios/s34.py without a device"""
+
+    # the watch's output: 7 is a thread of before the consent (pressed at 101.0), 8 the work, 9 another new thread that does
+    # little, and the 7 of start time 900 is the old number used again; the last sample is under way
+    WATCH = [(100.0, {(7, 50): 40}), (101.5, {(7, 50): 45, (8, 800): 3, (9, 801): 1}),
+             (103.0, {(7, 50): 400, (8, 800): 120, (9, 801): 2}), (104.0, {(7, 900): 1}), (105.0, {})]
+
+    def setUp(self):
+        self.s34 = _runner().load_scenario('S34')
+
+    def watch(self):
+        out = []
+        for t, threads in self.WATCH:
+            out.append(f'T {t}')
+            # /proc/<pid>/task/<tid>/stat: the name may hold spaces and brackets; fields 14, 15 utime and stime, 22 starttime
+            out += [f'{tid} (a (b) c) R ' + ' '.join(['0'] * 10 + [str(ticks - 1), '1'] + ['0'] * 6 + [str(start)] + ['0'] * 30)
+                    for (tid, start), ticks in threads.items()]
+        return out
+
+    def test_the_work_among_the_threads(self):
+        samples = self.s34.parse_watch(self.watch())
+        got = {'samples': [(x['t'], x['threads']) for x in samples][2:],
+               'the work': self.s34.work_of(samples, 101.0), 'under way': self.s34.work_of(samples[:3], 101.0),
+               'nothing but idle threads': self.s34.work_of(samples[:2], 101.0), 'nobody new': self.s34.work_of(samples[:1], 101.0)}
+        self.assertEqual({'samples': [(103.0, {(7, 50): 400, (8, 800): 120, (9, 801): 2}),
+                                      (104.0, {(7, 900): 1})],
+                          'the work': {'first': 101.5, 'last': 103.0, 'ticks': 120, 'gone': 104.0},
+                          'under way': {'first': 101.5, 'last': 103.0, 'ticks': 120, 'gone': None},
+                          'nothing but idle threads': None, 'nobody new': None}, got)
+        with self.assertRaises(HarnessError):
+            self.s34.parse_watch(['T ', 'F x'])
+
+    def test_the_press(self):
+        w = {'first': 10.0, 'last': 12.0, 'gone': 12.1}
+        rows = ((9.9, False), (11.0, False), (11.0, True), (12.05, False), (12.05, True), (12.2, False))
+        self.assertEqual([False, True, True, True, False, False], [self.s34.in_time(t, w, left) for t, left in rows])
+
+    def test_the_window_while_it_works(self):
+        say = 'Collecting the log...'
+        on, off, gone = (lambda t: {'t': t, 'window': True, 'text': say, 'enabled': True},
+                         lambda t: {'t': t, 'window': True, 'text': say, 'enabled': False},
+                         lambda t: {'t': t, 'window': False, 'text': None, 'enabled': None})
+        yes = {'t': 1, 'window': True, 'text': 'Yes', 'enabled': True}
+        rows = {'as it should be': [yes, off(2), off(3), gone(9)], 'the button on': [yes, off(2), on(3)],
+                'the window gone': [off(2), gone(3)], 'other words': [off(2), {**off(3), 'text': 'Yes'}],
+                'never said': [yes, gone(3)], 'said too late': [yes, off(6)]}
+        got = {k: self.s34.judge_collecting(v, 5) for k, v in rows.items()}
+        self.assertEqual({'as it should be': '',
+                          'the button on': f'while the log was collected, 1 of 2 looks: the button says «{say}», enabled True',
+                          'the window gone': 'while the log was collected, 1 of 2 looks: the window is gone',
+                          'other words': 'while the log was collected, 1 of 2 looks: the button says «Yes», enabled False',
+                          'never said': f'the button never said «{say}» (2 looks, last [{gone(3)}])',
+                          'said too late': f'«{say}» only after the work had ended'}, got)
+
+    def test_the_file(self):
+        name, full = 'platurum-log-20261225-101112.txt', 'platurum-full-log-20261225-101112.txt'
+        def log(*versions, more=b''):
+            data = b''.join(b'x | logging | Platurum version: %s\n' % v for v in versions) + more
+            return {'disk': data, 'provider': data, 'sdcard': b''}
+        good = log(b'1.4.8', b'1.4.9', more=b'the end')
+        rows = {'good': ([name], good), 'none': ([], {}), 'two': ([name, full], good), 'the other log': ([full], good),
+                'empty': ([name], log()), 'another version': ([name], log(b'1.4.8')), 'cut short': ([name], log(b'1.4.9')),
+                'the receiver reads less': ([name], {**good, 'provider': good['disk'][:9]})}
+        pattern = self.s34.LOGS['anonymised']['file']
+        got = {k: self.s34.judge_file(pattern, *v, '1.4.9', b'the end') for k, v in rows.items()}
+        self.assertEqual({'good': '', 'none': f'expected one new file {pattern} in Download, got []',
+                          'two': f"expected one new file {pattern} in Download, got ['{name}', '{full}']",
+                          'the other log': f"expected one new file {pattern} in Download, got ['{full}']",
+                          'empty': f'{name} is empty',
+                          'another version': f"{name} (38 bytes) names the versions ['1.4.8'], not 1.4.9",
+                          'cut short': f"{name} (38 bytes) does not hold the 7 bytes of the log's end unbroken",
+                          'the receiver reads less': f'{name}: 83 bytes on the disk, another 9 for the app it is shared with'}, got)
+        self.assertEqual('', self.s34.judge_file(self.s34.LOGS['full']['file'], [full], good, '1.4.9'))
+
+    def test_the_invented_log(self):
+        """no detector may see it, no version may be read from it, and «Share log file» keeps its half (two of the four kinds
+        are of loggers it keeps: electrum's own filter counts them)"""
+        from electrum.logging import filter_log_for_sharing, mark_secrets_in_full_log
+        text = self.s34.seeded(1, 40_000).decode()
+        lines = text.split('\n')[:-1]
+        kept = filter_log_for_sharing(text).split('\n')[:-1]
+        self.assertEqual(([], [], False, True, [l for i, l in enumerate(lines) if i % 4 < 2]),
+                         (detectors.scan_applog(lines, []), detectors.scan_logcat(lines, []), 'version' in text,
+                          40_000 <= len(text) < 40_300, kept))
+        self.assertEqual(text, mark_secrets_in_full_log(text))      # so its end is looked for in the full log's file
+
+    def run_of(self, **answers):
+        """a Run whose device is `answers`"""
+        ctx = types.SimpleNamespace(dev=types.SimpleNamespace(logcat_offset=lambda: 0, pid=lambda: 4909), tap_item=lambda it: None,
+                                    save_evidence=lambda name: 'e')
+        r = self.s34.Run(ctx)
+        files = iter(answers['files'])
+        r.files = lambda: next(files)
+        r.ask = lambda log: (100.0, 3)
+        r.collecting = lambda log: ([], [])
+        r.cancel_button = lambda log, its: {}
+        r.tapped = lambda since, it: (answers['press'], 4)
+        r.ended = lambda since: {'first': 100.1, 'last': 102.0, 'gone': 102.1, 'ticks': 150}
+        r.no_share = lambda seconds: answers.get('share', '')
+        r.back_to_app = lambda: None
+        r.window_gone = lambda log: answers.get('gone', True)
+        return r
+
+    def test_a_cancel(self):
+        old = {'other.txt'}
+        rows = {'clean': dict(files=[old, old], press=101.0),
+                'a file': dict(files=[old, old | {'platurum-log-1.txt'}], press=101.0),
+                'a share': dict(files=[old, old], press=101.0, share='x/.ChooserActivity'),
+                'too late': dict(files=[old, old | {'platurum-log-1.txt'}], press=102.5, share='x/.ChooserActivity')}
+        got = {}
+        for k, answers in rows.items():
+            r = self.run_of(**answers)
+            try:
+                r.cancel('anonymised')
+                got[k] = r.reds.get('s34.cancelled', 'green')
+            except HarnessError as e:
+                got[k] = (str(e), dict(r.reds))
+        self.assertEqual({'clean': 'green', 'a file': ["anonymised: ['platurum-log-1.txt'] in Download after «Cancel»"],
+                          'a share': ['anonymised: «x/.ChooserActivity» came up after «Cancel»'],
+                          'too late': ('S34: the press on «Cancel» came too late for the anonymised log: 2.5 s after the consent, '
+                                       'the work 0.1-2.0 s', {})}, got)
+
+    def test_the_press_is_waited_for_and_told_by_its_place(self):
+        """the probe answers before the GUI thread has the press (smoke 3e3e482fc-20261225-112318), then with a press elsewhere"""
+        far, near = {'x': 90.0, 'y': 400.0, 't': 5.0}, {'x': 301.0, 'y': 402.0, 't': 6.5}
+        answers = iter([{'taps': [], 'count': 3}, {'taps': [far], 'count': 4}, {'taps': [far, near], 'count': 5}])
+        r = self.run_of(files=[], press=0)
+        del r.tapped
+        r.ctx.probe = types.SimpleNamespace(call=lambda cmd, since: {'result': next(answers)})
+        with mock.patch.object(self.s34.time, 'sleep'):
+            self.assertEqual((6.5, 5), r.tapped(3, {'text': 'Cancel', 'rect': [270, 380, 60, 40]}))
+
+    def test_the_death_of_the_app_is_told_once(self):
+        """the recorded logcat of crash-v56-426: the death of 4909 is the red of s34.alive; the deaths of the other processes
+        and the JNI errors stay hits of the detectors"""
+        lines = fixture('crash-v56-426-control.logcat.txt')
+        pids = iter([4909, None, 4909, None, None])
+        ctx = types.SimpleNamespace(
+            dev=types.SimpleNamespace(logcat_offset=lambda: 0, pid=lambda: next(pids), logcat_since=lambda a, b=None: lines,
+                                      stopped_pids=set()),
+            judge_logcat=lambda until: None, allowlist=lambda: [], logcat_hits=[])
+        r = self.s34.Run(ctx)
+        r.pid = 4909
+        with mock.patch.object(self.s34.time, 'sleep'):
+            r.alive('at first')
+            r.alive('one empty answer of adb')
+            with self.assertRaises(self.s34.Stop):
+                r.alive('then')
+        named = {c.id: (c.ok, c.kind) for c in r.checks()}
+        self.assertEqual({'s34.collecting': (False, 'missing'), 's34.shared': (False, 'missing'),
+                          's34.cancelled': (False, 'missing'), 's34.alive': (False, 'assert')}, named)
+        self.assertIn("then: the app's process 4909 is gone (now None): 12-05 04:04:32.716  4909  6657 F libc    : Fatal signal 6",
+                      r.reds['s34.alive'][0])
+        self.assertEqual([7047, 8247, 8678], detectors.deaths([l for _, l in ctx.logcat_hits], []))
 
 
 if __name__ == '__main__':

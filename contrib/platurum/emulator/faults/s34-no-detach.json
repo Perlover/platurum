@@ -1,0 +1,12 @@
+{
+ "id": "s34-no-detach",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.alive",
+ "br": "BR-733",
+ "why": "the threads of a shared log do not detach from the Java VM as they end: does Android abort the app, and does the check see it",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        import jnius\n        jnius.detach()\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s34-no-detach'\n",
+ "expect": "the app's process gone when the thread of the first request ends, a fatal signal in the logcat"
+}

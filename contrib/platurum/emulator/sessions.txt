@@ -24,3 +24,5 @@ S28
 # S29 (BR-679) stands alone: it changes the app's list of CAs and the device's hosts file, and opens a channel from the app
 # to the stand's CLN through the runner's relay; its faults are proven one per session (prove ONLY=S29:<fault>).
 S29
+# S34 (BR-747) stands alone: it writes tens of megabytes beside the app's logs and proves that no thread of the app aborts it.
+S34

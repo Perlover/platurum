@@ -27,3 +27,5 @@ S29
 # S30–S32 (BR-732) stand in one session, S32 last: it mines the blocks of a channel's delay (about a thousand). Each run spends
 # one of the stand's five channels with C1–C5.
 S30 S31 S32
+# S34 (BR-747) stands alone: it writes tens of megabytes beside the app's logs and watches one process of the app from the first tap to the last.
+S34

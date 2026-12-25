@@ -1,0 +1,2 @@
+• Quand vous partagez le journal, le bouton indique désormais que le fichier est en cours de création, et il est impossible d'appuyer de nouveau dessus pendant ce temps ; vous pouvez annuler la création.
+• Si l'un des emplacements de la sauvegarde des canaux n'a pas répondu pendant un certain temps, l'application se remet désormais d'elle-même à l'utiliser, sans que vous ayez à la redémarrer.

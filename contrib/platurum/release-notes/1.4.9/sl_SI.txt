@@ -1,0 +1,2 @@
+• Ko delite dnevnik, gumb zdaj kaže, da se datoteka pripravlja, in ga medtem ni mogoče pritisniti še enkrat; pripravo lahko prekličete.
+• Če se eno od mest varnostne kopije kanalov nekaj časa ni odzivalo, ga aplikacija zdaj sama spet začne uporabljati; aplikacije ni treba znova zagnati.

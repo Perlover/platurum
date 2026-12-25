@@ -1,0 +1,2 @@
+• Saat Anda membagikan log, tombolnya kini menunjukkan bahwa file sedang dibuat, dan selama itu tombol tidak dapat ditekan lagi; Anda dapat membatalkan pembuatan file.
+• Jika salah satu tempat penyimpanan cadangan saluran tidak menjawab selama beberapa waktu, aplikasi kini otomatis memakai tempat itu lagi, tanpa perlu dimulai ulang.

@@ -1,0 +1,2 @@
+• Când partajezi jurnalul, butonul arată acum că fișierul este în curs de creare, iar între timp butonul nu poate fi apăsat din nou; poți anula crearea fișierului.
+• Dacă unul dintre locurile copiei de rezervă a canalelor nu a răspuns o vreme, aplicația începe acum singură să îl folosească din nou, fără să fie nevoie să repornești aplicația.

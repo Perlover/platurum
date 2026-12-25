@@ -1,0 +1,2 @@
+• A napló megosztásakor a gomb mostantól jelzi, hogy a fájl éppen készül, és közben nem lehet újra megnyomni; a fájl készítését megszakíthatod.
+• Ha a csatornák biztonsági mentésének egyik helye egy ideig nem válaszolt, az alkalmazás mostantól magától újra használni kezdi, és ehhez nem kell újraindítani az alkalmazást.

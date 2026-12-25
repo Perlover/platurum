@@ -1,0 +1,2 @@
+• Gdy udostępniasz log, przycisk pokazuje teraz, że plik jest tworzony, a przycisku nie da się w tym czasie nacisnąć ponownie; tworzenie pliku można anulować.
+• Jeśli któreś z miejsc kopii zapasowej kanałów przez jakiś czas nie odpowiadało, aplikacja teraz sama do niego wraca, bez ponownego uruchamiania aplikacji.

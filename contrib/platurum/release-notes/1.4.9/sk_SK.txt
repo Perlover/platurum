@@ -1,0 +1,2 @@
+• Keď zdieľate denník, tlačidlo teraz ukazuje, že sa súbor vytvára, a tlačidlo sa medzitým nedá stlačiť znova; vytváranie súboru môžete zrušiť.
+• Ak niektoré z miest zálohy kanálov istý čas neodpovedalo, aplikácia sa k nemu teraz vracia sama, bez reštartu aplikácie.

@@ -1,0 +1,2 @@
+• Khi bạn chia sẻ tệp nhật kí, nút bấm giờ đây cho biết tệp đang được tạo, và trong lúc đó bạn không thể bấm lại nút bấm này; bạn có thể huỷ việc tạo tệp.
+• Nếu một nơi lưu bản sao lưu kênh đã không phản hồi trong một thời gian, ứng dụng giờ đây sẽ tự dùng lại nơi đó mà không cần khởi động lại ứng dụng.

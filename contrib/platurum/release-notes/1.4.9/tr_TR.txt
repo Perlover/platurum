@@ -1,0 +1,2 @@
+• Günlük dosyasını paylaşırken düğme artık dosyanın hazırlanmakta olduğunu gösteriyor ve bu sırada düğmeye yeniden basılamıyor; hazırlamayı iptal edebilirsiniz.
+• Kanal yedeğinin konumlarından biri bir süre yanıt vermediyse uygulama artık o konumu kendiliğinden yeniden kullanmaya başlıyor; uygulamayı yeniden başlatmak gerekmiyor.

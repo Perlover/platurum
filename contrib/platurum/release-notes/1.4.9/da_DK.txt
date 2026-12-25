@@ -1,0 +1,2 @@
+• Når du deler loggen, viser knappen nu, at filen er ved at blive oprettet, og du kan ikke trykke på knappen igen imens; du kan annullere oprettelsen.
+• Hvis et backupsted til dine kanaler ikke svarede i et stykke tid, begynder appen nu selv at bruge det igen, uden at appen skal genstartes.

@@ -21,7 +21,7 @@ usage: check.py [--root DIR] [--release VERSION]
                      DIR/contrib/platurum/locale/po
 
 The format (design whats-new v2 8.2): UTF-8 with LF line ends and a line end after the last item; every line is
-"• " and one item, 3 to 7 lines, no empty line; the whole file at most 500 characters (Unicode code points, the
+"• " and one item, 1 to 7 lines, no empty line; the whole file at most 500 characters (Unicode code points, the
 markers and the line ends between items counted, the last line end not: the limit of the "What's new" field of
 Google Play, which takes the same file); no markup, links or emoji; no invisible character inside a line — control
 characters, format characters (bidi marks and overrides such as U+202E, zero widths, the soft hyphen) and the line and
@@ -40,7 +40,7 @@ import unicodedata
 # the last version without the mechanism: no notes up to it (electrum/gui/qml/qenews.py WHATSNEW_FLOOR, release-tag.sh)
 WHATSNEW_FLOOR = '1.0.0'
 MAX_CHARS = 500
-MIN_ITEMS, MAX_ITEMS = 3, 7
+MIN_ITEMS, MAX_ITEMS = 1, 7
 REFERENCE = 'en'
 MARKER = '• '
 

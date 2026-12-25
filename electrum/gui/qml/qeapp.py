@@ -380,10 +380,19 @@ class _LogRun:
         self.save = save
         self.short_text = short_text  # of the log, for where no file can be shared
         self.cancelled = False  # written by the GUI thread only
+        self.cancel = None  # type: Optional[Callable[[_LogRun], None]]  # QEAppController._cancel_log_run
         # what the thread made: one of the three
         self.message = ''  # why there is nothing to share
         self.text = None  # type: Optional[str]
         self.uri = None  # a Java object: made on the thread, taken out of here by the GUI thread (_on_full_log_ready)
+
+    def on_window_gone(self) -> None:
+        """The slot of the window: it closes, or it is destroyed. Platurum (BR-755): a method of the run, never a function
+        made for the window. PyQt holds the object of a method weakly; a function it holds itself and shows to the garbage
+        collector as held by the window. One that led to the run, and so back to the window, was garbage as soon as nothing
+        else held the run: the collector emptied it, the window, still alive in Qt, called it as it was destroyed, and the
+        process crashed."""
+        self.cancel(self)
 
     def between_parts(self) -> None:
         """The thread calls this often: the GUI thread gets its turn, and a run that was cancelled ends here."""
@@ -2162,8 +2171,9 @@ class QEAppController(BaseCrashReporter, QObject):
             work()
             return
         # (as the closing starts, not when it has ended: a file that is ready in between must not be shared)
-        window.aboutToHide.connect(lambda: self._cancel_log_run(run))
-        window.destroyed.connect(lambda: self._cancel_log_run(run))
+        run.cancel = self._cancel_log_run
+        window.aboutToHide.connect(run.on_window_gone)
+        window.destroyed.connect(run.on_window_gone)
         window.setProperty('collectingText', _('Collecting the log...'))
         window.setProperty('collecting', True)
         self._when_drawn(work)
@@ -2334,7 +2344,8 @@ class QEAppController(BaseCrashReporter, QObject):
 
     def _on_full_log_consent_closed(self):
         dialog, self._full_log_consent = self._full_log_consent, None
-        if dialog is None:
+        # Platurum (BR-755): deleted from Python while its way out ran, it still says `closed`, with its Python side gone
+        if dialog is None or _is_deleted(dialog):
             return
         for signal, slot in ((dialog.accepted, self._on_full_log_consent_accepted),
                              (dialog.closed, self._on_full_log_consent_closed),

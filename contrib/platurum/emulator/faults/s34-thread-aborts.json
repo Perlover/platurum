@@ -1,0 +1,12 @@
+{
+ "id": "s34-thread-aborts",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.alive",
+ "br": "BR-733",
+ "why": "the app dies as the thread of a shared log ends: what an abort of the Java VM at that moment would be (H5 of the README: no fault of the detach was seen to bring one about, so the death itself is put there)",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        import jnius\n        jnius.detach()\n",
+ "new": "        import os\n        _platurum_fault = 'PLATURUM-FAULT s34-thread-aborts'\n        os.abort()\n",
+ "expect": "the app's process gone when the thread of the first request ends, a fatal signal in the logcat"
+}

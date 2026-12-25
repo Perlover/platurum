@@ -1,6 +1,6 @@
 """S34 share-log (BR-747; the behaviour: BR-733): «Share log file» and «Share full log file» on a real Android. The log is
 collected and its file written by a thread of its own; that thread, and the one that deletes the file of a cancelled
-request, call Java - a thread that ends attached to the Java VM aborts the app, and no desktop run can see it.
+request, call Java - what ends the app there (an abort of the Java VM) no desktop run can see.
 
 Stand Ф0. INJECTED: the app's log directory gets SEED_FILES files of an invented log (`seeded`, names older than any real
 one), so that the app reads its full 20 MB and the work lasts long enough for a press to land inside it; removed at the
@@ -21,7 +21,7 @@ Named checks, each with its fault:
   s34.shared     - the chooser, the window closed on return, the file, both logs (no fault of its own);
   s34.cancelled  - no «Share», no file after a cancel, both logs <- s34-cancel-keeps-file [py]; and after a
                    «Cancel» at the sight of the file (no fault turns that part red);
-  s34.alive      - one process from before the first tap to ALIVE_S after the last one <- s34-no-detach [py].
+  s34.alive      - one process from before the first tap to ALIVE_S after the last one <- s34-thread-aborts [py].
 The work is seen from outside: a loop on the device reads every thread of the app (/proc/<pid>/task/*/stat); the thread that
 was born after the consent and used the processor is the work. A cancel pressed when that thread was not alive proves
 nothing: a harness error, never green.
@@ -40,7 +40,7 @@ from emutest.runner import Check
 ID = 'S34'
 TITLE = 'share-log'
 FAULTS = {'s34-button-on': 's34.collecting', 's34-full-button-on': 's34.collecting', 's34-cancel-keeps-file': 's34.cancelled',
-          's34-no-detach': 's34.alive'}
+          's34-thread-aborts': 's34.alive'}
 STIMULI = ()
 NAMED = ('s34.collecting', 's34.shared', 's34.cancelled', 's34.alive')
 NO_RETRY = ('s34.cancelled', 's34.alive')        # one red of them is the defect (runner.smoke)

@@ -1,0 +1,12 @@
+{
+ "id": "s32-no-sweep",
+ "layer": "py",
+ "scenario": "S32",
+ "check": "s32.swept",
+ "br": "BR-732",
+ "why": "a live channel finds nothing to take in its own commitment: after the CSV the wallet's to_local stays there",
+ "target": "electrum/lnchannel.py",
+ "old": "        return sweep_our_ctx(chan=self, ctx=ctx)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s32-no-sweep'\n        return None\n",
+ "expect": "to_local unspent after the CSV, the bound and a block"
+}

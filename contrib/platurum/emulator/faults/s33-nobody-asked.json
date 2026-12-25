@@ -1,0 +1,12 @@
+{
+ "id": "s33-nobody-asked",
+ "layer": "py",
+ "scenario": "S33",
+ "check": "s33.closed",
+ "br": "BR-259",
+ "why": "the inventory's fault of restore-file-request-close: the confirmed request finds no imported record to ask for, no node is asked",
+ "target": "electrum/gui/qml/qechannelrestore.py",
+ "old": "        cids = self.requestable()\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s33-nobody-asked'\n        cids = []\n",
+ "expect": "the live node's funding unspent, no window about a silent node"
+}

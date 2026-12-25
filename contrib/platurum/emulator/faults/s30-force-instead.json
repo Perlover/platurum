@@ -1,0 +1,12 @@
+{
+ "id": "s30-force-instead",
+ "layer": "py",
+ "scenario": "S30",
+ "check": "s30.chain.close",
+ "br": "BR-732",
+ "why": "the inventory's fault of close-cooperative: the page's «cooperative» goes to the core's force-close; the page still says «Channel closed»",
+ "target": "electrum/gui/qml/qechanneldetails.py",
+ "old": "                    self._wallet.wallet.network.run_from_another_thread(self._wallet.wallet.lnworker.close_channel(channel_id))\n",
+ "new": "                    _platurum_fault = 'PLATURUM-FAULT s30-force-instead'\n                    self._wallet.wallet.network.run_from_another_thread(self._wallet.wallet.lnworker.force_close_channel(channel_id))\n",
+ "expect": "the funding spent by the wallet's commitment: anchors and a CSV output, W1 paid nothing at once"
+}

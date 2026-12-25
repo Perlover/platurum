@@ -1,0 +1,1 @@
+• Keď zdieľate denník, tlačidlo teraz ukazuje, že sa súbor vytvára, a tlačidlo sa medzitým nedá stlačiť znova; vytváranie súboru môžete zrušiť.

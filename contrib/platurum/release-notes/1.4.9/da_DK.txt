@@ -1,0 +1,1 @@
+• Når du deler loggen, viser knappen nu, at filen er ved at blive oprettet, og du kan ikke trykke på knappen igen imens; du kan annullere oprettelsen.

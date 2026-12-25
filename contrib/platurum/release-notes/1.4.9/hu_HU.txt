@@ -1,0 +1,1 @@
+• A napló megosztásakor a gomb mostantól jelzi, hogy a fájl éppen készül, és közben nem lehet újra megnyomni; a fájl készítését megszakíthatod.

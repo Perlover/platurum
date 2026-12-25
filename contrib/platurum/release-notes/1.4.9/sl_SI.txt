@@ -1,0 +1,1 @@
+• Ko delite dnevnik, gumb zdaj kaže, da se datoteka pripravlja, in ga medtem ni mogoče pritisniti še enkrat; pripravo lahko prekličete.

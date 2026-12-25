@@ -28,13 +28,34 @@ class _App:
 
     def __init__(self, config):
         self.config = config
-        self._log_file_busy = False
         self.logger = get_logger('test_qml_share_log')
         self.userNotify = _Signal()
-        self._logFileReady = _Signal()
+        self._fullLogReady = _Signal()
+        self._log_run = None
+        self._log_run_lock = threading.Lock()
+        self._ended_log_runs = []
+        self.saved = []  # (filename, text) of the files put into Downloads
 
     def isAndroid(self):
         return True
+
+    _start_log_run = qeapp.QEAppController._start_log_run
+    _work_on_log = qeapp.QEAppController._work_on_log
+    _make_log_file = qeapp.QEAppController._make_log_file
+
+    def share(self) -> str:
+        """the product's slot and its thread, on a phone with Android 15 where a file can be put into Downloads:
+        the text of the file"""
+        from unittest import mock
+        with mock.patch.object(qeapp, 'systemSdkVersion', 35, create=True), \
+                mock.patch.object(qeapp, '_save_text_to_downloads',
+                                  lambda filename, text: self.saved.append((filename, text)) or 'content://1'):
+            qeapp.QEAppController.shareLogFile(self)
+            assert self._fullLogReady.event.wait(30)
+        (run,) = self._ended_log_runs
+        assert run.message == '', run.message
+        ((_filename, text),) = self.saved
+        return text
 
 
 class TestShareLogFile(unittest.TestCase):
@@ -42,11 +63,7 @@ class TestShareLogFile(unittest.TestCase):
 
     def _share(self, path) -> str:
         app = self._app = _App(SimpleConfig({'electrum_path': path}))
-        qeapp.QEAppController.shareLogFile(app)
-        self.assertTrue(app._logFileReady.event.wait(30))
-        text, error = app._logFileReady.calls[0]
-        self.assertEqual('', error)
-        return text
+        return app.share()
 
     def test_the_same_labels_in_every_share_also_after_a_restart(self):
         with tempfile.TemporaryDirectory() as path:
@@ -87,7 +104,7 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
             finally:
                 electrum_logging.set_file_logging(config, False)
         lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
-        self.assertIn('Platurum version: 1.4.8', lines)
+        self.assertIn('Platurum version: 1.4.9', lines)
         self.assertIn('Electrum version: 4.9.0 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
 
     def test_the_shared_file_names_the_test_package(self):
@@ -108,7 +125,7 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
             finally:
                 electrum_logging.set_file_logging(config, False)
         lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
-        i = lines.index('Platurum version: 1.4.8')
+        i = lines.index('Platurum version: 1.4.9')
         self.assertEqual('Platurum package: app.platurum.test.electrum', lines[i + 1])
 
 
@@ -186,11 +203,7 @@ def share_log_file(path) -> str:
     from unittest import mock
     app = _App(SimpleConfig({'electrum_path': path, 'logs_sharing_key': GOLDEN_KEY}))
     with mock.patch.dict('os.environ', {'HOME': '/home-of-no-fixture'}):
-        qeapp.QEAppController.shareLogFile(app)
-        assert app._logFileReady.event.wait(30)
-    text, error = app._logFileReady.calls[0]
-    assert error == '', error
-    return text
+        return app.share()
 
 
 class TestTheAnonymisedFileIsUnchanged(unittest.TestCase):

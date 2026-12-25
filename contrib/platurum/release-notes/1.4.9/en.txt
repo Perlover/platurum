@@ -1,0 +1,1 @@
+• When you share the log, the button now shows that the file is being made and cannot be pressed again until it is ready; you can cancel.

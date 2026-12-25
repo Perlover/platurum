@@ -1,0 +1,1 @@
+• Quando você compartilha o log, o botão agora mostra que o arquivo está sendo criado e, enquanto isso, não dá para tocar no botão de novo; você pode cancelar a criação.

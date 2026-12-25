@@ -1,0 +1,1 @@
+• Quando condividi il registro, il pulsante ora indica che il file è in fase di creazione e nel frattempo non può essere premuto di nuovo; puoi annullare la creazione.

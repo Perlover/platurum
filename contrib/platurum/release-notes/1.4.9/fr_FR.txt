@@ -1,0 +1,1 @@
+• Quand vous partagez le journal, le bouton indique désormais que le fichier est en cours de création, et il est impossible d'appuyer de nouveau dessus pendant ce temps ; vous pouvez annuler la création.

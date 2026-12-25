@@ -1,0 +1,1 @@
+• Al compartir el registro, el botón ahora indica que el archivo se está creando, y mientras tanto el botón no se puede volver a pulsar; puede cancelar la creación.

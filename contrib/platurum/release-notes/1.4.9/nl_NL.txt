@@ -1,0 +1,1 @@
+• Als je de log deelt, laat de knop nu zien dat het bestand wordt gemaakt en kun je er intussen niet nog een keer op drukken; je kunt het maken van het bestand annuleren.

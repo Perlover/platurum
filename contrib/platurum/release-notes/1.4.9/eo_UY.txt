@@ -1,0 +1,1 @@
+• Kiam vi kunhavigas la protokolon, la butono nun montras, ke la dosiero estas kreata, kaj dume ne eblas premi la butonon denove; vi povas nuligi la kreadon.

@@ -14,7 +14,7 @@ from .transaction import Transaction, TxOutpoint
 from .logging import Logger
 from .address_synchronizer import TX_HEIGHT_LOCAL, AddressSynchronizer
 from .lnutil import REDEEM_AFTER_DOUBLE_SPENT_DELAY
-from .lnsweep import KeepWatchingTXO, SweepInfo, MaybeSweepInfo
+from .lnsweep import KeepWatchingTXO, SweepInfo, MaybeSweepInfo, describe_ctx_without_pcp
 
 if TYPE_CHECKING:
     from .network import Network
@@ -243,6 +243,11 @@ class LNWatcher(Logger, EventListener):
                 # in case a single sweep crashes we keep sweeping the other outputs
                 self.logger.exception(f"failed to sweep {prevout=}")
                 keep_watching = True
+        if not is_local_ctx:
+            self.lnworker.reopen_redeemed_channel(chan, closing_tx, sweep_info_dict)
+        if not is_local_ctx and not chan.is_backup():
+            if msg := describe_ctx_without_pcp(chan=chan, ctx=closing_tx):
+                chan.logger.warning(msg, only_once=True)
         return keep_watching
 
     def _sweep_ctx_output(

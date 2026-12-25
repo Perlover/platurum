@@ -69,6 +69,7 @@ from .bitcoin import dust_threshold
 if TYPE_CHECKING:
     from .lnworker import LNWallet
     from .json_db import StoredDict
+    from .simple_config import SimpleConfig
 
 
 # channel flags
@@ -148,6 +149,7 @@ state_transitions = [
     (cs.FORCE_CLOSING, cs.CLOSED),
     (cs.FORCE_CLOSING, cs.REDEEMED),
     (cs.CLOSED, cs.REDEEMED),
+    (cs.REDEEMED, cs.CLOSED),  # Platurum (BR-329): see LNWallet.reopen_redeemed_channel
     (cs.OPENING, cs.REDEEMED),  # channel never funded (dropped from mempool)
     (cs.PREOPENING, cs.REDEEMED),  # channel never funded
 ]
@@ -579,6 +581,16 @@ class AbstractChannel(Logger, ABC):
         pass
 
 
+def sweep_is_dust_at_floor(config: 'SimpleConfig', info: SweepInfo) -> bool:
+    """Platurum (BR-322, BR-329): the arithmetic of ChannelBackup._justice_dust_at_floor, see there. For inputs without a
+    txout of their own (TxBatch.is_dust never refuses those that have one)"""
+    policy = FeePolicy(config.FEE_POLICY_LIGHTNING)
+    if policy.method in (FeeMethod.ETA, FeeMethod.MEMPOOL):
+        policy = FeePolicy(f'feerate:{FEERATE_DEFAULT_RELAY}')
+    size = 84 + len(info.txin.make_witness(71 * b'\x00')) // 4  # as TxBatch.is_dust: no batching, to p2wpkh
+    return info.txin.value_sats() - policy.estimate_fee(size) <= dust_threshold()
+
+
 @dataclasses.dataclass(frozen=True)
 class _JusticeView:
     """Platurum (BR-297, plan v1 P1): what sweep_their_ctx_justice reads of a channel — the two configs and the keys —
@@ -752,11 +764,7 @@ class ChannelBackup(AbstractChannel):
         FEERATE_DEFAULT_RELAY (fee_policy.impose_hard_limits_on_fee), `feerate:R` is the person's R, `fixed:N` is N — computed
         by FeePolicy's own arithmetic, read on every call. True: the batcher refuses this input at every rate of the policy,
         so the watcher can never take it"""
-        policy = FeePolicy(self.lnworker.config.FEE_POLICY_LIGHTNING)
-        if policy.method in (FeeMethod.ETA, FeeMethod.MEMPOOL):
-            policy = FeePolicy(f'feerate:{FEERATE_DEFAULT_RELAY}')
-        size = 84 + len(info.txin.make_witness(71 * b'\x00')) // 4  # as TxBatch.is_dust: no batching, to p2wpkh
-        return info.txin.value_sats() - policy.estimate_fee(size) <= dust_threshold()
+        return sweep_is_dust_at_floor(self.lnworker.config, info)
 
     def _saved_state_published(self) -> bool:
         try:

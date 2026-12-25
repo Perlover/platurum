@@ -433,11 +433,12 @@ class TestTheRequest(_Behind):
         self.assertEqual((True, False, False), (flag_at_proof, a0.should_request_force_close,
                                                 a0.should_try_to_reestablish_peer()))
 
-    async def test_r_nodefirst_recorded(self):  # E3 (BR-329): the node closes before any proof — no point, no sweep
+    async def test_r_nodefirst_recorded(self):  # E3 (BR-329): the node closes before any proof — no point, to_remote is swept
         alice, bob, a, b, a0 = self.old_and_new()
         self.mark(alice, a0, a.get_latest_ctn(LOCAL))
         their_ctn, point, swept = self.money(a0, b)
-        self.assertEqual((2, False, False, None), (their_ctn, point, swept, sweep_their_ctx(chan=a0, ctx=b.force_close_tx())))
+        names = sorted(s.name for s in sweep_their_ctx(chan=a0, ctx=b.force_close_tx()).values())
+        self.assertEqual((2, False, True, ['remote_anchor', 'their_ctx_to_remote']), (their_ctn, point, swept, names))
 
     async def test_r_restart_recorded(self):  # E4: the press is not stored; after a rebuild the proof sets no flag
         alice, bob, a, b, a0 = self.old_and_new()

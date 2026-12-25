@@ -12,7 +12,8 @@ from .bitcoin import redeem_script_to_address, construct_witness
 from . import descriptor
 from . import bitcoin
 
-from .lnutil import (make_commitment_output_to_remote_address, make_commitment_output_to_local_witness_script,
+from .lnutil import (make_commitment_output_to_remote_address, make_commitment_output_to_anchor_address,
+                     make_commitment_output_to_local_witness_script,
                      derive_privkey, derive_pubkey, derive_blinded_pubkey, derive_blinded_privkey,
                      make_htlc_tx_witness, make_htlc_tx_with_open_channel, UpdateAddHtlc,
                      LOCAL, REMOTE, make_htlc_output_witness_script,
@@ -556,6 +557,84 @@ def sweep_their_ctx_to_remote_backup(
 
 
 
+def is_commitment_tx(tx: Transaction) -> bool:
+    """Whether tx, which spends the funding output, is a commitment tx: BOLT-03 fixes the upper bytes of its locktime and
+    nsequence, and a collaborative close has other ones. The remote cannot fake this: a tx that spends the funding output
+    needs our signature, which covers both fields."""
+    return tx.inputs()[0].nsequence >> 24 == 0x80 and tx.locktime >> 24 == 0x20
+
+
+def sweep_their_ctx_without_pcp(
+        *, chan: 'Channel',
+        ctx: Transaction) -> Optional[Dict[str, SweepInfo]]:
+    """Handle the case when the remote force-closes with a ctx for which we do not know their per-commitment point:
+    we have lost state, and they did not send us the point in channel_reestablish (or sent the one of another ctx).
+
+    The scripts of to_remote and of our anchor do not depend on the point. All other outputs do: we cannot claim them.
+    """
+    if not chan.has_anchors() or not is_commitment_tx(ctx):
+        return None  # note: without anchors, to_remote is an address of the wallet
+    our_payment_privkey = ecc.ECPrivkey(chan.get_payment_basepoint_privkey())
+    to_remote_address = make_commitment_output_to_remote_address(
+        our_payment_privkey.get_public_key_bytes(compressed=True), has_anchors=True)
+    output_idxs = ctx.get_output_idxs_from_address(to_remote_address)
+    if not output_idxs:
+        return None
+    txs = {}  # type: Dict[str, SweepInfo]
+    if txin := sweep_ctx_anchor(ctx=ctx, multisig_key=chan.keys.multisig_key):
+        txs[txin.prevout.to_str()] = SweepInfo(
+            name='remote_anchor',
+            our_cltv_abs=None,
+            txin=txin,
+            txout=None,
+            can_be_contested=False,
+            dust_override=True,
+        )
+    if txin := sweep_their_ctx_to_remote(
+            ctx=ctx,
+            output_idx=output_idxs.pop(),
+            our_payment_privkey=our_payment_privkey,
+            has_anchors=True,
+    ):
+        txs[txin.prevout.to_str()] = SweepInfo(
+            name='their_ctx_to_remote',
+            our_cltv_abs=None,
+            txin=txin,
+            txout=None,
+            can_be_contested=False,
+            dust_override=False,
+        )
+    return txs
+
+
+def describe_ctx_without_pcp(*, chan: 'Channel', ctx: Transaction) -> Optional[str]:
+    """For the log: what we can and cannot claim of a ctx that is not ours, if we do not know the per-commitment point
+    of the remote for it. None if we know the point, or if ctx is not a commitment tx.
+    note: has no values that change from call to call, so that it can be logged only once
+    """
+    if not is_commitment_tx(ctx) or extract_ctx_secrets(chan, ctx):
+        return None
+    to_remote_address = make_commitment_output_to_remote_address(
+        chan.config[LOCAL].payment_basepoint.pubkey, has_anchors=chan.has_anchors())
+    to_remote_idxs = ctx.get_output_idxs_from_address(to_remote_address)
+    known_idxs = set(to_remote_idxs)
+    if chan.has_anchors():
+        for config in (chan.config[LOCAL], chan.config[REMOTE]):
+            known_idxs |= ctx.get_output_idxs_from_address(
+                make_commitment_output_to_anchor_address(config.multisig_key.pubkey))
+    if not to_remote_idxs:
+        to_remote = "not there"
+    elif chan.has_anchors():
+        to_remote = "can be swept"
+    else:
+        to_remote = "is an address of the wallet"
+    others = [f"{idx}: {o.value} sat" for idx, o in enumerate(ctx.outputs()) if idx not in known_idxs]
+    return (
+        f"closed by a commitment tx with ctn={extract_ctn_from_tx_and_chan(ctx, chan)}, "
+        f"for which we do not know the per-commitment point of the remote. our to_remote output {to_remote}. "
+        f"cannot claim any of the other outputs, there might be HTLCs among them: {others}")
+
+
 def sweep_their_ctx(
         *, chan: 'Channel',
         ctx: Transaction) -> Optional[Dict[str, MaybeSweepInfo]]:
@@ -576,7 +655,7 @@ def sweep_their_ctx(
     our_conf, their_conf = get_ordered_channel_configs(chan=chan, for_us=True)
     x = extract_ctx_secrets(chan, ctx)
     if not x:
-        return
+        return sweep_their_ctx_without_pcp(chan=chan, ctx=ctx)
     ctn, their_pcp, is_revocation, per_commitment_secret = x
     # to_local
     our_revocation_pubkey = derive_blinded_pubkey(our_conf.revocation_basepoint.pubkey, their_pcp)

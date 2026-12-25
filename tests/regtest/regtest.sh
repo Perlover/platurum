@@ -590,6 +590,66 @@ if [[ $1 == "redeem_received_htlcs" ]]; then
 fi
 
 
+if [[ $1 == "remote_closes_ahead_of_old_wallet" ]]; then
+    # alice's wallet file is replaced with an old one. bob force closes while she is away, so she never gets
+    # the per-commitment point of his ctx. she redeems to_remote.
+    wait_for_balance alice 1
+    echo "alice opens channel"
+    bob_node=$($bob nodeid)
+    channel=$($alice open_channel $bob_node 0.15 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    wallet=/tmp/alice/regtest/wallets/default_wallet
+    $alice stop
+    cp $wallet /tmp/alice/old_wallet
+    $alice daemon -d
+    $alice load_wallet
+    wait_until_channel_open alice
+    for i in 1 2; do
+        request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+        echo "alice pays"
+        $alice lnpay $request
+        wait_until_htlcs_settled alice
+    done
+    $alice stop
+    cp /tmp/alice/old_wallet $wallet
+    echo "bob force closes"
+    ctx_id=$($bob close_channel $channel --force)
+    new_blocks 1
+    $alice daemon -d
+    $alice load_wallet
+    wait_until_channel_state alice CLOSED
+    # to_remote is the only output that is worth more than bob's to_local (0.02) and the anchors
+    output=$($bitcoin_cli getrawtransaction $ctx_id true | jq '.vout | max_by(.value) | .n')
+    # CSV 1: the sweep can be broadcast already
+    wait_until_spent $ctx_id $output
+    if [[ $($alice list_channels | jq -r '.[0].state') != "CLOSED" ]]; then
+        echo "alice does not watch the channel until her sweep is mined"
+        exit 1
+    fi
+    new_blocks 1
+    # the tx that spends it is in that block, and pays alice all of it but the fee (as bitcoind counts it)
+    sweep=$($bitcoin_cli getblock $($bitcoin_cli getbestblockhash) 2 | jq --arg id $ctx_id --argjson n $output \
+        '.tx[] | select(any(.vin[]; .txid == $id and .vout == $n))')
+    to_remote_sat=$($bitcoin_cli getrawtransaction $ctx_id true | jq --argjson n $output '.vout[$n].value * 1e8 | round')
+    fee_sat=$(echo "$sweep" | jq '.fee * 1e8 | round')
+    address=$(echo "$sweep" | jq -r '.vout[0].scriptPubKey.address')
+    wait_for_chain_tip alice
+    received_sat=$($alice getaddressbalance $address | jq '.confirmed | tonumber * 1e8 | round')
+    echo "to_remote: $to_remote_sat sat, fee: $fee_sat sat, received: $received_sat sat"
+    if [[ $(echo "$sweep" | jq '.vin + .vout | length') != 2 || $($alice ismine $address) != "true" \
+            || $received_sat != $((to_remote_sat - fee_sat)) ]]; then
+        echo "alice did not get to_remote"
+        exit 1
+    fi
+    # rough: 1 BTC, minus two payments of 0.01, minus the fees of three txs. without the sweep it is below 0.85
+    wait_for_balance alice 0.97
+    new_blocks 30
+    wait_until_channel_state alice REDEEMED
+    $alice getbalance
+fi
+
+
 if [[ $1 == "breach_with_unspent_htlc" ]]; then
     $bob enable_htlc_settle false
     wait_for_balance alice 1

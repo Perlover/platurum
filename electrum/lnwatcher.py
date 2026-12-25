@@ -14,7 +14,7 @@ from .transaction import Transaction, TxOutpoint
 from .logging import Logger
 from .address_synchronizer import TX_HEIGHT_LOCAL, AddressSynchronizer
 from .lnutil import REDEEM_AFTER_DOUBLE_SPENT_DELAY
-from .lnsweep import KeepWatchingTXO, SweepInfo, MaybeSweepInfo
+from .lnsweep import KeepWatchingTXO, SweepInfo, MaybeSweepInfo, describe_ctx_without_pcp
 
 if TYPE_CHECKING:
     from .network import Network
@@ -232,6 +232,9 @@ class LNWatcher(Logger, EventListener):
         self._pending_force_closes.pop(chan, None)  # recomputed below
         # detect who closed and get information about how to claim outputs
         is_local_ctx, sweep_info_dict = chan.get_ctx_sweep_info(closing_tx)
+        if not is_local_ctx and not chan.is_backup():
+            if msg := describe_ctx_without_pcp(chan=chan, ctx=closing_tx):
+                chan.logger.warning(msg, only_once=True)
         # note: we need to keep watching *at least* until the closing tx is deeply mined,
         #       possibly longer if there are TXOs to sweep
         keep_watching = not self.adb.is_deeply_mined(closing_tx.txid())
@@ -243,6 +246,8 @@ class LNWatcher(Logger, EventListener):
                 # in case a single sweep crashes we keep sweeping the other outputs
                 self.logger.exception(f"failed to sweep {prevout=}")
                 keep_watching = True
+        if not is_local_ctx:
+            self.lnworker.reopen_redeemed_channel(chan, closing_tx, sweep_info_dict)
         return keep_watching
 
     def _sweep_ctx_output(

@@ -80,7 +80,8 @@ from .lntransport import (
 )
 from .lnpeer import Peer, LN_P2P_NETWORK_TIMEOUT
 from .bolt11 import encode_bolt11_invoice, BOLT11Addr, decode_bolt11_invoice
-from .lnchannel import Channel, AbstractChannel, ChannelState, PeerState, HTLCWithStatus, ChannelBackup
+from .lnchannel import Channel, AbstractChannel, ChannelState, PeerState, HTLCWithStatus, ChannelBackup, sweep_is_dust_at_floor
+from .lnsweep import SweepInfo, MaybeSweepInfo
 from .lnrater import LNRater
 from .lnutil import (
     get_compressed_pubkey_from_bech32, serialize_htlc_key, deserialize_htlc_key, PaymentFailure, generate_keypair,
@@ -6818,6 +6819,31 @@ class LNWallet(Logger):
                 chan.should_request_force_close = False
         except Exception:
             pass
+
+    def reopen_redeemed_channel(
+            self, chan: AbstractChannel, closing_tx: Transaction, sweep_info_dict: Mapping[str, MaybeSweepInfo]) -> bool:
+        """Platurum (BR-329): a channel the remote closed was REDEEMED while an output of ours was still there: older
+        versions did not see it. Back to CLOSED until its sweep is mined: meanwhile the channel cannot be deleted, and
+        the backup of the channels carries it. Called by lnwatcher, with what can be swept from a closing_tx that is not
+        our ctx. Nothing is remembered: once the spender is verified, the condition is false for good. An output that is
+        not worth its sweep at the lowest fee does not count: the channel would stay CLOSED forever."""
+        if chan.is_backup() or not chan.is_redeemed():
+            return False
+        adb = self.wallet.adb
+        if not adb.is_up_to_date() or not adb.db.is_in_verified_tx(closing_tx.txid()):
+            return False
+        for prevout, sweep_info in sweep_info_dict.items():
+            if not isinstance(sweep_info, SweepInfo) or sweep_info.is_anchor():
+                continue
+            spender_txid = adb.get_spender(prevout)
+            if spender_txid and adb.db.is_in_verified_tx(spender_txid):
+                continue
+            if sweep_is_dust_at_floor(self.config, sweep_info):
+                continue
+            self.logger.info(f'reopening redeemed channel {chan.get_id_for_log()}: {sweep_info.name} is not swept yet')
+            chan.set_state(ChannelState.CLOSED)
+            return True
+        return False
 
     async def close_channel(self, chan_id):
         chan = self._channels[chan_id]

@@ -1237,6 +1237,9 @@ class TestTheTreesVersion(_NewsBase):
         en.markSeen('whatsnew')
         self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.4.10'}, '1.4.8'))
         self.assertEqual(en.lit, [])
+        # the sheet opened once more shows the same: 1.4.10 is newer than 1.4.9 there too (BR-761, review)
+        self.assertEqual(en.notes(), [{'version': '1.4.10', 'items': self.EN_1_4_10},
+                                      {'version': '1.4.9', 'items': self.EN_1_4_9}])
 
     def test_an_update_from_1_4_7_seen(self):
         # 1.4.8 to 1.4.9 skipped: the sheet shows the lines of 1.4.10 and 1.4.9 above the four lines of 1.4.8

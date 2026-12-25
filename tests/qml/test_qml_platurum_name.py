@@ -421,14 +421,31 @@ class TestLogShare(unittest.TestCase):
 
     def _fake(self):
         shared = []
-        fake = SimpleNamespace(logger=mock.Mock(), userNotify=_Signal(), _log_file_busy=True,
+        fake = SimpleNamespace(logger=mock.Mock(), userNotify=_Signal(), config=None, MAX_SHARED_LOG_SIZE=1,
+                               _log_run=None, isAndroid=lambda: True,
                                doShare=lambda data, title: shared.append((data, title)))
         return fake, shared
+
+    @staticmethod
+    def _share(fake, text):
+        """The product's slot makes the run; what its thread does with the collected `text`, and then what the GUI
+        thread does with the file (BR-733: before it, one method did both)."""
+        runs = []
+        fake._start_log_run = runs.append
+        with mock.patch.object(qeapp, 'what_identifies_us_in_logs', lambda wallets: {}), \
+                mock.patch.object(qeapp, 'log_sharing_key', lambda config: b''), \
+                mock.patch.object(qeapp.QEDaemon, 'instance', None):
+            QEAppController.shareLogFile(fake)
+        (run,) = runs
+        run.collect = lambda between_parts: text
+        run.between_parts = lambda: None
+        QEAppController._make_log_file(fake, run)
+        QEAppController._share_log_run(fake, run, run.uri)
 
     def test_android_9_shares_the_text_under_the_platurum_title(self):
         fake, shared = self._fake()
         with mock.patch.object(qeapp, 'systemSdkVersion', 28, create=True):
-            QEAppController._on_log_file_ready(fake, 'line 1\nline 2\n', '')
+            self._share(fake, 'line 1\nline 2\n')
         self.assertEqual(shared, [('line 1\nline 2\n', 'Platurum log')])
         fake.logger.exception.assert_not_called()
 
@@ -441,7 +458,7 @@ class TestLogShare(unittest.TestCase):
                 mock.patch.object(qeapp, '_share_file', lambda uri, title: files.append((uri, title))), \
                 mock.patch.object(qeapp, 'time',
                                   SimpleNamespace(strftime=lambda fmt: {'%Y%m%d-%H%M%S': '20261119-051500'}[fmt])):
-            QEAppController._on_log_file_ready(fake, 'line 1\n', '')
+            self._share(fake, 'line 1\n')
         fake.logger.exception.assert_not_called()
         self.assertEqual(saved, [('platurum-log-20261119-051500.txt', 'line 1\n')])
         self.assertEqual(files, [('content://downloads/7', 'Platurum log')])

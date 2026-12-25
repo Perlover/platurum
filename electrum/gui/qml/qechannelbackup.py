@@ -57,6 +57,9 @@ RETRY_TEMPORARY = (10, 60, 300, 900)  # s: the retries after a temporary error, 
 # BR-722 (track drive-offline, plan v2 D2): a cloud place is named `no_access` at this counted refusal of the provider; a refusal
 # counts when the wallet was connected and retry_delays[0] passed since the last counted one
 REFUSALS_NAMED = 2
+# BR-725 (track copy-heals, plan v2 D2): a file place whose document Android does not find is named `gone` once that answer has held for
+# retry_delays[GONE_HOLD] since the first one (the last delay of a shorter row)
+GONE_HOLD = 1
 LOCKED_POLL = 5.0                   # s: a locked wallet is looked at again (no I/O)
 # Platurum (BR-299, track state-carry, plan v2 D3; design state-lock §12 Р-5 (а)): the wallet's package carries field 5 —
 # the state records of channels imported from another instance — only while this is on. OFF in state-carry: the
@@ -1359,8 +1362,13 @@ class _PlaceWriter:
         if error == 'io':
             _logger.info(f'channel backup: place {self.place_id}: io at {step}')
         if not getattr(e, 'passing', False):
-            self.owner._set_place_error(self.place_id, error)
-            return PlaceResult(False, error)
+            # BR-728, BR-725 (track copy-heals, plan v2 D1, D2): a cause that may pass although it is told at once; a document not
+            # found that is not confirmed yet; a provider that did not answer — on the read only (check E2): a document that was read
+            # is there, whatever its write or its read-back says
+            marks = {k: True for k, on in (('heals', getattr(e, 'heals', False)), ('unconfirmed', getattr(e, 'unconfirmed', False)),
+                                           ('unanswered', step == 'read' and getattr(e, 'unanswered', False))) if on}
+            recorded = self.owner._set_place_error(self.place_id, error, **marks)
+            return (recorded if marks else None) or PlaceResult(False, error)
         # BR-722 (plan v2 D4): what a passing failure of the cloud means is decided where it is recorded
         recorded = self.owner._set_place_error(self.place_id, error, passing=True, connected=getattr(e, 'connected', False))
         return recorded or PlaceResult(False, error)  # None: the place left the store, nothing was recorded
@@ -1405,6 +1413,7 @@ class _PlaceWriter:
                         states=job.states if job.text is not None else None, live_ids=job.live_ids,
                         carried=job.carried if job.text is not None else None,
                         known=job.known if job.text is not None else None)
+        owner._document_there(self.place_id)  # BR-725 (check of plan v2, E2): read and judged, whatever comes next
         owner._note_behind(verdict.behind)  # BR-328 (plan v2 D3): the core's mark BEFORE the place's text, every verdict
         # BR-470 / BR-397 (track backup-honest, plan v2 D2-D4): an older copy of ours is a rollback — unless a document provider
         # lags behind our own recent write (D3); one case is one mark (D2); the write below goes on in every case
@@ -1508,6 +1517,11 @@ class QEChannelBackup(QObject):
         # time of the last one; None: before this process); and the places whose refusal the dot has not told yet
         self._refused = {}           # type: Dict[str, Tuple[int, Optional[float]]]
         self._untold = set()         # type: Set[str]
+        # BR-725 (track copy-heals, plan v2 D2), under self._lock: file place id -> the monotonic time its document was first not found
+        self._missing = {}           # type: Dict[str, float]
+        # BR-727 (plan v2 D4): called after a place's write or error is in the store, on the writer's thread, maybe under self._lock: a
+        # listener only posts its work elsewhere (QEChannelGate; not the Qt signal — its queue stands while Android has the app away)
+        self.recorded_listeners = []  # type: List[Callable[[], None]]
         # BR-729 (track channels-dot): where the dot of the Channels tab leads — the backup's row on the tab and the places on its
         # page. Memory of the running app only, never stored. Changed together with the store's `dot` (inside its section) under a
         # leaf lock: nothing else is locked while it is held
@@ -2030,6 +2044,9 @@ class QEChannelBackup(QObject):
                 if not self._first_round_done and is_cloud_place(p) and p.get('error') in ('io', 'timeout'):
                     # BR-722 (check E5): the process before did not write it either — its first counted refusal names it
                     self._refused.setdefault(pid, (REFUSALS_NAMED - 1, None))
+                if not self._first_round_done and not is_cloud_place(p) and p.get('error') in ('io', 'timeout') and p.get('error_ts'):
+                    # BR-725 (plan v2 D2): sessions shorter than the hold: the process before failed at error_ts already
+                    self._missing.setdefault(pid, now - max(0.0, time.time() - p['error_ts']))
                 if p.get('error') and pid in self._retry:
                     # BR-722 (plan v2 D5): not due again while this job runs; the writer's report puts the real time. BEFORE
                     # submit (a report may come at once), and never for a place without an error (a verification reports none)
@@ -2042,8 +2059,9 @@ class QEChannelBackup(QObject):
     def _due(self, p: dict, package: Package, explicit: Set[str], now: float) -> bool:
         """plan v2 Р-Ж: the first round after a load takes every place; then a place written with this hash waits for
         verify_if_stale; a temporary error waits for its retry or a new hash; no_access / gone / unreadable / other_node
-        wait for the next load or the user (BR-722: a cloud place refused without Drive's own answer has a retry, and is taken as
-        after a temporary error); second_device / diverged are read again at a new hash. Track carry-harden
+        wait for the next load or the user — but a refusal that has a retry is taken as a temporary error is (BR-722: a cloud
+        place refused without Drive's own answer; BR-728: Play services unavailable; BR-725: a file place gone);
+        second_device / diverged are read again at a new hash. Track carry-harden
         (plan v1 D4, BR-338 E1): a place stopped `state_ahead` is also read again when `known` differs from the one its
         last submitted job was judged with (rule (г) branches b/c read `known` and give only `state_ahead`); every True
         keeps the `known` that job carries"""
@@ -2109,8 +2127,34 @@ class QEChannelBackup(QObject):
     def _schedule_retry(self, place_id: str) -> None:
         attempts, _due = self._retry.get(place_id, (0, 0))
         delays = self.retry_delays
-        delay = delays[min(attempts, len(delays) - 1)]
-        self._retry[place_id] = (attempts + 1, time.monotonic() + delay)
+        now = time.monotonic()
+        due = now + delays[min(attempts, len(delays) - 1)]
+        first = self._missing.get(place_id)
+        if first is not None and now < first + self._gone_hold() < due:
+            due = first + self._gone_hold()  # BR-725 (plan v2 D2): nothing puts off the try that names the document gone
+        self._retry[place_id] = (attempts + 1, due)
+
+    def _gone_hold(self) -> float:
+        return self.retry_delays[min(GONE_HOLD, len(self.retry_delays) - 1)]
+
+    def _still_missing(self, place_id: str) -> bool:
+        """BR-725 (plan v2 D2): the document of a file place was not found (again); True once that has held long enough to say
+        `gone`. The caller holds self._lock"""
+        now = time.monotonic()
+        held = now - self._missing.setdefault(place_id, now)
+        _logger.info(f'channel backup: place {place_id}: not found, {held:.0f} s')
+        return held >= self._gone_hold()
+
+    def _document_there(self, place_id: str) -> None:
+        with self._lock:
+            self._missing.pop(place_id, None)
+
+    def _tell_recorded(self) -> None:
+        for listener in list(self.recorded_listeners):
+            try:
+                listener()
+            except Exception:
+                _logger.exception('channel backup: a listener of the places')
 
     def _reschedule_overdue(self) -> None:
         """BR-722 (check of plan v2, E1): a round that gave out no job leaves no retry in the past — the coordinator would run
@@ -2174,7 +2218,8 @@ class QEChannelBackup(QObject):
             _logger.warning(f'channel backup: the behind mark was not set: {type(e).__name__}')  # R-STUCK
 
     def _set_place_error(self, place_id: str, error: str, *, cid: Optional[str] = None,
-                         node: Optional[str] = None, passing: bool = False, connected: bool = False) -> Optional[PlaceResult]:
+                         node: Optional[str] = None, passing: bool = False, connected: bool = False, heals: bool = False,
+                         unconfirmed: bool = False, unanswered: bool = False) -> Optional[PlaceResult]:
         """`cid` / `node` (hex): the channel and its node of a stop of rule (г) — computed by the caller BEFORE this
         store section (BR-267 plan v2 D5, E5). BR-375 (plan v2 D4′): one `self._lock` section with _commit's — a place
         that is not stored then (it left the store: an untick on the page, its writer held until the page is left) gets
@@ -2183,21 +2228,32 @@ class QEChannelBackup(QObject):
         BR-722 (track drive-offline, plan v2 D2-D4 + check E2-E4): `passing` — the cloud failed without an answer of Drive;
         `connected` — with it, a refusal of the provider came while the wallet was connected. A refusal is `io` until it is named
         (_count_refusal); a refusal already stored for a cloud place is not taken back by a passing failure or a `timeout`: only
-        its retry moves. Returns what the place's error is now (None: not stored)"""
+        its retry moves. Returns what the place's error is now (None: not stored).
+        BR-728, BR-725 (track copy-heals, plan v2 D1-D3): `heals` — told at once, retried all the same; `unconfirmed` — a document not
+        found is `io` until that has held (_still_missing), a refusal stored for the file place stays meanwhile; `unanswered` — the
+        provider said nothing: nothing is counted, a named `gone` stays. A file place `gone` is retried without an end"""
         with self._lock:
             current = self._place(place_id)
             if current is None:
                 return None
-            stored = current.get('error')
+            stored, cloud = current.get('error'), is_cloud_place(current)
+            if not (unconfirmed or unanswered or error in ('timeout', 'package', 'locked')):
+                self._missing.pop(place_id, None)  # an answer about the document
+            waits = unconfirmed and not self._still_missing(place_id)
+            if waits:
+                error = 'io'
             refusal = passing and error == 'no_access'
             named = refusal and self._count_refusal(place_id, connected)
             if refusal and not named:
                 error = 'io'
-            kept = (stored in ('no_access', 'gone') and is_cloud_place(current)
-                    and (passing or error == 'timeout') and not (named and stored == 'gone'))
+            if cloud:
+                kept = (stored in ('no_access', 'gone') and (passing or error == 'timeout')
+                        and not (named and stored == 'gone'))
+            else:
+                kept = (stored in ('no_access', 'gone') and waits) or (stored == 'gone' and (unanswered or error == 'timeout'))
             if kept:
                 error = stored
-            if not passing and not kept and error not in ('timeout', 'package', 'locked'):
+            if not passing and not kept and not heals and error not in ('timeout', 'package', 'locked'):
                 # the place answered: the refusals before it are over (`kept`: a `timeout` over a stored refusal is no answer)
                 self._refused.pop(place_id, None)
             if error in ('no_access', 'gone') and stored not in FAILED:
@@ -2215,14 +2271,15 @@ class QEChannelBackup(QObject):
             self._err_hash[place_id] = self._package.hash if self._package else None
             if refusal:
                 self._resched.set()  # (scheduled by _count_refusal)
-            elif error in TEMPORARY or kept or passing:
+            elif error in TEMPORARY or kept or passing or heals or (error == 'gone' and not cloud):
                 self._schedule_retry(place_id)
                 self._resched.set()  # the coordinator recomputes when to wake
             else:
                 self._retry.pop(place_id, None)
             self._verified.discard(place_id)
         self._signal()
-        return PlaceResult(False, error, kept=kept and not (refusal and connected))
+        self._tell_recorded()
+        return PlaceResult(False, error, kept=kept and not (refusal and connected) and not waits)
 
     def _place_stalled(self, place_id: str) -> None:
         """the provider's call hangs past IO_STALL: the place shows `timeout` (the call goes on); BR-375 (D4′, re-check A2):
@@ -2270,6 +2327,7 @@ class QEChannelBackup(QObject):
             self._put_place_out(place_id)  # BR-729: its cause is gone, whatever keeps the row's dot
             self._stalled.discard(place_id)
             self._place_verified(place_id)
+        self._tell_recorded()
         _logger.info(f'channel backup: place {place_id} written and read back: number {job.seq}, {len(job.ids)} records')
         return ts
 
@@ -2306,6 +2364,7 @@ class QEChannelBackup(QObject):
             self._verified.add(place_id)
             self._verified_at[place_id] = time.monotonic()
             self._refused.pop(place_id, None)  # BR-722: the access is there
+            self._missing.pop(place_id, None)
             self._note_account(place)
         self._signal()
 
@@ -2351,6 +2410,7 @@ class QEChannelBackup(QObject):
         self._verified_at.pop(place_id, None)
         self._retry.pop(place_id, None)
         self._refused.pop(place_id, None)
+        self._missing.pop(place_id, None)
         self._untold.discard(place_id)
         self._put_place_out(place_id)
         self._stalled.discard(place_id)

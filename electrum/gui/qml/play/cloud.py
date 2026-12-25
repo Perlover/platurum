@@ -31,6 +31,8 @@ carries `connected`: the wallet reached its server both before the request and a
 proves nothing). Without `passing`, an answer to be taken as it is: Drive's
 own statuses, a bad answer, two 401 in a row, a token of another account, `denied`, `unavailable`. The channel backup's writer
 (qechannelbackup._set_place_error) counts the refusals; every other caller sees the exceptions of before.
+BR-728 (track copy-heals, plan v2 D1): `unavailable` (Play services missing, disabled or in need of an update) also carries `heals` =
+True: it is told at once, but its cause may pass, so the writer goes on asking.
 
 Every failure reaches the caller as one of qesaf's three exceptions (table D7 of the plan); no other exception leaves a public method.
 Nothing is logged of a token, a header or a request.
@@ -387,7 +389,9 @@ class PlayCloud(CloudDocuments):
             raise refusal
         _logger.info(f'cloud: no token: {kind}')
         if kind in ('denied', 'unavailable'):
-            raise _final(DocumentNoAccess(f'no access: {kind}'))
+            answer = _final(DocumentNoAccess(f'no access: {kind}'))
+            answer.heals = kind == 'unavailable'  # BR-728: Play services may be updated or enabled; `denied` is for good
+            raise answer
         raise DocumentIOError(f'no token: {kind}')
 
     def _is_connected(self) -> bool:

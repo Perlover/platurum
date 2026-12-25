@@ -1406,7 +1406,7 @@ class TestTheAndroidDocuments(_Case):
                     raise _JavaError('java.lang.IllegalStateException', 'the provider is not running')
                 return Cursor(1) if self.listed else None
 
-        got = {}
+        got, marks = {}, {}
         for name, held, listed in (('a passing failure', True, True), ('the document is gone', True, False),
                                    ('the permission is gone', False, True), ('the provider is down', True, 'raises')):
             docs = self.docs(Resolver(held, listed))
@@ -1417,10 +1417,14 @@ class TestTheAndroidDocuments(_Case):
                     got[(name, op)] = 'ok'
                 except qesaf.DocumentError as e:
                     got[(name, op)] = _kind(e)
+                    marks[name] = (getattr(e, 'unconfirmed', False), getattr(e, 'unanswered', False))
         self.assertEqual({('a passing failure', 'write'): 'io', ('a passing failure', 'read'): 'io',
                           ('the document is gone', 'write'): 'gone', ('the document is gone', 'read'): 'gone',
                           ('the permission is gone', 'write'): 'no_access', ('the permission is gone', 'read'): 'no_access',
                           ('the provider is down', 'write'): 'io', ('the provider is down', 'read'): 'io'}, got)
+        # BR-725 (track copy-heals, plan v2 D2): (gone, but not confirmed yet; the provider said nothing) — the writer decides when
+        self.assertEqual({'a passing failure': (False, False), 'the document is gone': (True, False),
+                          'the permission is gone': (False, False), 'the provider is down': (False, True)}, marks)
 
 
 # ------------------------------------------------------------------------------------------------- track open-gate

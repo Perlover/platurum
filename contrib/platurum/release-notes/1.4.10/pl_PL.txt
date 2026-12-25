@@ -1,0 +1,2 @@
+• Pieniądze z kanału zamkniętego przez drugi węzeł mogły nie trafić do twojego portfela, jeśli plik portfela przywrócono ze starszej kopii; teraz aplikacja znajduje je i zwraca do portfela, także z kanałów zamkniętych wcześniej.
+• Jeśli któreś z miejsc kopii zapasowej kanałów przez jakiś czas nie odpowiadało, aplikacja teraz sama do niego wraca, bez ponownego uruchamiania aplikacji.

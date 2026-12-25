@@ -1,0 +1,2 @@
+• Money from a channel closed by the other node could be missing from your wallet if the wallet file had been restored from an older copy; the app now finds and returns it, also from channels closed earlier.
+• If a place of the channel backup did not answer for a while, the app now returns to it by itself, without a restart.

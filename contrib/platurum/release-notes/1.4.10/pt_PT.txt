@@ -1,0 +1,2 @@
+• O dinheiro de um canal fechado pelo outro nó podia não chegar à sua carteira se o ficheiro da carteira tivesse sido restaurado a partir de uma cópia mais antiga; agora a aplicação encontra esse dinheiro e devolve-o à carteira, incluindo o de canais fechados anteriormente.
+• Se um dos locais da cópia de segurança dos canais não tiver respondido durante algum tempo, a aplicação volta agora a usá-lo automaticamente, sem ter de ser reiniciada.

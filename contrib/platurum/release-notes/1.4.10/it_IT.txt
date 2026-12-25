@@ -1,0 +1,2 @@
+• I soldi di un canale chiuso dall'altro nodo potevano non arrivare nel tuo portafoglio se il file del portafoglio era stato ripristinato da una copia più vecchia; ora l'app li trova e li riporta nel tuo portafoglio, anche dai canali chiusi in precedenza.
+• Se una delle posizioni del backup dei canali non ha risposto per un po', ora l'app riprende da sola a usarla, senza dover essere riavviata.

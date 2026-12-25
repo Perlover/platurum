@@ -1,0 +1,2 @@
+• Banii dintr-un canal închis de celălalt nod puteau să nu ajungă în portofelul tău dacă fișierul portofelului fusese restaurat dintr-o copie mai veche; acum aplicația îi găsește și îi readuce în portofel, inclusiv din canalele închise anterior.
+• Dacă unul dintre locurile copiei de rezervă a canalelor nu a răspuns o vreme, aplicația începe acum singură să îl folosească din nou, fără să fie nevoie să repornești aplicația.

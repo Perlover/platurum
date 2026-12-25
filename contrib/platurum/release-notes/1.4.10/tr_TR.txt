@@ -1,0 +1,2 @@
+• Cüzdan dosyası daha eski bir kopyadan geri yüklenmişse, diğer düğümün kapattığı bir kanaldaki para cüzdanınıza gelmeyebiliyordu; uygulama artık bu parayı bulup cüzdanınıza geri getiriyor, daha önce kapatılmış kanallardaki para dahil.
+• Kanal yedeğinin konumlarından biri bir süre yanıt vermediyse uygulama artık o konumu kendiliğinden yeniden kullanmaya başlıyor; uygulamayı yeniden başlatmak gerekmiyor.

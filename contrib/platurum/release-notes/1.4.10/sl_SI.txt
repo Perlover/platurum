@@ -1,0 +1,2 @@
+• Denar iz kanala, ki ga je zaprlo drugo vozlišče, je lahko manjkal v vaši denarnici, če je bila datoteka denarnice obnovljena iz starejše kopije; aplikacija zdaj ta denar najde in ga vrne v denarnico, tudi iz prej zaprtih kanalov.
+• Če se eno od mest varnostne kopije kanalov nekaj časa ni odzivalo, ga aplikacija zdaj sama spet začne uporabljati; aplikacije ni treba znova zagnati.

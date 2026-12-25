@@ -1,0 +1,2 @@
+• Ha a tárcafájl egy régebbi másolatból lett visszaállítva, a másik csomópont által lezárt csatorna pénze hiányozhatott a tárcádból; az alkalmazás most már megtalálja és visszajuttatja a tárcádba ezt a pénzt, a korábban lezárt csatornákból is.
+• Ha a csatornák biztonsági mentésének egyik helye egy ideig nem válaszolt, az alkalmazás mostantól magától újra használni kezdi, és ehhez nem kell újraindítani az alkalmazást.

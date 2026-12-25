@@ -1,0 +1,2 @@
+• Penger fra en kanal som den andre noden hadde lukket, kunne mangle i lommeboken din hvis lommebokfilen var gjenopprettet fra en eldre kopi; nå finner appen pengene og henter dem tilbake til lommeboken, også fra kanaler som ble lukket tidligere.
+• Hvis et av stedene for kanalsikkerhetskopien ikke svarte en stund, begynner appen nå å bruke det igjen av seg selv, uten at du må starte appen på nytt.

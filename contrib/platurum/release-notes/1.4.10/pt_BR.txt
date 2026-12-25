@@ -1,0 +1,2 @@
+• O dinheiro de um canal fechado pelo outro nó podia não chegar à sua carteira se o arquivo da carteira tivesse sido restaurado de uma cópia mais antiga; agora o app encontra esse dinheiro e o traz de volta para a carteira, inclusive o de canais fechados anteriormente.
+• Se um dos locais do backup dos canais ficou algum tempo sem responder, o app agora volta a usá-lo automaticamente, sem precisar ser reiniciado.

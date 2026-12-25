@@ -91,7 +91,6 @@ class QERequestDetails(QObject, QtEventListener):
         # dialog, which names no window) and its attempt — one shared object for every window of PaymentFlow, so the
         # state is written only by the outcome of the attached window's attempt and reset when that window goes
         self._withdraw_window = None  # type: Optional[QObject]
-        self._withdraw_on_destroyed = None
         self._withdraw_wallet = None
         self._withdraw_key = None  # type: Optional[str]
         self._withdraw_state = ''  # '' | 'waiting' | 'error' | 'expired'
@@ -449,24 +448,19 @@ class QERequestDetails(QObject, QtEventListener):
         if window is not self._withdraw_window:
             self._withdraw_detach(close_open=True)  # D5′(c): another window takes the attempts from now on
             self._withdraw_window = window
-
-            def on_destroyed(*_args, _window=window):
-                # check-2 N2: only the window attached now resets the state; this object may be gone before the window
-                # (the window's parent is the app): an exception in a slot would abort the process
-                if sip.isdeleted(self):
-                    return
-                try:
-                    if _window is self._withdraw_window:
-                        self._withdraw_detach(close_open=False)
-                except RuntimeError:
-                    pass
-            self._withdraw_on_destroyed = on_destroyed
-            window.destroyed.connect(on_destroyed)
+            window.destroyed.connect(self._on_withdraw_window_destroyed)
         self._withdraw_wallet = wallet
         self._withdraw_key = key
 
+    def _on_withdraw_window_destroyed(self) -> None:
+        # check-2 N2: only the window attached now resets the state (_withdraw_detach disconnects the others). This object
+        # may be gone before the window (the window's parent is the app). Platurum (BR-755): hence a method: PyQt holds its
+        # object weakly and does not call it once the object is gone. A function that held the two would be garbage with
+        # them: emptied by the collector, and called by the window all the same (qeapp._LogRun.on_window_gone)
+        self._withdraw_detach(close_open=False)
+
     def _withdraw_detach(self, *, close_open: bool) -> None:
-        window, handler = self._withdraw_window, self._withdraw_on_destroyed
+        window = self._withdraw_window
         if window is None:
             return
         # review round 1 (B-F1): an open window hears that it loses its attempt while the attempt is still attached — it
@@ -475,11 +469,11 @@ class QERequestDetails(QObject, QtEventListener):
             self.withdrawDetached.emit(window)
             if self._withdraw_window is not window:
                 return  # (detached meanwhile by a handler of the signal)
-        self._withdraw_window = self._withdraw_on_destroyed = None
+        self._withdraw_window = None
         self._withdraw_wallet = self._withdraw_key = None
-        if handler is not None and not sip.isdeleted(window):
+        if not sip.isdeleted(window):
             try:
-                window.destroyed.disconnect(handler)
+                window.destroyed.disconnect(self._on_withdraw_window_destroyed)
             except (TypeError, RuntimeError):
                 pass
         self._withdraw_set('', '', busy=False)

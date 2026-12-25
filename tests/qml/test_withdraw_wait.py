@@ -433,6 +433,20 @@ class TestTheRecord(unittest.TestCase):
             lnurl_data=LNURL3Data('https://withdraw.example/cb2', '6b' * 32, 'voucher', 1, 500_000)))
         self.assertEqual(('', '', False, None), self.window_state() + (self.details.withdrawWindow,))
 
+    def test_w17b_a_window_that_goes_late_leaves_the_next_ones_attempt(self):
+        """BR-755: only the window attached now resets the state. The first window shows its error, a second one is opened
+        and asks; the first goes after that. (Reset, the button of the second would be active again: a second invoice for
+        the one link)"""
+        win1 = Win()
+        _, fut = self.tap(win1)
+        self.answer_error(fut)
+        win2 = Win()
+        self.tap(win2)
+        sip.delete(win1)
+        pump()
+        self.assertEqual(('waiting', '', True), self.window_state())
+        self.assertIs(win2, self.details.withdrawWindow)
+
     def test_w18_a_gone_windows_outcome_leaves_the_waiting_one_busy(self):
         win1 = Win()
         a, fut_a = self.tap(win1)

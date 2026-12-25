@@ -1,0 +1,1 @@
+• När du delar loggen visar knappen nu att filen håller på att skapas, och knappen går inte att trycka på igen under tiden; du kan avbryta skapandet.

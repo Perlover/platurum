@@ -1,0 +1,1 @@
+• Khi bạn chia sẻ tệp nhật kí, nút bấm giờ đây cho biết tệp đang được tạo, và trong lúc đó bạn không thể bấm lại nút bấm này; bạn có thể huỷ việc tạo tệp.

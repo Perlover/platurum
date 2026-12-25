@@ -1,0 +1,1 @@
+• Quando partilha o registo, o botão mostra agora que o ficheiro está a ser criado e, entretanto, não é possível voltar a tocar no botão; pode cancelar a criação.

@@ -35,6 +35,9 @@ class DocumentError(Exception):
 
 class DocumentGone(DocumentError):
     """the document does not exist any more (FileNotFoundException)"""
+    # BR-725 (track copy-heals, plan v2 D2): Android's word alone — a document provider that is being updated or crashed looks the same
+    # for a while; the channel backup's writer names the document gone only once this answer has held
+    unconfirmed = False
 
 
 class DocumentNoAccess(DocumentError):
@@ -44,6 +47,7 @@ class DocumentNoAccess(DocumentError):
 
 class DocumentIOError(DocumentError):
     """any other failure: the provider does not answer, an I/O error (temporary)"""
+    unanswered = False  # BR-725 (plan v2 D2): the provider said nothing of the document (not even that it is there)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -359,12 +363,20 @@ class AndroidDocuments(Documents):
             return self._not_found(e, uri, write=write)
         if 'SecurityException' in classname:
             return DocumentNoAccess(str(e))
-        return DocumentIOError(str(e))
+        return self._unanswered(str(e))
+
+    @staticmethod
+    def _unanswered(text: str) -> DocumentIOError:
+        e = DocumentIOError(text)
+        e.unanswered = True
+        return e
 
     def _not_found(self, e: Exception, uri: str, *, write: bool) -> DocumentError:
         """review B F9: DocumentsProvider.openDocument may throw only FileNotFoundException, so a cloud provider's
         passing failure arrives as one too. Decided by the evidence the system keeps: the permission no longer held →
-        no access; the provider no longer lists the document → gone; it still lists it → a temporary error (retried)"""
+        no access; the provider no longer lists the document → gone; it still lists it → a temporary error (retried).
+        BR-725 (track copy-heals, plan v2 D2): «no longer lists» is `unconfirmed` — a provider that is not there for a moment
+        may answer the same null (not measured)"""
         try:
             held = self._permission_held(uri, write=write)
         except Exception:
@@ -375,8 +387,12 @@ class AndroidDocuments(Documents):
             listed = self._listed(uri)
         except Exception:
             listed = None  # the provider does not answer either: temporary
+        if listed is None:
+            return self._unanswered(str(e))
         if listed is False:
-            return DocumentGone(str(e))
+            gone = DocumentGone(str(e))
+            gone.unconfirmed = True
+            return gone
         return DocumentIOError(str(e))
 
     def _permission_held(self, uri: str, *, write: bool) -> bool:
@@ -404,7 +420,7 @@ class AndroidDocuments(Documents):
         except Exception as e:
             raise self._mapped(e, uri, write=mode != 'r') from e
         if pfd is None:
-            raise DocumentIOError('no descriptor')
+            raise self._unanswered('no descriptor')
         return pfd
 
     def read(self, uri, max_bytes):

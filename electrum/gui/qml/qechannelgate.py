@@ -14,6 +14,11 @@ Who does what:
   unspent and it is OPENING; else the person decides on the state row of the Channels tab (Р8);
 - the GUI thread: the badge of the opening window, the states of the progress window, the rows of state 1.
 
+BR-727 (track copy-heals, plan v2 D4-D6): the window follows the places, not only its own request. A write or an error any round records
+is looked at again on the asyncio thread; the condition of the sending is the same (a round of the gate done, every place holds the
+channel and has no error); the reason shown is the place's stored error. Once the round the opening or «Retry» asked for ended without a
+sending, an opening — in its window or in its row — is sent by itself only while its mark is younger than AUTO_SEND_AGE.
+
 Every value it keeps is in the `gate` field of the one store key of slice 1 (qechannelbackup.update_store).
 """
 import asyncio
@@ -31,7 +36,7 @@ from electrum.util import register_callback, unregister_callback, get_asyncio_lo
 from electrum.lnchannel import ChannelState
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
-from .qechannelbackup import (load_store, update_store, set_gate, clear_gate, WalletStopped, StateView, FAILED,
+from .qechannelbackup import (load_store, update_store, set_gate, clear_gate, WalletStopped, StateView, FAILED, STOPPED,
                               place_status_text, PlaceResult, place_label, is_cloud_place, no_cloud_in_build,
                               nocloud_line)
 
@@ -186,7 +191,8 @@ class _Gate:
     phase: str = 'new'                      # new | saving | backup_failed | ask_sent | sending | cancelling |
                                             # restart | decide | cancel_only
     resolution: Optional[str] = None        # written | yes | cancel
-    auto: bool = False                      # a restart's first look: П sends only while the mark is fresh
+    auto: bool = False                      # nobody's request is under way (a restart's first look; the asked round
+                                            # ended without a sending): П sends only while the mark is fresh
     rounds_done: int = 0
     round_no: int = 0
     results: Dict[str, PlaceResult] = dataclasses.field(default_factory=dict)
@@ -195,6 +201,7 @@ class _Gate:
     timed_out: bool = False
     share_ids: frozenset = frozenset()
     shown: bool = False                     # its row was shown in this process (the dot is raised once)
+    told: Optional[list] = None             # BR-727: the failing places the window was last redrawn for
 
 
 class QEChannelGate(QObject):
@@ -227,6 +234,7 @@ class QEChannelGate(QObject):
         _live_objects.add(self)
         backup.gated_rows = self.gated_rows
         backup.changed.connect(self._on_backup_changed)
+        backup.recorded_listeners.append(self._on_recorded)
         self._liveSignal.connect(self.liveChanged)
         self._cb_up_to_date = self._on_up_to_date
         self._cb_channels = self._on_channels_updated
@@ -253,6 +261,8 @@ class QEChannelGate(QObject):
             unregister_callback(self._cb_channels)
         except Exception:
             pass
+        if self._on_recorded in self.backup.recorded_listeners:
+            self.backup.recorded_listeners.remove(self._on_recorded)
         with self._lock:
             gates = list(self._gates.values())
         for g in gates:
@@ -480,6 +490,9 @@ class QEChannelGate(QObject):
         with self._lock:
             g.rounds_done += 1
         self._evaluate(g)
+        with self._lock:
+            if g.resolution is None and n == g.round_no:  # BR-727 (plan v2 D6): the asked round sent nothing — after _evaluate
+                g.auto = True
 
     def _on_timeout(self, cid, n) -> None:
         g = self._gate(cid)
@@ -512,12 +525,49 @@ class QEChannelGate(QObject):
             if g.phase == 'saving' and (failed or g.timed_out or nowhere):
                 with self._lock:
                     g.phase = 'backup_failed'
+                g.told = self._failing(g, store)
                 self._changed()
             return
         if g.phase in ('saving', 'restart') and (failed or g.timed_out or g.rounds_done >= 1):
             with self._lock:
                 g.phase = 'decide'  # `auto` stays: only the person's Retry / «Yes» sends an opening older than 24 h
             self._show(g)
+
+    def _on_recorded(self) -> None:
+        """BR-727 (plan v2 D4): a place's write or error is in the store. The writer's thread, maybe under the backup's lock: only
+        posted, nothing of the gate or the store is touched here"""
+        self._post(self._look_again)
+
+    def _look_again(self) -> None:
+        if self._stopping:
+            return
+        with self._lock:
+            waiting = [g for g in self._gates.values() if g.resolution is None]
+        for g in waiting:
+            self._evaluate(g)
+            if g.live and g.phase == 'backup_failed' and g.resolution is None:
+                failing = self._failing(g, self._store())
+                if failing != g.told:  # only a new reason redraws the window: its buttons are made anew then
+                    g.told = failing
+                    self._liveSignal.emit()
+
+    def _failing(self, g: _Gate, store) -> List[Tuple[str, str]]:
+        """BR-727 (plan v2 D5): (place id, error) of every place that holds the opening, the first to name first: the place's stored
+        error; the gate's own answer only for a place without one that does not hold the channel"""
+        h = g.cid.hex()
+        with self._lock:  # fix round 1 (B N1): the asyncio thread writes g.results; this runs on the GUI thread too
+            results = dict(g.results)
+        out = []
+        for p in _places(store):
+            error, r = p.get('error'), results.get(p['id'])
+            if not error and r is not None and not r.ok and h not in (p.get('written_ids') or []):
+                error = r.error
+            if error:
+                out.append((p['id'], error))
+
+        def rank(item):
+            return next((i for i, kinds in enumerate((FAILED, STOPPED, ('locked',))) if item[1] in kinds), 3)
+        return sorted(out, key=rank)
 
     def _fresh(self, store, cid: bytes) -> bool:
         mark = store['gate'].get(cid.hex()) or {}
@@ -722,11 +772,13 @@ class QEChannelGate(QObject):
         if g.phase == 'cancel_only' or g.resolution is not None:
             return
         if action == 'retry':
-            failed = [pid for pid, r in g.results.items() if not r.ok]
+            failed = [pid for pid, _error in self._failing(g, self._store())]
             with self._lock:
                 g.auto = False
-                for pid in failed:
+                for pid in [pid for pid, r in g.results.items() if not r.ok]:  # also of a place written since (check E6)
                     g.results.pop(pid, None)
+            # nothing fails: every place is asked, but the sending does not wait for their reads: `rounds_done` counts the rounds before
+            # too, so the store may decide at the first place's answer in the window, at once in the row (BR-748)
             self._request(g, failed or None)
             if not g.live:
                 with self._lock:
@@ -766,12 +818,11 @@ class QEChannelGate(QObject):
 
     def _fail_lines(self, g: _Gate, store) -> List[str]:
         places = {p['id']: p for p in _places(store)}
-        with self._lock:  # fix round 1 (B N1): the asyncio thread writes g.results; this runs on the GUI thread
-            results = dict(g.results)
-            timed_out = g.timed_out
-        failing = [(pid, r.error) for pid, r in results.items() if not r.ok and pid in places]
+        failing = self._failing(g, store)
+        with self._lock:
+            answered, timed_out = set(g.results), g.timed_out
         if not failing and timed_out:
-            failing = [(pid, 'timeout') for pid in places if pid not in results]
+            failing = [(pid, 'timeout') for pid in places if pid not in answered]
         lines = []
         if failing:
             pid, err = failing[0]

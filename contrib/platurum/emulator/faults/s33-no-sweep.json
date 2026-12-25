@@ -1,0 +1,12 @@
+{
+ "id": "s33-no-sweep",
+ "layer": "py",
+ "scenario": "S33",
+ "check": "s33.swept",
+ "br": "BR-732",
+ "why": "a restored channel finds nothing to take in the node's commitment: the node closed as asked, the wallet's part stays there",
+ "target": "electrum/lnchannel.py",
+ "old": "        txs = sweep_their_ctx_to_remote_backup(chan=self, ctx=ctx, funding_tx=funding_tx)\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s33-no-sweep'\n        txs = {}\n",
+ "expect": "the wallet's output of the node's commitment unspent after the bound and a block"
+}

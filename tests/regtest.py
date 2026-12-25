@@ -67,6 +67,9 @@ class TestLightningAB(TestLightning):
     def test_redeem_received_htlcs(self):
         self.run_shell(['redeem_received_htlcs'])
 
+    def test_remote_closes_ahead_of_old_wallet(self):
+        self.run_shell(['remote_closes_ahead_of_old_wallet'])
+
     def test_redeem_offered_htlcs(self):
         self.run_shell(['redeem_offered_htlcs'])
 

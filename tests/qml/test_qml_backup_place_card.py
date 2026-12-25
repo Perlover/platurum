@@ -341,7 +341,7 @@ class TestTheLeftPlaceAndTheCoordinator(_Cloud, _Card):
         self.pair(lw, own=True)
         path = self.file('a.txt')
         self.add_place(lw, path)
-        self.add_place(lw, os.path.join(self.dir, 'missing', 'b.txt'), pid='f2')   # gone: refused, never due again
+        self.add_place(lw, os.path.join(self.dir, 'missing', 'b.txt'), pid='f2')   # gone: refused; its retries (BR-725) are no news
         b = self.make(lw, docs, start=False)
         b.io_stall = 60.0
         b.start()

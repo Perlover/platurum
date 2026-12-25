@@ -1,0 +1,12 @@
+{
+ "id": "s32-window-skipped",
+ "layer": "qml",
+ "scenario": "S32",
+ "check": "s32.saved_first",
+ "br": "BR-732",
+ "why": "the inventory's fault of close-local-force: a local force-close goes the way of the others, the channel backup is not offered first",
+ "target": "electrum/gui/qml/components_m3/CloseChannelDialog.qml",
+ "old": "                if (closetypegroup.checkedButton.closetype == 'local_force') {\n",
+ "new": "                if (/* PLATURUM-FAULT s32-window-skipped */ false) {\n",
+ "expect": "«Close Lightning channel?» at once, no share window"
+}

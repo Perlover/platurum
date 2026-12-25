@@ -1367,6 +1367,8 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's29-comment-lost': 1, 's29-asks-plus-sat': 1, 's29-label-lost': 1, 's29-refusal-silent': 1,
                           's29-invoice-trusted': 1,   # BR-679 (track emu-lnurl)
                           's29-done-elsewhere': 1, 's29-notice-over-button': 1,   # BR-717
+                          's30-force-instead': 1, 's31-mark-not-read': 1, 's31-stale-as-clean': 1,
+                          's32-window-skipped': 1, 's32-no-sweep': 1, 's33-nobody-asked': 1, 's33-no-sweep': 1,   # BR-732
                           's34-button-on': 1, 's34-full-button-on': 1, 's34-cancel-keeps-file': 1,
                           's34-no-detach': 1,   # BR-747 (track emu-sharelog)
                           }, got)

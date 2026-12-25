@@ -2344,7 +2344,7 @@ class QEAppController(BaseCrashReporter, QObject):
 
     def _on_full_log_consent_closed(self):
         dialog, self._full_log_consent = self._full_log_consent, None
-        # Platurum (BR-755): a window destroyed while its way out runs still says `closed`, with its Python side gone
+        # Platurum (BR-755): deleted from Python while its way out ran, it still says `closed`, with its Python side gone
         if dialog is None or _is_deleted(dialog):
             return
         for signal, slot in ((dialog.accepted, self._on_full_log_consent_accepted),

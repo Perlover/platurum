@@ -8,6 +8,9 @@ Every scenario runs in a process of its own: the cell reads its exit code (0; a 
 end. The collector is off and comes where the scenario says. It empties what it has found in the order of its lists, and that
 order says whether a function is emptied while Qt still has it: so it also comes earlier, when it brings about the order that
 made the former code crash.
+Not every cell is red on that code: a window destroyed while its log is still being collected (the controller holds the run)
+and a window of a withdrawal that goes before its page say what the code did and must go on doing. The window of the full log
+deleted from Python on its way out ended the process in another way: an exception in a slot.
 
 - TestTheWindowsOfTheLogs: «Share log file» (ShareLogDialog.qml) and «Share full log file» (FullLogConsentDialog.qml), the
   scene and the driver of tests/qml/test_qml_share_busy.py: the product's QEAppController, the real windows, the real

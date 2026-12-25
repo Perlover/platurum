@@ -19,7 +19,8 @@ Named checks, each with its fault:
   s34.collecting - the window stays while the work lasts, its button off, «Collecting the log...» on it, both logs
                    <- s34-button-on, s34-full-button-on [qml];
   s34.shared     - the chooser, the window closed on return, the file, both logs (no fault of its own);
-  s34.cancelled  - no «Share», no file after a cancel, both logs, the write included <- s34-cancel-keeps-file [py];
+  s34.cancelled  - no «Share», no file after a cancel, both logs <- s34-cancel-keeps-file [py]; and after a
+                   «Cancel» at the sight of the file (no fault turns that part red);
   s34.alive      - one process from before the first tap to ALIVE_S after the last one <- s34-no-detach [py].
 The work is seen from outside: a loop on the device reads every thread of the app (/proc/<pid>/task/*/stat); the thread that
 was born after the consent and used the processor is the work. A cancel pressed when that thread was not alive proves
@@ -58,6 +59,7 @@ SEED_NAME = 'electrum_log_20200101T00000{}Z_1.log'
 WORK_S = 240                                     # a bound of one work, two of them queued included
 MIN_TICKS = 10                                   # 1/100 s of processor time: a thread below it is not the work
 WRITE_TRIES = 2
+CHOOSER_S = 30                                   # from the end of the work to the system chooser (seen: 0.2–0.7 s)
 ALIVE_S = 15
 
 
@@ -428,8 +430,8 @@ class Run:
         ctx, before = self.ctx, self.files()
         since, _ = self.ask(log)
         trees, _ = self.collecting(log)
-        t0, comp = time.time(), ''
-        while time.time() - t0 < WORK_S:
+        t0, comp, over = time.time(), '', None
+        while time.time() - t0 < WORK_S + CHOOSER_S:
             comp = self.resumed()
             if 'ChooserActivity' in comp:
                 break
@@ -438,9 +440,10 @@ class Run:
                 trees.append(self.see(log, self.look(timeout=5)))
             except HarnessError:                 # no answer: the app is behind the chooser, or gone
                 self.alive(f'{log}: before the «Share»')
-            if trees[-1]['window'] is False and time.time() - t0 > 30 and \
-                    (work_of(self.watch.samples(), since) or {}).get('gone'):
-                break
+            if (work_of(self.watch.samples(), since) or {}).get('gone'):
+                over = over or time.time()       # counted from the end of the work, however long it lasted
+                if time.time() - over > CHOOSER_S:
+                    break
         work = self.ended(since)
         bad = judge_collecting(trees, work['last'])
         if bad:
@@ -567,7 +570,11 @@ def run(ctx):
         raise
     finally:
         r.clean()
-    if ctx.dev.pid() == r.pid:
-        away.back_home(ctx)
     r.note('s34.seconds', str(took))
+    if ctx.dev.pid() == r.pid:
+        try:
+            away.back_home(ctx)
+        except HarnessError as err:
+            err.checks = r.checks()              # a red judged above stays in the verdict
+            raise
     return r.checks()

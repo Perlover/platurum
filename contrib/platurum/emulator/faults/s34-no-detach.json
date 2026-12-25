@@ -4,9 +4,9 @@
  "scenario": "S34",
  "check": "s34.alive",
  "br": "BR-733",
- "why": "the threads of a shared log do not detach from the Java VM as they end: does Android abort the app, and does the check see it",
+ "why": "no thread of the app detaches from the Java VM any more: its own detach and the one pyjnius puts behind every threading.Thread.run (jnius/__init__.py on Android) are the same jnius.detach, made to do nothing from the first shared log on; does Android abort the app, and does the check see it",
  "target": "electrum/gui/qml/qeapp.py",
  "old": "        import jnius\n        jnius.detach()\n",
- "new": "        _platurum_fault = 'PLATURUM-FAULT s34-no-detach'\n",
+ "new": "        import jnius\n        _platurum_fault = 'PLATURUM-FAULT s34-no-detach'\n        jnius.detach = lambda: None\n",
  "expect": "the app's process gone when the thread of the first request ends, a fatal signal in the logcat"
 }

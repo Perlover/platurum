@@ -2325,6 +2325,18 @@ class TestShareLog(unittest.TestCase):
                       r.reds['s34.alive'][0])
         self.assertEqual([7047, 8247, 8678], detectors.deaths([l for _, l in ctx.logcat_hits], []))
 
+    def test_an_app_started_again_is_not_the_same_app(self):
+        """Android brought the app up again: a process is there, another one"""
+        ctx = types.SimpleNamespace(
+            dev=types.SimpleNamespace(logcat_offset=lambda: 0, pid=lambda: 5111, logcat_since=lambda a, b=None: [],
+                                      stopped_pids=set()),
+            judge_logcat=lambda until: None, allowlist=lambda: [], logcat_hits=[])
+        r = self.s34.Run(ctx)
+        r.pid = 4909
+        with mock.patch.object(self.s34.time, 'sleep'), self.assertRaises(self.s34.Stop):
+            r.alive('then')
+        self.assertEqual(["then: the app's process 4909 is gone (now 5111): "], r.reds['s34.alive'])
+
 
 if __name__ == '__main__':
     unittest.main()

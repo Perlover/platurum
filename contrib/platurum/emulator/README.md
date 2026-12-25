@@ -7,7 +7,7 @@ probe nor a fault (the counters of `contrib/platurum/build-release-apk.sh`).
 
 ```
 make -C contrib/platurum/emulator smoke REF=<commit> [ONLY=S1,S2]    # every scenario, in the sessions of sessions.txt; exit 0 only when all are green
-make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S33>  # one scenario per session, all its faults (never S26, S28, S29, S34: below)
+make -C contrib/platurum/emulator prove REF=<commit> ONLY=<S1..S34>  # one scenario per session, all its faults (never S26, S28, S29: below)
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S12:s12-no-notify   # one scenario, ONE of its faults
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S28:<fault>   # BR-704: the thirteen faults of S28's row below, a session each
 make -C contrib/platurum/emulator prove REF=<commit> ONLY=S29:<fault>   # BR-679: the fourteen faults of S29's row below, a session each

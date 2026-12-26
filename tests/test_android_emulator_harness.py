@@ -56,6 +56,8 @@ BR-651 + BR-667 (track s26-prev):
 BR-747 (track emu-sharelog):
 - TestShareLog: S34's own logic — the thread of the work told from the other threads of the app, the judges of the window,
   the file and the press, a cancel that came too late, the death of the app told once.
+BR-738 (track emu-away):
+- TestPaidAway: S35's judges and its reads of the device, each red on its own.
 Linters (they read files as TEXT — labelled each):
 - TestPackagedPathLinter (N1): contrib/ is excluded from the APK by buildozer_qml.spec, and no electrum/gui/qml/testkit
   exists in the tree (untracked included).
@@ -1368,9 +1370,11 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's29-invoice-trusted': 1,   # BR-679 (track emu-lnurl)
                           's29-done-elsewhere': 1, 's29-notice-over-button': 1,   # BR-717
                           's30-force-instead': 1, 's31-mark-not-read': 1, 's31-stale-as-clean': 1,
+                          's31-no-sweep': 1,        # BR-749 (track emu-away)
                           's32-window-skipped': 1, 's32-no-sweep': 1, 's33-nobody-asked': 1, 's33-no-sweep': 1,   # BR-732
                           's34-button-on': 1, 's34-full-button-on': 1, 's34-cancel-keeps-file': 1,
                           's34-window-slot': 1,     # BR-747 (track emu-sharelog)
+                          's35-no-hold': 1,         # BR-738 (track emu-away)
                           }, got)
 
 
@@ -2336,6 +2340,179 @@ class TestShareLog(unittest.TestCase):
         with mock.patch.object(self.s34.time, 'sleep'), self.assertRaises(self.s34.Stop):
             r.alive('then')
         self.assertEqual(["then: the app's process 4909 is gone (now 5111): "], r.reds['s34.alive'])
+
+
+class TestPaidAway(unittest.TestCase):
+    """BR-738: scenarios/s35.py without a device. The addresses are the emulator's: 10.0.2.2 is 0202000A in /proc/net/tcp, the
+    port 9735 is 2607"""
+    maxDiff = None
+    SETTINGS = 'com.android.settings/.Settings'
+    LIVE, GOSSIP = ('0F02000A:C001', '777'), ('0F02000A:C002', '778')
+
+    def setUp(self):
+        self.s35 = _runner().load_scenario('S35')
+
+    def look(self, t, **kw):
+        return {'t': t, 'pid': 4909, 'frozen': False, 'hold': 'Sending a payment' if t >= 10 else None, 'conns': {self.LIVE},
+                'resumed': self.SETTINGS, **kw}
+
+    def looks(self, **at):
+        """a look every 5 s for 65 s; `at`: t<seconds>={…} — what is different at that one"""
+        return [self.look(t, **at.get(f't{t}', {})) for t in range(0, 66, 5)]
+
+    def reds(self, rows):
+        return {k: msg for k, (ok, msg) in rows.items() if not ok}, sorted(k for k, (ok, msg) in rows.items() if ok)
+
+    def test_the_payee_was_paid_once(self):
+        paid = {'status': 'settled', 'received_amount_sat': 40_000}
+        j = self.s35.judge_paid
+        self.assertEqual(({
+            'twice': 'the payee\'s side 500000 → 580000 (+80000), expected +40000 once',
+            'not at all': 'the payee\'s invoice is \'unpaid\' with 0 sat, expected \'settled\' with 40000; the payee\'s side 500000 → '
+                          '500000 (+0), expected +40000 once',
+            'still held': 'the payee\'s invoice is \'paid\' with 40000 sat, expected \'settled\' with 40000; the payee\'s side 500000 '
+                          '→ 500000 (+0), expected +40000 once'}, ['once']),
+            self.reds({'once': j(paid, 500_000, 540_000), 'twice': j(paid, 500_000, 580_000),
+                       'not at all': j({'status': 'unpaid', 'received_amount_sat': 0}, 500_000, 500_000),
+                       'still held': j({'status': 'paid', 'received_amount_sat': 40_000}, 500_000, 500_000)}))
+
+    def test_the_outcome_before_the_return(self):
+        good = {'held': 1.0, 'released': 60.4, 'known': 61.5, 'left': 30, 'front': [self.SETTINGS] * 3, 'back': 64.9, 'after': self.SETTINGS}
+        j = self.s35.judge_outcome_away
+        self.assertEqual(({
+            'never held': 'the payment never came to the payee while the person was away',
+            'not known': '30 s after the release (+60.4 s away) the payment is still in flight at the payee: the wallet does not know '
+                         'the outcome while the person is away',
+            'the app in front': 'the app was not away all the time: in front stood [\'app.platurum.test.electrum/.X\', '
+                                '\'com.android.settings/.Settings\']',
+            'nothing in front read': 'the app was not away all the time: in front stood [\'None\', \'com.android.settings/.Settings\']'},
+            ['known']),
+            self.reds({'known': j(good), 'never held': j({**good, 'held': None, 'released': None, 'known': None}),
+                       'not known': j({**good, 'known': None}),
+                       'the app in front': j({**good, 'front': [self.SETTINGS, 'app.platurum.test.electrum/.X']}),
+                       'nothing in front read': j({**good, 'front': [self.SETTINGS, None]})}))
+
+    def test_the_order_of_the_outcome_and_the_return(self):
+        """measured (01a14d68b-20261226-025739): both moments, a tenth of a second each, read 45.6. They are compared whole; one
+        moment is a red with its own words, in both passes"""
+        at, j = self.s35.At, self.s35.judge_order
+        self.assertEqual(({
+            'one moment': 'the outcome and the return fall on one moment (+45.612 s): which was first is not told',
+            'after the return': 'the outcome at +45.620 s came after the return at +45.612 s',
+            'the app in front then': 'after the outcome at +45.601 s another app did not stand in front, but app.platurum.test.electrum/.X',
+            'no look after it': 'after the outcome at +45.601 s another app did not stand in front, but None'},
+            ['one tenth, not one moment', 'well before']),
+            self.reds({'well before': j(at(45.6), at(48.1), self.SETTINGS),
+                       'one tenth, not one moment': j(at(45.601), at(45.612), self.SETTINGS),
+                       'one moment': j(at(45.612), at(45.612), self.SETTINGS),
+                       'after the return': j(at(45.620), at(45.612), self.SETTINGS),
+                       'the app in front then': j(at(45.601), at(45.612), 'app.platurum.test.electrum/.X'),
+                       'no look after it': j(at(45.601), at(45.612), None)}))
+        self.assertEqual(['45.6', '45.612'], [f'{at(45.612)}', f'{at(45.612):.3f}'])
+        one = {'known': at(45.612), 'back': at(45.612), 'after': self.SETTINGS}
+        first = self.s35.judge_outcome_away({'held': 1.0, 'released': 30.0, 'left': 30, 'front': [self.SETTINGS], **one})
+        self.assertEqual((False, 'the outcome and the return fall on one moment (+45.612 s): which was first is not told'), first)
+
+    def test_the_process(self):
+        j = self.s35.judge_process
+        self.assertEqual(({
+            'frozen once': '1 of 14 looks: +15 s: frozen', 'started again': '1 of 14 looks: +65 s: pid 5111, it was 4909',
+            'gone': '1 of 14 looks: +20 s: pid None, it was 4909', 'not read': '1 of 14 looks: +5 s: frozen',
+            'no look': 'no look at the process'}, ['alive']),
+            self.reds({'alive': j(self.looks(), 4909), 'frozen once': j(self.looks(t15={'frozen': True}), 4909),
+                       'started again': j(self.looks(t65={'pid': 5111}), 4909),
+                       'gone': j(self.looks(t20={'pid': None, 'frozen': None}), 4909),
+                       'not read': j(self.looks(t5={'frozen': None}), 4909), 'no look': j([], 4909)}))
+
+    def test_the_connection(self):
+        j = self.s35.judge_connection
+        again = {f't{t}': {'conns': {('0F02000A:C009', '901')}} for t in range(30, 66, 5)}
+        self.assertEqual(({
+            'made again': 'no connection to the payee outlived the time away: at +30 s the ones of the first look '
+                          "([('0F02000A:C001', '777')]) were gone, there stood [('0F02000A:C009', '901')]",
+            'dropped': 'no connection to the payee outlived the time away: at +40 s the ones of the first look '
+                       "([('0F02000A:C001', '777')]) were gone, there stood []",
+            'none': 'no look at the connections'}, ['another beside it', 'one']),
+            self.reds({'one': j(self.looks()), 'another beside it': j(self.looks(t0={'conns': {self.LIVE, self.GOSSIP}})),
+                       'made again': j(self.looks(**again)), 'dropped': j(self.looks(t40={'conns': set()})), 'none': j([])}))
+
+    def test_the_connection_is_owed_while_the_payment_is_on_its_way(self):
+        """measured (01a14d68b-20261226-005128): 2 s after the payment is settled the app away closes its connections itself"""
+        rest = {'t65': {'conns': set(), 'hold': None}}
+        held = {'t65': {'conns': set()}}
+        early = {'t55': {'conns': set(), 'hold': None}, 't60': {'conns': set(), 'hold': None}, 't65': {'conns': set(), 'hold': None}}
+        got = {k: (len(way), self.s35.judge_connection(way)[0]) for k, way in (
+            (k, self.s35.on_its_way(self.looks(**v), 60.4)) for k, v in (('at rest', rest), ('still held', held), ('early', early)))}
+        self.assertEqual({'at rest': (13, True), 'still held': (14, False), 'early': (13, False)}, got)
+
+    def test_the_notification(self):
+        j = self.s35.judge_notice
+        self.assertEqual(({
+            'missing once': '«Sending a payment» missing in 1 of 10 looks from +15 s to the release (at +30 s: None)',
+            'another text': '«Sending a payment» missing in 1 of 10 looks from +15 s to the release (at +60 s: \'Waiting for 1 payment\')',
+            'it stayed': 'the notification was still there at the return', 'no look': 'no look between +15 s and the release'},
+            ['late by 10 s']),
+            self.reds({'late by 10 s': j(self.looks(), 60.4, 63.0), 'missing once': j(self.looks(t30={'hold': None}), 60.4, 63.0),
+                       'another text': j(self.looks(t60={'hold': 'Waiting for 1 payment'}), 60.4, 63.0),
+                       'it stayed': j(self.looks(), 60.4, None), 'no look': j([], 60.4, 63.0)}))
+
+    def test_the_page_and_the_balance(self):
+        page, j = {'texts': ['Amount to send', 'Paid!'], 'buttons': ['Done']}, self.s35.judge_page
+        self.assertEqual(({
+            'still sending': 'the invoice page does not say «Paid!» with «Done»: [\'Payment in progress...\'], buttons []',
+            'the balance as before': 'Home\'s Lightning balance 1500000 → 1500000, expected less by 40001 or 40002',
+            'no balance': 'Home\'s Lightning balance 1500000 → None, expected less by 40001 or 40002'}, ['paid']),
+            self.reds({'paid': j(page, 1_500_000, 1_459_998, (40_001, 40_002)),
+                       'still sending': j({'texts': ['Payment in progress...'], 'buttons': []}, 1_500_000, 1_459_999, (40_001, 40_002)),
+                       'the balance as before': j(page, 1_500_000, 1_500_000, (40_001, 40_002)),
+                       'no balance': j(page, 1_500_000, None, (40_001, 40_002))}))
+
+    def test_the_next_path(self):
+        page = self.s35.judge_page({'texts': ['Paid!'], 'buttons': ['Done']}, 1_500_000, 1_489_999, (10_001, 10_002))
+        good = {'first': 1.0, 'refused': 26.5, 'next': 28.0, 'known': 46.5, 'back': 50.0, 'after': self.SETTINGS, 'earned': {'first': 0, 'second': 1},
+                'status': {'status': 'settled', 'received_amount_sat': 10_000}, 'c1': 10_000,
+                'process': self.s35.judge_process(self.looks(), 4909), 'page': page}
+        late = {**good, 'refused': None, 'next': None, 'known': None}
+        rows = {'good': good, 'the fee with a fraction': {**good, 'earned': {'first': 0, 'second': 2}}, 'never sent': {**late, 'first': None},
+                'not refused': late, 'the app asleep, or it gave up': {**late, 'refused': 26.5}, 'finished at the return': {**good, 'known': None},
+                'in one moment': {**good, 'known': 50.0},
+                'by the same way': {**good, 'earned': {'first': 1, 'second': 0}},
+                'by neither of them': {**good, 'earned': {'first': 0, 'second': 0}}, 'twice': {**good, 'c1': 20_000},
+                'frozen': {**good, 'process': self.s35.judge_process(self.looks(t30={'frozen': True}), 4909)}}
+        self.assertEqual(({
+            'never sent': 'the payment never came to a forwarder while the person was away',
+            'not refused': 'the refusal of the first path (the payment there at +1.0 s) was not passed back by the forwarder',
+            'the app asleep, or it gave up': 'the first path refused at +26.5 s and no second attempt came to the payee before the return at +50.0 s',
+            'finished at the return': 'the second attempt came at +28.0 s and was not finished before the return at +50.0 s',
+            'in one moment': 'the outcome and the return fall on one moment (+50.000 s): which was first is not told',
+            'by the same way': "the forwarders earned {'first': 1, 'second': 0} sat, expected nothing by the one that refused and the fee "
+                               'by the other',
+            'by neither of them': "the forwarders earned {'first': 0, 'second': 0} sat, expected nothing by the one that refused and the "
+                                  'fee by the other',
+            'twice': "the payee: 'settled', 10000 sat, its side +20000, expected 'settled', 10000, +10000 once",
+            'frozen': '1 of 14 looks: +30 s: frozen'}, ['good', 'the fee with a fraction']),
+            self.reds({k: self.s35.judge_next_path(v) for k, v in rows.items()}))
+
+    def test_a_look(self):
+        """the device's answer read whole: the excerpts are the recorded ones, the table of sockets as the kernel prints it"""
+        def row(local, rem, state, uid, inode):
+            return f'   0: {local} {rem} {state} 00000000:00000000 00:00000000 00000000 {uid}        0 {inode} 1 0 20 4 30 10 -1'
+        table = '\n'.join(['  sl  local_address rem_address   st tx_queue', row('0F02000A:C001', '0202000A:2607', '01', '10192', '777'),
+                           row('0F02000A:C002', '0202000A:2607', '06', '10192', '0'), row('0F02000A:C003', '0202000A:2607', '01', '10001', '779'),
+                           row('0F02000A:C004', '0202000A:C739', '01', '10192', '780')])
+        fixture = os.path.join(EMU, 'fixtures', 's8-process-away.dumpsys.txt')
+        with open(fixture, encoding='utf-8') as f:
+            process = f.read()
+        front = '  topResumedActivity=ActivityRecord{9e5 u0 com.android.settings/.Settings t12}'
+        answer = '__pemu_cut__\n'.join([process, '4909\n', table + '\n', '', front])
+        dev = types.SimpleNamespace(runas=lambda cmd: b'10192\n', pid=lambda: 4909, shell=lambda cmd, check=True: answer)
+        sampler = self.s35.Sampler(types.SimpleNamespace(dev=dev), 9735)
+        look = sampler.look()
+        look.pop('t')
+        self.assertEqual({'pid': 4909, 'frozen': False, 'hold': None, 'conns': {('0F02000A:C001', '777')}, 'resumed': self.SETTINGS}, look)
+        dev.shell = lambda cmd, check=True: ''
+        with self.assertRaises(HarnessError):
+            sampler.look()
 
 
 if __name__ == '__main__':

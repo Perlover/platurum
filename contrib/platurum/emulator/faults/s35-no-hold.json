@@ -1,0 +1,12 @@
+{
+ "id": "s35-no-hold",
+ "layer": "py",
+ "scenario": "S35",
+ "check": "s35.outcome_away",
+ "br": "BR-738",
+ "why": "BR-150 undone, the inventory's fault of hold-outgoing-settles-away: a payment the person sent is no reason of the hold, so no service keeps the process and Android freezes it some seconds after the leave",
+ "target": "electrum/gui/qml/qewallet.py",
+ "old": "        # its coroutine ends and nothing is in flight (qepaymenthold.py); a failing hold never stops the payment\n        hold, token = None, None\n        try:\n            hold = PaymentHold.instance()\n",
+ "new": "        # its coroutine ends and nothing is in flight (qepaymenthold.py); a failing hold never stops the payment\n        _platurum_fault = 'PLATURUM-FAULT s35-no-hold'\n        hold, token = None, None\n        try:\n            hold = None\n",
+ "expect": "the payment still in flight at B 30 s after the release; the process frozen, no notification"
+}

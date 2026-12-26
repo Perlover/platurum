@@ -223,13 +223,14 @@ class TestSettleInFinally(unittest.TestCase):
                 settled.append(sid)
         self.assertEqual((['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15',
                            'S16', 'S17', 'S18', 'S19', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27',
-                           'S28', 'S29', 'S30', 'S31', 'S32', 'S33', 'S34'],
+                           'S28', 'S29', 'S30', 'S31', 'S32', 'S33', 'S34', 'S35'],
                           # BR-618 (track amount-btc): S24's request is paid by B; BR-632 (track emu-offer): S25 pays CLN,
                           # never B; BR-644 (track emu-update): S26 pays B over its own channel, read by its own Peer;
                           # BR-654 (track labels): S27 pays the miner on-chain, never B; BR-704: S28 pays nobody;
                           # BR-679 (track emu-lnurl): S29 pays CLN, never B; BR-732 (track emu-close): S30–S33 close
-                          # channels of C1–C5 and pay nothing over B's; BR-747 (track emu-sharelog): S34 pays nobody
-                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24']), (sids, settled))
+                          # channels of C1–C5 and pay nothing over B's; BR-747 (track emu-sharelog): S34 pays nobody;
+                          # BR-738 (track emu-away): S35 pays B
+                          ['S7', 'S8', 'S9', 'S10', 'S11', 'S17', 'S18', 'S24', 'S35']), (sids, settled))
 
 
 class TestSettingsDamagedReaders(unittest.TestCase):
@@ -1260,7 +1261,8 @@ class TestMemoWordsLinter(unittest.TestCase):
             for memo in re.findall(r"""MEMO\s*=\s*['"]([^'"]*)['"]|memo=['"]([^'"]*)['"]""", text):
                 m = memo[0] or memo[1]
                 got[f'{n}: {m}'] = sorted(w for w in re.findall(r'[a-z]+', m.lower()) if w in bip39)
-        self.assertEqual({'s26.py: s26 xqz': [], 's7.py: s7 xqz': []}, got)   # BR-644: S26's memo of B's requests
+        self.assertEqual({'s26.py: s26 xqz': [], 's35.py: s35 xqz': [], 's7.py: s7 xqz': []}, got)   # BR-644: S26's memo of B's
+        # requests; BR-738: S35's
 
 
 class TestPinnedDecoderLinter(unittest.TestCase):

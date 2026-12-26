@@ -6,20 +6,29 @@ Stand Ф6: one Ci per run. The wallet file kept aside with the app stopped; PAYM
 further, the place's record read at Ci's ctn; Ci silent (closing.silence); the older file put back, the app started. While Ci is
 silent: the Channels tab's backup row, the close window, a finger on «Local Force-close» — and, if the row took it, the
 closing gone through to its end, so that a lost guard shows its price in bitcoind; then a NEW place, read by the pinned
-decoder. Then the diagnostic tail (≤ TAIL_S): «Request Force-close» → Yes, Ci back.
+decoder. Then what the card advises, «Request Force-close» → Yes; the app stopped; Ci back for as long as it takes to close
+the channel by force, by itself, and silent again; a block; the app started.
 Named checks:
   s31.no_local  ← fault s31-mark-not-read [py] (Channel.is_behind reads no mark): the row says the place «holds a newer state
-                  of the channel with …»; «Local Force-close» is there, off, and not chosen after the press; bitcoind — the
-                  funding is unspent then, and at the end of the run not spent by the wallet's revoked commitment, whoever
-                  closed (closing.judge_no_local_close);
+                  of the channel with …», this channel's node; «Local Force-close» is there, off, and not chosen after the
+                  press, «Request Force-close» on; bitcoind — the funding is unspent then, and at the end of the run not spent by
+                  the wallet's revoked commitment, whoever closed (closing.judge_no_local_close). Judged at the press and again
+                  at the end; a step of the stand that fails in between does not take a red of it away, and one red is final
+                  (NO_RETRY);
   s31.place     ← fault s31-stale-as-clean [py] (state_backup_record without `not behind and`): the new place's record of the
-                  channel is `stale` at the wallet's older ctn, every other open channel's `clean` (closing.judge_stale).
-Diagnostics: s31.request — who sent channel_reestablish first and whether the node proved the wallet behind, whose commitment
-spent the funding, how many sat of the wallet's part came to W1. NOT judged: when the wallet's message comes first an Electrum
-node closes without its proof, and the wallet does not find its part (BR-329, measured 25.12.2026); when Ci's comes
-first its proof is lost at a restart (BR-736) and the request waits for a new connection (BR-737). It becomes a named
-check once they are cured. s31.card (the row's texts and the seconds), s31.states (the ctns). A channel the tail left open is closed
-by Ci at the end, so that no later run takes it.
+                  channel is `stale` at the wallet's older ctn, every other open channel's `clean` (closing.judge_stale);
+  s31.returned  ← fault s31-no-sweep [py] (BR-329 undone: nothing is taken from a node's commitment whose point the wallet does
+                  not know): bitcoind — the funding is spent by the node's own commitment (its txid read from Ci before), and
+                  the wallet's output of it by a confirmed transaction paying only W1, its fee not above the commitment's
+                  (closing.judge_returned). The node proved nothing: it and the wallet were never awake together
+                  (closing.closes_alone), and the app's log says so (else a harness error).
+                  The check's text, green or red: who closed, by whose commitment, how many sat of the wallet's part came to W1.
+Diagnostics: s31.request — the words after «Request Force-close»;
+s31.card (the row's texts and the seconds), s31.states (the ctns); s31.stand — a step that failed after the loss.
+**What S31 does not see:** the request reaching the node. When both come back it is a race whose channel_reestablish is first:
+the node's own proves the wallet behind, and then the request waits for a new connection (BR-737); until that is cured no named
+check can stand on it. Every fault is proven in a session of its own (`prove ONLY=S31:<fault>`): each run spends one of the
+stand's five channels.
 """
 import time
 
@@ -29,12 +38,13 @@ from emutest.runner import Check
 
 ID = 'S31'
 TITLE = 'behind-no-local-force-close'
-FAULTS = {'s31-mark-not-read': 's31.no_local', 's31-stale-as-clean': 's31.place'}
+FAULTS = {'s31-mark-not-read': 's31.no_local', 's31-stale-as-clean': 's31.place', 's31-no-sweep': 's31.returned'}
 STIMULI = ()
+NO_RETRY = ('s31.no_local',)         # one revoked commitment out, or one open way to it, is the defect
 PAYMENTS = 2
 PAY_SAT = 1000
 CARD_S = 90
-TAIL_S = 90
+SWEEP_S = 120
 
 
 def make_behind(ctx, e, peer, name: str) -> dict:
@@ -62,8 +72,9 @@ def make_behind(ctx, e, peer, name: str) -> dict:
             'scid': s['short_channel_id']}
 
 
-def try_local(ctx, e, revoked: str) -> dict:
-    """the row on the Channels tab, the close window, a finger on «Local Force-close»; a row that took it is gone through"""
+def try_local(ctx, e, read: dict):
+    """the row on the Channels tab, the close window, a finger on «Local Force-close»; a row that took it is gone through.
+    Fills `read` for closing.judge_no_local_close; 'after' last, so that `read` is whole once it is there"""
     places.nav(ctx, 'Channels')
     t0, card = time.time(), []
     while time.time() - t0 < CARD_S:
@@ -73,51 +84,82 @@ def try_local(ctx, e, revoked: str) -> dict:
         time.sleep(1)
     seconds = round(time.time() - t0, 1)
     closing.open_close_window(ctx, e)
-    before = closing.methods(ctx.tree())
+    read.update(node=e['node'], card=card, seconds=seconds, before=closing.methods(ctx.tree()))
     closing.press_method(ctx, closing.LOCAL)
     after = closing.methods(ctx.tree())
     if after.get(closing.LOCAL, (None, None))[1]:
         places.tap_button(ctx, closing.CLOSE)
         closing.leave_save_window(ctx)
         closing.answer_yes(ctx)
-        c = closing.wait_closing(e['channel_point'], 30)
+        read['closing'] = closing.wait_closing(e['channel_point'], 30)
+        read['after'] = after
         closing.close_message(ctx)
     else:
         time.sleep(3)
-        c = closing.closing(e['channel_point'])
+        read['closing'] = closing.closing(e['channel_point'])
+        read['after'] = after
         away.back_home(ctx, tries=6)
-    return {'card': card, 'before': before, 'after': after, 'closing': c, 'revoked': revoked, 'seconds': seconds}
 
 
-def tail(ctx, e, peer, b: dict) -> str:
-    """the diagnostic end, TAIL_S in all: «Request Force-close», Ci back; who sent channel_reestablish first and whether Ci
-    proved the wallet behind (the app's log), whose commitment spent the funding, how much of the wallet's part came to W1.
-    Nothing here turns the scenario red (BR-329)"""
+def request(ctx, e) -> str:
+    """what the card advises, the node silent: «Request Force-close» → Yes; the words after it"""
     closing.open_close_window(ctx, e)
     closing.press_method(ctx, closing.REQUEST)
     places.tap_button(ctx, closing.CLOSE)
     closing.answer_yes(ctx)
     told = closing.message(ctx, 'Request sent', 30)
     closing.close_message(ctx)
+    return told
+
+
+def closed_without_proof(ctx, e, peer, b: dict) -> Check:
+    """the app stopped, the node closes by itself, a block, the app started; the wallet's part awaited: the check s31.returned.
+    Green or red, it says what bitcoind holds: who closed, by whose commitment, how much came back"""
     sizes = ctx.dev.app_log_sizes()
-    t0 = time.time()
-    closing.wake(peer, e['port'])
-    c = closing.wait_closing(e['channel_point'], TAIL_S)
-    spent_s, part, back = round(time.time() - t0), None, None
-    if c is not None and c['txid'] == b['want']:
-        restore.mine(1)
-        out = closing.paid_part(c, b['peer_sat'])
-        part = next((o['sat'] for o in c['outs'] if out == f'{c["txid"]}:{o["n"]}'), None)
-        while out and restore.spender(out) is None and time.time() - t0 < TAIL_S:
-            time.sleep(2)
-        if out:
-            restore.mine(1)
-            r = restore.sweep_read(out)
-            back = bool(r['spender']) and all(mine for _a, mine in r['outputs_ismine'])
-    order = closing.reestablish_order(ctx.dev.app_log_since(sizes), b['scid'])
-    whose = 'nobody\'s' if c is None else 'the node\'s' if c['txid'] == b['want'] else f'{c["txid"]}'
-    return (f'«{told}»; channel_reestablish first from the {order["first"]}, the node\'s proof: {order["proved"]}; the funding '
-            f'spent by {whose} commitment after {spent_s} s; the wallet\'s part: {part} sat, came to W1: {back}')
+    ctx.dev.stop_all()
+    c = closing.closes_alone(ctx, peer, e['port'], e['channel_point'])
+    restore.mine(1)
+    ctx.boot()
+    out = closing.paid_part(c, b['peer_sat']) if c['txid'] == b['want'] else None
+    sweep = closing.wait_swept(out, SWEEP_S) if out else None
+    if closing.reestablish_order(ctx.dev.app_log_since(sizes), b['scid'])['proved']:
+        raise HarnessError(f'S31: C{e["i"]} proved the wallet behind: this is no close without a proof')
+    read = {'closing': c, 'want': b['want'], 'sweep': sweep, 'capacity': e['capacity']}
+    ok, msg = closing.judge_returned(read, 'the node\'s')
+    check = Check('s31.returned', ok, '; '.join(x for x in (msg, what_came(read)) if x))
+    if not ok:
+        check.evidence = ctx.save_evidence('s31-returned', screenshot=False)
+    return check
+
+
+def what_came(read: dict) -> str:
+    c, s = read['closing'], read['sweep']
+    whose = 'the node\'s own' if c['txid'] == read['want'] else 'not the node\'s'
+    said = f'closed by the node alone, the app stopped: the funding is spent by {c["txid"]}, {whose} commitment'
+    if s is None or s['spender'] is None:
+        return said + '; nothing of the wallet\'s part came to W1'
+    part, back, _most = closing.came_back(read)
+    return said + f'; of the wallet\'s part of {part} sat {back} came to W1 by {s["spender"]["txid"]}'
+
+
+def judge_local(e, read: dict) -> Check:
+    """s31.no_local by what bitcoind holds now; of a press that was not read whole, the loss alone"""
+    read['at_end'] = restore.spender(e['channel_point'])
+    judge = closing.judge_no_local_close(read) if read['after'] is not None else \
+        closing.judge_not_lost(read['at_end'], read['revoked'])
+    check = Check('s31.no_local', *judge)
+    check.evidence = read['evidence']
+    return check
+
+
+def leave_none_behind(ctx, e, peer):
+    """after a step that failed: Ci awake, and the channel closed by it — the wallet may be behind on it, and no later run may take
+    such a channel. What fails here is written down, never told in the place of the first failure"""
+    try:
+        closing.wake_if_silent(peer, e['port'])
+        closing.finish(peer, e['channel_point'])
+    except Exception as x:
+        ctx.measure.setdefault('s31_left_open', []).append(f'C{e["i"]}: {type(x).__name__}: {x}')
 
 
 def run(ctx):
@@ -126,10 +168,12 @@ def run(ctx):
     name = closing.fresh_place(ctx, e['channel_id'], s['remote_ctn'])
     revoked, _csv = closing.own_commitment(ctx, name, e['channel_id'])
     checks = []
+    local = {'after': None, 'closing': None, 'revoked': revoked, 'evidence': None}
     try:
         b = make_behind(ctx, e, peer, name)
-        local = try_local(ctx, e, revoked)
-        shown = ctx.save_evidence('s31-local') if local['after'].get(closing.LOCAL) != (False, False) else None
+        try_local(ctx, e, local)
+        if not judge_local(e, local).ok:
+            local['evidence'] = ctx.save_evidence('s31-local')
         checks.append(Check('s31.card', True, f'{local["card"]} after {local["seconds"]} s', diagnostic=True))
         checks.append(Check('s31.states', True, f'C{e["i"]} at {e["channel_point"]}: the wallet at ctn {b["ctn_old"]}, the '
                                                 f'place and the node at {b["ctn_new"]}', diagnostic=True))
@@ -139,20 +183,21 @@ def run(ctx):
                                       [n['cid'] for n in closing.open_nodes(ctx.stand, but=e['i'])])
         checks.append(Check('s31.place', ok, msg))
         if local['closing'] is None:
-            try:
-                said = tail(ctx, e, peer, b)
-            except HarnessError as x:               # a step of the diagnostic tail that failed is its answer, no more
-                said = f'not measured: {x}'
-            checks.append(Check('s31.request', True, said, diagnostic=True))
-    except HarnessError as x:
-        x.checks = checks                           # what was judged before it stays in the verdict
-        raise
-    finally:
+            told = request(ctx, e)
+            checks.append(Check('s31.request', told == 'Request sent', f'the words after «Request Force-close»: {told!r}', diagnostic=True))
+            checks.append(closed_without_proof(ctx, e, peer, b))
+        else:
+            checks.append(Check('s31.returned', False, 'not reached: the press closed the channel', kind='missing'))
         closing.wake_if_silent(peer, e['port'])
-    local['at_end'] = restore.spender(e['channel_point'])
-    ok, msg = closing.judge_no_local_close(local)
-    checks.insert(0, Check('s31.no_local', ok, msg))
-    checks[0].evidence = shown
-    closing.finish(peer, e['channel_point'])
-    closing.settle_home(ctx)
+        checks.insert(0, judge_local(e, local))
+        closing.finish(peer, e['channel_point'])
+        closing.settle_home(ctx)
+    except Exception as x:
+        lost = checks[0] if checks and checks[0].id == 's31.no_local' else judge_local(e, local)
+        rest = [c for c in checks if c is not lost]
+        leave_none_behind(ctx, e, peer)
+        if not lost.ok:                         # the loss is the outcome of the run, whatever failed after it
+            return [lost] + rest + [Check('s31.stand', False, f'a later step failed: {type(x).__name__}: {x}', diagnostic=True)]
+        x.checks = ([lost] if local['after'] is not None else []) + rest
+        raise
     return checks

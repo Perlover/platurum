@@ -290,10 +290,14 @@ class LNWatcher(Logger, EventListener):
                     continue
                 assert isinstance(htlc_sweep_info, SweepInfo), htlc_sweep_info
                 watch_htlc_sweep_info = self.maybe_redeem(htlc_sweep_info)
-                if (is_local_ctx and (can_redeem or sweep_is_dust_at_floor(self.config, htlc_sweep_info))
-                        and not chan.has_htlc_sigs_for_ctx(closing_tx)):
+                # note: has_htlc_sigs_for_ctx makes our ctx again, so it is not asked for each htlc: we have the signatures for an
+                #       htlc output that we can claim (it has a txout), and we do not have them for one that we only watch
+                if is_local_ctx and (
+                        (sweep_info.txout is None and not chan.has_htlc_sigs_for_ctx(closing_tx)) if can_redeem
+                        else sweep_is_dust_at_floor(self.config, htlc_sweep_info)):
                     # we know these outputs only by their script, whatever the tx spends, and anyone can pay to it: dust,
-                    # or, with our anchor, a bit more than dust. (a second-stage tx spends an output that we only watch)
+                    # or a bit more than dust, with a tx that spends our anchor, or that takes our to_local as a penalty.
+                    # (a second-stage tx spends an output that we only watch)
                     # it must not keep the channel from being redeemed
                     watch_htlc_sweep_info = False
                 htlc_tx_spender = self.adb.get_spender(prevout2)

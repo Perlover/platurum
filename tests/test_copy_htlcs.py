@@ -223,6 +223,61 @@ class TestOtherClosesAreAsBeforeNoAnchors(TestOtherClosesAreAsBefore):
     EXPECTED = OTHER_CLOSES_NO_ANCHORS
 
 
+class TestKnownCommitment(_Copy):
+
+    async def test_a_pass_does_not_make_it_again_for_each_payment(self):
+        """our batcher claims all payments with one tx: each of its inputs leads to the second stage of all of them"""
+        a, ctx, first = self.one_payment(0x69, 100_000, 150_000)
+        # the answers of the channel are ready: what is counted is what the watcher asks by itself
+        closing, second = a.get_ctx_sweep_info(ctx), a.maybe_sweep_htlcs(ctx, first)
+        self.assertEqual(2, len(second))
+        self.mined(ctx)
+        self.mined(first)
+        with self.up_to_date(), \
+                mock.patch.object(a, 'get_ctx_sweep_info', return_value=closing), \
+                mock.patch.object(a, 'maybe_sweep_htlcs', return_value=second), \
+                mock.patch.object(a, 'has_htlc_sigs_for_ctx', wraps=a.has_htlc_sigs_for_ctx) as has_htlc_sigs:
+            self.assertEqual(CLOSED, await self.watch(a, ctx))
+        self.assertEqual({0, 1}, set(self.batched(first)))
+        self.assertEqual(0, has_htlc_sigs.call_count)
+
+
+class TestTheirRevokedCommitment(_Copy):
+    """the rule about payments to our script is for our own commitments only"""
+
+    async def test_their_second_stage_keeps_the_channel_until_it_is_punished(self):
+        a, b = self.pair(0x68)
+        self.alice._add_channel(a)
+        self.with_htlcs(a, b)
+        ctx = self.ctx_of(b)
+        (theirs,) = [i for i in b.get_ctx_sweep_info(ctx)[1].values() if i.name == 'offered-htlc']
+        first = PartialTransaction.from_io([theirs.txin], [theirs.txout], locktime=theirs.our_cltv_abs, version=2, BIP69_sort=False)
+        self.bob.wallet.sign_transaction(first, password=None, ignore_warnings=True)
+        first = Transaction(first.serialize())
+        self.pay(a, b, 0x61)
+        is_local, infos = a.get_ctx_sweep_info(ctx)
+        self.assertFalse(is_local)
+        self.assertIn('to_local_for_revoked_ctx', self.names(infos))
+        self.mined(ctx)
+        self.mined(first)
+        spent = {txin.prevout.to_str() for txin in first.inputs()}
+        for prevout, info in infos.items():
+            if isinstance(info, SweepInfo) and not info.is_anchor() and prevout not in spent:
+                self.mined(self.spend(info.txin))
+        self.mine_blocks(DEEP)
+        (justice,) = a.maybe_sweep_htlcs(ctx, first).values()
+        with self.up_to_date():
+            states = [await self.watch(a, ctx)]
+            self.mined(self.spend(justice.txin))
+            self.mine_blocks(DEEP)
+            states.append(await self.watch(a, ctx))
+        self.assertEqual([CLOSED, REDEEMED], states)
+
+
+class TestTheirRevokedCommitmentNoAnchors(TestTheirRevokedCommitment):
+    TEST_ANCHOR_CHANNELS = False
+
+
 class TestImportedCopy(_Copy):
 
     async def test_until_the_second_stage_is_back(self):
@@ -409,6 +464,20 @@ class TestDeletionOfTheCopy(_Copy):
         self.mined(gift)
         got.append(backup.can_be_deleted())
         self.assertEqual([True, False], got)
+
+
+    async def test_a_block_that_is_only_claimed(self):
+        """the server says that the sweep of to_local is mined, and there is no proof of it"""
+        a, _b, ctx = self.closed(0x32, payments=False)
+        sweep = self.spend(self.info(a, ctx, 'our_ctx_to_local').txin)
+        backup = self.only_a_copy(a, ctx)
+        self.mined(ctx)
+        self.adb.add_transaction(sweep, allow_unrelated=True)
+        self.adb.add_unverified_or_unconfirmed_tx(sweep.txid(), self.adb.get_local_height())
+        got = [backup.can_be_deleted()]
+        self.mined(sweep)
+        got.append(backup.can_be_deleted())
+        self.assertEqual([False, True], got)
 
 
 class TestDeletionOfTheCopyNoAnchors(TestDeletionOfTheCopy):

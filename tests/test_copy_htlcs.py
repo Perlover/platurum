@@ -241,6 +241,24 @@ class TestKnownCommitment(_Copy):
         self.assertEqual({0, 1}, set(self.batched(first)))
         self.assertEqual(0, has_htlc_sigs.call_count)
 
+    async def test_a_gift_with_our_anchor_keeps_it_as_before(self):
+        """more than dust, and not worth its sweep now. all else is swept"""
+        got = {}
+        for seed, name in ((0x6a, 'no gift'), (0x6b, 'gift')):
+            a, _b, ctx = self.closed(seed)
+            self.set_fees(5000)
+            to_local, firsts = self.info(a, ctx, 'our_ctx_to_local').txin, self.first_stages(a, ctx)
+            sweeps = [self.spend(txin) for tx in firsts for txin in self.second(a, ctx, tx)]
+            self.assertEqual(2, len(sweeps))
+            for tx in (ctx, self.spend(to_local), *firsts, *sweeps):
+                self.mined(tx)
+            if name == 'gift':
+                self.mined(self.paid_with_our_anchor(a, ctx, 1000))
+            self.mine_blocks(DEEP)
+            with self.up_to_date():
+                got[name] = await self.watch(a, ctx)
+        self.assertEqual({'no gift': REDEEMED, 'gift': CLOSED}, got)
+
 
 class TestTheirRevokedCommitment(_Copy):
     """the rule about payments to our script is for our own commitments only"""

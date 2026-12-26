@@ -19,13 +19,12 @@ For the anonymised log, then for the full one:
 Then «Cancel» pressed the moment the full log's file appears in Download under its hidden name, WRITE_TRIES times at most (a
 loop on the device presses; it asks only whether the name is there, and reads no size): the file must go. Whether a press landed there is luck, so that
 it did is a diagnostic; what it leaves is not.
-Then a slow receiver: a real app picked in the chooser (Messages), the wallet's own process killed, and only then the address is
+Then a slow receiver: a real app picked in the chooser (TARGET), the wallet's own process killed, and only then the address is
 read; then the process that reads the copies out killed too, and the address read once more. (Android ends the picked app
 with that second one, if it has the copy open: its rule for any provider, README, «Measured 26.12.2026».) And the wallet
 killed over the full log's file: stopped by a loop on the device at the sight of a hidden file with something in it, or of
 one in view; killed while it is hidden; started again. (A stop that came too late is tried again; never landed: a harness
-error.) Last, a diagnostic: the wallet's task removed, as a swipe out of Recents does, while a picked app (Bluetooth) has
-the copy open; no error in it is the scenario's.
+error.)
 Named checks, each with its fault:
   s34.collecting - the window stays while the work lasts, its button off, «Collecting the log...» on it, both logs
                    <- s34-button-on, s34-full-button-on [qml];
@@ -40,8 +39,9 @@ Named checks, each with its fault:
   s34.access     - the address is refused to an app without a grant (the shell's uid), in Android's words; root, which passes
                    Android by, is refused by the wallet's own class at every address but the one of the copy, and may not
                    write there (no fault: they are Python and QML, the rule is Java and the manifest);
-  s34.slow       - the wallet dead, the picked app lives on and holds the grant, the bytes are there; with both processes dead
-                   the one that reads them out comes up by itself; the wallet is not started for either
+  s34.slow       - the wallet dead, every byte is at the address; with both processes dead the one that reads them out comes up
+                   by itself; the wallet is not started for either. The picked app lives on and holds the grant: judged when
+                   there is one, else the diagnostic s34.target says «not measured» and why
                    <- s34-copy-gone-early [py];
   s34.killed     - nothing of the file is seen in Download, and after a start of the app the hidden piece is gone too
                    <- s34-piece-in-view [py].
@@ -86,9 +86,9 @@ WRITE_TRIES = 2
 CHOOSER_S = 30                                   # from the end of the work to the system chooser (seen: 0.2–0.7 s)
 ALIVE_S = 15
 AUTHORITY = PKG + '.sharedfile'
-# name in the chooser -> package. Messages keeps the window it was given the file in, and so the grant; Bluetooth closes it
-# at once, with the copy open (README, «Measured 26.12.2026»)
-TARGETS = {'Messages': 'com.google.android.apps.messaging', 'Bluetooth': 'com.google.android.bluetooth'}
+# a real app on the first page of the chooser that keeps the window it was given the file in, and so the grant (README,
+# «Measured 26.12.2026»): its name there, its package, the process of that window
+TARGET = ('Nearby Share', 'com.google.android.gms', 'com.google.android.gms.ui')
 ON_DISK = '/data/media/0/Download'               # Download under FUSE: only root looks there
 STOP_LOOP = '/data/local/tmp/s34-stop.sh'
 
@@ -627,27 +627,26 @@ class Run:
         else:
             self.greens['s34.access'].append(f'{log}: {len(answers)} refusals')
 
-    def pick(self, label) -> str:
-        """a real app picked in the chooser, in its whole list: its package"""
-        ctx, nodes = self.ctx, []
-        for _ in range(2):
-            ctx.dev.shell('input swipe 540 1700 540 300 300')
-            time.sleep(2)
-            nodes = [n for n in places.uia_nodes(ctx) if n['pkg'] != PKG]
-            hit = [n for n in nodes if n['text'] == label]
-            if hit:
-                ctx.dev.tap(*hit[0]['center'])
-                t0 = time.time()
-                while time.time() - t0 < 20:
-                    if 'ChooserActivity' not in self.resumed():
-                        time.sleep(2)
-                        return TARGETS[label]
-                    time.sleep(0.5)
-        raise HarnessError(f'S34: «{label}» could not be picked in the chooser: {[n["text"] for n in nodes if n["text"]]}')
+    def pick(self, address) -> str:
+        """TARGET pressed on the first page of the chooser: '' once it holds the grant of the address, else why there is no
+        real app to look at. S34 is a gate of every release: it does not hang on the system's window"""
+        label, package, _ = TARGET
+        hit = [n for n in places.uia_nodes(self.ctx) if n['pkg'] != PKG and n['text'] == label]
+        if not hit:
+            return f'no «{label}» in the chooser'
+        self.ctx.dev.tap(*hit[0]['center'])
+        t0 = time.time()
+        while 'ChooserActivity' in self.resumed():
+            if time.time() - t0 > 20:
+                return f'a tap on «{label}» did not leave the chooser'
+            time.sleep(0.5)
+        time.sleep(2)
+        return '' if (address, package) in self.grants('picked') else f'«{label}» was picked and holds no grant'
 
-    def hand_over(self, label, log='anonymised') -> dict:
-        """a log shared with a real app: {'target', 'pid' (its process), 'address', 'want' (the bytes of the file)}"""
-        ctx, before = self.ctx, self.files()
+    def hand_over(self, log='anonymised') -> dict:
+        """a log shared, a real app picked for it: {'address', 'want' (the bytes of the file), 'none' (why there is no such
+        app), 'pid' (of its window)}"""
+        before = self.files()
         self.ask(log)
         t0 = time.time()
         while 'ChooserActivity' not in self.resumed():
@@ -656,13 +655,12 @@ class Run:
             self.alive(f'{log}: before the slow receiver')
             time.sleep(0.5)
         time.sleep(1)
-        target = self.pick(label)
         (name,) = sorted(self.files() - before) or ['']
-        want = self.on_disk(name)
-        found = [u for u, who in given(self.grants('picked'), name) if who == target]
+        want, found = self.on_disk(name), given(self.grants('slow'), name)
         if not want or not found:
-            raise HarnessError(f'S34: {target} was picked, and Android lists no grant of {name!r} ({len(want)} bytes) for it')
-        return {'target': target, 'pid': self.pid_of(target), 'address': found[0], 'want': want}
+            raise HarnessError(f'S34: a «Share» without a grant of a copy of {name!r} ({len(want)} bytes)')
+        none = self.pick(found[0][0])
+        return {'address': found[0][0], 'want': want, 'none': none, 'pid': self.pid_of(TARGET[2])}
 
     def pid_of(self, process):
         out = self.ctx.dev.shell(f'pidof {process}', check=False).split()
@@ -686,49 +684,25 @@ class Run:
 
     def slow(self):
         """a receiver that reads late: the wallet is dead by then, then the process of the copies too"""
-        it = self.hand_over('Messages')
+        it = self.hand_over()
         self.kill(PKG)
         holders = [who for u, who in self.grants('after-the-kill') if u == it['address']]
-        pids = it['pid'], self.pid_of(it['target'])
-        bad = judge_slow(holders, it['target'], pids, self.at(it['address']), it['want'], self.ours())
+        pid = self.pid_of(TARGET[2])
+        data, ours = self.at(it['address']), self.ours()
+        bad = (judge_alone(data, it['want'], ours) if it['none'] else
+               judge_slow(holders, TARGET[1], (it['pid'], pid), data, it['want'], ours))
+        self.note('s34.target', f'not measured: {it["none"]}' if it['none'] else
+                  f'{TARGET[0]} was picked; the wallet killed: its process {it["pid"]}, then {pid}, a grant held by {holders}')
         if not bad:
             self.kill(PKG + ':sharedfile')
-            lives = 'lives' if self.pid_of(it['target']) == it['pid'] else 'was ended with it by Android'
             bad = judge_alone(self.at(it['address']), it['want'], self.ours())
             bad = bad and f'after {PKG}:sharedfile was killed too: {bad}'
-            self.note('s34.receiver', f'{it["target"]} as {PKG}:sharedfile was killed: {lives}')
         if bad:
             self.red('s34.slow', bad)
         else:
-            self.greens['s34.slow'].append(f'{it["target"]}, process {it["pid"]}: {len(it["want"])} bytes after the wallet was '
-                                           f'killed, and again after {PKG}:sharedfile was')
+            self.greens['s34.slow'].append(f'{len(it["want"])} bytes after the wallet was killed, and again after {PKG}:sharedfile was')
         self.start_again()
         self.done.add('s34.slow')
-
-    def swiped(self):
-        """a diagnostic: no error in it is the scenario's (an app that crashed here is still the red of s34.alive)"""
-        for step in (self.swipe, self.start_again):
-            try:
-                step()
-            except HarnessError as err:
-                self.note('s34.swiped', f'not measured: {err}')
-
-    def swipe(self):
-        """what a swipe out of Recents ends while the picked app has the copy open (the same call to Android: removeTask)"""
-        ctx = self.ctx
-        places.nav(ctx, 'Settings')
-        it = self.hand_over('Bluetooth')
-        m = re.search(rf'ActivityRecord\{{\S+ u0 {re.escape(PKG)}/\S+ t(\d+)', ctx.dev.shell('dumpsys activity activities', check=False))
-        before = {p: self.pid_of(p) for p in (PKG, PKG + ':sharedfile', it['target'])}
-        if not m:
-            raise HarnessError('no task of the wallet found')
-        ctx.dev.stopped_pids.update(ctx.dev.pids())
-        self.killed = True
-        said = ctx.dev.shell(f'am stack remove {m.group(1)} 2>&1', check=False).strip()
-        time.sleep(4)
-        told = {p: 'lives' if pid and self.pid_of(p) == pid else 'gone' for p, pid in before.items()}
-        held = it['address'] in [u for u, who in self.grants('swiped') if who == it['target']]
-        self.note('s34.swiped', f'{told}; the grant {"held" if held else "gone"}; {said[:200]!r}')
 
     def start_again(self):
         """the wallet that was killed here, started: a process of its own"""
@@ -862,7 +836,8 @@ class Run:
         time.sleep(ALIVE_S + 1)
         self.alive(f'{ALIVE_S} s after the last tap')
         self.greens['s34.alive'].append(f'process {self.pid} from the first tap to {ALIVE_S} s after the last one')
-        self.done.add('s34.alive')
+        # an error after this one hides none of what is judged by now
+        self.done.update(('s34.collecting', 's34.shared', 's34.replaced', 's34.access', 's34.cancelled', 's34.alive'))
 
     def close(self):
         if self.watch:
@@ -883,8 +858,7 @@ def run(ctx):
     steps = [('ready', r.ready, ())]
     steps += [(f'{what.__name__} {log}', what, (log,)) for log in LOGS for what in (r.cancel, r.share)]
     steps += [('cancel the write', r.cancel_the_write, ()), ('last', r.last, ()), ('settings', places.nav, (ctx, 'Settings')),
-              ('slow', r.slow, ()), ('killed over the file', r.killed_over_the_file, ()),
-              ('swiped', r.swiped, ())]
+              ('slow', r.slow, ()), ('killed over the file', r.killed_over_the_file, ())]
     try:
         for name, step, args in steps:
             t0 = time.time()

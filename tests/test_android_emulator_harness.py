@@ -2411,15 +2411,40 @@ class TestShareLog(unittest.TestCase):
                          {c.id: (c.ok, c.kind, c.message) for c in r.checks()})
         self.assertEqual({'s34.replaced', 's34.access', 's34.cancelled', 's34.alive', 's34.killed'}, set(self.s34.NO_RETRY))
 
-    def test_a_diagnostic_that_fails_ends_nothing(self):
-        r = self.run_of(files=[], press=0)
-        steps = []
-        r.hand_over = mock.Mock(side_effect=HarnessError('no chooser'))
-        r.start_again = lambda: steps.append('started again')
-        with mock.patch.object(self.s34.places, 'nav', lambda *a: None):
-            r.swiped()
-        self.assertEqual((['started again'], {}, [('s34.swiped', True, 'not measured: no chooser')]),
-                         (steps, r.reds, [(c.id, c.diagnostic, c.message) for c in r.notes]))
+    def test_the_slow_receiver(self):
+        """with a real app picked, and without one: then the product alone is judged, never the chooser"""
+        address, ours, gms = 'content://x/y/z.txt', 'app.platurum.test.electrum', 'com.google.android.gms'
+        sheet = {'text': 'Nearby Share', 'pkg': 'com.android.intentresolver', 'center': (108, 2246)}
+        ok = [(address, gms)]
+        lost = b'Error while accessing provider'
+        rows = {  # the page, the grants (after the pick, after the kill), the window's process (then, later), what is read
+            'good': ([sheet], ok, ok, (7, 7), b'log'), 'no such app': ([], [], [], (None, None), b'log'),
+            'the words of the wallet': ([{**sheet, 'pkg': ours}], [], [], (None, None), b'log'),
+            'picked without a grant': ([sheet], [], [], (7, 7), b'log'),
+            'the grant is gone': ([sheet], ok, [], (7, 7), b'log'), 'the app is gone': ([sheet], ok, ok, (7, None), b'log'),
+            'no app and no file': ([], [], [], (None, None), lost), 'no file': ([sheet], ok, ok, (7, 7), lost)}
+        got = {}
+        for what, (page, picked, later, pids, data) in rows.items():
+            dev = types.SimpleNamespace(logcat_offset=lambda: 0, tap=lambda x, y: None)
+            r = self.s34.Run(types.SimpleNamespace(dev=dev, save_evidence=lambda name: 'e'))
+            answers, pid, looks = iter([picked, later] if page and page[0]['pkg'] != ours else [later]), iter(pids), []
+            r.grants = lambda why: next(answers)
+            r.pid_of, r.resumed = lambda process: next(pid), lambda: 'x/.Picked'
+            r.at, r.kill, r.ours = lambda a: data, looks.append, lambda: [ours + ':sharedfile']
+            r.start_again = lambda: looks.append('started')
+            r.hand_over = lambda: {'address': address, 'want': b'log', 'none': r.pick(address), 'pid': r.pid_of('x')}
+            with mock.patch.object(self.s34.time, 'sleep'), mock.patch.object(self.s34.places, 'uia_nodes', lambda ctx: page):
+                r.slow()
+            got[what] = (r.reds.get('s34.slow', ['green'])[0][:60], r.notes[0].message[:40], len(looks), 's34.slow' in r.done)
+        read = f'{len(lost)} bytes of 3 at the address: {lost!r}'[:60]
+        none, live = 'not measured: no «Nearby Share» in the chooser'[:40], 'Nearby Share was picked; the wallet killed'[:40]
+        self.assertEqual({
+            'good': ('green', live, 3, True), 'no such app': ('green', none, 3, True),
+            'the words of the wallet': ('green', none, 3, True),
+            'picked without a grant': ('green', 'not measured: «Nearby Share» was picked and holds no grant'[:40], 3, True),
+            'the grant is gone': (f'{gms} holds no grant any more (held by [])', live, 2, True),
+            'the app is gone': (f'{gms} did not live through it: its process 7, then None'[:60], live, 2, True),
+            'no app and no file': (read, none, 2, True), 'no file': (read, live, 2, True)}, got)
 
     def test_the_look_at_the_copies(self):
         answers = iter([b'aa\nbb\nend\n', b'end\n', b'', b'run-as: no such package\n'])

@@ -1623,6 +1623,15 @@ class Channel(AbstractChannel):
                 f'ctn={ctn}. '
             )
 
+    def has_htlc_sigs_for_ctx(self, ctx: Transaction) -> bool:
+        """Whether the htlc signatures of the remote that we have are for ctx, a commitment tx of ours.
+        note: they are for our latest ctx (see receive_new_commitment). ctx can be another one, even with the same ctn,
+              if another copy of our wallet has published it.
+        """
+        if lnutil.extract_ctn_from_tx_and_chan(ctx, self) != self.get_latest_ctn(LOCAL):
+            return False
+        return ctx.txid() == self.get_latest_commitment(LOCAL).txid()
+
     def get_remote_htlc_sig_for_htlc(self, *, htlc_relative_idx: int) -> bytes:
         data = self.config[LOCAL].current_htlc_signatures
         htlc_sigs = list(chunks(data, 64))

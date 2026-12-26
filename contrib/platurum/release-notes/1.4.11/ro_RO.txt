@@ -1,0 +1,3 @@
+• Dacă partajai un jurnal sau o copie de rezervă a canalelor și salvai fișierul peste același fișier din Descărcări, acesta se pierdea; acum rămâne intact.
+• Banii dintr-un canal închis de o altă copie a portofelului tău în timp ce erau plăți în curs puteau lipsi din această copie; acum aplicația îi găsește și îi aduce înapoi.
+• Copia de rezervă a unui astfel de canal nu mai dispare înainte ca acești bani să revină.

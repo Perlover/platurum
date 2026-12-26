@@ -1,0 +1,3 @@
+• Pokud jste při sdílení uložili soubor logu nebo zálohu kanálů přes stejný soubor ve složce Stažené soubory, soubor se ztratil; nyní zůstane neporušený.
+• Peníze z kanálu, který zavřela jiná kopie vaší peněženky, když v něm probíhaly platby, mohly v této kopii chybět; aplikace teď tyto peníze najde a vrátí do peněženky.
+• Záloha takového kanálu už nezmizí dřív, než se tyto peníze vrátí.

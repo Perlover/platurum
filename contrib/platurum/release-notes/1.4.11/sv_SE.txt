@@ -1,0 +1,3 @@
+• Om du delade en loggfil eller en kanalsäkerhetskopia och sparade den över samma fil i Nedladdningar, försvann filen; nu finns den kvar intakt.
+• Pengar från en kanal som en annan kopia av din plånbok stängde medan betalningar pågick kunde saknas i den här kopian; nu hittar appen pengarna och för tillbaka dem till plånboken.
+• Säkerhetskopian av en sådan kanal försvinner inte längre innan pengarna är tillbaka.

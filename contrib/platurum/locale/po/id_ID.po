@@ -411,20 +411,20 @@ msgstr "Penarikan {amount} dari {site} belum masuk, dan tagihannya sudah kedaluw
 msgid "Could not collect the log"
 msgstr "Tidak dapat mengumpulkan log"
 
+msgid "Platurum log"
+msgstr "Log Platurum"
+
 msgid "Collecting the log..."
 msgstr "Mengumpulkan log..."
 
 msgid "The log is empty"
 msgstr "Log kosong"
 
-msgid "Platurum log"
-msgstr "Log Platurum"
+msgid "Could not save the log"
+msgstr "Tidak dapat menyimpan log"
 
 msgid "Saved to Downloads"
 msgstr "Disimpan ke Unduhan"
-
-msgid "Could not save the log"
-msgstr "Tidak dapat menyimpan log"
 
 msgctxt "Preferences"
 msgid "Share full log file"

@@ -427,20 +427,20 @@ msgstr "لم يصل السحب بمبلغ {amount} من {site}، وانتهت ص
 msgid "Could not collect the log"
 msgstr "تعذّر جمع السجل"
 
+msgid "Platurum log"
+msgstr "سجل Platurum"
+
 msgid "Collecting the log..."
 msgstr "جارٍ جمع السجل..."
 
 msgid "The log is empty"
 msgstr "السجل فارغ"
 
-msgid "Platurum log"
-msgstr "سجل Platurum"
+msgid "Could not save the log"
+msgstr "تعذّر حفظ السجل"
 
 msgid "Saved to Downloads"
 msgstr "تم الحفظ في التنزيلات"
-
-msgid "Could not save the log"
-msgstr "تعذّر حفظ السجل"
 
 msgctxt "Preferences"
 msgid "Share full log file"

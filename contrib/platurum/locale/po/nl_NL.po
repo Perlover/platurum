@@ -413,20 +413,20 @@ msgstr "De opname van {amount} bij {site} is niet binnengekomen en de factuur er
 msgid "Could not collect the log"
 msgstr "Kan de log niet verzamelen"
 
+msgid "Platurum log"
+msgstr "Platurum-log"
+
 msgid "Collecting the log..."
 msgstr "Log verzamelen..."
 
 msgid "The log is empty"
 msgstr "De log is leeg"
 
-msgid "Platurum log"
-msgstr "Platurum-log"
+msgid "Could not save the log"
+msgstr "Kan de log niet opslaan"
 
 msgid "Saved to Downloads"
 msgstr "Opgeslagen in Downloads"
-
-msgid "Could not save the log"
-msgstr "Kan de log niet opslaan"
 
 msgctxt "Preferences"
 msgid "Share full log file"

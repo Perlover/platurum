@@ -423,20 +423,20 @@ msgstr "Платёж на {amount} от {site} не поступил, и сро�
 msgid "Could not collect the log"
 msgstr "Не удалось собрать журнал"
 
+msgid "Platurum log"
+msgstr "Журнал Platurum"
+
 msgid "Collecting the log..."
 msgstr "Сбор журнала..."
 
 msgid "The log is empty"
 msgstr "Журнал пуст"
 
-msgid "Platurum log"
-msgstr "Журнал Platurum"
+msgid "Could not save the log"
+msgstr "Не удалось сохранить журнал"
 
 msgid "Saved to Downloads"
 msgstr "Сохранено в папку «Загрузки»"
-
-msgid "Could not save the log"
-msgstr "Не удалось сохранить журнал"
 
 msgctxt "Preferences"
 msgid "Share full log file"

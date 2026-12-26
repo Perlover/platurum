@@ -419,20 +419,20 @@ msgstr "從 {site} 提領的 {amount} 尚未入帳，其發票已過期。"
 msgid "Could not collect the log"
 msgstr "無法收集日誌"
 
+msgid "Platurum log"
+msgstr "Platurum 日誌"
+
 msgid "Collecting the log..."
 msgstr "正在收集日誌..."
 
 msgid "The log is empty"
 msgstr "日誌是空的"
 
-msgid "Platurum log"
-msgstr "Platurum 日誌"
+msgid "Could not save the log"
+msgstr "無法儲存日誌"
 
 msgid "Saved to Downloads"
 msgstr "已儲存到「下載」"
-
-msgid "Could not save the log"
-msgstr "無法儲存日誌"
 
 msgctxt "Preferences"
 msgid "Share full log file"

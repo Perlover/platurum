@@ -415,20 +415,20 @@ msgstr "Výběr {amount} z {site} nedorazil a platnost jeho faktury vypršela."
 msgid "Could not collect the log"
 msgstr "Log se nepodařilo shromáždit"
 
+msgid "Platurum log"
+msgstr "Log aplikace Platurum"
+
 msgid "Collecting the log..."
 msgstr "Shromažďování logu..."
 
 msgid "The log is empty"
 msgstr "Log je prázdný"
 
-msgid "Platurum log"
-msgstr "Log aplikace Platurum"
+msgid "Could not save the log"
+msgstr "Log se nepodařilo uložit"
 
 msgid "Saved to Downloads"
 msgstr "Uloženo do složky Stažené soubory"
-
-msgid "Could not save the log"
-msgstr "Log se nepodařilo uložit"
 
 msgctxt "Preferences"
 msgid "Share full log file"

@@ -421,20 +421,20 @@ msgstr "Η ανάληψη {amount} από το {site} δεν έφτασε, κα�
 msgid "Could not collect the log"
 msgstr "Δεν ήταν δυνατή η συλλογή του αρχείου καταγραφής"
 
+msgid "Platurum log"
+msgstr "Αρχείο καταγραφής Platurum"
+
 msgid "Collecting the log..."
 msgstr "Συλλογή του αρχείου καταγραφής..."
 
 msgid "The log is empty"
 msgstr "Το αρχείο καταγραφής είναι κενό"
 
-msgid "Platurum log"
-msgstr "Αρχείο καταγραφής Platurum"
+msgid "Could not save the log"
+msgstr "Δεν ήταν δυνατή η αποθήκευση του αρχείου καταγραφής"
 
 msgid "Saved to Downloads"
 msgstr "Αποθηκεύτηκε στις Λήψεις"
-
-msgid "Could not save the log"
-msgstr "Δεν ήταν δυνατή η αποθήκευση του αρχείου καταγραφής"
 
 msgctxt "Preferences"
 msgid "Share full log file"

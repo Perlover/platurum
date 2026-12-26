@@ -423,20 +423,20 @@ msgstr "Retragerea de {amount} de la {site} nu a sosit, iar factura ei a expirat
 msgid "Could not collect the log"
 msgstr "Nu s-a putut colecta jurnalul"
 
+msgid "Platurum log"
+msgstr "Jurnalul Platurum"
+
 msgid "Collecting the log..."
 msgstr "Se colectează jurnalul..."
 
 msgid "The log is empty"
 msgstr "Jurnalul este gol"
 
-msgid "Platurum log"
-msgstr "Jurnalul Platurum"
+msgid "Could not save the log"
+msgstr "Nu s-a putut salva jurnalul"
 
 msgid "Saved to Downloads"
 msgstr "Salvat în Descărcări"
-
-msgid "Could not save the log"
-msgstr "Nu s-a putut salva jurnalul"
 
 msgctxt "Preferences"
 msgid "Share full log file"

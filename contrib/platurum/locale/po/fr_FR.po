@@ -415,20 +415,20 @@ msgstr "Le retrait de {amount} depuis {site} n'est pas arrivé, et sa facture a 
 msgid "Could not collect the log"
 msgstr "Impossible de récupérer le journal"
 
+msgid "Platurum log"
+msgstr "Journal de Platurum"
+
 msgid "Collecting the log..."
 msgstr "Récupération du journal..."
 
 msgid "The log is empty"
 msgstr "Le journal est vide"
 
-msgid "Platurum log"
-msgstr "Journal de Platurum"
+msgid "Could not save the log"
+msgstr "Impossible d'enregistrer le journal"
 
 msgid "Saved to Downloads"
 msgstr "Enregistré dans Téléchargements"
-
-msgid "Could not save the log"
-msgstr "Impossible d'enregistrer le journal"
 
 msgctxt "Preferences"
 msgid "Share full log file"

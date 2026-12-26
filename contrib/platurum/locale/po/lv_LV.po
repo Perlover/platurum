@@ -423,20 +423,20 @@ msgstr "Izmaksa {amount} apmērā no {site} nav pienākusi, un tās rēķina der
 msgid "Could not collect the log"
 msgstr "Neizdevās savākt žurnālu"
 
+msgid "Platurum log"
+msgstr "Platurum žurnāls"
+
 msgid "Collecting the log..."
 msgstr "Notiek žurnāla vākšana..."
 
 msgid "The log is empty"
 msgstr "Žurnāls ir tukšs"
 
-msgid "Platurum log"
-msgstr "Platurum žurnāls"
+msgid "Could not save the log"
+msgstr "Neizdevās saglabāt žurnālu"
 
 msgid "Saved to Downloads"
 msgstr "Saglabāts mapē Lejupielādes"
-
-msgid "Could not save the log"
-msgstr "Neizdevās saglabāt žurnālu"
 
 msgctxt "Preferences"
 msgid "Share full log file"

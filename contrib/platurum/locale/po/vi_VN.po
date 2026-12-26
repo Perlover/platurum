@@ -419,20 +419,20 @@ msgstr "Khoản rút {amount} từ {site} chưa về, và hoá đơn của kho�
 msgid "Could not collect the log"
 msgstr "Không thể thu thập nhật kí"
 
+msgid "Platurum log"
+msgstr "Nhật kí Platurum"
+
 msgid "Collecting the log..."
 msgstr "Đang thu thập nhật kí..."
 
 msgid "The log is empty"
 msgstr "Nhật kí trống"
 
-msgid "Platurum log"
-msgstr "Nhật kí Platurum"
+msgid "Could not save the log"
+msgstr "Không thể lưu nhật kí"
 
 msgid "Saved to Downloads"
 msgstr "Đã lưu vào Tải xuống"
-
-msgid "Could not save the log"
-msgstr "Không thể lưu nhật kí"
 
 msgctxt "Preferences"
 msgid "Share full log file"

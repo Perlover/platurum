@@ -421,20 +421,20 @@ msgstr "{site} сайтынан {amount} акча чыгаруу келип тү
 msgid "Could not collect the log"
 msgstr "Журналды чогултуу мүмкүн болгон жок"
 
+msgid "Platurum log"
+msgstr "Platurum журналы"
+
 msgid "Collecting the log..."
 msgstr "Журнал чогултулууда..."
 
 msgid "The log is empty"
 msgstr "Журнал бош"
 
-msgid "Platurum log"
-msgstr "Platurum журналы"
+msgid "Could not save the log"
+msgstr "Журналды сактоо мүмкүн болгон жок"
 
 msgid "Saved to Downloads"
 msgstr "Жүктөөлөр папкасына сакталды"
-
-msgid "Could not save the log"
-msgstr "Журналды сактоо мүмкүн болгон жок"
 
 msgctxt "Preferences"
 msgid "Share full log file"

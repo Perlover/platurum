@@ -421,20 +421,20 @@ msgstr "Тегленето на {amount} от {site} не е пристигна�
 msgid "Could not collect the log"
 msgstr "Логът не можа да бъде събран"
 
+msgid "Platurum log"
+msgstr "Лог на Platurum"
+
 msgid "Collecting the log..."
 msgstr "Събиране на лога..."
 
 msgid "The log is empty"
 msgstr "Логът е празен"
 
-msgid "Platurum log"
-msgstr "Лог на Platurum"
+msgid "Could not save the log"
+msgstr "Логът не можа да бъде запазен"
 
 msgid "Saved to Downloads"
 msgstr "Запазено в „Изтегляния“"
-
-msgid "Could not save the log"
-msgstr "Логът не можа да бъде запазен"
 
 msgctxt "Preferences"
 msgid "Share full log file"

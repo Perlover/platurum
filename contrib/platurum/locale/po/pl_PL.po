@@ -423,20 +423,20 @@ msgstr "Wypłata {amount} z {site} nie dotarła, a jej rachunek wygasł."
 msgid "Could not collect the log"
 msgstr "Nie udało się zebrać logu"
 
+msgid "Platurum log"
+msgstr "Log Platurum"
+
 msgid "Collecting the log..."
 msgstr "Zbieranie logu..."
 
 msgid "The log is empty"
 msgstr "Log jest pusty"
 
-msgid "Platurum log"
-msgstr "Log Platurum"
+msgid "Could not save the log"
+msgstr "Nie udało się zapisać logu"
 
 msgid "Saved to Downloads"
 msgstr "Zapisano w folderze Pobrane"
-
-msgid "Could not save the log"
-msgstr "Nie udało się zapisać logu"
 
 msgctxt "Preferences"
 msgid "Share full log file"

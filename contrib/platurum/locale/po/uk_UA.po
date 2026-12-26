@@ -423,20 +423,20 @@ msgstr "Виведення {amount} з {site} не надійшло, а терм
 msgid "Could not collect the log"
 msgstr "Не вдалося зібрати журнал"
 
+msgid "Platurum log"
+msgstr "Журнал Platurum"
+
 msgid "Collecting the log..."
 msgstr "Збирання журналу..."
 
 msgid "The log is empty"
 msgstr "Журнал порожній"
 
-msgid "Platurum log"
-msgstr "Журнал Platurum"
+msgid "Could not save the log"
+msgstr "Не вдалося зберегти журнал"
 
 msgid "Saved to Downloads"
 msgstr "Збережено в «Завантаження»"
-
-msgid "Could not save the log"
-msgstr "Не вдалося зберегти журнал"
 
 msgctxt "Preferences"
 msgid "Share full log file"

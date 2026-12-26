@@ -413,20 +413,20 @@ msgstr "O saque de {amount} de {site} não chegou, e a fatura dele expirou."
 msgid "Could not collect the log"
 msgstr "Não foi possível coletar o log"
 
+msgid "Platurum log"
+msgstr "Log do Platurum"
+
 msgid "Collecting the log..."
 msgstr "Coletando o log..."
 
 msgid "The log is empty"
 msgstr "O log está vazio"
 
-msgid "Platurum log"
-msgstr "Log do Platurum"
+msgid "Could not save the log"
+msgstr "Não foi possível salvar o log"
 
 msgid "Saved to Downloads"
 msgstr "Salvo em Downloads"
-
-msgid "Could not save the log"
-msgstr "Não foi possível salvar o log"
 
 msgctxt "Preferences"
 msgid "Share full log file"

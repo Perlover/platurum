@@ -421,20 +421,20 @@ msgstr "O levantamento de {amount} de {site} não chegou, e a respetiva fatura c
 msgid "Could not collect the log"
 msgstr "Não foi possível recolher o registo"
 
+msgid "Platurum log"
+msgstr "Registo do Platurum"
+
 msgid "Collecting the log..."
 msgstr "A recolher o registo..."
 
 msgid "The log is empty"
 msgstr "O registo está vazio"
 
-msgid "Platurum log"
-msgstr "Registo do Platurum"
+msgid "Could not save the log"
+msgstr "Não foi possível guardar o registo"
 
 msgid "Saved to Downloads"
 msgstr "Guardado em Transferências"
-
-msgid "Could not save the log"
-msgstr "Não foi possível guardar o registo"
 
 msgctxt "Preferences"
 msgid "Share full log file"

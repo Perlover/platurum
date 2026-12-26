@@ -425,20 +425,20 @@ msgstr "Dvig {amount} pri {site} ni prispel in njegov račun je potekel."
 msgid "Could not collect the log"
 msgstr "Dnevnika ni bilo mogoče zbrati"
 
+msgid "Platurum log"
+msgstr "Dnevnik Platurum"
+
 msgid "Collecting the log..."
 msgstr "Zbiram dnevnik..."
 
 msgid "The log is empty"
 msgstr "Dnevnik je prazen"
 
-msgid "Platurum log"
-msgstr "Dnevnik Platurum"
+msgid "Could not save the log"
+msgstr "Dnevnika ni bilo mogoče shraniti"
 
 msgid "Saved to Downloads"
 msgstr "Shranjeno v mapo Prenosi"
-
-msgid "Could not save the log"
-msgstr "Dnevnika ni bilo mogoče shraniti"
 
 msgctxt "Preferences"
 msgid "Share full log file"

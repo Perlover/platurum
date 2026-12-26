@@ -421,20 +421,20 @@ msgstr "برداشت {amount} از {site} نرسید و صورت‌حساب آن
 msgid "Could not collect the log"
 msgstr "جمع‌آوری گزارش ممکن نشد"
 
+msgid "Platurum log"
+msgstr "گزارش Platurum"
+
 msgid "Collecting the log..."
 msgstr "در حال جمع‌آوری گزارش..."
 
 msgid "The log is empty"
 msgstr "گزارش خالی است"
 
-msgid "Platurum log"
-msgstr "گزارش Platurum"
+msgid "Could not save the log"
+msgstr "ذخیرهٔ گزارش ممکن نشد"
 
 msgid "Saved to Downloads"
 msgstr "در دانلودها ذخیره شد"
-
-msgid "Could not save the log"
-msgstr "ذخیرهٔ گزارش ممکن نشد"
 
 msgctxt "Preferences"
 msgid "Share full log file"

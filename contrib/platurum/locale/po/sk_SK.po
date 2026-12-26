@@ -423,20 +423,20 @@ msgstr "Výber {amount} z {site} neprišiel a platnosť jeho faktúry vypršala.
 msgid "Could not collect the log"
 msgstr "Denník sa nepodarilo zhromaždiť"
 
+msgid "Platurum log"
+msgstr "Denník Platurum"
+
 msgid "Collecting the log..."
 msgstr "Zhromažďuje sa denník..."
 
 msgid "The log is empty"
 msgstr "Denník je prázdny"
 
-msgid "Platurum log"
-msgstr "Denník Platurum"
+msgid "Could not save the log"
+msgstr "Denník sa nepodarilo uložiť"
 
 msgid "Saved to Downloads"
 msgstr "Uložené do priečinka Stiahnuté súbory"
-
-msgid "Could not save the log"
-msgstr "Denník sa nepodarilo uložiť"
 
 msgctxt "Preferences"
 msgid "Share full log file"

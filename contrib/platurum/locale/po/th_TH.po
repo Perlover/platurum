@@ -419,20 +419,20 @@ msgstr "เงินที่ถอน {amount} จาก {site} ยังไม
 msgid "Could not collect the log"
 msgstr "ไม่สามารถรวบรวมบันทึกได้"
 
+msgid "Platurum log"
+msgstr "บันทึกของ Platurum"
+
 msgid "Collecting the log..."
 msgstr "กำลังรวบรวมบันทึก..."
 
 msgid "The log is empty"
 msgstr "บันทึกว่างเปล่า"
 
-msgid "Platurum log"
-msgstr "บันทึกของ Platurum"
+msgid "Could not save the log"
+msgstr "ไม่สามารถบันทึกไฟล์บันทึกได้"
 
 msgid "Saved to Downloads"
 msgstr "บันทึกไว้ในโฟลเดอร์ดาวน์โหลดแล้ว"
-
-msgid "Could not save the log"
-msgstr "ไม่สามารถบันทึกไฟล์บันทึกได้"
 
 msgctxt "Preferences"
 msgid "Share full log file"

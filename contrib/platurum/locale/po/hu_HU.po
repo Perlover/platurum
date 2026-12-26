@@ -413,20 +413,20 @@ msgstr "A(z) {site} webhelyről kért {amount} kivét nem érkezett meg, és a f
 msgid "Could not collect the log"
 msgstr "Nem sikerült összegyűjteni a naplót"
 
+msgid "Platurum log"
+msgstr "Platurum napló"
+
 msgid "Collecting the log..."
 msgstr "Napló összegyűjtése..."
 
 msgid "The log is empty"
 msgstr "A napló üres"
 
-msgid "Platurum log"
-msgstr "Platurum napló"
+msgid "Could not save the log"
+msgstr "Nem sikerült menteni a naplót"
 
 msgid "Saved to Downloads"
 msgstr "Mentve a Letöltések mappába"
-
-msgid "Could not save the log"
-msgstr "Nem sikerült menteni a naplót"
 
 msgctxt "Preferences"
 msgid "Share full log file"

@@ -411,20 +411,20 @@ msgstr "从 {site} 取款的 {amount} 尚未到账，其发票已过期。"
 msgid "Could not collect the log"
 msgstr "无法收集日志"
 
+msgid "Platurum log"
+msgstr "Platurum 日志"
+
 msgid "Collecting the log..."
 msgstr "正在收集日志……"
 
 msgid "The log is empty"
 msgstr "日志为空"
 
-msgid "Platurum log"
-msgstr "Platurum 日志"
+msgid "Could not save the log"
+msgstr "无法保存日志"
 
 msgid "Saved to Downloads"
 msgstr "已保存到“下载”"
-
-msgid "Could not save the log"
-msgstr "无法保存日志"
 
 msgctxt "Preferences"
 msgid "Share full log file"

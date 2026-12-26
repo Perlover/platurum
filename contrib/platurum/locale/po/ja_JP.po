@@ -411,20 +411,20 @@ msgstr "{site}からの{amount}の引き出しが届かないまま、請求書�
 msgid "Could not collect the log"
 msgstr "ログを収集できませんでした"
 
+msgid "Platurum log"
+msgstr "Platurumのログ"
+
 msgid "Collecting the log..."
 msgstr "ログを収集中..."
 
 msgid "The log is empty"
 msgstr "ログは空です"
 
-msgid "Platurum log"
-msgstr "Platurumのログ"
+msgid "Could not save the log"
+msgstr "ログを保存できませんでした"
 
 msgid "Saved to Downloads"
 msgstr "「ダウンロード」に保存しました"
-
-msgid "Could not save the log"
-msgstr "ログを保存できませんでした"
 
 msgctxt "Preferences"
 msgid "Share full log file"

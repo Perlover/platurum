@@ -421,20 +421,20 @@ msgstr "Uttaget på {amount} från {site} har inte kommit fram, och dess faktura
 msgid "Could not collect the log"
 msgstr "Det gick inte att samla in loggen"
 
+msgid "Platurum log"
+msgstr "Platurum-logg"
+
 msgid "Collecting the log..."
 msgstr "Samlar in loggen …"
 
 msgid "The log is empty"
 msgstr "Loggen är tom"
 
-msgid "Platurum log"
-msgstr "Platurum-logg"
+msgid "Could not save the log"
+msgstr "Det gick inte att spara loggen"
 
 msgid "Saved to Downloads"
 msgstr "Sparad i Nedladdningar"
-
-msgid "Could not save the log"
-msgstr "Det gick inte att spara loggen"
 
 msgctxt "Preferences"
 msgid "Share full log file"

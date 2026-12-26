@@ -413,20 +413,20 @@ msgstr "Die Auszahlung über {amount} von {site} ist nicht eingegangen, und die 
 msgid "Could not collect the log"
 msgstr "Das Log konnte nicht gesammelt werden"
 
+msgid "Platurum log"
+msgstr "Platurum-Log"
+
 msgid "Collecting the log..."
 msgstr "Log wird gesammelt..."
 
 msgid "The log is empty"
 msgstr "Das Log ist leer"
 
-msgid "Platurum log"
-msgstr "Platurum-Log"
+msgid "Could not save the log"
+msgstr "Das Log konnte nicht gespeichert werden"
 
 msgid "Saved to Downloads"
 msgstr "In Downloads gespeichert"
-
-msgid "Could not save the log"
-msgstr "Das Log konnte nicht gespeichert werden"
 
 msgctxt "Preferences"
 msgid "Share full log file"

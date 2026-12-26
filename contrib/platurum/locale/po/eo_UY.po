@@ -421,20 +421,20 @@ msgstr "La elpreno de {amount} el {site} ne alvenis, kaj ĝia fakturo eksvalidi�
 msgid "Could not collect the log"
 msgstr "Ne eblis kolekti la protokolon"
 
+msgid "Platurum log"
+msgstr "Protokolo de Platurum"
+
 msgid "Collecting the log..."
 msgstr "Kolektante la protokolon..."
 
 msgid "The log is empty"
 msgstr "La protokolo estas malplena"
 
-msgid "Platurum log"
-msgstr "Protokolo de Platurum"
+msgid "Could not save the log"
+msgstr "Ne eblis konservi la protokolon"
 
 msgid "Saved to Downloads"
 msgstr "Konservita en Elŝutoj"
-
-msgid "Could not save the log"
-msgstr "Ne eblis konservi la protokolon"
 
 msgctxt "Preferences"
 msgid "Share full log file"

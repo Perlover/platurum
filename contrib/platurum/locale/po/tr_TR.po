@@ -421,20 +421,20 @@ msgstr "{site} sitesinden {amount} tutarındaki çekim gelmedi ve faturasının 
 msgid "Could not collect the log"
 msgstr "Günlük toplanamadı"
 
+msgid "Platurum log"
+msgstr "Platurum günlüğü"
+
 msgid "Collecting the log..."
 msgstr "Günlük toplanıyor..."
 
 msgid "The log is empty"
 msgstr "Günlük boş"
 
-msgid "Platurum log"
-msgstr "Platurum günlüğü"
+msgid "Could not save the log"
+msgstr "Günlük kaydedilemedi"
 
 msgid "Saved to Downloads"
 msgstr "İndirilenler klasörüne kaydedildi"
-
-msgid "Could not save the log"
-msgstr "Günlük kaydedilemedi"
 
 msgctxt "Preferences"
 msgid "Share full log file"

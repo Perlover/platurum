@@ -421,20 +421,20 @@ msgstr "{site} կայքից {amount} դուրսբերումը չի ստացվե�
 msgid "Could not collect the log"
 msgstr "Չհաջողվեց հավաքել մատյանը"
 
+msgid "Platurum log"
+msgstr "Platurum-ի մատյան"
+
 msgid "Collecting the log..."
 msgstr "Մատյանի հավաքում..."
 
 msgid "The log is empty"
 msgstr "Մատյանը դատարկ է"
 
-msgid "Platurum log"
-msgstr "Platurum-ի մատյան"
+msgid "Could not save the log"
+msgstr "Չհաջողվեց պահպանել մատյանը"
 
 msgid "Saved to Downloads"
 msgstr "Պահպանված է «Ներբեռնումներ» թղթապանակում"
-
-msgid "Could not save the log"
-msgstr "Չհաջողվեց պահպանել մատյանը"
 
 msgctxt "Preferences"
 msgid "Share full log file"

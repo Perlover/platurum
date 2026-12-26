@@ -421,20 +421,20 @@ msgstr "{site} தளத்திலிருந்து {amount} திரு�
 msgid "Could not collect the log"
 msgstr "பதிவைச் சேகரிக்க முடியவில்லை"
 
+msgid "Platurum log"
+msgstr "Platurum பதிவு"
+
 msgid "Collecting the log..."
 msgstr "பதிவைச் சேகரிக்கிறது..."
 
 msgid "The log is empty"
 msgstr "பதிவு காலியாக உள்ளது"
 
-msgid "Platurum log"
-msgstr "Platurum பதிவு"
+msgid "Could not save the log"
+msgstr "பதிவைச் சேமிக்க முடியவில்லை"
 
 msgid "Saved to Downloads"
 msgstr "பதிவிறக்கங்களில் சேமிக்கப்பட்டது"
-
-msgid "Could not save the log"
-msgstr "பதிவைச் சேமிக்க முடியவில்லை"
 
 msgctxt "Preferences"
 msgid "Share full log file"

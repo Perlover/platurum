@@ -7250,6 +7250,23 @@ class LNWallet(Logger):
                 out.append((channel_id, record))
         return out
 
+    def channels_closed_on_chain(self, record_ids) -> FrozenSet[bytes]:
+        """Platurum (BR-773, track closed-judge, plan v1 D2): those of `record_ids` (live channels and imported backups) that are
+        CLOSED and whose funding output has, now, a spender with an SPV proof. The state alone is not enough: it does not go back
+        when a reorganisation takes the closing tx out. A tx in the mempool, or in a block by the server's word only, is no
+        closing. Called where the core changes the channels (the asyncio loop)."""
+        adb = self.wallet.adb
+        live, backups = self.channels, self.channel_backups
+        out = set()
+        for channel_id in record_ids:
+            chan = live.get(channel_id) or backups.get(channel_id)
+            if chan is None or chan.get_state() != ChannelState.CLOSED:
+                continue
+            closing_txid = adb.get_spender(chan.funding_outpoint.to_str())
+            if closing_txid and adb.get_tx_height(closing_txid).conf > 0:
+                out.add(bytes(channel_id))
+        return frozenset(out)
+
     def wallet_carried_state_records(self, record_ids) -> Tuple[FrozenSet[bytes], Tuple[bytes, ...],
                                                                 Dict[bytes, Tuple[bytes, ...]]]:
         """Platurum (BR-299, track state-carry, plan v2 D4): (ids, records, known) of field 5 — ids: every channel of

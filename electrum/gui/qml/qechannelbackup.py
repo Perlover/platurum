@@ -363,6 +363,10 @@ class Verdict:
     # BR-328 (track state-behind, plan v2 D1): every live channel of this wallet the place is AHEAD of, under any verdict of a
     # package opened with K — (channel id, the place's ctn, its record is final, the node the place's static record names)
     behind: Tuple[Tuple[bytes, int, bool, Optional[bytes]], ...] = ()
+    # BR-773 (track closed-judge, plan v1 D1 + check E2): (channel id, the place's field-4 record) of every channel of ours that
+    # is closed on the chain and that the place holds at our ctn or further: it does not stop the write, but the writer must not
+    # lose that record (_keep_closed_states)
+    kept: Tuple[Tuple[bytes, bytes], ...] = ()
 
     @property
     def behind_ids(self) -> FrozenSet[bytes]:
@@ -424,10 +428,40 @@ def _carried_ahead(theirs: Sequence[Tuple[int, Optional[bytes]]], ours: Sequence
     return any(b is None or bytes(b) not in ours_bytes for ctn, b in theirs if ctn == top)
 
 
+def closed_channel_record(record: ChannelStateRecord, other: Optional[ChannelStateRecord]) -> ChannelStateRecord:
+    """BR-773 (plan v1 D3 + check E2): what a package says of a channel closed on the chain, made of two records of it — `final`
+    (so without a commitment: nobody can publish it), the larger ctn (an older file never wins a restore), and the revocation
+    secrets of the smaller revocation index (a new phone can still punish a revoked commitment of the other node)"""
+    if other is None:
+        other = record
+    secrets = other if other.revocation_index < record.revocation_index else record
+    return dataclasses.replace(record, kind=STATE_FINAL, commitment=None, remote_sig=None, ctn=max(record.ctn, other.ctn),
+                               revocation_index=secrets.revocation_index, revocation_buckets=secrets.revocation_buckets)
+
+
+def adds_to(record: ChannelStateRecord, other: Optional[ChannelStateRecord]) -> bool:
+    """BR-773 (check E2): `record` has a larger ctn or more revocation secrets than `other`"""
+    return other is None or record.ctn > other.ctn or record.revocation_index < other.revocation_index
+
+
+def kept_closed_states(store: dict) -> Dict[bytes, ChannelStateRecord]:
+    """BR-773 (plan v1 D3): the store's `closed_states`; one this version cannot read (written by a newer build) is left out: it
+    must not end the rounds"""
+    out = {}
+    for cid_hex, raw in (store.get('closed_states') or {}).items():
+        try:
+            record = ChannelStateRecord.from_bytes(bytes.fromhex(raw))
+            if record.channel_id == bytes.fromhex(cid_hex):
+                out[record.channel_id] = record
+        except Exception:
+            continue
+    return out
+
+
 def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSet[bytes], node: bytes,
           package_seq: int, states: Optional[Dict[bytes, Any]] = None, live_ids: Optional[FrozenSet[bytes]] = None,
           carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None,
-          known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None) -> Verdict:
+          known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None, closed: FrozenSet[bytes] = frozenset()) -> Verdict:
     """plan v2 §3.1, rows 1-8 (row 0, InvalidPassword, is the caller's). `reading` — lnworker.ChannelBackupPlaceReading
     or None for a file bigger than MAX_READ.
     BR-267 (track state-write, plan v2 D7): a field 4 this version cannot read → diverged (§11 М8); `states` — the state
@@ -439,7 +473,10 @@ def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSe
     wallet holds itself: a place carrying one of them for another instance was written by another instance →
     second_device whatever its number («carries my live channel»; None: not applied); rule (г) runs over field 4 ∪ field 5
     of the place — `carried` {channel: our carried records} (rule (г′)), `known` {channel: our merge top of a channel we
-    carry as its id only} (rule (г′) over the place's field 5 only, D5.3c)."""
+    carry as its id only} (rule (г′) over the place's field 5 only, D5.3c).
+    BR-773 (track closed-judge, plan v1 D1): `closed` — the channels of our package that are closed on the chain, the closing
+    proven now. A newer field-4 record of one of them is no `state_ahead`: it goes into the write verdict's `kept`. Any other stop
+    wins, and so does a field-5 record that is ahead (check E8)."""
     if reading is None:
         return Verdict(False, 'unreadable', 'unreadable')
     if reading.kind == 'empty':
@@ -458,6 +495,7 @@ def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSe
     if reading.seq > package_seq:
         return Verdict(False, 'second_device', 'second_device', behind=behind, **first)
     written_ids = {bytes.fromhex(x) for x in place.get('written_ids') or []}
+    kept = []
     if states is not None:  # rule (г); BR-299 (plan v2 D5.3): over field 4 ∪ field 5 of the place
         skip = set(gone_ids) - set(our_ids)  # E10: as channel_backup_tombstones — never a channel of our package
         place_states = getattr(reading, 'states', {}) or {}
@@ -491,15 +529,20 @@ def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSe
                 continue  # Б3: it left our package without a tombstone; (в) decides
             else:  # d (and c with a field-4 record): −1 (Ф1: also a channel of our package that has no state of ours)
                 error = 'state_ahead'
+            if (cid in closed and cid in our_ids and p4 is not None and cid in place_bytes and not carried.get(cid)
+                    and (not p5 if ours is None else not any(state_behind(_carried_summary(r), ours) for r in p5))
+                    and (error == 'state_ahead' or (error is None and ours is not None and p4.ctn == ours.ctn))):
+                kept.append((cid, bytes(place_bytes[cid])))  # BR-773
+                continue
             if error is None:
                 continue
             return Verdict(False, error, error, ours_readable=True, channel=cid, node=_node_of_record(reading, cid),
                            behind=behind)
     if place.get('written_hash') and reading.hash.hex() == place['written_hash']:
-        return Verdict(True, None, 'a', ours_readable=True)
+        return Verdict(True, None, 'a', ours_readable=True, kept=tuple(kept), behind=behind if kept else ())
     allowed = set(our_ids) | set(gone_ids) | written_ids
     if set(reading.ids) <= allowed:
-        return Verdict(True, None, 'v', ours_readable=True)
+        return Verdict(True, None, 'v', ours_readable=True, kept=tuple(kept), behind=behind if kept else ())
     return Verdict(False, 'diverged', 'diverged', ours_readable=True)
 
 
@@ -591,6 +634,8 @@ class Package:
     carried_bytes: Tuple[bytes, ...] = ()
     carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
     known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
+    # BR-773 (track closed-judge, plan v1 D2): the channels of the package closed on the chain, the closing proven now (judge only)
+    closed: FrozenSet[bytes] = frozenset()
 
     def __post_init__(self):
         if self.static_hash is None:  # E2: a package without states — its hash IS the static hash
@@ -1136,6 +1181,8 @@ class _Job:
     live_ids: Optional[FrozenSet[bytes]] = None
     carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
     known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
+    # BR-773 (plan v1 D4, check E1): the package the text is of; None (a job made by hand): the judge is told of no closed channel
+    package: Optional[Package] = None
     # BR-375 (plan v2 D10, re-check B2): the job's futures were answered — set once, under its writer's _cond, by whoever
     # answers first (the writer's _finish, or abandon() when the place left the store); the other answers nothing
     answered: bool = False
@@ -1354,6 +1401,18 @@ class _PlaceWriter:
                     self._job.purpose = 'rewrite'
                 job.answered = True  # recheck n1: its futures are the newer job's now — nobody answers them through it
 
+    def _ask_again(self, job: _Job) -> None:
+        """BR-773 (check E1): nothing is written by this job: the store has something its package lacks. A round computes a new
+        package AFTER this call — the coordinator alone makes packages and gives numbers, so that a larger number never stands on
+        an older state of another channel — and what it answers for this place is this job's answer"""
+        again = self.owner.request_write([self.place_id]).results.get(self.place_id)
+        if not self._claim(job):
+            return
+        if again is None:
+            self._answer(job, PlaceResult(False, 'gone'))
+        else:
+            again.add_done_callback(lambda fut: self._answer(job, fut.result()))
+
     def _doc_failed(self, e: Exception, step: str) -> PlaceResult:
         """a provider's refusal at `step` (read | write | read-back) → the place's error; an `io` names its step in the log
         (BR-470, plan v2 D7, recheck n5) — never the URI"""
@@ -1412,7 +1471,8 @@ class _PlaceWriter:
                         node=owner.node_id(), package_seq=counter,
                         states=job.states if job.text is not None else None, live_ids=job.live_ids,
                         carried=job.carried if job.text is not None else None,
-                        known=job.known if job.text is not None else None)
+                        known=job.known if job.text is not None else None,
+                        closed=job.package.closed if job.text is not None and job.package is not None else frozenset())
         owner._document_there(self.place_id)  # BR-725 (check of plan v2, E2): read and judged, whatever comes next
         owner._note_behind(verdict.behind)  # BR-328 (plan v2 D3): the core's mark BEFORE the place's text, every verdict
         # BR-470 / BR-397 (track backup-honest, plan v2 D2-D4): an older copy of ours is a rollback — unless a document provider
@@ -1441,6 +1501,10 @@ class _PlaceWriter:
             return PlaceResult(False, verdict.error)
         if job.text is None:  # a verification without a package to write: nothing to do
             return PlaceResult(True, None, place.get('written_ts'))
+        if verdict.kept and owner._keep_closed_states(verdict.kept, job.package):
+            _logger.info(f'channel backup: place {self.place_id}: it knows more of a closed channel: kept, a new round')
+            self._ask_again(job)
+            return None
         # BR-267 (plan v2 D10, acceptance 5): a place the person removed meanwhile is not ours any more
         if self._stop or owner._place(self.place_id) is None:
             return PlaceResult(False, 'gone')
@@ -1535,6 +1599,7 @@ class QEChannelBackup(QObject):
         # track carry-harden (plan v1 D4, BR-338 E1): place id -> the `known` its last submitted job was judged with
         # (the coordinator thread only: _round → _due)
         self._due_known = {}
+        self._due_closed = {}  # BR-773 (plan v1 D5): the same for `closed`
         self._resched = threading.Event()
         self._stalled = set()
         self._locked = False
@@ -1689,8 +1754,8 @@ class QEChannelBackup(QObject):
 
     def _package_facts(self, with_states: bool = True):
         """(records, live ids, live ids finished for good, incoming live ids, own live ids, live ids never funded,
-        state records, carry) — on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the
-        first look). BR-267 (plan v2 D2, E11): the state records [(channel id, ChannelStateRecord)] of the live channels
+        state records, carry, ids closed on the chain) — on the thread that may read the core's channels (the asyncio loop, or
+        the GUI thread for the first look). BR-267 (plan v2 D2, E11): the state records [(channel id, ChannelStateRecord)] of the live channels
         the package carries; with_states=False (the GUI thread's first look, fork 5): None. BR-299 (plan v2 D3, D4):
         carry — (ids, records, known) of field 5 from the core, asked only with states; else None. Track carry-harden
         (plan v1 D2, BR-337 R-CARRY-DOWNGRADE): asked in every round; while CARRY_STATES is off (the module global, read
@@ -1708,12 +1773,14 @@ class QEChannelBackup(QObject):
                              and not self._mined(c.storage.get('funding_height')))
         states = None
         carry = None
+        closed = frozenset()
         if with_states:
             states = lw.wallet_channel_state_records(frozenset(cid for cid, _r in records), self._saved_at_for)
             carry = lw.wallet_carried_state_records(frozenset(cid for cid, _r in records))
             if not CARRY_STATES:
                 carry = (frozenset(), (), carry[2])
-        return records, frozenset(live), finished, incoming, own, unfunded, states, carry
+            closed = lw.channels_closed_on_chain(frozenset(cid for cid, _r in records))  # BR-773 (plan v1 D2)
+        return records, frozenset(live), finished, incoming, own, unfunded, states, carry, closed
 
     def _saved_at_for(self, cid: bytes, ctn: int, kind: str) -> int:
         """Б2 (plan v2 D4, R5): the time a (ctn, kind) pair of a channel was first put together — the last round's, else
@@ -1747,18 +1814,22 @@ class QEChannelBackup(QObject):
 
     def _compute_package_here(self) -> Package:
         try:
-            records, live, _fin, incoming, own, _unf, _st, _carry = self._package_facts(with_states=False)
+            records, live, _fin, incoming, own, _unf, _st, _carry, _closed = self._package_facts(with_states=False)
             gone = self._store()['gone_ids']
         except Exception:
             return Package(None, frozenset(), frozenset(), frozenset(), 0)
         return self._package_of(records, incoming, own, gone, live_ids=live)  # F9: the line before the first round
 
     @staticmethod
-    def _package_of(records, incoming, own, gone=(), states=None, *, carry=None, live_ids=None) -> Package:
+    def _package_of(records, incoming, own, gone=(), states=None, *, carry=None, live_ids=None, closed=frozenset(),
+                    closed_states=None) -> Package:
         """the package of these records; its tombstones: `gone` (hex or bytes) minus its own records (plan v2 Р4);
         BR-267 (plan v2 D3): `states` — [(channel id, ChannelStateRecord)] or None (not computed).
         BR-299 (plan v2 D2, D4): `carry` — (ids, records, known) of field 5, or None (CARRY_STATES off: the package of
-        before); `live_ids` — the channels this wallet holds"""
+        before); `live_ids` — the channels this wallet holds.
+        BR-773 (plan v1 D3): `closed` — see Package; `closed_states` {channel id: record} — what a place knew better of a closed
+        channel: it goes in with our own record of it, also while the closing is not proven (a start before the chain is
+        looked at, a reorganisation): the places hold it already"""
         ids = frozenset(cid for cid, _r in records)
         tombstones = frozenset(bytes.fromhex(x) if isinstance(x, str) else bytes(x) for x in gone) - ids
         static = channel_backup_package_hash([r for _cid, r in records], tombstones) if records else None
@@ -1766,6 +1837,11 @@ class QEChannelBackup(QObject):
         if states is None:
             return Package(static, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones,
                            live_ids=live_ids)
+        better = {cid: rec for cid, rec in (closed_states or {}).items() if cid in ids and adds_to(rec, dict(states).get(cid))}
+        if better:
+            own_states = dict(states)
+            states = sorted({**own_states, **{cid: closed_channel_record(rec, own_states.get(cid))
+                                              for cid, rec in better.items()}}.items())
         state_bytes = tuple(r.to_bytes() for _cid, r in states)
         carried_ids, carried_bytes, carried, known = frozenset(), (), None, None
         if carry is not None:
@@ -1779,7 +1855,28 @@ class QEChannelBackup(QObject):
         return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones,
                        static_hash=static, states={cid: r.summary() for cid, r in states}, state_bytes=state_bytes,
                        live_ids=live_ids, carried_ids=carried_ids, carried_bytes=carried_bytes, carried=carried,
-                       known=known)
+                       known=known, closed=frozenset(closed) & ids)
+
+    def _keep_closed_states(self, kept, package: Package) -> bool:
+        """BR-773 (plan v1 D3 + check E2), a writer's thread: a place's records of channels closed on the chain (Verdict.kept) go
+        into the store where they have a larger ctn or more secrets than `package`. True: they do, so that package must not be
+        written over them. Nothing here is logged: the records carry the other node's revocation secrets"""
+        ours = {r.channel_id: r for r in map(ChannelStateRecord.from_bytes, package.state_bytes)}
+        news = [r for r in (ChannelStateRecord.from_bytes(raw) for _cid, raw in kept) if adds_to(r, ours.get(r.channel_id))]
+        if not news:
+            return False
+        now = int(time.time())  # Б2: when the pair (ctn, final) was first put together
+
+        def fn(st):
+            stored = kept_closed_states(st)
+            st['closed_states'] = dict(st.get('closed_states') or {})
+            for record in news:
+                cid = record.channel_id
+                if adds_to(record, stored.get(cid)):  # (another place's writer may have stored it meanwhile)
+                    record = closed_channel_record(closed_channel_record(record, ours.get(cid)), stored.get(cid))
+                    st['closed_states'][cid.hex()] = dataclasses.replace(record, saved_at=now).to_bytes().hex()
+        self._update(fn)
+        return True
 
     # --- events (asyncio thread) ---
 
@@ -1943,7 +2040,7 @@ class QEChannelBackup(QObject):
             self._signal()
             return
         try:
-            records, live, finished, incoming, own, unfunded, states, carry = self._compute_on_loop()
+            records, live, finished, incoming, own, unfunded, states, carry, closed = self._compute_on_loop()
         except Exception as e:
             _logger.warning(f'channel backup: no package this round: {type(e).__name__}')  # never the whole object
             # BR-267 (plan v2 D2, E3 + R2): nothing is written, so no place may read "written" — a place without an
@@ -1978,11 +2075,18 @@ class QEChannelBackup(QObject):
                     st['gone_ids'].append(cid.hex())
             if st['restore'] == 'pending' and own_in_package:  # Д7: an own channel never waits on the mark
                 st['restore'] = 'skipped'
-        if gone_now or (store['restore'] == 'pending' and own_in_package):
+            for cid_hex in left:
+                st['closed_states'].pop(cid_hex, None)
+            if left and not st['closed_states']:
+                st.pop('closed_states')
+        # BR-773 (plan v1 D3): a kept record goes when its channel leaves the package (REDEEMED, removed)
+        left = set(store.get('closed_states') or {}) - {cid.hex() for cid in record_ids}
+        if gone_now or left or (store['restore'] == 'pending' and own_in_package):
             self._update(fn)
             store = self._store()
         # ONE snapshot of the store for the hash and the tombstones of this round's package (plan v2 Р4, F8)
-        package = self._package_of(records, incoming, own, store['gone_ids'], states or [], carry=carry, live_ids=live)
+        package = self._package_of(records, incoming, own, store['gone_ids'], states or [], carry=carry, live_ids=live,
+                                   closed=closed, closed_states=kept_closed_states(store))
         self._package = package
         # BR-267: the stamps of this round's pairs (rebound, D4) and when each place fell behind in the states (D6)
         self._stamps = {cid: (s.ctn, s.kind, s.saved_at) for cid, s in (package.states or {}).items()}
@@ -2039,7 +2143,7 @@ class QEChannelBackup(QObject):
                        on_finished=[finishing.finished], static_hash=package.static_hash,
                        states=dict(package.states or {}), live_ids=package.live_ids,
                        carried=dict(package.carried) if package.carried is not None else None,
-                       known=dict(package.known) if package.known is not None else None)
+                       known=dict(package.known) if package.known is not None else None, package=package)
             with self._lock:
                 if not self._first_round_done and is_cloud_place(p) and p.get('error') in ('io', 'timeout'):
                     # BR-722 (check E5): the process before did not write it either — its first counted refusal names it
@@ -2064,10 +2168,12 @@ class QEChannelBackup(QObject):
         second_device / diverged are read again at a new hash. Track carry-harden
         (plan v1 D4, BR-338 E1): a place stopped `state_ahead` is also read again when `known` differs from the one its
         last submitted job was judged with (rule (г) branches b/c read `known` and give only `state_ahead`); every True
-        keeps the `known` that job carries"""
+        keeps the `known` that job carries. BR-773 (plan v1 D5): the same for `closed` — an imported copy that becomes CLOSED
+        does not change the package"""
         due = self._due_of(p, package, explicit, now)
         if due:
             self._due_known[p['id']] = package.known
+            self._due_closed[p['id']] = package.closed
         return due
 
     def _due_of(self, p: dict, package: Package, explicit: Set[str], now: float) -> bool:
@@ -2079,7 +2185,8 @@ class QEChannelBackup(QObject):
         if err in FAILED and not (err in ('no_access', 'gone') and pid in self._retry):
             return False
         if err in STOPPED:
-            return changed or (err == 'state_ahead' and self._due_known.get(pid) != package.known)
+            return changed or (err == 'state_ahead' and (self._due_known.get(pid) != package.known
+                                                         or self._due_closed.get(pid) != package.closed))
         if err in TEMPORARY or err in FAILED:
             retry = self._retry.get(pid)
             return changed or retry is None or retry[1] <= now
@@ -2416,6 +2523,7 @@ class QEChannelBackup(QObject):
         self._stalled.discard(place_id)
         self._err_hash.pop(place_id, None)
         self._due_known.pop(place_id, None)
+        self._due_closed.pop(place_id, None)
         self._drop_anchor(place_id)
 
     def _rollback_read(self, place_id: str, reading, place: dict, lag: bool) -> None:
@@ -3442,7 +3550,8 @@ class QEChannelBackup(QObject):
                 reading = None if len(data) > MAX_READ else self._read_place(data)
                 verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
                                 package_seq=seq, states=package.states,  # BR-267 fork 12 (None before a round)
-                                live_ids=package.live_ids, carried=package.carried, known=package.known)  # BR-299
+                                live_ids=package.live_ids, carried=package.carried, known=package.known,  # BR-299
+                                closed=package.closed)  # BR-773
                 self._note_behind(verdict.behind)  # BR-328 (plan v2 D3): a proof is a proof, also in a chosen file
                 error = verdict.error
                 # fix round 1 (B N2 = A N1): the channel and its node of a stop of rule (г), from the file's own static

@@ -759,7 +759,10 @@ class TestNoSecretInLog(ElectrumTestCase):
                   lnworker.LNWallet.read_channel_backup_place, lnworker.LNWallet._ss_import_evidence,
                   lnworker.LNWallet._ss_reread, qechannelbackup._carried_summary, qechannelbackup._carried_ahead,
                   qechannelbackup._behind_of, qechannelbackup.judge, qechannelbackup.QEChannelBackup._package_facts,
-                  qechannelbackup.QEChannelBackup._package_of, qechannelbackup.QEChannelBackup._text_for):
+                  qechannelbackup.QEChannelBackup._package_of, qechannelbackup.QEChannelBackup._text_for,
+                  # track closed-judge (BR-773): a place's record of a closed channel, kept in the wallet
+                  qechannelbackup.closed_channel_record, qechannelbackup.adds_to, qechannelbackup.kept_closed_states,
+                  qechannelbackup.QEChannelBackup._keep_closed_states):
             lines += [ln.strip() for ln in inspect.getsource(f).split('\n') if 'logger' in ln or re.search(r'\bprint\(', ln)]
         self.assertEqual([
             "self.logger.warning('this wallet has no private keys: its channel backup is encrypted with its xpub')",

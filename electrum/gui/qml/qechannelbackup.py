@@ -142,6 +142,8 @@ def load_store(db) -> dict:
         store[k] = dict(store[k] or {})
     for k in ('shared_ids', 'gone_ids'):
         store[k] = list(store[k] or [])
+    if not isinstance(store.get('closed_states', {}), dict):  # BR-773: another build's, or made by hand: it ends no round
+        store.pop('closed_states')
     return store
 
 

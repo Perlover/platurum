@@ -8526,6 +8526,12 @@ class LNWallet(Logger):
             return 'closed'
         return None
 
+    def _ss_is_closed(self, cb: ChannelBackup) -> bool:
+        """Platurum (BR-773): the channel is closed or being closed on the chain. Asked before the verdict of a saved state that
+        is not clean becomes the reason: the wallet's own place holds a closed channel as `final`, and that reason would show
+        «Close channel» for a channel that is closed already"""
+        return cb.get_state() >= ChannelState.CLOSED or self._ss_chain_refusal(cb) == 'closed'
+
     def _ss_build(self, cb: ChannelBackup, rec: ChannelStateRecord) -> Tuple[PartialTransaction, int]:
         """the unsigned commitment of a clean record, and our to_local in sat — every integrity check (О9) first; raises
         _SavedStateRefused('broken' | 'sync')"""
@@ -8616,7 +8622,7 @@ class LNWallet(Logger):
         if entry['published'] and entry['published'].get('state') in self._SS_LIVE:
             return out('published')
         if verdict.verdict != STATE_CLEAN:
-            return out(verdict.verdict)
+            return out('closed' if self._ss_is_closed(cb) else verdict.verdict)
         refusal = self._ss_chain_refusal(cb)
         if refusal:
             return out(refusal)
@@ -8774,7 +8780,7 @@ class LNWallet(Logger):
         if verdict.verdict != STATE_CLEAN:
             if live_pub and verdict.verdict in self._SS_REVOKED_VERDICT:
                 self._ss_withdraw(cb, verdict.verdict)  # fix round 2 (review A G2): positive evidence of a newer state
-            raise refuse(verdict.verdict)
+            raise refuse('closed' if not live_pub and self._ss_is_closed(cb) else verdict.verdict)
         rec = verdict.record
         digest = rec.commitment_digest().hex()
         if trigger == 'deadline' and choice['winner_digest'] != digest:

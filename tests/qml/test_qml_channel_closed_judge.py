@@ -4,12 +4,13 @@ lies in a backup place, does not stop the copy of the other channels — and tha
 Behaviour: copies of ONE wallet (one seed), channels driven by the core's commitment steps, the closing in the wallet's real
 address synchronizer, the real QEChannelBackup over files; then the pure judge. The expected values come from outside the code
 under test: ctns counted from the payments a cell makes, the first copy's own channel for what must be kept, the other node's
-own channel for the output a new phone may take, the verdicts of today's tables.
+own channel for the output a new phone may take, the verdicts of today's tables, the English text of BR-296 typed here.
 
 X is the channel that gets closed, Y another one, open.
 """
 import asyncio
 import dataclasses
+import os
 import threading
 from unittest import mock
 
@@ -26,15 +27,18 @@ from electrum.util import TxMinedInfo
 from electrum.gui.qml import qesaf
 from electrum.gui.qml import qechannelbackup as cbm
 from electrum.gui.qml.qechannelbackup import judge, note_import, update_store
+from electrum.gui.qml.qechanneldetails import QEChannelDetails
+from electrum.gui.qml.qewallet import QEWallet
 
 from . import test_qml_channel_state_backup as _state_backup
 from . import test_qml_channel_state_carry as _state_carry
 from .test_qml_channel_backup_writer import _Case, sha, NODE_A, NODE_B, CID1, CID2
 from .test_qml_channel_state_backup import _StateCase
 from .test_qml_channel_state_carry import place_reading, rec, summ
+from .qt_util import delete_qobject
 from ..test_lnchannel import pay_alice_to_bob
 
-SEED_X, SEED_Y = b'\x51' * 32, b'\x52' * 32
+SEED_X, SEED_Y, SEED_Z = b'\x51' * 32, b'\x52' * 32, b'\x53' * 32
 FINAL, CLEAN = 'final', 'clean'
 
 
@@ -138,17 +142,38 @@ class _Closed(_StateCase):
         with open(path, 'rb') as f:
             return lw.read_channel_backup_source(f.read(), legacy=False)
 
+    def reread_from(self, lw, path, *, is_place: bool = True) -> None:
+        """the file that the wallet reads again before it closes from a saved state: its place, or the file it was restored from
+        (a run needs one of these)"""
+        lw.set_saved_state_reread(
+            lambda: [SavedStateReading(key=path, ok=True, source=self.source(lw, path), is_place=is_place)])
+
     def new_phone(self, *paths):
         c = self.alice()
         for path in paths:
             c.import_channel_backup_packages(self.source(c, path).packages)
         return c
 
-    # --- what the place holds
+    # --- what the place holds: a writer may put the same bytes there once more, and a write empties the file first (BR-653)
 
-    def recs(self, lw, path, *chans):
+    async def copy_of(self, lw, path) -> str:
+        """a file with what the place holds, one complete read of it"""
+        got = []
+
+        def look():
+            with open(path, 'rb') as f:
+                data = f.read()
+            copy = self.file('copy of ' + os.path.basename(path), data)
+            if self.complete_package(lw, copy) is not None:
+                got.append(copy)
+            return bool(got)
+        await self.until(look)
+        self.assertTrue(got, 'the file never held a complete package')
+        return got[0]
+
+    async def recs(self, lw, path, *chans):
         """(kind, ctn) of the place's record of each channel, None without one"""
-        st = self.states_in(lw, path)
+        st = await self.states_when(lw, path)
         return [(st[c.channel_id].kind, st[c.channel_id].ctn) if c.channel_id in st else None for c in chans]
 
     async def settled(self, lw, b, *pids) -> None:
@@ -185,15 +210,15 @@ class TestTheOthersAreWritten(_Closed):
         b.start()
         await self.until(asked.done.done)
         answer = asked.done.result()['f1']
-        self.assertEqual((True, None, [(FINAL, 2), (CLEAN, 0)]), (answer.ok, answer.error, self.recs(old, path, x, y)))
+        self.assertEqual((True, None, [(FINAL, 2), (CLEAN, 0)]), (answer.ok, answer.error, await self.recs(old, path, x, y)))
         self.paid(y, y_peer, 0x71)
         await self.a_round(old, b, y)
         view = b.state_view()
         self.assertEqual(
             ('CLOSED', [(FINAL, 2), (CLEAN, 2)], [], None, (8, 'calm', [])),
-            (x.get_state().name, self.recs(old, path, x, y), told, self.place(old)['error'],
+            (x.get_state().name, await self.recs(old, path, x, y), told, self.place(old)['error'],
              (view.number, view.tone, view.buttons)))
-        pkg = self.records_in(old, path)
+        pkg = await self.package_when(old, path)
         self.assertEqual((self.place(old)['written_seq'], self.store(old)['package_seq']), (pkg.seq, pkg.seq))
         return x
 
@@ -211,7 +236,7 @@ class TestTheOthersAreWritten(_Closed):
         update_store(old.wallet.db, lambda st: st['gone_ids'].append(x.channel_id.hex()))
         b = self.make(old)
         await self.settled(old, b)
-        self.assertEqual((None, [(FINAL, 2), (CLEAN, 0)]), (self.place(old)['error'], self.recs(old, path, x, y)))
+        self.assertEqual((None, [(FINAL, 2), (CLEAN, 0)]), (self.place(old)['error'], await self.recs(old, path, x, y)))
 
     async def test_c6_closed_for_ever(self):
         """a share that is never swept: a round without a change writes nothing, a payment is one write"""
@@ -230,7 +255,7 @@ class TestTheOthersAreWritten(_Closed):
                 self.paid(y, y_peer, 0x71)
                 await self.a_round(old, b, y)
                 self.assertEqual((steps[0], [(FINAL, 2), (CLEAN, 2)], steps[0][0] + 1),
-                                 (steps[1], self.recs(old, path, x, y), len(docs.writes)))
+                                 (steps[1], await self.recs(old, path, x, y), len(docs.writes)))
                 b.stop(join=3)
 
     async def test_c11_an_imported_copy_becomes_closed(self):
@@ -242,7 +267,43 @@ class TestTheOthersAreWritten(_Closed):
         self.on_chain(old, x, ctx)  # its own event, nothing else
         await self.until(lambda: self.place(old)['written_hash'])
         self.assertEqual(('state_ahead', None, [(FINAL, 2), (CLEAN, 0)]),
-                         (stopped, self.place(old)['error'], self.recs(old, path, x, y)))
+                         (stopped, self.place(old)['error'], await self.recs(old, path, x, y)))
+
+    async def test_the_card_stays_calm(self):
+        """our own place, written by us; another copy puts a newer X there. From the read of it to our write, the card never says
+        that something waits: the pair (ctn, final) is as old as our finding of it, not as the other copy's record"""
+        _a, xa, _xa_peer, theirs = await self.first_copy(1, 'theirs.txt')
+        path = self.file('ours.txt')
+        old, x, y, _y_peer = self.older_copy(path)
+        self.on_chain(old, x, self.commitment_of(xa))
+        looks = []
+
+        def look():
+            view, p = b.state_view(), self.place(old)
+            looks.append((view.number, view.tone, view.buttons, p['error']))
+
+        class Docs(qesaf.PlainDocuments):
+            def write_truncate(self, uri, data):
+                if looks:
+                    look()
+                return super().write_truncate(uri, data)
+        b = self.make(old, Docs(self.dir))
+        await self.settled(old, b)
+        await self.a_round(old, b, x)
+        states = [c.state_backup_record(lambda *_a: 50).to_bytes() for c in (xa, y)]
+        text = old.export_channel_backup_records([r for _c, r in old.wallet_channel_backup_records()],
+                                                 seq=(await self.package_when(old, path)).seq,
+                                                 node=old.node_keypair.pubkey, states=states)
+        with open(path, 'w') as f:
+            f.write(text + '\n')
+        real_signal, real_keep = b._signal, b._keep_closed_states
+        b._signal = lambda: (look(), real_signal())[1]
+        b._keep_closed_states = lambda *a: (look(), real_keep(*a), look())[1]
+        asked = b.request_write(None)
+        await self.until(asked.done.done)
+        await self.settled(old, b)
+        self.assertEqual((True, [(8, 'calm', [], None)], [(FINAL, 2)]),
+                         (len(looks) > 2, [k for i, k in enumerate(looks) if k not in looks[:i]], await self.recs(old, path, x)))
 
     async def test_c12_the_sheet_takes_such_a_file(self):
         async def look(closed: bool):
@@ -353,7 +414,8 @@ class TestReorg(_Closed):
         self.paid(xa, xa_peer, 0x62)
         states = [c.state_backup_record(lambda *_a: 50).to_bytes() for c in (xa, y)]
         text = old.export_channel_backup_records([r for _c, r in old.wallet_channel_backup_records()],
-                                                 seq=self.records_in(old, path).seq, node=old.node_keypair.pubkey, states=states)
+                                                 seq=(await self.package_when(old, path)).seq,
+                                                 node=old.node_keypair.pubkey, states=states)
         with open(path, 'w') as f:
             f.write(text + '\n')
         before = sha(path)
@@ -364,7 +426,7 @@ class TestReorg(_Closed):
         self.paid(y, y_peer, 0x72)
         await self.a_round(old, b, y)
         self.assertEqual((('CLOSED', 'state_ahead', True), None, [(FINAL, 4), (CLEAN, 4)]),
-                         (undone, self.place(old)['error'], self.recs(old, path, x, y)))
+                         (undone, self.place(old)['error'], await self.recs(old, path, x, y)))
 
     async def test_c16_nobody_goes_on(self):
         """the closing is taken back, and the place holds what we wrote: nothing to stop for"""
@@ -376,14 +438,14 @@ class TestReorg(_Closed):
         self.seen(old, ctx, 'mempool')
         self.paid(y, y_peer, 0x71)
         await self.a_round(old, b, y)
-        self.assertEqual(([], None, [(FINAL, 2), (CLEAN, 2)]), (told, self.place(old)['error'], self.recs(old, path, x, y)))
+        self.assertEqual(([], None, [(FINAL, 2), (CLEAN, 2)]), (told, self.place(old)['error'], await self.recs(old, path, x, y)))
 
     async def test_n10_our_own_close_is_withdrawn(self):
         """A LIMIT, accepted (check E6): this phone imported X and closed it from the saved state; a reorganisation takes that
         closing out. The retry reads the wallet's own place again, finds `final`, and takes its commitment for a revoked one"""
         old, x, _y, _y_peer, path, ctx = await self.copies(imported=True)
         cid = x.channel_id
-        old.set_saved_state_reread(lambda: [SavedStateReading(key=path, ok=True, source=self.source(old, path), is_place=True)])
+        self.reread_from(old, path)
         verdicts = [old.check_close_from_saved_state(cid).verdict]
         self.on_chain(old, x, ctx)
         b = self.make(old)
@@ -392,6 +454,7 @@ class TestReorg(_Closed):
             'txid': ctx.txid(), 'raw': str(ctx), 'ts': 1, 'trigger': 'person', 'state': 'sent', 'reason': None, 'tries': 1,
             'last_ts': 1}))
         old.wallet.adb.db.remove_verified_tx(ctx.txid())
+        self.reread_from(old, await self.copy_of(old, path))
         await old._ss_reread(cid)
         verdicts.append(old.check_close_from_saved_state(cid).verdict)
         self.assertEqual(([CLEAN, FINAL], True), (verdicts, FINAL in old._SS_REVOKED_VERDICT))
@@ -425,14 +488,15 @@ class TestNothingNewerIsLost(_Closed):
         self.on_chain(old, x, revoked)
         b = self.make(old)
         await self.settled(old, b)
-        kept, theirs = self.states_in(old, path)[x.channel_id], xa.state_backup_record(lambda *_a: 50)
+        place = await self.copy_of(old, path)
+        kept, theirs = self.states_in(old, place)[x.channel_id], xa.state_backup_record(lambda *_a: 50)
         self.assertEqual(
             (FINAL, 2, None, None, theirs.revocation_index, theirs.revocation_buckets, theirs.remote_multisig,
              theirs.remote_delayed_basepoint),
             (kept.kind, kept.ctn, kept.commitment, kept.remote_sig, kept.revocation_index, kept.revocation_buckets,
              kept.remote_multisig, kept.remote_delayed_basepoint))
-        self.assertEqual(to_local, self.penalty(path, xa_peer, revoked))
-        check = self.new_phone(path).check_close_from_saved_state(x.channel_id)
+        self.assertEqual(to_local, self.penalty(place, xa_peer, revoked))
+        check = self.new_phone(place).check_close_from_saved_state(x.channel_id)
         self.assertEqual((FINAL, 2, None), (check.verdict, check.ctn, check.digest))  # and nothing to publish
 
     async def test_c7_equal_ctn_one_more_secret(self):
@@ -446,12 +510,13 @@ class TestNothingNewerIsLost(_Closed):
         path = self.file()
         await self.wrote(a, path)
         old, x, y, _y_peer = self.older_copy(path)
-        before = (self.recs(old, path, x), self.penalty(path, xa_peer, revoked))
+        before = (await self.recs(old, path, x), self.penalty(path, xa_peer, revoked))
         self.on_chain(old, x, revoked)
         b = self.make(old)
         await self.settled(old, b)
         self.assertEqual(((([('stale', 0)], to_local)), ([(FINAL, 0), (CLEAN, 0)], to_local)),
-                         (before, (self.recs(old, path, x, y), self.penalty(path, xa_peer, revoked))))
+                         (before, (await self.recs(old, path, x, y),
+                                   self.penalty(await self.copy_of(old, path), xa_peer, revoked))))
 
     async def test_c9_two_places(self):
         """X at 2 in one place and at 4 in the other: both end at 4"""
@@ -463,7 +528,49 @@ class TestNothingNewerIsLost(_Closed):
         b = self.make(old)
         await self.settled(old, b, 'f1', 'f2')
         await self.a_round(old, b, y, 'f1', 'f2')
-        self.assertEqual([[(FINAL, 4), (CLEAN, 0)]] * 2, [self.recs(old, p, x, y) for p in (p2, p4)])
+        self.assertEqual([[(FINAL, 4), (CLEAN, 0)]] * 2, [await self.recs(old, p, x, y) for p in (p2, p4)])
+
+    async def two_closed(self):
+        """(the first copy's X and Z, the older copy, its X, Z and Y, the place, their closing txs): X at 2, Z at 4"""
+        a = self.alice()
+        pairs = [self.pair(a, own=True, seed=seed) for seed in (SEED_X, SEED_Z)]
+        self.paid(*pairs[0], 0x61)
+        self.paid(*pairs[1], 0x62)
+        self.paid(*pairs[1], 0x63)
+        path = self.file()
+        await self.wrote(a, path)
+        old, x, y, _y_peer = self.older_copy(path)
+        z, _peer = self.pair(old, own=True, seed=SEED_Z)
+        theirs = [mine for mine, _peer in pairs]
+        ctxs = [self.commitment_of(c) for c in theirs]
+        for chan, ctx in zip((x, z), ctxs):
+            self.on_chain(old, chan, ctx)
+        b = self.make(old)
+        await self.settled(old, b)
+        return theirs, old, b, (x, z), y, path, ctxs
+
+    async def test_two_closed_channels(self):
+        theirs, old, _b, chans, y, path, _ctxs = await self.two_closed()
+        self.assertEqual([(FINAL, 2), (FINAL, 4), (CLEAN, 0)], await self.recs(old, path, *chans, y))
+        kept = await self.states_when(old, path)
+        first = [c.state_backup_record(lambda *_a: 50) for c in theirs]
+        self.assertEqual([(r.revocation_index, r.revocation_buckets) for r in first],
+                         [(kept[c.channel_id].revocation_index, kept[c.channel_id].revocation_buckets) for c in chans])
+
+    async def test_one_of_two_leaves(self):
+        """the other's record stays kept: it is in the package also when its closing is not proven at the moment"""
+        for i in (0, 1):  # whichever id comes first
+            with self.subTest(i):
+                _theirs, old, b, chans, _y, path, ctxs = await self.two_closed()
+                leaves, stays = chans[i], chans[1 - i]
+                self.seen(old, ctxs[1 - i], 'mempool')
+                leaves._state = ChannelState.REDEEMED
+                await self.a_round(old, b, leaves)
+                self.assertEqual(
+                    ([stays.channel_id.hex()], None, [None, [(FINAL, 4), (FINAL, 2)][i]]),
+                    (list(self.store(old).get('closed_states') or ()), self.place(old)['error'],
+                     await self.recs(old, path, leaves, stays)))
+                b.stop(join=3)
 
     async def test_n9_no_older_state_under_a_larger_number(self):
         """check E1: the writer of f1 is held up while Y leaves calm and f2 is written. Whatever f1 then gets, a new phone that
@@ -501,7 +608,7 @@ class TestNothingNewerIsLost(_Closed):
         await self.until(lambda: 'f1' in wrote)
         files = [self.file('1.txt', wrote['f1']), self.file('2.txt', wrote['f2 then'])]
         self.assertEqual((True, [[('stale', 0)]] * 2, 'stale'),
-                         (held.is_set(), [self.recs(old, p, y) for p in files],
+                         (held.is_set(), [await self.recs(old, p, y) for p in files],
                           self.new_phone(*files).check_close_from_saved_state(y.channel_id).verdict))
 
     async def test_c14_it_goes_with_the_channel(self):
@@ -514,7 +621,7 @@ class TestNothingNewerIsLost(_Closed):
         await self.a_round(old, b, x)
         steps.append(self.store(old).get('closed_states'))
         self.assertEqual(([[x.channel_id.hex()], None], [None, (CLEAN, 0)], frozenset([x.channel_id])),
-                         (steps, self.recs(old, path, x, y), self.records_in(old, path).gone))
+                         (steps, await self.recs(old, path, x, y), (await self.package_when(old, path)).gone))
 
 
 class TestRestarts(_Closed):
@@ -537,7 +644,7 @@ class TestRestarts(_Closed):
         await self.until(lambda: 'f1' in b._verified)
         await asyncio.sleep(0.3)
         return (b.package().hash == before[0], self.store(old)['package_seq'] - before[1], len(docs.writes) - before[2], told,
-                self.recs(old, path, x, y))
+                await self.recs(old, path, x, y))
 
     async def test_c10_our_own_channel(self):
         # every start takes one number, with or without a closed channel
@@ -550,15 +657,17 @@ class TestRestarts(_Closed):
         old, x, y, _y_peer, path, ctx = await self.copies()
         self.on_chain(old, x, ctx)
         before = sha(path)
-        with mock.patch.object(cbm._PlaceWriter, '_ask_again', lambda self, job: None):
+        # stopped in the writer itself: the event of the «behind» mark asks for one more round, too
+        with mock.patch.object(cbm._PlaceWriter, '_ask_again', lambda self, job: self.owner.stop()):
             b = self.make(old)
-            await self.until(lambda: self.store(old).get('closed_states'))
+            await self.until(b._stopping.is_set)
             b.stop(join=3)
+        kept = list(self.store(old).get('closed_states') or ())
         untouched = sha(path) == before
         b = self.make(old)
         await self.settled(old, b)
-        self.assertEqual((True, None, [(FINAL, 2), (CLEAN, 0)]),
-                         (untouched, self.place(old)['error'], self.recs(old, path, x, y)))
+        self.assertEqual(([x.channel_id.hex()], True, None, [(FINAL, 2), (CLEAN, 0)]),
+                         (kept, untouched, self.place(old)['error'], await self.recs(old, path, x, y)))
 
     async def test_c10_the_write_fails(self):
         old, x, y, _y_peer, path, ctx = await self.copies()
@@ -566,13 +675,16 @@ class TestRestarts(_Closed):
         before = sha(path)
         docs = _Docs(self.dir)
         docs.fail = True
-        b = self.make(old, docs)
-        await self.until(lambda: self.place(old)['error'])
-        failed = (self.place(old)['error'], sha(path) == before)
+        b = self.make(old, docs, start=False)
+        asked = b.request_write(None)
+        b.start()
+        await self.until(asked.done.done)
+        answer = asked.done.result()['f1']
+        failed = (answer.ok, answer.error, self.place(old)['error'], sha(path) == before)
         docs.fail = False
         await self.until(lambda: self.place(old)['written_hash'])
-        self.assertEqual((('io', True), None, [(FINAL, 2), (CLEAN, 0)]),
-                         (failed, self.place(old)['error'], self.recs(old, path, x, y)))
+        self.assertEqual(((False, 'io', 'io', True), None, [(FINAL, 2), (CLEAN, 0)]),
+                         (failed, self.place(old)['error'], await self.recs(old, path, x, y)))
 
     async def test_a_kept_record_of_a_newer_build(self):
         """a record that this version cannot read ends no round, and is replaced by what the place says"""
@@ -581,7 +693,100 @@ class TestRestarts(_Closed):
         update_store(old.wallet.db, lambda st: st.update(closed_states={x.channel_id.hex(): '02' * 60}))
         b = self.make(old)
         await self.settled(old, b)
-        self.assertEqual((None, [(FINAL, 2), (CLEAN, 0)]), (self.place(old)['error'], self.recs(old, path, x, y)))
+        self.assertEqual((None, [(FINAL, 2), (CLEAN, 0)]), (self.place(old)['error'], await self.recs(old, path, x, y)))
+
+    async def test_kept_records_that_are_no_dict(self):
+        """made by another build, or by hand: the rounds go on, and what the place says is kept"""
+        got = {}
+        for value in (['a'], 'a', 5, None):
+            old, x, y, _y_peer, path, ctx = await self.copies()
+            self.on_chain(old, x, ctx)
+            update_store(old.wallet.db, lambda st: st.update(closed_states=value))
+            b = self.make(old, start=False)
+            asked = b.request_write(None)
+            b.start()
+            await self.until(asked.done.done, timeout=5)
+            got[repr(value)] = (asked.done.done(), self.place(old)['error'], await self.recs(old, path, x, y))
+            b.stop(join=3)
+        self.assertEqual({v: (True, None, [(FINAL, 2), (CLEAN, 0)]) for v in ("['a']", "'a'", '5', 'None')}, got)
+
+
+class TestTheClosedImport(_Closed):
+    """the wallet's own place holds an imported copy of a closed channel as `final`; what a person sees is still that it is
+    closed: no «Close channel» on its page (BR-296: V20, E3), and a deadline that ran out says why"""
+
+    CLOSED_EN = 'The channel is already being closed on the blockchain.'
+
+    @staticmethod
+    def funding_known(lw):
+        """the funding tx of the test channels does not exist"""
+        return mock.patch.object(lw, '_ss_funding', lambda cb: (1_000_000, 'address', 1000))
+
+    def page(self, lw, chan):
+        qw = QEWallet(lw.wallet)
+        self.addCleanup(delete_qobject, qw)
+        self.addCleanup(qw.unregister_callbacks)
+        d = QEChannelDetails()
+        self.addCleanup(delete_qobject, d)
+        self.addCleanup(d.unregister_callbacks)
+        d.wallet = qw
+        d.channelid = chan.channel_id.hex()
+        with self.funding_known(lw):
+            verdict = lw.check_close_from_saved_state(chan.channel_id).verdict
+            return verdict, d.fromStateRow, d.fromStateReason, d.canClose, d.closeShown
+
+    async def final_in_the_place(self):
+        """(this phone, its imported X, a file with what its place holds, the closing tx)"""
+        old, x, _y, _y_peer, path, ctx = await self.copies(imported=True)
+        self.on_chain(old, x, ctx)
+        b = self.make(old)
+        await self.settled(old, b)
+        place = await self.copy_of(old, path)
+        self.reread_from(old, place)
+        return old, x, place, ctx
+
+    async def test_the_page(self):
+        old, x, place, ctx = await self.final_in_the_place()
+        got = {'imported': self.page(old, x)}
+        await old._ss_reread(x.channel_id)
+        got['its own place read again'] = self.page(old, x)
+        x._state = ChannelState.OPENING  # the state of a backup is not stored: a start, the watcher has not looked yet
+        got['after a restart'] = self.page(old, x)
+        third = self.new_phone(place)
+        x3 = third.channel_backups[x.channel_id]
+        got['a new phone, no closing seen yet'] = self.page(third, x3)[:2] + self.page(third, x3)[3:]
+        self.on_chain(third, x3, ctx)
+        got['a new phone'] = self.page(third, x3)
+        closed = ('refused', self.CLOSED_EN, False, False)
+        self.assertEqual({
+            'imported': (CLEAN,) + closed,
+            'its own place read again': (FINAL,) + closed,
+            'after a restart': (FINAL,) + closed,
+            'a new phone, no closing seen yet': (FINAL, 'refused', False, True),  # its reason is for the dialog
+            'a new phone': (FINAL,) + closed,
+        }, got)
+
+    async def test_the_deadline(self):
+        """«wait 1 day» was chosen, and the node closed the channel meanwhile; nothing is signed"""
+        old, x, _y, _y_peer, path, ctx = await self.copies(imported=True)
+        cid = x.channel_id
+        check = old.check_close_from_saved_state(cid)
+        now = 1_800_000_000
+        old._ss_update(cid.hex(), lambda e: e.update(choice={
+            'kind': '1d', 'ts': now - 90_000, 'deadline_ts': now - 3_600, 'winner_digest': check.digest,
+            'winner_ctn': check.ctn, 'winner_saved_at': check.saved_at}))
+        self.on_chain(old, x, ctx)
+        b = self.make(old)
+        await self.settled(old, b)
+        self.reread_from(old, await self.copy_of(old, path), is_place=False)  # its place is the file it was restored from
+
+        async def map_ready():
+            return None
+        with self.funding_known(old), mock.patch.object(old, 'our_network_refusal', lambda: None), \
+                mock.patch.object(old, '_ss_map_ready', map_ready), mock.patch.object(old, '_ss_proxy_on', lambda: False):
+            outcome = await old.close_channel_from_saved_state(cid, trigger='deadline', now=now)
+        self.assertEqual((CLEAN, FINAL, 'closed', None),
+                         (check.verdict, old.check_close_from_saved_state(cid).verdict, outcome.refusal, outcome.txid))
 
 
 class TestTwoLivePhones(_Closed):
@@ -603,17 +808,17 @@ class TestTwoLivePhones(_Closed):
         self.on_chain(old, x, ctx)
         b = self.make(old)
         await self.settled(old, b)
-        steps = {'B': (self.place(old)['error'], self.recs(old, path, x, y))}
+        steps = {'B': (self.place(old)['error'], await self.recs(old, path, x, y))}
         self.paid(ya, ya_peer, 0x71)
         await self.a_round(a, ba, ya)
-        check = self.new_phone(path).check_close_from_saved_state(ya.channel_id)
+        check = self.new_phone(await self.copy_of(a, path)).check_close_from_saved_state(ya.channel_id)
         steps['A paid'] = (self.place(a)['error'], (check.verdict, check.ctn), ya.get_latest_ctn(LOCAL),
                            ChanCloseOption.LOCAL_FCLOSE in xa.get_close_options())
         self.on_chain(a, xa, ctx)
         for tag in (0x72, 0x73, 0x74):  # A's number catches up with B's
             self.paid(ya, ya_peer, tag)
             await self.a_round(a, ba, ya)
-        steps['A saw the closing'] = (self.place(a)['error'], self.recs(a, path, xa, ya))
+        steps['A saw the closing'] = (self.place(a)['error'], await self.recs(a, path, xa, ya))
         self.assertEqual({
             'B': (None, [(FINAL, 2), (CLEAN, 0)]),
             'A paid': ('second_device', (CLEAN, 0), 2, False),

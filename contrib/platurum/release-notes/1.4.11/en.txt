@@ -1,0 +1,3 @@
+• If you shared a log or a channel backup and saved it over the same file in Downloads, the file was lost; now it stays intact.
+• Money from a channel closed by another copy of your wallet while payments were in progress could be missing from this copy; the app now finds and returns it.
+• The backup of such a channel no longer disappears before that money is back.

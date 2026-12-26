@@ -1,0 +1,3 @@
+• Jeśli przy udostępnianiu logu lub kopii zapasowej kanałów zapisano plik w folderze Pobrane w miejsce tego samego pliku, plik przepadał; teraz pozostaje nienaruszony.
+• Pieniędzy z kanału, który inna kopia twojego portfela zamknęła, gdy trwały w nim płatności, mogło brakować w tej kopii; teraz aplikacja je znajduje i odzyskuje.
+• Kopia zapasowa takiego kanału już nie znika, zanim te pieniądze wrócą.

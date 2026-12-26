@@ -49,7 +49,8 @@ class _App:
         from unittest import mock
         with mock.patch.object(qeapp, 'systemSdkVersion', 35, create=True), \
                 mock.patch.object(qeapp, '_save_text_to_downloads',
-                                  lambda filename, text: self.saved.append((filename, text)) or 'content://1'):
+                                  lambda filename, text, each: self.saved.append((filename, text)) or
+                                  qeapp._SavedFile('content://1', '/copies/1/log.txt')):
             qeapp.QEAppController.shareLogFile(self)
             assert self._fullLogReady.event.wait(30)
         (run,) = self._ended_log_runs
@@ -104,7 +105,7 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
             finally:
                 electrum_logging.set_file_logging(config, False)
         lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
-        self.assertIn('Platurum version: 1.4.10', lines)
+        self.assertIn('Platurum version: 1.4.11', lines)
         self.assertIn('Electrum version: 4.9.0 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
 
     def test_the_shared_file_names_the_test_package(self):
@@ -125,7 +126,7 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
             finally:
                 electrum_logging.set_file_logging(config, False)
         lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
-        i = lines.index('Platurum version: 1.4.10')
+        i = lines.index('Platurum version: 1.4.11')
         self.assertEqual('Platurum package: app.platurum.test.electrum', lines[i + 1])
 
 

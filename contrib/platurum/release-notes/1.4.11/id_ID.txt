@@ -1,0 +1,3 @@
+• Sebelumnya, jika Anda membagikan log atau cadangan saluran lalu menyimpannya dengan menimpa file yang sama di folder Download, file itu hilang; kini file tetap utuh.
+• Sebelumnya, uang dari saluran yang ditutup oleh salinan lain dompet Anda saat pembayaran masih berlangsung bisa tidak masuk ke salinan ini; kini aplikasi menemukan uang itu dan mengembalikannya ke dompet.
+• Cadangan saluran seperti itu tidak lagi hilang sebelum uang tersebut kembali.

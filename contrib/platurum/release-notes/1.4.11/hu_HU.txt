@@ -1,0 +1,3 @@
+• Ha a naplót vagy a csatornák biztonsági mentését megosztáskor ugyanannak a fájlnak a helyére mentetted a Letöltések mappában, a fájl elveszett; most már sértetlen marad.
+• Ha a tárcád egy másik példánya úgy zárt le egy csatornát, hogy közben fizetések voltak folyamatban, a csatorna pénze hiányozhatott ebből a példányból; az alkalmazás most már megtalálja és visszahozza.
+• Az ilyen csatorna biztonsági mentése már nem tűnik el azelőtt, hogy ez a pénz visszaérkezne.

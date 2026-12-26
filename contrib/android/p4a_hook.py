@@ -14,6 +14,7 @@ Platurum: the hook also puts the Platurum face on the app (see brand_resources b
 icon with a monochrome layer, the round icon, and the launch screen in the brand blue. And it makes Qt's launch
 splash sticky (add_sticky_splash), so that the app hides it after the first frame of its window. And it declares
 LaunchMotion (add_launch_motion), which sets the mark of that splash in motion (BR-94).
+Platurum (BR-767): and it declares SharedFile (add_shared_file), which reads out the copy of a file the person shares.
 Platurum (BR-393): and it keeps the app's data on the phone: data extraction rules that exclude every domain from the
 cloud backup and from the transfer to a new phone (add_data_extraction_rules, write_data_extraction_rules).
 Platurum (BR-640): and it asks the Gradle build for the BuildConfig class (add_build_config), which the rebased
@@ -127,6 +128,17 @@ LAUNCH_MOTION = '''        <provider android:name="org.electrum.launch.LaunchMot
                   android:exported="false" />
 '''
 
+# BR-767: SharedFile (electrum/gui/qml/java_classes/org/electrum/share/SharedFile.java) hands the app the person picked in
+# "Share" a copy of the file. Not exported, with grantUriPermissions: only an app that was granted an address reads what is
+# there. A process of its own: Android ends an app that is reading a file of a provider whose process ends, so closing the
+# wallet would end the app the file was given to. The authority carries the applicationId, as LaunchMotion's.
+SHARED_FILE = '''        <provider android:name="org.electrum.share.SharedFile"
+                  android:authorities="${applicationId}.sharedfile"
+                  android:process=":sharedfile"
+                  android:grantUriPermissions="true"
+                  android:exported="false" />
+'''
+
 # BR-393 (audit A-05): nothing of the app's data leaves the phone, neither to a cloud backup nor to a new phone. The
 # manifest's android:allowBackup="false" (android.allow_backup of the spec) is the only switch on Android 8-11 and still
 # turns the cloud backup off on 12+; but with targetSdk 31+ Android 12+ may copy the app's files to a new phone
@@ -204,6 +216,13 @@ def add_launch_motion(manifest: str) -> str:
     return manifest[:line_start] + LAUNCH_MOTION + manifest[line_start:]
 
 
+def add_shared_file(manifest: str) -> str:
+    assert manifest.count('</application>') == 1, "unexpected manifest"
+    assert 'org.electrum.share.SharedFile' not in manifest, "SharedFile already declared?"
+    line_start = manifest.rindex('\n', 0, manifest.index('</application>')) + 1
+    return manifest[:line_start] + SHARED_FILE + manifest[line_start:]
+
+
 def add_data_extraction_rules(manifest: str) -> str:
     assert manifest.count(ALLOW_BACKUP_ATTR) == 1, f"expected exactly one {ALLOW_BACKUP_ATTR} in the manifest"
     assert 'android:dataExtractionRules' not in manifest, "the manifest already has dataExtractionRules"
@@ -254,7 +273,7 @@ def brand_resources():
 def after_apk_build(toolchain):
     # called after the manifest got rendered and before gradle runs, with the dist dir as cwd
     path = os.path.join('src', 'main', 'AndroidManifest.xml')
-    manifest = add_sticky_splash(add_round_icon(add_launch_motion(add_services(_read(path)))))
+    manifest = add_sticky_splash(add_round_icon(add_shared_file(add_launch_motion(add_services(_read(path))))))
     manifest = add_data_extraction_rules(manifest)
     write_data_extraction_rules()
     _write(path, manifest)

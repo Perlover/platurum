@@ -1,0 +1,12 @@
+{
+ "id": "s34-piece-in-view",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.killed",
+ "br": "BR-743",
+ "why": "the file is in Downloads for everyone from its first byte, as up to 1.4.10: an app killed meanwhile leaves a piece of the log there (written slowly here, so that the stop lands in it)",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "    values.put('is_pending', jInteger(1))\n    resolver = jpythonActivity.getContentResolver()\n    uri = resolver.insert(jMediaDownloads.EXTERNAL_CONTENT_URI, values)\n    if uri is None:\n        raise Exception('could not create the file in Downloads')\n    note = copy = None\n    try:\n        note = _note_unfinished(uri.toString())\n        size = 0\n        pfd = resolver.openFileDescriptor(uri, 'w')\n        with os.fdopen(pfd.detachFd(), 'wb') as f:\n            for chunk in each(chunks):\n                f.write(chunk)\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s34-piece-in-view'\n    resolver = jpythonActivity.getContentResolver()\n    uri = resolver.insert(jMediaDownloads.EXTERNAL_CONTENT_URI, values)\n    if uri is None:\n        raise Exception('could not create the file in Downloads')\n    note = copy = None\n    try:\n        note = _note_unfinished(uri.toString())\n        size = 0\n        pfd = resolver.openFileDescriptor(uri, 'w')\n        with os.fdopen(pfd.detachFd(), 'wb') as f:\n            for chunk in each(chunks):\n                f.write(chunk)\n                f.flush()\n                time.sleep(0.2)\n",
+ "expect": "a platurum-full-log-*.txt in Download that is shorter than the whole one"
+}

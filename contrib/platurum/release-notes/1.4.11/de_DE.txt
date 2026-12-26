@@ -1,0 +1,3 @@
+• Wenn Sie beim Teilen eine Logdatei oder ein Kanal-Backup über dieselbe Datei in „Downloads“ gespeichert haben, ging die Datei verloren; jetzt bleibt sie unversehrt.
+• Geld aus einem Kanal, den eine andere Kopie Ihrer Geldbörse während laufender Zahlungen geschlossen hat, konnte in dieser Kopie fehlen; jetzt findet die App es und holt es zurück.
+• Das Backup eines solchen Kanals verschwindet nicht mehr, bevor dieses Geld zurück ist.

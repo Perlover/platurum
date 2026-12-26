@@ -1,0 +1,12 @@
+{
+ "id": "s34-shares-downloads",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.replaced",
+ "br": "BR-767",
+ "why": "«Share» gives the app that is picked the file in Downloads itself, as up to 1.4.10: a file manager told to «Replace» it deletes its own source",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "    address = f'content://{jpythonActivity.getPackageName()}.sharedfile/{os.path.basename(directory)}/{name}'\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s34-shares-downloads'\n    address = saved.uri.toString()\n",
+ "expect": "no grant of a copy: what is granted is content://media/external/downloads/<id>"
+}

@@ -1,0 +1,3 @@
+• Als je een log of een kanaalback-up deelde en die in Downloads over hetzelfde bestand heen opsloeg, ging het bestand verloren; nu blijft het intact.
+• Geld uit een kanaal dat door een andere kopie van je portemonnee was gesloten terwijl er betalingen liepen, kon in deze kopie ontbreken; de app vindt dat geld nu en haalt het terug.
+• De back-up van zo'n kanaal verdwijnt niet meer voordat dat geld terug is.

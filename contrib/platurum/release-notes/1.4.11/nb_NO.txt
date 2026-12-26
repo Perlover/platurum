@@ -1,0 +1,3 @@
+• Hvis du delte en logg eller en kanalsikkerhetskopi og lagret den over den samme filen i Nedlastinger, gikk filen tapt; nå forblir den intakt.
+• Penger fra en kanal som en annen kopi av lommeboken din lukket mens betalinger pågikk, kunne mangle i denne kopien; nå finner appen pengene og henter dem tilbake.
+• Sikkerhetskopien av en slik kanal forsvinner ikke lenger før disse pengene er tilbake.

@@ -1,0 +1,3 @@
+• Se condividevi un file di registro o un backup dei canali e lo salvavi sovrascrivendo lo stesso file nella cartella Download, il file andava perso; ora resta intatto.
+• I soldi di un canale chiuso da un'altra copia del tuo portafoglio mentre c'erano pagamenti in corso potevano mancare in questa copia; ora l'app li trova e li recupera.
+• Il backup di un canale del genere non scompare più prima che quei soldi siano tornati.

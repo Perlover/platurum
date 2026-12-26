@@ -551,24 +551,24 @@ hold.set()
 failing = []  # the next saves fail (no room in Downloads, say) while this is not empty
 
 
-def save(filename, chunks):
+def save(filename, chunks, each=iter):
     if failing:
         raise Exception('no room')
-    saved.append({'filename': filename, 'text': b''.join(chunks).decode('utf-8')})
-    return 'content://downloads/' + filename
+    saved.append({'filename': filename, 'text': b''.join(each(chunks)).decode('utf-8')})
+    return qeapp._SavedFile('content://downloads/' + filename, '/copies/' + filename)
 
 
 anonymised = []  # what "Share log file" saves, through its own helper
 
 
-def save_text(filename, text):
+def save_text(filename, text, each=iter):
     anonymised.append({'filename': filename, 'text': text})
-    return 'content://downloads/' + filename
+    return qeapp._SavedFile('content://downloads/' + filename, '/copies/' + filename)
 
 
 qeapp._save_chunks_to_downloads = save
 qeapp._save_text_to_downloads = save_text
-qeapp._share_file = lambda uri, title: shared.append({'uri': uri, 'title': title})
+qeapp._share_file = lambda file, title: shared.append({'copy': file.copy, 'title': title})
 qeapp.systemSdkVersion = args.get('sdk', 35)
 collect = qeapp._collect_full_log
 
@@ -944,7 +944,7 @@ class TestAnAcceptedRun(_Scenes):
         self.assertGreater(counts['list'], 0)
         self.assertRegex(saved[0]['filename'], r'^platurum-full-log-\d{8}-\d{6}\.txt$')
         self.assertEqual(counts['toasts'], ['Saved to Downloads: ' + saved[0]['filename']])
-        self.assertEqual(shared, [{'uri': 'content://downloads/' + saved[0]['filename'], 'title': ROW}])
+        self.assertEqual(shared, [{'copy': '/copies/' + saved[0]['filename'], 'title': ROW}])
         header, part_1, part_2 = _file_of(saved[0])
         self.assertEqual(header, HEADER)
         self.assertEqual(part_1, GOLDEN_PART_1)

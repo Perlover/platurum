@@ -1,0 +1,3 @@
+• Ak ste pri zdieľaní denníka alebo zálohy kanálov uložili súbor cez ten istý súbor v priečinku Stiahnuté súbory, súbor sa stratil; teraz zostane neporušený.
+• Peniaze z kanála, ktorý zatvorila iná kópia vašej peňaženky, keď v ňom ešte prebiehali platby, mohli v tejto kópii chýbať; aplikácia ich teraz nájde a vráti do peňaženky.
+• Záloha takéhoto kanála už nezmizne skôr, ako sa tieto peniaze vrátia.

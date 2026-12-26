@@ -1,0 +1,3 @@
+• Se, ao partilhar um ficheiro de registo ou a cópia de segurança dos canais, o guardava por cima do mesmo ficheiro em Transferências, o ficheiro perdia-se; agora permanece intacto.
+• O dinheiro de um canal fechado por outra cópia da sua carteira enquanto havia pagamentos em curso podia faltar nesta cópia; agora a aplicação encontra esse dinheiro e trá-lo de volta.
+• A cópia de segurança de um canal assim já não desaparece antes de esse dinheiro voltar.

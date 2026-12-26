@@ -1,0 +1,3 @@
+• Trước đây, nếu bạn chia sẻ tệp nhật kí hoặc bản sao lưu kênh rồi lưu đè lên chính tệp đó trong thư mục Tải xuống, tệp sẽ bị mất; giờ đây tệp vẫn còn nguyên vẹn.
+• Trước đây, nếu ví này của bạn trên một thiết bị khác đóng kênh khi vẫn còn thanh toán đang diễn ra, tiền từ kênh ấy có thể bị thiếu trong ví trên thiết bị này; giờ đây ứng dụng tìm thấy số tiền đó và đưa về ví.
+• Bản sao lưu của kênh như vậy không còn biến mất trước khi số tiền đó trở về.

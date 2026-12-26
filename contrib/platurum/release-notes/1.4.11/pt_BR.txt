@@ -1,0 +1,3 @@
+• Se você compartilhava um log ou o backup dos canais e o salvava por cima do mesmo arquivo em Downloads, o arquivo se perdia; agora ele permanece intacto.
+• O dinheiro de um canal fechado por outra cópia da sua carteira enquanto havia pagamentos em andamento podia faltar nesta cópia; agora o app encontra esse dinheiro e o traz de volta.
+• O backup de um canal assim já não desaparece antes que esse dinheiro volte.

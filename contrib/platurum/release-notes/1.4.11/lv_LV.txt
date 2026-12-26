@@ -1,0 +1,3 @@
+• Ja, daloties ar žurnāla failu vai kanālu rezerves kopiju, saglabājāt to mapē Lejupielādes tā paša faila vietā, fails pazuda; tagad tas paliek neskarts.
+• Ja kanālu, kamēr tajā notika maksājumi, aizvēra jūsu maciņa cita kopija, šajā kopijā varēja trūkt naudas no šī kanāla; tagad lietotne šo naudu atrod un atgriež maciņā.
+• Šāda kanāla rezerves kopija vairs nepazūd, pirms šī nauda ir atgriezusies.

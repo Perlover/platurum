@@ -1,0 +1,3 @@
+• Če ste dnevniško datoteko ali varnostno kopijo kanalov delili in jo shranili na mesto iste datoteke v mapi Prenosi, je datoteka izginila; zdaj ostane ohranjena.
+• Denar iz kanala, ki ga je drug primerek vaše denarnice zaprl, ko so plačila še potekala, je lahko v tem primerku manjkal; aplikacija zdaj ta denar najde in ga vrne v denarnico.
+• Varnostna kopija takega kanala ne izgine več, dokler se ta denar ne vrne.

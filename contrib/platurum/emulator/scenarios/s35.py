@@ -3,8 +3,8 @@ emu-away): the person pays and goes to another app while the payment is being se
 payment ends without them.
 
 Stand Ф1, the live gate first. B makes a hold invoice (its preimage is the harness's) → a `lightning:` intent → «Pay...» →
-«Pay lightning invoice?» Yes → Android's Settings opened over the app, the command sent within LEAVE_S of the Yes, then two apps
-more (OTHERS): only an app that is not the last one left is frozen soon. B holds the
+«Pay lightning invoice?» Yes → Android's Settings in front of the app within LEAVE_S of the Yes, then two apps more (OTHERS):
+only an app that is not the last one left is frozen soon. B holds the
 payment; every SAMPLE_S one look at the device (Sampler). RELEASE_S after the leave B is given the preimage; the looks go on
 until B's channel has nothing in flight and its side has grown, then until the notification is gone. Then the app is opened.
 Named checks:
@@ -29,14 +29,16 @@ Named checks:
 names both ways in. Both relays hold; the person pays and leaves; one of the two — which, the wallet draws — has the payment and
 its relay keeps it HOLD_S, longer than Android waits before it freezes an app. Then C1 refuses it (`test_fail_malformed_htlc`: only
 a refusal on the way, never the recipient's own, lets a payer try again), the relays open, and C1 must hold the payment by the
-OTHER node while the person is still away; it takes it; the person comes back. Read of the nodes: the first forwarder has
+OTHER node while the person is still away; it takes it, FREEZE_S after the refusal at the earliest: a hold that ended with the
+first path would leave the app frozen by then; the person comes back. Read of the nodes: the first forwarder has
 nothing in flight and nothing earned, the second has earned the fee, C1 has NEXT_AMOUNT once; the app paid that and 1 010 msat
 (1 sat and a millionth of the amount), which Home, without fractions, shows as 10 001 or 10 002.
 Diagnostics: s35.times, s35.next_times (the seconds; the app's log, whether «htlc succeeded» stands before the return).
 
 **What S35 does not see:** the battery setting «Restricted»: Android freezes such an app whatever it does, and the hold ends by
-itself then (qepaymenthold.py, «Restricted»); a leave of more than ten minutes (the hold's bound); a screen turned off; a phone
-of a maker with rules of its own.
+itself then (qepaymenthold.py, «Restricted»); a payment longer on its way than the minute here: the hold's bound is ten minutes, a
+hold that fell to its last 150 s at the leave would pass (the desktop cells see that one); a screen turned off; a phone of a maker
+with rules of its own. One red of s35.paid or s35.process is the defect: `smoke` does not try again (NO_RETRY).
 """
 import hashlib
 import os
@@ -54,12 +56,13 @@ TITLE = 'hold-outgoing-settles-away'
 FAULTS = {'s35-no-hold': 's35.outcome_away'}
 STIMULI = ()
 SETTLES_B = True
+NO_RETRY = ('s35.paid', 's35.process')         # money paid twice, or the app frozen once with a payment on its way
 AMOUNT = 40_000
 AMOUNT_BTC = '0.0004'
 MEMO = 's35 xqz'            # no BIP39 word (a seed word on a screen is a verdict error)
 CONFIRM = 'Pay lightning invoice?'
 SENDING = 'Sending a payment'
-LEAVE_S = 2
+LEAVE_S = 5                 # another app in front, after the Yes (measured: 0.6 to 1.8)
 # the person goes on from Settings: the app one leaves last is «previous» to Android and is not frozen for a minute at least
 # (measured, README P3): with Settings alone the fault below changed nothing but the notification
 OTHERS = ('com.google.android.contacts', 'com.google.android.dialer')
@@ -75,7 +78,8 @@ FORWARD_BTC, COINS_SAT = '0.01', 1_200_000     # a channel of 0.002 cannot forwa
 NEXT_AMOUNT, NEXT_BTC = 10_000, '0.0001'        # the app can send 41 515 sat over C2 and over C3 each: four runs
 HOLD_S = 25                 # a peer that hears nothing for 30 s asks, and hangs up 20 s after that (lnpeer.ping_if_required)
 NEXT_S = 25                 # the payment by the other way, after the refusal
-SETTLE_S = 45
+SETTLE_S = 60               # the payment by the other way is taken, after the leave
+FREEZE_S = 20               # Android freezes an app without a hold 11 to 13 s after it is left (README P3)
 FEE_COST = (NEXT_AMOUNT + 1, NEXT_AMOUNT + 2)
 
 _way = {}                   # the second pass's channels and relays, once a session (this file is loaded once per session)
@@ -228,7 +232,7 @@ def judge_page(page: dict, before: int, after, cost: tuple):
 
 def judge_next_path(read: dict):
     """read: 'first' — when after the leave a forwarder was seen with the payment (None: never), 'refused' — when it had passed
-    C1's refusal back, 'next' — when C1 held the payment that came by the other one, 'known' — when that one's side of its
+    C1's refusal back, 'next' — when C1 held the payment that came by the other one, 'taken' — when it was given the preimage, 'known' — when that one's side of its
     channel with the app had grown by it, 'back', 'after' — of judge_order; 'earned' — {'first', 'second'}: by how much each forwarder's side of its two channels grew, in sat; 'status' — C1's check_hold_invoice; 'c1' — by
     how much C1's side grew; 'process', 'page' — judge_process and judge_page of this pass"""
     if read['first'] is None:
@@ -239,6 +243,9 @@ def judge_next_path(read: dict):
         return False, (f'the first path refused at +{read["refused"]} s and no second attempt came to the payee before the return at '
                        f'+{read["back"]} s')
     bad = []
+    if read['taken'] - read['refused'] < FREEZE_S:
+        bad.append(f'the payment was taken at +{read["taken"]} s, less than {FREEZE_S} s after the refusal at +{read["refused"]} s: a wallet '
+                   'that rests after its first path was not told from one that goes on')
     if read['known'] is None:
         bad.append(f'the second attempt came at +{read["next"]} s and was not finished before the return at +{read["back"]} s')
     else:
@@ -340,12 +347,10 @@ def yes_and_leave(ctx, port: int) -> tuple:
         front = in_front(ctx)
         if front and not front.startswith(PKG + '/'):
             break
-        if time.time() - t_yes > 10:
-            raise HarnessError(f'{ID}: the app is not left 10 s after the Yes (in front: {front})')
+        if time.time() - t_yes > LEAVE_S:
+            raise HarnessError(f'{ID}: the app is not left {LEAVE_S} s after the Yes (in front: {front})')
         time.sleep(0.2)
     sampler.t0 = time.time()
-    if sent > LEAVE_S:
-        raise HarnessError(f'{ID}: the person left {sent} s after the Yes, later than {LEAVE_S}')
     for pkg in OTHERS:
         ctx.dev.shell(f'monkey -p {pkg} -c android.intent.category.LAUNCHER 1', check=False)
         t0 = time.time()
@@ -419,6 +424,8 @@ def one_path(ctx) -> list:
     succeeded = any('htlc succeeded' in line for line in ctx.dev.app_log_since(sizes))
     back = sampler.t()
     page = come_back(ctx)
+    if at_b is None:                                  # sent on the return only, or never: ended before B's side is read
+        end_it(b, inv)
     after = b.balance_sat()
     away.back_home(ctx)
     cost = (AMOUNT,)
@@ -430,11 +437,12 @@ def one_path(ctx) -> list:
               ('s35.process', judge_process(looks, sampler.pid0)), ('s35.connection', judge_connection(on_its_way(looks, released or RELEASE_S))),
               ('s35.notice', judge_notice(looks, released or RELEASE_S, gone)), ('s35.page', judge_page(page, home, home_after, cost))]
     shown = next((s['t'] for s in looks if s['hold']), None)
+    conns = sorted({c for s in looks for c in s['conns']})
     return [Check(c, ok, msg) for c, (ok, msg) in judged] + [
         Check('s35.times', True, f'the Yes, {sent} s later the leave, {left} s later {looks[0]["resumed"]} in front; from there: B held '
               f'the payment at +{at_b} s, «{SENDING}» at +{shown} s, released at +{released} s, known at +{known} s, the '
               f'notification gone at +{gone} s, back at +{back} s; {len(looks)} looks; «htlc succeeded» in the app\'s log before the '
-              f'return: {succeeded}', diagnostic=True)]
+              f'return: {succeeded}; the connections to B seen: {conns}', diagnostic=True)]
 
 
 # --- the second pass ---------------------------------------------------------------------------------------------------
@@ -520,7 +528,7 @@ def next_path(ctx) -> list:
         before[i] -= 1
     c1_before = side(c1, *(node[i] for i in FORWARDERS))
     app_before = {i: side(st.c[i], way['app']) for i in FORWARDERS}
-    read = {'first': None, 'refused': None, 'next': None, 'known': None}
+    read = {'first': None, 'refused': None, 'next': None, 'taken': None, 'known': None}
 
     def app_side(i) -> int:
         # a forwarder's side of its channel with the app: it grows by the app's own signature and revocation, not by an HTLC settled
@@ -550,6 +558,7 @@ def next_path(ctx) -> list:
             if read['next'] is not None:
                 look_until(sampler, lambda: None, SETTLE_S)
                 c1.call('settle_hold_invoice', preimage=inv['preimage'])
+                read['taken'] = sampler.t()
                 _, read['known'] = look_until(sampler, lambda: app_side(second) >= app_before[second] + NEXT_AMOUNT,
                                               sampler.t() + KNOWN_S, every=0.3)
         looks = list(sampler.looks)               # up to the outcome, as in the first pass

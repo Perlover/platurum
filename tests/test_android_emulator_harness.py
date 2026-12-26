@@ -2469,13 +2469,13 @@ class TestPaidAway(unittest.TestCase):
 
     def test_the_next_path(self):
         page = self.s35.judge_page({'texts': ['Paid!'], 'buttons': ['Done']}, 1_500_000, 1_489_999, (10_001, 10_002))
-        good = {'first': 1.0, 'refused': 26.5, 'next': 28.0, 'known': 46.5, 'back': 50.0, 'after': self.SETTINGS, 'earned': {'first': 0, 'second': 1},
+        good = {'first': 1.0, 'refused': 26.5, 'next': 28.0, 'taken': 46.5, 'known': 47.0, 'back': 50.0, 'after': self.SETTINGS, 'earned': {'first': 0, 'second': 1},
                 'status': {'status': 'settled', 'received_amount_sat': 10_000}, 'c1': 10_000,
                 'process': self.s35.judge_process(self.looks(), 4909), 'page': page}
-        late = {**good, 'refused': None, 'next': None, 'known': None}
+        late = {**good, 'refused': None, 'next': None, 'taken': None, 'known': None}
         rows = {'good': good, 'the fee with a fraction': {**good, 'earned': {'first': 0, 'second': 2}}, 'never sent': {**late, 'first': None},
                 'not refused': late, 'the app asleep, or it gave up': {**late, 'refused': 26.5}, 'finished at the return': {**good, 'known': None},
-                'in one moment': {**good, 'known': 50.0},
+                'in one moment': {**good, 'known': 50.0}, 'taken too soon': {**good, 'taken': 46.4},
                 'by the same way': {**good, 'earned': {'first': 1, 'second': 0}},
                 'by neither of them': {**good, 'earned': {'first': 0, 'second': 0}}, 'twice': {**good, 'c1': 20_000},
                 'frozen': {**good, 'process': self.s35.judge_process(self.looks(t30={'frozen': True}), 4909)}}
@@ -2485,6 +2485,8 @@ class TestPaidAway(unittest.TestCase):
             'the app asleep, or it gave up': 'the first path refused at +26.5 s and no second attempt came to the payee before the return at +50.0 s',
             'finished at the return': 'the second attempt came at +28.0 s and was not finished before the return at +50.0 s',
             'in one moment': 'the outcome and the return fall on one moment (+50.000 s): which was first is not told',
+            'taken too soon': 'the payment was taken at +46.4 s, less than 20 s after the refusal at +26.5 s: a wallet that rests after '
+                              'its first path was not told from one that goes on',
             'by the same way': "the forwarders earned {'first': 1, 'second': 0} sat, expected nothing by the one that refused and the fee "
                                'by the other',
             'by neither of them': "the forwarders earned {'first': 0, 'second': 0} sat, expected nothing by the one that refused and the "

@@ -1,0 +1,3 @@
+• Se vi kunhavigis protokolan dosieron aŭ kanalan savkopion kaj, konservante ĝin, anstataŭigis la saman dosieron en Elŝutoj, la dosiero perdiĝis; nun ĝi restas sendifekta.
+• Mono el kanalo, kiun alia ekzemplero de via monujo fermis dum pagoj estis en progreso, povis manki en ĉi tiu ekzemplero; nun la aplikaĵo trovas kaj revenigas tiun monon.
+• La savkopio de tia kanalo ne plu malaperas, antaŭ ol tiu mono revenas.

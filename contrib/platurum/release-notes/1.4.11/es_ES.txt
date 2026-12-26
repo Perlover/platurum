@@ -1,0 +1,3 @@
+• Si compartía un archivo de registro o una copia de seguridad de los canales y lo guardaba sobre el mismo archivo en Descargas, el archivo se perdía; ahora se conserva intacto.
+• El dinero de un canal que otra copia de su cartera cerró cuando había pagos en curso podía faltar en esta copia; ahora la aplicación lo encuentra y lo trae de vuelta.
+• La copia de seguridad de un canal así ya no desaparece antes de que vuelva ese dinero.

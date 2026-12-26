@@ -1,0 +1,3 @@
+• Hvis du delte en logfil eller en kanalbackup og gemte den oven i den samme fil i Downloads, gik filen tabt; nu forbliver den intakt.
+• Penge fra en kanal, som en anden kopi af din tegnebog lukkede, mens der var betalinger i gang, kunne mangle i denne kopi; nu finder appen dem og henter dem tilbage.
+• Backuppen af en sådan kanal forsvinder ikke længere, inden disse penge er kommet tilbage.

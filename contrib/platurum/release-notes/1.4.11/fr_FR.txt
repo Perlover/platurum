@@ -1,0 +1,3 @@
+• Si, en partageant un fichier journal ou une sauvegarde des canaux, vous l'enregistriez par-dessus le même fichier dans Téléchargements, ce fichier était perdu ; désormais, il reste intact.
+• L'argent d'un canal fermé par une autre copie de votre portefeuille alors que des paiements étaient en cours pouvait manquer dans cette copie-ci ; désormais, l'application le retrouve et le récupère.
+• La sauvegarde d'un tel canal ne disparaît plus avant le retour de cet argent.

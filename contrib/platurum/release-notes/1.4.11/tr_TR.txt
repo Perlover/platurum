@@ -1,0 +1,3 @@
+• Bir günlük dosyasını veya kanal yedeğini paylaşırken İndirilenler klasöründeki aynı dosyanın üzerine kaydettiğinizde dosya kayboluyordu; artık dosya eksiksiz olarak yerinde kalıyor.
+• Cüzdanınızın başka bir kopyasının ödemeler sürerken kapattığı bir kanaldan gelen para bu kopyada eksik olabiliyordu; uygulama artık bu parayı buluyor ve cüzdana geri getiriyor.
+• Böyle bir kanalın yedeği artık bu para geri dönmeden kaybolmuyor.

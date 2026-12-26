@@ -15,7 +15,7 @@ from . import away, places, restore, safety
 from .device import DATA_DIR, HarnessError, find, subtree
 from .peer import _port_open
 from .runner import WALLET
-from .stand import btc_to_sat, rpc
+from .stand import btc_to_sat, rpc, tx_fee_sat
 
 COOP, REQUEST, LOCAL = 'Cooperative close', 'Request Force-close', 'Local Force-close'     # CloseChannelDialog's rows
 CLOSE = 'Close channel'                                 # the page's button and the window's
@@ -50,6 +50,21 @@ def wake(peer, port: int, bound=60.0) -> float:
         time.sleep(0.5)
     peer.channel()
     return round(time.time() - t0, 1)
+
+
+def closes_alone(ctx, peer, port: int, point: str) -> dict:
+    """a silent node closes the channel at `point` by itself and is silent again: its wallet loaded, its force-close, its
+    wallet closed. The app must not run meanwhile (else a harness error): a node that speaks with a wallet that is behind
+    proves it (channel_reestablish), and what S31 looks at is a close without that proof. Returns closing() of the funding"""
+    if ctx.dev.pids():
+        raise HarnessError('the app runs while the node is to close the channel unseen')
+    wake(peer, port)
+    peer.call('close_channel', channel_point=point, force=True)
+    c = wait_closing(point, 30.0)
+    silence(peer, port)
+    if c is None:
+        raise HarnessError('the node did not close the channel by itself')
+    return c
 
 
 def commitment(peer, point: str) -> str:
@@ -165,7 +180,7 @@ def sha(ctx, rel: str) -> str:
     return out[0]
 
 
-# --- who spoke first (S31's diagnostic tail) --------------------------------------------------------------------------------
+# --- who spoke first (S31: that the node proved nothing) --------------------------------------------------------------------------------
 PROVED = 'remote is ahead of us (with proof)'
 
 
@@ -213,12 +228,14 @@ def paid_part(c: dict, peer_sat: int):
 
 
 def wait_swept(outpoint: str, bound: float) -> dict:
-    """the sweep of `outpoint` awaited in the mempool, one block, then bitcoind's read of it (restore.sweep_read)"""
+    """the sweep of `outpoint` awaited in the mempool, one block, then bitcoind's read of it (restore.sweep_read) with 'fee',
+    the network fee it pays (None: unswept)"""
     t0 = time.time()
     while restore.spender(outpoint) is None and time.time() - t0 < bound:
         time.sleep(2)
     restore.mine(1)
-    return restore.sweep_read(outpoint)
+    s = restore.sweep_read(outpoint)
+    return {**s, 'fee': tx_fee_sat(s['spender']['txid']) if s['spender'] else None}
 
 
 # --- the judges (pure: the cells of tests/test_android_emulator_closing.py show each red on its own) ---------------------
@@ -254,25 +271,40 @@ def judge_cooperative(read: dict):
 
 
 def judge_no_local_close(read: dict):
-    """S31's named check `s31.no_local`: a wallet that is behind cannot publish its revoked commitment. read: 'card' — the
-    texts of the backup's row on the Channels tab; 'before', 'after' — methods() before and after a finger on «Local
-    Force-close»; 'closing' — closing() after it and after what it opened was answered (None: unspent);
+    """S31's named check `s31.no_local`: a wallet that is behind cannot publish its revoked commitment, and still has the way
+    its card advises. read: 'node' — the id of the channel's node; 'card' — the texts of the backup's row on the Channels tab,
+    one of them about that node; 'before', 'after' — methods() before and after a finger on «Local Force-close»: that one
+    off, «Request Force-close» on; 'closing' — closing() after it and after what it opened was answered (None: unspent);
     'at_end' — the txid of the funding's spender when the run ends, the node back meanwhile and asked to close (None: unspent);
     'revoked' — the txid of the wallet's older commitment (the pinned decoder)"""
     bad = []
-    if not any(AHEAD in (t or '') and (t or '').endswith(ASK_NODE) for t in read['card']):
-        bad.append(f'no «… {AHEAD} … {ASK_NODE}» on the Channels tab ({read["card"]})')
+    ahead = f'{AHEAD} {read["node"][:16]} '
+    if not any(ahead in (t or '') and (t or '').endswith(ASK_NODE) for t in read['card']):
+        bad.append(f'no «… {ahead}… {ASK_NODE}» on the Channels tab ({read["card"]})')
     for when in ('before', 'after'):
         got = read[when].get(LOCAL)
         if got != (False, False):
             bad.append(f'«{LOCAL}» {when} the press: (enabled, chosen) {got}, expected it there, off and not chosen')
+        if not (read[when].get(REQUEST) or (False,))[0]:
+            bad.append(f'«{REQUEST}» {when} the press: (enabled, chosen) {read[when].get(REQUEST)}, expected it on: no way to '
+                       f'close is left')
     c = read['closing']
     if c is not None:
         ours = ' — the wallet\'s REVOKED commitment' if c['txid'] == read['revoked'] else ''
         bad.append(f'the funding is spent by {c["txid"]}{ours}')
-    elif read['at_end'] == read['revoked']:
-        bad.append(f'at the end of the run the funding is spent by {read["at_end"]} — the wallet\'s REVOKED commitment')
+    else:
+        ok, msg = judge_not_lost(read['at_end'], read['revoked'])
+        if not ok:
+            bad.append(msg)
     return (not bad), '; '.join(bad)
+
+
+def judge_not_lost(spender, revoked: str):
+    """the loss alone, whatever else of the run was read: the funding's spender (its txid, None: unspent) at the end is not the
+    wallet's older commitment"""
+    if spender != revoked:
+        return True, ''
+    return False, f'at the end of the run the funding is spent by {spender} — the wallet\'s REVOKED commitment'
 
 
 # the card's words (the inventory's row behind-no-local-force-close says «this wallet is behind»; the wording is BR-328's
@@ -306,8 +338,9 @@ def judge_closed_by(read: dict, whose: str):
 
 
 def judge_returned(read: dict, whose: str):
-    """the channel closed by `whose` commitment and the wallet's part swept to W1: read also 'sweep' — restore.sweep_read of
-    the wallet's output, None: there was none to look at"""
+    """the channel closed by `whose` commitment and the wallet's part swept to W1, whole but for a network fee that is not above
+    the one of the commitment itself (larger, at the same rate). read also 'capacity' — the channel's; 'sweep' — wait_swept
+    of the wallet's output, None: there was none to look at"""
     ok, msg = judge_closed_by(read, whose)
     if not ok:
         return ok, msg
@@ -315,12 +348,26 @@ def judge_returned(read: dict, whose: str):
     if s is None:
         return False, f'{whose} commitment has no single output of the wallet'
     ok, msg = safety.judge_penalty(s['spender'], s['outputs_ismine'], s['outpoint'])
-    return ok, '' if ok else 'the wallet\'s part did not come back: ' + msg.replace("Ci's to_local", "the wallet's output")
+    if not ok:
+        return ok, 'the wallet\'s part did not come back: ' + msg.replace("Ci's to_local", "the wallet's output")
+    part, back, most = came_back(read)
+    if part - back > most:
+        return False, (f'only {back} sat of the wallet\'s part of {part} came back: the sweep {s["spender"]["txid"]} pays a fee of '
+                       f'{s["fee"]}, the commitment itself paid {most}')
+    return True, ''
+
+
+def came_back(read: dict) -> tuple:
+    """(the wallet's part of the commitment, what of it came to W1 after the sweep's whole fee, the fee the commitment itself
+    paid), in sat, all bitcoind's"""
+    outs, n = read['closing']['outs'], int(read['sweep']['outpoint'].split(':')[1])
+    part = next(o['sat'] for o in outs if o['n'] == n)
+    return part, part - read['sweep']['fee'], read['capacity'] - sum(o['sat'] for o in outs)
 
 
 def judge_saved_first(read: dict):
     """S32's named check `s32.saved_first`. read: 'window' — the share window «Save channel backup and force close» stood after
-    «Close channel»; 'qr' — with its QR code; 'question' — the confirmation stood over or instead of it; 'closing' —
+    «Close channel»; 'qr' — with its QR code; 'left' — Back closed it; 'question' — the confirmation stood over or instead of it; 'closing' —
     closing() while it stood; 'question_after' — the confirmation came once the window was closed"""
     bad = []
     if not read['window']:
@@ -331,14 +378,17 @@ def judge_saved_first(read: dict):
         bad.append(f'«{QUESTION}» asked before the backup was offered')
     if read['closing'] is not None:
         bad.append(f'the commitment {read["closing"]["txid"]} is out before the person confirmed')
-    if read['window'] and not read['question_after']:
+    if read['window'] and not read['left']:
+        bad.append(f'«{SAVE_FIRST}» did not close by Back')
+    elif read['window'] and not read['question_after']:
         bad.append(f'no «{QUESTION}» after the window was closed')
     return (not bad), '; '.join(bad)
 
 
 def judge_requested(read: dict, whose="the live peer's"):
     """S33's named check `s33.closed`: read: 'closing', 'want' — the one live peer's commitment; 'silent' — {label: the
-    spender of that channel's funding, None: unspent}; 'windows' — the nodes whose window «… does not answer» was answered (sheet_node), 'nodes' — the silent nodes"""
+    spender of that channel's funding, None: unspent}; 'windows' — the node of every window «… does not answer» that came (sheet_node; two of one node are
+    two), 'nodes' — the silent nodes"""
     bad = []
     ok, msg = judge_closed_by(read, whose)
     if not ok:
@@ -442,24 +492,25 @@ def share_window(its) -> bool:
 def save_window(ctx, point: str) -> dict:
     """what stood after «Close channel» with «Local Force-close» chosen, for judge_saved_first; the window left by Back"""
     ctx.wait_for(lambda its: share_window(its) or find(its, text=QUESTION) or None, 20, step=0.5)
-    time.sleep(2)                                   # the QR code is drawn once the window has opened
+    # the QR code is drawn once the window has opened: waited for, not slept for; a question over the window has 2 s to come
+    ctx.wait_for(lambda its: find(its, cls='M3QRImage') or not share_window(its) or None, 15, step=0.5)
+    time.sleep(2)
     its = ctx.tree()
     read = {'window': share_window(its), 'qr': bool(find(its, cls='M3QRImage')), 'question': bool(find(its, text=QUESTION)),
-            'closing': closing(point), 'question_after': False}
+            'closing': closing(point), 'left': False, 'question_after': False}
     if read['window']:
-        leave_save_window(ctx)
-        read['question_after'] = bool(ctx.wait_for(lambda its: find(its, text=QUESTION) or None, 10, step=0.5))
+        read['left'] = leave_save_window(ctx)
+        read['question_after'] = bool(read['left'] and ctx.wait_for(lambda its: find(its, text=QUESTION) or None, 10, step=0.5))
     return read
 
 
-def leave_save_window(ctx):
-    """Back once closes the share window"""
+def leave_save_window(ctx) -> bool:
+    """Back once closes the share window: whether it is gone"""
     if not ctx.wait_for(lambda its: share_window(its) or None, 10, step=0.5):
-        return
+        return True
     time.sleep(1)
     ctx.dev.keyevent('4')
-    if not ctx.wait_for(lambda its: not share_window(its) or None, 10, step=0.5):
-        raise HarnessError(f'«{SAVE_FIRST}» did not close by Back')
+    return bool(ctx.wait_for(lambda its: not share_window(its) or None, 10, step=0.5))
 
 
 # --- S33: every node of an open channel, and the request from the restore step ------------------------------------------------
@@ -507,7 +558,7 @@ def button_text(n: int) -> str:
 
 def request_from_file(ctx, key: str, silent: int) -> dict:
     """the restore step on screen: the copy `key` opened, the closing of its open channels asked for, each window of a silent
-    node answered «Later»; returns {'title', 'button', 'windows': {node: its window's title}, 'seconds'}; ends on Home"""
+    node answered «Later»; returns {'title', 'button', 'windows': [(node, its window's title)], 'seconds'}; ends on Home"""
     names = restore.put_copies(ctx, [key])
     if not ctx.wait_for(lambda its: restore.restore_page(its) is not None or None, 30):
         raise HarnessError('no restore step to open the copy on')
@@ -558,21 +609,24 @@ def sheet_node(title: str) -> str:
 
 
 def answer_later(ctx):
-    """the sheets come one after another once the whole batch of requests ended; each node's is answered «Later» once: ({node:
-    title}, the seconds to the last). Ends after 10 s of a page neither busy nor under a sheet, so one sheet more than
+    """the sheets come one after another once the whole batch of requests ended; each is answered «Later»: ([(node, title)] in
+    the order they came, the seconds to the last). A sheet that still stands after a tap is the same one (a tap that was lost); one
+    that comes when the sheet before it had gone is another, of the same node too. Ends after 10 s of a page neither busy nor under a sheet, so one sheet more than
     expected is counted and a batch with none ends too; or at BATCH_S"""
-    seen, t0, last, idle = {}, time.time(), 0.0, None
+    seen, t0, last, idle, same = [], time.time(), 0.0, None, None
     while time.time() - t0 < BATCH_S:
         its = ctx.tree()
         title = sheet_title(its)
         if title is not None:
             idle = None
-            if sheet_node(title) not in seen:
-                seen[sheet_node(title)] = title
+            if title != same:
+                seen.append((sheet_node(title), title))
                 last = round(time.time() - t0, 1)
             restore.tap_named(ctx, LATER)
-            ctx.wait_for(lambda its: sheet_title(its) != title or None, 8, step=0.5)
+            gone = ctx.wait_for(lambda its: sheet_title(its) != title or None, 8, step=0.5)
+            same = None if gone else title
             continue
+        same = None
         busy = any('BusyIndicator' in it.get('class', '') for it in its)
         idle = None if busy else (idle or time.time())
         if idle is not None and time.time() - idle > 10:

@@ -1,0 +1,12 @@
+{
+ "id": "s31-no-sweep",
+ "layer": "py",
+ "scenario": "S31",
+ "check": "s31.returned",
+ "br": "BR-329",
+ "why": "BR-329 undone: of a node's commitment whose per-commitment point the wallet does not know nothing is taken, the wallet's part stays there and the channel counts as finished",
+ "target": "electrum/lnsweep.py",
+ "old": "    if not chan.has_anchors() or not is_commitment_tx(ctx):\n        return None  # note: without anchors, to_remote is an address of the wallet\n",
+ "new": "    _platurum_fault = 'PLATURUM-FAULT s31-no-sweep'\n    if True:\n        return None  # note: without anchors, to_remote is an address of the wallet\n",
+ "expect": "the wallet's output of the node's commitment unspent after the bound and a block"
+}

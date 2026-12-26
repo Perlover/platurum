@@ -12,7 +12,8 @@ Named checks:
                spent by that node's own commitment, the fundings of the silent ones are unspent at the end of the run, and
                each silent node had its window (closing.judge_requested);
   s33.swept  ← fault s33-no-sweep [py] (a restored channel takes nothing from the node's commitment): bitcoind — the wallet's
-               output of that commitment is spent by a confirmed transaction paying only W1 (closing.judge_returned).
+               output of that commitment is spent by a confirmed transaction paying only W1, its fee not above the one of the
+               commitment (closing.judge_returned).
 Diagnostics: s33.import (the page's title and button), s33.windows (their titles), s33.channel.
 """
 from emutest import closing, restore, safety
@@ -49,19 +50,21 @@ def run(ctx):
         restore.mine(1)
         out = closing.paid_part(c, peer_sat) if c and c['txid'] == want else None
         sweep = closing.wait_swept(out, SWEEP_S) if out else None
-        read = {'closing': c, 'want': want, 'windows': list(got['windows']), 'nodes': [n['node'] for n in others],
+        read = {'closing': c, 'want': want, 'windows': [node for node, _title in got['windows']], 'nodes': [n['node'] for n in others],
                 'silent': {n['label']: restore.spender(n['point']) for n in others}}
     finally:
         closing.wake_all(st)
     ok, msg = closing.judge_requested(read)
     closed = Check('s33.closed', ok, msg)
-    ok, msg = closing.judge_returned({'closing': c, 'want': want, 'sweep': sweep}, 'the live peer\'s')
+    ok, msg = closing.judge_returned({'closing': c, 'want': want, 'sweep': sweep, 'capacity': e['capacity']}, 'the live peer\'s')
     swept = Check('s33.swept', ok, msg)
+    came = 'nothing came back' if not ok else '{1} of the wallet\'s part of {0} sat came to W1'.format(
+        *closing.came_back({'closing': c, 'sweep': sweep, 'capacity': e['capacity']}))
     for check in (closed, swept):
         if not check.ok:
             check.evidence = ctx.save_evidence(check.id.replace('.', '-'))
     return [closed, swept,
             Check('s33.import', True, f'{got["title"]}; {got["button"]}', diagnostic=True),
-            Check('s33.windows', True, f'{sorted(got["windows"].values())}, the last {got["seconds"]} s after the request', diagnostic=True),
-            Check('s33.channel', True, f'C{e["i"]} at {e["channel_point"]} live; silent {[n["label"] for n in others]}',
+            Check('s33.windows', True, f'{sorted(title for _node, title in got["windows"])}, the last {got["seconds"]} s after the request', diagnostic=True),
+            Check('s33.channel', True, f'C{e["i"]} at {e["channel_point"]} live; silent {[n["label"] for n in others]}; {came}',
                   diagnostic=True)]

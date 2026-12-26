@@ -20,7 +20,7 @@ from .lnutil import (make_commitment_output_to_remote_address, make_commitment_o
                      get_ordered_channel_configs,
                      extract_ctn_from_tx_and_chan, UnableToDeriveSecret, SENT, RECEIVED,
                      map_htlcs_to_ctx_output_idxs, Direction, make_commitment_output_to_remote_witness_script,
-                     derive_payment_basepoint, ctx_has_anchors, SCRIPT_TEMPLATE_FUNDING, Keypair,
+                     derive_payment_basepoint, ctx_has_anchors, SCRIPT_TEMPLATE_FUNDING, Keypair, FIXED_ANCHOR_SAT,
                      derive_multisig_funding_key_if_we_opened, derive_multisig_funding_key_if_they_opened)
 from .transaction import (Transaction, TxInput, PartialTxInput,
                           PartialTxOutput, TxOutpoint, script_GetOp, match_script_against_template)
@@ -280,8 +280,8 @@ def sweep_our_ctx(
         # return only our_ctx_to_local, because we don't keep htlc_signatures for old states
         return txs
 
-    if not chan.is_backup() and not chan.has_htlc_sigs_for_ctx(ctx):
-        # e.g. our wallet file is old, and another copy of the wallet has published a newer ctx
+    if not chan.has_htlc_sigs_for_ctx(ctx):
+        # e.g. our wallet file is old, or has only a backup of the channel, and another copy of the wallet has published ctx
         if not is_commitment_tx(ctx) or not (found_to_local or chan.has_anchors()):
             return txs  # the answer is as before
         txs.update(_sweep_our_ctx_without_htlc_sigs(
@@ -290,7 +290,6 @@ def sweep_our_ctx(
             actual_htlc_tx=actual_htlc_tx,
             to_local_address=to_local_address,
             to_local_witness_script=to_local_witness_script,
-            to_remote_address=to_remote_address,
             to_self_delay=to_self_delay,
             our_localdelayed_privkey=our_localdelayed_privkey.get_secret_bytes(),
         ))
@@ -390,12 +389,11 @@ def sweep_our_ctx(
 
 
 def _sweep_our_ctx_without_htlc_sigs(
-        *, chan: 'Channel',
+        *, chan: 'AbstractChannel',
         ctx: Transaction,
         actual_htlc_tx: Optional[Transaction],  # if passed, return second stage htlcs
         to_local_address: str,
         to_local_witness_script: bytes,
-        to_remote_address: str,
         to_self_delay: int,
         our_localdelayed_privkey: bytes,
 ) -> Dict[str, MaybeSweepInfo]:
@@ -407,11 +405,16 @@ def _sweep_our_ctx_without_htlc_sigs(
     """
     txs = {}  # type: Dict[str, MaybeSweepInfo]
     if actual_htlc_tx is None:
-        other_addresses = {to_local_address, to_remote_address}
-        if chan.has_anchors():
+        other_addresses = {to_local_address, make_commitment_output_to_remote_address(
+            chan.config[REMOTE].payment_basepoint.pubkey, has_anchors=chan.has_anchors())}
+        if chan.has_anchors() and not chan.is_backup():
             other_addresses |= {make_commitment_output_to_anchor_address(chan.config[subject].multisig_key.pubkey)
                                 for subject in (LOCAL, REMOTE)}
         for output_idx, output in enumerate(ctx.outputs()):
+            if chan.has_anchors() and chan.is_backup() and output.value == FIXED_ANCHOR_SAT:
+                # a backup does not have the key of their anchor. An HTLC output cannot be that small: the dust limit
+                # that we set for our ctx is higher
+                continue
             if output.address not in other_addresses:
                 txs[ctx.txid() + f':{output_idx}'] = WatchSpenderTXO(name=f'our_ctx_htlc_{output_idx}_no_remote_sig')
         return txs

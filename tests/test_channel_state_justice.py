@@ -399,9 +399,9 @@ class TestBR322TheDeleteRule(_Justice):
         """D-3 (a–e, a-bis): today's rule (allowed) — the funding unspent; a spender the server reports with a height but
         whose tx the wallet does not have — `get_spender` itself answers None for it (fix1, review A F-A3: the claim
         «step 2 is unreachable in one thread» of `_justice_pending`, asserted, not only its outcome, which step 2 would
-        give too); the node's LATEST commitment confirmed; our own commitment (signed by the old phone) confirmed; the old
-        commitment confirmed but no saved-state entry; the old commitment confirmed with a record whose delayed basepoint
-        is off the curve (the watcher builds nothing either)"""
+        give too); the node's LATEST commitment confirmed; the old commitment confirmed but no saved-state entry; the old
+        commitment confirmed with a record whose delayed basepoint is off the curve (the watcher builds nothing either).
+        Refused since BR-763: our own commitment (signed by the old phone) confirmed, its to_local is still to be swept"""
         got = {}
         self.setup_pair()
         b, cb = self.restore()
@@ -423,7 +423,7 @@ class TestBR322TheDeleteRule(_Justice):
                                                  remote_delayed_basepoint=b'\x05' + b'\x11' * 32))
         self.verified(b, self.old, self.tip(b) - 1)
         got['broken record'] = cb.can_be_deleted()
-        self.assertEqual({'unspent': True, 'spender without its tx': (None, True), 'latest': True, 'our own': True,
+        self.assertEqual({'unspent': True, 'spender without its tx': (None, True), 'latest': True, 'our own': False,
                           'no entry': True, 'broken record': True}, got)
 
     def coop_close(self, mine_script, their_script, fee_sat):

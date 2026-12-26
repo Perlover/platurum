@@ -244,7 +244,7 @@ class LNWatcher(Logger, EventListener):
                 # in case a single sweep crashes we keep sweeping the other outputs
                 self.logger.exception(f"failed to sweep {prevout=}")
                 keep_watching = True
-        if not is_local_ctx:
+        if not is_local_ctx or any(isinstance(info, WatchSpenderTXO) for info in sweep_info_dict.values()):
             self.lnworker.reopen_redeemed_channel(chan, closing_tx, sweep_info_dict)
         if not is_local_ctx and not chan.is_backup():
             if msg := describe_ctx_without_pcp(chan=chan, ctx=closing_tx):
@@ -290,9 +290,10 @@ class LNWatcher(Logger, EventListener):
                     continue
                 assert isinstance(htlc_sweep_info, SweepInfo), htlc_sweep_info
                 watch_htlc_sweep_info = self.maybe_redeem(htlc_sweep_info)
-                if (is_local_ctx and not chan.is_backup() and sweep_is_dust_at_floor(self.config, htlc_sweep_info)
+                if (is_local_ctx and (can_redeem or sweep_is_dust_at_floor(self.config, htlc_sweep_info))
                         and not chan.has_htlc_sigs_for_ctx(closing_tx)):
-                    # we know these outputs only by their script, whatever the tx spends, and anyone can pay dust to it.
+                    # we know these outputs only by their script, whatever the tx spends, and anyone can pay to it: dust,
+                    # or, with our anchor, a bit more than dust. (a second-stage tx spends an output that we only watch)
                     # it must not keep the channel from being redeemed
                     watch_htlc_sweep_info = False
                 htlc_tx_spender = self.adb.get_spender(prevout2)

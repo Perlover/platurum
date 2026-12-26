@@ -79,7 +79,12 @@ class KeepWatchingTXO(NamedTuple):
     until_height: int
 
 
-MaybeSweepInfo = SweepInfo | KeepWatchingTXO
+class WatchSpenderTXO(NamedTuple):
+    """Used for UTXOs we cannot spend, but if another copy of our wallet does, the outputs of its tx are ours to sweep."""
+    name: str
+
+
+MaybeSweepInfo = SweepInfo | KeepWatchingTXO | WatchSpenderTXO
 
 
 def sweep_their_ctx_justice(
@@ -275,6 +280,22 @@ def sweep_our_ctx(
         # return only our_ctx_to_local, because we don't keep htlc_signatures for old states
         return txs
 
+    if not chan.is_backup() and not chan.has_htlc_sigs_for_ctx(ctx):
+        # e.g. our wallet file is old, and another copy of the wallet has published a newer ctx
+        if not is_commitment_tx(ctx) or not (found_to_local or chan.has_anchors()):
+            return txs  # the answer is as before
+        txs.update(_sweep_our_ctx_without_htlc_sigs(
+            chan=chan,
+            ctx=ctx,
+            actual_htlc_tx=actual_htlc_tx,
+            to_local_address=to_local_address,
+            to_local_witness_script=to_local_witness_script,
+            to_remote_address=to_remote_address,
+            to_self_delay=to_self_delay,
+            our_localdelayed_privkey=our_localdelayed_privkey.get_secret_bytes(),
+        ))
+        return txs
+
     # HTLCs
     def txs_htlc(
             *, htlc: 'UpdateAddHtlc',
@@ -365,6 +386,52 @@ def sweep_our_ctx(
             ctx_output_idx=ctx_output_idx,
             htlc_relative_idx=htlc_relative_idx,
             preimage=preimage)
+    return txs
+
+
+def _sweep_our_ctx_without_htlc_sigs(
+        *, chan: 'Channel',
+        ctx: Transaction,
+        actual_htlc_tx: Optional[Transaction],  # if passed, return second stage htlcs
+        to_local_address: str,
+        to_local_witness_script: bytes,
+        to_remote_address: str,
+        to_self_delay: int,
+        our_localdelayed_privkey: bytes,
+) -> Dict[str, MaybeSweepInfo]:
+    """The HTLCs of our ctx, if we do not have the signatures of the remote for it: we cannot make the first-stage txs,
+    and we might not know the HTLCs. (so no preimage must be revealed here)
+
+    Another copy of our wallet might have the signatures. The outputs of its first-stage txs have the script of
+    to_local (address-reuse): to sweep them, neither the HTLCs nor the signatures are needed.
+    """
+    txs = {}  # type: Dict[str, MaybeSweepInfo]
+    if actual_htlc_tx is None:
+        other_addresses = {to_local_address, to_remote_address}
+        if chan.has_anchors():
+            other_addresses |= {make_commitment_output_to_anchor_address(chan.config[subject].multisig_key.pubkey)
+                                for subject in (LOCAL, REMOTE)}
+        for output_idx, output in enumerate(ctx.outputs()):
+            if output.address not in other_addresses:
+                txs[ctx.txid() + f':{output_idx}'] = WatchSpenderTXO(name=f'our_ctx_htlc_{output_idx}_no_remote_sig')
+        return txs
+    for output_idx in actual_htlc_tx.get_output_idxs_from_address(to_local_address):
+        if sweep_txin := sweep_htlctx_output(
+                to_self_delay=to_self_delay,
+                htlc_tx=actual_htlc_tx,
+                output_idx=output_idx,
+                htlctx_witness_script=to_local_witness_script,
+                privkey=our_localdelayed_privkey,
+                is_revocation=False,
+        ):
+            txs[actual_htlc_tx.txid() + f':{output_idx}'] = SweepInfo(
+                name=f'second-stage-htlc:{output_idx}',
+                our_cltv_abs=0,
+                txin=sweep_txin,
+                txout=None,
+                can_be_contested=False,
+                dust_override=False,
+            )
     return txs
 
 

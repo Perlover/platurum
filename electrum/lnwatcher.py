@@ -13,8 +13,9 @@ from .util import (
 from .transaction import Transaction, TxOutpoint
 from .logging import Logger
 from .address_synchronizer import TX_HEIGHT_LOCAL, AddressSynchronizer
-from .lnutil import REDEEM_AFTER_DOUBLE_SPENT_DELAY
-from .lnsweep import KeepWatchingTXO, SweepInfo, MaybeSweepInfo, describe_ctx_without_pcp
+from .lnutil import REDEEM_AFTER_DOUBLE_SPENT_DELAY, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE
+from .lnsweep import KeepWatchingTXO, WatchSpenderTXO, SweepInfo, MaybeSweepInfo, describe_ctx_without_pcp
+from .lnchannel import sweep_is_dust_at_floor
 
 if TYPE_CHECKING:
     from .network import Network
@@ -265,12 +266,16 @@ class LNWatcher(Logger, EventListener):
         self.lnworker.wallet.set_default_label(prevout, name)
         if isinstance(sweep_info, KeepWatchingTXO):  # haven't yet decided if we want to sweep
             return sweep_info.until_height > local_height
-        assert isinstance(sweep_info, SweepInfo), sweep_info
+        can_redeem = not isinstance(sweep_info, WatchSpenderTXO)
+        assert not can_redeem or isinstance(sweep_info, SweepInfo), sweep_info
         if not self.adb.db.get_transaction(prev_txid):
             # do not keep watching if prevout does not exist
             self.logger.info(f'prevout does not exist for {name}: {prevout}')
             return False
-        watch_sweep_info = self.maybe_redeem(sweep_info)
+        if can_redeem:
+            watch_sweep_info = self.maybe_redeem(sweep_info)
+        else:
+            watch_sweep_info = self._should_wait_for_spender(closing_tx)
         spender_txid = self.adb.get_spender(prevout)  # note: LOCAL spenders don't count
         spender_tx = self.adb.db.get_transaction(spender_txid) if spender_txid else None
         if spender_tx:
@@ -285,6 +290,11 @@ class LNWatcher(Logger, EventListener):
                     continue
                 assert isinstance(htlc_sweep_info, SweepInfo), htlc_sweep_info
                 watch_htlc_sweep_info = self.maybe_redeem(htlc_sweep_info)
+                if (is_local_ctx and not chan.is_backup() and sweep_is_dust_at_floor(self.config, htlc_sweep_info)
+                        and not chan.has_htlc_sigs_for_ctx(closing_tx)):
+                    # we know these outputs only by their script, whatever the tx spends, and anyone can pay dust to it.
+                    # it must not keep the channel from being redeemed
+                    watch_htlc_sweep_info = False
                 htlc_tx_spender = self.adb.get_spender(prevout2)
                 if htlc_tx_spender:
                     keep_watching |= not self.adb.is_deeply_mined(htlc_tx_spender)
@@ -293,7 +303,8 @@ class LNWatcher(Logger, EventListener):
                     keep_watching |= watch_htlc_sweep_info
             keep_watching |= not self.adb.is_deeply_mined(spender_txid)
             self.maybe_extract_preimage(chan, spender_tx, prevout)
-            self.maybe_add_accounting_address(spender_txid, sweep_info)
+            if can_redeem:
+                self.maybe_add_accounting_address(spender_txid, sweep_info)
         else:
             keep_watching |= watch_sweep_info
         self.maybe_add_pending_forceclose(
@@ -303,6 +314,17 @@ class LNWatcher(Logger, EventListener):
             sweep_info=sweep_info,
         )
         return keep_watching
+
+    def _should_wait_for_spender(self, closing_tx: Transaction) -> bool:
+        """Whether to keep watching an unspent htlc output of closing_tx that only another copy of our wallet could claim.
+        We do not know its cltv. For the htlcs we send, it is at most NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE away;
+        for the ones we receive there is no such limit, this is just when we stop.
+        """
+        if not self.adb.is_up_to_date():
+            return True  # the output might be spent already
+        ctx_height = self.adb.get_tx_height(closing_tx.txid()).height()
+        until_height = ctx_height + NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE + REDEEM_AFTER_DOUBLE_SPENT_DELAY
+        return until_height > self.adb.get_local_height()
 
     def get_pending_force_closes(self) -> Dict['AbstractChannel', int]:
         return dict(self._pending_force_closes)

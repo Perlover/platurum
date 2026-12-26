@@ -231,11 +231,10 @@ def _save_chunks_to_downloads(filename: str, chunks, each=iter) -> _SavedFile:
         if resolver.update(uri, whole, None, None) != 1:
             raise Exception('could not finish the file in Downloads')
     except BaseException:
-        _drop_saved_file(_SavedFile(uri, copy))
-        raise
-    finally:
-        if note is not None:  # (after the file is published or deleted; a note left behind harms neither)
+        if _drop_saved_file(_SavedFile(uri, copy)) and note is not None:
             _remove_file(note)
+        raise
+    _remove_file(note)  # (after the file is published or deleted; a note left behind harms neither)
     return _SavedFile(uri, copy)
 
 
@@ -266,14 +265,17 @@ def _copy_for_sharing(resolver, uri, filename: str, size: int, each) -> Optional
         return None
 
 
-def _drop_saved_file(saved: _SavedFile) -> None:
-    """Deletes what _save_chunks_to_downloads made: the file in Downloads and its copy. Never raises."""
+def _drop_saved_file(saved: _SavedFile) -> bool:
+    """Deletes what _save_chunks_to_downloads made: the file in Downloads and its copy. Never raises. False: Android failed
+    to delete the file."""
     if saved.copy is not None:
         shutil.rmtree(os.path.dirname(saved.copy), ignore_errors=True)
     try:
         jpythonActivity.getContentResolver().delete(saved.uri, None, None)
+        return True
     except Exception:
         get_logger(__name__).exception('failed to delete a file from Downloads')
+        return False
 
 
 def _remove_file(path: str) -> None:
@@ -297,8 +299,8 @@ def _sweep_shared_copies(keep: int = SHARED_COPIES_KEPT) -> None:
                         pass
         except FileNotFoundError:  # nothing was ever shared
             return
-        copies.sort(reverse=True)
         now = time.time()
+        copies.sort(key=lambda copy: abs(now - copy[0]))  # (made before the clock was set back: not newer than the new ones)
         for n, (made, path) in enumerate(copies):
             if n >= keep or abs(now - made) > SHARED_COPY_MAX_AGE:
                 shutil.rmtree(path, ignore_errors=True)
@@ -318,7 +320,8 @@ def _note_unfinished(uri: str) -> str:
 
 def _drop_unfinished_downloads() -> None:
     """At the start of the app: deletes from Downloads the files that an earlier process was killed over. Only while a file is
-    pending: one that was finished is the person's, whatever a note says. Never raises."""
+    pending: one that was finished is the person's, whatever a note says. When Android fails to, the note stays, and it is asked
+    again at each start. Never raises."""
     try:
         try:
             names = os.listdir(_shared_files_dir('unfinished'))
@@ -327,14 +330,14 @@ def _drop_unfinished_downloads() -> None:
         for name in names:
             note = os.path.join(_shared_files_dir('unfinished'), name)
             try:
-                with open(note, encoding='ascii') as f:
+                with open(note, encoding='ascii', errors='replace') as f:
                     uri = f.read(200)
                 if re.fullmatch(r'content://media/[a-z0-9_-]+/downloads/[0-9]+', uri):
                     jUri = autoclass('android.net.Uri')
                     jpythonActivity.getContentResolver().delete(jUri.parse(uri), 'is_pending=1', None)
+                _remove_file(note)
             except Exception:
                 get_logger(__name__).exception('failed to delete an unfinished file from Downloads')
-            _remove_file(note)
     except Exception:
         get_logger(__name__).exception('failed to look for unfinished files')
 

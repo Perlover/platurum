@@ -2268,25 +2268,37 @@ class TestShareLog(unittest.TestCase):
 
     def test_the_receiver(self):
         name, row = 'platurum-log-1.txt', 'Row: 0 _display_name={}, _size={}\n'
-        told = row.format(name, 4)
-        replaced = {'good': (b'four', b'four', told), 'lost': (b'four', b'', told), 'another name': (b'four', b'four', row.format('x', 4)),
-                    'no size': (b'four', b'four', row.format(name, 0)), 'refused': (b'four', b'four', 'No result found.\n')}
+        told = [row.format(name, 4)] * 2
+        replaced = {'good': (b'four', b'four', told), 'lost': (b'four', b'', told), 'another name': (b'four', b'four', [row.format('x', 4)]),
+                    'no size': (b'four', b'four', [row.format(name, 0)]),
+                    'refused': (b'four', b'four', ['No result found.\n']), 'nothing told unasked': (b'four', b'four', [told[0], 'Row: 0 \n'])}
         self.assertEqual({
             'good': '', 'lost': f"{name} had 4 bytes; after «Replace» in the same folder 0: b''",
             'another name': f"{name}, 4 bytes; the app it is shared with is told 'Row: 0 _display_name=x, _size=4'",
             'no size': f"{name}, 4 bytes; the app it is shared with is told 'Row: 0 _display_name={name}, _size=0'",
-            'refused': f"{name}, 4 bytes; the app it is shared with is told 'No result found.'"},
+            'refused': f"{name}, 4 bytes; the app it is shared with is told 'No result found.'",
+            'nothing told unasked': f"{name}, 4 bytes; the app it is shared with is told 'Row: 0'"},
             {k: self.s34.judge_replaced(name, *v) for k, v in replaced.items()})
         self.assertEqual("b: 'the log'; c: ''", self.s34.judge_access(
             [('a', 'x Permission Denial: y', 'Permission Denial'), ('b', 'the log\n', 'Permission Denial'), ('c', '', 'no')]))
         ours, them = 'app.platurum.test.electrum', 'com.google.android.apps.messaging'
-        slow = {'good': ([them], them, b'log', b'log', [ours + ':sharedfile']),
-                'no grant': ([], them, b'log', b'log', []), 'gone': ([them], them, b'no file', b'log', [ours + ':sharedfile']),
-                'started': ([them], them, b'log', b'log', [ours, ours + ':sharedfile'])}
+        alone, both = [ours + ':sharedfile'], [ours, ours + ':sharedfile']
+        slow = {'good': ([them], them, (7, 7), b'log', b'log', alone), 'no grant': ([], them, (7, 7), b'log', b'log', alone),
+                'ended': ([them], them, (7, None), b'log', b'log', alone), 'another': ([them], them, (7, 8), b'log', b'log', alone),
+                'never there': ([them], them, (None, None), b'log', b'log', alone),
+                'gone': ([them], them, (7, 7), b'no file', b'log', alone),
+                'started': ([them], them, (7, 7), b'log', b'log', both), 'nobody': ([them], them, (7, 7), b'log', b'log', []),
+                'everything': ([], them, (7, None), b'', b'log', [])}
         self.assertEqual({
             'good': '', 'no grant': f'{them} holds no grant any more (held by [])',
+            'ended': f'{them} did not live through it: its process 7, then None',
+            'another': f'{them} did not live through it: its process 7, then 8',
+            'never there': f'{them} did not live through it: its process None, then None',
             'gone': "7 bytes of 3 at the address: b'no file'",
-            'started': f"the wallet itself was started for it (['{ours}', '{ours}:sharedfile'])"},
+            'started': f"the processes of the wallet then: ['{ours}', '{ours}:sharedfile']",
+            'nobody': 'the processes of the wallet then: []',
+            'everything': f"{them} did not live through it: its process 7, then None; {them} holds no grant any more (held by []); "
+                          "0 bytes of 3 at the address: b''; the processes of the wallet then: []"},
             {k: self.s34.judge_slow(*v) for k, v in slow.items()})
 
     def killed_run(self, looks, disk, rows=(), notes=''):
@@ -2320,9 +2332,10 @@ class TestShareLog(unittest.TestCase):
                    'listed': self.killed_run([set(), hidden, hidden, set(), set()], [b'pi'], rows=[['platurum-full-log-1.txt']]),
                    'never cleaned': self.killed_run([set(), hidden, hidden] + [hidden] * 9, [b'pi']),
                    'a note left': self.killed_run([set(), hidden, hidden, set(), set()], [b'pi'], notes='abc\n'),
-                   'a piece in view': self.killed_run([set(), seen], [b'pi', b'piece']),
-                   'late, then landed': self.killed_run([set(), seen, set(), hidden, hidden, set(), set()], [b'all', b'all', b'pi']),
-                   'late twice': self.killed_run(late, [b'all'] * 4)}
+                   'a piece in view': self.killed_run([set(), seen], [b'pi', b'pi', b'piece']),
+                   'late, then landed': self.killed_run([set(), seen, set(), hidden, hidden, set(), set()], [b'all'] * 3 + [b'pi']),
+                   'empty, then late': self.killed_run([set(), hidden, set(), seen], [b''] + [b'all'] * 3),
+                   'late twice': self.killed_run(late, [b'all'] * 6)}
         (name,), (file,) = hidden, seen
         self.assertEqual({
             'good': ('green', [kill], [4909, 4910]),
@@ -2332,6 +2345,7 @@ class TestShareLog(unittest.TestCase):
             'a note left': (["after a start of the app [] is still in Download, notes of it: ['abc']"], [kill], [4909, 4910]),
             'a piece in view': ([f'{file} was seen in Download with 2 bytes of 5'], [go_on], []),
             'late, then landed': ('green', [go_on, kill], [4909, 4910]),
+            'empty, then late': "S34: the app was never stopped over an unfinished file: ['nothing in it', 'too late']",
             'late twice': "S34: the app was never stopped over an unfinished file: ['too late', 'too late']"}, got)
 
     def test_the_invented_log(self):

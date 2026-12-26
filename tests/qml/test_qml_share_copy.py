@@ -223,6 +223,15 @@ class TestTheSave(SharedFiles):
                 self.assertEqual(str(raised.exception), 'could not finish the file in Downloads' if what == 0 else 'no room')
                 self.assertNothingIsLeft()
 
+    def test_a_piece_that_android_fails_to_delete_keeps_its_note(self):
+        self.store.fails.update(w=OSError('no room'), delete=RuntimeError('boom'))
+        with self.assertRaises(OSError):
+            qeapp._save_chunks_to_downloads(NAMES[0], CHUNKS)
+        self.assertEqual((len(self.store.hidden()), len(self.store.private('unfinished'))), (1, 1))
+        self.store.fails.clear()
+        qeapp._drop_unfinished_downloads()
+        self.assertNothingIsLeft()
+
     def test_no_note_no_file(self):
         """what cannot be noted would stay in Downloads when the app is killed"""
         os.mkdir(os.path.join(self.store.cache, 'shared'))
@@ -302,7 +311,8 @@ class TestTheLifeOfTheCopies(SharedFiles):
         rows = {'young': ([10, 20, 30], ['0.txt', '1.txt', '2.txt']),
                 'the fourth goes': ([40, 10, 20, 30], ['1.txt', '2.txt', '3.txt']),
                 'a day old': ([DAY - 60, DAY + 60], ['0.txt']),
-                'the clock was set back': ([-DAY + 60, -DAY - 60], ['0.txt'])}
+                'the clock was set back': ([-DAY + 60, -DAY - 60], ['0.txt']),
+                'set back an hour, then one more': ([-3400, -3500, -3600, 10], ['0.txt', '1.txt', '3.txt'])}
         for what, (ages, left) in rows.items():
             with self.subTest(what=what):
                 self.setUp()
@@ -435,7 +445,10 @@ class TestTheStartOfTheApp(SharedFiles):
         os.chmod(copies, 0)
         self.addCleanup(os.chmod, copies, stat.S_IRWXU)
         followed, _ = self.start()
-        self.assertEqual((len(followed), self.logged.exception.call_count, self.store.private('unfinished')), (1, 2, []))
+        self.assertEqual((len(followed), self.logged.exception.call_count, len(self.store.private('unfinished'))), (1, 2, 1))
+        self.store.fails.clear()  # the note has stayed: the next start asks again
+        qeapp._drop_unfinished_downloads()
+        self.assertEqual((self.store.hidden(), self.store.private('unfinished')), ([], []))
 
     def test_below_android_10_nothing_is_looked_at(self):
         self.killed_at('w')

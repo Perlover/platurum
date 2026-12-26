@@ -135,6 +135,7 @@ class _Newer(_Closed):
 class TestFirstStage(_Newer):
 
     OURS = ['local_anchor', 'our_ctx_to_local']
+    WATCHED = ['our_ctx_htlc_2_no_remote_sig', 'our_ctx_htlc_3_no_remote_sig']  # after the anchors: the outputs are sorted by value
 
     # 5 BTC, minus the payment sent, the fee of the ctx (1124 weight units and 172 per payment, at 6000 sat/kw) and both anchors
     TO_LOCAL = {
@@ -243,13 +244,14 @@ class TestFirstStage(_Newer):
         backup = ChannelBackup(self.alice.create_channel_backup(old.channel_id), lnworker=self.alice)
         backup.get_funding_tx = lambda: ctx  # only has to be there
         is_local, infos = backup.get_ctx_sweep_info(ctx)
-        self.assertEqual((True, self.OURS), (is_local, sorted(self.names(infos))))
-        self.assertEqual({}, backup.maybe_sweep_htlcs(ctx, self.first_stages(a, ctx)[0]))
+        self.assertEqual((True, sorted(self.OURS + self.WATCHED)), (is_local, sorted(self.names(infos))))
+        self.assertEqual({'second-stage-htlc:0'}, self.names(backup.maybe_sweep_htlcs(ctx, self.first_stages(a, ctx)[0])))
 
 
 class TestFirstStageNoAnchors(TestFirstStage):
     TEST_ANCHOR_CHANNELS = False
     OURS = ['our_ctx_to_local']
+    WATCHED = ['our_ctx_htlc_0_no_remote_sig', 'our_ctx_htlc_1_no_remote_sig']
     # the fee is for 724 weight units and 172 per payment
     TO_LOCAL = {
         'sent': 500_000_000 - 100_000 - 5_376,

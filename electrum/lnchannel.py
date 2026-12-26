@@ -53,7 +53,7 @@ from .lnutil import (Outpoint, ChannelConfig, ChannelKeys, OnlyPubkeyKeypair, Ch
                      received_htlc_trim_threshold_sat, make_commitment_output_to_remote_address, FIXED_ANCHOR_SAT,
                      ChannelType, LNProtocolWarning, ZEROCONF_TIMEOUT)
 from .lnsweep import sweep_our_ctx, sweep_their_ctx
-from .lnsweep import sweep_their_htlctx_justice, sweep_our_htlctx, SweepInfo, MaybeSweepInfo
+from .lnsweep import sweep_their_htlctx_justice, sweep_our_htlctx, SweepInfo, MaybeSweepInfo, WatchSpenderTXO
 from .lnsweep import sweep_their_ctx_to_remote_backup, sweep_their_ctx_justice
 from .lnhtlc import HTLCManager
 from .lnmsg import encode_msg, decode_msg
@@ -331,6 +331,34 @@ class AbstractChannel(Logger, ABC):
 
     def maybe_sweep_htlcs(self, ctx: Transaction, htlc_tx: Transaction) -> Dict[str, MaybeSweepInfo]:
         return {}
+
+    def has_htlc_sigs_for_ctx(self, ctx: Transaction) -> bool:
+        """Whether we have the htlc signatures of the remote for ctx, a commitment tx of ours."""
+        return False
+
+    def outputs_still_to_sweep(self, ctx: Transaction, sweep_infos: Mapping[str, MaybeSweepInfo]) -> Iterator[SweepInfo]:
+        """Platurum (BR-763, BR-766): what is ours, on the chain, and not spent by a mined tx, after ctx has closed the
+        channel: outputs of ctx (sweep_infos: see get_ctx_sweep_info), and those of the second-stage txs that another copy
+        of our wallet has published. Anchors do not count, nor what is not worth its sweep at the lowest fee.
+        A second-stage tx counts once it is mined: before that, anyone could hold a cheap one in the mempool.
+        note: lnwatcher keeps watching the channel for each of these (see LNWatcher._sweep_ctx_output)"""
+        adb = self.lnworker.wallet.adb
+
+        def mined_spender(prevout: str) -> Optional[str]:
+            txid = adb.get_spender(prevout)
+            return txid if txid and adb.db.is_in_verified_tx(txid) else None
+
+        for prevout, sweep_info in sweep_infos.items():
+            spender_txid = mined_spender(prevout)
+            if isinstance(sweep_info, WatchSpenderTXO):
+                spender_tx = adb.db.get_transaction(spender_txid) if spender_txid else None
+                infos = self.maybe_sweep_htlcs(ctx, spender_tx) if spender_tx else {}
+                candidates = [info for prevout2, info in infos.items() if not mined_spender(prevout2)]
+            else:
+                candidates = [sweep_info] if not spender_txid else []
+            for info in candidates:
+                if isinstance(info, SweepInfo) and not info.is_anchor() and not sweep_is_dust_at_floor(self.lnworker.config, info):
+                    yield info
 
     def extract_preimage_from_htlc_txin(self, txin: TxInput, *, is_deeply_mined: bool) -> None:
         return
@@ -624,7 +652,7 @@ class ChannelBackup(AbstractChannel):
     current capabilities:
       - detect force close
       - request force close
-      - sweep my ctx to_local
+      - sweep my ctx to_local, and the second-stage htlc txs that another copy of the wallet has published for it
       - sweep their ctx to_remote (anchor channels, with srk it is a wallet address)
     """
 
@@ -719,7 +747,9 @@ class ChannelBackup(AbstractChannel):
         # published and the channel is not REDEEMED — deleting the backup would drop its watcher and lock our to_local.
         # BR-322 (track justice-tails, plan v2 D1): nor while the node's revoked commitment leaves a to_local this backup's
         # watcher may still take. REDEEMED is asked first: the auto-removal of a redeemed backup never meets the refusal
-        if self.is_imported and not self.is_redeemed() and (self._saved_state_published() or self._justice_pending()):
+        # BR-763: nor while something of ours is left after our commitment, whoever has published it
+        if self.is_imported and not self.is_redeemed() and (
+                self._saved_state_published() or self._justice_pending() or self._our_close_pending()):
             return False
         return self.is_imported or self.is_redeemed()
 
@@ -756,6 +786,21 @@ class ChannelBackup(AbstractChannel):
             return not self._justice_dust_at_floor(info)
         except Exception as e:
             self.logger.info(f'saved state: no justice pending check: {type(e).__name__}')
+            return False
+
+    def _our_close_pending(self) -> bool:
+        """Platurum (BR-763): the funding is spent (mempool or block) by a commitment of ours, and our to_local or an output
+        of a second-stage tx is still to be swept. An output that nobody has taken yet does not count: it might never
+        become ours. As with _justice_pending: local history only, and an unexpected error allows the deletion."""
+        try:
+            adb = self.lnworker.wallet.adb
+            ctx_txid = adb.get_spender(self.funding_outpoint.to_str())
+            ctx = adb.db.get_transaction(ctx_txid) if ctx_txid else None
+            if ctx is None:
+                return False
+            return any(True for _info in self.outputs_still_to_sweep(ctx, self.create_sweeptxs_for_our_ctx(ctx)))
+        except Exception as e:
+            self.logger.info(f'no check of what is left after our commitment: {type(e).__name__}')
             return False
 
     def _justice_dust_at_floor(self, info: SweepInfo) -> bool:
@@ -845,14 +890,20 @@ class ChannelBackup(AbstractChannel):
             dust_override=False,
         )
 
+    def _has_keys_for_our_ctx(self) -> bool:
+        return self.is_imported and self.config[LOCAL].payment_basepoint.pubkey is not None
+
     def create_sweeptxs_for_our_ctx(self, ctx):
-        if self.is_imported and self.config[LOCAL].payment_basepoint.pubkey is not None:
+        if self._has_keys_for_our_ctx():
             return sweep_our_ctx(chan=self, ctx=ctx)  # v0 backups miss payment_basepoint (see #8536/1a46460)
         else:
             return {}
 
     def maybe_sweep_htlcs(self, ctx: Transaction, htlc_tx: Transaction) -> Dict[str, MaybeSweepInfo]:
-        return {}
+        """Platurum (BR-763): the second stage that another copy of our wallet has published for our ctx"""
+        if not self._has_keys_for_our_ctx():
+            return {}
+        return sweep_our_htlctx(self, ctx, htlc_tx)
 
     def extract_preimage_from_htlc_txin(self, txin: TxInput, *, is_deeply_mined: bool) -> None:
         return None

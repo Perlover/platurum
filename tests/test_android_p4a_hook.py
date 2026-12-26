@@ -63,7 +63,8 @@ EXPECTED_ICON_LINES = ('                 android:icon="@mipmap/icon"\n'
 # gossip services (electrum/gui/qml/java_classes/org/electrum/gossip/) before it. The OS runs the JobService only
 # if it requires BIND_JOB_SERVICE; GossipSyncService runs in its own process. Then LaunchMotion
 # (electrum/gui/qml/java_classes/org/electrum/launch/), a provider not exported, its authority from the applicationId
-# that gradle puts in (track launch-motion, plan v1 D2).
+# that gradle puts in (track launch-motion, plan v1 D2). Then SharedFile (BR-767, track share-copy, plan v1 D2): only an app
+# that was granted an address gets in, and the wallet's own process may end while it reads.
 EXPECTED_SERVICES_AND_END = '''
         <service android:name="org.electrum.gossip.GossipSyncJobService"
                  android:permission="android.permission.BIND_JOB_SERVICE"
@@ -83,6 +84,11 @@ EXPECTED_SERVICES_AND_END = '''
                  android:exported="false" />
         <provider android:name="org.electrum.launch.LaunchMotion"
                   android:authorities="${applicationId}.launchmotion"
+                  android:exported="false" />
+        <provider android:name="org.electrum.share.SharedFile"
+                  android:authorities="${applicationId}.sharedfile"
+                  android:process=":sharedfile"
+                  android:grantUriPermissions="true"
                   android:exported="false" />
     </application>'''
 
@@ -283,6 +289,16 @@ class TestP4aHook(unittest.TestCase):
         with self.assertRaises(AssertionError) as ctx:
             self._run()
         self.assertEqual(str(ctx.exception), "LaunchMotion already declared?")
+
+    def test_refuses_a_manifest_that_already_declares_shared_file(self):
+        path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+        text = read(path).replace('</application>', '<provider android:name="org.electrum.share.SharedFile"/>\n'
+                                                    '    </application>')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "SharedFile already declared?")
 
     def test_refuses_a_manifest_that_already_declares_the_payment_hold(self):
         path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')

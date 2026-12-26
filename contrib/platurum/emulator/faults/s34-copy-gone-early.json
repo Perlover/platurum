@@ -1,0 +1,12 @@
+{
+ "id": "s34-copy-gone-early",
+ "layer": "py",
+ "scenario": "S34",
+ "check": "s34.slow",
+ "br": "BR-767",
+ "why": "the copies go as soon as the person is in the app that was picked: one that reads later finds nothing",
+ "target": "electrum/gui/qml/qeapp.py",
+ "old": "        if state == Qt.ApplicationState.ApplicationActive:\n            _sweep_shared_copies()\n",
+ "new": "        if state == Qt.ApplicationState.ApplicationActive:\n            _sweep_shared_copies()\n        elif state == Qt.ApplicationState.ApplicationSuspended:\n            _platurum_fault = 'PLATURUM-FAULT s34-copy-gone-early'\n            _sweep_shared_copies(keep=0)\n",
+ "expect": "0 bytes of the copy at the address, the grant still held"
+}

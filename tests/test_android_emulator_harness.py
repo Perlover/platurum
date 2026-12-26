@@ -1374,6 +1374,7 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's32-window-skipped': 1, 's32-no-sweep': 1, 's33-nobody-asked': 1, 's33-no-sweep': 1,   # BR-732
                           's34-button-on': 1, 's34-full-button-on': 1, 's34-cancel-keeps-file': 1,
                           's34-window-slot': 1,     # BR-747 (track emu-sharelog)
+                          's34-shares-downloads': 1, 's34-copy-gone-early': 1, 's34-piece-in-view': 1,   # BR-767, BR-743
                           's35-no-hold': 1,         # BR-738 (track emu-away)
                           }, got)
 
@@ -2248,6 +2249,91 @@ class TestShareLog(unittest.TestCase):
                           'the receiver reads less': f'{name}: 83 bytes on the disk, another 9 for the app it is shared with'}, got)
         self.assertEqual('', self.s34.judge_file(self.s34.LOGS['full']['file'], [full], good, '1.4.9'))
 
+    def test_the_grants(self):
+        """the dump's shape is Android's (fixtures/s10-uri-permissions.dumpsys.txt), its addresses and holders made up"""
+        name, own = 'platurum-log-1.txt', 'content://app.platurum.test.electrum.sharedfile'
+        rows = [(f'{own}/{"ab" * 16}/{name}', 'com.android.intentresolver'),
+                (f'{own}/{"cd" * 16}/platurum-full-log-1.txt', 'com.android.intentresolver'),
+                (f'content://media/external/downloads/{name}', 'com.android.intentresolver'),
+                (f'{own}/{"ab" * 16}/{name}', 'com.google.android.apps.messaging')]
+        dump = 'ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)\n  Granted Uri Permissions:\n' + ''.join(
+            f'  * UID 10192 holds:\n    UriPermission{{ee54d9d {uri} [user 0]}}\n'
+            f'      targetUserId=0 sourcePkg=app.platurum.test.electrum targetPkg={who}\n      mode=0x1 owned=0x1\n'
+            for uri, who in rows)
+        self.assertEqual(rows, self.s34.grants_of(dump))
+        self.assertEqual([rows[0], rows[3]], self.s34.given(rows, name))
+        self.assertEqual([], self.s34.grants_of('ACTIVITY MANAGER URI PERMISSIONS (dumpsys activity permissions)\n  (nothing)\n'))
+        recorded = self.s34.grants_of('\n'.join(fixture('s10-uri-permissions.dumpsys.txt')))
+        self.assertEqual((2, {'app.platurum.test.electrum'}), (len(recorded), {who for _, who in recorded}))
+
+    def test_the_receiver(self):
+        name, row = 'platurum-log-1.txt', 'Row: 0 _display_name={}, _size={}\n'
+        told = row.format(name, 4)
+        replaced = {'good': (b'four', b'four', told), 'lost': (b'four', b'', told), 'another name': (b'four', b'four', row.format('x', 4)),
+                    'no size': (b'four', b'four', row.format(name, 0)), 'refused': (b'four', b'four', 'No result found.\n')}
+        self.assertEqual({
+            'good': '', 'lost': f"{name} had 4 bytes; after «Replace» in the same folder 0: b''",
+            'another name': f"{name}, 4 bytes; the app it is shared with is told 'Row: 0 _display_name=x, _size=4'",
+            'no size': f"{name}, 4 bytes; the app it is shared with is told 'Row: 0 _display_name={name}, _size=0'",
+            'refused': f"{name}, 4 bytes; the app it is shared with is told 'No result found.'"},
+            {k: self.s34.judge_replaced(name, *v) for k, v in replaced.items()})
+        self.assertEqual("b: 'the log'; c: ''", self.s34.judge_access(
+            [('a', 'x Permission Denial: y', 'Permission Denial'), ('b', 'the log\n', 'Permission Denial'), ('c', '', 'no')]))
+        ours, them = 'app.platurum.test.electrum', 'com.google.android.apps.messaging'
+        slow = {'good': ([them], them, b'log', b'log', [ours + ':sharedfile']),
+                'no grant': ([], them, b'log', b'log', []), 'gone': ([them], them, b'no file', b'log', [ours + ':sharedfile']),
+                'started': ([them], them, b'log', b'log', [ours, ours + ':sharedfile'])}
+        self.assertEqual({
+            'good': '', 'no grant': f'{them} holds no grant any more (held by [])',
+            'gone': "7 bytes of 3 at the address: b'no file'",
+            'started': f"the wallet itself was started for it (['{ours}', '{ours}:sharedfile'])"},
+            {k: self.s34.judge_slow(*v) for k, v in slow.items()})
+
+    def killed_run(self, looks, disk, rows=(), notes=''):
+        """killed_over_the_file with a device whose Download shows `looks` one after another"""
+        shell = []
+        dev = types.SimpleNamespace(logcat_offset=lambda: 0, pid=lambda: 4909, pids=lambda: [4909, 4910], stopped_pids=set(),
+                                    shell=lambda cmd, **kw: shell.append(cmd) or '', adb=lambda *a, **kw: b'',
+                                    runas=lambda cmd, **kw: notes.encode())
+        r = self.s34.Run(types.SimpleNamespace(dev=dev, save_evidence=lambda name: 'e'))
+        r.pid = 4909
+        looks, disk, rows = iter(looks), iter(disk), iter(rows)
+        r.files, r.on_disk, r.rows = lambda: set(next(looks)), lambda name: next(disk), lambda: next(rows, [])
+        r.ask, r.ended, r.resumed = lambda log: (100.0, 3), lambda since: {}, lambda: 'x/.ChooserActivity'
+        r.back_to_app = r.start_again = lambda: None
+        r.window_gone = lambda log: True
+        loop = types.SimpleNamespace(communicate=lambda timeout: (b'seen x', b''), kill=lambda: None)
+        with mock.patch.object(self.s34.time, 'sleep'), mock.patch.object(self.s34.places, 'nav', lambda *a: None), \
+                mock.patch.object(self.s34.subprocess, 'Popen', lambda *a, **kw: loop):
+            try:
+                r.killed_over_the_file()
+            except HarnessError as e:
+                return str(e)
+        return r.reds.get('s34.killed', 'green'), [c for c in shell if 'kill' in c], sorted(dev.stopped_pids)
+
+    def test_an_app_killed_over_its_file(self):
+        hidden, seen = {'.pending-1-platurum-full-log-1.txt'}, {'platurum-full-log-1.txt'}
+        kill, go_on = 'su 0 kill -9 4909', 'su 0 kill -CONT 4909'
+        late = [set(), seen, set(), seen]
+        with mock.patch.object(self.s34.time, 'time', iter(range(0, 100000, 4)).__next__):
+            got = {'good': self.killed_run([set(), hidden, hidden, set(), set()], [b'pi']),
+                   'listed': self.killed_run([set(), hidden, hidden, set(), set()], [b'pi'], rows=[['platurum-full-log-1.txt']]),
+                   'never cleaned': self.killed_run([set(), hidden, hidden] + [hidden] * 9, [b'pi']),
+                   'a note left': self.killed_run([set(), hidden, hidden, set(), set()], [b'pi'], notes='abc\n'),
+                   'a piece in view': self.killed_run([set(), seen], [b'pi', b'piece']),
+                   'late, then landed': self.killed_run([set(), seen, set(), hidden, hidden, set(), set()], [b'all', b'all', b'pi']),
+                   'late twice': self.killed_run(late, [b'all'] * 4)}
+        (name,), (file,) = hidden, seen
+        self.assertEqual({
+            'good': ('green', [kill], [4909, 4910]),
+            'listed': ([f"killed over its file, the app left ['{name}'] in Download, listed for other apps: ['{file}']"], [kill],
+                       [4909, 4910]),
+            'never cleaned': ([f"after a start of the app ['{name}'] is still in Download, notes of it: []"], [kill], [4909, 4910]),
+            'a note left': (["after a start of the app [] is still in Download, notes of it: ['abc']"], [kill], [4909, 4910]),
+            'a piece in view': ([f'{file} was seen in Download with 2 bytes of 5'], [go_on], []),
+            'late, then landed': ('green', [go_on, kill], [4909, 4910]),
+            'late twice': "S34: the app was never stopped over an unfinished file: ['too late', 'too late']"}, got)
+
     def test_the_invented_log(self):
         """no detector may see it, no version may be read from it, and «Share log file» keeps its half (two of the four kinds
         are of loggers it keeps: electrum's own filter counts them)"""
@@ -2324,7 +2410,9 @@ class TestShareLog(unittest.TestCase):
                 r.alive('then')
         named = {c.id: (c.ok, c.kind) for c in r.checks()}
         self.assertEqual({'s34.collecting': (False, 'missing'), 's34.shared': (False, 'missing'),
-                          's34.cancelled': (False, 'missing'), 's34.alive': (False, 'assert')}, named)
+                          's34.replaced': (False, 'missing'), 's34.access': (False, 'missing'),
+                          's34.cancelled': (False, 'missing'), 's34.alive': (False, 'assert'),
+                          's34.slow': (False, 'missing'), 's34.killed': (False, 'missing')}, named)
         self.assertIn("then: the app's process 4909 is gone (now None): 12-05 04:04:32.716  4909  6657 F libc    : Fatal signal 6",
                       r.reds['s34.alive'][0])
         self.assertEqual([7047, 8247, 8678], detectors.deaths([l for _, l in ctx.logcat_hits], []))

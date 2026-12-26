@@ -7,6 +7,7 @@ import os
 import sys
 import html
 import inspect
+import shutil
 import threading
 import weakref
 from collections import deque
@@ -170,40 +171,172 @@ def _android_restore_system_bars() -> None:
     _android_set_light_bars(window, night == jConfiguration.UI_MODE_NIGHT_NO)
 
 
-def _save_text_to_downloads(filename: str, text: str):
-    """Creates a text file in the public Downloads folder (android 10+). returns its content uri."""
-    return _save_chunks_to_downloads(filename, (text.encode('utf-8'),))
+# Platurum (BR-767, BR-743): a file for "Share" is written twice: into Downloads, where it is the person's, and into a copy
+# of the app's own, which is what the other app is given (org.electrum.share.SharedFile reads it out). A file manager told
+# to «Replace» the file in Downloads deletes it first and copies what it was given afterwards: given the file in Downloads
+# itself, it had nothing left to copy.
+SHARED_COPIES_KEPT = 3  # the newest, the one being made included
+SHARED_COPY_MAX_AGE = 24 * 60 * 60  # s
+_SHARED_COPY_NAME = re.compile(r'[A-Za-z0-9_-][A-Za-z0-9._-]{0,119}')  # as SharedFile.java
 
 
-def _save_chunks_to_downloads(filename: str, chunks) -> object:
+class _SavedFile:
+    """What _save_chunks_to_downloads has made."""
+
+    def __init__(self, uri, copy: Optional[str]):
+        self.uri = uri  # of the file in Downloads: a Java object, see _detach_thread_from_java
+        self.copy = copy  # the path of the copy to share; None: it could not be made
+
+
+def _shared_files_dir(name: str) -> str:
+    """cache/shared/<name> of the app: 'copies' (each in a directory of its own) or 'unfinished' (see _note_unfinished)"""
+    return os.path.join(jpythonActivity.getCacheDir().getAbsolutePath(), 'shared', name)
+
+
+def _save_text_to_downloads(filename: str, text: str, each=iter) -> _SavedFile:
+    """Creates a text file in the public Downloads folder (android 10+), and the copy of it that can be shared."""
+    return _save_chunks_to_downloads(filename, (text.encode('utf-8'),), each)
+
+
+def _save_chunks_to_downloads(filename: str, chunks, each=iter) -> _SavedFile:
     """As _save_text_to_downloads, for a text given in parts (utf-8 bytes), so that a big file is never one string.
-    If it fails, or `chunks` raises, no file is left there."""
+    What is written goes through `each`, part by part. If it fails, or `chunks` or `each` raises, no file is left there and no
+    copy; only the copy may fail alone.
+    Until it is whole the file is pending: Android shows it to no other app. A note of it is kept meanwhile, for an
+    app that is killed before the end (_drop_unfinished_downloads)."""
+    _sweep_shared_copies(keep=SHARED_COPIES_KEPT - 1)
     jMediaDownloads = autoclass('android.provider.MediaStore$Downloads')
     jContentValues = autoclass('android.content.ContentValues')
+    jInteger = autoclass('java.lang.Integer')  # (pyjnius finds no ContentValues.put for a bare int)
     values = jContentValues()
     values.put('_display_name', filename)
     values.put('mime_type', 'text/plain')
+    values.put('is_pending', jInteger(1))
     resolver = jpythonActivity.getContentResolver()
     uri = resolver.insert(jMediaDownloads.EXTERNAL_CONTENT_URI, values)
     if uri is None:
         raise Exception('could not create the file in Downloads')
+    note = copy = None
     try:
+        note = _note_unfinished(uri.toString())
+        size = 0
         pfd = resolver.openFileDescriptor(uri, 'w')
         with os.fdopen(pfd.detachFd(), 'wb') as f:
-            for chunk in chunks:
+            for chunk in each(chunks):
                 f.write(chunk)
+                size += len(chunk)
+        copy = _copy_for_sharing(resolver, uri, filename, size, each)
+        whole = jContentValues()
+        whole.put('is_pending', jInteger(0))
+        if resolver.update(uri, whole, None, None) != 1:
+            raise Exception('could not finish the file in Downloads')
     except BaseException:
-        _delete_from_downloads(uri)
+        _drop_saved_file(_SavedFile(uri, copy))
         raise
-    return uri
+    finally:
+        if note is not None:  # (after the file is published or deleted; a note left behind harms neither)
+            _remove_file(note)
+    return _SavedFile(uri, copy)
 
 
-def _delete_from_downloads(uri) -> None:
-    """Deletes a file that _save_chunks_to_downloads made. Never raises."""
+def _copy_for_sharing(resolver, uri, filename: str, size: int, each) -> Optional[str]:
+    """The path of a copy of the file just written to `uri`, read back from there. None: it could not be made, which
+    is no reason to lose the file. Only a cancel is raised."""
+    directory = None
     try:
-        jpythonActivity.getContentResolver().delete(uri, None, None)
+        if not _SHARED_COPY_NAME.fullmatch(filename):
+            raise Exception(f'not a name for a shared file: {filename!r}')
+        directory = os.path.join(_shared_files_dir('copies'), os.urandom(16).hex())
+        os.makedirs(directory)
+        copy = os.path.join(directory, filename)
+        pfd = resolver.openFileDescriptor(uri, 'r')
+        with os.fdopen(pfd.detachFd(), 'rb') as source, open(copy, 'xb') as f:
+            for part in each(iter(partial(source.read, 1_000_000), b'')):
+                f.write(part)
+        copied = os.path.getsize(copy)
+        if copied != size:
+            raise Exception(f'the copy has {copied} bytes of {size}')
+        return copy
+    except BaseException as e:
+        if directory is not None:
+            shutil.rmtree(directory, ignore_errors=True)
+        if isinstance(e, _LogRunCancelled) or not isinstance(e, Exception):
+            raise
+        get_logger(__name__).exception('failed to make the copy of a file to share')
+        return None
+
+
+def _drop_saved_file(saved: _SavedFile) -> None:
+    """Deletes what _save_chunks_to_downloads made: the file in Downloads and its copy. Never raises."""
+    if saved.copy is not None:
+        shutil.rmtree(os.path.dirname(saved.copy), ignore_errors=True)
+    try:
+        jpythonActivity.getContentResolver().delete(saved.uri, None, None)
     except Exception:
         get_logger(__name__).exception('failed to delete a file from Downloads')
+
+
+def _remove_file(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def _sweep_shared_copies(keep: int = SHARED_COPIES_KEPT) -> None:
+    """Deletes the copies made for "Share", but for the `keep` newest that are not older than a day (nor, after the clock
+    was set back, newer than a day from now). An app that is reading one reads on to its end. Never raises."""
+    try:
+        copies = []
+        try:
+            with os.scandir(_shared_files_dir('copies')) as entries:
+                for entry in entries:
+                    try:
+                        copies.append((entry.stat(follow_symlinks=False).st_mtime, entry.path))
+                    except FileNotFoundError:  # the thread of a log has just deleted it
+                        pass
+        except FileNotFoundError:  # nothing was ever shared
+            return
+        copies.sort(reverse=True)
+        now = time.time()
+        for n, (made, path) in enumerate(copies):
+            if n >= keep or abs(now - made) > SHARED_COPY_MAX_AGE:
+                shutil.rmtree(path, ignore_errors=True)
+    except Exception:
+        get_logger(__name__).exception('failed to delete old copies of shared files')
+
+
+def _note_unfinished(uri: str) -> str:
+    """Notes that the file at `uri` is not whole yet: the path of the note."""
+    directory = _shared_files_dir('unfinished')
+    os.makedirs(directory, exist_ok=True)
+    note = os.path.join(directory, os.urandom(16).hex())
+    with open(note, 'x', encoding='ascii') as f:
+        f.write(uri)
+    return note
+
+
+def _drop_unfinished_downloads() -> None:
+    """At the start of the app: deletes from Downloads the files that an earlier process was killed over. Only while a file is
+    pending: one that was finished is the person's, whatever a note says. Never raises."""
+    try:
+        try:
+            names = os.listdir(_shared_files_dir('unfinished'))
+        except FileNotFoundError:
+            return
+        for name in names:
+            note = os.path.join(_shared_files_dir('unfinished'), name)
+            try:
+                with open(note, encoding='ascii') as f:
+                    uri = f.read(200)
+                if re.fullmatch(r'content://media/[a-z0-9_-]+/downloads/[0-9]+', uri):
+                    jUri = autoclass('android.net.Uri')
+                    jpythonActivity.getContentResolver().delete(jUri.parse(uri), 'is_pending=1', None)
+            except Exception:
+                get_logger(__name__).exception('failed to delete an unfinished file from Downloads')
+            _remove_file(note)
+    except Exception:
+        get_logger(__name__).exception('failed to look for unfinished files')
 
 
 def _detach_thread_from_java() -> None:
@@ -375,7 +508,7 @@ class _LogRun:
         self.title = title  # of the system "Share"
         self.filename = filename
         self.collect = collect  # (is given what to call between the parts of its work) -> the log, falsy: there is none
-        # (name of the file, the log, `each`: what the parts of the file go through) -> the uri of the new file in Downloads.
+        # (name of the file, the log, `each`: what the parts of the file go through) -> the new file in Downloads (_SavedFile).
         # (`each` is given, not kept in it: a run that holds itself would live until the garbage collector comes)
         self.save = save
         self.short_text = short_text  # of the log, for where no file can be shared
@@ -384,7 +517,8 @@ class _LogRun:
         # what the thread made: one of the three
         self.message = ''  # why there is nothing to share
         self.text = None  # type: Optional[str]
-        self.uri = None  # a Java object: made on the thread, taken out of here by the GUI thread (_on_full_log_ready)
+        # holds a Java object: made on the thread, taken out of here by the GUI thread (_on_full_log_ready)
+        self.saved = None  # type: Optional[_SavedFile]
 
     def on_window_gone(self) -> None:
         """The slot of the window: it closes, or it is destroyed. Platurum (BR-755): a method of the run, never a function
@@ -406,11 +540,18 @@ class _LogRun:
             yield chunk
 
 
-def _share_file(uri, title: str) -> None:
+def _share_file(saved: _SavedFile, title: str) -> None:
+    """The system "Share" with the copy of the file (saved.copy), never the file in Downloads."""
+    directory, name = os.path.split(saved.copy)
+    address = f'content://{jpythonActivity.getPackageName()}.sharedfile/{os.path.basename(directory)}/{name}'
+    uri = autoclass('android.net.Uri').parse(address)
     sendIntent = jIntent()
     sendIntent.setAction(jIntent.ACTION_SEND)
     sendIntent.setType('text/plain')
     sendIntent.putExtra(jIntent.EXTRA_STREAM, cast('android.os.Parcelable', uri))
+    # Android grants the addresses of the ClipData, not the one of EXTRA_STREAM; createChooser takes it, with the flag, from
+    # the intent as it is by then
+    sendIntent.setClipData(autoclass('android.content.ClipData').newRawUri(None, uri))
     sendIntent.addFlags(jIntent.FLAG_GRANT_READ_URI_PERMISSION)
     it = jIntent.createChooser(sendIntent, cast('java.lang.CharSequence', jString(title)))
     it.addFlags(jIntent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -1646,6 +1787,7 @@ class QEAppController(BaseCrashReporter, QObject):
 
         if self.isAndroid():
             self.bindIntent()
+            self._start_shared_files()
 
         self._want_close = False
 
@@ -2147,7 +2289,22 @@ class QEAppController(BaseCrashReporter, QObject):
 
         self._start_log_run(_LogRun(
             window=window, title=_('Platurum log'), filename='platurum-log', collect=collect,
-            save=lambda filename, text, each: _save_text_to_downloads(filename, text), short_text=short_text))
+            save=_save_text_to_downloads, short_text=short_text))
+
+    # Platurum (BR-767, BR-743): what earlier processes left of the files for "Share"
+    def _start_shared_files(self) -> None:
+        try:
+            if systemSdkVersion < 29:  # no file is shared there
+                return
+            _drop_unfinished_downloads()
+            _sweep_shared_copies()
+            follow_application_state(self._on_state_for_shared_files)
+        except Exception:  # (none is expected) nothing here is worth the start of the app
+            self.logger.exception('failed to look after the shared files')
+
+    def _on_state_for_shared_files(self, state) -> None:
+        if state == Qt.ApplicationState.ApplicationActive:
+            _sweep_shared_copies()
 
     # Platurum (BR-733): what "Share log file" and "Share full log file" have in common, from the consent on. The window
     # that asked stays open and says that the log is being collected; it closes when the file is ready, and the
@@ -2225,7 +2382,7 @@ class QEAppController(BaseCrashReporter, QObject):
         except BaseException:  # (none is expected; its traceback would hold Java objects while the thread detaches)
             self.logger.exception('the thread of a log ended in an unexpected way')
             run.message = _('Could not collect the log')
-        # The thread goes on holding the run, not what is in run.uri: that is the GUI thread's to take, and to let go of
+        # The thread goes on holding the run, not what is in run.saved: that is the GUI thread's to take, and to let go of
         _detach_thread_from_java()
         self._ended_log_runs.append(run)  # (whole, before the signal)
         self._fullLogReady.emit()
@@ -2250,11 +2407,11 @@ class QEAppController(BaseCrashReporter, QObject):
                 run.text = run.short_text(log)
                 return
             run.filename = f'{run.filename}-{time.strftime("%Y%m%d-%H%M%S")}.txt'
-            uri = run.save(run.filename, log, run.each)
+            saved = run.save(run.filename, log, run.each)
             if run.cancelled:  # (here, while the next run waits for this one)
-                _delete_from_downloads(uri)
+                _drop_saved_file(saved)
                 return
-            run.uri = uri
+            run.saved = saved
         except _LogRunCancelled:
             return
         except Exception as e:
@@ -2266,27 +2423,27 @@ class QEAppController(BaseCrashReporter, QObject):
         closed before this has cancelled it for good. (The signal emitted by someone else finds no run here.)"""
         while self._ended_log_runs:
             run = self._ended_log_runs.popleft()
-            uri, run.uri = run.uri, None  # (the thread may still hold the run: the file is this thread's alone)
+            saved, run.saved = run.saved, None  # (the thread may still hold the run: the file is this thread's alone)
             if run.cancelled:
-                if uri is not None:  # the window was closed after its thread had ended, before this was called
+                if saved is not None:  # the window was closed after its thread had ended, before this was called
                     try:
-                        threading.Thread(target=self._drop_log_file, args=([uri],), daemon=True, name='log-file').start()
+                        threading.Thread(target=self._drop_log_file, args=([saved],), daemon=True, name='log-file').start()
                     except RuntimeError:  # the system gives no thread: a file nobody asked for is worse than a pause
-                        _delete_from_downloads(uri)
+                        _drop_saved_file(saved)
                 continue
             self._log_run = None  # (before its window closes, which would cancel it)
             if run.window is not None:
                 run.window.close()
-            self._share_log_run(run, uri)
+            self._share_log_run(run, saved)
 
     @staticmethod
-    def _drop_log_file(uris: list) -> None:
-        """A thread of its own. The uri comes in a list, to be taken out of it: the arguments of a thread live longer
+    def _drop_log_file(files: list) -> None:
+        """A thread of its own. The file comes in a list, to be taken out of it: the arguments of a thread live longer
         than its work."""
-        _delete_from_downloads(uris.pop())
+        _drop_saved_file(files.pop())
         _detach_thread_from_java()
 
-    def _share_log_run(self, run: '_LogRun', uri) -> None:
+    def _share_log_run(self, run: '_LogRun', saved: Optional[_SavedFile]) -> None:
         if run.message:
             self.userNotify.emit('', run.message)
             return
@@ -2295,7 +2452,9 @@ class QEAppController(BaseCrashReporter, QObject):
                 self.doShare(run.text, run.title)
                 return
             self.userNotify.emit('', _('Saved to Downloads') + f': {run.filename}')
-            _share_file(uri, run.title)
+            # without a copy the file is in Downloads and is not shared: the app that got that one could delete it
+            if saved.copy is not None:
+                _share_file(saved, run.title)
         except Exception as e:
             self.logger.exception('failed to share the log file')
             self.userNotify.emit('', _('Could not save the log') + f': {e!r}')
@@ -2371,7 +2530,7 @@ class QEAppController(BaseCrashReporter, QObject):
             filename='platurum-full-log',
             collect=lambda between_parts: _collect_full_log(config, max_size=self.MAX_SHARED_LOG_SIZE,
                                                             between_parts=between_parts),
-            save=lambda filename, log, each: _save_chunks_to_downloads(filename, each(log.chunks())),
+            save=lambda filename, log, each: _save_chunks_to_downloads(filename, log.chunks(), each),
             short_text=lambda log: log.short_text()))
 
     @pyqtSlot(result=bool)

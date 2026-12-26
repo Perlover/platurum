@@ -6,17 +6,18 @@ Both windows, «Share log file» and «Share full log file»: after the consent 
 
 The scene is that of tests/qml/test_qml_full_log.py (the real SettingsTab, the product's QEAppController in a real
 engine; its docstring names the stand-ins), with these differences:
-- Downloads: the product's own _save_chunks_to_downloads, _save_text_to_downloads and _delete_from_downloads run, over a
-  stand-in of Android's resolver that keeps the files in a directory (`insert`, `openFileDescriptor`, `delete`);
+- Downloads: the product's own _save_chunks_to_downloads, _save_text_to_downloads and _drop_saved_file run, over a
+  stand-in of Android's resolver that keeps the files in a directory (`insert`, `openFileDescriptor`, `update`, `delete`;
+  a pending file has a hidden name there, as on Android 14); the copies to share are the product's, in a cache of the scene;
 - Java's objects are stand-ins that record when they are let go of: `uri freed`, and `freed too late` for any of them that
   a thread lets go of after it has left Java;
-- gates: the work can be held at five places: `collect` (before the end of the log is read), `write` (the file exists in
-  Downloads and nothing is written yet), `written` (the file is whole), `ended` (the thread has done its work and has not
+- gates: the work can be held at six places: `collect` (before the end of the log is read), `write` (the file exists in
+  Downloads and nothing is written yet), `copy` (it is written, and its copy is not), `written` (the file is whole), `ended` (the thread has done its work and has not
   told the GUI thread yet; the call that leaves Java stands there, and is not made), `told` (it has told it, and has
   not come to its end);
 - a record of what happened, in its order, and whether it happened on the GUI thread: `frame` (a picture was shown;
   with it, whether the window said by then that the log is collected), `read` (a log file is opened by the thread of
-  a run), `insert`, `write`, `delete`, `share`.
+  a run), `insert`, `write`, `copy` (the file is read back), `publish`, `delete`, `share`.
 The expected values are literals of the brief (the words, the order, what is left) typed here.
 NOT measured here, only on the device: Android's own resolver and «Share» window, and the way of the back gesture
 through main.qml (the cells call what that handler calls, doClose() of the window on top).
@@ -182,17 +183,19 @@ _SCENE_EXTRA = r'''
 
 _SAVES_AT = '''qeapp._save_chunks_to_downloads = save
 qeapp._save_text_to_downloads = save_text
-qeapp._share_file = lambda uri, title: shared.append({'uri': uri, 'title': title})
+qeapp._share_file = lambda file, title: shared.append({'copy': file.copy, 'title': title})
 '''
 _SAVES = r'''
 import tempfile
 events = []  # what happened, in its order: [what, on the GUI thread?, more]
-gates = {name: threading.Event() for name in ('collect', 'write', 'written', 'ended', 'told')}
+gates = {name: threading.Event() for name in ('collect', 'write', 'copy', 'written', 'ended', 'told')}
 for gate in gates.values():
     gate.set()
 downloads = tempfile.mkdtemp(dir=args['path'])
+cache = tempfile.mkdtemp(dir=args['path'])
 files = {}  # uri -> path
-fail_write = []
+names = {}  # uri -> the name it gets when it is whole
+fail_write, fail_copy = [], []
 
 
 def happened(what, more=None):
@@ -219,54 +222,81 @@ class Uri(JavaObject):
     def __init__(self, text):
         self.text = text
 
+    def toString(self):
+        return self.text
+
+
+class Integer(JavaObject):
+    def __init__(self, value):
+        self.value = value
+
 
 class Values(JavaObject):
     def __init__(self):
         self.values = {}
 
     def put(self, name, value):
+        assert isinstance(value, (str, Integer)), 'pyjnius: No methods called put matching your arguments'
         self.values[name] = value
 
 
 class Descriptor(JavaObject):
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, path, mode):
+        self.path, self.mode = path, mode
 
     def detachFd(self):
-        return os.open(self.path, os.O_WRONLY)
+        return os.open(self.path, {'w': os.O_WRONLY, 'r': os.O_RDONLY}[self.mode])
 
 
 class Resolver(JavaObject):
     def insert(self, base, values):
         assert base == 'content://media/external/downloads' and values.values['mime_type'] == 'text/plain'
-        path = os.path.join(downloads, values.values['_display_name'])
-        n = 0
-        while os.path.exists(path + (f' ({n})' if n else '')):  # as Android names a second file of one name
-            n += 1
-        path += f' ({n})' if n else ''
-        open(path, 'x').close()
+        assert values.values['is_pending'].value == 1
         uri = f'{base}/{len(events)}'
-        files[uri] = path
+        names[uri] = values.values['_display_name']
+        files[uri] = os.path.join(downloads, f'.pending-{len(events)}-{names[uri]}')
+        open(files[uri], 'x').close()
         happened('insert', uri)
         return Uri(uri)
 
     def openFileDescriptor(self, uri, mode):
-        assert mode == 'w'
-        reached('write')
-        happened('write', uri.text)
-        if fail_write:
+        place, fails = {'w': ('write', fail_write), 'r': ('copy', fail_copy)}[mode]
+        reached(place)
+        happened(place, uri.text)
+        if fails:
             raise OSError('no room')
-        return Descriptor(files[uri.text])
+        return Descriptor(files[uri.text], mode)
+
+    def update(self, uri, values, where, args):
+        assert (list(values.values), values.values['is_pending'].value, where, args) == (['is_pending'], 0, None, None)
+        path = os.path.join(downloads, names[uri.text])
+        n = 0
+        while os.path.exists(path + (f' ({n})' if n else '')):  # as Android names a second file of one name
+            n += 1
+        path += f' ({n})' if n else ''
+        os.rename(files[uri.text], path)
+        files[uri.text] = path
+        happened('publish', uri.text)
+        return 1
 
     def delete(self, uri, where, args):
+        assert (where, args) == (None, None)
         os.remove(files.pop(uri.text))
         happened('delete', uri.text)
         return 1
 
 
+class Directory(JavaObject):
+    def getAbsolutePath(self):
+        return cache
+
+
 class Activity:
     def getContentResolver(self):
         return Resolver()
+
+    def getCacheDir(self):
+        return Directory()
 
 
 class MediaDownloads:
@@ -275,15 +305,15 @@ class MediaDownloads:
 
 before_the_thread = qeapp.what_identifies_us_in_logs, qeapp.log_sharing_key
 qeapp.autoclass = {'android.provider.MediaStore$Downloads': MediaDownloads,
-                   'android.content.ContentValues': Values}.__getitem__
+                   'android.content.ContentValues': Values, 'java.lang.Integer': Integer}.__getitem__
 qeapp.jpythonActivity = Activity()
 save_chunks = qeapp._save_chunks_to_downloads
 
 
-def gated_save_chunks(filename, chunks):
-    uri = save_chunks(filename, chunks)
+def gated_save_chunks(filename, chunks, each=iter):
+    saved = save_chunks(filename, chunks, each)
     reached('written')
-    return uri
+    return saved
 
 
 qeapp._save_chunks_to_downloads = gated_save_chunks
@@ -297,9 +327,11 @@ def leave_java():  # (the last thing a thread does before it tells the GUI)
 qeapp._detach_thread_from_java = leave_java
 
 
-def share_file(uri, title):
-    happened('share', uri.text)
-    shared.append({'uri': uri.text, 'title': title, 'size': os.path.getsize(files[uri.text])})
+def share_file(saved, title):
+    happened('share')
+    assert saved.copy.startswith(cache + '/shared/copies/')
+    with open(saved.copy, encoding='utf-8') as f:
+        shared.append({'name': os.path.basename(saved.copy), 'title': title, 'text': f.read()})
 
 
 qeapp._share_file = share_file
@@ -381,6 +413,14 @@ _STEP = r'''
         return list(events)
     if op == 'downloads':   # the files there: name -> text
         return {name: open(os.path.join(downloads, name), encoding='utf-8').read() for name in os.listdir(downloads)}
+    if op == 'private':     # what is left in the app's own storage: the names of the copies, how many notes
+        shared_files = os.path.join(cache, 'shared')
+        here = {d: [f for _, _, found in os.walk(os.path.join(shared_files, d)) for f in found]
+                for d in ('copies', 'unfinished')}
+        return [sorted(here['copies']), len(here['unfinished'])]
+    if op == 'fail_copy':
+        fail_copy[:] = [1] if arg else []
+        return None
     if op == 'idle':        # until no thread of a run is left and the GUI thread has heard of all
         t0 = time.monotonic()
         while (any(t.name == 'log-file' for t in threading.enumerate()) or controller._ended_log_runs
@@ -524,7 +564,7 @@ class TestTheWindowSaysThatTheLogIsCollected(Scenes):
                 self.assertRegex(filename, '^' + name + r'-\d{8}-\d{6}\.txt$')
                 self.assertTrue(text.startswith(first), text[:80])
                 self.assertEqual(GOLDEN_NODE_A in text, row == FULL)
-                self.assertEqual(shared[0]['size'], len(text.encode()))  # (whole when it was shared)
+                self.assertEqual((shared[0]['name'], shared[0]['text']), (filename, text))  # (whole when it was shared)
                 self.assertEqual(counts['toasts'], ['Saved to Downloads: ' + filename])
 
     def test_the_person_sees_it_before_any_log_is_read_and_the_gui_thread_does_none_of_the_work(self):
@@ -576,7 +616,8 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
     """Acceptance 4: whatever closes the window, wherever the work is."""
 
     # where the work is held -> what is left to undo in Downloads by the time it goes on
-    PLACES = {'collect': [], 'write': ['insert', 'write', 'delete'], 'written': ['insert', 'write', 'delete'],
+    PLACES = {'collect': [], 'write': ['insert', 'write', 'delete'], 'copy': ['insert', 'write', 'delete'],
+              'written': ['insert', 'write', 'delete'],
               'ended': ['insert', 'write', 'delete']}
 
     def _cancelled(self, row):
@@ -584,7 +625,7 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
         for place in self.PLACES:
             for way in WAYS.values():
                 part = [['forget', None], ['gate', [place, True]], tap(row), consent(row), ['until', 'at ' + place], way,
-                        NOW, ['counts', None], ['gate', [place, False]], ['idle', None], *SHARED]
+                        NOW, ['counts', None], ['gate', [place, False]], ['idle', None], ['private', None], *SHARED]
                 n = len(part)
                 steps += part
         # ... and then, in the same process, a run that is not cancelled: the row works
@@ -597,7 +638,8 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
                 self.assertEqual(r[6], {'windows': 0})  # closed while the work was still held
                 self.assertEqual((r[7]['busy'], r[7]['consent']), (False, False))
                 self.assertTrue(r[9])
-                shared, files, counts, events = r[10:14]
+                self.assertEqual(r[10], [[], 0])  # BR-767: no copy either, wherever the work was
+                shared, files, counts, events = r[11:15]
                 self.assertEqual((shared, files, counts['toasts'], counts['plain']), ([], {}, [], 0))
                 self.assertEqual([e[0] for e in events if e[0] in ('insert', 'write', 'delete', 'share')],
                                  self.PLACES[place])
@@ -606,6 +648,7 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
                 # had done its work already, another does
                 order = [e[0] for e in events if e[0] in ('delete', 'at ended')]
                 self.assertEqual(order, {'collect': ['at ended'], 'write': ['delete', 'at ended'],
+                                         'copy': ['delete', 'at ended'],
                                          'written': ['delete', 'at ended'],
                                          'ended': ['at ended', 'delete', 'at ended']}[place])
         shared, files, counts, _ = results[-4:]
@@ -625,10 +668,12 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
             for outcome, (steps, happens) in {
                     'shared': ([['until', 'share'], ['settle', 0.5]], ['insert', 'share']),
                     'not saved': ([['until', 'at told'], ['settle', 0.5]], ['insert', 'delete']),
+                    'no copy': ([['until', 'at told'], ['settle', 0.5]], ['insert']),
                     'closed late': ([['until', 'at ended'], WAYS['the button'], ['gate', ['ended', False]],
                                      ['until', 'delete'], ['settle', 0.5]], ['insert', 'delete'])}.items():
                 with self.subTest(row=row, outcome=outcome):
-                    events = self.play([['no_gc', None], ['fail_write', outcome == 'not saved'], ['gate', ['ended', outcome == 'closed late']],
+                    events = self.play([['no_gc', None], ['fail_write', outcome == 'not saved'],
+                                        ['fail_copy', outcome == 'no copy'], ['gate', ['ended', outcome == 'closed late']],
                                         ['gate', ['told', True]], tap(row), consent(row), *steps,
                                         ['gate', ['told', False]], ['idle', None], ['events', None]])[-1]
                     self.assertEqual([e[2] for e in events if e[0] == 'freed too late'], [])
@@ -681,8 +726,8 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
                 happened = [e for e in events if e[0] in ('insert', 'delete', 'share')]
                 self.assertEqual([e[0] for e in happened], ['insert', 'delete', 'insert', 'share'])
                 self.assertEqual(happened[0][2], happened[1][2])
-                self.assertEqual(happened[2][2], happened[3][2])
                 self.assertEqual((len(shared), len(files), len(counts['toasts'])), (1, 1, 1))
+                self.assertEqual([(s['name'], s['text']) for s in shared], list(files.items()))  # a copy of that file
                 self.assertRegex(list(files)[0], r'^platurum-full-log-' if asked == FULL else r'^platurum-log-')
 
     def test_a_tap_on_yes_of_a_window_that_is_being_closed_is_no_consent(self):
@@ -714,6 +759,21 @@ class TestNoFileToShare(Scenes):
                     self.assertEqual((shared, files, counts['toasts'], counts['busy']), ([], {}, [message], False))
                     self.assertEqual((len(r[-4]), len(r[-3])), (1, 1))
 
+
+    def test_a_copy_that_cannot_be_made_keeps_the_file_and_opens_no_share(self):
+        """BR-767: the file in Downloads itself is never handed over, the app that got it could delete it"""
+        for row, name in ((FULL, 'platurum-full-log'), (ANONYMISED, 'platurum-log')):
+            with self.subTest(row=row):
+                r = self.play([['fail_copy', True], tap(row), consent(row), ['idle', None], NOW, ['private', None],
+                               *SHARED, ['fail_copy', False], ['forget', None], tap(row), consent(row), ['idle', None],
+                               *SHARED])
+                self.assertEqual((r[3], r[4], r[5]), (True, {'windows': 0}, [[], 0]))
+                shared, files, counts, _ = r[6:10]
+                (filename, text), = files.items()
+                self.assertRegex(filename, '^' + name + r'-\d{8}-\d{6}\.txt$')
+                self.assertEqual(GOLDEN_NODE_A in text, row == FULL)
+                self.assertEqual((shared, counts['toasts'], counts['busy']), ([], ['Saved to Downloads: ' + filename], False))
+                self.assertEqual(len(r[-4]), 1)  # and the next one is shared
 
     def test_an_anonymised_log_that_fails_before_its_thread_starts(self):
         for function in ('what_identifies_us_in_logs', 'log_sharing_key'):

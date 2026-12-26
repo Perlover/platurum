@@ -1,5 +1,5 @@
-"""S34 share-log (BR-747; the behaviour: BR-733): «Share log file» and «Share full log file» on a real Android. The log is
-collected and its file written by a thread of its own; that thread, and the one that deletes the file of a cancelled
+"""S34 share-log (BR-747; the behaviour: BR-733, BR-767, BR-743): «Share log file» and «Share full log file» on a real
+Android. The log is collected and its file written by a thread of its own; that thread, and the one that deletes the file of a cancelled
 request, call Java - what ends the app there (an abort of the Java VM) no desktop run can see.
 
 Stand Ф0. INJECTED: the app's log directory gets SEED_FILES files of an invented log (`seeded`, names older than any real
@@ -11,18 +11,40 @@ For the anonymised log, then for the full one:
            «Share» and no new file in Download;
   share  - the row -> the consent -> the window stays, its button off and saying «Collecting the log...» -> the system
            chooser resumed (`dumpsys activity activities`) -> BACK: the window is closed; one new file in Download, its
-           name the log's, with the line of the app's version (Android's versionName), the same bytes on the disk and for
-           the app it is shared with; the full log's holds the end of the invented log whole.
-Then «Cancel» pressed the moment the full log's file appears in Download, WRITE_TRIES times at most (a loop on the device
-presses; it asks only whether the name is there, and reads no size): the file must go. Whether a press landed there is luck, so that it did is a diagnostic; what it leaves is not.
+           name the log's, with the line of the app's version (Android's versionName), the same bytes on the disk and
+           through Android's list of Downloads; the full log's holds the end of the invented log whole.
+  then the app that was given it plays a file manager told to «Replace» in the same Download (BR-767): it deletes the file of
+           that name and only then copies what it was given. The address is read from Android's list of grants while the
+           chooser is open; root reads it (root needs no grant: who holds one is told by that list).
+Then «Cancel» pressed the moment the full log's file appears in Download under its hidden name, WRITE_TRIES times at most (a
+loop on the device presses; it asks only whether the name is there, and reads no size): the file must go. Whether a press landed there is luck, so that
+it did is a diagnostic; what it leaves is not.
+Then a slow receiver: a real app picked in the chooser (TARGET), the wallet's own process killed, and only then the address is
+read; then the process that reads the copies out killed too, and the address read once more. (Android ends the picked app
+with that second one, if it has the copy open: its rule for any provider, README, «Measured 26.12.2026».) And the wallet
+killed over the full log's file: stopped by a loop on the device at the sight of a hidden file with something in it, or of
+one in view; killed while it is hidden; started again. (A stop that came too late is tried again; never landed: a harness
+error.)
 Named checks, each with its fault:
   s34.collecting - the window stays while the work lasts, its button off, «Collecting the log...» on it, both logs
                    <- s34-button-on, s34-full-button-on [qml];
   s34.shared     - the chooser, the window closed on return, the file, both logs (no fault of its own);
   s34.cancelled  - no «Share», no file after a cancel, both logs <- s34-cancel-keeps-file [py]; and after a
                    «Cancel» at the sight of the file (no fault turns that part red);
-  s34.alive      - one process from before the first tap to ALIVE_S after the last one <- s34-window-slot [py]: the crash of 1.4.9 (BR-755),
-                   which this check was the first to see.
+  s34.alive      - one process from before the first tap to ALIVE_S after the last one of these requests (before the two that
+                   end in a kill) <- s34-window-slot [py]: the crash of 1.4.9 (BR-755),
+                   which this check was the first to see;
+  s34.replaced   - after «Replace» Download holds every byte again, and the receiver is told the file's name and size, both
+                   logs <- s34-shares-downloads [py];
+  s34.access     - the address is refused to an app without a grant (the shell's uid), in Android's words; root, which passes
+                   Android by, is refused by the wallet's own class at every address but the one of the copy, and may not
+                   write there (no fault: they are Python and QML, the rule is Java and the manifest);
+  s34.slow       - the wallet dead, every byte is at the address; with both processes dead the one that reads them out comes up
+                   by itself; the wallet is not started for either. The picked app lives on and holds the grant: judged when
+                   there is one, else the diagnostic s34.target says «not measured» and why
+                   <- s34-copy-gone-early [py];
+  s34.killed     - nothing of the file is seen in Download, and after a start of the app the hidden piece is gone too
+                   <- s34-piece-in-view [py].
 The work is seen from outside: a loop on the device reads every thread of the app (/proc/<pid>/task/*/stat); the thread that
 was born after the consent and used the processor is the work. A cancel pressed when that thread was not alive proves
 nothing: a harness error, never green.
@@ -41,10 +63,11 @@ from emutest.runner import Check
 ID = 'S34'
 TITLE = 'share-log'
 FAULTS = {'s34-button-on': 's34.collecting', 's34-full-button-on': 's34.collecting', 's34-cancel-keeps-file': 's34.cancelled',
-          's34-window-slot': 's34.alive'}
+          's34-window-slot': 's34.alive', 's34-shares-downloads': 's34.replaced', 's34-copy-gone-early': 's34.slow',
+          's34-piece-in-view': 's34.killed'}
 STIMULI = ()
-NAMED = ('s34.collecting', 's34.shared', 's34.cancelled', 's34.alive')
-NO_RETRY = ('s34.cancelled', 's34.alive')        # one red of them is the defect (runner.smoke)
+NAMED = ('s34.collecting', 's34.shared', 's34.replaced', 's34.access', 's34.cancelled', 's34.alive', 's34.slow', 's34.killed')
+NO_RETRY = ('s34.replaced', 's34.access', 's34.cancelled', 's34.alive', 's34.killed')  # one red is the defect (runner.smoke)
 
 COLLECTING = 'Collecting the log...'             # BR-733, the owner's decision on the words
 SWITCH = 'Write a log file, to send it to the developers if something goes wrong'
@@ -62,6 +85,12 @@ MIN_TICKS = 10                                   # 1/100 s of processor time: a 
 WRITE_TRIES = 2
 CHOOSER_S = 30                                   # from the end of the work to the system chooser (seen: 0.2–0.7 s)
 ALIVE_S = 15
+AUTHORITY = PKG + '.sharedfile'
+# a real app on the first page of the chooser that keeps the window it was given the file in, and so the grant (README,
+# «Measured 26.12.2026»): its name there, its package, the process of that window
+TARGET = ('Nearby Share', 'com.google.android.gms', 'com.google.android.gms.ui')
+ON_DISK = '/data/media/0/Download'               # Download under FUSE: only root looks there
+STOP_LOOP = '/data/local/tmp/s34-stop.sh'
 
 
 class Stop(Exception):
@@ -171,8 +200,8 @@ def judge_collecting(trees, end) -> str:
 
 
 def judge_file(pattern, new, reads, want, whole=b'') -> str:
-    """new: the names Download gained; reads: {'disk', 'provider': the bytes of that one file, read under FUSE and as the app
-    that is given the file reads it}; want: the version its log must name; whole: what must stand in it unbroken"""
+    """new: the names Download gained; reads: {'disk', 'provider': the bytes of that one file, read under FUSE and by its
+    address in Android's list of Downloads (not what a «Share» gives: `receive`)}; want: the version its log must name; whole: what must stand in it unbroken"""
     if len(new) != 1 or not re.fullmatch(pattern, new[0]):
         return f'expected one new file {pattern} in Download, got {new}'
     disk, given = reads['disk'], reads['provider']
@@ -183,12 +212,64 @@ def judge_file(pattern, new, reads, want, whole=b'') -> str:
     if whole not in disk:
         return f'{new[0]} ({len(disk)} bytes) does not hold the {len(whole)} bytes of the log\'s end unbroken'
     if given != disk:
-        return f'{new[0]}: {len(disk)} bytes on the disk, another {len(given)} for the app it is shared with'
+        return f'{new[0]}: {len(disk)} bytes on the disk, another {len(given)} through Android\'s list of Downloads'
     return ''
 
 
 def versions(data: bytes) -> list:
     return sorted({v.decode(errors='replace') for v in re.findall(rb'Platurum version: (\S+)', data)})
+
+
+_GRANT = re.compile(r'UriPermission\{\S+ (\S+) \[user \d+\]\}\s*\n\s*targetUserId=\d+ sourcePkg=\S+ targetPkg=(\S+)')
+
+
+def grants_of(dump: str) -> list:
+    """`dumpsys activity permissions`: [(address, the package that holds a grant of it)]"""
+    return _GRANT.findall(dump)
+
+
+def given(grants, name) -> list:
+    """of them those of the copy of the file `name`: [(address, holder)]"""
+    return [(u, who) for u, who in grants if re.fullmatch(rf'content://{re.escape(AUTHORITY)}/[^/]+/{re.escape(name)}', u)]
+
+
+def judge_replaced(name, before, after, rows) -> str:
+    """before, after: the bytes of the file in Download; rows: `content query` of the address, in several ways"""
+    if after != before:
+        return f'{name} had {len(before)} bytes; after «Replace» in the same folder {len(after)}: {after[:200]!r}'
+    for row in rows:
+        m = re.search(r'_display_name=(.*), _size=(\d+)\s*$', row, re.M)
+        if not m or (m.group(1), int(m.group(2))) != (name, len(before)):
+            return f'{name}, {len(before)} bytes; the app it is shared with is told {row.strip()[:200]!r}'
+    return ''
+
+
+def judge_access(answers) -> str:
+    """answers: [(who asked for what, the answer, the words of the refusal it must hold)]"""
+    bad = [f'{what}: {answer.strip()[:200]!r}' for what, answer, words in answers if words not in answer]
+    return '; '.join(bad)
+
+
+def judge_slow(holders, target, pids, data, want, processes) -> str:
+    """the wallet's own process was killed. holders: who holds a grant of the address; pids: the picked app's before and after;
+    data: what is read there; processes: the wallet's (names), once it was read"""
+    bad = []
+    if pids[0] is None or pids[0] != pids[1]:
+        bad.append(f'{target} did not live through it: its process {pids[0]}, then {pids[1]}')
+    if target not in holders:
+        bad.append(f'{target} holds no grant any more (held by {holders})')
+    bad.append(judge_alone(data, want, processes))
+    return '; '.join(b for b in bad if b)
+
+
+def judge_alone(data, want, processes) -> str:
+    """what is read at the address, and by whom: the process of the provider, never the wallet itself"""
+    bad = []
+    if data != want:
+        bad.append(f'{len(data)} bytes of {len(want)} at the address: {data[:200]!r}')
+    if processes != [f'{PKG}:sharedfile']:
+        bad.append(f'the processes of the wallet then: {processes}')
+    return '; '.join(bad)
 
 
 def told(reads: dict) -> str:
@@ -214,6 +295,7 @@ class Run:
         self.why = 'the run stopped before it'
         self.done = set()
         self.unread = []
+        self.killed = False                      # by this scenario
         self.logcat_from = ctx.dev.logcat_offset()
 
     def red(self, cid, msg):
@@ -229,8 +311,10 @@ class Run:
         for cid in NAMED:
             if cid in self.reds:
                 c = Check(cid, False, '; '.join(self.reds[cid]))
-            elif cid in self.done:
+            elif cid in self.done and self.greens[cid]:
                 c = Check(cid, True, '; '.join(self.greens[cid]))
+            elif cid in self.done:               # the run went by it
+                c = Check(cid, False, 'nothing was judged', kind='missing')
             else:
                 c = Check(cid, False, self.why, kind='missing')
             c.evidence = self.evidence.get(cid)
@@ -244,7 +328,7 @@ class Run:
         else in the logcat is judged as ever"""
         ctx = self.ctx
         now = ctx.dev.pid()
-        if now == self.pid:
+        if now == self.pid or self.killed:
             return
         time.sleep(3)                            # the crash dump is written after the death
         now = ctx.dev.pid()                      # asked twice: one empty answer of adb is no death
@@ -278,7 +362,8 @@ class Run:
         return {l.strip() for l in out.split('\n') if l.strip()}
 
     def drop_files(self):
-        self.ctx.dev.shell(f'rm -f {places.DOWNLOAD}/platurum-log-* {places.DOWNLOAD}/platurum-full-log-*', check=False)
+        self.ctx.dev.shell(f'rm -f {places.DOWNLOAD}/platurum-log-* {places.DOWNLOAD}/platurum-full-log-* '
+                           f'{places.DOWNLOAD}/.pending-*-platurum-*', check=False)
 
     def tapped(self, since: int, it):
         """(the app's time of the first press on the item after the index, the index of the next). The GUI thread shares the
@@ -403,7 +488,7 @@ class Run:
 
     def cancel(self, log):
         """«Cancel» while «Collecting the log...» stands"""
-        ctx, before = self.ctx, self.files()
+        ctx, before, copies = self.ctx, self.files(), self.copies()
         since, taps = self.ask(log)
         _, its = self.collecting(log)
         button = self.cancel_button(log, its)
@@ -420,6 +505,9 @@ class Run:
             self.back_to_app()
         if new:
             self.red('s34.cancelled', f'{log}: {new} in Download after «Cancel»')
+        kept = self.copies() - copies
+        if kept:
+            self.red('s34.cancelled', f'{log}: {len(kept)} copies to share are kept after «Cancel»')
         if not self.window_gone(log):
             self.red('s34.cancelled', f'{log}: the window is still open after «Cancel»')
             raise Stop()
@@ -454,6 +542,7 @@ class Run:
             self.red('s34.shared', f'{log}: no chooser after the work had ended (resumed: {comp})')
         else:
             time.sleep(1)
+            grants = self.grants(log)
             self.back_to_app()
         self.alive(f'{log}: after the «Share»')
         if not self.window_gone(log):
@@ -471,12 +560,229 @@ class Run:
                 ctx.write_text(f's34-{new[0]}-end.txt', reads['disk'][-200_000:].decode(errors='replace'))
         else:
             self.greens['s34.shared'].append(f'{log}: {new[0]} {len(reads["disk"])} bytes, version {self.version}')
+        if len(new) == 1 and 'ChooserActivity' in comp:
+            self.receive(log, new[0], grants, reads['disk'])
         own = {n: b for n, b in ctx.dev.app_log_sizes().items() if '/electrum_log_20200101T' not in n}
         self.note('s34.file', f'{log}: {told(reads)}; the app\'s own logs {sum(own.values())} bytes in {len(own)} files; the '
                               f'work {work["last"] - work["first"]:.1f} s ({work["ticks"] / 100:.1f} s of processor)')
 
+    def grants(self, why) -> list:
+        """the grants Android lists now, kept in the evidence"""
+        dump = self.ctx.dev.shell('dumpsys activity permissions', check=False)
+        self.ctx.write_text(f's34-grants-{why}-{time.time_ns()}.txt', dump)
+        return grants_of(dump)
+
+    def copies(self) -> set:
+        """the copies to share that the wallet keeps now: their directories (`receive` proves that this look sees one)"""
+        out = self.ctx.dev.runas('ls cache/shared/copies 2>/dev/null; echo end', check=False).decode(errors='replace').split()
+        if out[-1:] != ['end']:
+            raise HarnessError(f'S34: the wallet\'s own storage was not read: {out[-3:]}')
+        return set(out[:-1])
+
+    def on_disk(self, name) -> bytes:
+        return self.ctx.dev.adb('exec-out', f'su 0 cat {ON_DISK}/{name} 2>/dev/null', timeout=120, check=False)
+
+    def at(self, address, uid='su 0 ') -> bytes:
+        """what `content read` of the address answers, its error included"""
+        return self.ctx.dev.adb('exec-out', f"{uid}content read --uri '{address}' 2>&1", timeout=120, check=False)
+
+    def receive(self, log, name, grants, before):
+        """the receiver: who may read, then «Replace»"""
+        dev, found = self.ctx.dev, given(grants, name)
+        if not found:
+            self.red('s34.replaced', f'{log}: while the chooser was open nobody held a grant of a copy of {name}: {grants}')
+            self.why = 'not reached: s34.replaced is red'
+            raise Stop()
+        address, holder = found[0]
+        self.note('s34.given', f'{log}: {address}, the grant held by {[who for _, who in found]}')
+        if address.split('/')[-2] not in self.copies():
+            raise HarnessError(f'S34: the copy of {name} is not seen in the wallet\'s storage: a kept one would not be either')
+        self.access(log, address)
+        dev.shell(f'rm -f {places.DOWNLOAD}/{name}')
+        if name in self.files():
+            raise HarnessError(f'S34: {name} could not be deleted from Download')
+        rows = [dev.shell(f"su 0 content query --uri '{address}'{asked} 2>&1", check=False)
+                for asked in (' --projection _display_name:_size:flags', '')]    # as the chooser asks; every column there is
+        dev.shell(f"su 0 sh -c 'content read --uri {address} > {places.DOWNLOAD}/{name}' 2>&1", timeout=120, check=False)
+        bad = judge_replaced(name, before, self.on_disk(name), rows)
+        if bad:
+            self.red('s34.replaced', f'{log}: {bad}')
+        else:
+            self.greens['s34.replaced'].append(f'{log}: {name}, {len(before)} bytes again, name and size told')
+
+    def access(self, log, address):
+        """the address of the copy, whole and broken"""
+        base, token, name = address.rsplit('/', 2)
+        ours = 'no shared file at this address'
+        answers = [('the shell, without a grant', self.at(address, uid='').decode(errors='replace'), 'Permission Denial')]
+        for what, path in {'a way up': f'{token}/..%2F..%2F..%2F..%2Ffiles%2Fdata%2Fconfig', 'dots': f'{token}/..',
+                           'the notes': '..%2Funfinished', 'one part more': f'{token}/{name}/{name}', 'no name': token,
+                           'another name': f'{token}/x{name}', 'another copy': f'{"0" * 32}/{name}'}.items():
+            answers.append((f'root, {what}', self.at(f'{base}/{path}').decode(errors='replace'), ours))
+        wrote = self.ctx.dev.shell(f"echo x | su 0 content write --uri '{address}' 2>&1", check=False)
+        answers.append(('root, to write', wrote, 'a shared file can only be read'))
+        bad = judge_access(answers)
+        if bad:
+            self.red('s34.access', f'{log}: {bad}')
+        else:
+            self.greens['s34.access'].append(f'{log}: {len(answers)} refusals')
+
+    def pick(self, address) -> str:
+        """TARGET pressed on the first page of the chooser: '' once it holds the grant of the address, else why there is no
+        real app to look at. S34 is a gate of every release: it does not hang on the system's window"""
+        label, package, _ = TARGET
+        hit = [n for n in places.uia_nodes(self.ctx) if n['pkg'] != PKG and n['text'] == label]
+        if not hit:
+            return f'no «{label}» in the chooser'
+        self.ctx.dev.tap(*hit[0]['center'])
+        t0 = time.time()
+        while 'ChooserActivity' in self.resumed():
+            if time.time() - t0 > 20:
+                return f'a tap on «{label}» did not leave the chooser'
+            time.sleep(0.5)
+        time.sleep(2)
+        return '' if (address, package) in self.grants('picked') else f'«{label}» was picked and holds no grant'
+
+    def hand_over(self, log='anonymised') -> dict:
+        """a log shared, a real app picked for it: {'address', 'want' (the bytes of the file), 'none' (why there is no such
+        app), 'pid' (of its window)}"""
+        before = self.files()
+        self.ask(log)
+        t0 = time.time()
+        while 'ChooserActivity' not in self.resumed():
+            if time.time() - t0 > WORK_S:
+                raise HarnessError('S34: no chooser for the slow receiver')
+            self.alive(f'{log}: before the slow receiver')
+            time.sleep(0.5)
+        time.sleep(1)
+        (name,) = sorted(self.files() - before) or ['']
+        want, found = self.on_disk(name), given(self.grants('slow'), name)
+        if not want or not found:
+            raise HarnessError(f'S34: a «Share» without a grant of a copy of {name!r} ({len(want)} bytes)')
+        none = self.pick(found[0][0])
+        return {'address': found[0][0], 'want': want, 'none': none, 'pid': self.pid_of(TARGET[2])}
+
+    def pid_of(self, process):
+        out = self.ctx.dev.shell(f'pidof {process}', check=False).split()
+        return int(out[0]) if out else None
+
+    def ours(self) -> list:
+        """the names of the wallet's processes"""
+        return sorted(l.split()[-1] for l in self.ctx.dev.shell('ps -A -o PID,NAME', check=False).split('\n') if PKG in l)
+
+    def kill(self, process):
+        """one process of the wallet, by its name"""
+        pid = self.pid_of(process)
+        if pid is None:
+            raise HarnessError(f'S34: no process {process} to kill')
+        self.ctx.dev.stopped_pids.add(pid)
+        self.killed = True
+        self.ctx.dev.shell(f'su 0 kill -9 {pid}', check=False)
+        time.sleep(3)
+        if self.pid_of(process) == pid:
+            raise HarnessError(f'S34: {process} outlived kill -9')
+
+    def slow(self):
+        """a receiver that reads late: the wallet is dead by then, then the process of the copies too"""
+        it = self.hand_over()
+        self.kill(PKG)
+        holders = [who for u, who in self.grants('after-the-kill') if u == it['address']]
+        pid = self.pid_of(TARGET[2])
+        data, ours = self.at(it['address']), self.ours()
+        bad = (judge_alone(data, it['want'], ours) if it['none'] else
+               judge_slow(holders, TARGET[1], (it['pid'], pid), data, it['want'], ours))
+        self.note('s34.target', f'not measured: {it["none"]}' if it['none'] else
+                  f'{TARGET[0]} was picked; the wallet killed: its process {it["pid"]}, then {pid}, a grant held by {holders}')
+        if not bad:
+            self.kill(PKG + ':sharedfile')
+            bad = judge_alone(self.at(it['address']), it['want'], self.ours())
+            bad = bad and f'after {PKG}:sharedfile was killed too: {bad}'
+        if bad:
+            self.red('s34.slow', bad)
+        else:
+            self.greens['s34.slow'].append(f'{len(it["want"])} bytes after the wallet was killed, and again after {PKG}:sharedfile was')
+        self.start_again()
+        self.done.add('s34.slow')
+
+    def start_again(self):
+        """the wallet that was killed here, started: a process of its own"""
+        self.ctx.dev.keyevent('3')
+        self.ctx.boot()
+        self.pid, self.killed = self.ctx.dev.pid(), False
+
+    def killed_over_the_file(self, log='full'):
+        """the wallet dies while the file is written"""
+        ctx, got = self.ctx, []
+        for _ in range(WRITE_TRIES):
+            self.drop_files()
+            before = self.files()
+            places.nav(ctx, 'Settings')
+            ctx.dev.adb('shell', '-T', f'cat > {STOP_LOOP}', data=(
+                f'n=0; while [ $n -lt 9000 ]; do '
+                f'for f in {ON_DISK}/.pending-*-platurum-full-log-* {ON_DISK}/platurum-full-log-*; do '
+                f'if [ -s "$f" ]; then kill -STOP {self.pid}; echo "seen $f"; exit; fi; done; n=$((n+1)); sleep 0.01; done; '
+                f'echo never\n').encode())
+            loop = subprocess.Popen([ADB, 'shell', f'su 0 sh {STOP_LOOP}'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL)
+            try:
+                since, _ = self.ask(log)
+                said = loop.communicate(timeout=WORK_S)[0].decode(errors='replace').strip()
+            finally:
+                loop.kill()
+            if not said.startswith('seen'):
+                raise HarnessError(f'S34: no file of the {log} log to stop the app over: {said!r}')
+            names = sorted(self.files() - before)
+            in_view = [n for n in names if not n.startswith('.pending-')]
+            size = len(self.on_disk(names[0])) if names else 0
+            if in_view or not size:              # whole already, or a piece that anyone can take; or nothing to judge
+                piece = self.on_disk(in_view[0]) if in_view else b''
+                ctx.dev.shell(f'su 0 kill -CONT {self.pid}', check=False)
+                self.ended(since)
+                t0 = time.time()
+                while time.time() - t0 < CHOOSER_S and 'ChooserActivity' not in self.resumed():
+                    time.sleep(0.5)
+                whole = self.on_disk(in_view[0]) if in_view else b''
+                if 'ChooserActivity' in self.resumed():
+                    self.back_to_app()
+                    self.window_gone(log)
+                if piece != whole:
+                    self.red('s34.killed', f'{in_view[0]} was seen in Download with {len(piece)} bytes of {len(whole)}')
+                    self.done.add('s34.killed')
+                    return
+                got.append('too late' if in_view else 'nothing in it')
+                continue
+            rows = self.rows()
+            ctx.dev.stopped_pids.update(ctx.dev.pids())
+            self.killed = True
+            self.close()
+            ctx.dev.shell(f'su 0 kill -9 {self.pid}', check=False)
+            time.sleep(3)
+            left = sorted(self.files() - before)
+            if [n for n in left if not n.startswith('.pending-')] or rows or self.rows():
+                self.red('s34.killed', f'killed over its file, the app left {left} in Download, listed for other apps: '
+                                       f'{rows or self.rows()}')
+            if left != names:
+                raise HarnessError(f'S34: Download changed by the kill itself: {names}, then {left}')
+            self.start_again()
+            t0 = time.time()
+            while time.time() - t0 < 10 and self.files() - before:
+                time.sleep(0.5)
+            after = sorted(self.files() - before)
+            notes = ctx.dev.runas('ls cache/shared/unfinished', check=False).decode(errors='replace').split()
+            if after or notes:
+                self.red('s34.killed', f'after a start of the app {after} is still in Download, notes of it: {notes}')
+            self.greens['s34.killed'].append(f'killed over {names} ({size} bytes by then): listed for nobody, gone after a start')
+            self.done.add('s34.killed')
+            return
+        raise HarnessError(f'S34: the app was never stopped over an unfinished file: {got}')
+
+    def rows(self) -> list:
+        """the files of the full log that Android lists for other apps in Download"""
+        out = self.ctx.dev.shell('content query --uri content://media/external/downloads --projection _display_name', check=False)
+        return re.findall(r'_display_name=(\S*platurum-full-log-\S+)', out)
+
     def read_file(self, name) -> dict:
-        """{reader: the file's bytes}: the disk, under FUSE; the provider, as an app that is given the file reads it; /sdcard"""
+        """{reader: the file's bytes}: the disk, under FUSE; Android's provider of Downloads; /sdcard"""
         dev = self.ctx.dev
         rows = dev.shell('content query --uri content://media/external/downloads --projection _id:_display_name', check=False)
         m = re.search(rf'_id=(\d+), _display_name={re.escape(name)}\s*$', rows, re.M)
@@ -490,14 +796,16 @@ class Run:
         ctx, got = self.ctx, []
         for _ in range(WRITE_TRIES):
             self.drop_files()
-            before = self.files()
+            before, copies = self.files(), self.copies()
             since, taps = self.ask(log)
             _, its = self.collecting(log)
             button = self.cancel_button(log, its)
             x, y = ctx.mapper.physical(*center(button))
             said = ctx.dev.shell(
-                f'n=0; while [ $n -lt 9000 ]; do set -- {places.DOWNLOAD}/platurum-full-log-*; if [ -e "$1" ]; then '
-                f'input tap {round(x)} {round(y)}; echo "seen $1"; exit; fi; n=$((n+1)); sleep 0.01; done; echo never',
+                f'n=0; while [ $n -lt 9000 ]; do '
+                f'for f in {places.DOWNLOAD}/.pending-*-platurum-full-log-* {places.DOWNLOAD}/platurum-full-log-*; do '
+                f'if [ -e "$f" ]; then input tap {round(x)} {round(y)}; echo "seen $f"; exit; fi; done; n=$((n+1)); sleep 0.01; done; '
+                f'echo never',
                 timeout=WORK_S, check=False).strip()
             work = self.ended(since)
             comp = self.no_share(6)
@@ -510,6 +818,8 @@ class Run:
             new = sorted(self.files() - before)
             if new:
                 self.red('s34.cancelled', f'{log}: «Cancel» during the write left {new} in Download, no «Share»')
+            if self.copies() - copies:
+                self.red('s34.cancelled', f'{log}: «Cancel» during the write left a copy to share')
             if not self.window_gone(log):
                 self.red('s34.cancelled', f'{log}: the window is still open after a «Cancel» during the write')
                 raise Stop()
@@ -526,7 +836,8 @@ class Run:
         time.sleep(ALIVE_S + 1)
         self.alive(f'{ALIVE_S} s after the last tap')
         self.greens['s34.alive'].append(f'process {self.pid} from the first tap to {ALIVE_S} s after the last one')
-        self.done.add('s34.alive')
+        # an error after this one hides none of what is judged by now
+        self.done.update(('s34.collecting', 's34.shared', 's34.replaced', 's34.access', 's34.cancelled', 's34.alive'))
 
     def close(self):
         if self.watch:
@@ -546,7 +857,8 @@ def run(ctx):
     took = {}
     steps = [('ready', r.ready, ())]
     steps += [(f'{what.__name__} {log}', what, (log,)) for log in LOGS for what in (r.cancel, r.share)]
-    steps += [('cancel the write', r.cancel_the_write, ()), ('last', r.last, ())]
+    steps += [('cancel the write', r.cancel_the_write, ()), ('last', r.last, ()), ('settings', places.nav, (ctx, 'Settings')),
+              ('slow', r.slow, ()), ('killed over the file', r.killed_over_the_file, ())]
     try:
         for name, step, args in steps:
             t0 = time.time()

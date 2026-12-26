@@ -2996,7 +2996,8 @@ class QEChannelBackup(QObject):
         """the system "Share" with the package as a file (Downloads + ACTION_SEND; below Android 10 as text); the return
         to the app records "sent manually" (the plain documents: at once). With `on_return` (track open-gate, plan v2
         Р5: «Save manually» of an opening that waits) the return calls it INSTEAD and records nothing: the gate asks
-        "Did you send the backup?" and records only its «Yes»."""
+        "Did you send the backup?" and records only its «Yes». BR-767: the app that is picked gets a copy of the file;
+        when that could not be made no system window opens, a message names the file in Downloads, and nothing is recorded."""
         try:
             text = self.share_text()
         except InvalidPassword:
@@ -3018,8 +3019,14 @@ class QEChannelBackup(QObject):
             if qeapp.systemSdkVersion < 29:
                 qeapp.QEAppController.instance.doShare(text, title)
             else:
-                uri = qeapp._save_text_to_downloads(self.share_file_name(), text)
-                qeapp._share_file(uri, title)
+                name = self.share_file_name()
+                saved = qeapp._save_text_to_downloads(name, text)
+                if saved.copy is None:  # BR-767: the package is in Downloads, and there is nothing to share
+                    qeapp.QEAppController.instance.userNotify.emit('', _('Saved to Downloads') + f': {name}')
+                    if on_return is not None:
+                        on_return()  # the gate asks whether it was sent, as after the system window
+                    return
+                qeapp._share_file(saved, title)
         except Exception:
             _logger.exception('channel backup: share')
             return

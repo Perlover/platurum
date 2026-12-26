@@ -440,7 +440,7 @@ class TestLogShare(unittest.TestCase):
         run.collect = lambda between_parts: text
         run.between_parts = lambda: None
         QEAppController._make_log_file(fake, run)
-        QEAppController._share_log_run(fake, run, run.uri)
+        QEAppController._share_log_run(fake, run, run.saved)
 
     def test_android_9_shares_the_text_under_the_platurum_title(self):
         fake, shared = self._fake()
@@ -452,16 +452,17 @@ class TestLogShare(unittest.TestCase):
     def test_android_10_saves_a_platurum_file_and_shares_it(self):
         fake, shared = self._fake()
         saved, files = [], []
+        made = qeapp._SavedFile('content://downloads/7', '/copies/7/platurum-log.txt')
         with mock.patch.object(qeapp, 'systemSdkVersion', 34, create=True), \
                 mock.patch.object(qeapp, '_save_text_to_downloads',
-                                  lambda filename, text: saved.append((filename, text)) or 'content://downloads/7'), \
-                mock.patch.object(qeapp, '_share_file', lambda uri, title: files.append((uri, title))), \
+                                  lambda filename, text, each: saved.append((filename, text)) or made), \
+                mock.patch.object(qeapp, '_share_file', lambda file, title: files.append((file.copy, title))), \
                 mock.patch.object(qeapp, 'time',
                                   SimpleNamespace(strftime=lambda fmt: {'%Y%m%d-%H%M%S': '20261119-051500'}[fmt])):
             self._share(fake, 'line 1\n')
         fake.logger.exception.assert_not_called()
         self.assertEqual(saved, [('platurum-log-20261119-051500.txt', 'line 1\n')])
-        self.assertEqual(files, [('content://downloads/7', 'Platurum log')])
+        self.assertEqual(files, [('/copies/7/platurum-log.txt', 'Platurum log')])
         self.assertEqual(fake.userNotify.emitted, [('', 'Saved to Downloads: platurum-log-20261119-051500.txt')])
         self.assertEqual(shared, [])
 

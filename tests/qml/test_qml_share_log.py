@@ -49,7 +49,8 @@ class _App:
         from unittest import mock
         with mock.patch.object(qeapp, 'systemSdkVersion', 35, create=True), \
                 mock.patch.object(qeapp, '_save_text_to_downloads',
-                                  lambda filename, text: self.saved.append((filename, text)) or 'content://1'):
+                                  lambda filename, text, each: self.saved.append((filename, text)) or
+                                  qeapp._SavedFile('content://1', '/copies/1/log.txt')):
             qeapp.QEAppController.shareLogFile(self)
             assert self._fullLogReady.event.wait(30)
         (run,) = self._ended_log_runs

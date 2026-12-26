@@ -269,18 +269,18 @@ class Resolver(JavaObject):
 
     def update(self, uri, values, where, args):
         assert (list(values.values), values.values['is_pending'].value, where, args) == (['is_pending'], 0, None, None)
-        path = os.path.join(downloads, names[uri.text])
-        n = 0
-        while os.path.exists(path + (f' ({n})' if n else '')):  # as Android names a second file of one name
+        stem, ext = os.path.splitext(names[uri.text])
+        path, n = os.path.join(downloads, stem + ext), 0
+        while os.path.exists(path):  # as Android names a second file of one name
             n += 1
-        path += f' ({n})' if n else ''
+            path = os.path.join(downloads, f'{stem} ({n}){ext}')
         os.rename(files[uri.text], path)
         files[uri.text] = path
         happened('publish', uri.text)
         return 1
 
     def delete(self, uri, where, args):
-        assert (where, args) == (None, None)
+        assert where in (None, 'is_pending=1') and args is None
         os.remove(files.pop(uri.text))
         happened('delete', uri.text)
         return 1
@@ -305,8 +305,15 @@ class MediaDownloads:
 
 before_the_thread = qeapp.what_identifies_us_in_logs, qeapp.log_sharing_key
 qeapp.autoclass = {'android.provider.MediaStore$Downloads': MediaDownloads,
-                   'android.content.ContentValues': Values, 'java.lang.Integer': Integer}.__getitem__
+                   'android.content.ContentValues': Values, 'java.lang.Integer': Integer,
+                   'android.net.Uri': type('Uris', (), {'parse': staticmethod(Uri)})}.__getitem__
 qeapp.jpythonActivity = Activity()
+if args.get('killed'):  # an earlier process died over this file
+    values = Values()
+    for name, value in (('_display_name', 'platurum-full-log-1.txt'), ('mime_type', 'text/plain'), ('is_pending', Integer(1))):
+        values.put(name, value)
+    qeapp._note_unfinished(Resolver().insert('content://media/external/downloads', values).text)
+    assert len(os.listdir(downloads)) == len(os.listdir(os.path.join(cache, 'shared', 'unfinished'))) == 1
 save_chunks = qeapp._save_chunks_to_downloads
 
 
@@ -644,6 +651,8 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
                 self.assertEqual([e[0] for e in events if e[0] in ('insert', 'write', 'delete', 'share')],
                                  self.PLACES[place])
                 self.assertEqual({e[1] for e in events if e[0] == 'delete'} - {False}, set())  # not by the GUI thread
+                # no other app saw it, unless it was whole before the person cancelled
+                self.assertEqual([e[0] for e in events if e[0] == 'publish'], ['publish'] * (place in ('written', 'ended')))
                 # the thread that made the file deletes it, before it ends and the next run begins; only when it
                 # had done its work already, another does
                 order = [e[0] for e in events if e[0] in ('delete', 'at ended')]
@@ -702,9 +711,10 @@ class TestAWindowClosedEarlierLeavesNothing(Scenes):
     def test_without_a_thread_for_it_the_file_of_a_late_cancel_is_deleted_all_the_same(self):
         for row in (FULL, ANONYMISED):
             with self.subTest(row=row):
-                *_, shared, files, counts, events = self.play([
+                *_, private, shared, files, counts, events = self.play([
                     ['gate', ['ended', True]], tap(row), consent(row), ['until', 'at ended'], WAYS['the button'],
-                    ['no_threads', True], ['gate', ['ended', False]], ['idle', None], *SHARED])
+                    ['no_threads', True], ['gate', ['ended', False]], ['idle', None], ['private', None], *SHARED])
+                self.assertEqual(private, [[], 0])
                 self.assertEqual((shared, files, counts['toasts']), ([], {}, []))
                 self.assertEqual([e[:2] for e in events if e[0] in ('insert', 'delete')],
                                  [['insert', False], ['delete', True]])  # by the GUI thread: there is no other
@@ -800,6 +810,14 @@ class TestNoFileToShare(Scenes):
                 self.assertEqual((shared, files, counts['toasts'], counts['busy']),
                                  ([], {}, ['Could not collect the log'], False))
                 self.assertEqual((len(r[-4]), len(r[-3])), (1, 1))
+
+
+class TestTheStart(Scenes):
+
+    def test_the_app_that_starts_removes_what_a_killed_one_left(self):
+        """BR-743: by the controller's own start; the cells of test_qml_share_copy.py call the cleanup themselves"""
+        private, files = self.play([['private', None], ['downloads', None]], killed=True)
+        self.assertEqual((private, files), ([[], 0], {}))
 
 
 class TestBelowAndroid10(Scenes):

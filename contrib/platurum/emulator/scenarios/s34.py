@@ -11,20 +11,21 @@ For the anonymised log, then for the full one:
            «Share» and no new file in Download;
   share  - the row -> the consent -> the window stays, its button off and saying «Collecting the log...» -> the system
            chooser resumed (`dumpsys activity activities`) -> BACK: the window is closed; one new file in Download, its
-           name the log's, with the line of the app's version (Android's versionName), the same bytes on the disk and for
-           the app it is shared with; the full log's holds the end of the invented log whole.
+           name the log's, with the line of the app's version (Android's versionName), the same bytes on the disk and
+           through Android's list of Downloads; the full log's holds the end of the invented log whole.
   then the app that was given it plays a file manager told to «Replace» in the same Download (BR-767): it deletes the file of
            that name and only then copies what it was given. The address is read from Android's list of grants while the
            chooser is open; root reads it (root needs no grant: who holds one is told by that list).
 Then «Cancel» pressed the moment the full log's file appears in Download under its hidden name, WRITE_TRIES times at most (a
 loop on the device presses; it asks only whether the name is there, and reads no size): the file must go. Whether a press landed there is luck, so that
 it did is a diagnostic; what it leaves is not.
-Then a slow receiver: a real app picked in the chooser (TARGETS), the wallet's own process killed, and only then the address is
+Then a slow receiver: a real app picked in the chooser (Messages), the wallet's own process killed, and only then the address is
 read; then the process that reads the copies out killed too, and the address read once more. (Android ends the picked app
 with that second one, if it has the copy open: its rule for any provider, README, «Measured 26.12.2026».) And the wallet
 killed over the full log's file: stopped by a loop on the device at the sight of a hidden file with something in it, or of
 one in view; killed while it is hidden; started again. (A stop that came too late is tried again; never landed: a harness
-error.) Last, a diagnostic: the wallet's task removed, as a swipe out of Recents does, while a picked app holds the grant.
+error.) Last, a diagnostic: the wallet's task removed, as a swipe out of Recents does, while a picked app (Bluetooth) has
+the copy open; no error in it is the scenario's.
 Named checks, each with its fault:
   s34.collecting - the window stays while the work lasts, its button off, «Collecting the log...» on it, both logs
                    <- s34-button-on, s34-full-button-on [qml];
@@ -66,7 +67,7 @@ FAULTS = {'s34-button-on': 's34.collecting', 's34-full-button-on': 's34.collecti
           's34-piece-in-view': 's34.killed'}
 STIMULI = ()
 NAMED = ('s34.collecting', 's34.shared', 's34.replaced', 's34.access', 's34.cancelled', 's34.alive', 's34.slow', 's34.killed')
-NO_RETRY = ('s34.cancelled', 's34.alive', 's34.killed')  # one red of them is the defect (runner.smoke)
+NO_RETRY = ('s34.replaced', 's34.access', 's34.cancelled', 's34.alive', 's34.killed')  # one red is the defect (runner.smoke)
 
 COLLECTING = 'Collecting the log...'             # BR-733, the owner's decision on the words
 SWITCH = 'Write a log file, to send it to the developers if something goes wrong'
@@ -85,7 +86,9 @@ WRITE_TRIES = 2
 CHOOSER_S = 30                                   # from the end of the work to the system chooser (seen: 0.2–0.7 s)
 ALIVE_S = 15
 AUTHORITY = PKG + '.sharedfile'
-TARGETS = {'Messages': 'com.google.android.apps.messaging', 'Bluetooth': 'com.google.android.bluetooth'}  # name -> package
+# name in the chooser -> package. Messages keeps the window it was given the file in, and so the grant; Bluetooth closes it
+# at once, with the copy open (README, «Measured 26.12.2026»)
+TARGETS = {'Messages': 'com.google.android.apps.messaging', 'Bluetooth': 'com.google.android.bluetooth'}
 ON_DISK = '/data/media/0/Download'               # Download under FUSE: only root looks there
 STOP_LOOP = '/data/local/tmp/s34-stop.sh'
 
@@ -197,8 +200,8 @@ def judge_collecting(trees, end) -> str:
 
 
 def judge_file(pattern, new, reads, want, whole=b'') -> str:
-    """new: the names Download gained; reads: {'disk', 'provider': the bytes of that one file, read under FUSE and as the app
-    that is given the file reads it}; want: the version its log must name; whole: what must stand in it unbroken"""
+    """new: the names Download gained; reads: {'disk', 'provider': the bytes of that one file, read under FUSE and by its
+    address in Android's list of Downloads (not what a «Share» gives: `receive`)}; want: the version its log must name; whole: what must stand in it unbroken"""
     if len(new) != 1 or not re.fullmatch(pattern, new[0]):
         return f'expected one new file {pattern} in Download, got {new}'
     disk, given = reads['disk'], reads['provider']
@@ -209,7 +212,7 @@ def judge_file(pattern, new, reads, want, whole=b'') -> str:
     if whole not in disk:
         return f'{new[0]} ({len(disk)} bytes) does not hold the {len(whole)} bytes of the log\'s end unbroken'
     if given != disk:
-        return f'{new[0]}: {len(disk)} bytes on the disk, another {len(given)} for the app it is shared with'
+        return f'{new[0]}: {len(disk)} bytes on the disk, another {len(given)} through Android\'s list of Downloads'
     return ''
 
 
@@ -308,8 +311,10 @@ class Run:
         for cid in NAMED:
             if cid in self.reds:
                 c = Check(cid, False, '; '.join(self.reds[cid]))
-            elif cid in self.done:
+            elif cid in self.done and self.greens[cid]:
                 c = Check(cid, True, '; '.join(self.greens[cid]))
+            elif cid in self.done:               # the run went by it
+                c = Check(cid, False, 'nothing was judged', kind='missing')
             else:
                 c = Check(cid, False, self.why, kind='missing')
             c.evidence = self.evidence.get(cid)
@@ -483,7 +488,7 @@ class Run:
 
     def cancel(self, log):
         """«Cancel» while «Collecting the log...» stands"""
-        ctx, before = self.ctx, self.files()
+        ctx, before, copies = self.ctx, self.files(), self.copies()
         since, taps = self.ask(log)
         _, its = self.collecting(log)
         button = self.cancel_button(log, its)
@@ -500,6 +505,9 @@ class Run:
             self.back_to_app()
         if new:
             self.red('s34.cancelled', f'{log}: {new} in Download after «Cancel»')
+        kept = self.copies() - copies
+        if kept:
+            self.red('s34.cancelled', f'{log}: {len(kept)} copies to share are kept after «Cancel»')
         if not self.window_gone(log):
             self.red('s34.cancelled', f'{log}: the window is still open after «Cancel»')
             raise Stop()
@@ -564,6 +572,13 @@ class Run:
         self.ctx.write_text(f's34-grants-{why}-{time.time_ns()}.txt', dump)
         return grants_of(dump)
 
+    def copies(self) -> set:
+        """the copies to share that the wallet keeps now: their directories (`receive` proves that this look sees one)"""
+        out = self.ctx.dev.runas('ls cache/shared/copies 2>/dev/null; echo end', check=False).decode(errors='replace').split()
+        if out[-1:] != ['end']:
+            raise HarnessError(f'S34: the wallet\'s own storage was not read: {out[-3:]}')
+        return set(out[:-1])
+
     def on_disk(self, name) -> bytes:
         return self.ctx.dev.adb('exec-out', f'su 0 cat {ON_DISK}/{name} 2>/dev/null', timeout=120, check=False)
 
@@ -580,6 +595,8 @@ class Run:
             raise Stop()
         address, holder = found[0]
         self.note('s34.given', f'{log}: {address}, the grant held by {[who for _, who in found]}')
+        if address.split('/')[-2] not in self.copies():
+            raise HarnessError(f'S34: the copy of {name} is not seen in the wallet\'s storage: a kept one would not be either')
         self.access(log, address)
         dev.shell(f'rm -f {places.DOWNLOAD}/{name}')
         if name in self.files():
@@ -610,28 +627,25 @@ class Run:
         else:
             self.greens['s34.access'].append(f'{log}: {len(answers)} refusals')
 
-    def pick(self) -> str:
-        """a real app picked in the chooser: its package"""
-        ctx = self.ctx
-        for attempt in range(2):
+    def pick(self, label) -> str:
+        """a real app picked in the chooser, in its whole list: its package"""
+        ctx, nodes = self.ctx, []
+        for _ in range(2):
+            ctx.dev.shell('input swipe 540 1700 540 300 300')
+            time.sleep(2)
             nodes = [n for n in places.uia_nodes(ctx) if n['pkg'] != PKG]
-            for label, package in TARGETS.items():
-                hit = [n for n in nodes if n['text'] == label]
-                if hit:
-                    ctx.dev.tap(*hit[0]['center'])
-                    t0 = time.time()
-                    while time.time() - t0 < 20:
-                        if 'ChooserActivity' not in self.resumed():
-                            time.sleep(2)
-                            return package
-                        time.sleep(0.5)
-            if not attempt:                      # the whole list of apps
-                ctx.dev.shell('input swipe 540 1700 540 500 300')
-                time.sleep(2)
-        raise HarnessError(f'S34: none of {list(TARGETS)} could be picked in the chooser: '
-                           f'{[n["text"] for n in nodes if n["text"]]}')
+            hit = [n for n in nodes if n['text'] == label]
+            if hit:
+                ctx.dev.tap(*hit[0]['center'])
+                t0 = time.time()
+                while time.time() - t0 < 20:
+                    if 'ChooserActivity' not in self.resumed():
+                        time.sleep(2)
+                        return TARGETS[label]
+                    time.sleep(0.5)
+        raise HarnessError(f'S34: «{label}» could not be picked in the chooser: {[n["text"] for n in nodes if n["text"]]}')
 
-    def hand_over(self, log='anonymised') -> dict:
+    def hand_over(self, label, log='anonymised') -> dict:
         """a log shared with a real app: {'target', 'pid' (its process), 'address', 'want' (the bytes of the file)}"""
         ctx, before = self.ctx, self.files()
         self.ask(log)
@@ -642,7 +656,7 @@ class Run:
             self.alive(f'{log}: before the slow receiver')
             time.sleep(0.5)
         time.sleep(1)
-        target = self.pick()
+        target = self.pick(label)
         (name,) = sorted(self.files() - before) or ['']
         want = self.on_disk(name)
         found = [u for u, who in given(self.grants('picked'), name) if who == target]
@@ -672,7 +686,7 @@ class Run:
 
     def slow(self):
         """a receiver that reads late: the wallet is dead by then, then the process of the copies too"""
-        it = self.hand_over()
+        it = self.hand_over('Messages')
         self.kill(PKG)
         holders = [who for u, who in self.grants('after-the-kill') if u == it['address']]
         pids = it['pid'], self.pid_of(it['target'])
@@ -692,21 +706,29 @@ class Run:
         self.done.add('s34.slow')
 
     def swiped(self):
-        """what a swipe out of Recents ends while the picked app holds the grant (the same call to Android: removeTask)"""
-        ctx, it = self.ctx, self.hand_over()
+        """a diagnostic: no error in it is the scenario's (an app that crashed here is still the red of s34.alive)"""
+        for step in (self.swipe, self.start_again):
+            try:
+                step()
+            except HarnessError as err:
+                self.note('s34.swiped', f'not measured: {err}')
+
+    def swipe(self):
+        """what a swipe out of Recents ends while the picked app has the copy open (the same call to Android: removeTask)"""
+        ctx = self.ctx
+        places.nav(ctx, 'Settings')
+        it = self.hand_over('Bluetooth')
         m = re.search(rf'ActivityRecord\{{\S+ u0 {re.escape(PKG)}/\S+ t(\d+)', ctx.dev.shell('dumpsys activity activities', check=False))
         before = {p: self.pid_of(p) for p in (PKG, PKG + ':sharedfile', it['target'])}
-        if m:
-            ctx.dev.stopped_pids.update(ctx.dev.pids())
-            self.killed = True
-            said = ctx.dev.shell(f'am stack remove {m.group(1)} 2>&1', check=False).strip()
-            time.sleep(4)
-            told = {p: 'lives' if pid and self.pid_of(p) == pid else 'gone' for p, pid in before.items()}
-            held = it['address'] in [u for u, who in self.grants('swiped') if who == it['target']]
-            self.note('s34.swiped', f'{told}; the grant {"held" if held else "gone"}; {said[:200]!r}')
-        else:
-            self.note('s34.swiped', 'not measured: no task of the wallet found')
-        self.start_again()
+        if not m:
+            raise HarnessError('no task of the wallet found')
+        ctx.dev.stopped_pids.update(ctx.dev.pids())
+        self.killed = True
+        said = ctx.dev.shell(f'am stack remove {m.group(1)} 2>&1', check=False).strip()
+        time.sleep(4)
+        told = {p: 'lives' if pid and self.pid_of(p) == pid else 'gone' for p, pid in before.items()}
+        held = it['address'] in [u for u, who in self.grants('swiped') if who == it['target']]
+        self.note('s34.swiped', f'{told}; the grant {"held" if held else "gone"}; {said[:200]!r}')
 
     def start_again(self):
         """the wallet that was killed here, started: a process of its own"""
@@ -786,7 +808,7 @@ class Run:
         return re.findall(r'_display_name=(\S*platurum-full-log-\S+)', out)
 
     def read_file(self, name) -> dict:
-        """{reader: the file's bytes}: the disk, under FUSE; the provider, as an app that is given the file reads it; /sdcard"""
+        """{reader: the file's bytes}: the disk, under FUSE; Android's provider of Downloads; /sdcard"""
         dev = self.ctx.dev
         rows = dev.shell('content query --uri content://media/external/downloads --projection _id:_display_name', check=False)
         m = re.search(rf'_id=(\d+), _display_name={re.escape(name)}\s*$', rows, re.M)
@@ -800,7 +822,7 @@ class Run:
         ctx, got = self.ctx, []
         for _ in range(WRITE_TRIES):
             self.drop_files()
-            before = self.files()
+            before, copies = self.files(), self.copies()
             since, taps = self.ask(log)
             _, its = self.collecting(log)
             button = self.cancel_button(log, its)
@@ -822,6 +844,8 @@ class Run:
             new = sorted(self.files() - before)
             if new:
                 self.red('s34.cancelled', f'{log}: «Cancel» during the write left {new} in Download, no «Share»')
+            if self.copies() - copies:
+                self.red('s34.cancelled', f'{log}: «Cancel» during the write left a copy to share')
             if not self.window_gone(log):
                 self.red('s34.cancelled', f'{log}: the window is still open after a «Cancel» during the write')
                 raise Stop()

@@ -2246,7 +2246,7 @@ class TestShareLog(unittest.TestCase):
                           'empty': f'{name} is empty',
                           'another version': f"{name} (38 bytes) names the versions ['1.4.8'], not 1.4.9",
                           'cut short': f"{name} (38 bytes) does not hold the 7 bytes of the log's end unbroken",
-                          'the receiver reads less': f'{name}: 83 bytes on the disk, another 9 for the app it is shared with'}, got)
+                          'the receiver reads less': f'{name}: 83 bytes on the disk, another 9 through Android\'s list of Downloads'}, got)
         self.assertEqual('', self.s34.judge_file(self.s34.LOGS['full']['file'], [full], good, '1.4.9'))
 
     def test_the_grants(self):
@@ -2366,7 +2366,8 @@ class TestShareLog(unittest.TestCase):
                                     save_evidence=lambda name: 'e')
         r = self.s34.Run(ctx)
         files = iter(answers['files'])
-        r.files = lambda: next(files)
+        copies = iter(answers.get('copies', [{'c1', 'c2'}, {'c1'}]))        # an old one may go meanwhile
+        r.files, r.copies = lambda: next(files), lambda: next(copies)
         r.ask = lambda log: (100.0, 3)
         r.collecting = lambda log: ([], [])
         r.cancel_button = lambda log, its: {}
@@ -2382,6 +2383,7 @@ class TestShareLog(unittest.TestCase):
         rows = {'clean': dict(files=[old, old], press=101.0),
                 'a file': dict(files=[old, old | {'platurum-log-1.txt'}], press=101.0),
                 'a share': dict(files=[old, old], press=101.0, share='x/.ChooserActivity'),
+                'a copy': dict(files=[old, old], press=101.0, copies=[{'c1'}, {'c1', 'c2'}]),
                 'too late': dict(files=[old, old | {'platurum-log-1.txt'}], press=102.5, share='x/.ChooserActivity')}
         got = {}
         for k, answers in rows.items():
@@ -2393,8 +2395,39 @@ class TestShareLog(unittest.TestCase):
                 got[k] = (str(e), dict(r.reds))
         self.assertEqual({'clean': 'green', 'a file': ["anonymised: ['platurum-log-1.txt'] in Download after «Cancel»"],
                           'a share': ['anonymised: «x/.ChooserActivity» came up after «Cancel»'],
+                          'a copy': ['anonymised: 1 copies to share are kept after «Cancel»'],
                           'too late': ('S34: the press on «Cancel» came too late for the anonymised log: 2.5 s after the consent, '
                                        'the work 0.1-2.0 s', {})}, got)
+
+    def test_a_check_that_judged_nothing_is_not_green(self):
+        r = self.run_of(files=[], press=0)
+        r.done.update(self.s34.NAMED)
+        r.greens['s34.shared'].append('both')
+        r.red('s34.alive', 'gone')
+        self.assertEqual({'s34.collecting': (False, 'missing', 'nothing was judged'), 's34.shared': (True, 'assert', 'both'),
+                          's34.replaced': (False, 'missing', 'nothing was judged'), 's34.access': (False, 'missing', 'nothing was judged'),
+                          's34.cancelled': (False, 'missing', 'nothing was judged'), 's34.alive': (False, 'assert', 'gone'),
+                          's34.slow': (False, 'missing', 'nothing was judged'), 's34.killed': (False, 'missing', 'nothing was judged')},
+                         {c.id: (c.ok, c.kind, c.message) for c in r.checks()})
+        self.assertEqual({'s34.replaced', 's34.access', 's34.cancelled', 's34.alive', 's34.killed'}, set(self.s34.NO_RETRY))
+
+    def test_a_diagnostic_that_fails_ends_nothing(self):
+        r = self.run_of(files=[], press=0)
+        steps = []
+        r.hand_over = mock.Mock(side_effect=HarnessError('no chooser'))
+        r.start_again = lambda: steps.append('started again')
+        with mock.patch.object(self.s34.places, 'nav', lambda *a: None):
+            r.swiped()
+        self.assertEqual((['started again'], {}, [('s34.swiped', True, 'not measured: no chooser')]),
+                         (steps, r.reds, [(c.id, c.diagnostic, c.message) for c in r.notes]))
+
+    def test_the_look_at_the_copies(self):
+        answers = iter([b'aa\nbb\nend\n', b'end\n', b'', b'run-as: no such package\n'])
+        r = self.s34.Run(types.SimpleNamespace(dev=types.SimpleNamespace(logcat_offset=lambda: 0, runas=lambda cmd, **kw: next(answers))))
+        self.assertEqual(({'aa', 'bb'}, set()), (r.copies(), r.copies()))
+        for _ in range(2):
+            with self.assertRaises(HarnessError):
+                r.copies()
 
     def test_the_press_is_waited_for_and_told_by_its_place(self):
         """the probe answers before the GUI thread has the press (smoke 3e3e482fc-20261225-112318), then with a press elsewhere"""

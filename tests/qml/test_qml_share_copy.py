@@ -437,6 +437,17 @@ class TestTheStartOfTheApp(SharedFiles):
             on_state(Qt.ApplicationState.ApplicationActive)
         self.assertEqual(self.copies(), {})
 
+    def test_a_return_while_a_file_is_written_leaves_it(self):
+        """pending is what the thread of a log writes right now too: only a start may take it for a leftover"""
+        (on_state,), _ = self.start()
+
+        def each(parts):
+            for part in parts:
+                on_state(Qt.ApplicationState.ApplicationActive)
+                yield part
+        qeapp._save_chunks_to_downloads(NAMES[1], CHUNKS, each)
+        self.assertEqual((self.store.visible(), self.copies()), ({NAMES[1]: WHOLE},) * 2)
+
     def test_nothing_of_it_stops_the_start(self):
         self.killed_at('w')
         self.store.fails['delete'] = RuntimeError('boom')

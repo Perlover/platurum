@@ -1211,13 +1211,15 @@ class TestBR297ThePageLines(_Window):
     async def test_c_d1_can_delete_follows_the_core_rule(self):
         """BR-322 (track justice-tails, plan v2 §3 #3): the page's `canDelete` (the overflow menu and «Delete channel») —
         the node's revoked commitment confirmed, its to_local unspent → False; our justice sweep of it confirmed → True;
-        before any of it → True (today)"""
+        before any of it → True (today). Our to_remote is back all the while: it counts as well (BR-770)"""
         b, cb = self.restored(node_ctx=True)
         d = self.details()
         before = d.canDelete
         old = self.node_old()
         tip = b.wallet.adb.get_local_height()
         self.confirm(b, old, tip - 1)
+        (to_remote,) = [v for v in cb.create_sweeptxs_for_their_ctx(old).values() if v.name == 'their_ctx_to_remote_backup']
+        self.confirm(b, TestFix1ThePageProgress.signed_spend(to_remote.txin, b.wallet.get_receiving_address()), tip - 1)
         pending = d.canDelete
         sweep = TestFix1ThePageProgress.signed_spend(cb.revoked_ctx_sweep(old)[1].txin, b.wallet.get_receiving_address())
         self.confirm(b, sweep, tip)

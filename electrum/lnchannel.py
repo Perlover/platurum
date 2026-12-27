@@ -63,13 +63,12 @@ from .lnutil import ChannelBackupStorage, ImportedChannelBackupStorage, OnchainC
 from .lnutil import format_short_channel_id
 from .lnutil import ChannelStateRecord, STATE_CLEAN, STATE_STALE, STATE_FINAL
 from .fee_policy import FEERATE_PER_KW_MIN_RELAY_LIGHTNING
-from .fee_policy import FeePolicy, FeeMethod, FEERATE_DEFAULT_RELAY  # Platurum (BR-322): the sweep policy's floor
-from .bitcoin import dust_threshold
+from .fee_policy import FeePolicy, FEERATE_DEFAULT_RELAY
+from .bitcoin import dust_threshold, construct_witness
 
 if TYPE_CHECKING:
     from .lnworker import LNWallet
     from .json_db import StoredDict
-    from .simple_config import SimpleConfig
 
 
 # channel flags
@@ -338,9 +337,10 @@ class AbstractChannel(Logger, ABC):
 
     def outputs_still_to_sweep(self, ctx: Transaction, sweep_infos: Mapping[str, MaybeSweepInfo]) -> Iterator[SweepInfo]:
         """Platurum (BR-763, BR-766): what is ours, on the chain, and not spent by a mined tx, after ctx has closed the
-        channel: outputs of ctx (sweep_infos: see get_ctx_sweep_info), and those of the second-stage txs that another copy
-        of our wallet has published. Anchors do not count, nor what is not worth its sweep at the lowest fee.
-        A second-stage tx counts once it is mined: before that, anyone could hold a cheap one in the mempool.
+        channel: outputs of ctx (sweep_infos: see get_ctx_sweep_info), those of the second-stage txs that another copy
+        of our wallet has published, and what a tx that spends our anchor (anyone can), or that takes our to_local as a
+        penalty, pays to our script. Anchors do not count, nor what is not worth its sweep at the lowest fee.
+        The outputs of another tx count once it is mined: before that, anyone could hold a cheap one in the mempool.
         note: lnwatcher keeps watching the channel for each of these (see LNWatcher._sweep_ctx_output)"""
         adb = self.lnworker.wallet.adb
 
@@ -348,16 +348,23 @@ class AbstractChannel(Logger, ABC):
             txid = adb.get_spender(prevout)
             return txid if txid and adb.db.is_in_verified_tx(txid) else None
 
+        seen = set()  # one tx can spend many of the outputs, and each look at it makes ctx again
         for prevout, sweep_info in sweep_infos.items():
             spender_txid = mined_spender(prevout)
-            if isinstance(sweep_info, WatchSpenderTXO):
-                spender_tx = adb.db.get_transaction(spender_txid) if spender_txid else None
+            if not spender_txid:
+                candidates = [sweep_info]
+            elif spender_txid in seen or not (isinstance(sweep_info, WatchSpenderTXO) or (
+                    isinstance(sweep_info, SweepInfo) and not sweep_info.can_be_contested)):
+                # note: the spenders of contested outputs are not looked at. There can be one for each payment, and a copy of a
+                #       channel would find nothing there: it knows only the script that a ctx of ours pays to
+                continue
+            else:
+                seen.add(spender_txid)
+                spender_tx = adb.db.get_transaction(spender_txid)
                 infos = self.maybe_sweep_htlcs(ctx, spender_tx) if spender_tx else {}
                 candidates = [info for prevout2, info in infos.items() if not mined_spender(prevout2)]
-            else:
-                candidates = [sweep_info] if not spender_txid else []
             for info in candidates:
-                if isinstance(info, SweepInfo) and not info.is_anchor() and not sweep_is_dust_at_floor(self.lnworker.config, info):
+                if isinstance(info, SweepInfo) and not info.is_anchor() and not sweep_is_dust_at_floor(self, info):
                     yield info
 
     def extract_preimage_from_htlc_txin(self, txin: TxInput, *, is_deeply_mined: bool) -> None:
@@ -609,14 +616,30 @@ class AbstractChannel(Logger, ABC):
         pass
 
 
-def sweep_is_dust_at_floor(config: 'SimpleConfig', info: SweepInfo) -> bool:
-    """Platurum (BR-322, BR-329): the arithmetic of ChannelBackup._justice_dust_at_floor, see there. For inputs without a
-    txout of their own (TxBatch.is_dust never refuses those that have one)"""
-    policy = FeePolicy(config.FEE_POLICY_LIGHTNING)
-    if policy.method in (FeeMethod.ETA, FeeMethod.MEMPOOL):
-        policy = FeePolicy(f'feerate:{FEERATE_DEFAULT_RELAY}')
-    size = 84 + len(info.txin.make_witness(71 * b'\x00')) // 4  # as TxBatch.is_dust: no batching, to p2wpkh
-    return info.txin.value_sats() - policy.estimate_fee(size) <= dust_threshold()
+def sweep_cost_at_floor(chan: AbstractChannel, info: SweepInfo) -> Tuple[int, int]:
+    """(what is there to take, the fee of taking it at FEERATE_DEFAULT_RELAY), in sat, for one input swept alone.
+
+    A first-stage tx of ours has its own output (txout). TxBatch.is_dust never refuses it, but what it brings has to be
+    swept once more, by the script of to_local: that output is what counts."""
+    if info.txout is None:
+        value = info.txin.value_sats()
+        witness = info.txin.make_witness(71 * b'\x00')
+    else:
+        value = info.txout.value
+        script = lnutil.make_commitment_output_to_local_witness_script(  # only its size matters
+            bytes(33), chan.config[REMOTE].to_self_delay, bytes(33))
+        witness = construct_witness([71 * b'\x00', 0, script])
+    size = 84 + len(witness) // 4  # as TxBatch.is_dust: no batching, to p2wpkh
+    return value, FeePolicy(f'feerate:{FEERATE_DEFAULT_RELAY}').estimate_fee(size)
+
+
+def sweep_is_dust_at_floor(chan: AbstractChannel, info: SweepInfo) -> bool:
+    """Platurum (BR-322, BR-764): whether the output is not worth its sweep even at the lowest rate, so that there is
+    nothing to wait for. The inequality of TxBatch.is_dust, at FEERATE_DEFAULT_RELAY: dynamic fee policies do not go lower.
+    Neither the fee setting of the person nor the relay fee that the server names matters: both can change, and the server
+    can lie."""
+    value, fee = sweep_cost_at_floor(chan, info)
+    return value - fee <= dust_threshold()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -745,71 +768,38 @@ class ChannelBackup(AbstractChannel):
     def can_be_deleted(self):
         # Platurum (BR-270, track state-restore, plan v4 D2 = M7): not while our commitment from the saved state is
         # published and the channel is not REDEEMED — deleting the backup would drop its watcher and lock our to_local.
-        # BR-322 (track justice-tails, plan v2 D1): nor while the node's revoked commitment leaves a to_local this backup's
-        # watcher may still take. REDEEMED is asked first: the auto-removal of a redeemed backup never meets the refusal
-        # BR-763: nor while something of ours is left after our commitment, whoever has published it
+        # BR-322, BR-763, BR-770: nor while something of ours is left on the chain, whoever has closed the channel.
+        # REDEEMED is asked first: the auto-removal of a redeemed backup never meets the refusal
         if self.is_imported and not self.is_redeemed() and (
-                self._saved_state_published() or self._justice_pending() or self._our_close_pending()):
+                self._saved_state_published() or self._is_something_left_to_sweep()):
             return False
         return self.is_imported or self.is_redeemed()
 
-    def _justice_pending(self) -> bool:
-        """BR-322 (plan v2 D1): the funding is spent (mempool or block) by a commitment of the node that the saved state
-        shows revoked, and the to_local the watcher sweeps from it (the same `revoked_ctx_sweep`) has no confirmed spender
-        and is not dust at the floor of the sweep policy (4′). Any confirmed spender — ours or the node's — leaves nothing to
-        take; `conf`, never the bare `_height`: a block a server claims without SPV has a height but `conf == 0`, it is not a
-        confirmation (`TxMinedInfo.height()` hides such a height too). Reads the wallet's own history only (no network).
-        An unexpected error → False, i.e. deletion ALLOWED (today's rule), its type name logged. Unreachable today: every
-        call of the steps is total on its domain — the adb reads are dict lookups, `revoked_ctx_sweep` swallows its own
-        errors, `FeePolicy` falls back to `eta:2` on a bad string, the floor's `estimate_fee` for `feerate:`/`fixed:` reads
-        no network (D-3x forces one). «Allow» is plan v2 D1 #6, the policy of `revoked_ctx_sweep`: an error there means the
-        watcher builds nothing either — true of steps 1–3; past step 3 the watcher hands the input to the batcher whatever
-        this arithmetic says, so an error there would allow deleting a backup whose watcher still sweeps (review A F-A2)."""
-        try:
-            adb = self.lnworker.wallet.adb
-            ctx_txid = adb.get_spender(self.funding_outpoint.to_str())
-            if not ctx_txid:
-                return False
-            ctx = adb.db.get_transaction(ctx_txid)
-            if ctx is None:
-                # unreachable in one thread: get_spender drops a spender whose tx is missing (LOCAL) — D-3 asserts
-                # its None; the two reads are not under one adb.lock, so only a removal by another thread between them
-                # lands here, and False is what get_spender answers right after it (the removal drops the spent outpoint)
-                return False
-            found = self.revoked_ctx_sweep(ctx)
-            if found is None:
-                return False  # the watcher builds no justice here either
-            prevout, info = found
-            spender = adb.get_spender(prevout)
-            if spender and adb.get_tx_height(spender).conf > 0:
-                return False
-            return not self._justice_dust_at_floor(info)
-        except Exception as e:
-            self.logger.info(f'saved state: no justice pending check: {type(e).__name__}')
-            return False
-
-    def _our_close_pending(self) -> bool:
-        """Platurum (BR-763): the funding is spent (mempool or block) by a commitment of ours, and our to_local or an output
-        of a second-stage tx is still to be swept. An output that nobody has taken yet does not count: it might never
-        become ours. As with _justice_pending: local history only, and an unexpected error allows the deletion."""
+    def _is_something_left_to_sweep(self) -> bool:
+        """Platurum (BR-770): the funding is spent (mempool or block), and an output of ours that is worth its sweep has no
+        mined spender: see outputs_still_to_sweep. Reads the wallet's own history only: if the close is not in it, there is
+        nothing to wait for (the funding of a copy might never come).
+        An error allows the deletion, else a broken copy could never be deleted; but not if the funding tx is missing: then
+        the history is not complete yet. A server can cause one: the txid does not cover the witness, and a closing tx that it
+        has sent without the witness cannot be parsed. (it could as well hide the closing tx)"""
         try:
             adb = self.lnworker.wallet.adb
             ctx_txid = adb.get_spender(self.funding_outpoint.to_str())
             ctx = adb.db.get_transaction(ctx_txid) if ctx_txid else None
             if ctx is None:
                 return False
-            return any(True for _info in self.outputs_still_to_sweep(ctx, self.create_sweeptxs_for_our_ctx(ctx)))
-        except Exception as e:
-            self.logger.info(f'no check of what is left after our commitment: {type(e).__name__}')
+            # to_remote last: an error there must not hide the others
+            for make_infos in (self.create_sweeptxs_for_our_ctx, self._justice_sweeptxs, self.create_sweeptxs_for_their_ctx):
+                if any(True for _info in self.outputs_still_to_sweep(ctx, make_infos(ctx) or {})):
+                    return True
             return False
+        except Exception as e:
+            self.logger.info(f'no check of what is left after the close: {type(e).__name__}')
+            return self.get_funding_tx() is None
 
-    def _justice_dust_at_floor(self, info: SweepInfo) -> bool:
-        """BR-322 (plan v2 D1 4′ + check E1): TxBatch.is_dust's own inequality (txbatcher.py) at the LOWEST fee the sweep
-        policy `fee_policy.lnwatcher` (the batch the watcher uses) can produce — `eta:` / `mempool:` are clamped up to
-        FEERATE_DEFAULT_RELAY (fee_policy.impose_hard_limits_on_fee), `feerate:R` is the person's R, `fixed:N` is N — computed
-        by FeePolicy's own arithmetic, read on every call. True: the batcher refuses this input at every rate of the policy,
-        so the watcher can never take it"""
-        return sweep_is_dust_at_floor(self.lnworker.config, info)
+    def _justice_sweeptxs(self, ctx: Transaction) -> Dict[str, MaybeSweepInfo]:
+        found = self.revoked_ctx_sweep(ctx)
+        return dict([found]) if found else {}
 
     def _saved_state_published(self) -> bool:
         try:
@@ -837,7 +827,7 @@ class ChannelBackup(AbstractChannel):
 
     def create_sweeptxs_for_their_ctx(self, ctx):
         funding_tx = self.get_funding_tx()
-        assert funding_tx
+        assert funding_tx or self.is_imported  # an imported backup has the keys that others derive from the funding tx
         txs = sweep_their_ctx_to_remote_backup(chan=self, ctx=ctx, funding_tx=funding_tx)
         # Platurum (BR-297, track state-justice, plan v1 D1 + check E1): today's result first and whatever justice does;
         # a revoked commitment of the node adds the sweep of its to_local with the secret from the saved state

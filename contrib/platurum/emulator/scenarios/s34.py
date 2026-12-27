@@ -19,8 +19,8 @@ For the anonymised log, then for the full one:
 Then «Cancel» pressed the moment the full log's file appears in Download under its hidden name, WRITE_TRIES times at most (a
 loop on the device presses; it asks only whether the name is there, and reads no size): the file must go. Whether a press landed there is luck, so that
 it did is a diagnostic; what it leaves is not.
-Then a slow receiver: a real app picked in the chooser (TARGET), the wallet's own process killed, and only then the address is
-read; then the process that reads the copies out killed too, and the address read once more. (Android ends the picked app
+Then a slow receiver: a real app picked in the chooser (TARGET), Home, and once Android says that the wallet is off the screen
+its own process killed; only then the address is read; then the process that reads the copies out killed too, and the address read once more. (Android ends the picked app
 with that second one, if it has the copy open: its rule for any provider, README, «Measured 26.12.2026».) And the wallet
 killed over the full log's file: stopped by a loop on the device at the sight of a hidden file with something in it, or of
 one in view; killed while it is hidden; started again. (A stop that came too late is tried again; never landed: a harness
@@ -39,8 +39,8 @@ Named checks, each with its fault:
   s34.access     - the address is refused to an app without a grant (the shell's uid), in Android's words; root, which passes
                    Android by, is refused by the wallet's own class at every address but the one of the copy, and may not
                    write there (no fault: they are Python and QML, the rule is Java and the manifest);
-  s34.slow       - the wallet dead, every byte is at the address; with both processes dead the one that reads them out comes up
-                   by itself; the wallet is not started for either. The picked app lives on and holds the grant: judged when
+  s34.slow       - the wallet left and dead, every byte is at the address; with both processes dead the one that reads them
+                   out comes up by itself; the wallet is not started for either. The picked app lives on and holds the grant: judged when
                    there is one, else the diagnostic s34.target says «not measured» and why
                    <- s34-copy-gone-early [py];
   s34.killed     - nothing of the file is seen in Download, and after a start of the app the hidden piece is gone too
@@ -89,6 +89,7 @@ AUTHORITY = PKG + '.sharedfile'
 # a real app on the first page of the chooser that keeps the window it was given the file in, and so the grant (README,
 # «Measured 26.12.2026»): its name there, its package, the process of that window
 TARGET = ('Nearby Share', 'com.google.android.gms', 'com.google.android.gms.ui')
+OFF_SCREEN = 15                                  # curProcState of an app whose window is no longer seen (LAST_ACTIVITY), or more
 ON_DISK = '/data/media/0/Download'               # Download under FUSE: only root looks there
 STOP_LOOP = '/data/local/tmp/s34-stop.sh'
 
@@ -248,6 +249,12 @@ def judge_access(answers) -> str:
     """answers: [(who asked for what, the answer, the words of the refusal it must hold)]"""
     bad = [f'{what}: {answer.strip()[:200]!r}' for what, answer, words in answers if words not in answer]
     return '; '.join(bad)
+
+
+def proc_state(dump: str, pid: int):
+    """`dumpsys activity processes`: Android's state of this one process (curProcState), None: not told"""
+    m = re.search(rf'\*APP\* UID \d+ ProcessRecord\{{\S+ {pid}:(?:(?!\*APP\*).)*?\bcurProcState=(\d+)', dump, re.S)
+    return int(m.group(1)) if m else None
 
 
 def judge_slow(holders, target, pids, data, want, processes) -> str:
@@ -645,7 +652,7 @@ class Run:
 
     def hand_over(self, log='anonymised') -> dict:
         """a log shared, a real app picked for it: {'address', 'want' (the bytes of the file), 'none' (why there is no such
-        app), 'pid' (of its window)}"""
+        app)}"""
         before = self.files()
         self.ask(log)
         t0 = time.time()
@@ -660,7 +667,21 @@ class Run:
         if not want or not found:
             raise HarnessError(f'S34: a «Share» without a grant of a copy of {name!r} ({len(want)} bytes)')
         none = self.pick(found[0][0])
-        return {'address': found[0][0], 'want': want, 'none': none, 'pid': self.pid_of(TARGET[2])}
+        return {'address': found[0][0], 'want': want, 'none': none}
+
+    def off_screen(self) -> str:
+        """Home, as a person who goes on to something else; waits until Android says the wallet is seen no more: its word"""
+        ctx, state, t0 = self.ctx, None, time.time()
+        ctx.dev.keyevent('3')
+        while time.time() - t0 < 20:
+            state = proc_state(ctx.dev.shell(f'dumpsys activity processes {PKG}', check=False), self.pid)
+            if state is not None and state >= OFF_SCREEN:
+                time.sleep(2)                    # what the wallet does as it leaves the screen has its time
+                return f'the wallet off the screen (state {state})'
+            time.sleep(0.5)
+        if self.resumed().startswith(PKG + '/'):
+            raise HarnessError(f'S34: the wallet is still in front 20 s after Home (state {state})')
+        return f'the wallet not in front, its state {state}'
 
     def pid_of(self, process):
         out = self.ctx.dev.shell(f'pidof {process}', check=False).split()
@@ -685,14 +706,18 @@ class Run:
     def slow(self):
         """a receiver that reads late: the wallet is dead by then, then the process of the copies too"""
         it = self.hand_over()
+        left, held = self.off_screen(), self.grants('home')
+        it['pid'] = self.pid_of(TARGET[2])
+        if not it['none'] and (it['pid'] is None or (it['address'], TARGET[1]) not in held):
+            it['none'] = f'«{TARGET[0]}» holds no grant after Home (its process {it["pid"]})'
         self.kill(PKG)
         holders = [who for u, who in self.grants('after-the-kill') if u == it['address']]
         pid = self.pid_of(TARGET[2])
         data, ours = self.at(it['address']), self.ours()
         bad = (judge_alone(data, it['want'], ours) if it['none'] else
                judge_slow(holders, TARGET[1], (it['pid'], pid), data, it['want'], ours))
-        self.note('s34.target', f'not measured: {it["none"]}' if it['none'] else
-                  f'{TARGET[0]} was picked; the wallet killed: its process {it["pid"]}, then {pid}, a grant held by {holders}')
+        self.note('s34.target', f'{left}; ' + (f'not measured: {it["none"]}' if it['none'] else
+                  f'{TARGET[0]} was picked; the wallet killed: its process {it["pid"]}, then {pid}, a grant held by {holders}'))
         if not bad:
             self.kill(PKG + ':sharedfile')
             bad = judge_alone(self.at(it['address']), it['want'], self.ours())

@@ -2417,34 +2417,63 @@ class TestShareLog(unittest.TestCase):
         sheet = {'text': 'Nearby Share', 'pkg': 'com.android.intentresolver', 'center': (108, 2246)}
         ok = [(address, gms)]
         lost = b'Error while accessing provider'
-        rows = {  # the page, the grants (after the pick, after the kill), the window's process (then, later), what is read
-            'good': ([sheet], ok, ok, (7, 7), b'log'), 'no such app': ([], [], [], (None, None), b'log'),
-            'the words of the wallet': ([{**sheet, 'pkg': ours}], [], [], (None, None), b'log'),
-            'picked without a grant': ([sheet], [], [], (7, 7), b'log'),
-            'the grant is gone': ([sheet], ok, [], (7, 7), b'log'), 'the app is gone': ([sheet], ok, ok, (7, None), b'log'),
-            'no app and no file': ([], [], [], (None, None), lost), 'no file': ([sheet], ok, ok, (7, 7), lost)}
+        rows = {  # the page, the grants (after the pick, after Home, after the kill), the window's process (then, later), what is read
+            'good': ([sheet], ok, ok, ok, (7, 7), b'log'), 'no such app': ([], None, [], [], (None, None), b'log'),
+            'the words of the wallet': ([{**sheet, 'pkg': ours}], None, [], [], (None, None), b'log'),
+            'picked without a grant': ([sheet], [], [], [], (7, 7), b'log'),
+            'no grant after Home': ([sheet], ok, [], [], (7, 7), b'log'),
+            'gone after Home': ([sheet], ok, ok, [], (None, None), b'log'),
+            'the grant is gone': ([sheet], ok, ok, [], (7, 7), b'log'), 'the app is gone': ([sheet], ok, ok, ok, (7, None), b'log'),
+            'no app and no file': ([], None, [], [], (None, None), lost), 'no file': ([sheet], ok, ok, ok, (7, 7), lost)}
         got = {}
-        for what, (page, picked, later, pids, data) in rows.items():
+        for what, (page, picked, home, later, pids, data) in rows.items():
             dev = types.SimpleNamespace(logcat_offset=lambda: 0, tap=lambda x, y: None)
             r = self.s34.Run(types.SimpleNamespace(dev=dev, save_evidence=lambda name: 'e'))
-            answers, pid, looks = iter([picked, later] if page and page[0]['pkg'] != ours else [later]), iter(pids), []
+            answers, pid, looks = iter([x for x in (picked, home, later) if x is not None]), iter(pids), []
             r.grants = lambda why: next(answers)
             r.pid_of, r.resumed = lambda process: next(pid), lambda: 'x/.Picked'
             r.at, r.kill, r.ours = lambda a: data, looks.append, lambda: [ours + ':sharedfile']
-            r.start_again = lambda: looks.append('started')
-            r.hand_over = lambda: {'address': address, 'want': b'log', 'none': r.pick(address), 'pid': r.pid_of('x')}
+            r.off_screen, r.start_again = lambda: looks.append('Home') or 'left', lambda: looks.append('started')
+            r.hand_over = lambda: {'address': address, 'want': b'log', 'none': r.pick(address)}
             with mock.patch.object(self.s34.time, 'sleep'), mock.patch.object(self.s34.places, 'uia_nodes', lambda ctx: page):
                 r.slow()
-            got[what] = (r.reds.get('s34.slow', ['green'])[0][:60], r.notes[0].message[:40], len(looks), 's34.slow' in r.done)
+            self.assertEqual(['Home', ours], looks[:2], what)      # the wallet is off the screen before it is killed
+            got[what] = (r.reds.get('s34.slow', ['green'])[0][:60], r.notes[0].message[6:46], len(looks), 's34.slow' in r.done)
         read = f'{len(lost)} bytes of 3 at the address: {lost!r}'[:60]
         none, live = 'not measured: no «Nearby Share» in the chooser'[:40], 'Nearby Share was picked; the wallet killed'[:40]
         self.assertEqual({
-            'good': ('green', live, 3, True), 'no such app': ('green', none, 3, True),
-            'the words of the wallet': ('green', none, 3, True),
-            'picked without a grant': ('green', 'not measured: «Nearby Share» was picked and holds no grant'[:40], 3, True),
-            'the grant is gone': (f'{gms} holds no grant any more (held by [])', live, 2, True),
-            'the app is gone': (f'{gms} did not live through it: its process 7, then None'[:60], live, 2, True),
-            'no app and no file': (read, none, 2, True), 'no file': (read, live, 2, True)}, got)
+            'good': ('green', live, 4, True), 'no such app': ('green', none, 4, True),
+            'the words of the wallet': ('green', none, 4, True),
+            'picked without a grant': ('green', 'not measured: «Nearby Share» was picked and holds no grant'[:40], 4, True),
+            'no grant after Home': ('green', 'not measured: «Nearby Share» holds no grant after Home'[:40], 4, True),
+            'gone after Home': ('green', 'not measured: «Nearby Share» holds no grant after Home'[:40], 4, True),
+            'the grant is gone': (f'{gms} holds no grant any more (held by [])', live, 3, True),
+            'the app is gone': (f'{gms} did not live through it: its process 7, then None'[:60], live, 3, True),
+            'no app and no file': (read, none, 3, True), 'no file': (read, live, 3, True)}, got)
+
+    def test_the_wallet_off_the_screen(self):
+        """the state is Android's own word (fixtures/s8-process-away.dumpsys.txt: the app left for another), of this process alone"""
+        away = '\n'.join(fixture('s8-process-away.dumpsys.txt'))
+        other = away.replace('6012:app.platurum.test.electrum/', '7001:app.platurum.test.electrum:sharedfile/')
+        front = away.replace('curProcState=15', 'curProcState=2')
+        self.assertEqual((15, None, 2), (self.s34.proc_state(away, 6012), self.s34.proc_state(away, 601), self.s34.proc_state(other + front, 6012)))
+        got = {}
+        for what, (dumps, top) in {'left': ([front, front, away], ''), 'in front': ([front] * 99, 'app.platurum.test.electrum/.A'),
+                                   'behind something': ([front] * 99, 'x/.Picked'), 'not told': ([''] * 99, 'x/.Picked')}.items():
+            keys, dumps = [], iter(dumps)
+            dev = types.SimpleNamespace(logcat_offset=lambda: 0, keyevent=keys.append, shell=lambda cmd, **kw: next(dumps))
+            r = self.s34.Run(types.SimpleNamespace(dev=dev))
+            r.pid, r.resumed = 6012, lambda: top
+            with mock.patch.object(self.s34.time, 'sleep'), \
+                    mock.patch.object(self.s34.time, 'time', iter(range(0, 10000, 3)).__next__):
+                try:
+                    got[what] = (r.off_screen(), keys)
+                except HarnessError as e:
+                    got[what] = (str(e), keys)
+        self.assertEqual({'left': ('the wallet off the screen (state 15)', ['3']),
+                          'in front': ('S34: the wallet is still in front 20 s after Home (state 2)', ['3']),
+                          'behind something': ('the wallet not in front, its state 2', ['3']),
+                          'not told': ('the wallet not in front, its state None', ['3'])}, got)
 
     def test_the_look_at_the_copies(self):
         answers = iter([b'aa\nbb\nend\n', b'end\n', b'', b'run-as: no such package\n'])

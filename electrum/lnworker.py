@@ -4041,9 +4041,10 @@ class LNWallet(Logger):
                     # refused whole with parts in flight waits for them (below)
                     if not inflight_split_spent:
                         # (BR-461, track drain-before-resplit-461) but first what has already come back is collected,
-                        # without waiting: the receiver's MPP timeout ends the payment here, before a part goes to it,
-                        # and the split knows what the other failures taught. If parts are still in flight then, the
-                        # split is made; if none is, the payment goes on as after the collection below
+                        # without waiting: the receiver's MPP timeout, with nothing else of ours in flight, ends the
+                        # payment here, before a part goes to it (with something in flight: pay-persist D1), and the split
+                        # knows what the other failures taught. If parts are still in flight then, the split is made; if
+                        # none is, the payment goes on as after the collection below
                         while (htlc_log := paysession.take_resolved_htlc_nowait()) is not None:
                             await collect(htlc_log)
                         await wait_for_the_other_parts()
@@ -4879,10 +4880,10 @@ class LNWallet(Logger):
             **kwargs,
     ) -> AsyncGenerator[Tuple[SentHtlcInfo, int, Optional[OnionPacket]], None]:
         """Platurum (BR-780, track pay-persist D2): as create_routes_for_payment, after the recipient gave parts back: each
-        goes again by the way that has just carried it, if that is still lawful, and the rest is split over what they
-        leave of the channels and of the budget. All or nothing: if the rest has no route beside them, the whole amount
-        is split as usual (and if that has no route either, nothing is sent: a part sent for nothing would keep the
-        invoice locked for the time the recipient holds it)."""
+        goes again by the way that has just carried it, if that is still lawful and no dearer, and the rest is split over
+        what they leave of the channels and of the budget. All or nothing: if the rest has no route beside them, the
+        whole amount is split as usual (and if that has no route either, nothing is sent: a part sent for nothing would
+        keep the invoice locked for the time the recipient holds it)."""
         again = []  # type: List[SentHtlcInfo]
         taken = {}  # type: Dict[bytes, Tuple[int, int]]
         rest_msat, fee_left_msat = amount_msat, budget.fee_msat
@@ -4939,7 +4940,8 @@ class LNWallet(Logger):
             budget: PaymentFeeBudget,  # what is left of the round's
     ) -> Optional[SentHtlcInfo]:
         """Platurum (BR-780, track pay-persist D2): a part the recipient gave back, by the way that carried it, at the
-        prices we know now; None if that way is not lawful any more. A BOLT12 part: None (it is routed as any other)."""
+        prices we know now; None if that way is not lawful any more, or dearer than it was. A BOLT12 part: None (it is
+        routed as any other)."""
         route, amount_msat = htlc_log.route, htlc_log.amount_msat
         if htlc_log.blinded_path is not None:
             return None
@@ -4949,7 +4951,7 @@ class LNWallet(Logger):
             return None
         now = int(time.time())
         path_finder = self._path_finder()
-        # (a path that is given is not checked for this by path finding)
+        # (path finding does not look at this when the path is given)
         if path_finder and any(path_finder._is_edge_blacklisted(e.short_channel_id, now=now) for e in route[1:]):
             return None
         if len(route) == 1:
@@ -4971,6 +4973,19 @@ class LNWallet(Logger):
                 route, budget=budget, amount_msat_for_dest=amount_msat,
                 cltv_delta_for_dest=paysession.min_final_cltv_delta, we_are_forwarding=False):
             return None
+        if _htlc_fee_msat(route, amount_msat, None) > _htlc_fee_msat(htlc_log.route, amount_msat, None):
+            # dearer than when it carried the part (a node on it saw the part come back, and may ask for all that is left
+            # of the fee budget): routed as any other, beside the other ways
+            return None
+        # what path finding asks of a channel, and does not when the path is given
+        amount_over_edge = amount_msat
+        for way_in, edge in reversed(list(zip(route, route[1:]))):
+            policy = self.channel_db.get_policy_for_node(
+                edge.short_channel_id, edge.start_node, private_route_edges={edge.short_channel_id: edge})
+            if (policy is None or policy.is_disabled() or amount_over_edge < policy.htlc_minimum_msat
+                    or policy.htlc_maximum_msat is not None and amount_over_edge > policy.htlc_maximum_msat):
+                return None
+            amount_over_edge += edge.fee_of_start_node(amount_over_edge, way_in=way_in)
         taken_msat, taken_slots = taken.get(chan.channel_id, (0, 0))
         if (chan.htlc_slots_left(LOCAL) <= taken_slots
                 or not chan.can_pay(taken_msat + amount_msat + _htlc_fee_msat(route, amount_msat, None))):

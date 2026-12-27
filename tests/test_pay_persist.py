@@ -3,7 +3,7 @@ holds parts of it, nor because the connection to our partner was down.
 
 The rule: the recipient gave a part back by its own time (MPP_TIMEOUT). Nothing else of ours comes back within a short
 wait and something is still in flight: what came back is to be sent again, first by the way that carried it, all or
-nothing with the rest. Everything came back, or the payment is 300 s old: the end, as before. Every cell checks, at every
+nothing with the rest. Everything came back, or the payment is 300 s old: the end, as before. Every cell checks, for every
 part alice sends, that her htlcs not irrevocably removed and those claimed (read from the channels, not from the session) never
 are more than the invoice's amount.
 
@@ -14,9 +14,12 @@ by moving the session's start_time back (no cell waits for real minutes); the co
 the short wait after a part came back, where a cell says so."""
 import asyncio
 import copy
+import inspect
 import time
 from types import SimpleNamespace
 
+from electrum.commands import Commands
+from electrum.lnchannel import PeerState
 from electrum.lnmsg import encode_msg
 from electrum.lnonion import OnionFailureCode, OnionRoutingFailure
 from electrum.invoices import PR_INFLIGHT, PR_PAID, PR_FAILED
@@ -29,11 +32,25 @@ from electrum import util
 
 from . import test_lnpeer, test_bolt12_pay as b12
 from .lnhelpers import PeerInTests, transport_pair
+from .test_lnpeer import inject_chan_into_gossipdb
 from .test_pay_own_refusal import SQUARE, Done
 
 A, B, R = 20_000_000, 30_000_000, 10_000_000
 TOTAL = A + B + R
 T_RELEASED = 'The recipient did not receive the whole amount in time and returned the parts.'
+
+
+def on_the_way_or_taken(worker, payment_hash) -> int:
+    """what the htlcs worker sent for payment_hash bring to the recipient, those claimed and those not irrevocably removed,
+    read from its channels"""
+    total = 0
+    for chan in worker.channels.values():
+        unresolved = {x.htlc_id for x in chan.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=LOCAL)}
+        for (h, scid, htlc_id), shi in worker.sent_htlcs_info.items():
+            if h == payment_hash and scid == chan.short_channel_id and (
+                    htlc_id in unresolved or htlc_id in chan.hm.log[LOCAL]['settles']):
+                total += shi.amount_receiver_msat
+    return total
 
 
 class TestPayPersist(test_lnpeer.TestPeer):
@@ -58,7 +75,8 @@ class TestPayPersist(test_lnpeer.TestPeer):
         self.tried = []  # the same of every part she tried, with 'added' or her own refusal
         self.on_refused = None  # called when she refused one herself
         self.before_try = {}  # i: called before her i-th try (from 0)
-        self.peak = 0  # the most that was ever on its way to dave, by the channels
+        self.peak = 0  # the most that was ever on its way to dave or taken by him, by the channels
+        self.violations = []  # (the part added, what was on its way or taken then, the invoice's amount): see _run
         orig_pay_to_route = self.alice.pay_to_route
 
         async def pay_to_route(*, paysession, sent_htlc_info, **kwargs):
@@ -75,9 +93,10 @@ class TestPayPersist(test_lnpeer.TestPeer):
                 raise
             self.tried.append((*what, 'added'))
             self.sent.append(what)
-            h = paysession.payment_hash
-            self.peak = max(self.peak, sum(self._unresolved(h)) + self._taken(h))
-            self.assertLessEqual(self.peak, paysession.amount_to_pay)
+            total = on_the_way_or_taken(self.alice, paysession.payment_hash)
+            self.peak = max(self.peak, total)
+            if total > paysession.amount_to_pay:
+                self.violations.append((what, total, paysession.amount_to_pay))
         self.alice.pay_to_route = pay_to_route
         orig_routes = self.alice.create_routes_for_payment
 
@@ -144,13 +163,6 @@ class TestPayPersist(test_lnpeer.TestPeer):
                 for htlc in chan.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=LOCAL)
                 if htlc.payment_hash == payment_hash]
 
-    def _taken(self, payment_hash) -> int:
-        """what alice's htlcs that were claimed, irrevocably, brought to dave, read from her channels"""
-        return sum(shi.amount_receiver_msat for (h, scid, htlc_id), shi in self.alice.sent_htlcs_info.items()
-                   for chan in (self.chan_ab, self.chan_ac) if h == payment_hash and scid == chan.short_channel_id
-                   and htlc_id in chan.hm.log[LOCAL]['settles']
-                   and htlc_id not in [x.htlc_id for x in chan.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=LOCAL)])
-
     def _of(self, amount: int) -> dict:
         """the first part of that amount dave got"""
         return next(e for e in self.at_dave if e['amount'] == amount)
@@ -211,6 +223,8 @@ class TestPayPersist(test_lnpeer.TestPeer):
                 await group.spawn(scenario())
         with self.assertRaises(Done):
             await f()
+        # (here, not where alice sends: an error raised in her task is lost in a cell that does not wait for it)
+        self.assertEqual([], self.violations)
 
     async def _reconnect_alice_and_bob(self):
         """the connection between alice and bob goes down and comes up again: new transports, new peers, the channel
@@ -329,6 +343,84 @@ class TestPayPersist(test_lnpeer.TestPeer):
         120 s holds, the payment gives up after its one attempt."""
         self.assertIs(False, await self._f734('F734l', reconnect=False))
 
+    async def test_f734b_the_partner_was_missing_already_when_the_wait_began(self):
+        """F734b (plan D4 «or it was not there», review B 2, its Z7): B is at bob, A at carol. bob's connection goes down;
+        carol refuses A, and alice-carol takes no parts: alice waits anew, for B alone, bob missing from the start.
+        bob comes back and refuses B at the age of 125 s; alice-carol takes parts again. Expected: the payment goes on,
+        dave gets both."""
+        self._setup()
+        self.first_split = [(self.chan_ab, [B]), (self.chan_ac, [A])]
+        got, answers = {'bob': 0, 'carol': 0}, {'bob': asyncio.Event(), 'carol': asyncio.Event()}
+
+        def refuses_the_first(name):
+            node = self.graph.workers[name]
+            orig = node._maybe_forward_htlc
+
+            async def fwd(*, incoming_chan, htlc, processed_onion):
+                got[name] += 1
+                if got[name] == 1:
+                    await answers[name].wait()
+                    raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
+                return await orig(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+            node._maybe_forward_htlc = fwd
+        refuses_the_first('bob')
+        refuses_the_first('carol')
+        self.before_try[2] = lambda: self.chan_ac.set_can_send_ctx_updates(False)
+
+        async def scenario():
+            _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=A + B, include_routing_hints=True)
+            task = asyncio.ensure_future(self._pay(invoice))
+            self.assertTrue(await self._until(lambda: got == {'bob': 1, 'carol': 1}, 'both on the way'))
+            self.chan_ab.peer_state = PeerState.DISCONNECTED
+            self.alice.lnpeermgr._peers.pop(self.graph.workers['bob'].node_keypair.pubkey)
+            answers['carol'].set()
+            self.assertTrue(await self._until(lambda: len(self.tried) >= 3, 'the second round'))
+            await asyncio.sleep(1)
+            self.assertEqual(1, self.session.number_htlcs_inflight)
+            await self._reconnect_alice_and_bob()
+            self.chan_ac.set_can_send_ctx_updates(True)
+            self._age(125)
+            answers['bob'].set()
+            await self._until(lambda: task.done() or sum(e['amount'] for e in self._held()) == A + B, 'both at dave')
+            self.assertEqual(A + B, sum(e['amount'] for e in self._held()))
+            task.cancel()
+            raise Done()
+        await self._run(scenario)
+
+    async def test_f734c_two_breaks_add_up(self):
+        """F734c (plan D4, review B 2, its Z9): bob refuses the first two attempts, each time over a connection that broke
+        meanwhile: the first answer at the age of 130 s, the second at 260 s. Expected: neither 130 s counts as search,
+        the third attempt reaches dave."""
+        self._setup()
+        self.first_split = [(self.chan_ab, [B])]
+        self.chan_ac.set_frozen_for_sending(True)
+        bob, got, answers = self.graph.workers['bob'], [], [asyncio.Event(), asyncio.Event()]
+        orig = bob._maybe_forward_htlc
+
+        async def fwd(*, incoming_chan, htlc, processed_onion):
+            i = len(got)
+            got.append(i)
+            if i < 2:
+                await answers[i].wait()
+                raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
+            return await orig(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+        bob._maybe_forward_htlc = fwd
+
+        async def scenario():
+            _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=B, include_routing_hints=True)
+            task = asyncio.ensure_future(self._pay(invoice))
+            for i in (0, 1):
+                self.assertTrue(await self._until(lambda: len(got) == i + 1, f'attempt {i + 1} at bob'))
+                await asyncio.sleep(0.3)
+                await self._reconnect_alice_and_bob()
+                self._age(130 * (i + 1))
+                answers[i].set()
+            await self._until(lambda: task.done() or self._held(), 'dave has it')
+            self.assertEqual(([B], 3), ([e['amount'] for e in self._held()], len(self.sent)))
+            task.cancel()
+            raise Done()
+        await self._run(scenario)
+
     async def test_f3p_a_preimage_learnt_during_path_finding_stops_the_sending(self):
         """F3p (acceptance 3): A and B at dave, R refused on the way. While alice looks for a path for R, dave claims A (he
         may: he gives the preimage for less than the amount). Expected: the search ends there: once alice has the
@@ -404,9 +496,11 @@ class TestPayPersist(test_lnpeer.TestPeer):
         self.assertEqual([reason], self.reasons)
 
     def test_k1_the_constants(self):
-        """K1: 10 s for the other parts, 120 s of search, 300 s in all (acceptance 2; plan v1 D1)"""
+        """K1: 10 s for the other parts, 120 s of search, 300 s in all (acceptance 2; plan v1 D1). The command line waits
+        longer (review B 1): 300, the 120 a recipient holds the last part, and 60 for path finding and the chain tip"""
         self.assertEqual((10, 120, 300), (
             LNWallet.PARTS_BACK_WAIT, LNWallet.PAYMENT_TIMEOUT, LNWallet.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT))
+        self.assertEqual(480, inspect.signature(Commands.lnpay).parameters['timeout'].default)
 
     async def test_i1_a_returned_part_goes_again_once_also_when_our_own_channel_refuses_another(self):
         """I1: A 20 000 000 and C 15 000 000 over alice-carol, B over alice-bob, all at dave, who gives A and C back. Before
@@ -706,7 +800,7 @@ class TestPayPersist(test_lnpeer.TestPeer):
                     self._claim(e)
                 out['result'] = (await task)[0]
                 await self._until(lambda: not self._unresolved(lnaddr.paymenthash), 'all resolved')
-                out['taken'] = self._taken(lnaddr.paymenthash)
+                out['taken'] = on_the_way_or_taken(self.alice, lnaddr.paymenthash)
             task.cancel()
             raise Done()
         await self._run(scenario)
@@ -764,48 +858,145 @@ class TestPayPersist(test_lnpeer.TestPeer):
             raise Done()
         await self._run(scenario)
 
-    async def test_e6_the_way_back_at_a_higher_price_must_fit_what_is_left_of_the_fee_limit(self):
-        """E6 (check E6, its probe Q5): the fee limit is 10 000 msat; B (fee 1030) is at dave and R (1010) at bob, who does
-        not answer. While A was at dave, carol's price rose to 9000 msat: within the limit, over the 7960 left. Expected:
-        A does not go again over alice-carol, and the fees in flight never exceed 10 000."""
-        self._setup()
-        self.first_split = [(self.chan_ac, [A]), (self.chan_ab, [B, R])]
-        bob, at_bob, fees, risen = self.graph.workers['bob'], [], [], []
-        orig_fwd, orig_pay = bob._maybe_forward_htlc, self.alice.pay_to_route
+    def _carol_announces(self, **changes):
+        """alice's map of the network gets the channels into dave, with carol's prices and limits for hers changed"""
+        for node in ('bob', 'carol'):
+            inject_chan_into_gossipdb(channel_db=self.alice.channel_db, chanAB=self.graph.channels[(node, 'dave')][0],
+                                      chanBA=self.graph.channels[('dave', node)][0])
+        self._announces('carol', **changes)
 
-        async def fwd(*, incoming_chan, htlc, processed_onion):
-            if processed_onion.amt_to_forward == R:
-                at_bob.append(R)
-                await asyncio.sleep(3600)
-            return await orig_fwd(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
-        bob._maybe_forward_htlc = fwd
+    def _announces(self, node: str, **changes):
+        chan, policies = self.graph.channels[(node, 'dave')][0], self.alice.channel_db._policies
+        key = (self.graph.workers[node].node_keypair.pubkey, chan.short_channel_id)
+        policies[key] = policies[key]._replace(**changes)
+        if 'fee_base_msat' in changes:
+            chan.forwarding_fee_base_msat = changes['fee_base_msat']  # what the node takes in fact
+
+    async def _way_after_carol_announces(self, expected: str, *, budget: dict = None, **changes):
+        """A over alice-carol and B over alice-bob are the whole amount; A comes back after carol's announcement.
+        Expected: A goes again over the channel `expected`, paid. Returns the fees in flight then, in msat, and how many
+        times a route was searched for A (none when it goes by its way again)"""
+        self._setup()
+        fees = []
+        budget = PaymentFeeBudget.from_invoice_amount(
+            invoice_amount_msat=A + B, config=self.alice.config)._replace(**(budget or {}))
+
+        async def act(_h, task):
+            self._carol_announces(**changes)
+            n = len(self.rounds)
+            self._give_back(self._of(A))
+            await self._until(lambda: len(self.sent) == 3, 'A again')
+            fees.append((self.session.fee_msat_inflight, len(self.rounds) - n))
+            self.assertEqual([(expected, A)], self.sent[2:])
+            await self._claim_the_whole(task, A + B)
+        await self._persist(act, amount=A + B, split=[(self.chan_ac, [A]), (self.chan_ab, [B])],
+                            pay=lambda invoice: self._pay(invoice, budget=budget))
+        return fees[0]
+
+    async def test_e6_the_way_back_must_fit_what_is_left_of_the_time_lock_limit(self):
+        """E6 (check E6; rebuilt in fix round 1, as a dearer way is not taken at all now, see P1c): the time lock limit is 500
+        blocks; carol, who took 144 when she carried A, asks 1000 at the same price. Expected: A goes over alice-bob."""
+        await self._way_after_carol_announces('ab', budget={'cltv': 500}, cltv_delta=1000)
+
+    async def test_p1c_the_way_is_not_taken_at_a_higher_price_although_the_fee_limit_allows_it(self):
+        """P1c (review A F1, money): the fee limit is 500 000 msat; carol, who took 1000 + 20 = 1020 for A, saw it come back
+        and asks 450 000 now; bob is as cheap as before. Expected: A goes over alice-bob; the fees in flight are
+        bob's 1000 + 20 for A and 1000 + 30 for B: 2050."""
+        self.assertEqual((2050, 1), await self._way_after_carol_announces(
+            'ab', budget={'fee_msat': 500_000}, fee_base_msat=450_000))
+
+    async def test_p1d_the_way_over_a_channel_announced_closed_is_not_taken(self):
+        """P1d (review A F3): carol announced carol-dave disabled (bit 1 of channel_flags, BOLT 7)"""
+        await self._way_after_carol_announces('ab', channel_flags=2)
+
+    async def test_p1e_the_way_over_a_channel_that_takes_less_per_htlc_is_not_taken(self):
+        """P1e (review A F3): carol-dave takes at most A - 1 msat per htlc now"""
+        await self._way_after_carol_announces('ab', htlc_maximum_msat=A - 1)
+
+    async def test_p1f_the_way_over_a_channel_that_takes_more_per_htlc_is_not_taken(self):
+        """P1f (review A F3): carol-dave takes at least A + 1 msat per htlc now"""
+        await self._way_after_carol_announces('ab', htlc_minimum_msat=A + 1)
+
+    async def test_p1g_the_way_is_taken_at_its_limits(self):
+        """P1g, the contrast of P1c-P1f: the same price, and a channel that takes exactly A. Expected: over alice-carol
+        without a search (a search might choose alice-carol too)."""
+        self.assertEqual((2050, 0), await self._way_after_carol_announces(
+            'ac', fee_base_msat=1000, htlc_minimum_msat=A, htlc_maximum_msat=A))
+
+    async def test_i8_two_returned_parts_share_what_is_left_of_the_fee_limit(self):
+        """I8 (review A F2, money): the fee limit is 500 000 msat; A over alice-carol and C 15 000 000 over alice-bob came
+        back, B is at dave; carol and bob ask 300 000 now, 0.6 of the limit each. Expected: the fees in flight never
+        exceed 500 000; paid."""
+        self._setup()
+        c, fees = 15_000_000, []
+        budget = PaymentFeeBudget.from_invoice_amount(
+            invoice_amount_msat=A + B + c, config=self.alice.config)._replace(fee_msat=500_000)
+        orig_pay = self.alice.pay_to_route
 
         async def pay_to_route(*, paysession, **kwargs):
             await orig_pay(paysession=paysession, **kwargs)
             fees.append(paysession.fee_msat_inflight)
         self.alice.pay_to_route = pay_to_route
-        orig_search = self.alice.create_route_for_single_htlc
 
-        def create_route_for_single_htlc(**kwargs):
-            route = orig_search(**kwargs)
-            if risen and len(route) == 2 and route[0].short_channel_id == self.chan_ac.short_channel_id:
-                route[1].fee_base_msat = risen[0]
-            return route
-        self.alice.create_route_for_single_htlc = create_route_for_single_htlc
+        async def act(_h, task):
+            self._carol_announces(fee_base_msat=300_000)
+            self._announces('bob', fee_base_msat=300_000)
+            self._give_back(self._of(A))
+            self._give_back(self._of(c))
+            await self._claim_the_whole(task, A + B + c)
+            self.assertLessEqual(max(fees), 500_000)
+        await self._persist(act, amount=A + B + c, split=[(self.chan_ac, [A]), (self.chan_ab, [B, c])],
+                            pay=lambda invoice: self._pay(invoice, budget=budget))
+
+    async def test_i9_a_part_larger_than_what_is_left_does_not_leave(self):
+        """I9 (review B 2, its Z13): the round after A came back is handed, by the cell, a route for 1000 msat more than is
+        left to send. Expected: no htlc is added to alice-carol, the call ends with an error."""
+        self._setup()
+
+        async def act(_h, task):
+            orig = self.alice._create_routes_returned_parts_first
+
+            async def routes(**kwargs):
+                async for shi, cltv_delta, onion in orig(**kwargs):
+                    yield shi._replace(amount_msat=A + 1000, amount_receiver_msat=A + 1000), cltv_delta, onion
+            self.alice._create_routes_returned_parts_first = routes
+            next_htlc_id = self.chan_ac.hm.get_next_htlc_id(LOCAL)
+            self._give_back(self._of(A))
+            with self.assertRaises(Exception) as ctx:
+                await task
+            self.assertEqual('a part of 20001000 msat is more than what is left to send', str(ctx.exception))
+            self.assertEqual(next_htlc_id, self.chan_ac.hm.get_next_htlc_id(LOCAL))
+        await self._persist(act, amount=A + B, split=[(self.chan_ac, [A]), (self.chan_ab, [B])])
+
+    async def test_e2b_the_rest_does_not_count_on_the_fee_and_the_output_the_returned_part_takes(self):
+        """E2b (check E2, review B 2, its Z11): a leaves room on alice-carol for R by the amounts alone (1 000 000 msat over
+        both), not with the fee and the output of one more htlc; alice-bob is frozen meanwhile. Expected (all or nothing):
+        a does not go beside an R that alice then refuses: a + R go as one part."""
+        self._setup()
+        a = self.chan_ac.available_to_spend(LOCAL) - R - 1_000_000
+        self.first_split, self.rest = [(self.chan_ac, [a]), (self.chan_ab, [B, R])], None
+        bob_answers, bob, at_bob = asyncio.Event(), self.graph.workers['bob'], []
+        orig = bob._maybe_forward_htlc
+
+        async def fwd(*, incoming_chan, htlc, processed_onion):
+            if processed_onion.amt_to_forward == R and not at_bob:
+                at_bob.append(R)
+                await bob_answers.wait()
+                raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
+            return await orig(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+        bob._maybe_forward_htlc = fwd
 
         async def scenario():
-            _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=TOTAL, include_routing_hints=True)
-            budget = PaymentFeeBudget.from_invoice_amount(
-                invoice_amount_msat=TOTAL, config=self.alice.config)._replace(fee_msat=10_000)
-            task = asyncio.ensure_future(self._pay(invoice, budget=budget))
-            await self._until(lambda: len(self.at_dave) == 2 and at_bob, 'A and B at dave, R at bob')
-            self.assertEqual(3060, fees[-1])  # 1020 + 1030 + 1010
-            risen.append(9000)
-            self._give_back(self._of(A))
-            sent_again = await self._until(lambda: len(self.sent) == 4 or task.done(), 'A again')
-            print(f'E6: {sent_again=} sent={self.sent} fees={fees} done={task.done()}')
-            self.assertNotIn(('ac', A), self.sent[3:])
-            self.assertLessEqual(max(fees), 10_000)
+            _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=a + B + R, include_routing_hints=True)
+            task = asyncio.ensure_future(self._pay(invoice))
+            self.assertTrue(await self._until(lambda: len(self.at_dave) == 2 and at_bob, 'a and B at dave, R at bob'))
+            self.chan_ab.set_frozen_for_sending(True)
+            self._give_back(self._of(a))
+            await asyncio.sleep(0.2)
+            bob_answers.set()
+            await self._until(lambda: task.done() or len(self.tried) >= 4, 'the round after')
+            await asyncio.sleep(0.3)
+            self.assertEqual([('ac', a + R, 'added')], self.tried[3:])
             task.cancel()
             raise Done()
         await self._run(scenario)
@@ -896,6 +1087,22 @@ class TestPayPersist(test_lnpeer.TestPeer):
             self.assertEqual((2, [T_RELEASED]), (len(self.at_dave), self.reasons))
         self.alice.PARTS_BACK_WAIT = 2
         await self._persist(act)
+
+    async def test_s4_every_return_starts_the_wait_for_the_others_anew(self):
+        """S4 (plan D1, review B 2, its Z8): A, B and C 15 000 000 are the whole amount; the wait for the others is 1.5 s
+        here; dave gives them back 1.05 s apart: the last one 2.1 s after the first. Expected: the end, nothing sent
+        again."""
+        self._setup()
+        self.alice.PARTS_BACK_WAIT = 1.5
+        c = 15_000_000
+
+        async def act(_h, task):
+            for amount in (A, B, c):
+                self._give_back(self._of(amount))
+                await asyncio.sleep(1.05)
+            self.assertIs(False, (await task)[0])
+            self.assertEqual(3, len(self.at_dave))
+        await self._persist(act, amount=A + B + c, split=[(self.chan_ac, [A, c]), (self.chan_ab, [B])])
 
     async def test_x1_a_part_back_after_300_s_ends_it_and_the_invoice_stays_locked_until_the_last_part(self):
         """X1 (acceptance 2, 6): dave gives A back at the age of 301 s. Expected: the end, nothing sent again; the invoice
@@ -1033,6 +1240,22 @@ class TestPayPersist(test_lnpeer.TestPeer):
 
 class TestPayPersistBolt12(b12.TestBolt12Payment):
     """the harness of test_bolt12_pay.py, for the one cell below (its own cells are not run again here)"""
+
+    def _setup(self, graph_definition):
+        super()._setup(graph_definition)
+        self.violations = []
+        orig_pay_to_route = self.alice.pay_to_route
+
+        async def pay_to_route(*, paysession, **kwargs):
+            await orig_pay_to_route(paysession=paysession, **kwargs)
+            total = on_the_way_or_taken(self.alice, paysession.payment_hash)
+            if total > paysession.amount_to_pay:
+                self.violations.append((total, paysession.amount_to_pay))
+        self.alice.pay_to_route = pay_to_route
+
+    async def _run(self, scenario):
+        await super()._run(scenario)
+        self.assertEqual([], self.violations)
 
     async def test_n5_a_part_of_a_bolt12_payment_given_back_by_the_recipient_goes_again(self):
         """N5 (plan D5, check E3 b): alice -- x -- ip, the blinded path of one node: ip is the recipient. 900 000 msat in two

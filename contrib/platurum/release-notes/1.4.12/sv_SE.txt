@@ -1,0 +1,4 @@
+• En betalning avbryts inte längre om mottagaren returnerar en av dess delar eller om nätverksanslutningen försvinner ett tag.
+• Om du lämnar appen medan den ber om ditt fingeravtryck, ber den om fingeravtrycket igen när du kommer tillbaka, inte om lösenordet.
+• En stängd kanal hindrar inte längre att de andra kanalerna säkerhetskopieras.
+• Du kan nu ta bort en stängd kanal från listan om beloppet som är kvar i den är mindre än den lägsta avgiften.

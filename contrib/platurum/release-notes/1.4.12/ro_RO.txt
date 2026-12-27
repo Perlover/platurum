@@ -1,0 +1,4 @@
+• O plată nu se mai întrerupe dacă destinatarul returnează una dintre părțile ei sau dacă se pierde pentru un timp conexiunea la rețea.
+• Dacă părăsești aplicația în timp ce îți cere amprenta, la revenire îți va cere din nou amprenta, nu parola.
+• Un canal închis nu mai împiedică salvarea copiei de rezervă a celorlalte canale.
+• Un canal închis în care a rămas mai puțin decât cel mai mic comision poate fi acum eliminat din listă.

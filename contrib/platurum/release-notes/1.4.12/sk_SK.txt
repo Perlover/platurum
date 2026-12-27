@@ -1,0 +1,4 @@
+• Platba sa už nepreruší, ak príjemca vráti jednu z jej častí alebo na istý čas vypadne pripojenie k sieti.
+• Ak odídete z aplikácie, kým čaká na odtlačok prsta, po návrate znova požiada o odtlačok prsta, nie o heslo.
+• Jeden zatvorený kanál už nebráni zálohovaniu ostatných kanálov.
+• Zatvorený kanál, v ktorom zostalo menej, než je najnižší poplatok, sa teraz dá odstrániť zo zoznamu.

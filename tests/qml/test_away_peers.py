@@ -656,9 +656,9 @@ class TestLinters(unittest.TestCase):
         spans = [(m.start(), m.start() + len(self.block(code, m.start())))
                  for m in re.finditer(r'synchronized \(LOCK\) \{', code)]
         writes = list(re.finditer(r'(?<!static boolean )(?<!static long )'
-                                  r'\b(started(\+\+|--)|everStarted = |asleepOnTop = |awaySince = )', code))
+                                  r'\b(started(\+\+|--)|leaves\+\+|everStarted = |asleepOnTop = |awaySince = )', code))
         self.assertEqual(sorted(['started++', 'everStarted = ', 'asleepOnTop = ',  # a start
-                                 'started--', 'awaySince = ', 'asleepOnTop = ',  # a stop
+                                 'started--', 'leaves++', 'awaySince = ', 'asleepOnTop = ',  # a stop
                                  'asleepOnTop = ', 'awaySince = ']),  # the mark cleared in awayMillis
                          sorted(m.group(0) for m in writes))
         for m in writes:
@@ -666,6 +666,8 @@ class TestLinters(unittest.TestCase):
         stopped = self.block(code, code.index('public void onActivityStopped(Activity activity) {'))
         zero = self.block(stopped, stopped.index('if (started == 0) {'))
         self.assertIn('asleepOnTop = !screenOn();', zero)
+        self.assertIn('leaves++;', zero)  # BR-778: QEBiometrics asks whether the app was left under its prompt
+        self.assertIn('return leaves;', self.block(code, code.index('public static int leaves() {')))
         away = self.block(code, code.index('public static long awayMillis() {'))
         mark = self.block(away, away.index('if (asleepOnTop) {'))
         self.assertIn('if (!screenOn())', mark)

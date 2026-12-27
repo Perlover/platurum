@@ -25,6 +25,7 @@ public final class AwayClock implements Application.ActivityLifecycleCallbacks {
     private static final String TAG = "platurum:awayclock";
     private static final Object LOCK = new Object();
     private static int started = 0;
+    private static int leaves = 0;  // how many times no activity was started any more
     private static boolean everStarted = false;
     private static boolean asleepOnTop = false;
     private static long awaySince = 0;
@@ -68,6 +69,14 @@ public final class AwayClock implements Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /** Platurum (BR-778): how many times the app has left the screen in this process (the screen going off included), for
+     * QEBiometrics: whether it did while the biometric prompt was up. Any thread. */
+    public static int leaves() {
+        synchronized (LOCK) {
+            return leaves;
+        }
+    }
+
     @Override
     public void onActivityStarted(Activity activity) {
         try {
@@ -91,6 +100,7 @@ public final class AwayClock implements Application.ActivityLifecycleCallbacks {
                     started--;
                 if (started == 0) {
                     last = true;
+                    leaves++;
                     awaySince = SystemClock.elapsedRealtime();
                     asleepOnTop = !screenOn();
                     asleep = asleepOnTop;

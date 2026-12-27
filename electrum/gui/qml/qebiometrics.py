@@ -1,7 +1,7 @@
 import os
 from enum import Enum
 from functools import partial
-from typing import Optional, TYPE_CHECKING
+from typing import Any, Callable, Optional, TYPE_CHECKING
 
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, QMetaObject, Qt, QTimer
 
@@ -22,6 +22,7 @@ _logger = get_logger(__name__)
 
 jBiometricHelper = None
 jBiometricActivity = None
+jAwayClock = None
 jPythonActivity = None
 jIntent = None
 jString = None
@@ -35,6 +36,7 @@ if platform.is_android():
         jString = autoclass('java.lang.String')
         jBiometricActivity = autoclass('org.electrum.biometry.BiometricActivity')
         jBiometricHelper = autoclass('org.electrum.biometry.BiometricHelper')
+        jAwayClock = autoclass('org.electrum.launch.AwayClock')
     except JavaException as e:
         _logger.error(f"Could not load Biometric java classes (maybe due to old api version): {e}")
 
@@ -58,6 +60,8 @@ class QEBiometrics(AuthMixin, QObject):
         super().__init__(parent)
         self.config = config
         self._current_action: Optional[BiometricAction] = None
+        self._leaves_at_start = None  # type: Optional[int]  # AwayClock.leaves() when the last DECRYPT prompt started
+        self._closed_by_android = False  # the last result is that of an activity Android removed: nobody answered the prompt
 
     @pyqtProperty(bool, constant=True)
     def isAvailable(self) -> bool:
@@ -174,8 +178,37 @@ class QEBiometrics(AuthMixin, QObject):
         else:
             raise ValueError(f"unsupported {action=}")
 
+        if action == BiometricAction.DECRYPT:
+            self._leaves_at_start = self._ask_java('leaves', lambda: jAwayClock.leaves(), None)
         activity.bind(on_activity_result=self._on_activity_result)
         jPythonActivity.startActivityForResult(intent, self.REQUEST_CODE_BIOMETRIC_ACTIVITY)
+
+    def _ask_java(self, what: str, call: Callable[[], Any], default):
+        """Platurum (BR-778): what the log or main.qml asks of Android after a prompt. A call that fails is not worth a crash
+        report: the defaults say «the person closed it», the password dialog
+        """
+        try:
+            return call()
+        except Exception as e:
+            _logger.error(f'biometrics: {what} not known: {type(e).__name__}')
+            return default
+
+    @pyqtSlot(result=bool)
+    def leftSincePrompt(self) -> bool:
+        """the app has been off the screen since the last unlock() started its prompt, or Android closed our activity over it
+        without any answer (e.g. for the launcher's icon); False if not known"""
+        if self._closed_by_android:
+            return True
+        now = self._ask_java('leaves', lambda: jAwayClock.leaves(), None)
+        return now is not None and self._leaves_at_start is not None and now != self._leaves_at_start
+
+    @pyqtSlot(result=bool)
+    def isAwake(self) -> bool:
+        return bool(self._ask_java('awake', lambda: jBiometricHelper.isAwake(jPythonActivity), True))
+
+    @pyqtSlot(result=bool)
+    def isOnScreen(self) -> bool:
+        return bool(self._ask_java('on screen', lambda: jBiometricHelper.isOnScreen(jPythonActivity), True))
 
     def unbind(self):
         # unbind later from event loop
@@ -200,6 +233,13 @@ class QEBiometrics(AuthMixin, QObject):
 
         try:
             self.unbind()
+            if resultCode != -1:
+                # by Java, which knows a null: a result without an intent comes as an object that is not None, and a call on
+                # it ends the process (measured, Android 15: the launcher's icon closed our activity)
+                error_code = self._ask_java('error', lambda: jBiometricHelper.errorOf(intent), None)
+                _logger.info(f'biometric prompt ended, error {error_code}')  # BiometricPrompt.BIOMETRIC_ERROR_*, 0: none
+                # a cancel and every trouble of the sensor carry their error; one that could not be read is not taken for none
+                self._closed_by_android = resultCode == 0 and error_code == 0
             assert action is not None, f"received activity {resultCode=} for {requestCode=} without pending action"
             if resultCode == -1: # RESULT_OK
                 if action == BiometricAction.ENCRYPT:

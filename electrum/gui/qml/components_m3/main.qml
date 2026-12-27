@@ -762,6 +762,12 @@ ApplicationWindow
             mainStackView.clear()
             return
         }
+        if (app._biometricLooking && app._pendingBiometricAuth && !app._pendingBiometricAuth.left) {
+            // Platurum (BR-778): the person who closed the prompt is here: the password dialog at once
+            close.accepted = false
+            app._biometricClosedByPerson()
+            return
+        }
         if (activeDialogs.length > 0) {
             var activeDialog = activeDialogs[activeDialogs.length - 1]
             if (activeDialog.allowClose) {
@@ -812,6 +818,62 @@ ApplicationWindow
         return request
     }
 
+    // Platurum (BR-778): who closed the biometric prompt of a wallet load. Android ends the prompt with the same error when
+    // the person cancels it and when the app is left (Home, Recents, the screen going off), so the error is not read. The
+    // request keeps its slot and is looked at every 100 ms while the app is active (away from the screen nothing runs):
+    // - left: the app was off the screen since the prompt started, or Android closed our activity with no answer at all
+    //   (both: leftSincePrompt), or the device goes to sleep, or 15 looks in a row found
+    //   the window without the focus (Recents, the launcher while the app is still «resumed» under it). The prompt is
+    //   started once more, only when the person sees the app again; its second end is the password dialog;
+    // - the person: the window has the focus, not before the sixth look: the password dialog.
+    // Looks and not the clock: after a stall of the GUI the first look would find the time run out without the focus.
+    property bool _appActive: Qt.application.state === Qt.ApplicationActive
+    property bool _biometricLooking: false
+    Timer {
+        interval: 100
+        repeat: true
+        triggeredOnStart: true
+        running: app._appActive && app._biometricLooking
+        onTriggered: app._lookAtBiometricAuth()
+    }
+    function _lookAtBiometricAuth() {
+        var r = app._pendingBiometricAuth
+        if (!r || !r.repeated) {
+            app._biometricLooking = false
+            return
+        }
+        var on = Biometrics.isOnScreen()
+        r.looks++
+        r.blind = on ? 0 : r.blind + 1
+        if (!r.left) {
+            if (Biometrics.leftSincePrompt() || !Biometrics.isAwake() || r.blind >= 15) {
+                r.left = true
+            } else if (on && r.looks >= 6) {
+                app._biometricClosedByPerson()
+                return
+            }
+        }
+        if (r.left && on) {
+            app._biometricLooking = false
+            if (!Biometrics.isAvailable || !Biometrics.isEnabled || !Biometrics.unlock())
+                app._openWalletWithoutBiometrics(app._takePendingBiometricAuth())
+        }
+    }
+    function _biometricClosedByPerson() {
+        app._biometricLooking = false
+        app._openWalletWithoutBiometrics(app._takePendingBiometricAuth())
+    }
+
+    // Platurum (BR-778): the button of the password dialog. The dialog stays as it is unless the wallet is loaded: no look,
+    // no second prompt by itself
+    function unlockDialogWithBiometrics(dialog) {
+        if (app._pendingBiometricAuth)
+            return
+        app._pendingBiometricAuth = { action: 'load_wallet', name: dialog.name, path: dialog.path, dialog: dialog }
+        if (!Biometrics.unlock())
+            app._pendingBiometricAuth = null
+    }
+
     // the password dialog of a wallet instead of its biometric prompt. The context disables the biometric auth until the
     // OpenWalletDialog is closed
     function _openWalletWithoutBiometrics(request) {
@@ -826,6 +888,12 @@ ApplicationWindow
             if (!request)
                 return
             if (request.action === 'load_wallet') {
+                if (request.dialog !== undefined) {
+                    if (typeof request.dialog.storedPasswordTried !== 'function')
+                        return  // the dialog is gone: nobody waits for the wallet
+                    request.dialog.storedPasswordTried()
+                }
+                request.tried = true
                 app._loadingWalletContext = request
                 Daemon.loadWallet(request.path, password)
                 return
@@ -848,6 +916,15 @@ ApplicationWindow
             console.log("Biometric auth failed: " + error)
             // we end up here if QEBiometrics fails to give us the decrypted password. The user might
             // have cancelled the biometric auth popup or the key got invalidated because a new fingerprint got registered.
+            var closed = app._pendingBiometricAuth
+            if (closed && closed.action === 'load_wallet' && closed.dialog === undefined && !closed.repeated && error !== 'INVALIDATED') {
+                closed.repeated = true  // one more prompt at most, whoever closes that one
+                closed.left = false
+                closed.looks = 0
+                closed.blind = 0
+                app._biometricLooking = true
+                return
+            }
             let request = app._takePendingBiometricAuth()
             if (!request)
                 return
@@ -858,7 +935,8 @@ ApplicationWindow
                 ? qsTranslate('WalletDetails', 'Biometric authentication disabled. You can enable it again in the settings.')
                 : ''
             if (request.action === 'load_wallet') {
-                app._openWalletWithoutBiometrics(request)
+                if (request.dialog === undefined)
+                    app._openWalletWithoutBiometrics(request)
                 if (disabledText) {
                     var dialog = app.messageDialog.createObject(app, {
                         title: qsTranslate('WalletDetails', 'Biometric Authentication'),
@@ -894,6 +972,8 @@ ApplicationWindow
                 name: name,
                 path: path,
                 isStartup: _opendialog_startup,
+                storedRefused: !!(app._loadingWalletContext && app._loadingWalletContext.tried
+                    && app._loadingWalletContext.path === path),
             })
             _opendialog.closed.connect(function() {
                 _opendialog = null

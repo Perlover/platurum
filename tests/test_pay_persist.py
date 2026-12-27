@@ -917,11 +917,16 @@ class TestPayPersist(test_lnpeer.TestPeer):
         """P1f (review A F3): carol-dave takes at least A + 1 msat per htlc now"""
         await self._way_after_carol_announces('ab', htlc_minimum_msat=A + 1)
 
+    async def test_p1h_the_way_over_a_channel_that_wants_a_longer_time_lock_is_not_taken(self):
+        """P1h (review A, fix round 1): carol wants 2017 blocks for carol-dave now, for the same price; a search takes no
+        channel over two weeks (14 * 144 = 2016)."""
+        await self._way_after_carol_announces('ab', cltv_delta=2017)
+
     async def test_p1g_the_way_is_taken_at_its_limits(self):
         """P1g, the contrast of P1c-P1f: the same price, and a channel that takes exactly A. Expected: over alice-carol
         without a search (a search might choose alice-carol too)."""
         self.assertEqual((2050, 0), await self._way_after_carol_announces(
-            'ac', fee_base_msat=1000, htlc_minimum_msat=A, htlc_maximum_msat=A))
+            'ac', fee_base_msat=1000, htlc_minimum_msat=A, htlc_maximum_msat=A, cltv_delta=2016))
 
     async def test_i8_two_returned_parts_share_what_is_left_of_the_fee_limit(self):
         """I8 (review A F2, money): the fee limit is 500 000 msat; A over alice-carol and C 15 000 000 over alice-bob came

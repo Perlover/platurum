@@ -4983,7 +4983,8 @@ class LNWallet(Logger):
             policy = self.channel_db.get_policy_for_node(
                 edge.short_channel_id, edge.start_node, private_route_edges={edge.short_channel_id: edge})
             if (policy is None or policy.is_disabled() or amount_over_edge < policy.htlc_minimum_msat
-                    or policy.htlc_maximum_msat is not None and amount_over_edge > policy.htlc_maximum_msat):
+                    or policy.htlc_maximum_msat is not None and amount_over_edge > policy.htlc_maximum_msat
+                    or policy.cltv_delta > 14 * 144):  # as in lnrouter: our money would be locked for that long
                 return None
             amount_over_edge += edge.fee_of_start_node(amount_over_edge, way_in=way_in)
         taken_msat, taken_slots = taken.get(chan.channel_id, (0, 0))

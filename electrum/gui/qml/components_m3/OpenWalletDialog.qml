@@ -19,6 +19,8 @@ import "controls"
 // password as M3PasswordField with "Invalid Password" as its error text, text buttons "Cancel" (doReject(): the same
 // as the Android back button and the tap outside, closePolicy of the base) and
 // "Unlock". It lives in app.keyboardFreeZone (the base), so it stays above the keyboard.
+// Platurum (BR-778): while biometrics are on, a button under the field starts the fingerprint prompt again; what was typed
+// stays, also after a cancel.
 // Strings carried over keep the translation context of OpenWalletDialog.qml.
 M3Dialog {
     id: openwalletdialog
@@ -34,35 +36,88 @@ M3Dialog {
 
     focus: true
 
-    contentItem: ColumnLayout {
-        id: rootLayout
-        spacing: m3.space16
+    // Platurum (BR-778): the password stored under the biometrics did not open this wallet: no button for it any more
+    property bool storedRefused: false
+    property bool _storedTried: false  // the load that runs is with that password, not with the typed one
+    property alias passwordField: password
 
-        M3Text {
-            id: notice
-            Layout.fillWidth: true
-            role: 'bodyMedium'
-            color: m3.surfaceVariantOn
-            wrapMode: Text.Wrap
-            text: Daemon.singlePasswordEnabled || isStartup
-                ? qsTranslate('OpenWalletDialog', 'Please enter password')
-                : qsTranslate('OpenWalletDialog', 'Wallet <b>%1</b> requires password to unlock').arg(name)
-            textFormat: Text.RichText
-        }
+    // never past the free zone (keyboard included): the content scrolls instead, as in PasswordDialog.qml
+    height: Math.min(implicitHeight, parent
+        ? parent.height - 2 * (app.keyboardFreeZone.state != 'visible'
+            ? m3.space24 + Math.max(app.statusBarHeight, app.navigationBarHeight)
+            : m3.space8 + app.statusBarHeight)
+        : implicitHeight)
 
-        M3PasswordField {
-            id: password
-            Layout.fillWidth: true
-            label: qsTranslate('OpenWalletDialog', 'Password')
-            errorText: _invalidPassword && _unlockClicked ? qsTranslate('OpenWalletDialog', 'Invalid Password') : ''
+    contentItem: Flickable {
+        id: flick
+        implicitHeight: rootLayout.implicitHeight
+        contentHeight: rootLayout.implicitHeight
+        clip: true
+        interactive: height < contentHeight
+        boundsBehavior: Flickable.StopAtBounds
+        // its own rule (_showField), not M3KeyboardFollower's: that one keeps a room under the field and pushed the notice, the
+        // name of the wallet in it, out of a window that has place for all
+        readonly property bool scrollsToFocusItself: true
+        onHeightChanged: openwalletdialog._showField()
+        onContentHeightChanged: openwalletdialog._showField()
+        ScrollIndicator.vertical: ScrollIndicator { }
 
-            onTextChanged: {
-                unlockButton.enabled = true
-                _unlockClicked = false
-                _invalidPassword = false
+        ColumnLayout {
+            id: rootLayout
+            width: flick.width
+            spacing: m3.space16
+
+            M3Text {
+                id: notice
+                objectName: 'openWalletNotice'
+                Layout.fillWidth: true
+                role: 'bodyMedium'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: (Daemon.singlePasswordEnabled || isStartup) && !openwalletdialog.storedRefused
+                    ? qsTranslate('OpenWalletDialog', 'Please enter password')
+                    : qsTranslate('OpenWalletDialog', 'Wallet <b>%1</b> requires password to unlock').arg(name)
+                textFormat: Text.RichText
             }
-            onAccepted: {
-                unlock()
+
+            M3PasswordField {
+                id: password
+                Layout.fillWidth: true
+                label: qsTranslate('OpenWalletDialog', 'Password')
+                onHeightChanged: openwalletdialog._showField()   // the error line, laid out after the content has grown
+                errorText: _invalidPassword && _unlockClicked ? qsTranslate('OpenWalletDialog', 'Invalid Password') : ''
+
+                onTextChanged: {
+                    unlockButton.enabled = true
+                    _unlockClicked = false
+                    _invalidPassword = false
+                }
+                onAccepted: {
+                    unlock()
+                }
+            }
+
+            // Platurum (BR-778): the way back to the fingerprint. A long label wraps, the button grows (as in UnusedAppCard.qml)
+            M3Button {
+                id: fingerButton
+                objectName: 'openWalletBiometrics'
+                Layout.fillWidth: true
+                variant: 'tonal'
+                visible: Biometrics.isAvailable && Biometrics.isEnabled && !openwalletdialog.storedRefused
+                enabled: app._pendingBiometricAuth === null && !Daemon.loading
+                text: qsTranslate('Preferences', 'Biometric authentication')
+                size: Math.max(40, fingerLabel.implicitHeight + 2 * m3.space8)
+                contentItem: M3Text {
+                    id: fingerLabel
+                    objectName: 'openWalletBiometricsLabel'
+                    role: 'labelLarge'
+                    color: fingerButton._fg
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: fingerButton.text
+                }
+                onClicked: app.unlockDialogWithBiometrics(openwalletdialog)
             }
         }
     }
@@ -86,7 +141,31 @@ M3Dialog {
     function unlock() {
         unlockButton.enabled = false
         _unlockClicked = true
+        _storedTried = false
         Daemon.loadWallet(openwalletdialog.path, password.text)
+    }
+
+    // Platurum (BR-778): scrolls only as far as the field with the focus is seen whole, with the error line under it when both
+    // fit (as _showFocusedField of PasswordDialog.qml)
+    function _showField() {
+        if (!password.field.activeFocus || flick.height <= 0)
+            return
+        var top = password.field.mapToItem(rootLayout, 0, 0).y
+        var bottom = top + (password.height <= flick.height ? password.height : password.field.height)
+        if (top < flick.contentY)
+            flick.contentY = Math.max(0, Math.min(top, Math.max(top - m3.space12, bottom - flick.height)))
+        else if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.min(bottom - flick.height, Math.max(0, flick.contentHeight - flick.height))
+    }
+
+    Connections {
+        target: password.field
+        function onActiveFocusChanged() { openwalletdialog._showField() }
+    }
+
+    // Platurum (BR-778): main.qml loads the wallet with the stored password now (the finger was accepted)
+    function storedPasswordTried() {
+        _storedTried = true
     }
 
     function maybeUnlockAnyOtherWallet() {
@@ -118,6 +197,13 @@ M3Dialog {
     Connections {
         target: Daemon
         function onWalletRequiresPassword() {
+            if (_storedTried) {
+                // the typed text was not tried: neither «Invalid Password» nor other wallets with it
+                _storedTried = false
+                storedRefused = true
+                password.field.forceActiveFocus()
+                return
+            }
             if (maybeUnlockAnyOtherWallet()) {
                 password.text = ''  // reset pw so we cannot end up in a loop
                 return

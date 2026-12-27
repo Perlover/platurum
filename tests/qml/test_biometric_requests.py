@@ -69,6 +69,14 @@ class Intent:
     def putExtra(self, key, value): self.extras[key] = value
     def getStringExtra(self, key): return self.extras.get(key)
 
+class NoIntent:
+    """Android's null as pyjnius hands it to a listener: not None, and a call on it ends the process (measured, BR-778)"""
+    def __getattr__(self, name):
+        sys.stderr.write(f'a call on the null intent: {name}\n')
+        sys.stderr.flush()
+        os._exit(134)
+NO_INTENT = NoIntent()
+
 KEY = {'number': 0}   # the key in the key store: starting an ENCRYPT replaces it, before the person confirms
 class PythonActivity:
     intent = None
@@ -113,7 +121,7 @@ def finger(code, **data):
         else:
             answer.putExtra('data', data.get('data', wrap_key))
     for listener in list(LISTENERS):
-        listener(24553, code, answer if code == OK else None)   # setResult(code) without data: no intent
+        listener(24553, code, answer if code == OK else NO_INTENT)   # setResult(code) without data: no intent
 
 # --- the app ---
 config = SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-biometric-requests-')})
@@ -205,6 +213,13 @@ def pump(ms=500):   # longer than a dialog's enter or exit animation
         app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
         time.sleep(0.003)
 
+def until(condition, seconds=20):   # a wait for a state, for what the scene does by its own timer (BR-778)
+    t0 = time.monotonic()
+    while not condition():
+        if time.monotonic() - t0 > seconds:
+            raise AssertionError('the awaited state did not come')
+        pump(20)
+
 main = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
 def cut(first, after):
     start = main.index(first)
@@ -258,7 +273,7 @@ ApplicationWindow {
     function dialogs() {
         return JSON.stringify(activeDialogs.map(function(d) {
             if (d.passwordEntered !== undefined) return ['password', d.title, d.errorMessage]
-            if (d.isStartup !== undefined) return ['wallet', d.path, d.contentItem.children[1].errorText]
+            if (d.isStartup !== undefined) return ['wallet', d.path, d.passwordField.errorText]
             return ['message', d.title, '']
         }))
     }
@@ -273,7 +288,7 @@ ApplicationWindow {
         if (d.passwordEntered !== undefined) {
             d.passwordEntered(text)
         } else {
-            d.contentItem.children[1].text = text
+            d.passwordField.text = text
             d.unlock()
         }
         return true
@@ -839,6 +854,26 @@ class TestTheJavaSide(unittest.TestCase):
         self.assertEqual(['RESULT_POPUP_CANCELLED', 'RESULT_CANCELED'],
                          re.findall(r'setResult\((\w+)', method('public void onAuthenticationError(',
                                                                'public void onAuthenticationSucceeded(')))
+        # BR-778: a prompt left without its answer goes with the activity, an answered one is not touched; a prompt cancelled so
+        # does not finish the activity made anew
+        self.assertIn('if (!answered && cancellationSignal != null)\n            cancellationSignal.cancel();',
+                      method('protected void onDestroy()', 'private void handleIntent()'))
+        # BR-778: back after a leave, no answer and no prompt (it would have the focus): closed, not a black window
+        self.assertIn('restarted = true;', method('protected void onRestart()', 'public void onWindowFocusChanged('))
+        focus = method('public void onWindowFocusChanged(', 'protected void onDestroy()')
+        self.assertIn('if (!hasFocus || !restarted || answered)\n            return;', focus)
+        self.assertIn('if (!answered && hasWindowFocus() && !isFinishing() && !isDestroyed())\n                finish();', focus)
+        for first, after in (('public void onAuthenticationError(', 'public void onAuthenticationSucceeded('),
+                             ('public void onAuthenticationSucceeded(', 'public void onAuthenticationFailed(')):
+            self.assertTrue(method(first, after).split('{', 1)[1].lstrip().startswith('answered = true;'), first)
+        error = method('public void onAuthenticationError(', 'public void onAuthenticationSucceeded(')
+        self.assertLess(error.index('if (isDestroyed())'), error.index('setResult('))
+        # BR-778: Android's own error goes with both, under the name qebiometrics.py reads (for the log)
+        self.assertEqual(2, method('public void onAuthenticationError(', 'public void onAuthenticationSucceeded(')
+                         .count(', new Intent().putExtra("error", errorCode));'))
+        self.assertIn('jBiometricHelper.errorOf(intent)', read('qebiometrics.py'))
+        self.assertIn('return result == null ? 0 : result.getIntExtra("error", 0);',
+                      read('java_classes', 'org', 'electrum', 'biometry', 'BiometricHelper.java'))
 
 
 class TestAWalletNeedsItsPassword(_Rows):
@@ -859,7 +894,7 @@ class TestAWalletNeedsItsPassword(_Rows):
 
     def test_one_load_cancelled(self):
         self.load('''
-            tapped('A'); finger(POPUP_CANCELLED); pump()
+            tapped('A'); finger(POPUP_CANCELLED); until(dialogs)
             out['loads'], out['dialogs'] = list(LOADS), dialogs()
             call('typePassword', 'wrong'); pump()
             out['wrong'] = [dialogs(), len(STARTS)]
@@ -911,7 +946,7 @@ class TestAWalletNeedsItsPassword(_Rows):
             out['waits'] = [list(STARTS), made()]
             finger(OK); pump()
             out['loads'], out['made'] = list(LOADS), made()
-            tapped('A'); tapped('A'); finger(POPUP_CANCELLED); pump()
+            tapped('A'); tapped('A'); finger(POPUP_CANCELLED); until(dialogs)
             out['cancelled'] = [len(LOADS), dialogs()]
             ''', waits=[[LOAD], []], loads=[['/A', 'secret']], made=[], cancelled=[1, [['wallet', '/A', '']]])
 
@@ -928,7 +963,7 @@ class TestAWalletNeedsItsPassword(_Rows):
     def test_another_wallet_and_the_first_is_cancelled(self):
         self.load('''
             tapped('A'); tapped('B'); pump()
-            finger(POPUP_CANCELLED); pump()
+            finger(POPUP_CANCELLED); until(lambda: not call('waiting')); pump()
             out['dialogs'], out['waiting'] = dialogs(), call('waiting')
             call('typePassword', 'wrong'); pump()
             out['wrong'] = [dialogs(), len(STARTS)]

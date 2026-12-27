@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -31,6 +33,8 @@ public class BiometricActivity extends Activity {
     // was replaced by an ENCRYPT that never finished). Only for that: a lockout or a missing sensor is RESULT_CANCELED
     private static final int RESULT_DECRYPT_FAILED = 103;
     private CancellationSignal cancellationSignal;
+    // Platurum (BR-778): the prompt has ended, or was never shown: nothing to cancel in onDestroy
+    private boolean answered = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,12 +42,47 @@ public class BiometricActivity extends Activity {
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             Log.e(TAG, "Biometrics not supported on this Android version (requires API 30+)");
+            answered = true;
             setResult(RESULT_CANCELED);
             finish();
             return;
         }
 
         handleIntent();
+    }
+
+    // Platurum (BR-778): back on the screen after the app was left, no answer has come and the focus is this activity's own (a
+    // prompt that is still up has it itself): Android took the prompt away without a word, this activity would stay as a black
+    // window until Back. Closed without an answer, the prompt is started anew (main.qml). Not at once: an answer that waited
+    // for the app to come back is delivered first. Never seen on Android 14 and 15 by leaving alone, which ends the prompt
+    // with an error there
+    private static final int ANSWER_WAIT_MS = 500;
+    private boolean restarted = false;
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        restarted = true;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus || !restarted || answered)
+            return;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!answered && hasWindowFocus() && !isFinishing() && !isDestroyed())
+                finish();
+        }, ANSWER_WAIT_MS);
+    }
+
+    // Platurum (BR-778): the launcher's icon removes this activity from over PythonActivity (singleTask) and leaves Android's
+    // prompt on the screen, for nobody: a finger given to it was lost. Only a prompt without its answer is cancelled: this
+    // comes up to seconds after finish(), when the next prompt may be up
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (!answered && cancellationSignal != null)
+            cancellationSignal.cancel();
     }
 
     private void handleIntent() {
@@ -65,23 +104,29 @@ public class BiometricActivity extends Activity {
         BiometricPrompt.AuthenticationCallback callback = new BiometricPrompt.AuthenticationCallback() {
             @Override
             public void onAuthenticationError(int errorCode, CharSequence errString) {
+                answered = true;
                 super.onAuthenticationError(errorCode, errString);
                 Log.e(TAG, "Authentication error: " + errorCode + " " + errString);
+                if (isDestroyed())  // cancelled by onDestroy: finish() would close the activity made anew after a rotation
+                    return;
 
                 if (
                         errorCode == BiometricPrompt.BIOMETRIC_ERROR_CANCELED ||
                         errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED ||
                         errorCode == BiometricPrompt.BIOMETRIC_ERROR_TIMEOUT
                 ) {
-                    setResult(RESULT_POPUP_CANCELLED);
+                    // Platurum (BR-778): the error goes along (BiometricHelper.errorOf): for the log, and a result 0 with an
+                    // error is a trouble of the sensor, one without is Android closing this activity
+                    setResult(RESULT_POPUP_CANCELLED, new Intent().putExtra("error", errorCode));
                 } else {
-                    setResult(RESULT_CANCELED);
+                    setResult(RESULT_CANCELED, new Intent().putExtra("error", errorCode));
                 }
                 finish();
             }
 
             @Override
             public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                answered = true;
                 super.onAuthenticationSucceeded(result);
                 Log.d(TAG, "Authentication succeeded!");
                 handleAuthenticationSuccess(result);
@@ -108,9 +153,11 @@ public class BiometricActivity extends Activity {
                 cipher.init(Cipher.DECRYPT_MODE, secretKey, new IvParameterSpec(iv));
                 biometricPrompt.authenticate(new BiometricPrompt.CryptoObject(cipher), cancellationSignal, executor, callback);
             } else {
+                answered = true;
                 finish();
             }
         } catch (Exception e) {
+            answered = true;
             Log.e(TAG, "Setup error", e);
             Toast.makeText(this, "Biometric setup failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             setResult(RESULT_SETUP_FAILED);

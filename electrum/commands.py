@@ -1791,7 +1791,7 @@ class Commands(Logger):
     async def lnpay(
         self,
         invoice: str,
-        timeout: int = 330,
+        timeout: int = 480,
         max_cltv: Optional[int] = None,
         max_fee_msat: Optional[int] = None,
         password=None,
@@ -1804,7 +1804,7 @@ class Commands(Logger):
               with the same payment_hash.  # FIXME should there even be a default timeout? just block forever.
 
         arg:str:invoice:Lightning invoice (bolt 11)
-        arg:int:timeout:Timeout in seconds (default=330: a payment with parts in flight keeps trying for up to 300 s)
+        arg:int:timeout:Timeout in seconds (default=480: a payment with parts in flight keeps trying for up to 300 s, and the recipient may hold the last of them for about 120 s more)
         arg:int:max_cltv:Maximum total time lock for the route (default=4032+invoice_final_cltv_delta)
         arg:int:max_fee_msat:Maximum absolute fee budget for the payment (if unset, the default is a percentage fee based on config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS)
         """

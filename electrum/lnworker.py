@@ -1776,6 +1776,9 @@ class PaySession(Logger):
         # inbound fee there: base in msat, millionths) it refused as paid too little. For this payment only.
         self._refused_ways_in = set()  # type: Set[Tuple[bytes, ShortChannelID, int, int]]
         self.path_is_given = False  # the caller chose the path: nothing is searched, so nothing can be avoided
+        # Platurum (BR-780, track pay-persist D1): the parts the recipient gave back by its own time (MPP_TIMEOUT) since
+        # the last round of sending; the next round takes them all
+        self.returned_parts = []  # type: List[HtlcLog]
 
     def diagnostic_name(self):
         pkey = sha256(self.payment_key)
@@ -2499,6 +2502,10 @@ class LNWallet(Logger):
     # Platurum (BR-502, track pay-ceiling D2): an own payment with parts still in flight (the recipient may be holding
     # them for the rest) is not given up after PAYMENT_TIMEOUT, but only after this, counted from its start
     PAYMENT_TIMEOUT_PARTS_IN_FLIGHT = 300
+    # Platurum (BR-780, track pay-persist D1): after the recipient gave a part back by its own time (MPP_TIMEOUT), an own
+    # payment waits this long for the other parts before it sends anything. A recipient gives back either each part by its
+    # own time (LND) or the whole set at once (Core Lightning, Electrum), and the first part back does not tell which
+    PARTS_BACK_WAIT = 10  # seconds
     MPP_SPLIT_PART_FRACTION = 0.2
     MPP_SPLIT_PART_MINAMT_MSAT = 5_000_000
 
@@ -3847,18 +3854,69 @@ class LNWallet(Logger):
         ending_htlc = None  # type: Optional[HtlcLog]  # the htlc whose handling ended the payment
         gave_up = False  # the attempts or the time of the payment used up
         told_going_on = False  # (pay-ceiling D2) the search past PAYMENT_TIMEOUT with parts in flight was logged
+        # Platurum (BR-780 + BR-734, track pay-persist): an own payment, whose attempts and path the caller did not choose,
+        # goes on after the recipient gave a part back, while other parts are in flight (D1, D2), stops sending once a part
+        # brought the preimage (D3), and does not count a wait over a broken connection as search (D4)
+        persists = own_payment and attempts is None and full_path is None
+        last_return = 0.0  # when the last such part came back (time.monotonic)
+        broken_connection_s = 0.0  # of the payment's age, what went to waits during which our partner's connection changed
+        preimage_public_before = False  # set whenever a round starts with nothing in flight
+
+        def age() -> float:
+            return time.time() - paysession.start_time
+
+        def preimage_learnt() -> bool:
+            """(pay-persist D3) a part in flight brought the preimage, maybe not irrevocably yet (our partner may withhold
+            its commitment): nothing more is sent, the answers are collected. Not when the preimage was public already
+            when the round started with nothing in flight: before the session, or from a part that was failed after all
+            (after a reconnection): nothing was paid for it then, and no answer that ends the payment has to come."""
+            return (persists and not preimage_public_before and paysession.number_htlcs_inflight >= 1
+                    and self.is_preimage_public(payment_hash))
 
         async def collect(htlc_log: HtlcLog) -> None:
             """a resolved htlc of the session: into the log, then handled (may end the payment: raises)"""
-            nonlocal ending_htlc
+            nonlocal ending_htlc, last_return
             log.append(htlc_log)
+            n_returned = len(paysession.returned_parts)
             try:
                 await self._process_htlc_log(
                     paysession=paysession, htlc_log=htlc_log, is_forwarding_trampoline=bool(fwd_trampoline_onion),
-                    is_forwarding=fw_payment_key is not None)
+                    is_forwarding=fw_payment_key is not None, keep_returned_parts=persists)
             except PaymentFailure:
                 ending_htlc = htlc_log
                 raise
+            if len(paysession.returned_parts) > n_returned:
+                last_return = time.monotonic()
+
+        async def wait_for_the_other_parts() -> None:
+            """(pay-persist D1) after every collection: if the recipient gave a part back, wait for the others, at most
+            PARTS_BACK_WAIT after the last one it gave back and not past the last bound of the payment. Nothing in flight
+            then, or that bound reached: the payment ends, as at the recipient's MPP timeout before (raises). Else what
+            came back is to be sent again: the next round."""
+            nonlocal ending_htlc
+            if not paysession.returned_parts:
+                return
+            self._set_waiting_for_parts(paysession, True)
+            while paysession.number_htlcs_inflight >= 1:
+                # (what is back already first: the loop is left only with nothing uncollected)
+                htlc_log = paysession.take_resolved_htlc_nowait()
+                if htlc_log is None:
+                    left = min(last_return + self.PARTS_BACK_WAIT - time.monotonic(),
+                               self.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT - age())
+                    if left <= 0:
+                        break
+                    try:
+                        htlc_log = await util.wait_for2(paysession.wait_for_one_htlc_to_resolve(), timeout=left)
+                    except asyncio.TimeoutError:
+                        continue
+                await collect(htlc_log)
+            self._set_waiting_for_parts(paysession, False)
+            if paysession.number_htlcs_inflight < 1 or age() >= self.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT:
+                ending_htlc = paysession.returned_parts[-1]
+                raise PaymentFailure(ending_htlc.failure_msg.code_name())
+            paysession.logger.info(
+                f"pay_to_node: the recipient gave back {len(paysession.returned_parts)} part(s), "
+                f"{paysession.number_htlcs_inflight} still in flight: going on")
 
         # when encountering trampoline forwarding difficulties in the legacy case, we
         # sometimes need to fall back to a single trampoline forwarder, at the expense
@@ -3868,7 +3926,10 @@ class LNWallet(Logger):
                 added = 0  # parts of this round added to a channel
                 last_refusal = None  # type: Optional[PaymentFailure]  # what we refused last in this round
                 drained_to_empty = False  # this round's collection without waiting (BR-461) took the last part in flight
-                if (amount_to_send := paysession.get_outstanding_amount_to_send()) > 0:
+                if paysession.number_htlcs_inflight < 1:
+                    preimage_public_before = self.is_preimage_public(payment_hash)
+                if (amount_to_send := paysession.get_outstanding_amount_to_send()) > 0 and not preimage_learnt():
+                    returned_parts, paysession.returned_parts = paysession.returned_parts, []
                     if own_payment:
                         # Platurum (BR-483, track pay-ceiling D3): the budget less the fees of the parts in flight,
                         # as if they all arrive; a part that came back gave its fee back
@@ -3884,7 +3945,11 @@ class LNWallet(Logger):
                         # 1. create a set of routes for remaining amount.
                         # note: path-finding runs in a separate thread so that we don't block the asyncio loop
                         # graph updates might occur during the computation
-                        routes = self.create_routes_for_payment(
+                        # (pay-persist D2) what the recipient gave back goes first, by the way that carried it
+                        create_routes = (
+                            partial(self._create_routes_returned_parts_first, returned_parts=returned_parts)
+                            if returned_parts else self.create_routes_for_payment)
+                        routes = create_routes(
                             paysession=paysession,
                             amount_msat=amount_to_send,
                             full_path=full_path,
@@ -3896,6 +3961,14 @@ class LNWallet(Logger):
                         # 2. send htlcs
                         try:
                             async for sent_htlc_info, cltv_delta, trampoline_onion in routes:
+                                if preimage_learnt():
+                                    paysession.logger.info("pay_to_node: the preimage is known: nothing more is sent")
+                                    break
+                                if own_payment and (sent_htlc_info.amount_receiver_msat
+                                                    > paysession.get_outstanding_amount_to_send()):
+                                    # (pay-persist, the invariant) checked before the part leaves, not only after
+                                    raise Exception(f"a part of {sent_htlc_info.amount_receiver_msat} msat is more than "
+                                                    f"what is left to send")
                                 chan = self.get_channel_by_short_id(sent_htlc_info.route[0].short_channel_id)
                                 next_htlc_id = chan.hm.get_next_htlc_id(LOCAL) if chan else None
                                 try:
@@ -3968,11 +4041,13 @@ class LNWallet(Logger):
                     # refused whole with parts in flight waits for them (below)
                     if not inflight_split_spent:
                         # (BR-461, track drain-before-resplit-461) but first what has already come back is collected,
-                        # without waiting: the receiver's MPP timeout ends the payment here, before a part goes to it,
-                        # and the split knows what the other failures taught. If parts are still in flight then, the
-                        # split is made; if none is, the payment goes on as after the collection below
+                        # without waiting: the receiver's MPP timeout, with nothing else of ours in flight, ends the
+                        # payment here, before a part goes to it (with something in flight: pay-persist D1), and the split
+                        # knows what the other failures taught. If parts are still in flight then, the split is made; if
+                        # none is, the payment goes on as after the collection below
                         while (htlc_log := paysession.take_resolved_htlc_nowait()) is not None:
                             await collect(htlc_log)
+                        await wait_for_the_other_parts()
                         if paysession.number_htlcs_inflight >= 1:
                             inflight_split_spent = True
                             continue
@@ -3986,7 +4061,20 @@ class LNWallet(Logger):
                     waits_with_unsent = own_refusals_are_parts and paysession.get_outstanding_amount_to_send() > 0
                     if waits_with_unsent:
                         self._set_waiting_for_parts(paysession, True)
+                    peers_before = {node_id: weakref.ref(peer) for node_id, peer in self.lnpeermgr.peers.items()}
+                    age_before = age()
                     htlc_log = await paysession.wait_for_one_htlc_to_resolve()
+                    if persists and htlc_log.route:
+                        # Platurum (BR-734, track pay-persist D4): the connection to the partner that carried this part
+                        # was replaced meanwhile (or missing): its answer could not come, and the whole wait, with the
+                        # silence before the break was noticed, is no time of search
+                        partner = htlc_log.route[0].end_node
+                        peer_before = peers_before[partner]() if partner in peers_before else None
+                        if peer_before is None or peer_before is not self.lnpeermgr.get_peer_by_pubkey(partner):
+                            broken_connection_s += age() - age_before
+                            paysession.logger.info(
+                                f"pay_to_node: the connection to our partner broke during the wait: "
+                                f"{broken_connection_s:.0f} s so far do not count as search")
                     if waits_with_unsent:
                         self._set_waiting_for_parts(paysession, False)
                     while True:
@@ -4000,13 +4088,16 @@ class LNWallet(Logger):
                                 timeout=paysession.TIMEOUT_WAIT_FOR_NEXT_RESOLVED_HTLC)
                         except asyncio.TimeoutError:
                             break
+                    await wait_for_the_other_parts()
 
                 # max attempts or timeout
                 if attempts is not None:
                     out_of_time = len(log) >= attempts
                 else:
-                    elapsed = time.time() - paysession.start_time
-                    out_of_time = elapsed > self.PAYMENT_TIMEOUT
+                    elapsed = age()
+                    # (pay-persist D4: the time of search; the last bound counts all of it)
+                    out_of_time = (elapsed - broken_connection_s > self.PAYMENT_TIMEOUT
+                                   or persists and elapsed > self.PAYMENT_TIMEOUT_PARTS_IN_FLIGHT)
                     # Platurum (BR-502, track pay-ceiling D2): an own payment with parts really unresolved goes on,
                     # up to PAYMENT_TIMEOUT_PARTS_IN_FLIGHT: the recipient may hold them for the rest
                     unresolved = paysession.number_htlcs_inflight - paysession.sent_htlcs_q.qsize()
@@ -4054,6 +4145,7 @@ class LNWallet(Logger):
         htlc_log: HtlcLog,
         is_forwarding_trampoline: bool,
         is_forwarding: bool = False,  # this pay session forwards a payment (also legacy trampoline: no onion then)
+        keep_returned_parts: bool = False,  # the recipient's MPP timeout for a part does not raise (pay-persist D1)
     ) -> None:
         """Handle a single just-resolved HTLC, as part of a payment-session.
 
@@ -4098,6 +4190,14 @@ class LNWallet(Logger):
                      if failing_edge < len(route) else "at the destination")
             self.logger.info(f"htlc failed {where}. route: {self._route_to_str_for_log(route, with_source=False)}")
         if code == OnionFailureCode.MPP_TIMEOUT:
+            # Platurum (BR-780, track pay-persist D1): the recipient held this part for the rest of the amount and gave it
+            # back by its own time: pay_to_node decides, when it knows about the other parts. Only the recipient itself:
+            # the last node of our route, which on a blinded path of two nodes or more is the introduction node
+            is_from_recipient = sender_idx == len(route) - 1 and (
+                htlc_log.blinded_path is None or len(htlc_log.blinded_path.path.path) == 1)
+            if keep_returned_parts and is_from_recipient:
+                paysession.returned_parts.append(htlc_log)
+                return
             raise PaymentFailure(failure_msg.code_name())
         # errors returned by the next trampoline.
         if is_forwarding_trampoline and code in [
@@ -4679,6 +4779,7 @@ class LNWallet(Logger):
         receiver_pubkey: bytes,
         fee_budget_msat: Optional[int] = None,
         intro_node_ids: Collection[bytes] = frozenset(),  # a blinded payment: the introduction nodes of its paths
+        taken: Optional[Mapping[bytes, Tuple[int, int]]] = None,  # see create_routes_for_payment
     ) -> List['SplitConfigRating']:
         """Platurum (BR-441, track pay-splits-441, plan v3 D1, D2, D3''): with fee_budget_msat (the fee budget of this
         split, for amount_msat: an own payment to an MPP invoice, see create_routes_for_payment), the configurations a
@@ -4690,6 +4791,10 @@ class LNWallet(Logger):
             (chan.channel_id, chan.node_id): ( int(chan.available_to_spend(HTLCOwner.LOCAL)), chan.htlc_slots_left(HTLCOwner.LOCAL))
             for chan in my_active_channels
         }
+        if taken:
+            for (chan_id, node_id), (funds, slots) in channels_with_funds.items():
+                taken_msat, taken_slots = taken.get(chan_id, (0, 0))
+                channels_with_funds[(chan_id, node_id)] = (max(0, funds - taken_msat), max(0, slots - taken_slots))
         # if we have a direct channel it's preferable to send a single part directly through this
         # channel, so this bool will disable excluding single part payments
         have_direct_channel = any(chan.node_id == receiver_pubkey or chan.node_id in intro_node_ids
@@ -4765,6 +4870,138 @@ class LNWallet(Logger):
         feerate = max(chan.get_next_feerate(LOCAL), chan.get_next_feerate(REMOTE))
         return 2 * fee_for_htlc_output(feerate=feerate)
 
+    async def _create_routes_returned_parts_first(
+            self, *,
+            returned_parts: Sequence[HtlcLog],
+            paysession: PaySession,
+            amount_msat: int,  # all that is to be sent now, the returned parts included
+            channels: Optional[Sequence[Channel]],
+            budget: PaymentFeeBudget,  # of this round
+            **kwargs,
+    ) -> AsyncGenerator[Tuple[SentHtlcInfo, int, Optional[OnionPacket]], None]:
+        """Platurum (BR-780, track pay-persist D2): as create_routes_for_payment, after the recipient gave parts back: each
+        goes again by the way that has just carried it, if that is still lawful and no dearer, and the rest is split over
+        what they leave of the channels and of the budget. All or nothing: if the rest has no route beside them, the
+        whole amount is split as usual (and if that has no route either, nothing is sent: a part sent for nothing would
+        keep the invoice locked for the time the recipient holds it)."""
+        again = []  # type: List[SentHtlcInfo]
+        taken = {}  # type: Dict[bytes, Tuple[int, int]]
+        rest_msat, fee_left_msat = amount_msat, budget.fee_msat
+        for htlc_log in returned_parts:
+            shi = await self._route_returned_part_again(
+                paysession=paysession, htlc_log=htlc_log, channels=channels, taken=taken,
+                budget=budget._replace(fee_msat=fee_left_msat))
+            if shi is None or shi.amount_receiver_msat > rest_msat:
+                continue
+            chan = self.get_channel_by_short_id(shi.route[0].short_channel_id)
+            fee_msat = _htlc_fee_msat(shi.route, shi.amount_receiver_msat, None)
+            taken_msat, taken_slots = taken.get(chan.channel_id, (0, 0))
+            taken[chan.channel_id] = (
+                taken_msat + shi.amount_receiver_msat + fee_msat + self._extra_htlc_cost_msat(chan), taken_slots + 1)
+            fee_left_msat -= fee_msat
+            rest_msat -= shi.amount_receiver_msat
+            again.append(shi)
+        if again:
+            path_finder = self._path_finder()
+            # as in create_routes_for_payment: for path finding they are in flight already, or the rest takes the same
+            # path (the real accounting happens in pay_to_route)
+            counted_inflight_routes = [shi.route for shi in again if len(shi.route) > 1] if path_finder else []
+            rest = []
+            try:
+                for route in counted_inflight_routes:
+                    path_finder.update_num_inflight_htlcs(route, add_htlcs=True)
+                if rest_msat > 0:
+                    rest = [r async for r in self.create_routes_for_payment(
+                        paysession=paysession, amount_msat=rest_msat, channels=channels,
+                        budget=budget._replace(fee_msat=fee_left_msat), taken=taken, **kwargs)]
+            except (NoPathFound, FeeBudgetExceeded) as e:
+                self.logger.info(f"{e!r} for {rest_msat} msat beside {len(again)} returned part(s): "
+                                 f"splitting all of {amount_msat} msat")
+                again = []
+            finally:
+                for route in counted_inflight_routes:
+                    path_finder.update_num_inflight_htlcs(route, add_htlcs=False)
+            if again:
+                for shi in again:
+                    yield shi, paysession.min_final_cltv_delta, None
+                for r in rest:
+                    yield r
+                return
+        async for r in self.create_routes_for_payment(
+                paysession=paysession, amount_msat=amount_msat, channels=channels, budget=budget, **kwargs):
+            yield r
+
+    async def _route_returned_part_again(
+            self, *,
+            paysession: PaySession,
+            htlc_log: HtlcLog,
+            channels: Optional[Sequence[Channel]],
+            taken: Mapping[bytes, Tuple[int, int]],
+            budget: PaymentFeeBudget,  # what is left of the round's
+    ) -> Optional[SentHtlcInfo]:
+        """Platurum (BR-780, track pay-persist D2): a part the recipient gave back, by the way that carried it, at the
+        prices we know now; None if that way is not lawful any more, or dearer than it was. A BOLT12 part: None (it is
+        routed as any other)."""
+        route, amount_msat = htlc_log.route, htlc_log.amount_msat
+        if htlc_log.blinded_path is not None:
+            return None
+        chan = self.get_channel_by_short_id(route[0].short_channel_id)
+        if (chan is None or not chan.is_active() or chan.is_frozen_for_sending()
+                or channels and chan not in channels):
+            return None
+        now = int(time.time())
+        path_finder = self._path_finder()
+        # (path finding does not look at this when the path is given)
+        if path_finder and any(path_finder._is_edge_blacklisted(e.short_channel_id, now=now) for e in route[1:]):
+            return None
+        if len(route) == 1:
+            route = self.create_direct_route(amount_msat=amount_msat, channel=chan)
+        else:
+            try:
+                route = await run_in_thread(partial(
+                    self.create_route_for_single_htlc,
+                    amount_msat=amount_msat,
+                    invoice_pubkey=paysession.invoice_pubkey,
+                    r_tags=paysession.r_tags,
+                    invoice_features=paysession.invoice_features,
+                    my_sending_channels=[chan],
+                    full_path=route,
+                ))
+            except (NoPathFound, LNPathInconsistent):
+                return None
+        if not is_route_within_budget(
+                route, budget=budget, amount_msat_for_dest=amount_msat,
+                cltv_delta_for_dest=paysession.min_final_cltv_delta, we_are_forwarding=False):
+            return None
+        if _htlc_fee_msat(route, amount_msat, None) > _htlc_fee_msat(htlc_log.route, amount_msat, None):
+            # dearer than when it carried the part (a node on it saw the part come back, and may ask for all that is left
+            # of the fee budget): routed as any other, beside the other ways
+            return None
+        # what path finding asks of a channel, and does not when the path is given
+        amount_over_edge = amount_msat
+        for way_in, edge in reversed(list(zip(route, route[1:]))):
+            policy = self.channel_db.get_policy_for_node(
+                edge.short_channel_id, edge.start_node, private_route_edges={edge.short_channel_id: edge})
+            if (policy is None or policy.is_disabled() or amount_over_edge < policy.htlc_minimum_msat
+                    or policy.htlc_maximum_msat is not None and amount_over_edge > policy.htlc_maximum_msat
+                    or policy.cltv_delta > 14 * 144):  # as in lnrouter: our money would be locked for that long
+                return None
+            amount_over_edge += edge.fee_of_start_node(amount_over_edge, way_in=way_in)
+        taken_msat, taken_slots = taken.get(chan.channel_id, (0, 0))
+        if (chan.htlc_slots_left(LOCAL) <= taken_slots
+                or not chan.can_pay(taken_msat + amount_msat + _htlc_fee_msat(route, amount_msat, None))):
+            return None
+        return SentHtlcInfo(
+            route=route,
+            payment_secret_orig=paysession.payment_secret,
+            payment_secret_bucket=paysession.payment_secret,
+            amount_msat=amount_msat,
+            bucket_msat=paysession.amount_to_pay,
+            amount_receiver_msat=amount_msat,
+            trampoline_fee_level=None,
+            trampoline_route=None,
+        )
+
     async def create_routes_for_payment(
             self, *,
             paysession: PaySession,
@@ -4774,6 +5011,9 @@ class LNWallet(Logger):
             channels: Optional[Sequence[Channel]] = None,
             budget: PaymentFeeBudget,
             we_are_forwarding: bool,
+            # Platurum (track pay-persist D2): {channel id: (msat, htlc slots)} of our channels that parts routed already, but
+            # not added yet, will take. A split of one part is then routed over its channel only, not over all of them
+            taken: Optional[Mapping[bytes, Tuple[int, int]]] = None,
     ) -> AsyncGenerator[Tuple[SentHtlcInfo, int, Optional[OnionPacket]], None]:
 
         """Creates multiple routes for splitting a payment over the available
@@ -4817,6 +5057,7 @@ class LNWallet(Logger):
             fee_budget_msat=budget.fee_msat if own_mpp else None,
             intro_node_ids=({p.path.first_node_id for p in paysession.routing_info.paths}
                             if paysession.routing_info is not None else frozenset()),
+            **({'taken': taken} if taken else {}),
         )
         # Platurum (BR-615, A4 (a), plan check E7): after a failure inside a blinded part, no path of the invoice left
         # (whatever the amount: the limits of each htlc are judged per part below)
@@ -4956,7 +5197,7 @@ class LNWallet(Logger):
                                         paysession=paysession,
                                         amount_msat=part_amount_msat,
                                         channel=channel,
-                                        use_single_channel=is_mpp,
+                                        use_single_channel=is_mpp or bool(taken),
                                         my_active_channels=my_active_channels,
                                         full_path=full_path,
                                         part_budget=part_budget,
@@ -4982,7 +5223,7 @@ class LNWallet(Logger):
                                             invoice_pubkey=paysession.invoice_pubkey,
                                             r_tags=paysession.r_tags,
                                             invoice_features=paysession.invoice_features,
-                                            my_sending_channels=[channel] if is_mpp else my_active_channels,
+                                            my_sending_channels=[channel] if is_mpp or taken else my_active_channels,
                                             full_path=full_path,
                                             max_fee_msat=part_budget.fee_msat,
                                             penalty_weight=paysession.penalty_weight(),

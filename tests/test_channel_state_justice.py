@@ -269,8 +269,9 @@ class TestBR322TheDeleteRule(_Justice):
     """BR-322 (track justice-tails, plan v2 D1 + check E1–E3): while the node's revoked to_local, known to the wallet's
     history, may still be taken by this wallet, the imported backup that watches it is not deleted —
     by any path (`can_be_deleted`, the CLI, `remove_channel_backup`); once a spender of it is confirmed, or it is dust at
-    the lowest rate (BR-764: whatever the sweep policy of the person is), today's rule. BR-770: the same for our to_remote. Facts are produced through the wallet's real adb: mempool (height 0), LOCAL
-    (no height), «in a block» without SPV (unverified), verified, back in the mempool (reorg). Expected values: by hand."""
+    the lowest rate (BR-764: whatever the sweep policy of the person is), today's rule. BR-770: the same for our to_remote.
+    Facts are produced through the wallet's real adb: mempool (height 0), LOCAL (no height), «in a block» without SPV
+    (unverified), verified, back in the mempool (reorg). Expected values: by hand."""
 
     def tip(self, b):
         return b.wallet.adb.get_local_height()
@@ -346,9 +347,9 @@ class TestBR322TheDeleteRule(_Justice):
         tip = self.tip(b)
         got = [cb.can_be_deleted()]
         self.mempool(b, self.old)
+        self.our_part_is_back(b, cb, self.old, tip - 1)  # before its parent is mined: only the to_local is left to refuse
         got.append(cb.can_be_deleted())
         self.verified(b, self.old, tip - 1)
-        self.our_part_is_back(b, cb, self.old, tip - 1)
         got.append(cb.can_be_deleted())
         refused = await self.refusals(b, cb)
         sweep = self.spend(cb.revoked_ctx_sweep(self.old)[1].txin, b.wallet.get_receiving_address())
@@ -477,12 +478,12 @@ class TestBR322TheDeleteRule(_Justice):
         self.assertEqual(((coop.txid(), None, True), False), (got, cb2.can_be_deleted()))
 
     async def test_d3x_an_unexpected_error_allows_deletion_and_logs_its_type(self):
-        """D-3x (plan v2 D1 #6; fix1, review B N4 / A F-A2): no state reaches the `except` of `_is_something_left_to_sweep` today
-        (every call of its steps is total), so the error is FORCED — the floor's fee estimate raises an exception of a
-        type the code does not know — over a pending justice (the node's revoked commitment verified, its to_local
-        unspent: refused before the error) → False: deletion ALLOWED (the plan's choice, today's rule), and one log line
-        per call naming the type only (never its message). The funding tx is in the history: without it an error refuses
-        (BR-770, tests/test_dust_close.py)"""
+        """D-3x (plan v2 D1 #6; fix1, review B N4 / A F-A2): an error in `_is_something_left_to_sweep`, FORCED here — the
+        floor's fee estimate raises an exception of a type the code does not know — over a pending justice (the node's
+        revoked commitment verified, its to_local unspent: refused before the error) → False: deletion ALLOWED (the plan's
+        choice, today's rule), and one log line per call naming the type only (never its message). Since BR-770 a server can
+        cause an error as well, with a closing tx sent without its witness. The funding tx is in the history: without it an
+        error refuses (tests/test_dust_close.py)"""
         self.setup_pair()
         b, cb = self.restore()
         self.verified(b, self.old, self.tip(b) - 1)
@@ -541,7 +542,7 @@ class TestBR322TheDeleteRule(_Justice):
         batch = b.wallet.txbatcher.tx_batches[info.txin.prevout.to_str()]
         return 'accepted' if info.txin.prevout in batch.batch_inputs else 'not in the batch'
 
-    async def test_d3f_dust_at_the_floor_of_the_sweep_policy(self):
+    async def test_d3f_dust_at_the_lowest_rate(self):
         """D-3f (plan v2 D1 4′ + check E1): the justice input's size by hand — the to_local script with the fixture's
         to_self_delay (`lnhelpers.create_test_channels`, one opcode OP_n): IF, 33-byte key, ELSE, OP_n, CSV, DROP, 33-byte
         key, ENDIF, CHECKSIG = 1+34+1+1+1+1+34+1+1 = 75 bytes; witness 1 + (1+71) + (1+1) + (1+75) = 151 bytes;

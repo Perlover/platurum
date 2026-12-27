@@ -367,10 +367,12 @@ class LNWatcher(Logger, EventListener):
         # the channel is redeemed, we do not learn that anymore, and the payment is not pending anymore: it could be paid twice.
         if sweep_info.their_cltv_abs != 0:  # 0: the remote has no timeout for it. None: not an htlc
             return False
-        if sweep_info.txout and not sweep_is_dust_at_floor(chan, sweep_info._replace(txout=None)):
-            # only what the fee of our first-stage tx leaves is dust, the payment is not: the remote will want it
+        if sweep_info.txout and sweep_info.our_cltv_abs and not sweep_is_dust_at_floor(chan, sweep_info._replace(txout=None)):
+            # only what the fee of our first-stage tx leaves is dust, the payment is not: the remote will want it.
+            # (without our_cltv_abs, it is one that we received: the remote had set its cltv to 0)
             return True
-        if not sweep_info.our_cltv_abs:  # of a revoked ctx: we do not wait for the cltv to sweep it, and it is not given here
+        if not sweep_info.our_cltv_abs:
+            # of a revoked ctx: we do not wait for the cltv to sweep it, and it is not given here. (or see above)
             return self._should_wait_for_spender(closing_tx)
         return sweep_info.our_cltv_abs + REDEEM_AFTER_DOUBLE_SPENT_DELAY >= self.adb.get_local_height()
 

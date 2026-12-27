@@ -338,9 +338,9 @@ class AbstractChannel(Logger, ABC):
     def outputs_still_to_sweep(self, ctx: Transaction, sweep_infos: Mapping[str, MaybeSweepInfo]) -> Iterator[SweepInfo]:
         """Platurum (BR-763, BR-766): what is ours, on the chain, and not spent by a mined tx, after ctx has closed the
         channel: outputs of ctx (sweep_infos: see get_ctx_sweep_info), those of the second-stage txs that another copy
-        of our wallet has published, and what a tx that spends our anchor (anyone can) pays to our script.
-        Anchors do not count, nor what is not worth its sweep at the lowest fee.
-        Such a tx counts once it is mined: before that, anyone could hold a cheap one in the mempool.
+        of our wallet has published, and what a tx that spends our anchor (anyone can), or that takes our to_local as a
+        penalty, pays to our script. Anchors do not count, nor what is not worth its sweep at the lowest fee.
+        The outputs of another tx count once it is mined: before that, anyone could hold a cheap one in the mempool.
         note: lnwatcher keeps watching the channel for each of these (see LNWatcher._sweep_ctx_output)"""
         adb = self.lnworker.wallet.adb
 
@@ -351,15 +351,18 @@ class AbstractChannel(Logger, ABC):
         seen = set()  # one tx can spend many of the outputs, and each look at it makes ctx again
         for prevout, sweep_info in sweep_infos.items():
             spender_txid = mined_spender(prevout)
-            if isinstance(sweep_info, WatchSpenderTXO) or (isinstance(sweep_info, SweepInfo) and sweep_info.is_anchor()):
-                if spender_txid in seen:
-                    continue
+            if not spender_txid:
+                candidates = [sweep_info]
+            elif spender_txid in seen or not (isinstance(sweep_info, WatchSpenderTXO) or (
+                    isinstance(sweep_info, SweepInfo) and not sweep_info.can_be_contested)):
+                # note: the spenders of contested outputs are not looked at. There can be one for each payment, and a copy of a
+                #       channel would find nothing there: it knows only the script that a ctx of ours pays to
+                continue
+            else:
                 seen.add(spender_txid)
-                spender_tx = adb.db.get_transaction(spender_txid) if spender_txid else None
+                spender_tx = adb.db.get_transaction(spender_txid)
                 infos = self.maybe_sweep_htlcs(ctx, spender_tx) if spender_tx else {}
                 candidates = [info for prevout2, info in infos.items() if not mined_spender(prevout2)]
-            else:
-                candidates = [sweep_info] if not spender_txid else []
             for info in candidates:
                 if isinstance(info, SweepInfo) and not info.is_anchor() and not sweep_is_dust_at_floor(self, info):
                     yield info
@@ -776,8 +779,9 @@ class ChannelBackup(AbstractChannel):
         """Platurum (BR-770): the funding is spent (mempool or block), and an output of ours that is worth its sweep has no
         mined spender: see outputs_still_to_sweep. Reads the wallet's own history only: if the close is not in it, there is
         nothing to wait for (the funding of a copy might never come).
-        An unexpected error allows the deletion, else a broken copy could never be deleted; but not if the funding tx is
-        missing: then the history is not complete yet."""
+        An error allows the deletion, else a broken copy could never be deleted; but not if the funding tx is missing: then
+        the history is not complete yet. A server can cause one: the txid does not cover the witness, and a closing tx that it
+        has sent without the witness cannot be parsed. (it could as well hide the closing tx)"""
         try:
             adb = self.lnworker.wallet.adb
             ctx_txid = adb.get_spender(self.funding_outpoint.to_str())

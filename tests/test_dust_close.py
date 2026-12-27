@@ -1,20 +1,22 @@
 """A closed channel ends when nothing that is worth its sweep can ever be taken from it, and not before."""
+import json
 import logging
+import types
 from unittest import mock
 
-from electrum import lnchannel
+from electrum import bitcoin, lnchannel, lnsweep
 from electrum.crypto import sha256
-from electrum.lnchannel import Channel
+from electrum.lnchannel import Channel, ChannelBackup
 from electrum.lnsweep import KeepWatchingTXO, SweepInfo
-from electrum.lnutil import LOCAL, REMOTE
+from electrum.lnutil import LOCAL, REMOTE, OnchainChannelBackupStorage
 from electrum.transaction import (
     PartialTransaction, PartialTxInput, PartialTxOutput, Transaction, TxOutpoint)
 
 from . import test_to_remote_without_pcp as _known_paths
 from .test_copy_htlcs import _Copy
 from .test_lnchannel import force_state_transition
-from .test_our_newer_ctx import SENT_1
-from .test_to_remote_without_pcp import CLOSED, DEEP, OPEN, REDEEMED, PREIMAGE, to_remote_of
+from .test_our_newer_ctx import SENT_1, SENT_2, to_local_script
+from .test_to_remote_without_pcp import _TwoWallets, CLOSED, DEEP, OPEN, REDEEMED, PREIMAGE, to_remote_of
 
 
 CLTV = 600_500  # of the payments
@@ -167,6 +169,31 @@ class TestTheThreshold(_Dust):
             with self.subTest(how):
                 await self._ends(lambda sat: self.balance(self.next_seed(), how, sat, theirs=True), self.TO_REMOTE)
 
+    async def test_our_to_remote_in_a_copy_found_by_the_seed(self):
+        """such a copy can only be deleted when it is over"""
+        if not self.TO_REMOTE:
+            return
+        got = {}
+        for sat in (self.TO_REMOTE, self.TO_REMOTE + 1):
+            _old, b, a = self.left_with(self.next_seed(), sat)
+            ctx = self.ctx_of(b)
+            self.alice._channels.clear()
+            self.alice._add_channel(a)
+            st = self.alice.create_channel_backup(a.channel_id)
+            self.alice._channels.clear()
+            storage = OnchainChannelBackupStorage(
+                node_id_prefix=st.node_id[:16], funding_txid=st.funding_txid, funding_index=st.funding_index,
+                funding_address=st.funding_address, is_initiator=st.is_initiator)
+            copy = ChannelBackup(storage, lnworker=self.alice)
+            copy.get_funding_tx = lambda: types.SimpleNamespace(locktime=0)
+            self.alice._channel_backups[copy.channel_id] = copy
+            self.alice.db.get_dict('onchain_channel_backups')[copy.channel_id.hex()] = storage
+            # the funding key of the test channels is not made from the seed
+            with mock.patch.object(lnsweep, 'derive_multisig_funding_key_if_they_opened', lambda **kw: a.keys.multisig_key):
+                self.mined(ctx)
+                got[sat] = await self.after(copy, ctx, YEARS), copy.channel_id in self.alice.channel_backups, copy.can_be_deleted()
+        self.assertEqual({657: ([REDEEMED], False, True), 658: ([CLOSED], True, False)}, got)
+
     async def test_the_second_stage(self):
         for how in ('known', 'older file', 'copy'):
             with self.subTest(how):
@@ -241,6 +268,8 @@ class TestTheThresholdNoAnchors(TestTheThreshold):
 
 class TestWhenItEnds(_Dust):
 
+    LEAVES_600 = 600  # a payment that we received: what our first-stage tx leaves of it is 600 sat
+
     async def test_as_soon_as_the_close_is_deep(self):
         got = {}
         for i, (how, theirs) in enumerate((h, t) for h in ('known', 'older file', 'copy') for t in (False, True)):
@@ -297,9 +326,20 @@ class TestWhenItEnds(_Dust):
         self.assertEqual(8, len(got))
         self.assertEqual(dict.fromkeys(got, [CLOSED, REDEEMED]), got)
 
+    async def test_a_received_payment_with_a_cltv_of_0(self):
+        """the node sets it: it looks like a payment that we sent"""
+        a, _b, _old = self.payment(0x4c, self.LEAVES_600, sent=False, cltv=0)
+        ctx = self.ctx_of(a)
+        info = self.info(a, ctx, 'received-htlc')
+        self.assertEqual((600, 0), (info.txout.value, info.their_cltv_abs))
+        self.mined(ctx)
+        self.mined(self.spend(self.info(a, ctx, 'our_ctx_to_local').txin))
+        self.assertEqual([CLOSED, REDEEMED], await self.after(a, ctx, 4061, 1))
+
 
 class TestWhenItEndsNoAnchors(TestWhenItEnds):
     TEST_ANCHOR_CHANNELS = False
+    LEAVES_600 = 777  # HTLC-success: 703 weight units at 253 sat/kw
 
     async def test_a_payment_whose_first_stage_leaves_dust(self):
         """HTLC-timeout pays 663 weight units at 6000 sat/kw: 622 sat are left of 4600. The payment itself is not dust, the
@@ -341,6 +381,7 @@ class TestTheFeesOfToday(_Dust):
                 self.alice.config.FEE_POLICY_LIGHTNING = 'eta:2'
                 self.set_fees(SAT_1)
                 steps += await self.after(chan, ctx, 0) + [self.values(tx)]
+                self.assertEqual([5000], self.values(tx))
                 (info,) = [i for i in self.batched(tx).values() if i.txin.value_sats() == 5000]
                 self.assertIn(idx, (None, info.txin.prevout.out_idx))
                 self.mined(self.spend(info.txin))
@@ -362,6 +403,33 @@ class TestTheFeesOfToday(_Dust):
 
 
 class TestTheFeesOfTodayNoAnchors(TestTheFeesOfToday):
+    TEST_ANCHOR_CHANNELS = False
+    FEE_SENT, FEE_RECEIVED = 167, 177
+
+
+class TestTheirSecondStage(_Dust):
+    """their revoked commitment: what their first-stage tx leaves of a payment is ours, as a penalty"""
+
+    async def test_the_threshold(self):
+        got = {}
+        for i, (sat, seen) in enumerate(((667, None), (668, None), (667, self.in_mempool))):
+            a, b, _old = self.payment(0x71 + i, sat + self.FEE_SENT, sent=False)
+            ctx = self.ctx_of(b)
+            (info,) = [x for x in b.get_ctx_sweep_info(ctx)[1].values() if x.name == 'offered-htlc']
+            tx = PartialTransaction.from_io([info.txin], [info.txout], locktime=info.our_cltv_abs, version=2, BIP69_sort=False)
+            self.bob.wallet.sign_transaction(tx, password=None, ignore_warnings=True)
+            first = Transaction(tx.serialize())
+            self.assertEqual([sat], [o.value for o in first.outputs()])
+            (theirs,) = [x.txin for x in b.maybe_sweep_htlcs(ctx, first).values()]
+            self.pay(a, b, 0x61)
+            self.close(a, ctx, first)
+            if seen:  # they take it back after their delay, with a tx that is never mined
+                seen(self.spend(theirs))
+            got[sat, bool(seen)] = await self.after(a, ctx, YEARS)
+        self.assertEqual({(667, False): [REDEEMED], (668, False): [CLOSED], (667, True): [REDEEMED]}, got)
+
+
+class TestTheirSecondStageNoAnchors(TestTheirSecondStage):
     TEST_ANCHOR_CHANNELS = False
     FEE_SENT, FEE_RECEIVED = 167, 177
 
@@ -420,7 +488,7 @@ class TestNotMined(_Dust):
             with mock.patch.object(self.alice, 'htlc_fulfilled') as fulfilled:
                 states = await self.at(a, ctx, CLTV + 30, CLTV + 31)
             got[theirs] = states, self.alice.get_preimage(sha256(SENT_1)), fulfilled.call_args
-            del self.alice._preimages[sha256(SENT_1).hex()]
+            self.alice._preimages.pop(sha256(SENT_1).hex(), None)
             self.alice.network.blockchain()._height -= 1000
             self.assertEqual(mock.call(a, sha256(SENT_1), 0), fulfilled.call_args)
         self.assertEqual({t: ([CLOSED, REDEEMED], SENT_1) for t in (False, True)}, {t: g[:2] for t, g in got.items()})
@@ -493,6 +561,7 @@ class TestGifts(_Dust):
             steps = await self.after(chan, ctx, YEARS) + [chan.can_be_deleted(), list(self.batched(tx))]
             self.set_fees(SAT_1)
             steps += await self.after(chan, ctx, 0) + [list(self.batched(tx))]
+            self.assertEqual([0], list(self.batched(tx)))
             self.mined(self.spend(self.batched(tx)[0].txin))
             got[how] = steps + await self.after(chan, ctx, 20) + [chan.can_be_deleted()]
         self.assertEqual(dict.fromkeys(got, [CLOSED, False, [], CLOSED, [0], REDEEMED, True]), got)
@@ -527,6 +596,7 @@ class TestGifts(_Dust):
             self.mined(tx)
             got[gift] = states + await self.after(chan, ctx, 30, 0)
             if gift == 668:
+                self.assertEqual([0], list(self.batched(tx)))
                 self.mined(self.spend(self.batched(tx)[0].txin))
                 got[gift] += await self.after(chan, ctx, 20, 0)
         self.assertEqual({667: [REDEEMED] * 3, 668: [REDEEMED, CLOSED, CLOSED, REDEEMED, REDEEMED]}, got)
@@ -586,6 +656,82 @@ class TestDeletionOfACopy(_Dust):
             seen(tx)
             got[gift, seen.__name__] = copy.can_be_deleted()
         self.assertEqual({(667, 'in_mempool'): True, (667, 'mined'): True, (668, 'in_mempool'): True, (668, 'mined'): False}, got)
+
+    async def test_what_a_penalty_pays_to_us(self):
+        """our revoked commitment is published. the node takes our to_local, and pays to our script with the same tx"""
+        got = {}
+        for i, sat in enumerate((667, 668)):
+            a, b = self.pair(0x27 + i)
+            self.alice._channels.clear()
+            self.alice._add_channel(a)
+            self.pay(a, b, 0x61)
+            ctx, ctn = self.ctx_of(a), a.get_latest_ctn(LOCAL)
+            self.pay(a, b, 0x62)
+            script = bitcoin.script_to_p2wsh(to_local_script(a, ctn))
+            penalty = PartialTransaction.from_io([self.info(b, ctx, 'to_local_for_revoked_ctx').txin], [
+                PartialTxOutput.from_address_and_value(script, sat),
+                PartialTxOutput.from_address_and_value(self.bob.wallet.get_receiving_address(), 1_000_000),
+            ], version=2, BIP69_sort=False)
+            x = penalty.inputs()[0]
+            x.witness = x.make_witness(penalty.sign_txin(0, x.privkey))
+            penalty = Transaction(penalty.serialize())
+            copy = self.as_known('copy', a, a, ctx)
+            self.mined(ctx)
+            self.mined(penalty)
+            before = copy.can_be_deleted()
+            (gift,) = copy.maybe_sweep_htlcs(ctx, penalty).values()
+            self.mined(self.spend(gift.txin))
+            got[sat] = before, copy.can_be_deleted()
+        self.assertEqual({667: (True, True), 668: (False, True)}, got)
+
+    async def test_a_payment_that_nobody_takes_does_not_hide_the_second_stage_of_another(self):
+        got = {}
+        for i, taken in enumerate((100_000, 150_000)):
+            a, b = self.pair(0x29 + i)
+            self.alice._channels.clear()
+            self.alice._add_channel(a)
+            for preimage, sat in ((SENT_1, 100_000), (SENT_2, 150_000)):
+                self.offer(a, b, preimage=preimage, sat=sat)
+            force_state_transition(a, b)
+            ctx = self.ctx_of(a)
+            (info,) = [x for x in a.get_ctx_sweep_info(ctx)[1].values() if x.name == 'offered-htlc' and x.txin.value_sats() == taken]
+            first, to_local = self.first_stage([info]), self.info(a, ctx, 'our_ctx_to_local').txin
+            sweep = self.spend(self.second(a, ctx, first)[0])
+            copy = self.as_known('copy', a, a, ctx)
+            for tx in (ctx, self.spend(to_local), first):
+                self.mined(tx)
+            before = copy.can_be_deleted()
+            self.mined(sweep)
+            got[taken] = before, copy.can_be_deleted()
+        self.assertEqual({100_000: (False, True), 150_000: (False, True)}, got)
+
+    async def test_a_tx_that_took_two_payments_does_not_hide_the_one_that_took_another(self):
+        """one of the two is swept: the other one still counts, wherever its outputs are in the commitment"""
+        got = {}
+        for i, sats in enumerate(((100_000, 110_000, 150_000), (150_000, 160_000, 100_000))):
+            a, b = self.pair(0x2b + i)
+            self.alice._channels.clear()
+            self.alice._add_channel(a)
+            for preimage, sat in zip((SENT_1, SENT_2, b'\x43' * 32), sats):
+                self.offer(a, b, preimage=preimage, sat=sat)
+            force_state_transition(a, b)
+            ctx = self.ctx_of(a)
+            infos = {x.txin.value_sats(): x for x in a.get_ctx_sweep_info(ctx)[1].values() if x.name == 'offered-htlc'}
+            both, other = self.first_stage([infos[sat] for sat in sats[:2]]), self.first_stage([infos[sats[2]]])
+            to_local = self.info(a, ctx, 'our_ctx_to_local').txin
+            sweeps = {tx.txid(): [self.spend(txin) for txin in self.second(a, ctx, tx)] for tx in (both, other)}
+            self.assertEqual([2, 1], [len(txs) for txs in sweeps.values()])
+            copy = self.as_known('copy', a, a, ctx)
+            for tx in (ctx, self.spend(to_local), both, other):
+                self.mined(tx)
+            answers = [copy.can_be_deleted()]
+            for tx in (both, other):
+                for sweep in sweeps[tx.txid()]:
+                    self.mined(sweep)
+                    answers.append(copy.can_be_deleted())
+            got[sats] = answers
+        self.assertEqual(dict.fromkeys(got, [False, False, False, True]), got)
+        self.assertEqual(2, len(got))
 
     async def test_the_pass_without_the_funding_tx(self):
         """the server has not sent it yet: our part is handed over all the same"""
@@ -665,3 +811,56 @@ class _Infos(logging.Handler):
     def __exit__(self, *exc):
         self.logger.setLevel(self.level)
         self.logger.removeHandler(self)
+
+
+class TestWithARealChain(_TwoWallets):
+    """nobody calls the watcher: the running wallet sees the chain of a server. bob opens the channel, 600 sat of it are
+    alice's, and he closes it"""
+
+    async def opened_by_bob(self):
+        alice = self.create_wallet('alice', instance=self.alice_instance, gap_limit=10, gap_limit_for_change=10)
+        await self.pay_to_address(self.bob.get_receiving_address(), bitcoin.COIN)
+        await self.mine_blocks(1)
+        await self.connected(alice)
+        peers, alice_id = self.bob.lnworker.lnpeermgr, alice.lnworker.node_keypair.pubkey
+        await self.wait_until(lambda: (p := peers.get_peer_by_pubkey(alice_id)) is not None and p.is_initialized())
+        bob_chan, _tx = await self.bob.lnworker.open_channel_with_peer(
+            peers.get_peer_by_pubkey(alice_id), self.FUNDING_SAT, push_sat=600, password=None)
+        await self.mine_blocks(bob_chan.funding_txn_minimum_depth() + 1)
+        chan = alice.lnworker.get_channel_by_id(bob_chan.channel_id)
+        await self.wait_until(lambda: chan.is_open() and bob_chan.is_open() and 1 == len({
+            f(side) for c in (chan, bob_chan) for side in (LOCAL, REMOTE) for f in (c.get_latest_ctn, c.get_oldest_unrevoked_ctn)}))
+        return alice, chan
+
+    async def test_the_channel_and_then_the_wallet_can_be_deleted(self):
+        from electrum.gui.qml.qedaemon import QEDaemon  # the app deletes a wallet there
+        alice, chan = await self.opened_by_bob()
+        answers = []
+        app = types.SimpleNamespace(walletDeleteError=types.SimpleNamespace(emit=lambda code, _text: answers.append(code)),
+                                    delete_wallet=lambda _wallet: answers.append('deleted'))
+        ctx = await self.ctx_of_bob(chan)
+        states = []
+        for blocks, state in ((19, CLOSED), (1, REDEEMED)):
+            await self.mine_blocks(blocks)
+            states.append((await self.state_of(chan, state), chan.can_be_deleted()))
+            QEDaemon.checkThenDeleteWallet(app, types.SimpleNamespace(wallet=alice), True, True)
+        self.assertEqual([(CLOSED, False), (REDEEMED, True)], states)
+        self.assertEqual(['unclosed_channels', 'deleted'], answers)
+        self.assertIsNone(self.spender_of(TxOutpoint.from_str(to_remote_of(chan, ctx))))
+        alice.lnworker.remove_channel(chan.channel_id)
+        self.assertEqual(({}, {}), (alice.lnworker.channels, dict(alice.db.get_dict('channels'))))
+
+    async def test_a_copy_removes_itself(self):
+        alice, chan = await self.opened_by_bob()
+        exported, content = alice.lnworker.export_channel_backup(chan.channel_id), json.loads(alice.db.dump())
+        content['channels'] = {}
+        await self.closed_app(alice)
+        alice = self.started_from(json.dumps(content))
+        alice.lnworker.import_channel_backup(exported)
+        copy = alice.lnworker.channel_backups[chan.channel_id]
+        await self.ctx_of_bob(chan)
+        got = []
+        for blocks, state in ((19, CLOSED), (1, REDEEMED)):
+            await self.mine_blocks(blocks)
+            got.append((await self.state_of(copy, state), chan.channel_id in alice.lnworker.channel_backups))
+        self.assertEqual([(CLOSED, True), (REDEEMED, False)], got)

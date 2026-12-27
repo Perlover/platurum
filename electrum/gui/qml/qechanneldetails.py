@@ -13,10 +13,10 @@ from electrum.gui import messages
 from electrum.logging import get_logger
 from electrum.lnutil import LOCAL, REMOTE
 from electrum.lnchannel import ChanCloseOption, ChannelState, AbstractChannel, Channel, ChannelBackup
-from electrum.util import format_short_id, event_listener, format_time, age
+from electrum.util import format_short_id, format_time, age
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
-from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
+from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed, qt_event_listener
 
 from .auth import AuthMixin, auth_protect
 from .qewallet import QEWallet
@@ -357,8 +357,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self._can_send_shown = QEAmount()
         self._can_receive_shown = QEAmount()
         self._is_closing = False
-        # Platurum (BR-179): set here, so the destroyed handler of a page that never had a wallet reads a Python
-        # attribute, not the deleted C++ object (which raised there and left the event listeners registered)
+        # the wallet whose balanceChanged this object re-emits (_follow_wallet)
         self._followed = None  # type: Optional[QEWallet]
 
         # BR-296 (plan v2 D3′): the core's check (it builds the commitment) is rebuilt only after a dirty mark; the live
@@ -380,12 +379,12 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self.channelChanged.connect(self._fs_mark)
         self._fsPoke.connect(self._fs_mark)
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
-    @event_listener
+    @qt_event_listener
     def on_event_channel(self, wallet: 'Abstract_Wallet', channel: 'AbstractChannel'):
         # Platurum (BR-179): a page without a wallet (not set yet, or let go) has no channel of that wallet to refresh.
-        # The field is read once: this runs on the asyncio thread, the wallet setter on the GUI thread
+        # (the event may come after the wallet was let go: it is delivered on the GUI thread, qt_event_listener)
         qw = self._wallet
         if qw is None:
             return
@@ -396,7 +395,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     # event, before wallet_updated — both mark the snapshot; the mark itself is delivered on the GUI thread (_fsPoke)
     _fsPoke = pyqtSignal()
 
-    @event_listener
+    @qt_event_listener
     def on_event_adb_set_up_to_date(self, adb):
         qw = self._wallet
         if qw is None or self._channelid is None:
@@ -404,7 +403,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if adb is getattr(qw.wallet, 'adb', None):
             self._fsPoke.emit()
 
-    @event_listener
+    @qt_event_listener
     def on_event_wallet_updated(self, wallet):
         qw = self._wallet
         if qw is None or self._channelid is None:
@@ -412,7 +411,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if wallet == qw.wallet:
             self._fsPoke.emit()
 
-    @event_listener
+    @qt_event_listener
     def on_event_saved_state(self, wallet, channel_id, outcome):
         """fix1 item 7 (review A nit): a deadline / retry run of the core changed the entry"""
         qw = self._wallet
@@ -429,8 +428,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self.fromStateChanged.emit()
 
     def on_destroy(self):
-        self._follow_wallet(None)
-        self.unregister_callbacks()
+        self.unregister_callbacks()  # (the signals of the followed wallet: Qt drops them with this object)
 
     def _follow_wallet(self, wallet: Optional[QEWallet]):
         """re-emit the wallet's balanceChanged as walletStatusChanged (BR-163); the former wallet let go (it may be

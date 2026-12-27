@@ -1,12 +1,13 @@
 import queue
 import sys
+import weakref
 from contextlib import contextmanager
 from functools import wraps
 from typing import Optional, NamedTuple, Callable, Iterator
 import os.path
 
 from PyQt6 import QtGui, sip
-from PyQt6.QtCore import Qt, QThread, QObject, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, QObject, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QPen, QPaintDevice, QFontDatabase, QImage
 import qrcode
 
@@ -213,24 +214,119 @@ class TaskThread(QThread, Logger):
         self.wait()
 
 
-class QtEventListener(EventListener):
-    qt_callback_signal = pyqtSignal(tuple)
+class _Undoing:
+    """The record of one object that has something to undo when it goes (UndoneWhenGone). The two hold each other until
+    Qt destroys the object.
+
+    Platurum (BR-760): a method of this record is what `destroyed` calls, never a function. PyQt holds a function strongly,
+    and shows it to the garbage collector as held by the Python side of the object: when the two were garbage together, the
+    collector emptied the function while Qt still had the object, and the end of the object called it (signal 11). A
+    method of a plain object PyQt holds weakly: it is called whole, or not at all.
+    """
+
+    def __init__(self, qobj: QObject):
+        self._held = [qobj]
+        qobj.destroyed.connect(self.on_destroyed)
+
+    def claim(self) -> Optional[QObject]:
+        """the object, for the one who undoes it; None if that has been done. One step: the collector may come on another
+        thread while Qt destroys the object"""
+        try:
+            return self._held.pop()
+        except IndexError:
+            return None
+
+    def on_destroyed(self) -> None:
+        qobj = self.claim()
+        if qobj is not None:
+            qobj.on_destroy()
+
+
+class UndoneWhenGone:
+    """Use as a mixin for a QObject that has something to undo when it goes: on_destroy() is called once, as Qt destroys
+    the object (its page was left), or as the garbage collector finds it before that, whichever comes first.
+    - undo_when_gone() is called once, in __init__, after the fields that on_destroy() reads.
+    - never connect a function to the `destroyed` of the object itself instead: see _Undoing.
+    - on_destroy() usually runs on the GUI thread, the Qt side of the object gone; but the collector may call it on any
+      thread, at any point of the code there, while Qt is deleting the object. So it takes no lock, and calls nothing of
+      Qt. Nothing of Qt is needed: the connections of a deleted object and its children (timers) go with it.
+    """
+    _undoing = None  # type: Optional[_Undoing]
+
+    def undo_when_gone(self) -> None:
+        assert self._undoing is None
+        self._undoing = _Undoing(self)
+
+    def on_destroy(self) -> None:
+        raise NotImplementedError()
+
+    def __del__(self):
+        undoing = self._undoing
+        if undoing is not None and undoing.claim() is not None:
+            self.on_destroy()
+
+
+class _Relay(QObject):
+    """The events of all listeners go through this one object, which is never deleted.
+
+    Platurum (BR-760): the asyncio thread emitted a signal of the listener itself, and crashed when the GUI thread was
+    deleting that very object.
+    """
+    deliver = pyqtSignal(object, object, object)  # a _Delivery, the handler, the arguments of the event
+
+    def __init__(self):
+        super().__init__()
+        self.deliver.connect(self._deliver)
+
+    @pyqtSlot(object, object, object)
+    def _deliver(self, delivery: '_Delivery', func: Callable, args: tuple) -> None:
+        listener = delivery.listener()
+        if listener is None or sip.isdeleted(listener) or listener._delivery is not delivery:
+            return  # gone, or unregistered while the event was on its way (it may have registered again since)
+        func(listener, *args)
+
+
+class _Delivery:
+    """one registration of one listener"""
+
+    def __init__(self, relay: _Relay, listener: 'QtEventListener'):
+        self.relay = relay
+        self.listener = weakref.ref(listener)
+
+
+_relay = None  # type: Optional[_Relay]
+
+
+def _relay_for(listener: QObject) -> _Relay:
+    """The relay, on the thread of the listener. That is the GUI thread, so the app has one relay; it is made again only when
+    a test runs the next application on another thread."""
+    global _relay
+    thread = QObject.thread(listener)  # not listener.thread(): ElectrumWindow has a field of that name
+    relay_thread = _relay.thread() if _relay is not None else None  # (None also when its thread has ended)
+    if relay_thread is None or sip.unwrapinstance(relay_thread) != sip.unwrapinstance(thread):
+        _relay = _Relay()
+        _relay.moveToThread(thread)
+        # PyQt deletes the objects that Python owns with the application; an event may still come after that
+        sip.transferto(_relay, None)
+    return _relay
+
+
+class QtEventListener(UndoneWhenGone, EventListener):
+    _delivery = None  # type: Optional[_Delivery]  # the registration in force
 
     def register_callbacks(self):
-        self.qt_callback_signal.connect(self.on_qt_callback_signal)
+        self._delivery = _Delivery(_relay_for(self), self)
         EventListener.register_callbacks(self)
 
     def unregister_callbacks(self):
-        try:
-            self.qt_callback_signal.disconnect()
-        except (RuntimeError, TypeError):  # wrapped Qt object might be deleted
-            # "TypeError: disconnect() failed between 'qt_callback_signal' and all its connections"
-            pass
+        self._delivery = None  # events on their way are not delivered any more
         EventListener.unregister_callbacks(self)
 
-    def on_qt_callback_signal(self, args):
-        func = args[0]
-        return func(self, *args[1:])
+    def __del__(self):
+        try:
+            UndoneWhenGone.__del__(self)
+        finally:
+            EventListener.__del__(self)
 
 
 # decorator for members of the QtEventListener class
@@ -239,10 +335,11 @@ def qt_event_listener(func):
 
     @wraps(func)
     def decorator(self, *args):
-        # runs in the asyncio thread. The GUI thread might have destroyed us after
-        # trigger_callback picked up this callback, even if we got unregistered first.
-        with ignore_if_destroyed(self):
-            self.qt_callback_signal.emit((func,) + args)
+        # runs in the asyncio thread. The GUI thread might be destroying us at this moment, so no signal of ours is
+        # emitted here (nor any other Qt method of ours called), see _Relay
+        delivery = self._delivery
+        if delivery is not None:
+            delivery.relay.deliver.emit(delivery, func, args)
     return decorator
 
 

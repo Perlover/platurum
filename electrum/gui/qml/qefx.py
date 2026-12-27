@@ -53,7 +53,7 @@ class QEFX(QObject, QtEventListener):
         self._expiry_timer.timeout.connect(self._on_quote_expiry)
         self.quotesUpdated.connect(self._arm_quote_expiry, Qt.ConnectionType.QueuedConnection)
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
         if self._is_android:
             try:
                 self._first_start()

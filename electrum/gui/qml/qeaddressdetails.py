@@ -37,7 +37,7 @@ class QEAddressDetails(AuthMixin, QObject, QtEventListener):
         self._historyModel = None
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
     def on_destroy(self):
         self.unregister_callbacks()

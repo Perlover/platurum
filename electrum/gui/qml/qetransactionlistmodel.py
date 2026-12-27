@@ -53,7 +53,7 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
         self._tx_positions: dict[str, int] = {}  # txid/payment_hash -> row index in tx_history
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
         self.requestRefresh.connect(lambda: self.initModel())
 
         self._clock_read = None  # (today, the UTC offset, the language) the rows' dates were computed with

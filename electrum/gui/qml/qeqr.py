@@ -29,7 +29,7 @@ except ImportError:
 from electrum.logging import get_logger
 from electrum.qrreader import get_qr_reader
 from electrum.util import profiler
-from electrum.gui.common_qt.util import draw_qr
+from electrum.gui.common_qt.util import draw_qr, UndoneWhenGone
 
 
 _logger = get_logger(__name__)
@@ -63,7 +63,7 @@ def _luma_image(frame: 'QVideoFrame'):
     yield image.constBits().__int__(), image.sizeInBytes(), image.bytesPerLine(), image.width(), image.height()
 
 
-class QEQRParser(QObject):
+class QEQRParser(QObject, UndoneWhenGone):
     _logger = get_logger(__name__)
 
     dataChanged = pyqtSignal()
@@ -80,8 +80,10 @@ class QEQRParser(QObject):
         self.qrreader = get_qr_reader()
 
         self._decoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix='QEQRParser')
-        decoder = self._decoder
-        self.destroyed.connect(lambda: decoder.shutdown(wait=False))
+        self.undo_when_gone()
+
+    def on_destroy(self):
+        self._decoder.shutdown(wait=False)
 
     @pyqtProperty(QVideoSink, notify=videoSinkChanged)
     def videoSink(self):

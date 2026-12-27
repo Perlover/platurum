@@ -343,7 +343,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         1 000 000 msat, more than carol's fee for it); the second part over alice-bob is refused by alice, the other two
         go. What is left cannot be split over what the channels still can send (no path). Expected: the payment does
         not end at that, it waits for the parts in flight; dave, who holds them for the rest, fails them after his MPP
-        timeout; the payment ends with that failure, after TWO splits, nothing left in any channel."""
+        timeout; the payment ends with that failure once both are back (pay-persist D1), after TWO splits, nothing left in any channel."""
         self._setup()
         can_send_ab = self.chan_ab.available_to_spend(LOCAL)
         p1 = can_send_ab // 2
@@ -359,7 +359,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(3, len(self.tried))
             self.assertEqual(2, len(self.split_calls))
             self.assertFalse(result)
-            self.assertEqual(['MPP_TIMEOUT'], [h.failure_msg.code_name() for h in log])
+            self.assertEqual(['MPP_TIMEOUT'] * 2, [h.failure_msg.code_name() for h in log])
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -371,7 +371,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         below), so the sixth is refused, the others go and dave holds them for the rest. Round 2 (given) — the sixth's
         amount in two parts over alice-carol, whose shares of the budget do not cover carol's fee: FeeBudgetExceeded
         (recorded by the cell). Expected: the payment does not end at that, it waits for the parts in flight, as after
-        no path; dave fails them after his MPP timeout; the payment ends with that failure, after TWO splits, nothing
+        no path; dave fails them after his MPP timeout; the payment ends with that failure once
+        all five are back (pay-persist D1), after TWO splits, nothing
         left in any channel."""
         self._setup()
         amount = 60_000_000
@@ -389,7 +390,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(2, len(self.split_calls))
             self.assertEqual(['FeeBudgetExceeded'], self.no_route)
             self.assertIs(False, result)
-            self.assertEqual(['MPP_TIMEOUT'], [h.failure_msg.code_name() for h in log])
+            self.assertEqual(['MPP_TIMEOUT'] * 5, [h.failure_msg.code_name() for h in log])
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -709,9 +710,9 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         thread, 4 s — beyond dave's MPP_EXPIRY of the harness, asserted below). What it measures: dave's failure of p3
         (MPP_TIMEOUT) ARRIVES DURING the immediate round's path finding — the queue is still empty when alice decides to
         split at once, so whether a failure already in the queue is collected before that split is not measured here
-        (R7 does). Expected: the immediate split still adds p1 over alice-carol, and the payment ends with dave's
-        MPP_TIMEOUT at the next wait, not paid, p1 then still in flight; dave fails it later and nothing is left in any
-        channel."""
+        (R7 does). Expected: the immediate split still adds p1 over alice-carol, and after dave's
+        MPP_TIMEOUT for p3 alice waits for p1, still in flight (pay-persist D1); dave fails it too, within her wait, and
+        the payment ends with that, not paid, nothing left in any channel."""
         self._setup()
         p1 = 20_000_000
         p3 = 30_000_000
@@ -740,8 +741,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
                              + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried[:4])
             self.assertEqual(p1, sum(a for n, a, outcome in self.tried[4:] if n == 'ac' and outcome == ADDED))
             self.assertIs(False, result)
-            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE', 'MPP_TIMEOUT'], codes)
-            self.assertIs(True, in_flight_at_end)
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE', 'MPP_TIMEOUT', 'MPP_TIMEOUT'], codes)
+            self.assertIs(False, in_flight_at_end)
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
             raise Done()
         await self._run(scenario)
@@ -758,7 +759,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         refused, so alice splits again at once (R2a). Round 5 (given; alice-bob takes updates again when alice asks for
         that split and stops once more after the routes were found) — that quarter in two parts over alice-bob: refused
         whole with parts in flight (p3, the second half, the quarter over alice-carol). Expected: no further split at
-        once — alice waits, dave fails what he holds after his MPP timeout, the payment ends with that failure after
+        once — alice waits, dave fails the three parts he holds after his MPP timeout, the payment ends with that failure after
         FIVE splits, not paid, nothing left in any channel. Printed: how it ended and the splits."""
         self._setup()
         self.dave.MPP_EXPIRY = 4
@@ -795,7 +796,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual({'carol': 1}, self.refused_by)
             self.assertEqual(5, len(self.split_calls))
             self.assertIs(False, result)  # not 'hung', not paid
-            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE', 'TEMPORARY_CHANNEL_FAILURE', 'MPP_TIMEOUT'], codes)
+            self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'] * 2 + ['MPP_TIMEOUT'] * 3, codes)
             self.assertEqual(10, len(self.tried))
             self.assertNotEqual(PR_PAID, self.dave.get_payment_status(lnaddr.paymenthash, direction=RECEIVED))
             self.assertEqual([], await self._no_htlc_of_alice_left(lnaddr.paymenthash))
@@ -1032,10 +1033,20 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         """R11 (review B F1 of BR-461): the start of R7, but dave takes p3 alone as the whole payment — when alice asks
         for round 2's split, the cell puts on dave's channel with carol a just-in-time opening fee equal to p1, so what
         dave holds covers the invoice's amount less that fee, and he settles p3. Round 2's route search waits until that
-        success is back in alice's queue (produced and asserted below). Expected: alice collects the success before
-        splitting again, and the payment ends paid after TWO splits — nothing more is sent, so nothing is paid twice:
+        success is back in alice's queue (produced and asserted below). Expected: alice knows the preimage before
+        she tries round 2's parts and tries none (pay-persist D3), collects the success, and the payment ends paid after
+        TWO splits — nothing more is sent, so nothing is paid twice:
         what alice added in all is the invoice's amount once (p1, which bob failed, and p3). At return the payment
         session is gone. Printed: how it ended."""
+        await self._r11(tried_in_round_2=0)
+
+    async def test_r11b_the_same_with_the_attempts_given(self):
+        """R11b (pay-persist, check E5): R11 with the attempts limited to 10, a payment the preimage does not stop before its
+        next part (pay-persist D3 is for a payment whose attempts are not given). Expected: round 2's two parts are
+        tried and refused by alice, and the collection without waiting (BR-461) finds the success: the rest as R11."""
+        await self._r11(tried_in_round_2=2, attempts=10)
+
+    async def _r11(self, *, tried_in_round_2: int, **pay_kwargs):
         self._setup()
         p1 = 20_000_000
         p3 = 30_000_000
@@ -1051,7 +1062,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
 
         async def scenario():
             lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=p1 + p3, include_routing_hints=True)
-            result, log = await self._pay_bounded(invoice)
+            result, log = await self._pay_bounded(invoice, **pay_kwargs)
             session_at_return = (lnaddr.paymenthash + lnaddr.payment_secret) in self.alice._paysessions
             codes = [h.failure_msg.code_name() for h in (log or []) if not h.success]
             print(f'R11: result={result} failed htlcs={codes} splits={self.split_calls} tried={self.tried} '
@@ -1059,7 +1070,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(1, self.queued, "precondition: dave's settling of p3 back in the queue during round 2")
             self.assertEqual([p1 + p3, p1], self.split_calls)
             self.assertEqual([('ab', p1, ADDED), ('ac', p3, ADDED)]
-                             + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * 2, self.tried)
+                             + [('ab', p1 // 2, 'Channel cannot send update_add_htlc')] * tried_in_round_2, self.tried)
             self.assertEqual(p1 + p3, sum(a for _n, a, outcome in self.tried if outcome == ADDED))
             self.assertIs(True, result)
             self.assertEqual(['TEMPORARY_CHANNEL_FAILURE'], codes)
@@ -1486,7 +1497,7 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             result, log = await self._pay_bounded(invoice)
             self.assertEqual(self.T1, await self._reason(lnaddr.paymenthash))
             self.assertIs(False, result)
-            self.assertEqual(['MPP_TIMEOUT'], [x.failure_msg.code_name() for x in log])
+            self.assertEqual(['MPP_TIMEOUT'] * 2, [x.failure_msg.code_name() for x in log])
             raise Done()
         await self._run(scenario)
 
@@ -1568,8 +1579,9 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
         forwards p1 only after dave's MPP timeout has failed p2. Expected: the reason told is «The recipient did not
         receive the whole amount in time …», not an empty one (the base: the session ended while p1 was still at bob,
         and the last part's failure told nothing). Also (plan v2 D4 / I4; review B §1): alice's wait for the parts is the
-        ordinary one — everything was sent in the one round — so at no invoice_status of the payment does the page read
-        the line of a wait with the rest unsent."""
+        ordinary one — everything was sent in the one round —, until dave gives p2 back: then part of the amount is unsent
+        and alice waits for p1 (pay-persist D1, D6), so the page reads the line of a wait with the rest unsent, and no
+        line any more at the end."""
         self._setup()
         p1, p2 = 20_000_000, 30_000_000
         self._given_splits({0: [(self.chan_ab, [p1]), (self.chan_ac, [p2])]})
@@ -1586,7 +1598,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertEqual(1, len(self.split_calls))
             self.assertEqual([('ab', p1, ADDED), ('ac', p2, ADDED)], self.tried)
             self.assertNotEqual([], notes, 'precondition: the page was told to read its line during the payment')
-            self.assertEqual([], [n for n in notes if n is not None])
+            self.assertEqual({self.T7}, {n for n in notes if n is not None})
+            self.assertIsNone(notes[-1])
             raise Done()
         await self._run(scenario)
 

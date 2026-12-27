@@ -10657,6 +10657,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Nederīga parole"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Biometriskā autentifikācija"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Atbloķēt"
@@ -11076,10 +11080,6 @@ msgstr "Drošība"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Pieprasīt autentifikāciju maksājumiem"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Biometriskā autentifikācija"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

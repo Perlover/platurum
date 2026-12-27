@@ -10561,6 +10561,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "รหัสผ่านไม่ถูกต้อง"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "การยืนยันตัวตนด้วยไบโอเมตริก"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr ""
@@ -10980,10 +10984,6 @@ msgstr ""
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "ขอการยืนยันตัวตนสำหรับการชำระเงิน"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "การยืนยันตัวตนด้วยไบโอเมตริก"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

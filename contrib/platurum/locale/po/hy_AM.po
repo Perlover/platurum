@@ -10612,6 +10612,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Անվավեր գաղտնաբառ"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Կենսաչափական նույնականացում"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Ապակողպել"
@@ -11031,10 +11035,6 @@ msgstr "Անվտանգություն"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Պահանջել նույնականացում վճարումների համար"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Կենսաչափական նույնականացում"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

@@ -10654,6 +10654,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Nesprávne heslo"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Biometrické overenie"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Odomknúť"
@@ -11073,10 +11077,6 @@ msgstr "Zabezpečenie"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Vyžadovať overenie pri platbách"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Biometrické overenie"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

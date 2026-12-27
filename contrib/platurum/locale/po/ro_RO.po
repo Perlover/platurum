@@ -10663,6 +10663,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Parolă nevalidă"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Autentificare biometrică"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Deblochează"
@@ -11082,10 +11086,6 @@ msgstr "Securitate"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Cere autentificare pentru plăți"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Autentificare biometrică"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

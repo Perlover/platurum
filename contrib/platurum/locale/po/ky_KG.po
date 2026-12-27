@@ -10612,6 +10612,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Сырсөз туура эмес"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Биометрикалык аутентификация"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Кулпусун ачуу"
@@ -11031,10 +11035,6 @@ msgstr "Коопсуздук"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Төлөмдөр үчүн аутентификацияны талап кылуу"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Биометрикалык аутентификация"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

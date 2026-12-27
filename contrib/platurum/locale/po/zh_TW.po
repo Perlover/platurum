@@ -10561,6 +10561,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "密碼無效"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "生物辨識驗證"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "解鎖"
@@ -10980,10 +10984,6 @@ msgstr "安全性"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "付款時要求驗證"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "生物辨識驗證"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

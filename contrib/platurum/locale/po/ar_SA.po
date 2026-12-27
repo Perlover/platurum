@@ -10811,6 +10811,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "كلمة مرور غير صالحة"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "المصادقة البيومترية"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "فتح القفل"
@@ -11230,10 +11234,6 @@ msgstr "الأمان"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "طلب المصادقة للمدفوعات"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "المصادقة البيومترية"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

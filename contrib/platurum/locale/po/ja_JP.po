@@ -10522,6 +10522,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "生体認証"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr ""
@@ -10938,10 +10942,6 @@ msgstr "セキュリティ"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "支払い時に認証を要求"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "生体認証"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

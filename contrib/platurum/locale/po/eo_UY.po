@@ -10612,6 +10612,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Nevalida pasvorto"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Biometria aŭtentigo"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Malŝlosi"
@@ -11031,10 +11035,6 @@ msgstr "Sekureco"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Peti aŭtentigon por pagoj"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Biometria aŭtentigo"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

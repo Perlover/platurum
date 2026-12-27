@@ -10714,6 +10714,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Neveljavno geslo"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Biometrična avtentikacija"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Odkleni"
@@ -11133,10 +11137,6 @@ msgstr "Varnost"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Zahtevaj avtentikacijo za plačila"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Biometrična avtentikacija"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

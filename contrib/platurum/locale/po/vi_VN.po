@@ -10561,6 +10561,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Mật khẩu không đúng"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Xác thực sinh trắc học"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Mở khoá"
@@ -10980,10 +10984,6 @@ msgstr "Bảo mật"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Yêu cầu xác thực khi thanh toán"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Xác thực sinh trắc học"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

@@ -10553,6 +10553,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Kata sandi tidak valid"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Autentikasi biometrik"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Buka kunci"
@@ -10972,10 +10976,6 @@ msgstr "Keamanan"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Minta autentikasi untuk pembayaran"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Autentikasi biometrik"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

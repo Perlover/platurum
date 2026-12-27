@@ -10660,6 +10660,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Nieprawidłowe hasło"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Uwierzytelnianie biometryczne"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Odblokuj"
@@ -11079,10 +11083,6 @@ msgstr "Bezpieczeństwo"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Wymagaj uwierzytelnienia przy płatnościach"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Uwierzytelnianie biometryczne"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

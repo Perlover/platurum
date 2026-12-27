@@ -10612,6 +10612,10 @@ msgctxt "OpenWalletDialog|"
 msgid "Invalid Password"
 msgstr "Ugyldig passord"
 
+msgctxt "Preferences|"
+msgid "Biometric authentication"
+msgstr "Biometrisk autentisering"
+
 msgctxt "OpenWalletDialog|"
 msgid "Unlock"
 msgstr "Lås opp"
@@ -11031,10 +11035,6 @@ msgstr "Sikkerhet"
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr "Krev autentisering for betalinger"
-
-msgctxt "Preferences|"
-msgid "Biometric authentication"
-msgstr "Biometrisk autentisering"
 
 msgctxt "Preferences|"
 msgid "Unavailable"

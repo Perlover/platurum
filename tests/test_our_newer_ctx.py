@@ -495,7 +495,7 @@ class TestTheEnd(_Newer):
         ctx = self.ctx_of(a)
         await self._with_dust(old, ctx, self.first_stage([self.info(a, ctx, 'offered-htlc')]), a)
 
-    async def test_a_known_commitment_waits_for_dust_as_before(self):
+    async def test_a_known_commitment_does_not_wait_for_dust(self):
         a, b = self.pair(0x4a)
         self.alice._add_channel(a)
         self.offer(a, b, preimage=SENT_1, sat=600)
@@ -507,7 +507,7 @@ class TestTheEnd(_Newer):
         self.mined(second)
         self.mine_blocks(DEEP)
         with self.up_to_date():
-            self.assertEqual(CLOSED, await self.watch(a, ctx))
+            self.assertEqual(REDEEMED, await self.watch(a, ctx))
 
     def dust_from_our_anchor(self, a: Channel, ctx) -> Transaction:
         """anyone can spend our anchor after 16 blocks: <empty> <script>"""

@@ -1,0 +1,4 @@
+• Maksājums vairs neapraujas, ja saņēmējs atdod atpakaļ vienu tā daļu vai uz laiku pazūd savienojums ar tīklu.
+• Ja pametat lietotni, kamēr tā gaida pirksta nospiedumu, pēc atgriešanās tā atkal prasīs pirksta nospiedumu, nevis paroli.
+• Viens slēgts kanāls vairs netraucē saglabāt pārējo kanālu rezerves kopiju.
+• Slēgtu kanālu, kurā palikusī summa ir mazāka par komisijas maksu, tagad var izņemt no saraksta.

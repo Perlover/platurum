@@ -1,0 +1,4 @@
+• Si el destinatario devuelve una de las partes de un pago o se pierde la conexión durante un tiempo, el pago ya no falla por eso.
+• Si sale de la aplicación mientras esta le pide la huella, cuando vuelva le pedirá de nuevo la huella, no la contraseña.
+• Un canal cerrado ya no impide guardar la copia de seguridad de los demás canales.
+• Ya se puede quitar de la lista un canal cerrado en el que queda un importe inferior a la comisión.

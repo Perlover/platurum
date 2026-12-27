@@ -1,0 +1,4 @@
+• Un pagamento non si interrompe più se il destinatario ne restituisce una delle parti o se la connessione alla rete cade per un po'.
+• Se esci dall'app mentre chiede l'impronta digitale, al tuo ritorno chiede di nuovo l'impronta, non la password.
+• Un canale chiuso non impedisce più il backup degli altri canali.
+• Un canale chiuso in cui resta un importo inferiore alla commissione ora può essere rimosso dall'elenco.

@@ -1,0 +1,4 @@
+• Um pagamento já não é interrompido se o destinatário devolver uma das partes do pagamento ou se a ligação à rede falhar durante algum tempo.
+• Se sair da aplicação enquanto esta pede a impressão digital, quando voltar a aplicação pede de novo a impressão digital, e não a palavra-passe.
+• Um canal fechado já não impede a cópia de segurança dos outros canais.
+• Um canal fechado em que resta uma quantia inferior à taxa pode agora ser removido da lista.

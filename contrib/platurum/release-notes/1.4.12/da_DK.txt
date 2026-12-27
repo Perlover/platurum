@@ -1,0 +1,4 @@
+• En betaling bliver ikke længere afbrudt, hvis modtageren sender en af dens dele tilbage, eller hvis forbindelsen forsvinder et stykke tid.
+• Hvis du forlader appen, mens den beder om dit fingeraftryk, beder den igen om fingeraftrykket og ikke om adgangskoden, når du vender tilbage.
+• Én lukket kanal forhindrer ikke længere backup af de andre kanaler.
+• En lukket kanal, hvor der er mindre tilbage end gebyret, kan nu fjernes fra listen.

@@ -1,0 +1,4 @@
+• Pembayaran tidak lagi terhenti jika penerima mengembalikan salah satu bagian pembayaran itu atau koneksi jaringan sempat terputus.
+• Jika Anda meninggalkan aplikasi saat sidik jari diminta, ketika Anda kembali aplikasi akan meminta sidik jari lagi, bukan kata sandi.
+• Satu saluran yang sudah ditutup tidak lagi menghalangi pencadangan saluran lainnya.
+• Saluran tertutup yang sisa dananya kurang dari biaya transaksi kini dapat dikeluarkan dari daftar.

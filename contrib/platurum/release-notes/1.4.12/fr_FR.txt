@@ -1,0 +1,4 @@
+• Un paiement n'est plus abandonné si le destinataire renvoie l'une des parties de ce paiement ou si la connexion au réseau est coupée un moment.
+• Si vous quittez l'application pendant qu'elle demande votre empreinte digitale, elle redemande l'empreinte à votre retour, et non le mot de passe.
+• Un canal fermé n'empêche plus la sauvegarde des autres canaux.
+• Un canal fermé où il reste moins que le montant des frais peut désormais être retiré de la liste.

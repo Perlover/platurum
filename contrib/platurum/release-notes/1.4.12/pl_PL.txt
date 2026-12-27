@@ -1,0 +1,4 @@
+• Płatność nie jest już przerywana, gdy odbiorca zwróci jedną z jej części lub gdy na jakiś czas zabraknie połączenia z siecią.
+• Jeśli wyjdziesz z aplikacji, gdy czeka ona na odcisk palca, po powrocie znów poprosi o odcisk palca, a nie o hasło.
+• Jeden zamknięty kanał nie przeszkadza już w zapisywaniu kopii zapasowej pozostałych kanałów.
+• Zamknięty kanał, w którym zostało mniej, niż wynosi prowizja, można teraz usunąć z listy.

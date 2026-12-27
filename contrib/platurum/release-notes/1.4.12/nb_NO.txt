@@ -1,0 +1,4 @@
+• En betaling avbrytes ikke lenger om mottakeren returnerer én del av den, eller om nettilkoblingen er borte en stund.
+• Hvis du forlater appen mens den ber om fingeravtrykk, ber den om fingeravtrykk igjen når du kommer tilbake, ikke om passord.
+• Én lukket kanal hindrer ikke lenger sikkerhetskopieringen av de andre kanalene.
+• En lukket kanal der det gjenstår mindre enn gebyret, kan nå fjernes fra listen.

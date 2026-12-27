@@ -1,0 +1,4 @@
+• A payment no longer fails just because the recipient returned one of its parts or the connection was lost for a while.
+• If you leave the app while it asks for your fingerprint, it asks again when you return, not for the password.
+• One closed channel no longer stops the backup of the others.
+• A closed channel with less left in it than the fee can now be removed from the list.

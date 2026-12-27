@@ -1,0 +1,4 @@
+• Plačilo se ne prekine več, če prejemnik vrne enega od delov plačila ali če nekaj časa ni povezave.
+• Če zapustite aplikacijo, medtem ko zahteva prstni odtis, bo po vrnitvi znova zahtevala prstni odtis, ne gesla.
+• Zaprt kanal ne preprečuje več shranjevanja varnostne kopije drugih kanalov.
+• Zaprt kanal, v katerem je ostalo manj, kot znaša provizija, lahko zdaj odstranite s seznama.

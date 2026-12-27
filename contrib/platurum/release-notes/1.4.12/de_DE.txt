@@ -1,0 +1,4 @@
+• Eine Zahlung bricht nicht mehr ab, wenn der Empfänger einen ihrer Teile zurückgibt oder die Verbindung vorübergehend ausfällt.
+• Wenn Sie die App während der Fingerabdruck-Abfrage verlassen, fragt sie bei der Rückkehr erneut nach dem Fingerabdruck, nicht nach dem Passwort.
+• Ein geschlossener Kanal verhindert das Backup der anderen Kanäle nicht mehr.
+• Ein geschlossener Kanal, in dem weniger als die Gebühr übrig ist, lässt sich jetzt aus der Liste entfernen.

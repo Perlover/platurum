@@ -248,8 +248,9 @@ class UndoneWhenGone:
     - undo_when_gone() is called once, in __init__, after the fields that on_destroy() reads.
     - never connect a function to the `destroyed` of the object itself instead: see _Undoing.
     - on_destroy() usually runs on the GUI thread, the Qt side of the object gone; but the collector may call it on any
-      thread, at any point of the code there, while Qt is deleting the object. So it takes no lock, and calls nothing of
-      Qt. Nothing of Qt is needed: the connections of a deleted object and its children (timers) go with it.
+      thread, at any point of the code there, while Qt is deleting the object. So it takes no lock but the re-entrant one
+      of unregister_callbacks(), and makes no call of Qt that is not guarded (ignore_if_destroyed). None is needed: the
+      connections of a deleted object and its children (timers) go with it.
     """
     _undoing = None  # type: Optional[_Undoing]
 

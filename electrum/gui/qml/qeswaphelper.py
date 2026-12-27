@@ -201,8 +201,9 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
 
     def on_destroy(self):
         self.unregister_callbacks()
-        if self.transport_task is not None:
-            self.transport_task.cancel()
+        transport_task = self.transport_task  # read once: the asyncio thread clears it when the transport ends
+        if transport_task is not None:
+            transport_task.cancel()
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)

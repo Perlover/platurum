@@ -11,11 +11,12 @@ Every scenario runs in a process of its own: the cell reads its exit code (a cra
 The pages are made by the QML engine, one object of the real class on an empty page; the core is a stand-in, the asyncio
 loop with its thread is the real one.
 
-TestTheRace* are races: their processes do many pages, and die on the former code. They leave QEChannelDetails out of the
-collector's race: PyQt itself changes its table of connected functions while the collector walks it (BR-779), and that
-class meets it most.
+TestTheRace: processes that do many pages against another thread. The collector's race dies on the former code. The event's
+race hardly ever does; it dies on a cure that lets the last reference to an object go on the asyncio thread (P3 says so
+without a race). QEChannelDetails is left out of the collector's race: PyQt itself changes its table of connected functions
+while the collector walks it (BR-779), and that class meets it most.
 
-Two cells are linters: they read product files as text (labelled `linter`).
+The cells of TestTheCode are linters: they read product files as text (labelled `linter`).
 """
 import ast
 import json
@@ -286,11 +287,23 @@ def what_is_undone(what, before_the_object_does):
 class Core:
     """the stand-in of the core for the pages that hear an event: the event is about the wallet and the thing they show"""
     channel_id = bytes(32)
+    # event -> the class of the page's object, and its signal that says the event was heard
+    HEARD_BY = dict(channel=('QEChannelDetails', 'channelChanged'),
+                    adb_set_up_to_date=('QEChannelDetails', 'fromStateChanged'),
+                    wallet_updated=('QEChannelDetails', 'fromStateChanged'),
+                    saved_state=('QEChannelDetails', 'fromStateChanged'),
+                    request_status=('QERequestDetails', 'statusChanged'),
+                    label_changed=('QEAddressDetails', 'labelChanged'),
+                    verified=('QETxCanceller', 'txMined'),
+                    removed_transaction=('QETxCanceller', 'txRemoved'))
 
-    def __init__(self, name):
-        self.name = name
-        self.event = dict(QEChannelDetails=('channel', self, self), QERequestDetails=('request_status', self, 'k', 3),
-                          QEAddressDetails=('label_changed', self, 'a', 'x'), QETxCanceller=('verified', self, 't', None))[name]
+    def __init__(self, event):
+        self.name, self.signal = self.HEARD_BY[event]
+        self.adb = self
+        self.event = (event, *dict(channel=(self, self), adb_set_up_to_date=(self,), wallet_updated=(self,),
+                                   saved_state=(self, self.channel_id, 'x'), request_status=(self, 'k', 3),
+                                   label_changed=(self, 'a', 'x'), verified=(self, 't', None),
+                                   removed_transaction=(self, SimpleNamespace(txid=lambda: 't')))[event])
 
     def shown_by(self, obj):
         obj._wallet = SimpleNamespace(wallet=self)
@@ -306,22 +319,19 @@ class Core:
             obj._txid = 't'
 
 
-def on_its_way(name, loop_goes_on):
+def on_its_way(event, loop_goes_on):
     """An event of the core is taken by the asyncio thread; it is held there; the page goes; the thread goes on before or
     after the object is deleted"""
     released = []
     hold = SimpleNamespace(release=lambda key: loop.call_soon_threadsafe(released.append, key))
     qerequestdetails.PaymentHold = SimpleNamespace(instance=lambda: hold)
-    pages, core, reached = Pages(name), Core(name), []
-    handler = 'on_event_' + core.event[0]
-    if loop_goes_on == 'the page is there':
-        signal = dict(QEChannelDetails='channelChanged', QERequestDetails='statusChanged', QEAddressDetails='labelChanged',
-                      QETxCanceller='txMined')[name]
+    core, reached = Core(event), []
+    pages = Pages(core.name)
     page, ref = pages.open()
     core.shown_by(ref())
     n0 = util.callback_mgr.count_all_callbacks()
     if loop_goes_on == 'the page is there':
-        getattr(ref(), signal).connect(lambda: reached.append(threading.current_thread().name))
+        getattr(ref(), core.signal).connect(lambda: reached.append(threading.current_thread().name))
     go_on = threading.Event()
     loop.call_soon_threadsafe(go_on.wait)
     util.trigger_callback(*core.event)
@@ -518,10 +528,11 @@ def no_app():
     return out
 
 
-def race(name, who, n):
+def race(event, who, n):
     """n pages, and on the other thread either an event sent right before each page goes, or the collector all the time"""
     sys.setswitchinterval(0.005)
-    pages, core = Pages(name), Core(name)
+    core = Core(event)
+    pages = Pages(core.name)
     hold = SimpleNamespace(release=lambda key: loop.call_soon_threadsafe(lambda: None))
     qerequestdetails.PaymentHold = SimpleNamespace(instance=lambda: hold)
     undone = 0
@@ -609,10 +620,12 @@ class TestThePageGoes(_Case):
                    for what, it in after.items() for collection in (None, 2, 'thread')}, 'undone')
 
     def test_p3_an_event_on_its_way_reaches_no_dead_object(self):
-        classes = ('QEChannelDetails', 'QERequestDetails', 'QEAddressDetails', 'QETxCanceller')
+        # every event that QEChannelDetails and TxMonMixin hear, and one of two more classes
+        events = ('channel', 'adb_set_up_to_date', 'wallet_updated', 'saved_state', 'verified', 'removed_transaction',
+                  'request_status', 'label_changed')
         expected = {}
-        for name in classes:
-            released = ['k'] if name == 'QERequestDetails' else []
+        for name in events:
+            released = ['k'] if name == 'request_status' else []
             for loop_goes_on in ('before', 'after'):
                 expected[(name, loop_goes_on)] = dict(undone=['MainThread'], left=0, released=released, said=[])
             # the same event, the page still there: it is heard, on the GUI thread
@@ -667,11 +680,11 @@ class TestTheRace(_Case):
 
     def test_p8_an_event_right_before_every_page_goes(self):
         n = 15_000
-        self.each({(name, 'event', n): dict(undone=n, said=[]) for name in ('QERequestDetails', 'QEAddressDetails')}, 'race')
+        self.each({(name, 'event', n): dict(undone=n, said=[]) for name in ('request_status', 'label_changed')}, 'race')
 
     def test_p9_the_collector_on_another_thread_all_the_time(self):
         n = 5_000
-        self.each({(name, 'collector', n): dict(undone=n, said=[]) for name in ('QERequestDetails', 'QEAddressDetails')},
+        self.each({(name, 'collector', n): dict(undone=n, said=[]) for name in ('request_status', 'label_changed')},
                   'race')
 
 
@@ -683,12 +696,18 @@ def _product_files():
                     yield os.path.join(path, f)
 
 
-def connections_to_destroyed(tree) -> list:
-    """`<x>.destroyed.connect(<y>)` that must not be: x is `self`, or y is not a method (`a.b`)"""
-    return [ast.unparse(node) for node in ast.walk(tree)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'connect'
-            and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == 'destroyed'
-            and (ast.unparse(node.func.value.value) == 'self' or not isinstance(node.args[0], ast.Attribute))]
+def uses_of_destroyed(tree) -> list:
+    """every `<x>.destroyed` but `<x>.destroyed.connect(<a.b>)`, x not `self`, and `<x>.destroyed.disconnect(<a.b>)`"""
+    fine, whole = set(), {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ('connect', 'disconnect'):
+            signal = node.func.value
+            whole[id(signal)] = node  # (what the linter shows)
+            if len(node.args) == 1 and isinstance(node.args[0], ast.Attribute) and not node.keywords \
+                    and (node.func.attr == 'disconnect' or ast.unparse(signal) != 'self.destroyed'):
+                fine.add(id(signal))
+    return [ast.unparse(whole.get(id(node), node)) for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute) and node.attr == 'destroyed' and id(node) not in fine]
 
 
 def _calls_self(node, name) -> bool:
@@ -704,6 +723,22 @@ def listeners_never_undone(tree) -> list:
             if not _calls_self(cls, 'undo_when_gone') or 'on_destroy' not in methods:
                 out.append(cls.name)
     return out
+
+
+def handlers_on_the_asyncio_thread(tree) -> list:
+    """classes that ask to be undone, with a handler under a bare @event_listener: it runs on the asyncio thread, and a signal
+    of the object that it emits there may meet the end of the object"""
+    return [cls.name for cls in ast.walk(tree)
+            if isinstance(cls, ast.ClassDef) and _calls_self(cls, 'undo_when_gone')
+            and any(ast.unparse(d).split('.')[-1] == 'event_listener'
+                    for f in cls.body if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) for d in f.decorator_list)]
+
+
+def locks_of_on_destroy(tree) -> list:
+    """classes whose on_destroy() has a `with`"""
+    return [cls.name for cls in ast.walk(tree) if isinstance(cls, ast.ClassDef)
+            for f in cls.body if isinstance(f, ast.FunctionDef) and f.name == 'on_destroy'
+            if any(isinstance(n, (ast.With, ast.AsyncWith)) for n in ast.walk(f))]
 
 
 def calls_of_on_destroy(tree) -> dict:
@@ -723,28 +758,85 @@ class TestTheCode(unittest.TestCase):
 
     def test_p7_no_function_on_destroyed_and_every_listener_is_undone(self):
         """linter"""
-        found = {path: x for path, tree in self.trees() if (x := connections_to_destroyed(tree) + listeners_never_undone(tree))}
-        self.assertEqual({}, found, 'say self.undo_when_gone() and write on_destroy() (common_qt/util.py, UndoneWhenGone)')
+        found = {path: x for path, tree in self.trees()
+                 if (x := uses_of_destroyed(tree) + listeners_never_undone(tree))}
+        # the one exception: a list of signals and their methods, to disconnect them (_on_full_log_consent_closed)
+        self.assertEqual({'electrum/gui/qml/qeapp.py': ['dialog.destroyed']}, found,
+                         'to undo something as an object goes, say self.undo_when_gone() and write on_destroy() '
+                         '(common_qt/util.py, UndoneWhenGone); to the `destroyed` of another object connect a method only, '
+                         'written there: x.destroyed.connect(a.method)')
+
+    def test_p7b_events_go_through_the_relay(self):
+        """linter: the three that live as long as the app or a wallet are left (BR-779)"""
+        found = {name for _path, tree in self.trees() for name in handlers_on_the_asyncio_thread(tree)}
+        self.assertEqual({'QEWallet', 'QENetwork', 'QEFX'}, found, 'a handler of a page\'s object is a @qt_event_listener')
 
     def test_p7a_the_linter_sees_what_it_is_for(self):
-        bad = ast.parse('class A:\n def __init__(self):\n  self.register_callbacks()\n  self.destroyed.connect(self.x)\n'
-                        '  window.destroyed.connect(lambda: 1)\n  window.destroyed.connect(partial(f, 1))\n'
-                        '  window.destroyed.connect(run.gone)\n')
-        self.assertEqual((['self.destroyed.connect(self.x)', 'window.destroyed.connect(lambda: 1)',
-                           'window.destroyed.connect(partial(f, 1))'], ['A']),
-                         (connections_to_destroyed(bad), listeners_never_undone(bad)))
+        bad = ast.parse("""
+class A:
+    def __init__(self):
+        self.register_callbacks()
+        self.destroyed.connect(self.x)
+        w.destroyed.connect(lambda: 1)
+        w.destroyed.connect(partial(f, 1))
+        w.destroyed.connect(slot=run.gone)
+        signal = self.destroyed
+        for s in (w.closed, w.destroyed):
+            s.connect(lambda: 1)
+        w.destroyed.connect(run.gone)
+        w.destroyed.disconnect(run.gone)
+
+class B:
+    def __init__(self):
+        self.undo_when_gone()
+
+    @util.event_listener
+    def on_event_a(self):
+        pass
+
+    @qt_event_listener
+    def on_event_b(self):
+        pass
+
+    def on_destroy(self):
+        with self.lock:
+            pass
+
+class C:
+    def __init__(self):
+        self.undo_when_gone()
+
+    @qt_event_listener
+    def on_event_a(self):
+        pass
+
+    def on_destroy(self):
+        self.x()
+""")
+        self.assertEqual(['self.destroyed', 'self.destroyed.connect(self.x)', 'w.destroyed',
+                          'w.destroyed.connect(lambda: 1)', 'w.destroyed.connect(partial(f, 1))',
+                          'w.destroyed.connect(slot=run.gone)'], sorted(uses_of_destroyed(bad)))
+        self.assertEqual(['A'], listeners_never_undone(bad))
+        self.assertEqual(['B'], handlers_on_the_asyncio_thread(bad))
+        self.assertEqual(['B'], locks_of_on_destroy(bad))
+        self.assertEqual({'B': [], 'C': ['self.x']}, calls_of_on_destroy(bad))
 
     def test_p10_on_destroy_calls_nothing_of_qt(self):
-        """linter: on_destroy() may run on any thread while Qt deletes the object: these calls take no lock of ours and
-        nothing of Qt. QEWallet is the one exception: its table of instances holds it until its own on_destroy(), so that
-        always runs on the GUI thread, as Qt destroys the wallet's object."""
-        allowed = {'self.unregister_callbacks', 'self._release_hold', 'self.cancelScan', 'self.transport_task.cancel',
+        """linter: on_destroy() may run on any thread while Qt deletes the object: these calls take no lock but the re-entrant
+        one of the callbacks, and make no call of Qt that is not guarded. QEWallet is the one exception: its table of
+        instances holds it until its own on_destroy(), so that always runs on the GUI thread, as Qt destroys the wallet's
+        object."""
+        what_to_do = ('on_destroy() may run on any thread, at any point of the code there: no lock, no unguarded call of Qt '
+                      '(common_qt/util.py, UndoneWhenGone). When what it calls keeps to that, add the call to `allowed`, '
+                      'and a new class to the list below and to CLASSES (P1)')
+        self.assertEqual([], [name for _path, tree in self.trees() for name in locks_of_on_destroy(tree)], what_to_do)
+        allowed = {'self.unregister_callbacks', 'self._release_hold', 'self.cancelScan', 'transport_task.cancel',
                    'self._decoder.shutdown'}
         calls = {name: x for _path, tree in self.trees() for name, x in calls_of_on_destroy(tree).items()}
         self.assertIn('self._channelGate.stop', calls.pop('QEWallet'))
         self.assertEqual(['NotImplementedError'], calls.pop('UndoneWhenGone'))
-        self.assertEqual({}, {name: x for name, x in calls.items() if not set(x) <= allowed})
+        self.assertEqual({}, {name: x for name, x in calls.items() if not set(x) <= allowed}, what_to_do)
         self.assertEqual({'QEAddressCoinListModel', 'QEAddressDetails', 'QEBip39RecoveryListModel', 'QEChannelDetails',
                           'QEChannelListModel', 'QEFX', 'QEInvoice', 'QEInvoiceListModel', 'QELnurlPay', 'QENetwork',
                           'QEOfferPay', 'QEQRParser', 'QERequestDetails', 'QERequestListModel', 'QEServerListModel',
-                          'QESwapHelper', 'QETransactionListModel', 'QETxDetails', 'TxMonMixin'}, set(calls))
+                          'QESwapHelper', 'QETransactionListModel', 'QETxDetails', 'TxMonMixin'}, set(calls), what_to_do)

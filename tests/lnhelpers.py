@@ -321,6 +321,12 @@ class MockLNWallet(LNWallet):
 
 class PeerInTests(Peer):
     DELAY_INC_MSG_PROCESSING_SLEEP = 0  # disable rate-limiting
+    RAISE_HTLC_SET_ERRORS = True  # so that a test sees them. (the product goes on with the other sets)
+
+    def _on_htlc_set_error(self, payment_key: str, e: Exception) -> None:
+        if self.RAISE_HTLC_SET_ERRORS:
+            raise e
+        super()._on_htlc_set_error(payment_key, e)
 
 
 class Graph(NamedTuple):

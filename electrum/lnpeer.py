@@ -8,7 +8,7 @@ from collections import OrderedDict, defaultdict
 import asyncio
 import os
 import time
-from typing import Tuple, Dict, TYPE_CHECKING, Optional, Union, Set, Callable, Coroutine, List, Any, AsyncIterator
+from typing import Tuple, Dict, TYPE_CHECKING, Optional, Union, Set, Callable, Coroutine, List, Any, AsyncIterator, Iterable
 from datetime import datetime
 import functools
 from functools import partial
@@ -3389,10 +3389,17 @@ class Peer(Logger, EventListener):
             except Exception as e:
                 # this is code with many asserts and dense logic so it seems useful to allow the user
                 # report to exceptions that otherwise might go unnoticed for some time
-                reported_exc = type(e)("redacted")  # text could contain onions, payment hashes etc.
-                reported_exc.__traceback__ = e.__traceback__
-                util.send_exception_to_crash_reporter(reported_exc)
+                self._report_htlc_switch_error(e)
                 raise e
+
+    @staticmethod
+    def _report_htlc_switch_error(e: Exception) -> None:
+        try:
+            reported_exc = type(e)("redacted")  # text could contain onions, payment hashes etc.
+        except Exception:  # not every type is made of one text: OnionRoutingFailure is not
+            reported_exc = Exception(f"{type(e).__name__}: redacted")
+        reported_exc.__traceback__ = e.__traceback__
+        util.send_exception_to_crash_reporter(reported_exc)
 
     @util.profiler(min_threshold=0.02)
     def _run_htlc_switch_iteration(self):
@@ -3476,30 +3483,67 @@ class Peer(Logger, EventListener):
         #    A set marked as failed once must never settle any htlcs associated to it.
         #    The sets are shared between all peers, so each peers htlc_switch acts on the same sets.
         for payment_key, htlc_set in list(self.lnworker.received_mpp_htlcs.items()):
-            any_error, preimage, callback = self._check_unfulfilled_htlc_set(payment_key, htlc_set)
-            assert bool(any_error) + bool(preimage) + bool(callback) <= 1, \
-                        f"{any_error=}, {bool(preimage)=}, {callback=}"
-            if any_error:
-                error_tuple = self.lnworker.set_htlc_set_error(payment_key, any_error)
-                self._fail_htlc_set(payment_key, error_tuple)
-            if preimage:
-                if self.lnworker.enable_htlc_settle:
-                    self.lnworker.set_request_status(htlc_set.get_payment_hash(), PR_PAID)
-                    # FIXME maybe race here: if the peer *now* goes offline, and we are the ultimate receiver of this payment,
-                    #       and then they come back online *after* fulfillment deadline (even after cltv_expiry!),
-                    #       we might still send update_fulfill_htlc.
-                    #       Maybe we should only do that if `lnworker.is_preimage_public(payment_hash)`?
-                    self._fulfill_htlc_set(payment_key, preimage)
-            if callback:
-                task = asyncio.create_task(callback())
-                task.add_done_callback(  # handle exceptions occurring in callback
-                    lambda t: (util.send_exception_to_crash_reporter(t.exception()) if t.exception() else None)
-                )
+            # Platurum (BR-782): an error in one set must not stop the others, which might be of other peers too
+            live_set = self.lnworker.received_mpp_htlcs.get(payment_key)
+            mpp_htlcs = live_set.htlcs if live_set else frozenset()
+            num_answered = self._count_answered_htlcs(mpp_htlcs)
+            try:
+                self._process_htlc_set(payment_key, htlc_set)
+            except Exception as e:
+                if self._count_answered_htlcs(mpp_htlcs) != num_answered:
+                    # A channel has changed, and we might not have told the peer: its next commitment could be another one
+                    # than ours. The connection has to end. (the next iteration only drops this htlc from the set)
+                    raise
+                self._on_htlc_set_error(payment_key, e)
 
-            if len(self.lnworker.received_mpp_htlcs[payment_key].htlcs) == 0:
-                self.logger.debug(f"deleting resolved mpp set: {payment_key=}")
-                del self.lnworker.received_mpp_htlcs[payment_key]
-                self.lnworker.maybe_cleanup_forwarding(payment_key)
+    def _count_answered_htlcs(self, mpp_htlcs: Iterable[ReceivedMPPHtlc]) -> int:
+        """how many of them are fulfilled or failed in the channels with this peer"""
+        count = 0
+        for mpp_htlc in mpp_htlcs:
+            if chan := self.get_channel_by_id(mpp_htlc.channel_id):
+                htlc_id = mpp_htlc.htlc.htlc_id
+                count += (chan.hm.was_htlc_settled(htlc_id=htlc_id, htlc_proposer=REMOTE)
+                          or chan.hm.was_htlc_failed(htlc_id=htlc_id, htlc_proposer=REMOTE))
+        return count
+
+    def _on_htlc_set_error(self, payment_key: str, e: Exception) -> None:
+        """The set stays as it is, and the same error can come in each iteration, of each peer: it is told once."""
+        tb = e.__traceback__
+        while tb.tb_next:
+            tb = tb.tb_next
+        error = type(e), tb.tb_frame.f_code.co_filename, tb.tb_lineno
+        reported = self.lnworker.reported_htlc_set_errors.setdefault(payment_key, set())
+        if error in reported:
+            return
+        reported.add(error)
+        self.logger.error(f"error in the set of htlcs {payment_key=}, going on with the others", exc_info=e)
+        self._report_htlc_switch_error(e)
+
+    def _process_htlc_set(self, payment_key: str, htlc_set: ReceivedMPPStatus) -> None:
+        any_error, preimage, callback = self._check_unfulfilled_htlc_set(payment_key, htlc_set)
+        assert bool(any_error) + bool(preimage) + bool(callback) <= 1, \
+                    f"{any_error=}, {bool(preimage)=}, {callback=}"
+        if any_error:
+            error_tuple = self.lnworker.set_htlc_set_error(payment_key, any_error)
+            self._fail_htlc_set(payment_key, error_tuple)
+        if preimage:
+            if self.lnworker.enable_htlc_settle:
+                self.lnworker.set_request_status(htlc_set.get_payment_hash(), PR_PAID)
+                # FIXME maybe race here: if the peer *now* goes offline, and we are the ultimate receiver of this payment,
+                #       and then they come back online *after* fulfillment deadline (even after cltv_expiry!),
+                #       we might still send update_fulfill_htlc.
+                #       Maybe we should only do that if `lnworker.is_preimage_public(payment_hash)`?
+                self._fulfill_htlc_set(payment_key, preimage)
+        if callback:
+            task = asyncio.create_task(callback())
+            task.add_done_callback(  # handle exceptions occurring in callback
+                lambda t: (util.send_exception_to_crash_reporter(t.exception()) if t.exception() else None)
+            )
+
+        if len(self.lnworker.received_mpp_htlcs[payment_key].htlcs) == 0:
+            self.logger.debug(f"deleting resolved mpp set: {payment_key=}")
+            del self.lnworker.received_mpp_htlcs[payment_key]
+            self.lnworker.maybe_cleanup_forwarding(payment_key)
 
     def _maybe_cleanup_received_htlcs_pending_removal(self) -> None:
         done = set()
@@ -3531,7 +3575,8 @@ class Peer(Logger, EventListener):
         onion_payload: dict
     ) -> Callable[[str], None]:
         def _log_fail_reason(reason: str) -> None:
-            scid = self.lnworker.get_channel_by_id(channel_id).short_channel_id
+            chan = self.lnworker.get_channel_by_id(channel_id)
+            scid = chan.short_channel_id if chan else channel_id.hex()  # the channel might have been deleted
             self.logger.info(f"will FAIL HTLC: {str(scid)=}. {reason=}. {str(htlc)=}. {onion_payload=}")
         return _log_fail_reason
 
@@ -3669,7 +3714,7 @@ class Peer(Logger, EventListener):
             # calculate the sum of just in time channel opening fees, note jit only supports
             # single part payments for now, this is enforced by checking against the invoice features
             htlc_channels = [self.lnworker.get_channel_by_id(channel_id) for channel_id in set(h.channel_id for h in mpp_set.htlcs)]
-            jit_opening_fees_msat = sum((c.jit_opening_fee or 0) for c in htlc_channels)
+            jit_opening_fees_msat = sum((c.jit_opening_fee or 0) for c in htlc_channels if c)
 
             # check if set is first stage multi-trampoline payment to us
             # first stage trampoline payment:

@@ -998,14 +998,14 @@ class TestTheTreesVersion(_NewsBase):
         'If you leave the app while it asks for your fingerprint, it asks again when you return, not for the '
         'password.',
         'One closed channel no longer stops the backup of the others.',
-        'A closed channel with less left in it than the fee can now be removed from the list.',
+        'A closed channel with less left in it than the lowest fee can now be removed from the list.',
     ]
     RU_1_4_12 = [
         'Платёж больше не обрывается, если получатель вернул одну из его частей или на время пропала связь.',
         'Если уйти из приложения, пока оно ждёт отпечаток, после возвращения оно снова попросит отпечаток, '
         'а\u00a0не пароль.',
         'Один закрытый канал больше не мешает сохранять резервную копию остальных.',
-        'Закрытый канал, где остаток меньше комиссии, теперь можно убрать из списка.',
+        'Закрытый канал, где остаток меньше самой низкой комиссии, теперь можно убрать из списка.',
     ]
 
     # the lines of 1.4.11, written here by hand: en and ru are the coordinator's texts of BR-774

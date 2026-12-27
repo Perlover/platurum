@@ -1,4 +1,4 @@
 • Um pagamento não é mais interrompido se o destinatário devolver uma das partes do pagamento ou se a conexão com a rede cair por um tempo.
 • Se você sair do app enquanto ele pede a impressão digital, quando você voltar ele pedirá de novo a impressão digital, e não a senha.
 • Um canal fechado não impede mais o backup dos outros canais.
-• Um canal fechado em que restou um valor menor que a taxa agora pode ser removido da lista.
+• Um canal fechado em que restou um valor menor que a taxa mais baixa agora pode ser removido da lista.

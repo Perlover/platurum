@@ -1,4 +1,4 @@
 • Alıcı, ödemenin parçalarından birini geri gönderdiğinde veya ağ bağlantısı bir süre kesildiğinde ödeme artık yarıda kalmıyor.
 • Uygulama parmak izinizi isterken uygulamadan ayrılırsanız, döndüğünüzde şifreyi değil, yeniden parmak izinizi ister.
 • Kapalı bir kanal artık diğer kanalların yedeğinin kaydedilmesini engellemiyor.
-• İçinde kalan miktar ücretten az olan kapalı bir kanalı artık listeden kaldırabilirsiniz.
+• İçinde kalan miktar en düşük ücretten az olan kapalı bir kanalı artık listeden kaldırabilirsiniz.

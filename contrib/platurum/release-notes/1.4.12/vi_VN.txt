@@ -1,4 +1,4 @@
 • Thanh toán không còn bị dừng giữa chừng khi người nhận trả lại một trong các phần của thanh toán đó hoặc khi mất kết nối một lúc.
 • Nếu bạn rời ứng dụng khi ứng dụng đang yêu cầu vân tay, lúc bạn quay lại, ứng dụng sẽ yêu cầu vân tay lần nữa, chứ không phải mật khẩu.
 • Một kênh đã đóng không còn ngăn việc lưu bản sao lưu của các kênh khác.
-• Giờ đây bạn có thể bỏ khỏi danh sách một kênh đã đóng có số tiền còn lại ít hơn phí.
+• Giờ đây bạn có thể bỏ khỏi danh sách một kênh đã đóng có số tiền còn lại ít hơn mức phí thấp nhất.

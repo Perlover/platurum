@@ -3,7 +3,7 @@
 # file LICENCE or http://www.opensource.org/licenses/mit-license.php
 
 import asyncio
-from typing import TYPE_CHECKING, Optional, Dict, Callable, Awaitable
+from typing import TYPE_CHECKING, Optional, Dict, Callable, Awaitable, Tuple
 
 from . import util
 from .util import (
@@ -15,7 +15,7 @@ from .logging import Logger
 from .address_synchronizer import TX_HEIGHT_LOCAL, AddressSynchronizer
 from .lnutil import REDEEM_AFTER_DOUBLE_SPENT_DELAY, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE
 from .lnsweep import KeepWatchingTXO, WatchSpenderTXO, SweepInfo, MaybeSweepInfo, describe_ctx_without_pcp
-from .lnchannel import sweep_is_dust_at_floor
+from .lnchannel import sweep_cost_at_floor, sweep_is_dust_at_floor
 
 if TYPE_CHECKING:
     from .network import Network
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 class LNWatcher(Logger, EventListener):
     MAX_CALLBACK_TRIGGER_DELAY_SEC = 600
     CALLBACK_LOOP_POLL_INTERVAL_SEC = 5
+    SECOND_STAGE_MINING_BLOCKS = 2016  # for a second-stage tx that is in the mempool when we would stop waiting for one
 
     def __init__(self, lnworker: 'LNWallet'):
         self.lnworker = lnworker
@@ -236,10 +237,12 @@ class LNWatcher(Logger, EventListener):
         # note: we need to keep watching *at least* until the closing tx is deeply mined,
         #       possibly longer if there are TXOs to sweep
         keep_watching = not self.adb.is_deeply_mined(closing_tx.txid())
+        not_waited_for = {}  # type: Dict[str, Tuple[str, int, Optional[int]]]
         # create and broadcast transactions
         for prevout, sweep_info in sweep_info_dict.items():
             try:
-                keep_watching |= self._sweep_ctx_output(prevout, sweep_info, chan, closing_tx, is_local_ctx)
+                keep_watching |= self._sweep_ctx_output(
+                    prevout, sweep_info, chan, closing_tx, is_local_ctx, not_waited_for)
             except Exception as e:
                 # in case a single sweep crashes we keep sweeping the other outputs
                 self.logger.exception(f"failed to sweep {prevout=}")
@@ -249,7 +252,20 @@ class LNWatcher(Logger, EventListener):
         if not is_local_ctx and not chan.is_backup():
             if msg := describe_ctx_without_pcp(chan=chan, ctx=closing_tx):
                 chan.logger.warning(msg, only_once=True)
+        if not_waited_for and not keep_watching and not chan.is_redeemed():
+            # the channel becomes REDEEMED now
+            chan.logger.info(self._describe_not_waited_for(not_waited_for))
         return keep_watching
+
+    @staticmethod
+    def _describe_not_waited_for(outputs: Dict[str, Tuple[str, int, Optional[int]]]) -> str:
+        shown = [
+            f"{name} {prevout}: {value} sat, " + ("waited long enough" if fee is None else f"its sweep costs {fee} sat or more")
+            for prevout, (name, value, fee) in list(outputs.items())[:10]]
+        rest = list(outputs.values())[10:]
+        if rest:
+            shown.append(f"{len(rest)} more, {sum(value for _name, value, _fee in rest)} sat")
+        return "not waiting any longer for what is left on the chain: " + "; ".join(shown)
 
     def _sweep_ctx_output(
         self,
@@ -258,14 +274,25 @@ class LNWatcher(Logger, EventListener):
         chan: 'AbstractChannel',
         closing_tx: Transaction,
         is_local_ctx: bool,
+        not_waited_for: Dict[str, Tuple[str, int, Optional[int]]],
     ) -> bool:
+        """Returns whether this output, or one of the tx that spends it, keeps the channel from being redeemed.
+        An unconfirmed spender does not change the answer: anyone could hold one in the mempool, and the server could lie.
+
+        not_waited_for is filled with the outputs that are on the chain, but do not keep the channel:
+        outpoint -> (name, value, fee of its sweep at the lowest rate). The fee is None if it might not be ours at all.
+        """
         keep_watching = False
         local_height = self.adb.get_local_height()
         prev_txid, prev_index = prevout.split(':')
         name = sweep_info.name + ' ' + chan.get_id_for_log()
         self.lnworker.wallet.set_default_label(prevout, name)
         if isinstance(sweep_info, KeepWatchingTXO):  # haven't yet decided if we want to sweep
-            return sweep_info.until_height > local_height
+            # note: the remote chooses the cltv of the htlcs it offers, it can be years away
+            keep_watching = sweep_info.until_height > local_height and self._should_wait_for_spender(closing_tx)
+            if not keep_watching and not self._is_mined(self.adb.get_spender(prevout)):
+                not_waited_for[prevout] = sweep_info.name, closing_tx.outputs()[int(prev_index)].value, None
+            return keep_watching
         can_redeem = not isinstance(sweep_info, WatchSpenderTXO)
         assert not can_redeem or isinstance(sweep_info, SweepInfo), sweep_info
         if not self.adb.db.get_transaction(prev_txid):
@@ -273,11 +300,13 @@ class LNWatcher(Logger, EventListener):
             self.logger.info(f'prevout does not exist for {name}: {prevout}')
             return False
         if can_redeem:
-            watch_sweep_info = self.maybe_redeem(sweep_info)
+            self.maybe_redeem(sweep_info)
+            should_wait = self._should_wait_for(chan, sweep_info, closing_tx)
         else:
-            watch_sweep_info = self._should_wait_for_spender(closing_tx)
+            should_wait = self._should_wait_for_spender(closing_tx)
         spender_txid = self.adb.get_spender(prevout)  # note: LOCAL spenders don't count
         spender_tx = self.adb.db.get_transaction(spender_txid) if spender_txid else None
+        is_spent = self._is_mined(spender_txid)
         if spender_tx:
             # the spender might be the remote, revoked or not
             htlc_sweepinfo = chan.maybe_sweep_htlcs(closing_tx, spender_tx)
@@ -286,32 +315,35 @@ class LNWatcher(Logger, EventListener):
             for prevout2, htlc_sweep_info in htlc_sweepinfo.items():
                 self.lnworker.wallet.set_default_label(prevout2, htlc_sweep_info.name)
                 if isinstance(htlc_sweep_info, KeepWatchingTXO):  # haven't yet decided if we want to sweep
-                    keep_watching |= htlc_sweep_info.until_height > local_height
+                    # (this is about an output of closing_tx, not of spender_tx)
+                    keep_watching |= htlc_sweep_info.until_height > local_height and self._should_wait_for_spender(closing_tx)
                     continue
                 assert isinstance(htlc_sweep_info, SweepInfo), htlc_sweep_info
-                watch_htlc_sweep_info = self.maybe_redeem(htlc_sweep_info)
-                # note: has_htlc_sigs_for_ctx makes our ctx again, so it is not asked for each htlc: we have the signatures for an
-                #       htlc output that we can claim (it has a txout), and we do not have them for one that we only watch
-                if is_local_ctx and (
-                        (sweep_info.txout is None and not chan.has_htlc_sigs_for_ctx(closing_tx)) if can_redeem
-                        else sweep_is_dust_at_floor(self.config, htlc_sweep_info)):
-                    # we know these outputs only by their script, whatever the tx spends, and anyone can pay to it: dust,
-                    # or a bit more than dust, with a tx that spends our anchor, or that takes our to_local as a penalty.
-                    # (a second-stage tx spends an output that we only watch)
-                    # it must not keep the channel from being redeemed
-                    watch_htlc_sweep_info = False
+                self.maybe_redeem(htlc_sweep_info)
                 htlc_tx_spender = self.adb.get_spender(prevout2)
                 if htlc_tx_spender:
-                    keep_watching |= not self.adb.is_deeply_mined(htlc_tx_spender)
                     self.maybe_add_accounting_address(htlc_tx_spender, htlc_sweep_info)
-                else:
-                    keep_watching |= watch_htlc_sweep_info
-            keep_watching |= not self.adb.is_deeply_mined(spender_txid)
+                if self._is_mined(htlc_tx_spender):
+                    keep_watching |= not self.adb.is_deeply_mined(htlc_tx_spender)
+                elif not self._should_wait_for(chan, htlc_sweep_info, closing_tx):
+                    if is_spent:
+                        not_waited_for[prevout2] = htlc_sweep_info.name, *sweep_cost_at_floor(chan, htlc_sweep_info)
+                elif is_spent:
+                    keep_watching = True
+                elif not can_redeem:
+                    # probably the second-stage tx of another copy of our wallet
+                    keep_watching |= self._should_wait_for_spender(closing_tx, extra_blocks=self.SECOND_STAGE_MINING_BLOCKS)
             self.maybe_extract_preimage(chan, spender_tx, prevout)
             if can_redeem:
                 self.maybe_add_accounting_address(spender_txid, sweep_info)
-        else:
-            keep_watching |= watch_sweep_info
+        if is_spent:
+            keep_watching |= not self.adb.is_deeply_mined(spender_txid)
+        elif should_wait:
+            keep_watching = True
+        elif not can_redeem:
+            not_waited_for[prevout] = sweep_info.name, closing_tx.outputs()[int(prev_index)].value, None
+        elif not sweep_info.is_anchor():
+            not_waited_for[prevout] = sweep_info.name, *sweep_cost_at_floor(chan, sweep_info)
         self.maybe_add_pending_forceclose(
             chan=chan,
             spender_txid=spender_txid,
@@ -320,22 +352,44 @@ class LNWatcher(Logger, EventListener):
         )
         return keep_watching
 
-    def _should_wait_for_spender(self, closing_tx: Transaction) -> bool:
-        """Whether to keep watching an unspent htlc output of closing_tx that only another copy of our wallet could claim.
-        We do not know its cltv. For the htlcs we send, it is at most NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE away;
+    def _is_mined(self, txid: Optional[str]) -> bool:
+        return self.adb.get_tx_height(txid).conf > 0
+
+    def _should_wait_for(self, chan: 'AbstractChannel', sweep_info: SweepInfo, closing_tx: Transaction) -> bool:
+        """Whether to keep watching an output that we can sweep, and that has no mined spender."""
+        if sweep_info.is_anchor():
+            return False
+        if not sweep_is_dust_at_floor(chan, sweep_info):
+            return True
+        if not self.adb.is_up_to_date():
+            return True  # the output might be spent already
+        # It will never pay for its sweep. But if it is an htlc that we sent, the remote can take it with the preimage, and once
+        # the channel is redeemed, we do not learn that anymore, and the payment is not pending anymore: it could be paid twice.
+        if sweep_info.their_cltv_abs != 0:  # 0: the remote has no timeout for it. None: not an htlc
+            return False
+        if sweep_info.txout and not sweep_is_dust_at_floor(chan, sweep_info._replace(txout=None)):
+            # only what the fee of our first-stage tx leaves is dust, the payment is not: the remote will want it
+            return True
+        if not sweep_info.our_cltv_abs:  # of a revoked ctx: we do not wait for the cltv to sweep it, and it is not given here
+            return self._should_wait_for_spender(closing_tx)
+        return sweep_info.our_cltv_abs + REDEEM_AFTER_DOUBLE_SPENT_DELAY >= self.adb.get_local_height()
+
+    def _should_wait_for_spender(self, closing_tx: Transaction, *, extra_blocks: int = 0) -> bool:
+        """Whether to keep watching an unspent htlc output of closing_tx that we cannot claim (yet): only another copy of our
+        wallet could, or we do not have the preimage.
+        We might not know its cltv. For the htlcs we send, it is at most NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE away;
         for the ones we receive there is no such limit, this is just when we stop.
         """
         if not self.adb.is_up_to_date():
             return True  # the output might be spent already
         ctx_height = self.adb.get_tx_height(closing_tx.txid()).height()
         until_height = ctx_height + NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE + REDEEM_AFTER_DOUBLE_SPENT_DELAY
-        return until_height > self.adb.get_local_height()
+        return until_height + extra_blocks > self.adb.get_local_height()
 
     def get_pending_force_closes(self) -> Dict['AbstractChannel', int]:
         return dict(self._pending_force_closes)
 
-    def maybe_redeem(self, sweep_info: 'SweepInfo') -> bool:
-        """ returns 'keep_watching' """
+    def maybe_redeem(self, sweep_info: 'SweepInfo') -> None:
         try:
             self.lnworker.wallet.txbatcher.add_sweep_input('lnwatcher', sweep_info)
         except BelowDustLimit:
@@ -346,9 +400,6 @@ class LNWatcher(Logger, EventListener):
         except NoDynamicFeeEstimates:
             self.logger.debug(f"maybe_redeem: NoDynamicFeeEstimates: {sweep_info.name}")
             pass  # will retry later
-        if sweep_info.is_anchor():
-            return False
-        return True
 
     def maybe_extract_preimage(self, chan: 'AbstractChannel', spender_tx: Transaction, prevout: str):
         if not spender_tx.is_complete():

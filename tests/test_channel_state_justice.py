@@ -267,9 +267,9 @@ class TestJustice(_Justice):
 
 class TestBR322TheDeleteRule(_Justice):
     """BR-322 (track justice-tails, plan v2 D1 + check E1–E3): while the node's revoked to_local, known to the wallet's
-    history, may still be taken by this wallet under its sweep policy, the imported backup that watches it is not deleted —
+    history, may still be taken by this wallet, the imported backup that watches it is not deleted —
     by any path (`can_be_deleted`, the CLI, `remove_channel_backup`); once a spender of it is confirmed, or it is dust at
-    the floor of the sweep policy, today's rule. Facts are produced through the wallet's real adb: mempool (height 0), LOCAL
+    the lowest rate (BR-764: whatever the sweep policy of the person is), today's rule. BR-770: the same for our to_remote. Facts are produced through the wallet's real adb: mempool (height 0), LOCAL
     (no height), «in a block» without SPV (unverified), verified, back in the mempool (reorg). Expected values: by hand."""
 
     def tip(self, b):
@@ -305,6 +305,12 @@ class TestBR322TheDeleteRule(_Justice):
         info = next(v for v in self.theirs.create_sweeptxs_for_our_ctx(ctx).values()
                     if v is not None and v.name == 'our_ctx_to_local')
         return self.spend(info.txin, self.nobody())
+
+    def our_part_is_back(self, b, cb, ctx, height):
+        """our to_remote of the node's commitment, swept and verified: since BR-770 it counts as well, and most cells here
+        are about the node's to_local"""
+        (info,) = [v for v in cb.create_sweeptxs_for_their_ctx(ctx).values() if v.name == 'their_ctx_to_remote_backup']
+        self.verified(b, self.spend(info.txin, b.wallet.get_receiving_address()), height)
 
     async def cli_delete(self, b, cb):
         from electrum.commands import Commands
@@ -342,6 +348,7 @@ class TestBR322TheDeleteRule(_Justice):
         self.mempool(b, self.old)
         got.append(cb.can_be_deleted())
         self.verified(b, self.old, tip - 1)
+        self.our_part_is_back(b, cb, self.old, tip - 1)
         got.append(cb.can_be_deleted())
         refused = await self.refusals(b, cb)
         sweep = self.spend(cb.revoked_ctx_sweep(self.old)[1].txin, b.wallet.get_receiving_address())
@@ -376,6 +383,7 @@ class TestBR322TheDeleteRule(_Justice):
         b._ss_withdraw(cb, 'reachable')
         withdrawn = cb.can_be_deleted()
         self.verified(b, self.old, tip - 1)
+        self.our_part_is_back(b, cb, self.old, tip - 1)
         pending = (b._ss_entry(self.mine.channel_id.hex())['published']['state'], cb.can_be_deleted())
         sweep = self.spend(cb.revoked_ctx_sweep(self.old)[1].txin, b.wallet.get_receiving_address())
         self.verified(b, sweep, tip)
@@ -389,6 +397,7 @@ class TestBR322TheDeleteRule(_Justice):
         b, cb = self.restore()
         tip = self.tip(b)
         self.verified(b, self.old, tip - 1)
+        self.our_part_is_back(b, cb, self.old, tip - 1)
         theirs = self.node_delayed_spend(self.old)
         self.mempool(b, theirs)
         pending = cb.can_be_deleted()
@@ -397,12 +406,17 @@ class TestBR322TheDeleteRule(_Justice):
 
     async def test_d3_no_pending_justice_keeps_todays_rule(self):
         """D-3 (a–e, a-bis): today's rule (allowed) — the funding unspent; a spender the server reports with a height but
-        whose tx the wallet does not have — `get_spender` itself answers None for it (fix1, review A F-A3: the claim
-        «step 2 is unreachable in one thread» of `_justice_pending`, asserted, not only its outcome, which step 2 would
-        give too); the node's LATEST commitment confirmed; the old commitment confirmed but no saved-state entry; the old
+        whose tx the wallet does not have — `get_spender` itself answers None for it (fix1, review A F-A3: asserted, not
+        only the outcome); the node's LATEST commitment confirmed; the old commitment confirmed but no saved-state entry; the old
         commitment confirmed with a record whose delayed basepoint is off the curve (the watcher builds nothing either).
-        Refused since BR-763: our own commitment (signed by the old phone) confirmed, its to_local is still to be swept"""
+        Refused since BR-763: our own commitment (signed by the old phone) confirmed, its to_local is still to be swept.
+        Since BR-770 the three with a commitment of the node are allowed only once our to_remote is back: (before, after)"""
         got = {}
+
+        def before_and_after(b, cb, ctx):
+            before = cb.can_be_deleted()
+            self.our_part_is_back(b, cb, ctx, self.tip(b) - 1)
+            return before, cb.can_be_deleted()
         self.setup_pair()
         b, cb = self.restore()
         got['unspent'] = cb.can_be_deleted()
@@ -413,18 +427,18 @@ class TestBR322TheDeleteRule(_Justice):
         for name, ctx in (('latest', self.latest), ('our own', Transaction(self.mine.force_close_tx().serialize()))):
             b, cb = self.restore()
             self.verified(b, ctx, self.tip(b) - 1)
-            got[name] = cb.can_be_deleted()
+            got[name] = before_and_after(b, cb, ctx) if name == 'latest' else cb.can_be_deleted()
         b, cb = self.restore()
         with b.db.lock:
             b.db.get_dict('imported_channel_states').pop(self.mine.channel_id.hex())
         self.verified(b, self.old, self.tip(b) - 1)
-        got['no entry'] = cb.can_be_deleted()
+        got['no entry'] = before_and_after(b, cb, self.old)
         b, cb = self.restore(dataclasses.replace(self.clean_record(self.mine),
                                                  remote_delayed_basepoint=b'\x05' + b'\x11' * 32))
         self.verified(b, self.old, self.tip(b) - 1)
-        got['broken record'] = cb.can_be_deleted()
-        self.assertEqual({'unspent': True, 'spender without its tx': (None, True), 'latest': True, 'our own': False,
-                          'no entry': True, 'broken record': True}, got)
+        got['broken record'] = before_and_after(b, cb, self.old)
+        self.assertEqual({'unspent': True, 'spender without its tx': (None, True), 'latest': (False, True), 'our own': False,
+                          'no entry': (False, True), 'broken record': (False, True)}, got)
 
     def coop_close(self, mine_script, their_script, fee_sat):
         """a co-operative close of the channel as both parties sign one (each side's own make_closing_tx: the same tx,
@@ -459,18 +473,22 @@ class TestBR322TheDeleteRule(_Justice):
         got = (b.wallet.adb.get_spender(cb.funding_outpoint.to_str()), cb.revoked_ctx_sweep(coop), cb.can_be_deleted())
         b2, cb2 = self.restore()
         self.verified(b2, self.old, self.tip(b2) - 1)
+        self.our_part_is_back(b2, cb2, self.old, self.tip(b2) - 1)
         self.assertEqual(((coop.txid(), None, True), False), (got, cb2.can_be_deleted()))
 
     async def test_d3x_an_unexpected_error_allows_deletion_and_logs_its_type(self):
-        """D-3x (plan v2 D1 #6; fix1, review B N4 / A F-A2): no state reaches the `except` of `_justice_pending` today
+        """D-3x (plan v2 D1 #6; fix1, review B N4 / A F-A2): no state reaches the `except` of `_is_something_left_to_sweep` today
         (every call of its steps is total), so the error is FORCED — the floor's fee estimate raises an exception of a
         type the code does not know — over a pending justice (the node's revoked commitment verified, its to_local
         unspent: refused before the error) → False: deletion ALLOWED (the plan's choice, today's rule), and one log line
-        per call naming the type only (never its message)"""
+        per call naming the type only (never its message). The funding tx is in the history: without it an error refuses
+        (BR-770, tests/test_dust_close.py)"""
         self.setup_pair()
         b, cb = self.restore()
         self.verified(b, self.old, self.tip(b) - 1)
-        before = (cb._justice_pending(), cb.can_be_deleted())
+        self.our_part_is_back(b, cb, self.old, self.tip(b) - 1)
+        cb.get_funding_tx = lambda: self.old  # only has to be there
+        before = (cb._is_something_left_to_sweep(), cb.can_be_deleted())
 
         class Unforeseen(Exception):
             pass
@@ -487,11 +505,11 @@ class TestBR322TheDeleteRule(_Justice):
         root.setLevel(logging.DEBUG)
         try:
             with mock.patch('electrum.fee_policy.FeePolicy.estimate_fee', side_effect=Unforeseen('a value: never logged')):
-                during = (cb._justice_pending(), cb.can_be_deleted())
+                during = (cb._is_something_left_to_sweep(), cb.can_be_deleted())
         finally:
             root.removeHandler(h)
             root.setLevel(old_level)
-        self.assertEqual(((True, False), (False, True), ['saved state: no justice pending check: Unforeseen'] * 2),
+        self.assertEqual(((True, False), (False, True), ['no check of what is left after the close: Unforeseen'] * 2),
                          (before, during, lines))
 
     def with_to_local_value(self, value):
@@ -527,11 +545,11 @@ class TestBR322TheDeleteRule(_Justice):
         """D-3f (plan v2 D1 4′ + check E1): the justice input's size by hand — the to_local script with the fixture's
         to_self_delay (`lnhelpers.create_test_channels`, one opcode OP_n): IF, 33-byte key, ELSE, OP_n, CSV, DROP, 33-byte
         key, ENDIF, CHECKSIG = 1+34+1+1+1+1+34+1+1 = 75 bytes; witness 1 + (1+71) + (1+1) + (1+75) = 151 bytes;
-        84 + 151 // 4 = 121 vB; dust threshold 546. Per policy of `fee_policy.lnwatcher`, the boundary value (dust:
+        84 + 151 // 4 = 121 vB; dust threshold 546. Per policy of `fee_policy.lnwatcher`, the batcher's boundary value (dust:
         value − floor fee ≤ 546) and boundary + 1: `eta:2` (floor 1 sat/vB → 121 → 667 / 668), `feerate:500`
-        (⌈60.5⌉ = 61 → 607 / 608), `fixed:300` (300 → 846 / 847). At each: `can_be_deleted` and the REAL batcher with the network's estimates at
-        the floor rate — the boundary is refused by the batcher (BelowDustLimit) and deletable; +1 is accepted and refused
-        for deletion"""
+        (⌈60.5⌉ = 61 → 607 / 608), `fixed:300` (300 → 846 / 847). At each: `can_be_deleted` and the REAL batcher with the
+        network's estimates at the floor rate. The deletion has one boundary since BR-764, that of 1 sat/vB, 667 / 668: with
+        `eta:2` it is the batcher's own"""
         self.setup_pair()
         cases = {'eta:2': (667, 668), 'feerate:500': (607, 608), 'fixed:300': (846, 847)}
         got = {}
@@ -543,40 +561,39 @@ class TestBR322TheDeleteRule(_Justice):
                 self.floor_estimates(b, 1000)
                 ctx = self.with_to_local_value(value)
                 self.verified(b, ctx, self.tip(b) - 1)
+                self.our_part_is_back(b, cb, ctx, self.tip(b) - 1)
                 info = cb.revoked_ctx_sweep(ctx)[1]
                 sizes.add(84 + len(info.txin.make_witness(71 * b'\x00')) // 4)
                 got[(policy, value)] = (info.txin.value_sats(), cb.can_be_deleted(), self.batcher(b, info))
         print(f'D-3f: sizes {sorted(sizes)} vB')
         self.assertEqual({121}, sizes)
         self.assertEqual({('eta:2', 667): (667, True, 'BelowDustLimit'), ('eta:2', 668): (668, False, 'accepted'),
-                          ('feerate:500', 607): (607, True, 'BelowDustLimit'), ('feerate:500', 608): (608, False, 'accepted'),
-                          ('fixed:300', 846): (846, True, 'BelowDustLimit'), ('fixed:300', 847): (847, False, 'accepted')},
+                          ('feerate:500', 607): (607, True, 'BelowDustLimit'), ('feerate:500', 608): (608, True, 'accepted'),
+                          ('fixed:300', 846): (846, False, 'BelowDustLimit'), ('fixed:300', 847): (847, False, 'accepted')},
                          got)
 
-    async def test_d3f_the_sweep_policys_key_and_a_change_between_calls(self):
-        """D-3f (check E1): the floor is read from `fee_policy.lnwatcher`, not `fee_policy.default` (default feerate:5000
-        would make 669 dust: 669 − 605 ≤ 546); a change of the sweep policy between two calls on ONE object is read (no cache):
-        669 at eta:2 → refused; fixed:300 → allowed; eta:2 again → refused"""
-        self.setup_pair()
-        b, cb = self.restore()
-        b.config.FEE_POLICY = 'feerate:5000'
-        b.config.FEE_POLICY_LIGHTNING = 'eta:2'
-        ctx = self.with_to_local_value(669)
-        self.verified(b, ctx, self.tip(b) - 1)
-        got = [cb.can_be_deleted()]
-        b.config.FEE_POLICY_LIGHTNING = 'fixed:300'
-        got.append(cb.can_be_deleted())
-        b.config.FEE_POLICY_LIGHTNING = 'eta:2'
-        got.append(cb.can_be_deleted())
-        self.assertEqual(('feerate:5000', [False, True, False]), (b.config.get('fee_policy.default'), got))
+    async def test_d3f_no_fee_setting_moves_the_floor(self):
+        """D-3f (check E1; turned over by BR-764): neither `fee_policy.default` nor `fee_policy.lnwatcher`, changed between two
+        calls on ONE object: 669 is refused and 667 is allowed with each of them"""
+        got = {}
+        for value in (667, 669):
+            self.setup_pair()
+            b, cb = self.restore()
+            b.config.FEE_POLICY = 'feerate:5000'
+            ctx = self.with_to_local_value(value)
+            self.verified(b, ctx, self.tip(b) - 1)
+            self.our_part_is_back(b, cb, ctx, self.tip(b) - 1)
+            for policy in ('eta:2', 'fixed:300', 'fixed:1', 'feerate:100000', 'feerate:100', 'eta:2'):
+                b.config.FEE_POLICY_LIGHTNING = policy
+                got.setdefault(value, []).append(cb.can_be_deleted())
+        self.assertEqual({667: [True] * 6, 669: [False] * 6}, got)
 
     async def test_d3f_a_mempool_sweep_policy_has_the_eta_floor(self):
         """D-3f, the `mempool:` row (plan v2 D1 4′ «`eta:*` / `mempool:*` → FEERATE_DEFAULT_RELAY»; fix1, review B N1 / A
         F-A1, B's cell rb1 moved here): `fee_policy.lnwatcher = mempool:1000000`, the network's histogram empty (the
         batcher's estimate clamped up to the floor) — the boundary is eta's of D-3f (the same size, asserted): the boundary
         value is dust → deletable and the REAL batcher refuses it; boundary + 1 → refused for deletion and the batcher
-        takes it. Without the clamp of `mempool:` the floor has no estimate, the rule's `except` answers False and the
-        backup is deletable at any value"""
+        takes it"""
         from electrum.fee_policy import FeeHistogram
         self.setup_pair()
         got = {}
@@ -588,6 +605,7 @@ class TestBR322TheDeleteRule(_Justice):
             b.wallet.network.mempool_fees.set_data([])
             ctx = self.with_to_local_value(value)
             self.verified(b, ctx, self.tip(b) - 1)
+            self.our_part_is_back(b, cb, ctx, self.tip(b) - 1)
             info = cb.revoked_ctx_sweep(ctx)[1]
             sizes.add(84 + len(info.txin.make_witness(71 * b'\x00')) // 4)
             got[value] = (cb.can_be_deleted(), self.batcher(b, info))
@@ -605,6 +623,7 @@ class TestBR322TheDeleteRule(_Justice):
         self.floor_estimates(b, 25000)
         ctx = self.with_to_local_value(668)
         self.verified(b, ctx, self.tip(b) - 1)
+        self.our_part_is_back(b, cb, ctx, self.tip(b) - 1)
         info = cb.revoked_ctx_sweep(ctx)[1]
         size = 84 + len(info.txin.make_witness(71 * b'\x00')) // 4
         today = (cb.can_be_deleted(), self.batcher(b, info))
@@ -639,6 +658,7 @@ class TestBR322TheDeleteRule(_Justice):
         b.config.FEE_POLICY_LIGHTNING = 'eta:2'
         ctx = self.with_to_local_value(669)
         self.verified(b, ctx, self.tip(b) - 1)
+        self.our_part_is_back(b, cb, ctx, self.tip(b) - 1)
         info = cb.revoked_ctx_sweep(ctx)[1]
         b.wallet.network.fee_estimates = FeeTimeEstimates()
         without = (cb.can_be_deleted(), self.batcher(b, info))
@@ -655,6 +675,7 @@ class TestBR322TheDeleteRule(_Justice):
         b, cb = self.restore()
         tip = self.tip(b)
         self.verified(b, self.old, tip - 1)
+        self.our_part_is_back(b, cb, self.old, tip - 1)
         before = cb.can_be_deleted()
         cb.update_onchain_state(funding_txid=cb.funding_outpoint.txid,
                                 funding_height=TxMinedInfo(_height=tip - 200, conf=201, timestamp=1, txpos=1),
@@ -716,6 +737,7 @@ class TestBR322TheDeleteRule(_Justice):
         self.setup_pair()
         b, cb = self.restore()
         self.verified(b, self.old, self.tip(b) - 1)
+        self.our_part_is_back(b, cb, self.old, self.tip(b) - 1)
         held = {'db': 0}
         inside = []
         taken = set()
@@ -756,9 +778,38 @@ class TestBR322TheDeleteRule(_Justice):
         self.setup_pair()
         b, cb = self.restore()
         self.verified(b, self.old, self.tip(b) - 1)
+        self.our_part_is_back(b, cb, self.old, self.tip(b) - 1)
         before = (cb.can_be_deleted(), b.saved_state_justice_record(self.mine.channel_id).revocation_index)
         self.pay(self.mine, self.theirs, 9)
         newer = self.clean_record(self.mine)
         b.import_channel_backup_packages([self.pkg(self.a, self.mine, newer.to_bytes(), seq=8)])
         after = (cb.can_be_deleted(), b.saved_state_justice_record(self.mine.channel_id).revocation_index)
         self.assertEqual(((False, before[1]), (False, before[1] - 2)), (before, after))
+
+    async def test_d8_the_nodes_to_local_and_our_to_remote(self):
+        """BR-770: two outputs of the node's revoked commitment are ours, one of them is back: the other one still counts"""
+        got = {}
+        self.setup_pair()
+        for first in ('their_ctx_to_remote_backup', 'to_local_for_revoked_ctx'):
+            b, cb = self.restore()
+            self.verified(b, self.old, self.tip(b) - 1)
+            infos = {v.name: v for v in cb.create_sweeptxs_for_their_ctx(self.old).values()}
+            answers = [cb.can_be_deleted()]
+            for name in sorted(infos, key=lambda name: name != first):
+                if name != 'remote_anchor':
+                    self.verified(b, self.spend(infos[name].txin, b.wallet.get_receiving_address()), self.tip(b))
+                    answers.append(cb.can_be_deleted())
+            got[first] = answers
+        self.assertEqual({'their_ctx_to_remote_backup': [False, False, True], 'to_local_for_revoked_ctx': [False, False, True]}, got)
+
+    async def test_d8b_an_error_about_one_does_not_hide_the_other(self):
+        """BR-770: our to_remote cannot be told (the forced error), the node's to_local is still refused; and allowed once it
+        is swept"""
+        self.setup_pair()
+        b, cb = self.restore()
+        cb.get_funding_tx = lambda: self.old  # only has to be there
+        self.verified(b, self.old, self.tip(b) - 1)
+        with mock.patch.object(cb, 'create_sweeptxs_for_their_ctx', side_effect=ZeroDivisionError):
+            before = cb.can_be_deleted()
+            self.verified(b, self.spend(cb.revoked_ctx_sweep(self.old)[1].txin, b.wallet.get_receiving_address()), self.tip(b))
+            self.assertEqual((False, True), (before, cb.can_be_deleted()))

@@ -120,7 +120,7 @@ def create_qcoreapplication(testcase_cls: type[unittest.TestCase]) -> None:
 
 
 def delete_qobject(obj: QObject) -> None:
-    # delete explicitly: if the GC deletes it, its destroyed handler might run on a half-cleared object
+    # delete explicitly: otherwise it goes whenever the GC happens to come, and on whichever thread
     sip.delete(obj)
     # free PyQt's slot proxies of the deleted object, they hold references to it (and so e.g. to a wallet).
     # The proxies only get scheduled for deletion by a posted event, hence the two calls.

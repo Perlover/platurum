@@ -12,7 +12,7 @@ from electrum.i18n import _
 from electrum.bitcoin import DummyAddress, address_to_script
 from electrum.transaction import PartialTxOutput, PartialTransaction, Transaction, TxOutpoint, PartialTxInput
 from electrum.util import (
-    NotEnoughFunds, profiler, quantize_feerate, UserFacingException, NoDynamicFeeEstimates, event_listener
+    NotEnoughFunds, profiler, quantize_feerate, UserFacingException, NoDynamicFeeEstimates
 )
 from electrum.wallet import CannotBumpFee, CannotDoubleSpendTx, CannotCPFP, BumpFeeStrategy, sweep_preparations
 from electrum import keystore
@@ -22,7 +22,7 @@ from electrum.simple_config import short_fee_rate
 from electrum.network import NetworkException
 
 from electrum.gui import messages
-from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
+from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed, qt_event_listener
 
 from .qewallet import QEWallet, recipient_sat
 from .qetypes import QEAmount
@@ -817,19 +817,19 @@ class TxMonMixin(QtEventListener):
         self._txid = ''
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
     def on_destroy(self):
         self.unregister_callbacks()
 
-    @event_listener
+    @qt_event_listener
     def on_event_verified(self, wallet, txid, info):
         if self._wallet and wallet == self._wallet.wallet and txid == self._txid:
             self._logger.debug('verified event for our txid %s' % txid)
             self.tx_verified()
             self.txMined.emit()
 
-    @event_listener
+    @qt_event_listener
     def on_event_removed_transaction(self, wallet, tx):
         if self._wallet and wallet == self._wallet.wallet and tx.txid() == self._txid:
             self._logger.debug('remove tx for our txid %s' % self._txid)

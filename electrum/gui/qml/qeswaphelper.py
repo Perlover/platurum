@@ -187,7 +187,6 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         self._available_swapservers = None
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
 
         self._fwd_swap_updatetx_timer = QTimer(self)
         self._fwd_swap_updatetx_timer.setSingleShot(True)
@@ -196,13 +195,15 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
 
         self.offersUpdated.connect(self.on_offers_updated)
         self.transport_task: Optional[asyncio.Task] = None
+        self.undo_when_gone()
         self.swap_transport: Optional[SwapServerTransport] = None
         self.recent_offers = []
 
     def on_destroy(self):
-        if self.transport_task is not None:
-            self.transport_task.cancel()
         self.unregister_callbacks()
+        transport_task = self.transport_task  # read once: the asyncio thread clears it when the transport ends
+        if transport_task is not None:
+            transport_task.cancel()
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)

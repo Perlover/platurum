@@ -105,8 +105,8 @@ class _Base(unittest.TestCase):
     def qefx(self, source, *, android=True, provider=COINGECKO, fail_currency=False):
         fx = StandFx(self.config, provider, fail_currency)
         q = QEFX(fx, self.config, country_source=source, is_android=android)
-        # fix2: deleted explicitly after the cell, as qt_util.delete_qobject does — if the GC deletes it, its destroyed
-        # handler (qefx.py) may run on a half-cleared object: the file dumped core at its exit after every cell passed
+        # fix2: deleted explicitly after the cell, as qt_util.delete_qobject does — otherwise it goes whenever the GC
+        # happens to come, on whichever thread (the file once dumped core at its exit after every cell passed)
         self.addCleanup(sip.delete, q)
         self.addCleanup(q.unregister_callbacks)
         q.changes = []

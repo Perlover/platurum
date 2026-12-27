@@ -387,7 +387,8 @@ class TestImportedCopy(_Copy):
         self.assertEqual((REDEEMED, False), (state, self.is_there(backup)))
 
     async def test_someone_pays_to_our_script_with_our_anchor(self):
-        """dust, and more than dust, but not worth its sweep now. with payments that nobody takes, and without"""
+        """dust, and more than dust, but not worth its sweep now: it will be, once the fees are lower.
+        with payments that nobody takes, and without"""
         got = {}
         for seed, (gift, payments) in enumerate(((330, True), (330, False), (1000, True), (1000, False)), start=0x16):
             a, _b, ctx = self.closed(seed, payments=payments)
@@ -395,7 +396,12 @@ class TestImportedCopy(_Copy):
             tx = self.paid_with_our_anchor(a, ctx, gift)
             backup = self.only_a_copy(a, ctx)
             got[gift, payments] = await self._gift_to(backup, ctx, to_local, tx, sat_per_kvb=5000), self.is_there(backup)
-        self.assertEqual(dict.fromkeys(((330, True), (330, False), (1000, True), (1000, False)), (REDEEMED, False)), got)
+        self.assertEqual({
+            (330, True): (REDEEMED, False),
+            (330, False): (REDEEMED, False),
+            (1000, True): (CLOSED, True),
+            (1000, False): (CLOSED, True),
+        }, got)
 
     async def test_the_same_with_an_older_file(self):
         """not a copy: the channel itself, in a wallet file that is older than the close"""
@@ -410,7 +416,7 @@ class TestImportedCopy(_Copy):
             to_local = self.info(a, ctx, 'our_ctx_to_local').txin
             tx = self.paid_with_our_anchor(a, ctx, 1000)
             got[payments] = await self._gift_to(old, ctx, to_local, tx, sat_per_kvb=5000)
-        self.assertEqual({True: REDEEMED, False: REDEEMED}, got)
+        self.assertEqual({True: CLOSED, False: CLOSED}, got)
 
 
 class TestImportedCopyNoAnchors(TestImportedCopy):
@@ -579,7 +585,7 @@ class TestFinishedTooEarly(_Copy):
             '668 sat': CLOSED,
         }
         if self.TEST_ANCHOR_CHANNELS:
-            expected['a gift with our anchor'] = REDEEMED
+            expected['a gift with our anchor'] = CLOSED
         self.assertEqual(expected, got)
 
     async def test_not_for_a_revoked_commitment_of_ours(self):

@@ -557,7 +557,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         # partials, lambdas or methods of subobjects.  Hence...
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
         self.synchronizing = not wallet.is_up_to_date()
 
         # Platurum (BR-259, plan v2 Р-П): the wallet's channel backup, made at once (not lazily) so that a channel opened

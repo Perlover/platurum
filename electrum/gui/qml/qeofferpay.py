@@ -22,6 +22,8 @@ from electrum.i18n import _
 from electrum.logging import get_logger
 from electrum.payment_identifier import PaymentIdentifier
 
+from electrum.gui.common_qt.util import UndoneWhenGone
+
 from .qetypes import QEAmount
 
 if TYPE_CHECKING:
@@ -149,7 +151,7 @@ def _hub() -> _Hub:
     return _the_hub
 
 
-class QEOfferPay(QObject):
+class QEOfferPay(QObject, UndoneWhenGone):
     _logger = get_logger(__name__)
 
     # the states (the property `state`)
@@ -165,6 +167,8 @@ class QEOfferPay(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._links = []  # type: list[_Link]  # of every press; marked when this object goes
+        self.undo_when_gone()
         global _the_hub
         if _the_hub is None:
             _the_hub = _Hub()
@@ -185,6 +189,10 @@ class QEOfferPay(QObject):
         self._left = False  # the page left the stack (leave): nothing starts on it any more
         self._fixed = QEAmount()
         self._total = QEAmount()
+
+    def on_destroy(self):
+        for link in self._links:
+            link.gone = True
 
     # --- input ---
     walletChanged = pyqtSignal()
@@ -469,7 +477,7 @@ class QEOfferPay(QObject):
             self._set_state(self.EDIT)
             return None
         self._link = link = _Link(self, self._wallet)
-        self.destroyed.connect(lambda *args: setattr(link, 'gone', True))
+        self._links.append(link)
         self._session = offer_pay.OfferPayment(
             self._wallet.wallet, self._offer, amount_msat=total,
             quantity=self._quantity() if self.quantityShown else None,

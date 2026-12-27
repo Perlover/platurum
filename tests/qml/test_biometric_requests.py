@@ -858,9 +858,11 @@ class TestTheJavaSide(unittest.TestCase):
         # does not finish the activity made anew
         self.assertIn('if (!answered && cancellationSignal != null)\n            cancellationSignal.cancel();',
                       method('protected void onDestroy()', 'private void handleIntent()'))
-        # BR-778: back after a leave without an answer: closed, not a black window (never seen on Android 14 and 15)
-        self.assertIn('if (!answered && !isFinishing() && !isDestroyed())\n                finish();',
-                      method('protected void onRestart()', 'protected void onDestroy()'))
+        # BR-778: back after a leave, no answer and no prompt (it would have the focus): closed, not a black window
+        self.assertIn('restarted = true;', method('protected void onRestart()', 'public void onWindowFocusChanged('))
+        focus = method('public void onWindowFocusChanged(', 'protected void onDestroy()')
+        self.assertIn('if (!hasFocus || !restarted || answered)\n            return;', focus)
+        self.assertIn('if (!answered && hasWindowFocus() && !isFinishing() && !isDestroyed())\n                finish();', focus)
         for first, after in (('public void onAuthenticationError(', 'public void onAuthenticationSucceeded('),
                              ('public void onAuthenticationSucceeded(', 'public void onAuthenticationFailed(')):
             self.assertTrue(method(first, after).split('{', 1)[1].lstrip().startswith('answered = true;'), first)

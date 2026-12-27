@@ -120,6 +120,7 @@ _SCENE = _put(_SCENE, "    function showStartupWarnings() {}\n", r'''    functio
             error: p.errorText === '' ? null : p.mapToItem(f, 0, p.height).y, view: f.height, focus: app.activeFocusItem === t,
             button: fingerButton().visible })
     }
+    function scrollDown() { var f = app._opendialog.contentItem; f.contentY = f.contentHeight - f.height; return f.contentY }
     function openZone(height) {   // the keyboard is open: `height` dp are free above it
         var z = app.keyboardFreeZone
         z.anchors.fill = undefined
@@ -813,6 +814,18 @@ class TestTheNoticeStays(unittest.TestCase):
         got = self.got(150, self.OFF, 300, "call('typePassword', 'wrong'); pump(900)")
         self.assertLess(got['notice'], 0, got)
         self.assertGreaterEqual(got['field'][0], 0, got)
+        self.assertLessEqual(got['error'], got['view'] + 0.5, got)
+
+    def test_the_field_comes_back_from_above(self):
+        # the person scrolled down to the button; then the typed password is refused
+        got = run(self.KEYBOARD % (150, self.BUTTON, 300, '''
+        call('scrollDown'); pump(300); out['down'] = json.loads(call('inView'))
+        call('typePassword', 'wrong'); pump(900)'''))
+        self.assertLess(got['down']['field'][0], 0, got)        # the field is cut above
+        self.assertIsNone(got['down']['error'], got)
+        got = got['got']
+        self.assertGreaterEqual(got['field'][0], 0, got)
+        self.assertGreater(got['error'], got['field'][1], got)
         self.assertLessEqual(got['error'], got['view'] + 0.5, got)
 
 

@@ -51,16 +51,26 @@ public class BiometricActivity extends Activity {
         handleIntent();
     }
 
-    // Platurum (BR-778): back on the screen after the app was left, and the prompt has not been answered: Android took it away
-    // without a word, this activity would stay as a black window until Back. Closed without an answer, the prompt is started
-    // anew (main.qml). Not at once: an answer that waited for the app to come back is delivered first. Never seen on Android
-    // 14 and 15, where leaving the app ends the prompt with an error
+    // Platurum (BR-778): back on the screen after the app was left, no answer has come and the focus is this activity's own (a
+    // prompt that is still up has it itself): Android took the prompt away without a word, this activity would stay as a black
+    // window until Back. Closed without an answer, the prompt is started anew (main.qml). Not at once: an answer that waited
+    // for the app to come back is delivered first. Never seen on Android 14 and 15 by leaving alone, which ends the prompt
+    // with an error there
     private static final int ANSWER_WAIT_MS = 500;
+    private boolean restarted = false;
     @Override
     protected void onRestart() {
         super.onRestart();
+        restarted = true;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus || !restarted || answered)
+            return;
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (!answered && !isFinishing() && !isDestroyed())
+            if (!answered && hasWindowFocus() && !isFinishing() && !isDestroyed())
                 finish();
         }, ANSWER_WAIT_MS);
     }

@@ -53,6 +53,30 @@ qebiometrics.jBiometricHelper = SimpleNamespace(
 ''')
 _SCENE = _put(_SCENE, "qmlRegisterType(Wallets, ",
               "SHIPPED += cut('    onClosing: (close) => {', '    function quitApp()')\nqmlRegisterType(Wallets, ")
+_SCENE = _put(_SCENE, "    def singlePasswordEnabled(self): return True\n",
+              "    def singlePasswordEnabled(self): return WALLETS['one password']\n")
+_SCENE = _put(_SCENE, "    def loading(self): return False\n", "    def loading(self): return self.busy\n    busy = False\n")
+_SCENE = _put(_SCENE, "LOADS = []   # [path, password] of every Daemon.loadWallet\n", r'''LOADS = []   # [path, password] of every Daemon.loadWallet
+WALLETS = {'one password': True, 'broken': None, 'held': None}   # held: the end of the load that runs, a list while loads are held
+''')
+_SCENE = _put(_SCENE, "        LOADS.append([path, password])\n        (self.walletLoaded if password == 'secret' else "
+              "self.walletRequiresPassword).emit(path[1:], path)\n", r'''        if self.busy:
+            return                       # as QEDaemon: a load while another runs is dropped without a word
+        LOADS.append([path, password])
+        def end():
+            self.busy = False
+            self.loadingChanged.emit()
+            if path == WALLETS['broken']:
+                self.walletOpenError.emit('Could not read/write file')
+            else:
+                (self.walletLoaded if password == 'secret' else self.walletRequiresPassword).emit(path[1:], path)
+        if WALLETS['held'] is None:
+            end()
+        else:
+            self.busy = True
+            self.loadingChanged.emit()
+            WALLETS['held'].append(end)
+''')
 _SCENE = _put(_SCENE, "    function showStartupWarnings() {}\n", r'''    function showStartupWarnings() {}
     property QtObject stack: QtObject { property int depth: 1; property var currentItem: null }
     function active(on) { app._appActive = on; return true }
@@ -74,7 +98,28 @@ _SCENE = _put(_SCENE, "    function showStartupWarnings() {}\n", r'''    functio
     function type(text) { app._opendialog.passwordField.text = text; return true }
     function typed() { return app._opendialog.passwordField.text }
     function notice() { return find(app._opendialog.contentItem, 'openWalletNotice').text }
+    property Component loadingWalletDialog: Component {
+        MessageDialog {
+            id: loadingWallet
+            onClosed: destroy()
+            Connections { target: Daemon; function onLoadingChanged() { if (!Daemon.loading) loadingWallet.close() } }
+        }
+    }
     // --- the layout
+    // bound as main.qml binds it
+    M3KeyboardFollower {
+        keyboardVisible: app.keyboardFreeZone.state === 'visible'
+        zone: app.keyboardFreeZone
+        focusItem: app.activeFocusItem
+        marginAbove: m3.space16
+        marginBelow: m3.space32
+    }
+    function inView() {   // the notice and the field against the view of the window, the button
+        var d = app._opendialog, f = d.contentItem, n = find(f, 'openWalletNotice'), t = d.passwordField.field, p = d.passwordField
+        return JSON.stringify({ height: n.height, notice: n.mapToItem(f, 0, 0).y, field: [t.mapToItem(f, 0, 0).y, t.mapToItem(f, 0, t.height).y],
+            error: p.errorText === '' ? null : p.mapToItem(f, 0, p.height).y, view: f.height, focus: app.activeFocusItem === t,
+            button: fingerButton().visible })
+    }
     function openZone(height) {   // the keyboard is open: `height` dp are free above it
         var z = app.keyboardFreeZone
         z.anchors.fill = undefined
@@ -328,6 +373,13 @@ class TestClosedByThePerson(_Rows):
             ''', back=[1, ['message'], True])
 
 
+class TestTheStepOfTheLook(_Rows):
+
+    def test_it_is_a_tenth_of_a_second(self):
+        # six looks are the half second the person waits for the password dialog after a cancel
+        self.check("out['ms'] = win.findChild(QObject, 'biometricLook').property('interval')", ms=100)
+
+
 class TestOnce(_Rows):
     """C3: one repeat a request, whoever closes the second prompt"""
 
@@ -551,6 +603,66 @@ class TestTheButton(_Rows):
             out['next'] = LOG
             ''', end=[[], [], False], next=['a proceed'])
 
+    def test_the_window_is_gone_and_the_same_wallet_is_tapped(self):
+        # U3: the tap has its own answer, a password dialog; the finger for the closed window opens nothing
+        self.check('''
+            window_open(); call('pressButton'); close_window(); pump()
+            tapped('A'); until(dialogs)
+            out['tapped'] = [dialogs(), len(STARTS)]
+            finger(OK); pump()
+            out['finger'] = [LOADS[:], dialogs(), button()]
+            call('pressButton'); finger(OK); pump()
+            out['end'] = [LOADS, dialogs(), call('waiting')]
+            ''', tapped=[[['wallet', '/A', '']], 2], finger=[[], [['wallet', '/A', '']], READY],
+                   end=[[['/A', 'secret']], [], False])
+
+    def test_the_finger_while_the_typed_password_is_tried(self):
+        # U4: the stored password is not tried then, and not taken for refused
+        self.check('''
+            window_open(); call('pressButton'); WALLETS['held'] = []
+            call('typePassword', 'wrong'); finger(OK); pump()
+            out['during'] = [LOADS[:], button()]
+            WALLETS['held'].pop()(); WALLETS['held'] = None; pump()
+            out['refused'] = [dialogs(), button()]
+            call('pressButton'); finger(OK); pump()
+            out['end'] = [LOADS[1:], dialogs()]
+            ''', during=[[['/A', 'wrong']], BUSY], refused=[[['wallet', '/A', 'Invalid Password']], READY],
+                   end=[[['/A', 'secret']], []])
+
+    def test_the_file_does_not_open(self):
+        # U5, U6: nothing was refused: the next tap, on this wallet or another, asks for the fingerprint again
+        self.check('''
+            WALLETS['broken'] = '/A'
+            tapped('A'); finger(OK); until(dialogs)
+            out['broken'] = [LOADS[:], [d[0] for d in dialogs()]]
+            call('press', True); until(lambda: not dialogs()); pump(); STARTS.clear()
+            tapped('A')
+            out['the same'] = [len(STARTS), call('waiting')]
+            finger(POPUP_CANCELLED); until(dialogs)
+            out['its window'] = button()
+            ''', broken=[[['/A', 'secret']], ['message']], **{'the same': [1, True], 'its window': READY})
+
+    def test_a_refusal_is_of_one_wallet(self):
+        # U6: a window made while the stored password is tried on another wallet has its button. (By hand: QEDaemon drops a tap
+        # while a load runs; what is measured is that the mark goes by the wallet)
+        self.check('''
+            WALLETS['held'] = []; tapped('A'); finger(OK)
+            tapped('B'); until(lambda: call('windowIsThere'))
+            out['B'] = [LOADS, button()['shown'], call('notice')]
+            ''', B=[[['/A', 'secret']], True, 'Please enter password'])
+
+    def test_the_file_does_not_open_from_the_window(self):
+        # U5, U6: the window stays with its context: a wrong typed password is told as such and starts no prompt over it
+        self.check('''
+            window_open(); WALLETS['broken'] = '/A'; call('pressButton'); finger(OK); pump()
+            call('press', True); pump()
+            out['broken'] = [LOADS[:], dialogs(), button()]
+            WALLETS['broken'] = None
+            call('typePassword', 'wrong'); pump()
+            out['typed'] = [dialogs(), button(), len(STARTS)]
+            ''', broken=[[['/A', 'secret']], [['wallet', '/A', '']], READY],
+                   typed=[[['wallet', '/A', 'Invalid Password']], READY, 2])
+
     def test_biometrics_are_off(self):
         self.check('''
             bio.disable(); tapped('A'); until(dialogs)
@@ -659,6 +771,49 @@ class TestTheLayout(unittest.TestCase):
         for lang, rows in self.measure(100, {k: WORDS[k] for k in ('en', 'el_GR', 'hy_AM')}).items():
             for row in rows:
                 self.assertEqual((False, row['full']), (row['scrolls'], row['height']), lang)
+
+
+class TestTheNoticeStays(unittest.TestCase):
+    """U2: the keyboard opens over the window, with the real M3KeyboardFollower: what fits is not scrolled away (the notice names
+    the wallet), and in a low zone the field is whole"""
+
+    KEYBOARD = '''
+        win.requestActivate(); q.m3TextScale = %d; WALLETS['one password'] = False; win.setProperty('_opendialog_startup', False)
+        %s
+        until(dialogs); pump(300); call('openZone', %d); pump(900)
+        %s
+        out['got'] = json.loads(call('inView'))
+        '''
+    OFF = "bio.disable(); tapped('wallet_1')"
+    REFUSED = "bio.enable('another'); finger(OK); pump(50); tapped('default_wallet'); finger(OK)"
+    BUTTON = "tapped('wallet_1'); finger(POPUP_CANCELLED)"
+
+    def got(self, scale, opened, zone, then=''):
+        got = run(self.KEYBOARD % (scale, opened, zone, then))['got']
+        self.assertTrue(got['focus'], got)
+        return got
+
+    def test_the_wallets_name_is_seen(self):
+        for name, opened in (('biometrics are off', self.OFF), ('the stored password was refused', self.REFUSED)):
+            with self.subTest(name):
+                got = self.got(100, opened, 498)
+                self.assertGreater(got['height'], 30, got)      # two lines (a Text of rich text counts one)
+                self.assertEqual((0, False), (got['notice'], got['button']), got)
+                self.assertLessEqual(got['field'][1], got['view'], got)
+
+    def test_the_field_is_whole_in_a_low_zone(self):
+        for name, opened in (('without the button', self.OFF), ('with the button', self.BUTTON)):
+            with self.subTest(name):
+                got = self.got(150, opened, 300)
+                self.assertLess(got['notice'], 0, got)          # it does not all fit: scrolled
+                self.assertGreaterEqual(got['field'][0], 0, got)
+                self.assertLessEqual(got['field'][1], got['view'] + 0.5, got)
+
+    def test_the_error_line_is_seen(self):
+        got = self.got(150, self.OFF, 300, "call('typePassword', 'wrong'); pump(900)")
+        self.assertLess(got['notice'], 0, got)
+        self.assertGreaterEqual(got['field'][0], 0, got)
+        self.assertLessEqual(got['error'], got['view'] + 0.5, got)
 
 
 class TestOneTap(unittest.TestCase):

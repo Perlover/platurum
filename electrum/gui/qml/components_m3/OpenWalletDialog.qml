@@ -41,8 +41,7 @@ M3Dialog {
     property bool _storedTried: false  // the load that runs is with that password, not with the typed one
     property alias passwordField: password
 
-    // never past the free zone (keyboard included): the content scrolls instead, as in PasswordDialog.qml. The field with
-    // the focus is kept in view by app's M3KeyboardFollower
+    // never past the free zone (keyboard included): the content scrolls instead, as in PasswordDialog.qml
     height: Math.min(implicitHeight, parent
         ? parent.height - 2 * (app.keyboardFreeZone.state != 'visible'
             ? m3.space24 + Math.max(app.statusBarHeight, app.navigationBarHeight)
@@ -56,6 +55,11 @@ M3Dialog {
         clip: true
         interactive: height < contentHeight
         boundsBehavior: Flickable.StopAtBounds
+        // its own rule (_showField), not M3KeyboardFollower's: that one keeps a room under the field and pushed the notice, the
+        // name of the wallet in it, out of a window that has place for all
+        readonly property bool scrollsToFocusItself: true
+        onHeightChanged: openwalletdialog._showField()
+        onContentHeightChanged: openwalletdialog._showField()
         ScrollIndicator.vertical: ScrollIndicator { }
 
         ColumnLayout {
@@ -80,6 +84,7 @@ M3Dialog {
                 id: password
                 Layout.fillWidth: true
                 label: qsTranslate('OpenWalletDialog', 'Password')
+                onHeightChanged: openwalletdialog._showField()   // the error line, laid out after the content has grown
                 errorText: _invalidPassword && _unlockClicked ? qsTranslate('OpenWalletDialog', 'Invalid Password') : ''
 
                 onTextChanged: {
@@ -138,6 +143,24 @@ M3Dialog {
         _unlockClicked = true
         _storedTried = false
         Daemon.loadWallet(openwalletdialog.path, password.text)
+    }
+
+    // Platurum (BR-778): scrolls only as far as the field with the focus is seen whole, with the error line under it when both
+    // fit (as _showFocusedField of PasswordDialog.qml)
+    function _showField() {
+        if (!password.field.activeFocus || flick.height <= 0)
+            return
+        var top = password.field.mapToItem(rootLayout, 0, 0).y
+        var bottom = top + (password.height <= flick.height ? password.height : password.field.height)
+        if (top < flick.contentY)
+            flick.contentY = Math.max(0, Math.min(top, Math.max(top - m3.space12, bottom - flick.height)))
+        else if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.min(bottom - flick.height, Math.max(0, flick.contentHeight - flick.height))
+    }
+
+    Connections {
+        target: password.field
+        function onActiveFocusChanged() { openwalletdialog._showField() }
     }
 
     // Platurum (BR-778): main.qml loads the wallet with the stored password now (the finger was accepted)

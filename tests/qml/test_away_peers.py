@@ -666,7 +666,8 @@ class TestLinters(unittest.TestCase):
         stopped = self.block(code, code.index('public void onActivityStopped(Activity activity) {'))
         zero = self.block(stopped, stopped.index('if (started == 0) {'))
         self.assertIn('asleepOnTop = !screenOn();', zero)
-        self.assertIn('leaves++;', zero)  # BR-778: QEBiometrics asks whether the app was left under its prompt
+        # BR-778: QEBiometrics asks whether the app was left under its prompt; an activity made anew for a rotation is no leave
+        self.assertRegex(zero, r'if \(!activity\.isChangingConfigurations\(\)\)[^\n]*\n\s+leaves\+\+;')
         self.assertIn('return leaves;', self.block(code, code.index('public static int leaves() {')))
         away = self.block(code, code.index('public static long awayMillis() {'))
         mark = self.block(away, away.index('if (asleepOnTop) {'))

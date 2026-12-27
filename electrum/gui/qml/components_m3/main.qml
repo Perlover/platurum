@@ -830,6 +830,7 @@ ApplicationWindow
     property bool _appActive: Qt.application.state === Qt.ApplicationActive
     property bool _biometricLooking: false
     Timer {
+        objectName: 'biometricLook'
         interval: 100
         repeat: true
         triggeredOnStart: true
@@ -891,6 +892,8 @@ ApplicationWindow
                 if (request.dialog !== undefined) {
                     if (typeof request.dialog.storedPasswordTried !== 'function')
                         return  // the dialog is gone: nobody waits for the wallet
+                    if (Daemon.loading)
+                        return  // the typed password is being tried: a second load would be dropped without a word
                     request.dialog.storedPasswordTried()
                 }
                 request.tried = true
@@ -1075,7 +1078,8 @@ ApplicationWindow
                     app._pendingBiometricAuth = request
                     if (!Biometrics.unlock())
                         app._openWalletWithoutBiometrics(app._takePendingBiometricAuth())
-                } else if (pending.action !== 'load_wallet' || pending.path !== path) {
+                } else if (pending.action !== 'load_wallet' || pending.path !== path || pending.dialog !== undefined) {
+                    // (BR-778: also a request of a password dialog that was closed: its prompt opens nothing)
                     app._openWalletWithoutBiometrics(request)
                 }
                 // else: the same wallet tapped again; the prompt it waits for loads it or opens its password dialog
@@ -1085,6 +1089,9 @@ ApplicationWindow
         }
         function onWalletOpenError(error) {
             console.log('wallet open error')
+            // Platurum (BR-778): the load has ended; an open password dialog keeps the context until it is closed
+            if (!app._opendialog)
+                app._loadingWalletContext = null
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTr('Error'),
                 iconName: 'warning',

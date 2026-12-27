@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -49,6 +51,20 @@ public class BiometricActivity extends Activity {
         handleIntent();
     }
 
+    // Platurum (BR-778): back on the screen after the app was left, and the prompt has not been answered: Android took it away
+    // without a word, this activity would stay as a black window until Back. Closed without an answer, the prompt is started
+    // anew (main.qml). Not at once: an answer that waited for the app to come back is delivered first. Never seen on Android
+    // 14 and 15, where leaving the app ends the prompt with an error
+    private static final int ANSWER_WAIT_MS = 500;
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!answered && !isFinishing() && !isDestroyed())
+                finish();
+        }, ANSWER_WAIT_MS);
+    }
+
     // Platurum (BR-778): the launcher's icon removes this activity from over PythonActivity (singleTask) and leaves Android's
     // prompt on the screen, for nobody: a finger given to it was lost. Only a prompt without its answer is cancelled: this
     // comes up to seconds after finish(), when the next prompt may be up
@@ -89,7 +105,8 @@ public class BiometricActivity extends Activity {
                         errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED ||
                         errorCode == BiometricPrompt.BIOMETRIC_ERROR_TIMEOUT
                 ) {
-                    // Platurum (BR-778): the error itself is only for the log
+                    // Platurum (BR-778): the error goes along (BiometricHelper.errorOf): for the log, and a result 0 with an
+                    // error is a trouble of the sensor, one without is Android closing this activity
                     setResult(RESULT_POPUP_CANCELLED, new Intent().putExtra("error", errorCode));
                 } else {
                     setResult(RESULT_CANCELED, new Intent().putExtra("error", errorCode));

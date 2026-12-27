@@ -31,7 +31,7 @@ class QETxDetails(QObject, QtEventListener):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
         self._wallet = None  # type: Optional[QEWallet]
         self._txid = ''

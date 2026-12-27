@@ -12,10 +12,10 @@ from electrum.bip39_recovery import account_discovery
 from electrum.logging import get_logger
 from electrum.util import get_asyncio_loop
 
-from electrum.gui.common_qt.util import ignore_if_destroyed
+from electrum.gui.common_qt.util import UndoneWhenGone, ignore_if_destroyed
 
 
-class QEBip39RecoveryListModel(QAbstractListModel):
+class QEBip39RecoveryListModel(QAbstractListModel, UndoneWhenGone):
     _logger = get_logger(__name__)
 
     @pyqtEnum
@@ -41,6 +41,7 @@ class QEBip39RecoveryListModel(QAbstractListModel):
         self._root_seed = None
         self._state = QEBip39RecoveryListModel.State.Idle
         self._scan_fut: Optional[Future] = None
+        self.undo_when_gone()
 
         self._scanFinished.connect(self._on_scan_finished)
 
@@ -96,7 +97,9 @@ class QEBip39RecoveryListModel(QAbstractListModel):
             with ignore_if_destroyed(self):
                 self._scanFinished.emit(fut)
         fut.add_done_callback(on_done)
-        self.destroyed.connect(lambda: fut.cancel())
+
+    def on_destroy(self):
+        self.cancelScan()
 
     @pyqtSlot()
     def cancelScan(self):

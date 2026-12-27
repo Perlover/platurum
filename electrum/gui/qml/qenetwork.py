@@ -231,7 +231,7 @@ class QENetwork(QObject, QtEventListener):
         # the state changes on the event loop's thread too: the timer is started and stopped on the Qt thread
         self.gossipMapChanged.connect(self._follow_gossip_map)
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
         QEConfig.instance.useGossipChanged.connect(self.on_gossip_setting_changed)
         self._recompute_gossip_map()

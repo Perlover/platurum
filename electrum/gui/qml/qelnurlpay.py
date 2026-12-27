@@ -33,6 +33,8 @@ from electrum.offer_pay import paid_text, general_failure_text
 from electrum.payment_identifier import PaymentIdentifier
 from electrum.util import InvoiceError, get_asyncio_loop
 
+from electrum.gui.common_qt.util import UndoneWhenGone
+
 from .auth import AuthMixin, auth_protect
 from .qepaymenthold import PaymentHold
 from .qetypes import QEAmount
@@ -472,7 +474,7 @@ def _hub() -> _Hub:
     return _the_hub
 
 
-class QELnurlPay(AuthMixin, QObject):
+class QELnurlPay(AuthMixin, QObject, UndoneWhenGone):
     _logger = get_logger(__name__)
 
     # the states (the property `state`)
@@ -487,6 +489,8 @@ class QELnurlPay(AuthMixin, QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._links = []  # type: list[_Link]  # of every press; marked when this object goes
+        self.undo_when_gone()
         global _the_hub
         if _the_hub is None:
             _the_hub = _Hub()
@@ -504,6 +508,10 @@ class QELnurlPay(AuthMixin, QObject):
         self._session = None  # type: Optional[LnurlPayment]   # the last press's (paysKey, successAction)
         self._left = False  # the page left the stack (leave): nothing starts on it any more
         self._fixed = QEAmount()
+
+    def on_destroy(self):
+        for link in self._links:
+            link.gone = True
 
     # --- input ---
     walletChanged = pyqtSignal()
@@ -769,7 +777,7 @@ class QELnurlPay(AuthMixin, QObject):
             return
         self._link = link
         self._session = session
-        self.destroyed.connect(lambda *args: setattr(link, 'gone', True))
+        self._links.append(link)
         hold, token = None, None
         try:
             hold = PaymentHold.instance()

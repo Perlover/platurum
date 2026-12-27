@@ -110,7 +110,7 @@ class QEInvoice(QObject, QtEventListener):
         self._maxEstimated.connect(self._on_max_estimated)
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
     def on_destroy(self):
         self.unregister_callbacks()

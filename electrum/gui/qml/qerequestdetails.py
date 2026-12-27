@@ -110,14 +110,11 @@ class QERequestDetails(QObject, QtEventListener):
         self._timer.timeout.connect(self.updateStatusString)
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
     def on_destroy(self):
-        self._release_hold()
         self.unregister_callbacks()
-        if self._timer:
-            self._timer.stop()
-            self._timer = None
+        self._release_hold()
 
     @qt_event_listener
     def on_event_request_status(self, wallet, key, status):

@@ -132,7 +132,7 @@ class QEAddressCoinListModel(QAbstractListModel, QtEventListener):
         self._filterModel = None
 
         self.register_callbacks()
-        self.destroyed.connect(lambda: self.on_destroy())
+        self.undo_when_gone()
 
         QEConfig.instance.freezeReusedAddressUtxosChanged.connect(lambda: self.setDirty())
 

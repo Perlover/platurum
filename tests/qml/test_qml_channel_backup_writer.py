@@ -795,8 +795,8 @@ class TestTheWalletHandsItToQml(_Case):
         self.pair(lw, own=True)
         qw = QEWallet(lw.wallet)
         # deleted like every QEWallet a cell makes (cleanups run last-in first-out): a QEWallet left alive keeps its
-        # wallet in memory for the rest of the process — the `destroyed` lambda of QEWallet.__init__ holds it from Qt's
-        # side — and tests/test_daemon.py's GC cell, later in the same process, counts that wallet
+        # wallet in memory until the garbage collector comes — it and its record hold each other until Qt destroys it
+        # (UndoneWhenGone) — and tests/test_daemon.py's GC cell, later in the same process, counts that wallet
         self.addCleanup(delete_qobject, qw)
         self.addCleanup(qw.unregister_callbacks)
         self.addCleanup(lambda: qw.channelBackup.stop() if qw.channelBackup else None)

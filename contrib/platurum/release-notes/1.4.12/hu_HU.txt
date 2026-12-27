@@ -1,0 +1,4 @@
+• Egy fizetés már nem szakad meg amiatt, hogy a címzett visszaküldte az egyik részét, vagy egy időre megszűnt a hálózati kapcsolat.
+• Ha elhagyod az alkalmazást, miközben az ujjlenyomatodat kéri, visszatéréskor újra az ujjlenyomatot kéri, nem a jelszót.
+• Egy lezárt csatorna már nem akadályozza a többi csatorna biztonsági mentését.
+• Az a lezárt csatorna, amelyben kevesebb pénz maradt, mint a legalacsonyabb díj, mostantól eltávolítható a listából.

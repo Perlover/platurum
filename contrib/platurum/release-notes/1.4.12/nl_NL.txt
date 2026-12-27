@@ -1,0 +1,4 @@
+• Een betaling wordt niet meer afgebroken als de ontvanger een van de delen ervan teruggeeft of de netwerkverbinding een tijdje wegvalt.
+• Verlaat je de app terwijl die om je vingerafdruk vraagt, dan vraagt de app opnieuw om je vingerafdruk als je terugkomt, niet om je wachtwoord.
+• Een gesloten kanaal houdt de back-up van de andere kanalen niet meer tegen.
+• Een gesloten kanaal waarin minder over is dan de laagste vergoeding, kan nu uit de lijst worden verwijderd.

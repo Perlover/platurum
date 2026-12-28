@@ -5720,6 +5720,9 @@ msgstr "Бул сунуш бузулган, аны окуу мүмкүн эме�
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Колдонмо бул сунушту төлөй албайт: анын баасы биткоин суммасы менен эмес, валюта менен көрсөтүлгөн."
 
+msgid "The address inside this link is damaged."
+msgstr "Бул шилтеменин ичиндеги дарек бузулган."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Тармак ырастоолорундагы прокси жооп бербей жатат, ошондуктан капчык туташа алган жок. Эгер Tor колдонсоңуз, ал иштеп жатканын текшериңиз."
 
@@ -5747,9 +5750,6 @@ msgstr "Алуучунун сервери ката менен жооп берд�
 
 msgid "The recipient's server answered with an error."
 msgstr "Алуучунун сервери ката менен жооп берди."
-
-msgid "The address inside this link is damaged."
-msgstr "Бул шилтеменин ичиндеги дарек бузулган."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

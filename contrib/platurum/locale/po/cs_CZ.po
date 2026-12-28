@@ -5731,6 +5731,9 @@ msgstr "Tato nabídka je poškozená a nelze ji přečíst."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplikace nemůže tuto nabídku zaplatit: její cena je uvedena v měně, ne jako částka v bitcoinech."
 
+msgid "The address inside this link is damaged."
+msgstr "Adresa v tomto odkazu je poškozená."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Proxy z nastavení sítě neodpovídá, proto se peněženka nemohla připojit. Pokud používáte Tor, zkontrolujte, zda je spuštěný."
 
@@ -5758,9 +5761,6 @@ msgstr "Server příjemce odpověděl chybou:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Server příjemce odpověděl chybou."
-
-msgid "The address inside this link is damaged."
-msgstr "Adresa v tomto odkazu je poškozená."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

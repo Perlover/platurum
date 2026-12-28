@@ -5764,6 +5764,9 @@ msgstr "Ta ponudba je poškodovana in je ni mogoče prebrati."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplikacija te ponudbe ne more plačati: njena cena je podana v valuti, ne kot znesek v bitcoinih."
 
+msgid "The address inside this link is damaged."
+msgstr "Naslov v tej povezavi je poškodovan."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Posredniški strežnik iz omrežnih nastavitev se ne odziva, zato se denarnica ni mogla povezati. Če uporabljate Tor, preverite, ali je zagnan."
 
@@ -5791,9 +5794,6 @@ msgstr "Strežnik prejemnika je odgovoril z napako:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Strežnik prejemnika je odgovoril z napako."
-
-msgid "The address inside this link is damaged."
-msgstr "Naslov v tej povezavi je poškodovan."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

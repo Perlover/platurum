@@ -5,6 +5,7 @@
 import asyncio
 import base64
 import binascii
+import ipaddress
 import json
 from typing import Callable, Optional, NamedTuple, Any, TYPE_CHECKING
 import re
@@ -155,7 +156,7 @@ def _parse_lnurl_response_callback_url(lnurl_response: dict) -> str:
     if not _is_url_safe_enough_for_lnurl(callback_url):
         raise LNURLCallbackNotSecure(
             f"This lnurl callback_url looks unsafe. It must use 'https://' or '.onion' (found: {callback_url[:10]}...)",
-            host=ascii_host(host_of_url(callback_url)))
+            host=host_for_text(host_of_url(callback_url)))
     return callback_url
 
 
@@ -537,6 +538,18 @@ def ascii_host(host: str) -> str:
         return host.encode('idna').decode('ascii')
     except UnicodeError:
         return host
+
+
+def host_for_text(host: str) -> str:
+    """`host` (as host_of_url gives it) in its ASCII form, to be named in a sentence of ours; '' when it is no host name or IP
+    address: free text of whoever wrote the URL (BR-720). An underscore: such names exist and are looked up"""
+    host = ascii_host(host)
+    if len(host) <= 253 and _LDH_HOST_RE.fullmatch(host.replace('_', '-')):
+        return host
+    try:
+        return host if '%' not in host and ipaddress.ip_address(host) else ''  # (after «%» any text is a valid zone)
+    except ValueError:
+        return ''
 
 
 def lnurl_pay_domain(*, address: Optional[str], lnurl_url: Optional[str]) -> str:

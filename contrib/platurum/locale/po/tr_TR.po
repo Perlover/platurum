@@ -5720,6 +5720,9 @@ msgstr "Bu teklif bozuk ve okunamıyor."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Uygulama bu teklifi ödeyemez: fiyatı bitcoin miktarı olarak değil, bir para biriminde belirlenmiş."
 
+msgid "The address inside this link is damaged."
+msgstr "Bu bağlantının içindeki adres bozuk."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Ağ ayarlarındaki vekil sunucu yanıt vermiyor, bu yüzden cüzdan bağlanamadı. Tor kullanıyorsanız Tor'un çalıştığını kontrol edin."
 
@@ -5747,9 +5750,6 @@ msgstr "Alıcının sunucusu bir hatayla yanıt verdi:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Alıcının sunucusu bir hatayla yanıt verdi."
-
-msgid "The address inside this link is damaged."
-msgstr "Bu bağlantının içindeki adres bozuk."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

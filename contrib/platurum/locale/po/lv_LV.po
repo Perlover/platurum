@@ -5739,6 +5739,9 @@ msgstr "Šis piedāvājums ir bojāts, un to nevar nolasīt."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Lietotne nevar samaksāt šo piedāvājumu: tā cena ir norādīta valūtā, nevis kā bitcoin summa."
 
+msgid "The address inside this link is damaged."
+msgstr "Adrese šajā saitē ir bojāta."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Starpniekserveris no tīkla iestatījumiem neatbild, tāpēc maciņš nevarēja savienoties. Ja izmantojat Tor, pārbaudiet, vai tas darbojas."
 
@@ -5766,9 +5769,6 @@ msgstr "Saņēmēja serveris atbildēja ar kļūdu:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Saņēmēja serveris atbildēja ar kļūdu."
-
-msgid "The address inside this link is damaged."
-msgstr "Adrese šajā saitē ir bojāta."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

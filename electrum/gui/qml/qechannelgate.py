@@ -27,7 +27,7 @@ import threading
 import time
 import weakref
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Mapping, Any, Tuple
+from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Collection, Mapping, Any, Tuple
 
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty
 
@@ -147,9 +147,9 @@ def _names(places: List[dict]) -> str:
                     context='ChannelBackup').format(first, others)
 
 
-def _is_missing(p: dict, notes: Mapping[str, str]) -> bool:
+def _is_missing(p: dict, notes: Mapping[str, Collection[str]]) -> bool:
     """BR-726: the provider answered that the file is not there, not long enough to name it `gone`"""
-    return p.get('error') == 'io' and notes.get(p.get('id')) == 'missing'
+    return p.get('error') == 'io' and 'missing' in notes.get(p.get('id'), ())
 
 
 def all_written(store: dict, cid: bytes) -> bool:
@@ -158,7 +158,8 @@ def all_written(store: dict, cid: bytes) -> bool:
     return all(h in (p.get('written_ids') or []) and not p.get('error') for p in _places(store))
 
 
-def badge_view(store: dict, *, nokeys: bool, notes: Mapping[str, str] = MappingProxyType({})) -> Dict[str, Any]:
+def badge_view(store: dict, *, nokeys: bool,
+               notes: Mapping[str, Collection[str]] = MappingProxyType({})) -> Dict[str, Any]:
     """the badge of the opening window (design v2 §2.1); BR-726: `notes` — see QEChannelBackup.place_notes"""
     places = [] if nokeys else _places(store)
     manual = bool(store.get('manual'))
@@ -857,7 +858,7 @@ class QEChannelGate(QObject):
                 {'action': 'cancel', 'text': _('Cancel opening', context='ChannelBackup')}]
 
     def _buttons_too_old(self) -> List[Dict[str, str]]:
-        # «retry»: every place is asked again, and the opening is sent once each holds it
+        # «retry»: every place is asked again; when the opening is sent then: _act_on_loop
         return [{'action': 'retry', 'text': _('Yes, open the channel', context='ChannelBackup')},
                 {'action': 'cancel', 'text': _('Cancel opening', context='ChannelBackup')}]
 

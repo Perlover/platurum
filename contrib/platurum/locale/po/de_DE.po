@@ -5709,6 +5709,9 @@ msgstr "Dieses Angebot ist beschädigt und kann nicht gelesen werden."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Die App kann dieses Angebot nicht bezahlen: Der Preis ist in einer Währung angegeben, nicht als Betrag in Bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Die Adresse in diesem Link ist beschädigt."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Der Proxy aus den Netzwerkeinstellungen antwortet nicht, daher konnte die Geldbörse keine Verbindung herstellen. Wenn Sie Tor verwenden, prüfen Sie, ob es läuft."
 
@@ -5736,9 +5739,6 @@ msgstr "Der Server des Empfängers hat mit einem Fehler geantwortet:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Der Server des Empfängers hat mit einem Fehler geantwortet."
-
-msgid "The address inside this link is damaged."
-msgstr "Die Adresse in diesem Link ist beschädigt."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

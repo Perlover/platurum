@@ -513,6 +513,9 @@ class TestTheFailedPlace(_Card):
         now = time.time()
         self.assertEqual((False, True), (cbm.place_trouble(p, pkg, {'f1'}, {'f1': now - 5}, now),
                                          cbm.place_trouble(p, pkg, {'f1'}, {'f1': now - 40}, now)))
+        # BR-726: the same when a write was tried and failed: the row reads as written while the grace lasts
+        self.assertEqual((False, True), (cbm.place_trouble(p, pkg, {'f1'}, {'f1': now - 5}, now, {'unwritten'}),
+                                         cbm.place_trouble(p, pkg, {'f1'}, {'f1': now - 40}, now, {'unwritten'})))
 
     async def test_c6b_the_rows_are_told_at_the_end_of_the_grace(self):  # A5, E2
         lw = self.alice()

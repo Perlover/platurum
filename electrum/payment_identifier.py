@@ -22,7 +22,7 @@ from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     lightning_address_to_url, try_resolve_lnurlpay, LNURL6Data,
                     LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
                     parse_success_action, LNURLSuccessActionError, lnurl_pay_domain,
-                    LNURLServerError, UntrustedLNURLError, safe_server_reason, LNURL_AUTH_SCHEME, ascii_host, host_of_url,
+                    LNURLServerError, UntrustedLNURLError, safe_server_reason, LNURL_AUTH_SCHEME, host_for_text, host_of_url,
                     LNURLCallbackNotSecure, is_proxy_refusal)
 from .network import HttpRedirectNotFollowed
 from .bitcoin import opcodes, construct_script
@@ -90,6 +90,10 @@ def _lnurl_failure(e: LNURLError) -> Tuple[Optional[str], Optional[int]]:
     if cause is not None or isinstance(e, UntrustedLNURLError) or isinstance(e.__context__, ValueError):
         return 'bad_answer', None   # (ValueError: of json, or of the bytes that are no text)
     return None, None
+
+
+def _damaged_link_text() -> str:
+    return _('The address inside this link is damaged.')
 
 
 def _proxy_refusal_text() -> str:
@@ -567,8 +571,9 @@ class PaymentIdentifier(Logger):
         (BR-567 plan v2 D6). It names the LNURL's own host — never the host of a link it was taken out of."""
         self._type = PaymentIdentifierType.LNURLAUTH
         self.lnurl = url
-        self.error = _('This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop '
-                       'yet.').format(ascii_host(host_of_url(url)))
+        host = host_for_text(host_of_url(url))
+        self.error = _damaged_link_text() if not host else _(
+            'This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet.').format(host)
         self.set_state(PaymentIdentifierState.INVALID)
 
     @staticmethod
@@ -660,9 +665,10 @@ class PaymentIdentifier(Logger):
                     # and a host name that cannot be looked up (UnicodeError, a ValueError) — nobody was asked; the others:
                     # a field of the answer that is not what it should be. Any other exception says nothing of the
                     # service: it is shown as it is, below
-                    host = ascii_host(host_of_url(self.lnurl))
-                    self.error = (_('Could not connect: {}') if isinstance(e, (EOFError, UnicodeError))
-                                  else _('{} gave an answer the wallet does not understand.')).format(host)
+                    host = host_for_text(host_of_url(self.lnurl))
+                    self.error = (_damaged_link_text() if not host
+                                  else _('Could not connect: {}').format(host) if isinstance(e, (EOFError, UnicodeError))
+                                  else _('{} gave an answer the wallet does not understand.').format(host))
                     self.logger.error(f"_do_resolve() got error: {e!r}")
                     self.set_state(PaymentIdentifierState.ERROR)
                     return
@@ -728,9 +734,9 @@ class PaymentIdentifier(Logger):
     def _first_request_error(self, e: LNURLError) -> str:
         """Platurum (BR-716): the first request of a bare LNURL (its kind is not known yet, so no «recipient») gave nothing
         to act on: in our words, the cause is in the log"""
-        host = ascii_host(host_of_url(self.lnurl))
+        host = host_for_text(host_of_url(self.lnurl))
         if not host or isinstance(e.__context__, aiohttp.InvalidURL):  # BR-720: the link's own URL, nobody was asked
-            return _('The address inside this link is damaged.')
+            return _damaged_link_text()
         not_secure = _('The connection to {} would not be secure (no https), so the wallet did not connect.')
         if not lnurl_module._is_url_safe_enough_for_lnurl(self.lnurl):
             return not_secure.format(host)
@@ -743,7 +749,7 @@ class PaymentIdentifier(Logger):
             return _('The LNURL server answered with an error:') + f'\nHTTP {status}'
         if kind == 'unreachable':
             # after a redirect it is another host than the link's: aiohttp names the one that is not there
-            return _('Could not connect: {}').format(ascii_host(getattr(e.__cause__, 'host', None) or host))
+            return _('Could not connect: {}').format(host_for_text(getattr(e.__cause__, 'host', None)) or host)
         if kind == 'no_answer':
             return _('{} did not answer. Try again later.', context='ChannelBackup').format(host)
         if kind == 'bad_answer' or isinstance(e, LNURLCallbackNotSecure):

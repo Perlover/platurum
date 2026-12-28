@@ -5698,6 +5698,9 @@ msgstr "Offer này bị hỏng và không đọc được."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Ứng dụng không thanh toán được offer này: giá ghi bằng một loại tiền tệ, không phải bằng bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Địa chỉ trong liên kết này bị hỏng."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Proxy trong cài đặt mạng không phản hồi nên ví không thể kết nối. Nếu bạn dùng Tor, hãy kiểm tra xem Tor có đang chạy không."
 
@@ -5725,9 +5728,6 @@ msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi."
-
-msgid "The address inside this link is damaged."
-msgstr "Địa chỉ trong liên kết này bị hỏng."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

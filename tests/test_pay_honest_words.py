@@ -3,11 +3,15 @@ search: that is the reason, not «nodes on the way». The recipient does not tak
 A part that brought the preimage: the invoice will be paid, so the page does not say that the payment failed.
 
 The real pay loop with the harness of test_pay_persist.py: dave holds what he gets, the connection between alice and bob is
-really replaced, the age of the payment is set by moving its start (`_age`), which adds to the wait that is going on. The
+really replaced, the age of the payment is set by moving its start (`_age`), which adds to the wait that is going on; when the
+lost connection spoke last is set too. The
 sentences are typed here as the coordinator approved them; the others as the catalogue has them."""
 import asyncio
+import time
 from types import SimpleNamespace
+from unittest import mock
 
+from electrum import lnworker, util
 from electrum.gui.qml.qeinvoice import QEInvoice
 from electrum.invoices import PR_INFLIGHT, PR_PAID
 from electrum.lnonion import OnionFailureCode, OnionRoutingFailure
@@ -22,6 +26,7 @@ REFUSED = ('The recipient did not accept the payment: this invoice may already b
            'to your wallet.')
 ON_THE_WAY = 'Nodes on the way could not pass the payment on (a temporary failure). Try again later.'
 NO_ROUTE_PART = 'No route was found for part of the amount.'
+MOMENT = 0
 
 # the harness without its cells
 _Harness = type('_Harness', (test_lnpeer.TestPeer,), {
@@ -29,11 +34,12 @@ _Harness = type('_Harness', (test_lnpeer.TestPeer,), {
 
 
 class TestTheConnection(_Harness):
+    """an answer is (for how long bob was away while alice waited for it, the payment's age when it comes). Away: the last word of
+    the old connection is that long ago when the new one is ready. MOMENT: he is back at once; None: the connection stays"""
 
-    async def _told(self, *answers, then=None, partner_away=False):
-        """alice pays B, all of it through bob, who answers each part with a temporary failure. answers: for each part, (is the
-        connection replaced while alice waits, the payment's age when the answer comes). then: what the search after the last
-        answer raises; partner_away: bob is not connected then. Returns the reasons told"""
+    async def _told(self, *answers, then=None, away_at_the_end=False):
+        """alice pays B, all of it through bob, who answers each part with a temporary failure. then: what the search after the
+        last answer raises; away_at_the_end: he is lost again before that. Returns the reasons told"""
         self._setup()
         self.first_split = [(self.chan_ab, [B])]
         self.chan_ac.set_frozen_for_sending(True)
@@ -44,7 +50,7 @@ class TestTheConnection(_Harness):
             await go[len(got) - 1].wait()
             raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
         self.graph.workers['bob']._maybe_forward_htlc = fwd
-        orig_routes, bob_id = self.alice.create_routes_for_payment, self.graph.workers['bob'].node_keypair.pubkey
+        orig_routes = self.alice.create_routes_for_payment
 
         async def no_routes():
             raise then
@@ -53,17 +59,18 @@ class TestTheConnection(_Harness):
         def routes(**kwargs):
             if then is None or len(self.rounds) < len(answers):
                 return orig_routes(**kwargs)
-            if partner_away:
-                self.alice.lnpeermgr._peers.pop(bob_id)
+            if away_at_the_end:
+                self._lose_bob()
             return no_routes()
         self.alice.create_routes_for_payment = routes
 
         async def scenario():
             lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=B, include_routing_hints=True)
             pay = asyncio.ensure_future(self._pay(invoice))
-            for i, (breaks, age) in enumerate(answers):
+            for i, (away, age) in enumerate(answers):
                 self.assertTrue(await self._until(lambda: len(got) == i + 1, f'part {i} at bob'))
-                if breaks:
+                if away is not None:
+                    self.graph.peers[('alice', 'bob')].last_message_time = time.time() - away
                     await self._reconnect_alice_and_bob()
                 self._age(age)
                 go[i].set()
@@ -74,34 +81,89 @@ class TestTheConnection(_Harness):
         await self._run(scenario)
         return self.reasons
 
-    async def test_down_until_the_last_bound(self):
-        self.assertEqual([WEAK], await self._told((True, 301)))
+    def _lose_bob(self):
+        for task in self.loops[('alice', 'bob')]:
+            task.cancel()
+        self.graph.peers[('alice', 'bob')].close_and_cleanup()
 
-    async def test_some_search_then_down_until_the_last_bound(self):
-        """100 s over a live connection, 201 s over a broken one: less than the 120 s of a search were left"""
-        self.assertEqual([WEAK], await self._told((False, 100), (True, 301)))
+    async def _reconnect_alice_and_bob(self):
+        """(the harness changes both ends at once: the new one is ready only after its init)"""
+        for peer in (self.graph.peers[('alice', 'bob')], self.graph.peers[('bob', 'alice')]):
+            peer.initialized_at = 0.0   # the age of the payment is moved: so was the start of this connection
+        await super()._reconnect_alice_and_bob()
+        await self.graph.peers[('alice', 'bob')].initialized
 
-    async def test_down_and_then_a_whole_search(self):
-        """100 s of the 221 were a break, the other 121 s were a search: it had its time"""
-        self.assertEqual([ON_THE_WAY], await self._told((True, 100), (False, 221)))
+    async def test_away_until_the_last_bound(self):
+        self.assertEqual([WEAK], await self._told((290, 301)))
+
+    async def test_some_search_then_away_until_the_last_bound(self):
+        """100 s over a live connection, then 190 s of 201 without it: less than the 120 s of a search were left"""
+        self.assertEqual([WEAK], await self._told((None, 100), (190, 301)))
+
+    async def test_a_moment_in_a_long_wait(self):
+        """a node far away holds the part; the connection to bob was replaced once and lives"""
+        self.assertEqual([ON_THE_WAY], await self._told((MOMENT, 3 * 3600)))
+
+    async def test_away_but_a_search_was_left(self):
+        """170 s of the 301: the other 131 s were a search"""
+        self.assertEqual([ON_THE_WAY], await self._told((170, 301)))
+
+    async def test_away_before_the_wait_is_not_counted(self):
+        """the last word came long before the part was sent: of the wait of 1 s bob was away for 1 s at most"""
+        self.assertEqual([str(NoPathFound())], await self._told((None, 60), (50, 61), then=NoPathFound(), away_at_the_end=True))
+
+    async def test_away_and_then_a_whole_search(self):
+        """90 s of the 221 without bob, the other 131 s were a search: it had its time"""
+        self.assertEqual([ON_THE_WAY], await self._told((90, 100), (None, 221)))
 
     async def test_a_live_connection(self):
-        self.assertEqual([ON_THE_WAY], await self._told((False, 125)))
+        self.assertEqual([ON_THE_WAY], await self._told((None, 125)))
 
     async def test_no_way_for_the_rest_as_the_partner_is_away(self):
-        self.assertEqual([WEAK], await self._told((True, 60), then=NoPathFound(), partner_away=True))
+        self.assertEqual([WEAK], await self._told((50, 60), then=NoPathFound(), away_at_the_end=True))
+
+    async def test_no_way_for_the_rest_after_a_moment(self):
+        self.assertEqual([str(NoPathFound())], await self._told((MOMENT, 60), then=NoPathFound(), away_at_the_end=True))
 
     async def test_no_way_for_the_rest_with_the_partner_back(self):
-        self.assertEqual([str(NoPathFound())], await self._told((True, 60), then=NoPathFound()))
+        self.assertEqual([str(NoPathFound())], await self._told((50, 60), then=NoPathFound()))
 
     async def test_no_way_for_the_rest_after_a_short_break(self):
         """60 s of search, 30 s of a break"""
         self.assertEqual([str(NoPathFound())],
-                         await self._told((False, 60), (True, 90), then=NoPathFound(), partner_away=True))
+                         await self._told((None, 60), (30, 90), then=NoPathFound(), away_at_the_end=True))
 
     async def test_the_fee_budget_stays_the_reason(self):
         self.assertEqual([str(FeeBudgetExceeded())],
-                         await self._told((True, 60), then=FeeBudgetExceeded(), partner_away=True))
+                         await self._told((50, 60), then=FeeBudgetExceeded(), away_at_the_end=True))
+
+    async def test_the_time_away(self):
+        """three connections of a partner by the clock of the cell, one of which was never ready; and a node without a channel"""
+        self._setup()
+        mgr, bob = self.alice.lnpeermgr, self.graph.workers['bob'].node_keypair.pubkey
+        got = []
+
+        def connection(pubkey, ready_at, last_word):
+            peer = SimpleNamespace(pubkey=pubkey, initialized_at=ready_at, last_message_time=last_word)
+            mgr._peers[pubkey] = peer
+            return peer
+        with mock.patch.object(lnworker.time, 'time', lambda: 340.0):
+            first = connection(bob, 100.0, 200.0)
+            got.append(mgr.time_away(bob, 0))
+            mgr.peer_closed(first)
+            mgr.peer_closed(first)                       # (a connection is closed twice)
+            got.append(mgr.time_away(bob, 0))
+            mgr.peer_closed(connection(bob, None, 0))
+            second = connection(bob, None, 0)
+            got.append(mgr.time_away(bob, 0))
+            second.initialized_at, second.last_message_time = 260.0, 300.0
+            got.append(mgr.time_away(bob, 0))
+            mgr.peer_closed(second)
+            got += [mgr.time_away(bob, 0), mgr.time_away(bob, 230.0), mgr.time_away(bob, 330.0)]
+            stranger = b'\x02' * 33
+            mgr.peer_closed(connection(stranger, 100.0, 200.0))
+            got.append(mgr.time_away(stranger, 0))
+        self.assertEqual([0, 140, 140, 60, 60 + 40, 30 + 40, 10, 0], got)
 
 
 class TestTheRecipient(_Harness):
@@ -176,24 +238,38 @@ class TestThePage(_Harness):
                 invoiceType=QEInvoice.Type.LightningInvoice, _effectiveInvoice=invoice,
                 _wallet=SimpleNamespace(wallet=SimpleNamespace(lnworker=self.alice, network=self.alice.network)))
             return self.alice.get_invoice_status(invoice), QEInvoice._inflight_note(page)
+        read = []   # what an open page shows after each event it reads itself again at (QEInvoice.on_event_invoice_status)
+
+        def on_status(wallet, key, _status):
+            if wallet is self.alice.wallet and key == opened.get('key'):
+                read.append(line(opened['invoice'])[1])
+        opened = {}
+        util.register_callback(on_status, ['invoice_status'])
+        self.addCleanup(util.unregister_callback, on_status)
 
         async def scenario():
             lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=A + B, include_routing_hints=True)
             self.assertIs(False, (await self._pay(invoice))[0])
             self.assertEqual([B], self._unresolved(lnaddr.paymenthash))
             held = line(invoice)
+            opened.update(key=lnaddr.paymenthash.hex(), invoice=invoice)
+            await asyncio.sleep(0.2)
+            before = len(read)
             bob = self.graph.peers[('bob', 'alice')]
             orig, bob.maybe_send_commitment = bob.maybe_send_commitment, lambda chan: False
             self._claim(self._of(B))
             self.assertTrue(await self._until(
                 lambda: self.alice.get_preimage(lnaddr.paymenthash) is not None, 'the preimage at alice'))
-            taken = line(invoice)
+            await self._until(lambda: len(read) > before, 'the open page reads itself again')
+            await asyncio.sleep(0.2)
+            taken, shown = line(invoice), read[before:]
             bob.maybe_send_commitment = orig
             bob.maybe_send_commitment(self.graph.channels[('bob', 'alice')][0])
             self.assertTrue(await self._until(lambda: self.alice.get_invoice_status(invoice) == PR_PAID, 'paid'))
             self.assertEqual((PR_INFLIGHT, f'Payment failed: {NO_ROUTE_PART}\nPart of the amount is still on the way; this '
                                            f'invoice can be paid again once it is released.'), held)
             self.assertEqual((PR_INFLIGHT, None), taken)
+            self.assertEqual([None], shown)
             self.assertEqual([], self.reasons)   # nothing was ever told as failed
             raise Done()
         await self._run(scenario)

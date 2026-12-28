@@ -5566,7 +5566,7 @@ msgid "Nodes on the way could not pass the payment on (a temporary failure). Try
 msgstr "โหนดระหว่างทางไม่สามารถส่งต่อการชำระเงินได้ (ขัดข้องชั่วคราว) โปรดลองอีกครั้งภายหลัง"
 
 msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
-msgstr "สัญญาณอินเทอร์เน็ตอ่อน การชำระเงินจึงไม่สำเร็จภายในเวลาที่กำหนด โปรดลองอีกครั้งเมื่อสัญญาณดีขึ้น"
+msgstr "การเชื่อมต่อไม่ดี การชำระเงินจึงไม่สำเร็จทันเวลา โปรดลองอีกครั้งเมื่อการเชื่อมต่อดีขึ้น"
 
 msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
 msgstr "ผู้รับไม่ยอมรับการชำระเงิน: ใบแจ้งหนี้นี้อาจชำระไปแล้ว ถูกยกเลิก หรือหมดอายุ เงินกำลังกลับเข้ากระเป๋าเงินของคุณ"
@@ -5698,6 +5698,9 @@ msgstr "ข้อเสนอนี้เสียหายและอ่าน
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "แอปชำระข้อเสนอนี้ไม่ได้: ราคากำหนดเป็นสกุลเงิน ไม่ใช่จำนวนบิตคอยน์"
 
+msgid "The address inside this link is damaged."
+msgstr "ลิงก์นี้มีที่อยู่ที่เสียหาย"
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "พร็อกซีในการตั้งค่าเครือข่ายไม่ตอบสนอง กระเป๋าเงินจึงเชื่อมต่อไม่ได้ หากคุณใช้ Tor โปรดตรวจสอบว่า Tor กำลังทำงานอยู่"
 
@@ -5725,9 +5728,6 @@ msgstr "เซิร์ฟเวอร์ของผู้รับตอบก
 
 msgid "The recipient's server answered with an error."
 msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด"
-
-msgid "The address inside this link is damaged."
-msgstr "ลิงก์นี้มีที่อยู่ที่เสียหาย"
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

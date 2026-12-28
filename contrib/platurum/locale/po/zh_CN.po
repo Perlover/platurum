@@ -5687,6 +5687,9 @@ msgstr "此报价已损坏，无法读取。"
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "本应用无法支付此报价：其价格以货币标示，而非比特币金额。"
 
+msgid "The address inside this link is damaged."
+msgstr "此链接中的地址已损坏。"
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "网络设置中的代理没有响应，因此钱包无法连接。如果您使用 Tor，请检查它是否正在运行。"
 
@@ -5714,9 +5717,6 @@ msgstr "收款方的服务器返回了错误："
 
 msgid "The recipient's server answered with an error."
 msgstr "收款方的服务器返回了错误。"
-
-msgid "The address inside this link is damaged."
-msgstr "此链接中的地址已损坏。"
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

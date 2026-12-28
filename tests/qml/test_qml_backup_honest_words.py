@@ -7,6 +7,7 @@ QEChannelBackup and QEChannelGate over the stand-ins of test_qml_copy_heals (a f
 sets; the real PlayCloud over a stand-in of Play services). Expected sentences are typed here as the coordinator approved them,
 the reused ones as the catalogue has them; the time by a second implementation (`when`)."""
 import asyncio
+import os
 import tempfile
 import time
 import unittest
@@ -113,7 +114,7 @@ class TestTheCard(unittest.TestCase):
         }, {
             'missing': row(place('a', 'io'), 'missing'),
             'missing, behind': row(place('a', 'io', OLD), 'missing'),
-            'silent': row(place('a', 'io'), None),
+            'silent': row(place('a', 'io'), ()),
             'no services': row(place('d', 'no_access', uri='drive:1'), 'unavailable'),
             'no services, never written': row(dict(place('d', 'no_access', uri='drive:1'), written_ts=None), 'unavailable'),
         })
@@ -275,3 +276,87 @@ class TestTheOpeningWindow(H._Openings):
         self.assertEqual([], self.ends(log))
         g.act('gate_retry', cid.hex())
         self.assertTrue(await self.until(lambda: self.ends(log) == ['broadcast']))
+
+
+class TestTheNotesReachTheScreen(H._Openings):
+    async def test_a_missing_file_on_the_page_and_in_the_badge(self):
+        lw, b = await self.written_wallet((H.LATER, 60.0))
+        g = self.gate(lw, b)
+        b.beginEdit()
+        got = []
+        for answer in (H.NULL, H.SILENT):
+            self.phone.how['backup.txt'] = [answer]
+            await self.press(b)
+            self.assertTrue(await self.until(lambda: b._draft['places'][0]['error'] == 'io'))
+            badge = g.badge
+            got.append((b.draftPlaces[0]['status'].split('\n')[0].split(' · last')[0], badge['tone'], badge['line']))
+        b.cancelEdit()
+        self.assertEqual([(UNCHECKED, 'noaccess', 'No access to backup.txt'),
+                          ('Not checked: no answer', 'calm', 'backup.txt · updates by itself')], got)
+
+
+class TestServicesOnThePage(H.D._Offline):
+    async def test_no_services(self):
+        lw, _m, _t, b = await self.written_wallet(delays=(H.LATER,))
+        self.glue.mode = H.UNAVAILABLE
+        await self.press(b)
+        b.beginEdit()
+        status = b.draftPlaces[0]['status'].split('\n')[0]
+        b.cancelEdit()
+        self.assertEqual(NO_SERVICES, status)
+
+
+class TestAPlaceThatWasRead(H._Heals):
+    async def test_it_is_not_a_failed_check(self):
+        got = {}
+        for name in ('older', 'empty'):
+            lw, b = await self.written_wallet((H.LATER, 60.0))
+            path = os.path.join(self.dir, 'backup.txt')
+            with open(path, 'rb') as f:
+                old = f.read()
+            chan = self.new_state(lw, 1)
+            self.assertTrue(await self.until(
+                lambda: chan.channel_id.hex() in self.place(lw)['written_ids'] and 'f1' in b._verified))
+            with open(path, 'wb') as f:
+                f.write(old if name == 'older' else b'')
+            self.phone.writes['backup.txt'] = [H.NO_PFD]
+            self.assertEqual('io', await self.press(b))
+            got[name] = b.state_view().lines[0]
+            b.stop(join=3)
+        self.assertEqual([], [n for n, line in got.items() if line == UNCHECKED], got)
+
+    async def test_that_stays_known_until_our_copy_is_back(self):
+        """an older copy is read and the write fails; then the provider is silent: the last look that told anything still counts,
+        in the card, the row with its frame and the channel's own page. Then the provider is there again, and silent once more"""
+        lw, b = await self.written_wallet((H.LATER, 60.0))
+        path = os.path.join(self.dir, 'backup.txt')
+        with open(path, 'rb') as f:
+            old = f.read()
+        chan = self.new_state(lw, 1)
+        self.assertTrue(await self.until(
+            lambda: chan.channel_id.hex() in self.place(lw)['written_ids'] and 'f1' in b._verified))
+
+        def says():
+            row = b.places[0]
+            return (b.state_view().lines[0], row['status'].split(' · last')[0], row['trouble'],
+                    b.detailsFor(chan.channel_id.hex()).split('\n')[0])
+        got = []
+        with open(path, 'wb') as f:
+            f.write(old)
+        self.phone.writes['backup.txt'] = [H.NO_PFD]
+        await self.press(b)
+        got.append(says())
+        self.phone.how['backup.txt'] = [H.SILENT]
+        await self.press(b)
+        got.append(says())
+        self.phone.how.clear()
+        self.phone.writes.clear()
+        await self.press(b)
+        self.assertTrue(await self.until(lambda: 'f1' in b._verified))
+        self.assertEqual({}, b.place_notes())
+        self.phone.how['backup.txt'] = [H.SILENT]
+        await self.press(b)
+        got.append(says())
+        self.assertEqual([(CHANGED, 'Could not write', True, 'Not in the backup yet')] * 2
+                         + [(UNCHECKED, 'Not checked: no answer', False, UNCHECKED)], got)
+        self.assertEqual(1, len(b.detailsFor(chan.channel_id.hex()).split('\n')))   # and no «State not written since …»

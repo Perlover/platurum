@@ -5720,6 +5720,9 @@ msgstr "Αυτή η προσφορά είναι κατεστραμμένη κα�
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Η εφαρμογή δεν μπορεί να πληρώσει αυτή την προσφορά: η τιμή της είναι σε νόμισμα, όχι ποσό σε bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Η διεύθυνση μέσα σε αυτόν τον σύνδεσμο είναι κατεστραμμένη."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Ο μεσολαβητής (proxy) από τις ρυθμίσεις δικτύου δεν απαντά, οπότε το πορτοφόλι δεν μπόρεσε να συνδεθεί. Αν χρησιμοποιείτε το Tor, ελέγξτε ότι εκτελείται."
 
@@ -5747,9 +5750,6 @@ msgstr "Ο διακομιστής του παραλήπτη απάντησε μ�
 
 msgid "The recipient's server answered with an error."
 msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα."
-
-msgid "The address inside this link is damaged."
-msgstr "Η διεύθυνση μέσα σε αυτόν τον σύνδεσμο είναι κατεστραμμένη."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

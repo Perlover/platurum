@@ -5742,6 +5742,9 @@ msgstr "Această ofertă este deteriorată și nu poate fi citită."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplicația nu poate plăti această ofertă: prețul e stabilit într-o monedă, nu ca sumă în bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Adresa din acest link este deteriorată."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Proxy-ul din setările de rețea nu răspunde, așa că portofelul nu s-a putut conecta. Dacă folosești Tor, verifică dacă acesta rulează."
 
@@ -5769,9 +5772,6 @@ msgstr "Serverul destinatarului a răspuns cu o eroare:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Serverul destinatarului a răspuns cu o eroare."
-
-msgid "The address inside this link is damaged."
-msgstr "Adresa din acest link este deteriorată."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

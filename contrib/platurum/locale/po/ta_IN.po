@@ -5587,7 +5587,7 @@ msgid "Nodes on the way could not pass the payment on (a temporary failure). Try
 msgstr "வழியிலுள்ள நோட்களால் பணப்பரிமாற்றத்தை முன்னனுப்ப முடியவில்லை (தற்காலிகத் தோல்வி). பின்னர் மீண்டும் முயலவும்."
 
 msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
-msgstr "இணைய இணைப்பு பலவீனமாக இருந்ததால், பணப்பரிமாற்றம் உரிய நேரத்தில் நிறைவடையவில்லை. இணைப்பு மேம்பட்டதும் மீண்டும் முயலவும்."
+msgstr "இணைப்பு பலவீனமாக இருந்ததால், பணப்பரிமாற்றம் உரிய நேரத்தில் நிறைவடையவில்லை. இணைப்பு மேம்பட்டதும் மீண்டும் முயலவும்."
 
 msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
 msgstr "பெறுநர் பணப்பரிமாற்றத்தை ஏற்கவில்லை: இந்த விலைப்பட்டியல் ஏற்கெனவே செலுத்தப்பட்டிருக்கலாம், ரத்து செய்யப்பட்டிருக்கலாம் அல்லது காலாவதியாகியிருக்கலாம். பணம் உங்கள் வாலட்டுக்குத் திரும்புகிறது."
@@ -5720,6 +5720,9 @@ msgstr "இந்த ஆஃபர் சேதமடைந்துள்ளத�
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "செயலியால் இந்த ஆஃபரைச் செலுத்த முடியாது: அதன் விலை பிட்காயின் தொகையாக அல்ல, செலாவணியில் உள்ளது."
 
+msgid "The address inside this link is damaged."
+msgstr "இந்த இணைப்பில் உள்ள முகவரி சேதமடைந்துள்ளது."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "நெட்வொர்க் அமைப்புகளில் உள்ள ப்ராக்ஸி பதிலளிக்கவில்லை, எனவே வாலட்டால் இணைக்க முடியவில்லை. நீங்கள் Tor பயன்படுத்தினால், அது இயங்குகிறதா எனச் சரிபார்க்கவும்."
 
@@ -5747,9 +5750,6 @@ msgstr "பெறுநரின் சர்வர் பிழையுடன�
 
 msgid "The recipient's server answered with an error."
 msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது."
-
-msgid "The address inside this link is damaged."
-msgstr "இந்த இணைப்பில் உள்ள முகவரி சேதமடைந்துள்ளது."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

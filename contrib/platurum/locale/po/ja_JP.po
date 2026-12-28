@@ -5687,6 +5687,9 @@ msgstr "このオファーは破損していて読み取れません。"
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "このアプリではこのオファーを支払えません：価格がビットコインの金額ではなく、通貨で指定されています。"
 
+msgid "The address inside this link is damaged."
+msgstr "このリンクに含まれるアドレスが破損しています。"
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "ネットワーク設定のプロキシが応答しないため、ウォレットは接続できませんでした。Torを使用している場合は、Torが起動しているか確認してください。"
 
@@ -5714,9 +5717,6 @@ msgstr "受取人のサーバーがエラーを返しました："
 
 msgid "The recipient's server answered with an error."
 msgstr "受取人のサーバーがエラーを返しました。"
-
-msgid "The address inside this link is damaged."
-msgstr "このリンクに含まれるアドレスが破損しています。"
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

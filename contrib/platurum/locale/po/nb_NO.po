@@ -5720,6 +5720,9 @@ msgstr "Dette tilbudet er skadet og kan ikke leses."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Appen kan ikke betale dette tilbudet: prisen er oppgitt i en valuta, ikke som et beløp i bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Adressen i denne lenken er skadet."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Proxyen fra nettverksinnstillingene svarer ikke, så lommeboken kunne ikke koble til. Hvis du bruker Tor, sjekk at det kjører."
 
@@ -5747,9 +5750,6 @@ msgstr "Mottakerens server svarte med en feil:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Mottakerens server svarte med en feil."
-
-msgid "The address inside this link is damaged."
-msgstr "Adressen i denne lenken er skadet."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

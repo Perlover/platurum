@@ -12,6 +12,7 @@ from electrum.gui.qml.qedaemon import QEDaemon
 from electrum.lnchannel import ChannelBackup
 from electrum.lnutil import OnchainChannelBackupStorage
 from electrum.transaction import PartialTransaction, PartialTxInput, PartialTxOutput, Transaction, TxOutpoint
+from electrum.util import TxMinedInfo
 
 from ..test_dust_close import _Dust
 from ..test_to_remote_without_pcp import REDEEMED
@@ -169,3 +170,43 @@ class TestDeletingAWalletWithCopies(_Dust):
             'a copy': (ASKED, [CHANNELS + '\n\n' + REALLY]),
             'a copy and coins': (ASKED, [CHANNELS + '\n\n' + COINS]),
         }, got)
+
+    async def test_the_states_of_the_app(self):
+        """the watcher runs after each step: the copy is CLOSED, as in the app"""
+        copy, ctx = self.balance(0x61, 'copy', 50_000, theirs=True)
+        copy.update_onchain_state(
+            funding_txid=copy.funding_outpoint.txid,
+            funding_height=TxMinedInfo(_height=500_000, conf=1000, timestamp=1, txpos=1),
+            closing_txid=None, closing_height=TxMinedInfo(_height=-2, conf=0), keep_watching=True)
+        got = {'open': (copy.get_state().name, self.page())}
+        sweep = self.spend(self.info(copy, ctx, 'their_ctx_to_remote').txin)
+        with self.up_to_date():
+            self.mined(ctx)
+            got['closed'] = (await self.watch(copy, ctx)).name, self.page()
+            self.mined(sweep)
+            got['swept'] = (await self.watch(copy, ctx)).name, self.page()
+            self.mine_blocks(20)
+            got['over'] = (await self.watch(copy, ctx)).name, self.page()
+        self.assertEqual({'open': ('FUNDED', ASKED), 'closed': ('CLOSED', REFUSED),
+                          'swept': ('CLOSED', ASKED), 'over': ('REDEEMED', SILENT)}, got)
+
+    async def test_a_payment_not_resolved_in_a_closed_copy(self):
+        a, _b, _old = self.payment(0x62, 100_000, sent=True)
+        ctx = self.ctx_of(a)
+        first = self.first_stage([self.info(a, ctx, 'offered-htlc')])
+        to_local = self.spend(self.info(a, ctx, 'our_ctx_to_local').txin)
+        copy = self.only_a_copy(a, ctx)
+        got = []
+        with self.up_to_date():
+            for txs in ((ctx, to_local), (first,)):
+                for tx in txs:
+                    self.mined(tx)
+                got.append(((await self.watch(copy, ctx)).name, self.page()))
+        self.assertEqual([('CLOSED', ASKED), ('CLOSED', REFUSED)], got)
+
+    async def test_the_requests_first(self):
+        """«yes» to the unpaid requests is no «yes» to the channel"""
+        self.balance(0x6e, 'copy', 50_000, theirs=True)
+        with mock.patch.object(self.alice.wallet, 'get_unpaid_requests', lambda: [1]):
+            self.assertEqual((['unpaid_requests', 'balance', 'deleted'], 2), (self.page(coins=1000), len(self.texts)))
+            self.assertEqual(CHANNELS + '\n\n' + COINS, self.texts[1])

@@ -5742,6 +5742,9 @@ msgstr "Этот оффер повреждён, его невозможно пр
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Приложение не может оплатить этот оффер: его цена указана в валюте, а не суммой в биткоинах."
 
+msgid "The address inside this link is damaged."
+msgstr "Адрес внутри этой ссылки повреждён."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Прокси из настроек сети не отвечает, поэтому кошелёк не смог подключиться. Если вы пользуетесь Tor, проверьте, что он запущен."
 
@@ -5769,9 +5772,6 @@ msgstr "Сервер получателя ответил ошибкой:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Сервер получателя ответил ошибкой."
-
-msgid "The address inside this link is damaged."
-msgstr "Адрес внутри этой ссылки повреждён."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

@@ -5742,6 +5742,9 @@ msgstr "Цей офер пошкоджено, його неможливо про
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Застосунок не може сплатити цей офер: його ціну вказано у валюті, а не сумою в біткоїнах."
 
+msgid "The address inside this link is damaged."
+msgstr "Адреса в цьому посиланні пошкоджена."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Проксі з налаштувань мережі не відповідає, тому гаманець не зміг підключитися. Якщо ви користуєтеся Tor, перевірте, чи його запущено."
 
@@ -5769,9 +5772,6 @@ msgstr "Сервер одержувача відповів помилкою:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Сервер одержувача відповів помилкою."
-
-msgid "The address inside this link is damaged."
-msgstr "Адреса в цьому посиланні пошкоджена."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

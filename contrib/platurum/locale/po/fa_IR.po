@@ -5720,6 +5720,9 @@ msgstr "این پیشنهاد آسیب دیده است و خوانده نمی‌
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "برنامه نمی‌تواند این پیشنهاد را پرداخت کند: قیمت آن به یک ارز تعیین شده، نه به مقداری بیت‌کوین."
 
+msgid "The address inside this link is damaged."
+msgstr "آدرس داخل این لینک آسیب دیده است."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "پراکسی تنظیمات شبکه پاسخ نمی‌دهد، برای همین کیف پول نتوانست وصل شود. اگر از Tor استفاده می‌کنید، بررسی کنید که در حال اجرا باشد."
 
@@ -5747,9 +5750,6 @@ msgstr "سرور گیرنده با خطا پاسخ داد:"
 
 msgid "The recipient's server answered with an error."
 msgstr "سرور گیرنده با خطا پاسخ داد."
-
-msgid "The address inside this link is damaged."
-msgstr "آدرس داخل این لینک آسیب دیده است."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

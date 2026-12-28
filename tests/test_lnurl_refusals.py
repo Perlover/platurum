@@ -48,6 +48,7 @@ LNURL_500 = ('The LNURL server answered with an error:\nHTTP 500', 'Сервер
 NOT_UNDERSTOOD = ('127.0.0.1 gave an answer the wallet does not understand.',
                   'Сайт 127.0.0.1 прислал ответ, который кошелёк не понимает.')
 NOT_CONNECTED = ('Could not connect: 127.0.0.1', 'Не удалось подключиться: 127.0.0.1')
+COULD_NOT_CONNECT = ('Could not connect: {}', 'Не удалось подключиться: {}')
 PROXY = ('The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that '
          'it is running.',
          'Прокси из настроек сети не отвечает, поэтому кошелёк не смог подключиться. Если вы пользуетесь Tor, проверьте, что '
@@ -290,7 +291,17 @@ class TestTheFirstRequest(_Refusals):
         for i, (callback, expected) in enumerate((
                 ('http://pay.cb.example/cb', self.filled(NOT_SECURE, 'pay.cb.example')),   # its host, not the link's
                 ('ftp://PAY.cb.example/cb', self.filled(NOT_SECURE, 'pay.cb.example')),
-                ('pay', NOT_UNDERSTOOD), ('http://', NOT_UNDERSTOOD))):
+                ('http://xn--e1afmkfd.example/cb', self.filled(NOT_SECURE, 'xn--e1afmkfd.example')),
+                ('http://пример.example/cb', self.filled(NOT_SECURE, 'xn--e1afmkfd.example')),
+                ('http://pay_1.cb.example/cb', self.filled(NOT_SECURE, 'pay_1.cb.example')),
+                ('http://[2001:db8::1]/cb', self.filled(NOT_SECURE, '2001:db8::1')),
+                ('pay', NOT_UNDERSTOOD), ('http://', NOT_UNDERSTOOD),
+                # no host name: words of whoever runs the service
+                ('http://your wallet is out of date. write to help.example now', NOT_UNDERSTOOD),
+                ('http://ваш кошелёк устарел. пишите на help.example/cb', NOT_UNDERSTOOD),
+                ('http://pay\u202e.example/cb', NOT_UNDERSTOOD),
+                ('http://[fe80::1%your wallet is out of date]/cb', NOT_UNDERSTOOD),
+                (f'http://{"a" * 300}.example/cb', NOT_UNDERSTOOD))):
             self.a.routes[f'/cb{i}'] = (200, {}, pay_request(callback))
             await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url(f'/cb{i}'))), expected,
                             cause='This lnurl callback_url looks unsafe')
@@ -301,6 +312,28 @@ class TestTheFirstRequest(_Refusals):
                 await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), DAMAGED, cause='LNURLError(')
         await self.said(lambda: PaymentIdentifier(None, lnurl_of('https://pay.example/x')), DAMAGED,
                         cause='Invalid LNURL url', raises=aiohttp.InvalidURL('x'))
+
+    async def test_free_text_for_a_host_in_the_link(self):
+        """the words come from the QR code. Whatever became of the request, they are not in our sentence"""
+        words = 'your wallet is out of date. write to help.example now'
+        for url, raises, cause in (
+                (f'http://{words}/x', None, 'This lnurl looks unsafe'),
+                (f'https://{words}/x', aiohttp.ClientError('x'), 'LNURLError('),
+                (f'https://{words}/x', asyncio.TimeoutError(), 'LNURLError('),
+                (f'https://{words}/x', UnicodeError('x'), "UnicodeError('x')")):
+            with self.subTest(url=url[:8], raises=raises):
+                await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), DAMAGED, cause=cause, raises=raises)
+
+    async def test_a_host_that_can_be_named_when_nobody_is_there(self):
+        onion = 'a' * 56 + '.onion'
+        for url, host in ((f'http://{onion}/x', onion), ('https://пример.example/x', 'xn--e1afmkfd.example')):
+            await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), self.filled(COULD_NOT_CONNECT, host),
+                            cause='LNURLError(', raises=aiohttp.ClientError('x'))
+        # the service sends the wallet on to an address that is no host name: the link's own is named
+        elsewhere = aiohttp.ClientConnectorError(
+            SimpleNamespace(host='your wallet is out of date', port=443, ssl=True, is_ssl=True), OSError(111, 'refused'))
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url('/x'))), NOT_CONNECTED, cause='LNURLError(',
+                        raises=elsewhere)
 
     async def test_an_answer_that_is_too_long(self):
         """the real reader of the answer: it was there, so not «did not answer»"""

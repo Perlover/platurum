@@ -5742,6 +5742,9 @@ msgstr "Ta oferta jest uszkodzona i nie da się jej odczytać."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplikacja nie może opłacić tej oferty: jej cena jest podana w walucie, a nie jako kwota w bitcoinach."
 
+msgid "The address inside this link is damaged."
+msgstr "Adres w tym linku jest uszkodzony."
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Proxy z ustawień sieci nie odpowiada, więc portfel nie mógł się połączyć. Jeśli używasz Tora, sprawdź, czy jest uruchomiony."
 
@@ -5769,9 +5772,6 @@ msgstr "Serwer odbiorcy odpowiedział błędem:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Serwer odbiorcy odpowiedział błędem."
-
-msgid "The address inside this link is damaged."
-msgstr "Adres w tym linku jest uszkodzony."
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

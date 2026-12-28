@@ -5720,6 +5720,9 @@ msgstr "Այս առաջարկը վնասված է, այն հնարավոր չէ 
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Հավելվածը չի կարող վճարել այս առաջարկը: դրա գինը նշված է արժույթով, ոչ թե բիթքոյնի գումարով։"
 
+msgid "The address inside this link is damaged."
+msgstr "Այս հղման մեջ գտնվող հասցեն վնասված է։"
+
 msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
 msgstr "Ցանցի կարգավորումներում նշված պրոքսին չի պատասխանում, ուստի դրամապանակը չկարողացավ միանալ։ Եթե օգտագործում եք Tor, ստուգեք՝ արդյոք այն աշխատում է։"
 
@@ -5747,9 +5750,6 @@ msgstr "Ստացողի սերվերը պատասխանեց սխալով:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Ստացողի սերվերը պատասխանեց սխալով։"
-
-msgid "The address inside this link is damaged."
-msgstr "Այս հղման մեջ գտնվող հասցեն վնասված է։"
 
 #, python-brace-format
 msgid "The connection to {} would not be secure (no https), so the wallet did not connect."

@@ -1713,6 +1713,9 @@ class PaySession(Logger):
     PRICE_CLIMB_AFTER_FAILURES = 10
     PRICE_CLIMB_PER_FAILURE = 0.2
     MAX_PRICE_CLIMB = 5  # weaker than what a failure of the node pair or of the next node weighs, see PAIR_FAILURE_PENALTY_FACTOR
+    # Platurum (BR-700, track big-rest): see refused_pieces_last
+    PIECE_REFUSED_AFTER = 5  # refusals of our partner
+    SPLITTING_GIVEN_UP_AFTER = 6  # refusals of pieces of about half the size
 
     def __init__(
             self,
@@ -1772,6 +1775,11 @@ class PaySession(Logger):
         # Platurum (BR-721, track dry-partner): how many htlcs of the payment a node on the way had no liquidity to pass on
         # (temporary channel failure). Without those of a payment we forward.
         self.num_failed_for_liquidity = 0
+        # Platurum (BR-700, track big-rest): partner of ours -> the amounts, in msat, of the htlcs he had no liquidity to pass
+        # on, and of those he passed on but a node further on had none for. For this payment only.
+        self._refused_by_partner = defaultdict(list)  # type: Dict[bytes, List[int]]
+        self._passed_by_partner = defaultdict(list)  # type: Dict[bytes, List[int]]
+        self.num_rounds_with_refused_piece = 0  # see refused_pieces_last
         # Platurum (BR-699, track inbound-fee D5): (node, the channel an htlc arrived over, what we took for the node's
         # inbound fee there: base in msat, millionths) it refused as paid too little. For this payment only.
         self._refused_ways_in = set()  # type: Set[Tuple[bytes, ShortChannelID, int, int]]
@@ -1812,6 +1820,63 @@ class PaySession(Logger):
         if n <= 0 or n % 2 == 0:
             return 0
         return min(self.MAX_PRICE_CLIMB, self.PRICE_CLIMB_PER_FAILURE * n)
+
+    def record_failure_at_or_after_partner(self, *, route: LNPaymentRoute, sender_idx: int, amount_msat: int) -> None:
+        """Platurum (BR-700, track big-rest): the node at sender_idx had no liquidity to pass amount_msat on (a temporary
+        channel failure): our partner himself, or a node after him, and then he did pass it on"""
+        amounts = self._refused_by_partner if sender_idx == 0 else self._passed_by_partner
+        amounts[route[0].end_node].append(amount_msat)
+
+    def _is_piece_refused(self, partner: bytes, amount_msat: int) -> Tuple[bool, bool]:
+        """Platurum (BR-700): (our partner refused PIECE_REFUSED_AFTER htlcs that were at most a third larger than amount_msat;
+        and splitting is given up for it: he refused SPLITTING_GIVEN_UP_AFTER of 0.3 to 0.67 of amount_msat as well, and
+        passed on none from 0.3 of it: his channels are empty, not too small). Neither while other nodes had no liquidity for
+        this payment more often than he, all of them together: splitting is no cure for that, and takes time"""
+        refused, passed = self._refused_by_partner.get(partner, ()), self._passed_by_partner.get(partner, ())
+        if 2 * len(refused) < self.num_failed_for_liquidity:
+            return False, False
+        if sum(3 * a <= 4 * amount_msat for a in refused) < self.PIECE_REFUSED_AFTER:
+            return False, False
+        num_halves_refused = sum(30 * amount_msat <= 100 * a <= 67 * amount_msat for a in refused)
+        return True, (num_halves_refused >= self.SPLITTING_GIVEN_UP_AFTER
+                      and not any(10 * a >= 3 * amount_msat for a in passed))
+
+    def refused_pieces_last(
+            self, configs: List['SplitConfigRating'], *, sendable_msat: Mapping[bytes, int],
+    ) -> List['SplitConfigRating']:
+        """Platurum (BR-700, track big-rest): the split configurations of a round of an own payment, in the order to try them.
+        sendable_msat: what each channel of ours the round may use (by channel id) can send now.
+
+        A payment of nearly all we can send has a large part that fits one channel of ours only. If that partner's channels
+        hold less than the part, he refuses it over one channel after another, until the recipient gives the other parts
+        back. So when the configuration to be tried first has such a refused piece (_is_piece_refused, and no other channel
+        of the round could send it), the ones without any go before those with one, in every other such round. In the rounds
+        between, the order stays: a channel may hold the whole piece after all. The pieces of a split piece may be refused
+        in turn, and are split then: as far as the split goes (up to 4 parts at a time, none below MIN_PART_SIZE_MSAT).
+        Configurations are only put in another order: none is added, changed or removed. Counts the round: to be called
+        once per round (see _create_routes_returned_parts_first)."""
+        def refused_piece(sc: 'SplitConfigRating', *, given_up: bool = False) -> Optional[Tuple[bytes, int]]:
+            for (chan_id, partner), amounts_msat in sc.config.items():
+                for amount_msat in amounts_msat:
+                    if (self._is_piece_refused(partner, amount_msat) == (True, given_up)
+                            and not any(msat >= amount_msat for cid, msat in sendable_msat.items() if cid != chan_id)):
+                        return partner, amount_msat
+            return None
+
+        if not configs:
+            return configs
+        if piece := refused_piece(configs[0]):
+            self.num_rounds_with_refused_piece += 1
+            is_split = self.num_rounds_with_refused_piece % 2 == 1
+            what = 'looking for a split of it first' if is_split else 'trying it once more in this round'
+        elif piece := refused_piece(configs[0], given_up=True):
+            is_split, what = False, 'its halves were refused too: no longer split for that'
+        else:
+            return configs
+        partner, amount_msat = piece
+        self.logger.info(f"{len(self._refused_by_partner[partner])} htlcs refused by our partner {partner.hex()}, "
+                         f"a piece of {amount_msat} msat fits this channel only: {what}")
+        return sorted(configs, key=lambda sc: refused_piece(sc) is not None) if is_split else configs
 
     def maybe_raise_trampoline_fee(self, htlc_log: HtlcLog):
         if htlc_log.trampoline_fee_level == self.trampoline_fee_level:
@@ -4226,6 +4291,8 @@ class LNWallet(Logger):
                 paysession.record_failed_direction(
                     route=route, sender_idx=sender_idx,
                     amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat))
+                paysession.record_failure_at_or_after_partner(
+                    route=route, sender_idx=sender_idx, amount_msat=htlc_log.amount_msat)
             self.handle_error_code_from_failed_htlc(
                 route=route, sender_idx=sender_idx, failure_msg=failure_msg,
                 amount_msat=htlc_log.amount_msat + _blinded_fee_msat(htlc_log.blinded_path, htlc_log.amount_msat),
@@ -4890,6 +4957,7 @@ class LNWallet(Logger):
         again = []  # type: List[SentHtlcInfo]
         taken = {}  # type: Dict[bytes, Tuple[int, int]]
         rest_msat, fee_left_msat = amount_msat, budget.fee_msat
+        num_rounds_before = paysession.num_rounds_with_refused_piece
         for htlc_log in returned_parts:
             shi = await self._route_returned_part_again(
                 paysession=paysession, htlc_log=htlc_log, channels=channels, taken=taken,
@@ -4930,6 +4998,8 @@ class LNWallet(Logger):
                 for r in rest:
                     yield r
                 return
+            # (big-rest) the split of the rest came to nothing: the one below is still the same round
+            paysession.num_rounds_with_refused_piece = num_rounds_before
         async for r in self.create_routes_for_payment(
                 paysession=paysession, amount_msat=amount_msat, channels=channels, budget=budget, **kwargs):
             yield r
@@ -5062,6 +5132,15 @@ class LNWallet(Logger):
                             if paysession.routing_info is not None else frozenset()),
             **({'taken': taken} if taken else {}),
         )
+        if own_mpp and full_path is None:
+            # Platurum (BR-700, track big-rest): a piece our partner keeps refusing is split, in every other round
+            sendable_msat = {}
+            for chan in my_active_channels:
+                taken_msat, taken_slots = (taken or {}).get(chan.channel_id, (0, 0))
+                has_slot = chan.htlc_slots_left(HTLCOwner.LOCAL) > taken_slots
+                sendable_msat[chan.channel_id] = (
+                    int(chan.available_to_spend(HTLCOwner.LOCAL)) - taken_msat if has_slot else 0)
+            split_configurations = paysession.refused_pieces_last(split_configurations, sendable_msat=sendable_msat)
         # Platurum (BR-615, A4 (a), plan check E7): after a failure inside a blinded part, no path of the invoice left
         # (whatever the amount: the limits of each htlc are judged per part below)
         if (paysession.routing_info is not None and paysession.blinded_errors

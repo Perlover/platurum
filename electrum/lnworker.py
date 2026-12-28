@@ -2598,6 +2598,9 @@ class LNWallet(Logger):
         self.active_forwardings = self.db.get_dict('active_forwardings')    # type: Dict[str, List[str]]        # Dict: payment_key -> list of htlc_keys
         self.forwarding_failures = self.db.get_dict('forwarding_failures')  # type: Dict[str, Tuple[str, str]]  # Dict: payment_key -> (error_bytes, error_message)
         self.downstream_to_upstream_htlc = {}                               # type: Dict[str, str]              # Dict: htlc_key -> htlc_key (not persisted)
+        # Platurum (BR-782): the errors of a set of received htlcs that were reported already, see Peer._on_htlc_set_error
+        self.reported_htlc_set_errors = {}  # type: Dict[str, Set[Tuple[type, str, int]]]  # payment_key -> (type, file, line)
+        self.cleanup_mpp()  # what an older version, or one that was killed, has left in the wallet file
 
         # k: payment_hashes of htlcs that we should not expire even if we don't know the preimage
         # v: If `None` the htlcs won't get expired and potentially get timed out in a force close.
@@ -3009,7 +3012,7 @@ class LNWallet(Logger):
             self.save_channel(chan)
         self.clear_invoices_cache()
         if chan._state == ChannelState.REDEEMED:
-            self.maybe_cleanup_mpp(chan)
+            self.cleanup_mpp()
         util.trigger_callback('channel', self.wallet, chan)
 
     def save_channel(self, chan: Channel):
@@ -5951,34 +5954,46 @@ class LNWallet(Logger):
         total = sum([mpp_htlc.htlc.amount_msat for mpp_htlc in mpp_status.htlcs])
         return total
 
-    def maybe_cleanup_mpp(
-            self,
-            chan: Channel,
-    ) -> None:
+    def cleanup_mpp(self) -> None:
         """
-        Remove all remaining mpp htlcs of the given channel after closing.
+        Remove the htlcs of ended channels from the sets of received htlcs, and the sets that have none left.
         Usually they get removed in htlc_switch after all htlcs of the set are resolved,
         however if there is a force close with pending htlcs they need to be removed after the channel
         is closed.
+        Platurum (BR-782): in whatever state the set is. No peer might have connected between the arrival of the htlcs
+        and the end of their channel, and then the set is still WAITING.
+        Called when a channel gets REDEEMED or is removed, and when the wallet is opened.
         """
-        # only cleanup when channel is REDEEMED as mpp set is still required for lnsweep
-        assert chan._state == ChannelState.REDEEMED
         for payment_key_hex, mpp_status in list(self.received_mpp_htlcs.items()):
-            htlcs_to_remove = [htlc for htlc in mpp_status.htlcs if htlc.channel_id == chan.channel_id]
-            new_htlcs = set(mpp_status.htlcs)
-            for stale_mpp_htlc in htlcs_to_remove:
-                assert mpp_status.resolution != RecvMPPResolution.WAITING
-                self.logger.info(f'maybe_cleanup_mpp: removing htlc of MPP {payment_key_hex}')
-                new_htlcs.remove(stale_mpp_htlc)
-            if htlcs_to_remove:
-                mpp_status = mpp_status._replace(htlcs=frozenset(new_htlcs))
-                self.received_mpp_htlcs[payment_key_hex] = mpp_status  # save changes to db
-            if len(mpp_status.htlcs) == 0:
-                self.logger.info(f'maybe_cleanup_mpp: removing mpp {payment_key_hex}')
-                del self.received_mpp_htlcs[payment_key_hex]
-                self.maybe_cleanup_forwarding(payment_key_hex)
+            try:
+                kept = frozenset(
+                    mpp_htlc for mpp_htlc in mpp_status.htlcs if self._is_mpp_htlc_still_needed(mpp_status, mpp_htlc))
+                if len(kept) == len(mpp_status.htlcs) > 0:
+                    continue
+                self.logger.info(f'cleanup_mpp: {mpp_status.resolution.name} MPP {payment_key_hex}: '
+                                 f'keeping {len(kept)} of {len(mpp_status.htlcs)} htlcs')
+                if kept:
+                    self.received_mpp_htlcs[payment_key_hex] = mpp_status._replace(htlcs=kept)
+                else:
+                    del self.received_mpp_htlcs[payment_key_hex]
+                    self.maybe_cleanup_forwarding(payment_key_hex)
+            except Exception:
+                # one damaged set must not keep the wallet from opening, nor the other sets from being cleaned
+                self.logger.exception(f'cleanup_mpp: cannot clean MPP {payment_key_hex}')
+
+    def _is_mpp_htlc_still_needed(self, mpp_status: ReceivedMPPStatus, mpp_htlc: ReceivedMPPHtlc) -> bool:
+        chan = self._channels.get(mpp_htlc.channel_id)
+        if chan is None:
+            return False
+        if not chan.is_redeemed():
+            return True  # to be settled or failed, or lnsweep needs the set
+        # A REDEEMED channel can be CLOSED again (see reopen_redeemed_channel). lnsweep then reveals the preimage of a set
+        # that is complete, or one that is public already: that one it does not need the set for.
+        return (mpp_status.resolution in (RecvMPPResolution.COMPLETE, RecvMPPResolution.SETTLING)
+                and not self.is_preimage_public(mpp_status.get_payment_hash()))
 
     def maybe_cleanup_forwarding(self, payment_key_hex: str) -> None:
+        self.reported_htlc_set_errors.pop(payment_key_hex, None)
         self.active_forwardings.pop(payment_key_hex, None)
         self.forwarding_failures.pop(payment_key_hex, None)
 
@@ -7140,6 +7155,8 @@ class LNWallet(Logger):
         with self.lock:
             self._channels.pop(chan_id)
             self.db.get('channels').pop(chan_id.hex())
+        # (the sets of received htlcs belong to the asyncio thread, and the GUI can call this from its own)
+        util.run_sync_function_on_asyncio_thread(self.cleanup_mpp, block=False)
         self.lnwatcher.remove_callback(chan.funding_outpoint.to_str())
         self.wallet.set_reserved_addresses_for_chan(chan, reserved=False)
         if self.channel_watch_filler is not None:  # Platurum (BR-135)

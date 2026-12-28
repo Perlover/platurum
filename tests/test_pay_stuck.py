@@ -255,17 +255,14 @@ class TestPayStuck(test_lnpeer.TestPeer):
             h, invoice = self._invoice(A + B)
             task = asyncio.ensure_future(self._pay(invoice))
             self.assertTrue(await self._until(lambda: len(self.held) == 2))
-            # (path finding, not the split, chooses the channel of a part: the partner that holds A is the one to answer)
-            first, second = (self._of(A), self._of(B)) if self._of(A)['peer'] is self.graph.peers[('bob', 'alice')] \
-                else (self._of(B), self._of(A))
-            self._answer((first, b''))
+            self._answer((self._of(A), b''))
             self.assertIs(False, await task)
             self.assertEqual(PR_INFLIGHT, self.alice.get_invoice_status(invoice))
             self.assertEqual(T_ON_THE_WAY, self.alice.held_payment_failure(h))
             with self.assertRaises(PaymentFailure):
                 await self.alice.pay_invoice(invoice)
             self.assertEqual(2, len(self._sent(h)))
-            self._answer((second, OnionFailureCode.TEMPORARY_CHANNEL_FAILURE))
+            self._answer((self._of(B), OnionFailureCode.TEMPORARY_CHANNEL_FAILURE))
             self.assertTrue(await self._until(lambda: self.alice.get_invoice_status(invoice) == PR_FAILED))
             self.assertEqual((0, 0, 0), self._slots_and_money_free())
             self.assertEqual([T_ON_THE_WAY], self._reasons(h))
@@ -379,6 +376,35 @@ class TestPayStuck(test_lnpeer.TestPeer):
             self.assertIs(True, await self._pay(invoice))
             self.assertTrue(await self._dave_got(h))
             self.assertEqual([], self.broken)
+            raise Done()
+        await self._run(scenario)
+
+    async def test_e6_a_part_comes_back_without_a_reason_after_the_payment_has_ended(self):
+        """Two parts, A over bob and B over carol. bob's answer (nobody can read it) ends the payment while carol holds B;
+        then carol fails B with a reason of 0 bytes. Expected: on the way until then; then failed, in the words the payment
+        ended with, told once; nothing of it is left; the invoice can be paid again, and is."""
+        self._setup()
+        self.splits = {A + B: [(self.chan_ab, [A]), (self.chan_ac, [B])]}
+        self.holding = {'bob', 'carol'}
+
+        async def scenario():
+            h, invoice = self._invoice(A + B)
+            task = asyncio.ensure_future(self._pay(invoice))
+            self.assertTrue(await self._until(lambda: len(self.held) == 2))
+            self._answer((self._of(A), bytes(292)))
+            self.assertIs(False, await task)
+            self.assertEqual(PR_INFLIGHT, self.alice.get_invoice_status(invoice))
+            self.assertEqual([], self._reasons(h))
+            self._answer((self._of(B), b''))
+            self.assertTrue(await self._until(lambda: not self.alice.has_unresolved_sent_htlcs(h)))
+            self.assertTrue(await self._until(lambda: self.alice.get_invoice_status(invoice) == PR_FAILED))
+            self.assertEqual([T_ON_THE_WAY], self._reasons(h))
+            self.assertEqual((0, 0, 0), self._slots_and_money_free())
+            self.assertEqual([], self.broken)
+            self.holding = set()
+            self.assertIs(True, await self._pay(invoice))
+            self.assertTrue(await self._dave_got(h))
+            self.assertEqual(4, len(self._sent(h)))
             raise Done()
         await self._run(scenario)
 

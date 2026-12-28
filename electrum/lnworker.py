@@ -6229,7 +6229,7 @@ class LNWallet(Logger):
             # if yes, wait until the bucket completely failed
             route = shi.route
             if error_bytes or failure_message is None:
-                # (Platurum, BR-789: also a reason of 0 bytes: as any other that cannot be decoded)
+                # (Platurum, BR-789: also a reason of 0 bytes, or none kept: as any other that cannot be decoded)
                 # TODO "decode_onion_error" might raise, catch and maybe blacklist/penalise someone?
                 try:
                     failure_message, sender_idx = decode_onion_error(

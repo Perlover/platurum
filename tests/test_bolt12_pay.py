@@ -443,7 +443,7 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertEqual([0, 1], self.sent_paths())
         self.assertEqual(1, self.requests)
 
-    async def _one_hop_answer(self, code, name):
+    async def _one_hop_answer(self, code, reason):
         self._setup(DIRECT)
         self._fake_requests()
         a, b = blinded_path(self.ip, payinfo(), hops=1), blinded_path(self.ip, payinfo(base=10), hops=1)
@@ -454,19 +454,21 @@ class TestBolt12Payment(test_lnpeer.TestPeer):
         self.assertEqual(False, result[0])
         self.assertEqual([0], self.sent_paths())
         self.assertEqual(1, self.requests)
-        self.assertEqual([(item[0].invoice_payment_hash.hex(), f'payment destination reported error: {name}')],
-                         self.reasons)
+        self.assertEqual([(item[0].invoice_payment_hash.hex(), reason)], self.reasons)
 
     async def test_r3_on_a_path_of_one_node_the_recipients_answer_ends_the_payment(self):
         """A4 arrow 3: paths A and B of ONE hop (ip is the recipient). ip answers
         incorrect_or_unknown_payment_details: the payment ends with ip's answer as the reason; B is never tried, no new
         request."""
-        await self._one_hop_answer(OnionFailureCode.INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS,
-                                   'INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS')
+        await self._one_hop_answer(
+            OnionFailureCode.INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS,
+            'The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money '
+            'returns to your wallet.')
 
     async def test_r3b_on_a_path_of_one_node_even_invalid_onion_blinding_ends_the_payment(self):
         """A4 arrow 3: as r3, ip answering invalid_onion_blinding: still the recipient's answer"""
-        await self._one_hop_answer(OnionFailureCode.INVALID_ONION_BLINDING, 'INVALID_ONION_BLINDING')
+        await self._one_hop_answer(
+            OnionFailureCode.INVALID_ONION_BLINDING, 'payment destination reported error: INVALID_ONION_BLINDING')
 
     async def test_r4_a_failure_before_the_introduction_node_keeps_the_path(self):
         """A4 arrow 4: alice -- x -- ip and alice -- y -- ip; one path A (two hops from ip). x answers

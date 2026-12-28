@@ -505,6 +505,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "В этой версии приложения нет Google Диска. Сохраните копию в файл."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Копию сейчас не удалось проверить. Кошелёк повторит сам."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Сервисы Google Play на этом телефоне сейчас недоступны. Копия на Google Диске обновится, когда они заработают."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -522,8 +530,8 @@ msgstr "{}: доступ к аккаунту отозван. Новые изме
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: файла нет или разрешение отозвано. Новые изменения — только на этом телефоне."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: файл не найден или разрешение отозвано. Новые изменения — только на этом телефоне."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -577,6 +585,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Изменения ожидают сохранения"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Кошелёк ещё не разблокирован — копия запишется после разблокировки."
 
@@ -588,6 +600,10 @@ msgstr "В месте копии — каналы, которых нет в эт
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "{}: сюда пишет другое устройство с этим кошельком. Ничего не перезаписано. Каналы того устройства можно добавить через «Вернуть средства Lightning»."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -618,10 +634,6 @@ msgstr "Ожидает записи"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Сохранить сейчас"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Изменения ожидают сохранения"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -700,8 +712,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Нет доступа: доступ к Google Диску отозван"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Нет доступа: файла нет или разрешение отозвано"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Нет доступа: файл не найден или разрешение отозвано"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -737,6 +749,10 @@ msgstr "Не удалось записать"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Не проверено: нет ответа"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Последняя запись"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1111,10 +1127,6 @@ msgstr "Транзакция открытия не прошла проверку
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Транзакция открытия не отправлена: этот канал уже не открыть. Отмените открытие — средства на месте."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5595,6 +5607,12 @@ msgstr "Получатель не получил вовремя всю сумм�
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Узлы по пути не смогли передать платёж дальше (временный сбой). Попробуйте позже."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Связь была слабой, и платёж не успел пройти. Попробуйте снова, когда связь станет лучше."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Получатель не принял платёж: возможно, этот счёт уже оплачен, отменён или срок его действия истёк. Деньги возвращаются в ваш кошелёк."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Причина неизвестна: приложение было закрыто, пока платёж был в пути."
 
@@ -5724,6 +5742,9 @@ msgstr "Этот оффер повреждён, его невозможно пр
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Приложение не может оплатить этот оффер: его цена указана в валюте, а не суммой в биткоинах."
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Прокси из настроек сети не отвечает, поэтому кошелёк не смог подключиться. Если вы пользуетесь Tor, проверьте, что он запущен."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5748,6 +5769,13 @@ msgstr "Сервер получателя ответил ошибкой:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Сервер получателя ответил ошибкой."
+
+msgid "The address inside this link is damaged."
+msgstr "Адрес внутри этой ссылки повреждён."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Соединение с {} было бы незащищённым (без https), поэтому кошелёк не стал подключаться."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Оплата офферов BOLT12 пока не поддерживается в версии для компьютера."
@@ -8106,10 +8134,6 @@ msgstr "Android дал кошельку доступ только к этому 
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Последняя запись"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

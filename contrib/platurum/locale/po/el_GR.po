@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Αυτή η έκδοση της εφαρμογής δεν έχει Google Drive. Αποθηκεύστε το αντίγραφο ασφαλείας σε αρχείο."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Δεν ήταν δυνατός ο έλεγχος του αντιγράφου ασφαλείας αυτή τη στιγμή. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Οι υπηρεσίες Google Play δεν είναι διαθέσιμες τώρα σε αυτό το τηλέφωνο. Το αντίγραφο ασφαλείας στο Google Drive θα ενημερωθεί μόλις λειτουργήσουν ξανά."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: η πρόσβαση στον λογαριασμό ανακλήθηκ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: το αρχείο δεν υπάρχει πια ή δεν επιτρέπεται πλέον η πρόσβαση. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: το αρχείο δεν βρέθηκε ή δεν επιτρέπεται πλέον η πρόσβαση. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Αλλαγές σε αναμονή αποθήκευσης"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Το πορτοφόλι δεν έχει ξεκλειδωθεί ακόμη: το αντίγραφο ασφαλείας θα γραφτεί μόλις ξεκλειδωθεί."
 
@@ -586,6 +598,10 @@ msgstr "Η τοποθεσία του αντιγράφου περιέχει κα�
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Μια άλλη συσκευή με αυτό το πορτοφόλι γράφει στο {}. Τίποτα δεν αντικαθίσταται. Τα κανάλια της μπορούν να προστεθούν μέσω «Ανάκτηση κεφαλαίων Lightning»."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Αναμονή εγγραφής"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Αποθήκευση τώρα"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Αλλαγές σε αναμονή αποθήκευσης"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Χωρίς πρόσβαση: η πρόσβαση στο Google Drive ανακλήθηκε"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Χωρίς πρόσβαση: το αρχείο δεν υπάρχει πια ή δεν επιτρέπεται πλέον η πρόσβαση"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Χωρίς πρόσβαση: το αρχείο δεν βρέθηκε ή δεν επιτρέπεται πλέον η πρόσβαση"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Η εγγραφή απέτυχε"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Δεν ελέγχθηκε: καμία απάντηση"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Τελευταία εγγραφή"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "Η συναλλαγή ανοίγματος δεν πέρασε τον έ
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Η συναλλαγή ανοίγματος δεν στάλθηκε: αυτό το κανάλι δεν μπορεί πλέον να ανοίξει. Ακυρώστε το άνοιγμα: τα κεφάλαιά σας δεν μετακινήθηκαν."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "Ο παραλήπτης δεν έλαβε ολόκληρο το ποσό
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Κόμβοι στη διαδρομή δεν μπόρεσαν να προωθήσουν την πληρωμή (προσωρινή αποτυχία). Δοκιμάστε ξανά αργότερα."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Η σύνδεση ήταν αδύναμη, οπότε η πληρωμή δεν ολοκληρώθηκε εγκαίρως. Δοκιμάστε ξανά όταν η σύνδεση είναι καλύτερη."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Ο παραλήπτης δεν δέχτηκε την πληρωμή: αυτό το παραστατικό μπορεί να έχει ήδη πληρωθεί, ακυρωθεί ή λήξει. Τα χρήματα επιστρέφουν στο πορτοφόλι σας."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Η αιτία είναι άγνωστη: η εφαρμογή έκλεισε ενώ η πληρωμή ήταν καθ' οδόν."
 
@@ -5702,6 +5720,9 @@ msgstr "Αυτή η προσφορά είναι κατεστραμμένη κα�
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Η εφαρμογή δεν μπορεί να πληρώσει αυτή την προσφορά: η τιμή της είναι σε νόμισμα, όχι ποσό σε bitcoin."
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Ο μεσολαβητής (proxy) από τις ρυθμίσεις δικτύου δεν απαντά, οπότε το πορτοφόλι δεν μπόρεσε να συνδεθεί. Αν χρησιμοποιείτε το Tor, ελέγξτε ότι εκτελείται."
+
 msgid "Error parsing URI"
 msgstr "Σφάλμα ανάλυσης URI"
 
@@ -5726,6 +5747,13 @@ msgstr "Ο διακομιστής του παραλήπτη απάντησε μ�
 
 msgid "The recipient's server answered with an error."
 msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα."
+
+msgid "The address inside this link is damaged."
+msgstr "Η διεύθυνση μέσα σε αυτόν τον σύνδεσμο είναι κατεστραμμένη."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Η σύνδεση με το {} δεν θα ήταν ασφαλής (χωρίς https), οπότε το πορτοφόλι δεν συνδέθηκε."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Η πληρωμή προσφορών BOLT12 δεν υποστηρίζεται ακόμη στον υπολογιστή."
@@ -8068,10 +8096,6 @@ msgstr "Το Android έδωσε στο πορτοφόλι πρόσβαση μό�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Τελευταία εγγραφή"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

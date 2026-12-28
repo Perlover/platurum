@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Тази версия на приложението няма Google Диск. Запазете резервното копие във файл."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Резервното копие не можа да бъде проверено сега. Портфейлът ще опита отново сам."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Услугите за Google Play в момента не са достъпни на този телефон. Резервното копие в Google Диск ще се обнови, когато те отново заработят."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: достъпът до акаунта е отнет. Новите п�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: файлът липсва или вече няма разрешение за него. Новите промени са само на този телефон."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: файлът не е намерен или вече няма разрешение за него. Новите промени са само на този телефон."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "Преглед"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Промени чакат запазване"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Портфейлът още не е отключен: резервното копие ще се запише, щом бъде отключен."
 
@@ -586,6 +598,10 @@ msgstr "В мястото на копието има канали, които т
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Друго устройство с този портфейл записва в {}. Нищо не е презаписано. Каналите му може да се добавят чрез „Връщане на Lightning средствата“."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Чака запис"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Запази сега"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Промени чакат запазване"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Няма достъп: достъпът до Google Диск е отнет"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Няма достъп: файлът липсва или вече няма разрешение за него"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Няма достъп: файлът не е намерен или вече няма разрешение за него"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Неуспешен запис"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Не е проверено: няма отговор"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Последен запис"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "Транзакцията за отваряне не мина прове�
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Транзакцията за отваряне не е изпратена: този канал вече не може да бъде отворен. Отменете отварянето: средствата ви не са преместени."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "Получателят не получи цялата сума навр�
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Възлите по пътя не успяха да предадат плащането нататък (временна грешка). Опитайте отново по-късно."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Връзката беше слаба, затова плащането не успя да мине навреме. Опитайте отново, когато връзката е по-добра."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Получателят не прие плащането: възможно е тази фактура вече да е платена, отменена или изтекла. Парите се връщат в портфейла ви."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Причината е неизвестна: приложението беше затворено, докато плащането беше в движение."
 
@@ -5702,6 +5720,9 @@ msgstr "Тази оферта е повредена и не може да се �
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Приложението не може да плати тази оферта: цената ѝ е посочена във валута, а не като сума в биткойни."
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Проксито от мрежовите настройки не отговаря, затова портфейлът не можа да се свърже. Ако използвате Tor, проверете дали работи."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5726,6 +5747,13 @@ msgstr "Сървърът на получателя отговори с греш�
 
 msgid "The recipient's server answered with an error."
 msgstr "Сървърът на получателя отговори с грешка."
+
+msgid "The address inside this link is damaged."
+msgstr "Адресът в тази връзка е повреден."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Връзката със сайта {} нямаше да е защитена (без https), затова портфейлът не се свърза."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Плащането на BOLT12 оферти още не се поддържа във версията за компютър."
@@ -8068,10 +8096,6 @@ msgstr "Android е дал на портфейла достъп само до т�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Последен запис"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

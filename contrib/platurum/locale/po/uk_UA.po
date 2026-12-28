@@ -505,6 +505,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "У цій версії застосунку Google Диск відсутній. Збережіть копію у файл."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Копію зараз не вдалося перевірити. Гаманець повторить сам."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Сервіси Google Play зараз недоступні на цьому телефоні. Копія на Google Диску оновиться, коли вони знову запрацюють."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -522,8 +530,8 @@ msgstr "{}: доступ до облікового запису відклика
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: файлу немає або доступ до нього більше не дозволено. Нові зміни — лише на цьому телефоні."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: файл не знайдено або доступ до нього більше не дозволено. Нові зміни — лише на цьому телефоні."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -577,6 +585,10 @@ msgid "View"
 msgstr "Переглянути"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Зміни очікують збереження"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Гаманець ще не розблоковано — копію буде записано після розблокування."
 
@@ -588,6 +600,10 @@ msgstr "У місці копії є канали, яких немає в цьо�
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "У {} записує інший пристрій із цим гаманцем. Нічого не перезаписано. Його канали можна додати через «Повернути кошти Lightning»."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -618,10 +634,6 @@ msgstr "Очікує запису"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Зберегти зараз"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Зміни очікують збереження"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -700,8 +712,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Немає доступу: доступ до Google Диска відкликано"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Немає доступу: файлу немає або доступ більше не дозволено"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Немає доступу: файл не знайдено або доступ більше не дозволено"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -737,6 +749,10 @@ msgstr "Не вдалося записати"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Не перевірено: немає відповіді"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Останній запис"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1111,10 +1127,6 @@ msgstr "Транзакція відкриття не пройшла переві
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Транзакцію відкриття не надіслано: цей канал уже не відкрити. Скасуйте відкриття — кошти на місці."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5595,6 +5607,12 @@ msgstr "Одержувач не отримав усю суму вчасно й �
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Вузли на шляху не змогли передати платіж далі (тимчасовий збій). Спробуйте пізніше."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Звʼязок був слабким, тому платіж не встиг пройти. Спробуйте знову, коли звʼязок стане кращим."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Одержувач не прийняв платіж: можливо, цей рахунок уже сплачено, скасовано або термін його дії закінчився. Гроші повертаються на ваш гаманець."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Причина невідома: застосунок було закрито, поки платіж був у дорозі."
 
@@ -5724,6 +5742,9 @@ msgstr "Цей офер пошкоджено, його неможливо про
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Застосунок не може сплатити цей офер: його ціну вказано у валюті, а не сумою в біткоїнах."
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Проксі з налаштувань мережі не відповідає, тому гаманець не зміг підключитися. Якщо ви користуєтеся Tor, перевірте, чи його запущено."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5748,6 +5769,13 @@ msgstr "Сервер одержувача відповів помилкою:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Сервер одержувача відповів помилкою."
+
+msgid "The address inside this link is damaged."
+msgstr "Адреса в цьому посиланні пошкоджена."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Підключення до сайту {} було б незахищеним (без https), тому гаманець не підключився."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Оплата оферів BOLT12 у версії для компʼютера поки не підтримується."
@@ -8097,10 +8125,6 @@ msgstr "Android дав гаманцю доступ лише до цього фа
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Останній запис"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

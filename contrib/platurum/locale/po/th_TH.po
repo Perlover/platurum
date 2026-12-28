@@ -501,6 +501,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "แอปเวอร์ชันนี้ไม่มี Google ไดรฟ์ บันทึกข้อมูลสำรองไว้ในไฟล์"
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "ตรวจสอบข้อมูลสำรองไม่ได้ในขณะนี้ กระเป๋าเงินจะลองอีกครั้งเอง"
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "บริการ Google Play ใช้งานไม่ได้บนโทรศัพท์เครื่องนี้ในขณะนี้ ข้อมูลสำรองใน Google ไดรฟ์จะอัปเดตเมื่อบริการกลับมาทำงานอีกครั้ง"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -518,8 +526,8 @@ msgstr "{}: สิทธิ์เข้าถึงบัญชีถูกเ�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: ไม่มีไฟล์แล้วหรือไม่ได้รับอนุญาตอีกต่อไป การเปลี่ยนแปลงใหม่อยู่บนโทรศัพท์เครื่องนี้เท่านั้น"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: ไม่พบไฟล์หรือไม่ได้รับอนุญาตอีกต่อไป การเปลี่ยนแปลงใหม่อยู่บนโทรศัพท์เครื่องนี้เท่านั้น"
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -573,6 +581,10 @@ msgid "View"
 msgstr "ดู"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "การเปลี่ยนแปลงรอการบันทึก"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "กระเป๋าเงินยังไม่ได้ปลดล็อก: จะเขียนข้อมูลสำรองเมื่อปลดล็อกแล้ว"
 
@@ -584,6 +596,10 @@ msgstr "ที่เก็บข้อมูลสำรองมีช่อง
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "อุปกรณ์อื่นที่มีกระเป๋าเงินนี้กำลังเขียนลง {} ไม่มีอะไรถูกเขียนทับ เพิ่มช่องทางของอุปกรณ์นั้นได้ด้วย “รับเงิน Lightning ของคุณคืน”"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr "ข้อมูลสำรองของช่องทาง"
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -614,10 +630,6 @@ msgstr "รอการเขียน"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "บันทึกเดี๋ยวนี้"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "การเปลี่ยนแปลงรอการบันทึก"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -694,8 +706,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "เข้าถึงไม่ได้: สิทธิ์เข้าถึง Google ไดรฟ์ถูกเพิกถอนแล้ว"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "เข้าถึงไม่ได้: ไม่มีไฟล์แล้วหรือไม่ได้รับอนุญาตอีกต่อไป"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "เข้าถึงไม่ได้: ไม่พบไฟล์หรือไม่ได้รับอนุญาตอีกต่อไป"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -731,6 +743,10 @@ msgstr "เขียนไม่ได้"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "ยังไม่ได้ตรวจสอบ: ไม่มีการตอบกลับ"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "เขียนล่าสุด"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1093,10 +1109,6 @@ msgstr "ธุรกรรมเปิดช่องทางไม่ผ่า
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "ไม่ได้ส่งธุรกรรมเปิดช่องทาง: เปิดช่องทางนี้ไม่ได้อีกแล้ว โปรดยกเลิกการเปิดช่องทาง: เงินของคุณยังอยู่ที่เดิม"
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr "ข้อมูลสำรองของช่องทาง"
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5553,6 +5565,12 @@ msgstr "ผู้รับไม่ได้รับจำนวนเงิน
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "โหนดระหว่างทางไม่สามารถส่งต่อการชำระเงินได้ (ขัดข้องชั่วคราว) โปรดลองอีกครั้งภายหลัง"
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "สัญญาณอินเทอร์เน็ตอ่อน การชำระเงินจึงไม่สำเร็จภายในเวลาที่กำหนด โปรดลองอีกครั้งเมื่อสัญญาณดีขึ้น"
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "ผู้รับไม่ยอมรับการชำระเงิน: ใบแจ้งหนี้นี้อาจชำระไปแล้ว ถูกยกเลิก หรือหมดอายุ เงินกำลังกลับเข้ากระเป๋าเงินของคุณ"
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "ไม่ทราบสาเหตุ: แอปถูกปิดขณะที่การชำระเงินอยู่ระหว่างทาง"
 
@@ -5680,6 +5698,9 @@ msgstr "ข้อเสนอนี้เสียหายและอ่าน
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "แอปชำระข้อเสนอนี้ไม่ได้: ราคากำหนดเป็นสกุลเงิน ไม่ใช่จำนวนบิตคอยน์"
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "พร็อกซีในการตั้งค่าเครือข่ายไม่ตอบสนอง กระเป๋าเงินจึงเชื่อมต่อไม่ได้ หากคุณใช้ Tor โปรดตรวจสอบว่า Tor กำลังทำงานอยู่"
+
 msgid "Error parsing URI"
 msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ URI"
 
@@ -5704,6 +5725,13 @@ msgstr "เซิร์ฟเวอร์ของผู้รับตอบก
 
 msgid "The recipient's server answered with an error."
 msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด"
+
+msgid "The address inside this link is damaged."
+msgstr "ลิงก์นี้มีที่อยู่ที่เสียหาย"
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "การเชื่อมต่อกับ {} จะไม่ปลอดภัย (ไม่มี https) กระเป๋าเงินจึงไม่ได้เชื่อมต่อ"
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "เวอร์ชันคอมพิวเตอร์ยังไม่รองรับการชำระข้อเสนอ BOLT12"
@@ -8030,10 +8058,6 @@ msgstr "Android ให้กระเป๋าเงินเข้าถึง�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "ไฟล์"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "เขียนล่าสุด"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

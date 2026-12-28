@@ -493,6 +493,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "このバージョンのアプリにはGoogle ドライブがありません。バックアップはファイルに保存してください。"
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "今回はバックアップを確認できませんでした。ウォレットが自動で再試行します。"
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "現在、このスマートフォンでは Google Play 開発者サービスを利用できません。サービスが再び動作するようになると、Google ドライブのバックアップが更新されます。"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -510,8 +518,8 @@ msgstr "{}：アカウントへのアクセス権が取り消されました。�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}：ファイルがないか、アクセスが許可されなくなりました。新しい変更はこのスマートフォンにしかありません。"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}：ファイルが見つからないか、アクセスが許可されなくなりました。新しい変更はこのスマートフォンにしかありません。"
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -565,6 +573,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "保存待ちの変更"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "ウォレットはまだロック解除されていません：解除されるとバックアップが書き込まれます。"
 
@@ -576,6 +588,10 @@ msgstr "バックアップの保存先に、このウォレットにないチャ
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "このウォレットを使う別のデバイスが{}に書き込んでいます。何も上書きされていません。そのチャネルは「ライトニングの資金を取り戻す」で追加できます。"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -606,10 +622,6 @@ msgstr "書き込み待ち"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "今すぐ保存"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "保存待ちの変更"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -686,8 +698,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "アクセスできません：Google ドライブへのアクセス権が取り消されました"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "アクセスできません：ファイルがないか、アクセスが許可されなくなりました"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "アクセスできません：ファイルが見つからないか、アクセスが許可されなくなりました"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -723,6 +735,10 @@ msgstr "書き込めませんでした"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "未確認：応答なし"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "最終書き込み"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1085,10 +1101,6 @@ msgstr "オープンのトランザクションは署名の検証に失敗し、
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "オープンのトランザクションは送信されていません：このチャネルはもうオープンできません。オープンをキャンセルしてください：資金は移動していません。"
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5542,6 +5554,12 @@ msgstr "受取人は時間内に全額を受け取れず、各部分を返却し
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "ルート上のノードが支払いを転送できませんでした（一時的な障害）。後でもう一度お試しください。"
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "通信状態が悪かったため、支払いは時間内に完了しませんでした。通信状態が良くなってから、もう一度お試しください。"
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "受取人が支払いを受け付けませんでした：この請求書は、支払い済み、キャンセル済み、または期限切れの可能性があります。資金はウォレットに戻ります。"
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "原因は不明です：支払いの送金途中にアプリが閉じられました。"
 
@@ -5669,6 +5687,9 @@ msgstr "このオファーは破損していて読み取れません。"
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "このアプリではこのオファーを支払えません：価格がビットコインの金額ではなく、通貨で指定されています。"
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "ネットワーク設定のプロキシが応答しないため、ウォレットは接続できませんでした。Torを使用している場合は、Torが起動しているか確認してください。"
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5693,6 +5714,13 @@ msgstr "受取人のサーバーがエラーを返しました："
 
 msgid "The recipient's server answered with an error."
 msgstr "受取人のサーバーがエラーを返しました。"
+
+msgid "The address inside this link is damaged."
+msgstr "このリンクに含まれるアドレスが破損しています。"
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "{}への接続は保護されない（httpsなし）ため、ウォレットは接続しませんでした。"
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "デスクトップ版ではBOLT12オファーの支払いにまだ対応していません。"
@@ -7991,10 +8019,6 @@ msgstr "Android がウォレットに許可したのはこのファイルだけ�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "最終書き込み"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

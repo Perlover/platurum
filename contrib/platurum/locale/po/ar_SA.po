@@ -509,6 +509,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "لا يتضمن هذا الإصدار من التطبيق Google Drive. احفظ النسخة الاحتياطية في ملف."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "تعذّر التحقق من النسخة الاحتياطية الآن. ستعيد المحفظة المحاولة بنفسها."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "خدمات Google Play غير متاحة على هذا الهاتف الآن. ستُحدَّث النسخة الاحتياطية في Google Drive عندما تعمل هذه الخدمات من جديد."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -526,8 +534,8 @@ msgstr "{}: أُلغي إذن الوصول إلى الحساب. التغييرا
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: الملف غير موجود أو لم يعد الوصول إليه مسموحًا. التغييرات الجديدة على هذا الهاتف فقط."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: لم يُعثر على الملف أو لم يعد الوصول إليه مسموحًا. التغييرات الجديدة على هذا الهاتف فقط."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -581,6 +589,10 @@ msgid "View"
 msgstr "عرض"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "تغييرات في انتظار الحفظ"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "لم يُلغَ قفل المحفظة بعد: ستُكتب النسخة الاحتياطية بعد إلغاء القفل."
 
@@ -592,6 +604,10 @@ msgstr "يحتوي مكان النسخة الاحتياطية على قنوات 
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "جهاز آخر عليه هذه المحفظة يكتب في {}. لم يُكتب فوق أي شيء. يمكن إضافة قنواته عبر «استعادة أموال Lightning»."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -622,10 +638,6 @@ msgstr "في انتظار الكتابة"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "حفظ الآن"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "تغييرات في انتظار الحفظ"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -707,8 +719,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "لا يوجد وصول: أُلغي إذن الوصول إلى Google Drive"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "لا يوجد وصول: الملف غير موجود أو لم يعد الوصول إليه مسموحًا"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "لا يوجد وصول: لم يُعثر على الملف أو لم يعد الوصول إليه مسموحًا"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -744,6 +756,10 @@ msgstr "تعذّرت الكتابة"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "لم يُتحقّق: لا رد"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "آخر كتابة"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1136,10 +1152,6 @@ msgstr "لم تجتز حوالة الفتح التحقق من التواقيع �
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "لم تُرسَل حوالة الفتح: لم يعد بالإمكان فتح هذه القناة. ألغِ الفتح: لم تتحرك أموالك."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5656,6 +5668,12 @@ msgstr "لم يستلم المستلم المبلغ كاملًا في الوقت
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "لم تتمكن العُقد على الطريق من تمرير الدفعة (عطل مؤقت). حاول مرة أخرى لاحقًا."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "كان الاتصال ضعيفًا، لذا لم تتم الدفعة في الوقت المناسب. حاول مرة أخرى عندما يتحسن الاتصال."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "لم يقبل المستلم الدفعة: ربما تكون هذه الفاتورة مدفوعة بالفعل أو ملغاة أو منتهية الصلاحية. تعود الأموال إلى محفظتك."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "السبب غير معروف: أُغلق التطبيق بينما كانت الدفعة في الطريق."
 
@@ -5788,6 +5806,9 @@ msgstr "هذا العرض تالف ولا يمكن قراءته."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "لا يمكن للتطبيق دفع هذا العرض: سعره محدد بعملة، لا بمبلغ من البيتكوين."
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "الوكيل المحدد في إعدادات الشبكة لا يستجيب، لذا لم تتمكن المحفظة من الاتصال. إذا كنت تستخدم Tor، فتحقق من أنه يعمل."
+
 msgid "Error parsing URI"
 msgstr "خطأ في تحليل URI"
 
@@ -5812,6 +5833,13 @@ msgstr "ردّ خادم المستلم بخطأ:"
 
 msgid "The recipient's server answered with an error."
 msgstr "ردّ خادم المستلم بخطأ."
+
+msgid "The address inside this link is damaged."
+msgstr "العنوان داخل هذا الرابط تالف."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "لم يكن الاتصال بالموقع {} ليكون آمنًا (بدون https)، لذا لم تتصل به المحفظة."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "دفع عروض BOLT12 غير مدعوم بعد في نسخة الكمبيوتر."
@@ -8215,10 +8243,6 @@ msgstr "منح Android المحفظة إذنًا لهذا الملف وحده، 
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "آخر كتابة"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

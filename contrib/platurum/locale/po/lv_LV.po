@@ -505,6 +505,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Šajā lietotnes versijā nav Google diska. Saglabājiet rezerves kopiju failā."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Rezerves kopiju šobrīd neizdevās pārbaudīt. Maciņš mēģinās vēlreiz pats."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Google Play pakalpojumi šajā tālrunī šobrīd nav pieejami. Rezerves kopija Google diskā tiks atjaunināta, kad tie atkal darbosies."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -522,8 +530,8 @@ msgstr "{}: piekļuve kontam ir atsaukta. Jaunās izmaiņas ir tikai šajā tāl
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: fails ir pazudis vai piekļuve tam vairs nav atļauta. Jaunās izmaiņas ir tikai šajā tālrunī."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: fails nav atrasts vai piekļuve tam vairs nav atļauta. Jaunās izmaiņas ir tikai šajā tālrunī."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -577,6 +585,10 @@ msgid "View"
 msgstr "Skatīt"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Izmaiņas gaida saglabāšanu"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Maciņš vēl nav atbloķēts: rezerves kopija tiks ierakstīta pēc atbloķēšanas."
 
@@ -588,6 +600,10 @@ msgstr "Rezerves kopijas vietā ir kanāli, kuru šajā maciņā nav. Ierakstī�
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Cita ierīce ar šo maciņu raksta šeit: {}. Nekas netiek pārrakstīts. Tās kanālus var pievienot, izmantojot „Atgūt Lightning līdzekļus“."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -618,10 +634,6 @@ msgstr "Gaida ierakstīšanu"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Saglabāt tagad"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Izmaiņas gaida saglabāšanu"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -700,8 +712,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Nav piekļuves: piekļuve Google diskam ir atsaukta"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Nav piekļuves: fails ir pazudis vai piekļuve tam vairs nav atļauta"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Nav piekļuves: fails nav atrasts vai piekļuve tam vairs nav atļauta"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -737,6 +749,10 @@ msgstr "Neizdevās ierakstīt"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Nav pārbaudīts: nav atbildes"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Pēdējais ieraksts"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1111,10 +1127,6 @@ msgstr "Atvēršanas transakcija neizturēja parakstu pārbaudi un netika nosūt
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Atvēršanas transakcija netika nosūtīta: šo kanālu vairs nevar atvērt. Atceliet atvēršanu: jūsu līdzekļi nav pārvietoti."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5592,6 +5604,12 @@ msgstr "Saņēmējs nesaņēma visu summu laikā un atdeva daļas atpakaļ."
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Mezgli ceļā nevarēja nodot maksājumu tālāk (īslaicīga kļūme). Mēģiniet vēlāk vēlreiz."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Savienojums bija vājš, tāpēc maksājumu neizdevās veikt laikā. Mēģiniet vēlreiz, kad savienojums būs labāks."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Saņēmējs nepieņēma maksājumu: iespējams, šis rēķins jau ir samaksāts, atcelts vai tā derīguma termiņš ir beidzies. Nauda atgriežas jūsu maciņā."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Iemesls nav zināms: lietotne tika aizvērta, kamēr maksājums bija ceļā."
 
@@ -5721,6 +5739,9 @@ msgstr "Šis piedāvājums ir bojāts, un to nevar nolasīt."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Lietotne nevar samaksāt šo piedāvājumu: tā cena ir norādīta valūtā, nevis kā bitcoin summa."
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Starpniekserveris no tīkla iestatījumiem neatbild, tāpēc maciņš nevarēja savienoties. Ja izmantojat Tor, pārbaudiet, vai tas darbojas."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5745,6 +5766,13 @@ msgstr "Saņēmēja serveris atbildēja ar kļūdu:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Saņēmēja serveris atbildēja ar kļūdu."
+
+msgid "The address inside this link is damaged."
+msgstr "Adrese šajā saitē ir bojāta."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Savienojums ar vietni {} nebūtu drošs (bez https), tāpēc maciņš nesavienojās."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Datora versijā BOLT12 piedāvājumu apmaksa vēl netiek atbalstīta."
@@ -8100,10 +8128,6 @@ msgstr "Android maciņam deva piekļuvi tikai šim vienam failam, tāpēc maciņ
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Pēdējais ieraksts"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

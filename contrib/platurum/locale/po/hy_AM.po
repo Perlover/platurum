@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Հավելվածի այս տարբերակում Google Drive չկա։ Պահեք պահուստային պատճենը ֆայլում։"
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Պահուստային պատճենն այս պահին չհաջողվեց ստուգել։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Google Play ծառայություններն այժմ հասանելի չեն այս հեռախոսում։ Google Drive-ի պահուստային պատճենը կթարմացվի, երբ դրանք նորից աշխատեն։"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: հաշվին մուտքի թույլտվությունը հետ է �
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: ֆայլը չկա կամ այլևս թույլատրված չէ։ Նոր փոփոխությունները միայն այս հեռախոսում են։"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: ֆայլը չի գտնվել կամ այլևս թույլատրված չէ։ Նոր փոփոխությունները միայն այս հեռախոսում են։"
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "Դիտել"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Փոփոխությունները սպասում են պահպանման"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Դրամապանակը դեռ ապակողպված չէ: պահուստային պատճենը կգրվի ապակողպվելուն պես։"
 
@@ -586,6 +598,10 @@ msgstr "Պահուստային պատճենի վայրում կան ալիքնե
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Այս դրամապանակով մեկ այլ սարք գրում է՝ {}։ Ոչինչ չի վերագրանցվել։ Դրա ալիքները կարելի է ավելացնել «Վերադարձնել Lightning միջոցները» բաժնում։"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Սպասում է գրառման"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Պահպանել հիմա"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Փոփոխությունները սպասում են պահպանման"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Մուտք չկա: Google Drive-ին մուտքի թույլտվությունը հետ է կանչվել"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Մուտք չկա: ֆայլը չկա կամ այլևս թույլատրված չէ"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Մուտք չկա: ֆայլը չի գտնվել կամ այլևս թույլատրված չէ"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Չհաջողվեց գրել"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Ստուգված չէ: պատասխան չկա"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Վերջին գրառումը"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "Բացման գործարքը չի անցել ստորագրությու
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Բացման գործարքը չի ուղարկվել: այս ալիքն այլևս հնարավոր չէ բացել։ Չեղարկեք բացումը: ձեր միջոցները տեղից չեն շարժվել։"
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "Ստացողը ժամանակին չստացավ ամբողջ գումա
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Ճանապարհին գտնվող հանգույցները չկարողացան փոխանցել վճարումը (ժամանակավոր խափանում)։ Նորից փորձեք ավելի ուշ։"
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Կապը թույլ էր, ուստի վճարումը ժամանակին չկատարվեց։ Նորից փորձեք, երբ կապն ավելի լավ լինի։"
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Ստացողը չընդունեց վճարումը: հնարավոր է, որ այս հաշիվ-ֆակտուրան արդեն վճարված կամ չեղարկված է, կամ դրա ժամկետը լրացել է։ Գումարը վերադառնում է ձեր դրամապանակ։"
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Պատճառն անհայտ է: հավելվածը փակվել էր, մինչ վճարումը ճանապարհին էր։"
 
@@ -5702,6 +5720,9 @@ msgstr "Այս առաջարկը վնասված է, այն հնարավոր չէ 
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Հավելվածը չի կարող վճարել այս առաջարկը: դրա գինը նշված է արժույթով, ոչ թե բիթքոյնի գումարով։"
 
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Ցանցի կարգավորումներում նշված պրոքսին չի պատասխանում, ուստի դրամապանակը չկարողացավ միանալ։ Եթե օգտագործում եք Tor, ստուգեք՝ արդյոք այն աշխատում է։"
+
 msgid "Error parsing URI"
 msgstr "URI-ն մշակելիս սխալ"
 
@@ -5726,6 +5747,13 @@ msgstr "Ստացողի սերվերը պատասխանեց սխալով:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Ստացողի սերվերը պատասխանեց սխալով։"
+
+msgid "The address inside this link is damaged."
+msgstr "Այս հղման մեջ գտնվող հասցեն վնասված է։"
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "{} կայքի հետ կապն անվտանգ չէր լինի (առանց https-ի), ուստի դրամապանակը չմիացավ։"
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "BOLT12 առաջարկների վճարումը համակարգչային տարբերակում դեռ չի աջակցվում։"
@@ -8068,10 +8096,6 @@ msgstr "Android-ը դրամապանակին հասանելիություն է տ
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Վերջին գրառումը"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

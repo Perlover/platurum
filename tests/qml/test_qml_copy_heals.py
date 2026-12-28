@@ -836,7 +836,7 @@ class TestTheReason(_Openings):
         await self.is_error(lw, 'no_access')
         await self.until(lambda: len(redraws) > n + 1)
         got.append(self.line(g))
-        self.assertEqual((['Nextcloud does not answer.', 'No access to the file.', 'Nextcloud does not answer.', 'No access to the file.'],
+        self.assertEqual((['No access to the file.', 'No access to the file.', 'Nextcloud does not answer.', 'No access to the file.'],
                           0, 'backup_failed', []), (got, same, g.live_view()['state'], self.ends(log)))
         await self.end(g, task)
 

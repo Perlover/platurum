@@ -495,6 +495,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Esta versión de la aplicación no incluye Google Drive. Guarde la copia de seguridad en un archivo."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "No se pudo comprobar la copia de seguridad en este momento. La cartera lo reintentará por sí misma."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Los Servicios de Google Play no están disponibles ahora en este teléfono. La copia de seguridad en Google Drive se actualizará cuando vuelvan a funcionar."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -512,8 +520,8 @@ msgstr "{}: se revocó el acceso a la cuenta. Los cambios nuevos solo están en 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: el archivo ya no existe o ya no está permitido. Los cambios nuevos solo están en este teléfono."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: el archivo no se encontró o ya no está permitido. Los cambios nuevos solo están en este teléfono."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -567,6 +575,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Cambios pendientes de guardar"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "La cartera aún no está desbloqueada: la copia de seguridad se escribirá en cuanto lo esté."
 
@@ -578,6 +590,10 @@ msgstr "El lugar de la copia contiene canales que esta cartera no tiene. La escr
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Otro dispositivo con esta cartera escribe en {}. No se sobrescribe nada. Sus canales pueden añadirse con «Recuperar sus fondos Lightning»."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -608,10 +624,6 @@ msgstr "Pendiente de escribir"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Guardar ahora"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Cambios pendientes de guardar"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -689,8 +701,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Sin acceso: se revocó el acceso a Google Drive"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Sin acceso: el archivo ya no existe o ya no está permitido"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Sin acceso: el archivo no se encontró o ya no está permitido"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -726,6 +738,10 @@ msgstr "No se pudo escribir"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Sin comprobar: no hay respuesta"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Última escritura"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1094,10 +1110,6 @@ msgstr "La transacción de apertura no superó la verificación de firmas y no s
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "La transacción de apertura no se envió: este canal ya no puede abrirse. Cancele la apertura: sus fondos no se han movido."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5563,6 +5575,12 @@ msgstr "El destinatario no recibió la cantidad completa a tiempo y devolvió la
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Los nodos intermedios no pudieron reenviar el pago (un fallo temporal). Inténtelo de nuevo más tarde."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "La conexión era débil, así que el pago no pudo realizarse a tiempo. Inténtelo de nuevo cuando la conexión sea mejor."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "El destinatario no aceptó el pago: puede que esta factura ya esté pagada, cancelada o caducada. El dinero vuelve a esta cartera."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Se desconoce el motivo: la aplicación se cerró mientras el pago estaba en camino."
 
@@ -5691,6 +5709,12 @@ msgstr "Esta oferta está dañada y no se puede leer."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "La app no puede pagar esta oferta: su precio está en una moneda, no en una cantidad de bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "La dirección que contiene este enlace está dañada."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "El proxy de los ajustes de red no responde, así que la cartera no pudo conectarse. Si usa Tor, compruebe que esté en funcionamiento."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5715,6 +5739,10 @@ msgstr "El servidor del destinatario respondió con un error:"
 
 msgid "The recipient's server answered with an error."
 msgstr "El servidor del destinatario respondió con un error."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "La conexión con {} no sería segura (sin https), así que la cartera no se conectó."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Pagar ofertas BOLT12 aún no es posible en el ordenador."
@@ -8034,10 +8062,6 @@ msgstr "Android solo dio a la cartera acceso a este archivo, así que la cartera
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Última escritura"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

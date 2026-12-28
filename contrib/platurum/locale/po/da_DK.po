@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Denne version af appen har ikke Google Drev. Gem backuppen i en fil."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Backuppen kunne ikke tjekkes lige nu. Tegnebogen prøver selv igen."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Google Play-tjenester er ikke tilgængelige på denne telefon lige nu. Backuppen i Google Drev opdateres, når de fungerer igen."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: adgangen til kontoen er trukket tilbage. Nye ændringer findes kun p
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: filen er væk eller ikke længere tilladt. Nye ændringer findes kun på denne telefon."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: filen blev ikke fundet eller er ikke længere tilladt. Nye ændringer findes kun på denne telefon."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "Vis"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Ændringer venter på at blive gemt"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Tegnebogen er ikke låst op endnu: backuppen skrives, når den er det."
 
@@ -586,6 +598,10 @@ msgstr "Backupstedet indeholder kanaler, som denne tegnebog ikke har. Skrivninge
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "En anden enhed med denne tegnebog skriver til {}. Intet overskrives. Dens kanaler kan tilføjes med »Få dine Lightning-midler tilbage«."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Venter på at blive skrevet"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Gem nu"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Ændringer venter på at blive gemt"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Ingen adgang: adgangen til Google Drev er trukket tilbage"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Ingen adgang: filen er væk eller ikke længere tilladt"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Ingen adgang: filen blev ikke fundet eller er ikke længere tilladt"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Kunne ikke skrive"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Ikke tjekket: intet svar"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Sidst skrevet"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "Åbningstransaktionen bestod ikke signaturkontrollen og blev ikke sendt.
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Åbningstransaktionen blev ikke sendt: denne kanal kan ikke længere åbnes. Annullér åbningen: dine midler er ikke flyttet."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "Modtageren modtog ikke hele beløbet i tide og sendte delene tilbage."
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Noder undervejs kunne ikke sende betalingen videre (en midlertidig fejl). Prøv igen senere."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Forbindelsen var svag, så betalingen gik ikke igennem i tide. Prøv igen, når forbindelsen er bedre."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Modtageren accepterede ikke betalingen: denne faktura er måske allerede betalt, annulleret eller udløbet. Pengene kommer tilbage til din tegnebog."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Årsagen er ukendt: appen blev lukket, mens betalingen var undervejs."
 
@@ -5702,6 +5720,12 @@ msgstr "Dette tilbud er beskadiget og kan ikke læses."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Appen kan ikke betale dette tilbud: prisen er angivet i en valuta, ikke som et beløb i bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Adressen i dette link er beskadiget."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Proxyen fra netværksindstillingerne svarer ikke, så tegnebogen kunne ikke oprette forbindelse. Hvis du bruger Tor, så tjek, at det kører."
+
 msgid "Error parsing URI"
 msgstr "Fejl ved fortolkning af URI"
 
@@ -5726,6 +5750,10 @@ msgstr "Modtagerens server svarede med en fejl:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Modtagerens server svarede med en fejl."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Forbindelsen til {} ville ikke være sikker (ingen https), så tegnebogen oprettede ikke forbindelse."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Betaling af BOLT12-tilbud understøttes endnu ikke på computeren."
@@ -8068,10 +8096,6 @@ msgstr "Android gav kun tegnebogen adgang til denne ene fil, så tegnebogen kan 
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Sidst skrevet"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

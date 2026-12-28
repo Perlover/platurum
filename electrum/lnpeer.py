@@ -230,6 +230,8 @@ class Peer(Logger, EventListener):
         self._sent_init = False  # type: bool
         self._received_init = False  # type: bool
         self.initialized = self.asyncio_loop.create_future()
+        # Platurum (BR-734): time.time() when `initialized` was reached; None: this connection was never ready
+        self.initialized_at = None  # type: Optional[float]
         self.got_disconnected = asyncio.Event()
         self.querying = asyncio.Event()
         self.transport = transport
@@ -354,6 +356,8 @@ class Peer(Logger, EventListener):
             await self._process_message(msg)
             if self._received_init:
                 break
+        if self.initialized_at is None:
+            self.initialized_at = time.time()
         if not self.initialized.done():  # a canceled waiter might have canceled this future too
             self.initialized.set_result(True)
 

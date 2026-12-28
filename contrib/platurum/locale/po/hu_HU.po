@@ -495,6 +495,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Az alkalmazás ezen verziójában nincs Google Drive. Mentsd a biztonsági mentést fájlba."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "A biztonsági mentést most nem sikerült ellenőrizni. A tárca magától újrapróbálja."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "A Google Play-szolgáltatások most nem érhetők el ezen a telefonon. A Google Drive-on lévő biztonsági mentés frissül, amint újra működnek."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -512,8 +520,8 @@ msgstr "{}: a fiókhoz való hozzáférést visszavonták. Az új változások c
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: a fájl eltűnt, vagy már nincs rá engedély. Az új változások csak ezen a telefonon vannak."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: a fájl nem található, vagy már nincs rá engedély. Az új változások csak ezen a telefonon vannak."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -567,6 +575,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Mentésre váró változások"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "A tárca még nincs feloldva: a biztonsági mentés a feloldás után íródik ki."
 
@@ -578,6 +590,10 @@ msgstr "A biztonsági mentés helyén olyan csatornák vannak, amelyek ebben a t
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Ezzel a tárcával egy másik eszköz ír ide: {}. Semmi sincs felülírva. A csatornái hozzáadhatók a „Lightning pénzed visszaszerzése” képernyőn."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -608,10 +624,6 @@ msgstr "Kiírásra vár"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Mentés most"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Mentésre váró változások"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -689,8 +701,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Nincs hozzáférés: a Google Drive-hoz való hozzáférést visszavonták"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Nincs hozzáférés: a fájl eltűnt, vagy már nincs rá engedély"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Nincs hozzáférés: a fájl nem található, vagy már nincs rá engedély"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -726,6 +738,10 @@ msgstr "Nem sikerült kiírni"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Nincs ellenőrizve: nincs válasz"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Utoljára kiírva"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1094,10 +1110,6 @@ msgstr "A megnyitó tranzakció nem ment át az aláírás-ellenőrzésen, és n
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "A megnyitó tranzakció nem lett elküldve: ez a csatorna már nem nyitható meg. Szakítsd meg a megnyitást: a pénzed nem mozdult el."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5563,6 +5575,12 @@ msgstr "A címzett nem kapta meg időben a teljes összeget, és visszaküldte a
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Az úton lévő csomópontok nem tudták továbbítani a fizetést (átmeneti hiba). Próbáld újra később."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Gyenge volt a kapcsolat, ezért a fizetés nem ment át időben. Próbáld újra, ha jobb lesz a kapcsolat."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "A címzett nem fogadta el a fizetést: lehet, hogy ezt a fizetési kérelmet már kifizették, visszavonták, vagy lejárt. A pénz visszatér a tárcádba."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Az ok ismeretlen: az alkalmazás bezárult, miközben a fizetés úton volt."
 
@@ -5691,6 +5709,12 @@ msgstr "Ez az ajánlat sérült, nem olvasható."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Az alkalmazás nem tudja kifizetni ezt az ajánlatot: ára pénznemben van megadva, nem bitcoinban."
 
+msgid "The address inside this link is damaged."
+msgstr "Az ebben a linkben lévő cím sérült."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "A hálózati beállításokban megadott proxy nem válaszol, ezért a tárca nem tudott csatlakozni. Tor használata esetén ellenőrizd, hogy fut-e."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5715,6 +5739,10 @@ msgstr "A címzett szervere hibával válaszolt:"
 
 msgid "The recipient's server answered with an error."
 msgstr "A címzett szervere hibával válaszolt."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "{}: a kapcsolat nem lenne biztonságos (nincs https), ezért a tárca nem csatlakozott."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "BOLT12 ajánlatok fizetése az asztali verzióban még nem támogatott."
@@ -8034,10 +8062,6 @@ msgstr "Az Android csak ehhez az egy fájlhoz adott hozzáférést a tárcának,
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Utoljára kiírva"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

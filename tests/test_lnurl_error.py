@@ -259,7 +259,8 @@ class TestNotAnObject(_Finalize):
                 http = _Http(reply)
                 with mock.patch.object(Network, 'async_send_http_on_proxy', new=http):
                     await pi._do_resolve()
-                self.assertEqual((PaymentIdentifierState.ERROR, INVALID, 1), (pi.state, pi.error, len(http.calls)))
+                self.assertEqual((PaymentIdentifierState.ERROR, 'coffee.example gave an answer the wallet does not understand.', 1),
+                                 (pi.state, pi.error, len(http.calls)))
 
 
 # Platurum, track privacy-send (board item BR-249, F2 of the review of lnurl-error): the FIRST request of a Lightning

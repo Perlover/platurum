@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Колдонмонун бул версиясында Google Диск жок. Камдык көчүрмөнү файлга сактаңыз."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Камдык көчүрмөнү азыр текшерүү мүмкүн болгон жок. Капчык өзү кайра аракет кылат."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Google Play кызматтары бул телефондо азыр жеткиликсиз. Алар кайра иштегенде Google Дисктеги камдык көчүрмө жаңыланат."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: аккаунтка кирүү уруксаты жокко чыгар
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: файл жок же ага мындан ары уруксат жок. Жаңы өзгөрүүлөр бул телефондо гана."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: файл табылган жок же ага мындан ары уруксат жок. Жаңы өзгөрүүлөр бул телефондо гана."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "Көрүү"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Өзгөрүүлөр сакталууну күтүүдө"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Капчыктын кулпусу али ачыла элек: ачылганда камдык көчүрмө жазылат."
 
@@ -586,6 +598,10 @@ msgstr "Камдык көчүрмөнүн жеринде бул капчыкта
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Бул капчыгы бар башка түзмөк жазып жатат: {}. Эч нерсе кайра жазылган жок. Анын каналдарын «Lightning каражатын кайтаруу» аркылуу кошсо болот."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Жазууну күтүүдө"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Азыр сактоо"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Өзгөрүүлөр сакталууну күтүүдө"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Кирүү мүмкүнчүлүгү жок: Google Дискке кирүү уруксаты жокко чыгарылды"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Кирүү мүмкүнчүлүгү жок: файл жок же ага мындан ары уруксат жок"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Кирүү мүмкүнчүлүгү жок: файл табылган жок же ага мындан ары уруксат жок"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Жазуу мүмкүн болгон жок"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Текшерилген жок: жооп жок"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Акыркы жазуу"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "Ачуу транзакциясы кол тамга текшерүүсү
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Ачуу транзакциясы жөнөтүлгөн жок: бул каналды мындан ары ачуу мүмкүн эмес. Ачууну жокко чыгарыңыз: каражатыңыз ордунан жылган жок."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "Алуучу толук сумманы өз убагында алган 
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Жолдогу түйүндөр төлөмдү ары өткөрө алышкан жок (убактылуу ката). Кийинчерээк кайра аракет кылыңыз."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Байланыш начар болгондуктан төлөм өз убагында өтпөй калды. Байланыш жакшырганда кайра аракет кылыңыз."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Алуучу төлөмдү кабыл алган жок: бул эсеп буга чейин төлөнгөн, жокко чыгарылган же мөөнөтү өтүп кеткен болушу мүмкүн. Акча капчыгыңызга кайтып жатат."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Себеби белгисиз: төлөм жолдо турганда колдонмо жабылып калган."
 
@@ -5702,6 +5720,12 @@ msgstr "Бул сунуш бузулган, аны окуу мүмкүн эме�
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Колдонмо бул сунушту төлөй албайт: анын баасы биткоин суммасы менен эмес, валюта менен көрсөтүлгөн."
 
+msgid "The address inside this link is damaged."
+msgstr "Бул шилтеменин ичиндеги дарек бузулган."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Тармак ырастоолорундагы прокси жооп бербей жатат, ошондуктан капчык туташа алган жок. Эгер Tor колдонсоңуз, ал иштеп жатканын текшериңиз."
+
 msgid "Error parsing URI"
 msgstr "URI-ди талдоодо ката"
 
@@ -5726,6 +5750,10 @@ msgstr "Алуучунун сервери ката менен жооп берд�
 
 msgid "The recipient's server answered with an error."
 msgstr "Алуучунун сервери ката менен жооп берди."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "{} сайты менен байланыш корголбогон болмок (https жок), ошондуктан капчык туташкан жок."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Компьютер версиясында BOLT12 сунуштарын төлөө азырынча колдоого алынбайт."
@@ -8068,10 +8096,6 @@ msgstr "Android капчыкка ушул бир файлга гана урук�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "Файл"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Акыркы жазуу"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

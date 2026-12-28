@@ -501,6 +501,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Phiên bản ứng dụng này không có Google Drive. Hãy lưu bản sao lưu vào tệp."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Hiện không kiểm tra được bản sao lưu. Ví sẽ tự thử lại."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Dịch vụ của Google Play hiện không dùng được trên điện thoại này. Bản sao lưu trong Google Drive sẽ được cập nhật khi dịch vụ hoạt động trở lại."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -518,8 +526,8 @@ msgstr "{}: quyền truy cập tài khoản đã bị thu hồi. Thay đổi m�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: tệp không còn hoặc không còn được cấp quyền. Thay đổi mới chỉ có trên điện thoại này."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: không tìm thấy tệp hoặc không còn được cấp quyền. Thay đổi mới chỉ có trên điện thoại này."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -573,6 +581,10 @@ msgid "View"
 msgstr "Xem"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Thay đổi đang chờ lưu"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Ví chưa được mở khoá: bản sao lưu sẽ được ghi khi ví được mở khoá."
 
@@ -584,6 +596,10 @@ msgstr "Nơi lưu bản sao lưu có các kênh mà ví này không có. Đã d�
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Một thiết bị khác có ví này đang ghi vào {}. Không có gì bị ghi đè. Có thể thêm các kênh của thiết bị đó bằng “Lấy lại tiền Lightning”."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -614,10 +630,6 @@ msgstr "Đang chờ ghi"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Lưu ngay"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Thay đổi đang chờ lưu"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -694,8 +706,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Không có quyền truy cập: quyền truy cập Google Drive đã bị thu hồi"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Không có quyền truy cập: tệp không còn hoặc không còn được cấp quyền"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Không có quyền truy cập: không tìm thấy tệp hoặc không còn được cấp quyền"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -731,6 +743,10 @@ msgstr "Không ghi được"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Chưa kiểm tra: không có phản hồi"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Ghi lần cuối"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1093,10 +1109,6 @@ msgstr "Giao dịch mở kênh không vượt qua kiểm tra chữ kí và khôn
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Giao dịch mở kênh không được gửi: không thể mở kênh này nữa. Hãy huỷ mở kênh: tiền của bạn không bị di chuyển."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5553,6 +5565,12 @@ msgstr "Người nhận đã không nhận được toàn bộ số tiền kịp
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Các nút trên đường đi không thể chuyển tiếp thanh toán (lỗi tạm thời). Hãy thử lại sau."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Kết nối yếu nên thanh toán không hoàn tất kịp thời. Hãy thử lại khi kết nối tốt hơn."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Người nhận không chấp nhận thanh toán: hoá đơn này có thể đã được thanh toán, đã bị huỷ hoặc đã hết hạn. Tiền đang trở về ví của bạn."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Không rõ lý do: ứng dụng đã bị đóng khi thanh toán đang chuyển."
 
@@ -5680,6 +5698,12 @@ msgstr "Offer này bị hỏng và không đọc được."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Ứng dụng không thanh toán được offer này: giá ghi bằng một loại tiền tệ, không phải bằng bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Địa chỉ trong liên kết này bị hỏng."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Proxy trong cài đặt mạng không phản hồi nên ví không thể kết nối. Nếu bạn dùng Tor, hãy kiểm tra xem Tor có đang chạy không."
+
 msgid "Error parsing URI"
 msgstr "Lỗi khi phân tích URI"
 
@@ -5704,6 +5728,10 @@ msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Kết nối với {} sẽ không an toàn (không có https) nên ví đã không kết nối."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Bản cho máy tính chưa hỗ trợ thanh toán offer BOLT12."
@@ -8030,10 +8058,6 @@ msgstr "Android chỉ cho ví quyền truy cập vào đúng tệp này, nên v�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "Tệp"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Ghi lần cuối"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

@@ -497,6 +497,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Tato verze aplikace nemá Disk Google. Uložte zálohu do souboru."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Zálohu se teď nepodařilo zkontrolovat. Peněženka to zkusí znovu sama."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Služby Google Play teď nejsou v tomto telefonu dostupné. Záloha na Disku Google se aktualizuje, až budou znovu fungovat."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -514,8 +522,8 @@ msgstr "{}: přístup k účtu byl odvolán. Nové změny jsou jen v tomto telef
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: soubor zmizel nebo už k němu není povolen přístup. Nové změny jsou jen v tomto telefonu."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: soubor nebyl nalezen nebo už k němu není povolen přístup. Nové změny jsou jen v tomto telefonu."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -569,6 +577,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Změny čekají na uložení"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Peněženka ještě není odemčena: záloha se zapíše, jakmile bude."
 
@@ -580,6 +592,10 @@ msgstr "V místě zálohy jsou kanály, které tato peněženka nemá. Zápis je
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "{}: zapisuje sem jiné zařízení s touto peněženkou. Nic se nepřepisuje. Jeho kanály lze přidat přes „Získat zpět prostředky Lightning“."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -610,10 +626,6 @@ msgstr "Čeká na zápis"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Uložit nyní"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Změny čekají na uložení"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -692,8 +704,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Bez přístupu: přístup k Disku Google byl odvolán"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Bez přístupu: soubor zmizel nebo už k němu není povolen přístup"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Bez přístupu: soubor nebyl nalezen nebo už k němu není povolen přístup"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -729,6 +741,10 @@ msgstr "Zápis se nezdařil"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Neověřeno: bez odpovědi"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Naposledy zapsáno"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1103,10 +1119,6 @@ msgstr "Transakce otevření neprošla kontrolou podpisů a nebyla odeslána. Va
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transakce otevření nebyla odeslána: tento kanál už nelze otevřít. Zrušte otevírání: vaše prostředky zůstaly na místě."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5584,6 +5596,12 @@ msgstr "Příjemce nedostal celou částku včas a části vrátil."
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Uzly po cestě nemohly platbu předat dál (dočasná chyba). Zkuste to znovu později."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Připojení bylo slabé, proto platba nestihla proběhnout. Zkuste to znovu, až bude připojení lepší."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Příjemce platbu nepřijal: je možné, že tato faktura už byla zaplacena, zrušena nebo jí vypršela platnost. Peníze se vracejí do vaší peněženky."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Důvod není znám: aplikace byla zavřena, zatímco byla platba na cestě."
 
@@ -5713,6 +5731,12 @@ msgstr "Tato nabídka je poškozená a nelze ji přečíst."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplikace nemůže tuto nabídku zaplatit: její cena je uvedena v měně, ne jako částka v bitcoinech."
 
+msgid "The address inside this link is damaged."
+msgstr "Adresa v tomto odkazu je poškozená."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Proxy z nastavení sítě neodpovídá, proto se peněženka nemohla připojit. Pokud používáte Tor, zkontrolujte, zda je spuštěný."
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5737,6 +5761,10 @@ msgstr "Server příjemce odpověděl chybou:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Server příjemce odpověděl chybou."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Připojení k webu {} by nebylo zabezpečené (bez https), proto se peněženka nepřipojila."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Placení nabídek BOLT12 zatím ve verzi pro počítač není podporováno."
@@ -8057,10 +8085,6 @@ msgstr "Android dal peněžence přístup jen k tomuto jednomu souboru, proto pe
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Naposledy zapsáno"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

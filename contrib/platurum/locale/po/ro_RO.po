@@ -505,6 +505,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Această versiune a aplicației nu are Google Drive. Salvează copia de rezervă într-un fișier."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Copia de rezervă nu a putut fi verificată acum. Portofelul va reîncerca singur."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Serviciile Google Play nu sunt disponibile acum pe acest telefon. Copia de rezervă din Google Drive va fi actualizată când acestea vor funcționa din nou."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -522,8 +530,8 @@ msgstr "{}: accesul la cont a fost retras. Modificările noi sunt doar pe acest 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: fișierul a dispărut sau accesul la el nu mai este permis. Modificările noi sunt doar pe acest telefon."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: fișierul nu a fost găsit sau accesul la el nu mai este permis. Modificările noi sunt doar pe acest telefon."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -577,6 +585,10 @@ msgid "View"
 msgstr "Vezi"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Modificări în așteptarea salvării"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Portofelul nu este încă deblocat: copia de rezervă se scrie după deblocare."
 
@@ -588,6 +600,10 @@ msgstr "Locul copiei de rezervă conține canale pe care acest portofel nu le ar
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Un alt dispozitiv cu acest portofel scrie în {}. Nimic nu este suprascris. Canalele lui pot fi adăugate prin „Recuperează fondurile Lightning”."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -618,10 +634,6 @@ msgstr "Așteaptă scrierea"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Salvează acum"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Modificări în așteptarea salvării"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -700,8 +712,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Fără acces: accesul la Google Drive a fost retras"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Fără acces: fișierul a dispărut sau accesul la el nu mai este permis"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Fără acces: fișierul nu a fost găsit sau accesul la el nu mai este permis"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -737,6 +749,10 @@ msgstr "Nu s-a putut scrie"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Neverificat: niciun răspuns"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Ultima scriere"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1111,10 +1127,6 @@ msgstr "Tranzacția de deschidere nu a trecut verificarea semnăturilor și nu a
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Tranzacția de deschidere nu a fost trimisă: acest canal nu mai poate fi deschis. Anulează deschiderea: fondurile tale nu au fost mutate."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5595,6 +5607,12 @@ msgstr "Destinatarul nu a primit toată suma la timp și a returnat părțile."
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Nodurile de pe traseu nu au putut transmite plata mai departe (o eroare temporară). Încearcă din nou mai târziu."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Conexiunea a fost slabă, așa că plata nu s-a putut face la timp. Încearcă din nou când conexiunea este mai bună."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Destinatarul nu a acceptat plata: este posibil ca această factură să fie deja plătită, anulată sau expirată. Banii se întorc în portofelul tău."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Motivul este necunoscut: aplicația a fost închisă în timp ce plata era pe drum."
 
@@ -5724,6 +5742,12 @@ msgstr "Această ofertă este deteriorată și nu poate fi citită."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplicația nu poate plăti această ofertă: prețul e stabilit într-o monedă, nu ca sumă în bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Adresa din acest link este deteriorată."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Proxy-ul din setările de rețea nu răspunde, așa că portofelul nu s-a putut conecta. Dacă folosești Tor, verifică dacă acesta rulează."
+
 msgid "Error parsing URI"
 msgstr "Eroare la analizarea URI"
 
@@ -5748,6 +5772,10 @@ msgstr "Serverul destinatarului a răspuns cu o eroare:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Serverul destinatarului a răspuns cu o eroare."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Conexiunea la {} nu ar fi sigură (fără https), așa că portofelul nu s-a conectat."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Plata ofertelor BOLT12 nu e încă posibilă în versiunea pentru computer."
@@ -8106,10 +8134,6 @@ msgstr "Android a dat portofelului acces doar la acest fișier, așa că portofe
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "Fișier"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Ultima scriere"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

@@ -1654,15 +1654,19 @@ async def make_aiohttp_session(
         raise aiohttp.ClientError(f"proxy error: {repr(e)}") from e
 
 
+class HttpBodyTooLarge(aiohttp.ClientPayloadError):
+    """Platurum (BR-720): there was an answer, unlike with the other ClientPayloadErrors (a connection lost on the way)"""
+
+
 async def read_http_body(resp: aiohttp.ClientResponse, *, max_size: int = 1_000_000) -> bytes:
-    """Reads the response body, raising aiohttp.ClientPayloadError if it exceeds max_size bytes.
+    """Reads the response body, raising HttpBodyTooLarge (an aiohttp.ClientPayloadError) if it exceeds max_size bytes.
     The limit applies to the decompressed body.
     """
     body = bytearray()
     async for chunk in resp.content.iter_any():
         body += chunk
         if len(body) > max_size:
-            raise aiohttp.ClientPayloadError(f"HTTP response body exceeds {max_size} bytes")
+            raise HttpBodyTooLarge(f"HTTP response body exceeds {max_size} bytes")
     return bytes(body)
 
 

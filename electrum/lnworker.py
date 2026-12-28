@@ -26,7 +26,7 @@ import functools
 from functools import partial
 import inspect
 from contextlib import contextmanager
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 import concurrent
 from concurrent import futures
 import itertools
@@ -294,6 +294,9 @@ class LNPeerManager(Logger, EventListener, NetworkRetryManager[LNPeerAddr]):
         Logger.__init__(self)
         self._peers = {}  # type: Dict[bytes, Peer]  # pubkey -> Peer  # needs self.lock
         self._channelless_incoming_peers = set()  # type: Set[bytes]  # node_ids  # needs self.lock
+        # Platurum (BR-734): when the peers of our channels were away, see time_away. pubkey -> [from, to]; to is None in the
+        # last one until the next connection that was ready is lost
+        self._away = {}  # type: Dict[bytes, deque]  # needs self.lock
         self.taskgroup = OldTaskGroup()
         self.listen_server = None  # type: Optional[asyncio.AbstractServer]
         self.features = features
@@ -325,6 +328,26 @@ class LNPeerManager(Logger, EventListener, NetworkRetryManager[LNPeerAddr]):
 
     def get_peer_by_pubkey(self, pubkey: bytes) -> Optional[Peer]:
         return self._peers.get(pubkey)
+
+    def _note_lost_connection(self, peer: Peer) -> None:
+        """the caller holds self.lock"""
+        if peer.initialized_at is None:
+            return  # it was never ready: the peer is away as before
+        periods = self._away.setdefault(peer.pubkey, deque(maxlen=64))
+        if periods and periods[-1][1] is None:
+            periods[-1][1] = peer.initialized_at
+        # (its last message: a connection can be dead for long before that is noticed)
+        periods.append([max(peer.initialized_at, peer.last_message_time), None])
+
+    def time_away(self, pubkey: bytes, since: float) -> float:
+        """Platurum (BR-734): for how many seconds since `since` (time.time()) this peer, with which we have a channel, was not
+        there: from the last message of a connection that was lost until the next one was ready. 0 when nothing is known"""
+        with self.lock:
+            periods = [tuple(p) for p in self._away.get(pubkey, ())]
+            peer = self._peers.get(pubkey)
+        ready_at = peer.initialized_at if peer else None
+        until = time.time() if ready_at is None else ready_at
+        return sum(max(0.0, (until if to is None else to) - max(start, since)) for start, to in periods)
 
     def get_node_alias(self, node_id: bytes) -> Optional[str]:
         """Returns the alias of the node, or None if unknown."""
@@ -449,14 +472,18 @@ class LNPeerManager(Logger, EventListener, NetworkRetryManager[LNPeerAddr]):
         return peer
 
     def peer_closed(self, peer: Peer) -> None:
+        chans = {}
         if isinstance(self._lnwallet_or_lngossip, LNWallet):
-            for chan in self.channels_for_peer(peer.pubkey).values():
+            chans = self.channels_for_peer(peer.pubkey)
+            for chan in chans.values():
                 chan.peer_state = PeerState.DISCONNECTED
                 util.trigger_callback('channel', self._lnwallet_or_lngossip.wallet, chan)
         with self.lock:
             peer2 = self._peers.get(peer.pubkey)
             if peer2 is peer:
                 self._peers.pop(peer.pubkey)
+                if chans:
+                    self._note_lost_connection(peer)
             self._channelless_incoming_peers.discard(peer.pubkey)
 
     def num_peers(self) -> int:
@@ -1604,7 +1631,18 @@ _UNSENT_FEE_BUDGET = 'fee_budget'
 # the classes of an end that is not decided by an unsent amount
 _FAILED_RELEASED = 'released'  # the recipient's MPP timeout
 _FAILED_ON_THE_WAY = 'on_the_way'  # the attempts or the time used up, or a failure whose sender is unknown
+_FAILED_WEAK_CONNECTION = 'weak_connection'  # (BR-734) our connection to the partner was down for the time of the search
+_FAILED_REFUSED = 'refused'  # (BR-786) one of _RECIPIENT_REFUSES
 _FAILED_UNKNOWN = 'unknown'  # nothing kept: the session that chose a reason did not run in this process
+
+
+# (BR-786) the recipient does not take the payment. It does not say why: the invoice is paid, cancelled or expired, the amount is
+# wrong, or its chain tip is not ours. The last two: older nodes, for what the first one covers since
+_RECIPIENT_REFUSES = (
+    OnionFailureCode.INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS,
+    OnionFailureCode._LEGACY_INCORRECT_PAYMENT_AMOUNT,
+    OnionFailureCode.FINAL_EXPIRY_TOO_SOON,
+)
 
 
 def _payment_failure_text(cls: str) -> str:
@@ -1622,6 +1660,12 @@ def _payment_failure_text(cls: str) -> str:
         return _('The recipient did not receive the whole amount in time and returned the parts.')
     if cls == _FAILED_ON_THE_WAY:
         return _('Nodes on the way could not pass the payment on (a temporary failure). Try again later.')
+    if cls == _FAILED_WEAK_CONNECTION:
+        return _('The connection was weak, so the payment did not go through in time. Try again when the connection is '
+                 'better.')
+    if cls == _FAILED_REFUSED:  # («returns»: other parts may still be on the way)
+        return _('The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The '
+                 'money returns to your wallet.')
     if cls == _FAILED_UNKNOWN:
         return _('The reason is unknown: the app was closed while the payment was on the way.')
     raise ValueError(cls)
@@ -3863,6 +3907,8 @@ class LNWallet(Logger):
         persists = own_payment and attempts is None and full_path is None
         last_return = 0.0  # when the last such part came back (time.monotonic)
         broken_connection_s = 0.0  # of the payment's age, what went to waits during which our partner's connection changed
+        broken_partner = None  # type: Optional[bytes]  # the last such partner
+        partner_away_s = 0.0  # of broken_connection_s, how long the partner was really away. For the words only
         preimage_public_before = False  # set whenever a round starts with nothing in flight
 
         def age() -> float:
@@ -3875,6 +3921,17 @@ class LNWallet(Logger):
             (after a reconnection): nothing was paid for it then, and no answer that ends the payment has to come."""
             return (persists and not preimage_public_before and paysession.number_htlcs_inflight >= 1
                     and self.is_preimage_public(payment_hash))
+
+        def is_connection_to_blame() -> bool:
+            """(BR-734) asked when the payment has failed. It gave up at its last bound, and with our partner away it had not had
+            more than PAYMENT_TIMEOUT to search in; or the rest had no way to go, as the partner is away, which it was most of the
+            time"""
+            if broken_partner is None or paysession.unsent_cause == _UNSENT_FEE_BUDGET:
+                return False
+            if gave_up:
+                return age() - partner_away_s <= self.PAYMENT_TIMEOUT
+            return (paysession.unsent_cause is not None and partner_away_s * 2 > age()
+                    and self.lnpeermgr.get_peer_by_pubkey(broken_partner) is None)
 
         async def collect(htlc_log: HtlcLog) -> None:
             """a resolved htlc of the session: into the log, then handled (may end the payment: raises)"""
@@ -4075,9 +4132,12 @@ class LNWallet(Logger):
                         peer_before = peers_before[partner]() if partner in peers_before else None
                         if peer_before is None or peer_before is not self.lnpeermgr.get_peer_by_pubkey(partner):
                             broken_connection_s += age() - age_before
+                            broken_partner = partner
+                            partner_away_s += self.lnpeermgr.time_away(partner, paysession.start_time + age_before)
                             paysession.logger.info(
                                 f"pay_to_node: the connection to our partner broke during the wait: "
-                                f"{broken_connection_s:.0f} s so far do not count as search")
+                                f"{broken_connection_s:.0f} s so far do not count as search, "
+                                f"it was away for {partner_away_s:.0f} s")
                     if waits_with_unsent:
                         self._set_waiting_for_parts(paysession, False)
                     while True:
@@ -4129,7 +4189,8 @@ class LNWallet(Logger):
                     self._payment_failure_reasons[payment_hash] = str(RecipientUnavailable())
             if own_payment:
                 # (pay-honest-end D2) chosen once, here; the parts still in flight do not change it
-                reason = self._payment_end_reason(paysession, e, ending_htlc=ending_htlc, gave_up=gave_up)
+                reason = self._payment_end_reason(
+                    paysession, e, ending_htlc=ending_htlc, gave_up=gave_up, weak_connection=is_connection_to_blame())
                 self._payment_failure_reasons[payment_hash] = reason
                 paysession.logger.info(f"pay_to_node: the payment failed: {reason}")
             raise
@@ -5737,6 +5798,9 @@ class LNWallet(Logger):
         self._preimages[payment_hash.hex()] = new_tuple
         if write_to_disk:
             self.wallet.save_db()
+        if mark_as_public and payment_hash in self._payment_failure_reasons and self.has_unresolved_sent_htlcs(payment_hash):
+            # Platurum (BR-786): held_payment_failure tells the reason no more: an open invoice page reads it again
+            util.trigger_callback('invoice_status', self.wallet, payment_hash.hex(), PR_INFLIGHT)
 
     def get_preimage(self, payment_hash: bytes) -> Optional[bytes]:
         assert isinstance(payment_hash, bytes), f"expected bytes, but got {type(payment_hash)}"
@@ -6095,11 +6159,12 @@ class LNWallet(Logger):
 
     def _payment_end_reason(
             self, paysession: PaySession, e: PaymentFailure, *, ending_htlc: Optional[HtlcLog], gave_up: bool,
+            weak_connection: bool = False,
     ) -> str:
         """Platurum (BR-476/BR-442, track pay-honest-end, plan v2 D2 + E1): the reason, in the user's words, that a
         session of our own payment ended with e. First a final answer: the recipient's only way in (BR-394) or the
-        recipient's own answer (other than its MPP timeout); then why part of the amount was never sent; then how the
-        payment ended."""
+        recipient's own answer (other than its MPP timeout); then our connection (BR-734); then why part of the amount was
+        never sent; then how the payment ended."""
         if isinstance(e, RecipientUnavailable):
             return str(e)
         if isinstance(e, BlindedPathsExhausted):
@@ -6110,7 +6175,9 @@ class LNWallet(Logger):
             code = failure_msg.code if failure_msg is not None else None
             if (code != OnionFailureCode.MPP_TIMEOUT and sender_idx is not None and route
                     and sender_idx + 1 >= len(route)):
-                return str(e)
+                return _payment_failure_text(_FAILED_REFUSED) if code in _RECIPIENT_REFUSES else str(e)
+        if weak_connection:
+            return _payment_failure_text(_FAILED_WEAK_CONNECTION)
         if paysession.unsent_cause is not None:
             return _payment_failure_text(paysession.unsent_cause)
         if ending_htlc is not None:
@@ -6135,8 +6202,10 @@ class LNWallet(Logger):
     def held_payment_failure(self, payment_hash: bytes) -> Optional[str]:
         """Platurum (BR-476, track pay-honest-end D3 + check E3): the reason our payment failed with, while parts of
         it are still in flight after its session ended; None while it is being paid, when nothing is unresolved, or
-        when no reason is kept (after a restart its outcome is not known). Read from the GUI's thread."""
-        if payment_hash in self._paying:
+        when no reason is kept (after a restart its outcome is not known). BR-786: nor while the preimage is public. Mostly a part
+        in flight brought it, and the invoice will be paid when our partner signs; if it was public before the payment, the
+        reason is told when the last part comes back. Read from the GUI's thread."""
+        if payment_hash in self._paying or self.is_preimage_public(payment_hash):
             return None
         reason = self._payment_failure_reasons.get(payment_hash)
         if not reason:

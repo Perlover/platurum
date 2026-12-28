@@ -11,8 +11,11 @@ Network.async_send_http_on_proxy, as aiohttp and util.make_aiohttp_session raise
   token in the address of its service: neither is in any line of the log, of any level.
 - TestTheFirstRequest: the same of the first request of a bare LNURL (_do_resolve); a redirect to a host that is not there
   names that host; a `callback` that is no address.
+  BR-720: a link or a `callback` without https, a damaged link, an answer that is too long.
+- TestTheProxy (BR-720): the real refusal of a proxy, for a link, an invoice and a lightning address.
 - In both: a proxy that hangs up in the middle of its greeting (a real one here), a host name that is too long.
-Expected values: literals by hand (the sentences and their translations as the catalog had them before the track).
+Expected values: literals by hand (the sentences and their translations as the catalog had them before the track; those of
+BR-720 as the coordinator approved them).
 """
 import asyncio
 import logging
@@ -21,13 +24,15 @@ from types import SimpleNamespace
 from unittest import mock
 
 import aiohttp
+from aiohttp_socks import ProxyConnectionError
 
+from electrum import i18n
 from electrum.lnurl import LNURL6Data
 from electrum.network import Network, ProxySettings
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 
 from .i18n_fixtures import LoaderStateMixin
-from .pay_parse_inputs import lnurl_of
+from .pay_parse_inputs import K1, lnurl_of, login
 from .test_lnurl_redirects import _Sites, pay_request
 from .test_lnurl_success import ln_invoice
 
@@ -43,11 +48,26 @@ LNURL_500 = ('The LNURL server answered with an error:\nHTTP 500', 'Сервер
 NOT_UNDERSTOOD = ('127.0.0.1 gave an answer the wallet does not understand.',
                   'Сайт 127.0.0.1 прислал ответ, который кошелёк не понимает.')
 NOT_CONNECTED = ('Could not connect: 127.0.0.1', 'Не удалось подключиться: 127.0.0.1')
+COULD_NOT_CONNECT = ('Could not connect: {}', 'Не удалось подключиться: {}')
+PROXY = ('The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that '
+         'it is running.',
+         'Прокси из настроек сети не отвечает, поэтому кошелёк не смог подключиться. Если вы пользуетесь Tor, проверьте, что '
+         'он запущен.')
+NOT_SECURE = ('The connection to {} would not be secure (no https), so the wallet did not connect.',
+              'Соединение с {} было бы незащищённым (без https), поэтому кошелёк не стал подключаться.')
+DAMAGED = ('The address inside this link is damaged.', 'Адрес внутри этой ссылки повреждён.')
 SILENT = ('127.0.0.1 did not answer. Try again later.', '127.0.0.1 не ответил. Попробуйте позже.')
 GENERAL = ('The payment could not be made.', 'Не удалось выполнить платёж.')
 COMMENT, TOKEN = 'coffee for Anna', 'k7Zq'
 # contrib/platurum/emulator/scenarios/s29.py:69, copied by hand
 S29_LOG = r"_do_finalize\(\) got error: Exception\('lnurl returned invoice with wrong amount'\)$"
+
+
+def proxy_refusal() -> aiohttp.ClientError:
+    """as util.make_aiohttp_session raises it when nothing listens at the proxy (TestTheProxy has the real one)"""
+    e = aiohttp.ClientError("proxy error: ProxyConnectionError(111, 'refused')")
+    e.__cause__ = ProxyConnectionError(111, 'refused')
+    return e
 
 
 class _Refusals(LoaderStateMixin, _Sites):
@@ -75,7 +95,7 @@ class _Refusals(LoaderStateMixin, _Sites):
             'closed port': (f'http://127.0.0.1:{self.closed_port}/x', None),
             'dropped': (f'http://127.0.0.1:{port}/x', None),
             'timeout': (self.a.url('/x'), asyncio.TimeoutError()),
-            'proxy': (self.a.url('/x'), aiohttp.ClientError("proxy error: ProxyConnectionError(111, 'refused')")),
+            'proxy': (self.a.url('/x'), proxy_refusal()),
         }
 
     async def read(self, ask, expected: dict, cause: dict):
@@ -140,7 +160,7 @@ class TestTheInvoice(_Refusals):
         async def ask(url):
             return pay_pi(url)
         await self.read(ask, {'http 500': HTTP_500, 'a page': NO_INVOICE, 'closed port': NOT_SENT, 'dropped': NO_ANSWER,
-                              'timeout': NO_ANSWER, 'proxy': NOT_SENT},
+                              'timeout': NO_ANSWER, 'proxy': PROXY},
                         {'http 500': 'HTTP status 500', 'a page': 'Invalid response from LNURL server',
                          'closed port': 'Cannot connect to host', 'dropped': 'Server disconnected',
                          'timeout': 'did not reply in time', 'proxy': 'proxy error'})
@@ -187,7 +207,7 @@ class TestTheFirstRequest(_Refusals):
         async def ask(url):
             return PaymentIdentifier(None, lnurl_of(url))
         await self.read(ask, {'http 500': LNURL_500, 'a page': NOT_UNDERSTOOD, 'closed port': NOT_CONNECTED,
-                              'dropped': SILENT, 'timeout': SILENT, 'proxy': NOT_CONNECTED},
+                              'dropped': SILENT, 'timeout': SILENT, 'proxy': PROXY},
                         {'http 500': 'HTTP status 500', 'a page': 'Invalid response from LNURL server',
                          'closed port': 'Cannot connect to host', 'dropped': 'Server disconnected',
                          'timeout': 'did not reply in time', 'proxy': 'proxy error'})
@@ -242,11 +262,141 @@ class TestTheFirstRequest(_Refusals):
         self.assertEqual((PaymentIdentifierState.ERROR, 'Could not connect: localhost', 1),
                          (pi.state, pi.error, self.a.count('/r')))
 
+    async def said(self, make_pi, expected, *, cause: str, raises=None):
+        """the sentence in English and in Russian; the log keeps the cause, in one line"""
+        for column, lang in enumerate(('en_UK', 'ru_RU')):
+            self.install_shipped_fork(lang) if column else i18n.set_language(lang)
+            with self.subTest(expected=expected[0], lang=lang):
+                pi = make_pi()
+                with self.assertLogs('electrum', 'INFO') as logs:
+                    if raises is None:
+                        await self.go(pi)
+                    else:
+                        with mock.patch.object(Network, 'async_send_http_on_proxy', side_effect=raises):
+                            await self.go(pi)
+                self.assertEqual((PaymentIdentifierState.ERROR, expected[column]), (pi.state, pi.error))
+                self.assertEqual(1, sum(cause in r.getMessage() for r in logs.records), logs.output)
+
+    @staticmethod
+    def filled(sentence, host):
+        return tuple(s.format(host) for s in sentence)
+
     async def test_a_link_that_is_not_https_asks_nobody(self):
-        # no translated sentence says it yet: as before the track
         self.b.routes['/p'] = (200, {}, pay_request('https://pay.cb.example/cb'))
-        pi = PaymentIdentifier(None, lnurl_of(self.b.local_url('/p')))
-        await self.go(pi)
-        self.assertEqual((PaymentIdentifierState.ERROR, 0, "This lnurl looks unsafe. It must use 'https://' or '.onion' "
-                                                           "(found: http://loc...)"),
-                         (pi.state, self.b.count('/p'), pi.error))
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.b.local_url('/p'))), self.filled(NOT_SECURE, 'localhost'),
+                        cause='This lnurl looks unsafe')
+        self.assertEqual(0, self.b.count('/p'))
+
+    async def test_an_address_of_the_service_that_is_not_https(self):
+        for i, (callback, expected) in enumerate((
+                ('http://pay.cb.example/cb', self.filled(NOT_SECURE, 'pay.cb.example')),   # its host, not the link's
+                ('ftp://PAY.cb.example/cb', self.filled(NOT_SECURE, 'pay.cb.example')),
+                ('http://xn--e1afmkfd.example/cb', self.filled(NOT_SECURE, 'xn--e1afmkfd.example')),
+                ('http://пример.example/cb', self.filled(NOT_SECURE, 'xn--e1afmkfd.example')),
+                ('http://pay_1.cb.example/cb', self.filled(NOT_SECURE, 'pay_1.cb.example')),
+                ('http://[2001:db8::1]/cb', self.filled(NOT_SECURE, '2001:db8::1')),
+                ('pay', NOT_UNDERSTOOD), ('http://', NOT_UNDERSTOOD),
+                # no host name: words of whoever runs the service
+                ('http://your wallet is out of date. write to help.example now', NOT_UNDERSTOOD),
+                ('http://ваш кошелёк устарел. пишите на help.example/cb', NOT_UNDERSTOOD),
+                ('http://pay\u202e.example/cb', NOT_UNDERSTOOD),
+                ('http://[fe80::1%your wallet is out of date]/cb', NOT_UNDERSTOOD),
+                (f'http://{"a" * 300}.example/cb', NOT_UNDERSTOOD))):
+            self.a.routes[f'/cb{i}'] = (200, {}, pay_request(callback))
+            await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url(f'/cb{i}'))), expected,
+                            cause='This lnurl callback_url looks unsafe')
+
+    async def test_a_damaged_address_in_the_link(self):
+        for url in ('pay', 'https:///x'):
+            with mock.patch.object(Network, 'async_send_http_on_proxy', side_effect=aiohttp.InvalidURL(url)):
+                await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), DAMAGED, cause='LNURLError(')
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of('https://pay.example/x')), DAMAGED,
+                        cause='Invalid LNURL url', raises=aiohttp.InvalidURL('x'))
+
+    async def test_free_text_for_a_host_in_the_link(self):
+        """the words come from the QR code. Whatever became of the request, they are not in our sentence"""
+        words = 'your wallet is out of date. write to help.example now'
+        for url, raises, cause in (
+                (f'http://{words}/x', None, 'This lnurl looks unsafe'),
+                (f'https://{words}/x', aiohttp.ClientError('x'), 'LNURLError('),
+                (f'https://{words}/x', asyncio.TimeoutError(), 'LNURLError('),
+                (f'https://{words}/x', UnicodeError('x'), "UnicodeError('x')")):
+            with self.subTest(url=url[:8], raises=raises):
+                await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), DAMAGED, cause=cause, raises=raises)
+
+    def test_free_text_for_a_host_in_a_login_link(self):
+        """nobody is asked for a login link: the sentence is there at once"""
+        said = [PaymentIdentifier(None, lnurl_of(f'https://{host}/x?tag=login&k1={K1}')) for host in (
+            'your wallet is out of date. write to help.example now', 'site.example')]
+        self.assertEqual([PaymentIdentifierType.LNURLAUTH] * 2, [pi.type for pi in said])
+        self.assertEqual([DAMAGED[0], login('site.example')], [pi.get_error() for pi in said])
+
+    async def test_a_host_that_can_be_named_when_nobody_is_there(self):
+        onion = 'a' * 56 + '.onion'
+        for url, host in ((f'http://{onion}/x', onion), ('https://пример.example/x', 'xn--e1afmkfd.example')):
+            await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), self.filled(COULD_NOT_CONNECT, host),
+                            cause='LNURLError(', raises=aiohttp.ClientError('x'))
+        # the service sends the wallet on to an address that is no host name: the link's own is named
+        elsewhere = aiohttp.ClientConnectorError(
+            SimpleNamespace(host='your wallet is out of date', port=443, ssl=True, is_ssl=True), OSError(111, 'refused'))
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url('/x'))), NOT_CONNECTED, cause='LNURLError(',
+                        raises=elsewhere)
+
+    async def test_an_answer_that_is_too_long(self):
+        """the real reader of the answer: it was there, so not «did not answer»"""
+        self.a.routes['/long'] = (200, {}, b'[' + b' ' * 1_000_000 + b']')
+        self.a.routes['/fits'] = (200, {}, b'[' + b' ' * 999_998 + b']')
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url('/long'))), NOT_UNDERSTOOD,
+                        cause='HTTP response body exceeds 1000000 bytes')
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url('/fits'))), NOT_UNDERSTOOD,
+                        cause='Invalid response from LNURL server')
+        i18n.set_language('en_UK')
+        pi = pay_pi(self.a.url('/long'))
+        await pi._do_finalize(amount_sat=1000)
+        self.assertEqual((PaymentIdentifierState.ERROR, NO_INVOICE[0]), (pi.state, pi.error))
+
+
+class TestTheProxy(_Refusals):
+    """the real transport through a proxy: nothing listens at its port (Tor is not running), or it answers that the host cannot
+    be reached"""
+
+    async def through(self, port, act):
+        settings = ProxySettings()
+        settings.enabled, settings.mode, settings.host, settings.port = True, 'socks5', '127.0.0.1', str(port)
+        with mock.patch.object(Network, 'get_instance', return_value=SimpleNamespace(proxy=settings)):
+            await act
+
+    async def test_nothing_listens(self):
+        for column, lang in enumerate((None, 'ru_RU')):
+            if lang:
+                self.install_shipped_fork(lang)
+            link = PaymentIdentifier(None, lnurl_of('https://coffee.example/x'))
+            await self.through(self.closed_port, link._do_resolve())
+            invoice = pay_pi('https://coffee.example/cb')
+            await self.through(self.closed_port, invoice._do_finalize(amount_sat=1000))
+            address = PaymentIdentifier(None, 'pay@coffee.example', openalias=False)
+            await self.through(self.closed_port, address._do_resolve())
+            with self.subTest(lang=lang):
+                self.assertEqual([(PaymentIdentifierState.ERROR, PROXY[column])] * 3,
+                                 [(pi.state, pi.error) for pi in (link, invoice, address)])
+                self.assertEqual(PROXY[column], address.server_error)   # what the page shows for an address
+
+    async def test_a_proxy_that_answers(self):
+        async def refuse(reader, writer):
+            await reader.readexactly(3)
+            writer.write(b'\x05\x00')
+            await reader.read(100)
+            writer.write(b'\x05\x04\x00\x01\x00\x00\x00\x00\x00\x00')   # host unreachable
+            await writer.drain()
+            writer.close()
+        server = await asyncio.start_server(refuse, '127.0.0.1', 0)
+        port = server.sockets[0].getsockname()[1]
+        try:
+            link = PaymentIdentifier(None, lnurl_of('https://coffee.example/x'))
+            await self.through(port, link._do_resolve())
+            address = PaymentIdentifier(None, 'pay@coffee.example', openalias=False)
+            await self.through(port, address._do_resolve())
+        finally:
+            server.close()
+        self.assertEqual((PaymentIdentifierState.ERROR, 'Could not connect: coffee.example'), (link.state, link.error))
+        self.assertEqual((PaymentIdentifierState.NOT_FOUND, None), (address.state, address.server_error))

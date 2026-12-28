@@ -6228,11 +6228,12 @@ class LNWallet(Logger):
             # detect if it is part of a bucket
             # if yes, wait until the bucket completely failed
             route = shi.route
-            if error_bytes:
+            if error_bytes or failure_message is None:
+                # (Platurum, BR-789: also a reason of 0 bytes: as any other that cannot be decoded)
                 # TODO "decode_onion_error" might raise, catch and maybe blacklist/penalise someone?
                 try:
                     failure_message, sender_idx = decode_onion_error(
-                        error_bytes,
+                        error_bytes or b'',
                         [x.node_id for x in route],
                         onion_key)
                 except Exception as e:
@@ -6241,7 +6242,6 @@ class LNWallet(Logger):
                     failure_message = OnionRoutingFailure(OnionFailureCode.INVALID_ONION_PAYLOAD, str(e).encode())
             else:
                 # probably got "update_fail_malformed_htlc". well... who to penalise now?
-                assert failure_message is not None
                 sender_idx = None
             self.logger.info(f"htlc_failed {failure_message}")
             amount_receiver_msat = paysession.on_htlc_fail_get_fail_amt_to_propagate(shi)

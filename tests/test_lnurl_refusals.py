@@ -32,7 +32,7 @@ from electrum.network import Network, ProxySettings
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 
 from .i18n_fixtures import LoaderStateMixin
-from .pay_parse_inputs import lnurl_of
+from .pay_parse_inputs import K1, lnurl_of, login
 from .test_lnurl_redirects import _Sites, pay_request
 from .test_lnurl_success import ln_invoice
 
@@ -323,6 +323,13 @@ class TestTheFirstRequest(_Refusals):
                 (f'https://{words}/x', UnicodeError('x'), "UnicodeError('x')")):
             with self.subTest(url=url[:8], raises=raises):
                 await self.said(lambda: PaymentIdentifier(None, lnurl_of(url)), DAMAGED, cause=cause, raises=raises)
+
+    def test_free_text_for_a_host_in_a_login_link(self):
+        """nobody is asked for a login link: the sentence is there at once"""
+        said = [PaymentIdentifier(None, lnurl_of(f'https://{host}/x?tag=login&k1={K1}')) for host in (
+            'your wallet is out of date. write to help.example now', 'site.example')]
+        self.assertEqual([PaymentIdentifierType.LNURLAUTH] * 2, [pi.type for pi in said])
+        self.assertEqual([DAMAGED[0], login('site.example')], [pi.get_error() for pi in said])
 
     async def test_a_host_that_can_be_named_when_nobody_is_there(self):
         onion = 'a' * 56 + '.onion'

@@ -85,13 +85,13 @@ class TestTheCard(unittest.TestCase):
     def test_play_services(self):
         drive = place('d', 'no_access', OLD, uri='drive:1')
         incoming = Package(NEW, frozenset([CID, b'\x02' * 32]), frozenset([b'\x02' * 32]), frozenset([CID]), 1)
-        notes = {'d': 'unavailable'}
+        notes = {'d': {'unavailable'}}
         got = {
             'the only place': card(drive, notes=notes)[::2],
             'an unprotected channel': card(drive, notes=notes, package=incoming)[2][1],
             'beside a file not looked at yet': card(place('a'), drive, notes=notes)[2],
             'without the note': card(drive)[::2],
-            'the note of another place': card(drive, notes={'a': 'unavailable'})[2],
+            'the note of another place': card(drive, notes={'a': {'unavailable'}})[2],
         }
         self.assertEqual({
             'the only place': (3, [NO_SERVICES]), 'an unprotected channel': NO_SERVICES,
@@ -112,11 +112,11 @@ class TestTheCard(unittest.TestCase):
             'no services': [NO_SERVICES + at] * 2,
             'no services, never written': [NO_SERVICES] * 2,
         }, {
-            'missing': row(place('a', 'io'), 'missing'),
-            'missing, behind': row(place('a', 'io', OLD), 'missing'),
+            'missing': row(place('a', 'io'), {'missing'}),
+            'missing, behind': row(place('a', 'io', OLD), {'missing'}),
             'silent': row(place('a', 'io'), ()),
-            'no services': row(place('d', 'no_access', uri='drive:1'), 'unavailable'),
-            'no services, never written': row(dict(place('d', 'no_access', uri='drive:1'), written_ts=None), 'unavailable'),
+            'no services': row(place('d', 'no_access', uri='drive:1'), {'unavailable'}),
+            'no services, never written': row(dict(place('d', 'no_access', uri='drive:1'), written_ts=None), {'unavailable'}),
         })
 
 
@@ -360,3 +360,83 @@ class TestAPlaceThatWasRead(H._Heals):
         self.assertEqual([(CHANGED, 'Could not write', True, 'Not in the backup yet')] * 2
                          + [(UNCHECKED, 'Not checked: no answer', False, UNCHECKED)], got)
         self.assertEqual(1, len(b.detailsFor(chan.channel_id.hex()).split('\n')))   # and no «State not written since …»
+
+
+class TestWhatWasReadBeforeAWrite(H._Heals):
+    """a retry writes also where our current copy was just read. What the card and the row say when that write fails depends on
+    what was read, not on the write"""
+
+    async def _ready(self):
+        lw, b = await self.written_wallet((H.LATER, 60.0))
+        self.path = os.path.join(self.dir, 'backup.txt')
+        older = self._read()
+        self.chan = self.new_state(lw, 1)
+        self.assertTrue(await self.until(
+            lambda: self.chan.channel_id.hex() in self.place(lw)['written_ids'] and 'f1' in b._verified))
+        return lw, b, older
+
+    def _read(self) -> bytes:
+        with open(self.path, 'rb') as f:
+            return f.read()
+
+    def _write(self, data: bytes) -> None:
+        with open(self.path, 'wb') as f:
+            f.write(data)
+
+    def _says(self, b):
+        row = b.places[0]
+        return b.state_view().lines[0], row['status'].split(' · last')[0], row['trouble']
+
+    async def _failed_write(self, lw, b, how):
+        """the provider answers, the file is read; then: the write is refused, or hangs, or cannot be read back"""
+        self.phone.how.clear()
+        if how == 'refused':
+            self.phone.writes['backup.txt'] = [H.NO_PFD]
+            self.assertEqual('io', await self.press(b))
+        elif how == 'no read-back':
+            self.phone.how['backup.txt'] = [None, H.SILENT]
+            self.assertEqual('io', await self.press(b))
+        else:
+            self.phone.hang_write.clear()
+            b.request_write(['f1'])
+            self.assertTrue(await self.until(lambda: self.error(lw) == 'timeout'))
+        said, self.in_the_file = self._says(b), self._read()
+        self.phone.hang_write.set()
+        b.stop(join=3)
+        self.phone.how.clear()
+        self.phone.writes.clear()
+        return said
+
+    async def test_our_current_copy(self):
+        got = {}
+        for how in ('refused', 'hangs'):
+            lw, b, _older = await self._ready()
+            current = self._read()
+            self.phone.how['backup.txt'] = [H.SILENT]     # a failed look: the next job is a write
+            await self.press(b)
+            opens = len(self.phone.opens)
+            got[how] = await self._failed_write(lw, b, how)
+            self.assertEqual(['r', 'w'], [mode[0] for _name, mode, _t in self.phone.opens[opens:]][:2])   # (read, then the write)
+            self.assertEqual(current, self.in_the_file)
+        self.assertEqual(dict.fromkeys(got, (UNCHECKED, 'Not checked: no answer', False)), got)
+
+    async def test_an_older_copy(self):
+        got = {}
+        for how in ('refused', 'hangs', 'no read-back'):
+            lw, b, older = await self._ready()
+            self._write(older)
+            got[how] = await self._failed_write(lw, b, how)
+        self.assertEqual(dict.fromkeys(got, (CHANGED, 'Could not write', True)), got)
+
+    async def test_an_older_copy_then_ours_again(self):
+        """an older copy is read, the write is refused; then somebody else (a sync) brings our copy back, which is read before
+        the next write is refused"""
+        lw, b, older = await self._ready()
+        current = self._read()
+        self._write(older)
+        self.phone.writes['backup.txt'] = [H.NO_PFD]
+        await self.press(b)
+        before = self._says(b)
+        self._write(current)
+        await self.press(b)
+        self.assertEqual([(CHANGED, 'Could not write', True), (UNCHECKED, 'Not checked: no answer', False)], [before, self._says(b)])

@@ -547,7 +547,7 @@ msgstr ""
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:2457 electrum/gui/qml/qechannelbackup.py:3219
+#: electrum/gui/qml/qeapp.py:2457 electrum/gui/qml/qechannelbackup.py:3223
 msgid "Saved to Downloads"
 msgstr ""
 
@@ -972,78 +972,78 @@ msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2962
+#: electrum/gui/qml/qechannelbackup.py:2966
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "In the backup: {} channel"
 msgid_plural "In the backup: {} channels"
 
-#: electrum/gui/qml/qechannelbackup.py:2989
+#: electrum/gui/qml/qechannelbackup.py:2993
 msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:2991
+#: electrum/gui/qml/qechannelbackup.py:2995
 msgctxt "ChannelBackup"
 msgid "Phone memory only: it does not protect against losing the phone."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3211
+#: electrum/gui/qml/qechannelbackup.py:3215
 #: electrum/gui/qml/qechannelgate.py:976
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3495
+#: electrum/gui/qml/qechannelbackup.py:3499
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The copy stays in {} and is no longer updated."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3527
+#: electrum/gui/qml/qechannelbackup.py:3531
 #: electrum/gui/qml/qechannelrestore.py:643
 msgctxt "ChannelBackup"
 msgid "No Google services on this phone: choose a file."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3529
+#: electrum/gui/qml/qechannelbackup.py:3533
 msgctxt "ChannelBackup"
 msgid "Google Drive access was not given. Choose another place or try again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3818
+#: electrum/gui/qml/qechannelbackup.py:3822
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "In the channel backup · {}, {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3825
+#: electrum/gui/qml/qechannelbackup.py:3829
 msgctxt "ChannelBackup"
 msgid "Only on this phone"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3826
+#: electrum/gui/qml/qechannelbackup.py:3830
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3840
+#: electrum/gui/qml/qechannelbackup.py:3844
 msgctxt "ChannelBackup"
 msgid "The saved state of this channel cannot be used to close it yourself"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3842
+#: electrum/gui/qml/qechannelbackup.py:3846
 msgctxt "ChannelBackup"
 msgid "Payment in progress: the state is written when it ends"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3851
+#: electrum/gui/qml/qechannelbackup.py:3855
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "State written · No. {} · {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelbackup.py:3863
+#: electrum/gui/qml/qechannelbackup.py:3867
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "State not written since {}"

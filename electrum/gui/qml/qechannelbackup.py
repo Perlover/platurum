@@ -1562,7 +1562,8 @@ class _PlaceWriter:
         if self._stop or owner._place(self.place_id) is None:
             return PlaceResult(False, 'gone')
         payload = (job.text + '\n').encode('ascii')
-        owner._write_begins(self.place_id)
+        # (a retry writes also where our copy was found, see the early exit above)
+        owner._note_content(self.place_id, reading is not None and reading.kind == 'records' and reading.hash == job.hash)
         try:
             self._io(lambda: docs.write_truncate(uri, payload))
         except (qesaf.DocumentGone, qesaf.DocumentNoAccess, qesaf.DocumentIOError) as e:
@@ -1574,6 +1575,7 @@ class _PlaceWriter:
         if back != payload:
             _logger.info(f'channel backup: place {self.place_id}: io at mismatch (read back {len(back)} bytes, '
                          f'wrote {len(payload)})')
+            owner._note_content(self.place_id, False)
             owner._set_place_error(self.place_id, 'io')
             return PlaceResult(False, 'io')
         ts = owner._place_written(self.place_id, job)
@@ -2314,17 +2316,19 @@ class QEChannelBackup(QObject):
             self._missing.pop(place_id, None)
             self._notes.pop(place_id, None)
 
-    def _write_begins(self, place_id: str) -> None:
-        """BR-726: the place was read and does not hold what it should. Whatever becomes of the write and of the tries after
-        it, that stays known until our copy is read there or is written (_place_verified)"""
+    def _note_content(self, place_id: str, current: bool) -> None:
+        """BR-726: the place was read before a write, or after it: does it hold the copy it should? If not, that stays known,
+        whatever becomes of the write and of the tries after it, until our copy is read there or is written (_place_verified)"""
         with self._lock:
-            if self._place(place_id) is not None:
+            if current:
+                self._unwritten.discard(place_id)
+            elif self._place(place_id) is not None:
                 self._unwritten.add(place_id)
 
     def place_notes(self) -> Dict[str, FrozenSet[str]]:
         """BR-726: place id -> what the texts need besides the place's stored error, of this process only: 'missing' (`io`: the
         provider answered that the document is not there, not long enough to name it `gone`), 'unavailable' (`no_access`: Play
-        services are missing, disabled or outdated), 'unwritten' (_write_begins; with one of the others or alone). Takes no lock:
+        services are missing, disabled or outdated), 'unwritten' (_note_content; with one of the others or alone). Takes no lock:
         the gate asks while it holds its own"""
         out = {pid: frozenset((note,)) for pid, note in dict(self._notes).items()}
         for pid in self._unwritten.copy():

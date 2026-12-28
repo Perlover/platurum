@@ -268,9 +268,14 @@ class QEDaemon(AuthMixin, QObject):
     @pyqtSlot(QEWallet, bool)
     @pyqtSlot(QEWallet, bool, bool)
     def checkThenDeleteWallet(self, wallet, confirm_requests=False, confirm_balance=False):
+        copies = []  # Platurum (BR-783): the channel backups whose channel is not over
         if wallet.wallet.lnworker:
-            lnchannels = wallet.wallet.lnworker.get_channel_objects()
-            if any([channel.get_state() != ChannelState.REDEEMED and not channel.is_backup() for channel in lnchannels.values()]):
+            unfinished = [chan for chan in wallet.wallet.lnworker.get_channel_objects().values()
+                          if chan.get_state() != ChannelState.REDEEMED]
+            copies = [chan for chan in unfinished if chan.is_backup()]
+            # A backup refuses only while something of ours waits on the chain to be swept: that ends. Not whenever the backup
+            # itself cannot be deleted (can_be_deleted): of an open channel whose node is gone that would be for ever.
+            if len(copies) < len(unfinished) or any(chan._is_something_left_to_sweep() for chan in copies):
                 self.walletDeleteError.emit('unclosed_channels', _('There are still channels that are not fully closed'))
                 return
 
@@ -280,8 +285,13 @@ class QEDaemon(AuthMixin, QObject):
             return
 
         c, u, x = wallet.wallet.get_balance()
-        if c+u+x > 0 and not wallet.wallet.is_watching_only() and not confirm_balance:
-            self.walletDeleteError.emit('balance', _('There are still coins present in this wallet. Really delete?'))
+        has_coins = c+u+x > 0 and not wallet.wallet.is_watching_only()
+        if (has_coins or copies) and not confirm_balance:
+            coins = _('There are still coins present in this wallet. Really delete?')
+            text = coins if not copies else '\n\n'.join([
+                _('There are still channels that are not fully closed'),
+                coins if has_coins else _('Really delete this wallet?')])
+            self.walletDeleteError.emit('balance', text)
             return
 
         self.delete_wallet(wallet)

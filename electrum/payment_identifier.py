@@ -16,13 +16,14 @@ from .i18n import _
 from .invoices import Invoice
 from .logging import Logger, get_logger
 from .util import parse_max_spend, InvoiceError, format_satoshis_plain
-from .util import get_asyncio_loop, log_exceptions
+from .util import get_asyncio_loop, log_exceptions, HttpBodyTooLarge
 from .transaction import PartialTxOutput, script_GetOp
 from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     lightning_address_to_url, try_resolve_lnurlpay, LNURL6Data,
                     LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
                     parse_success_action, LNURLSuccessActionError, lnurl_pay_domain,
-                    LNURLServerError, UntrustedLNURLError, safe_server_reason, LNURL_AUTH_SCHEME, ascii_host, host_of_url)
+                    LNURLServerError, UntrustedLNURLError, safe_server_reason, LNURL_AUTH_SCHEME, ascii_host, host_of_url,
+                    LNURLCallbackNotSecure, is_proxy_refusal)
 from .network import HttpRedirectNotFollowed
 from .bitcoin import opcodes, construct_script
 from .bolt11 import BOLT11InvoiceException
@@ -68,14 +69,19 @@ def read_bolt12_offer(text: str) -> Tuple[Optional['bolt12.BOLT12Offer'], Option
 
 def _lnurl_failure(e: LNURLError) -> Tuple[Optional[str], Optional[int]]:
     """Platurum (BR-716): what went wrong with a request to an LNURL server, read from the exception lnurl.py raised `e`
-    from: ('status', the HTTP status) an error status or a redirect that is not followed; ('unreachable', None) no
-    connection — the proxy's failure included (util.make_aiohttp_session raises it as a bare ClientError), and a
+    from: ('status', the HTTP status) an error status or a redirect that is not followed; ('proxy', None) the proxy of the
+    network settings refuses the connection; ('unreachable', None) no
+    connection — any other failure of the proxy included (util.make_aiohttp_session raises it as a bare ClientError), and a
     certificate that is refused (through a proxy it comes as a ClientOSError from the ssl error); ('no_answer',
-    None) a timeout or a connection lost on the way; ('bad_answer', None) an answer that is not JSON, without a field LNURL
-    asks for, or with an unknown tag; (None, None): `e` does not say"""
+    None) a timeout or a connection lost on the way; ('bad_answer', None) an answer that is not a JSON object, that is too
+    long, without a field LNURL asks for, or with an unknown tag; (None, None): `e` does not say"""
     cause = e.__cause__
     if isinstance(cause, (aiohttp.ClientResponseError, HttpRedirectNotFollowed)):
         return 'status', cause.status
+    if is_proxy_refusal(e):
+        return 'proxy', None
+    if isinstance(cause, HttpBodyTooLarge):
+        return 'bad_answer', None
     if (isinstance(cause, aiohttp.ClientConnectorError) or type(cause) is aiohttp.ClientError
             or cause is not None and isinstance(cause.__cause__, ssl.SSLError)):
         return 'unreachable', None
@@ -84,6 +90,11 @@ def _lnurl_failure(e: LNURLError) -> Tuple[Optional[str], Optional[int]]:
     if cause is not None or isinstance(e, UntrustedLNURLError) or isinstance(e.__context__, ValueError):
         return 'bad_answer', None   # (ValueError: of json, or of the bytes that are no text)
     return None, None
+
+
+def _proxy_refusal_text() -> str:
+    return _('The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check '
+             'that it is running.')
 
 
 def remove_uri_prefix(data: str, *, prefix: str) -> str:
@@ -693,6 +704,11 @@ class PaymentIdentifier(Logger):
             self.error = self.server_error = self._first_step_error(e.reason)
             self.set_state(PaymentIdentifierState.ERROR)
             return
+        except LNURLError as e:  # BR-720: the proxy refuses the connection; `server_error` is what the page shows
+            self.error = self.server_error = _proxy_refusal_text()
+            self.logger.info(f"the first request of a lightning address failed: {e!r}")
+            self.set_state(PaymentIdentifierState.ERROR)
+            return
         if lnurl_result is None:
             self.set_state(PaymentIdentifierState.NOT_FOUND)
             return
@@ -712,10 +728,17 @@ class PaymentIdentifier(Logger):
     def _first_request_error(self, e: LNURLError) -> str:
         """Platurum (BR-716): the first request of a bare LNURL (its kind is not known yet, so no «recipient») gave nothing
         to act on: in our words, the cause is in the log"""
-        if not lnurl_module._is_url_safe_enough_for_lnurl(self.lnurl) or isinstance(e.__context__, aiohttp.InvalidURL):
-            return str(e)  # the link's own URL, nobody was asked: no translated sentence says this yet
         host = ascii_host(host_of_url(self.lnurl))
+        if not host or isinstance(e.__context__, aiohttp.InvalidURL):  # BR-720: the link's own URL, nobody was asked
+            return _('The address inside this link is damaged.')
+        not_secure = _('The connection to {} would not be secure (no https), so the wallet did not connect.')
+        if not lnurl_module._is_url_safe_enough_for_lnurl(self.lnurl):
+            return not_secure.format(host)
+        if isinstance(e, LNURLCallbackNotSecure) and e.host:
+            return not_secure.format(e.host)
         kind, status = _lnurl_failure(e)
+        if kind == 'proxy':
+            return _proxy_refusal_text()
         if kind == 'status':
             return _('The LNURL server answered with an error:') + f'\nHTTP {status}'
         if kind == 'unreachable':
@@ -723,7 +746,7 @@ class PaymentIdentifier(Logger):
             return _('Could not connect: {}').format(ascii_host(getattr(e.__cause__, 'host', None) or host))
         if kind == 'no_answer':
             return _('{} did not answer. Try again later.', context='ChannelBackup').format(host)
-        if kind == 'bad_answer':
+        if kind == 'bad_answer' or isinstance(e, LNURLCallbackNotSecure):
             return _('{} gave an answer the wallet does not understand.').format(host)
         return str(e)
 
@@ -777,6 +800,8 @@ class PaymentIdentifier(Logger):
         """Platurum (BR-716): the request for the invoice failed: in the sentences the wallet has for it (those of an
         offer's request, offer_pay.py, and of BR-271), the cause is in the log"""
         kind, status = _lnurl_failure(e)
+        if kind == 'proxy':
+            return _proxy_refusal_text()
         if kind == 'unreachable':
             return _('The request for an invoice could not be sent to the recipient.')
         if kind == 'no_answer':

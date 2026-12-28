@@ -12,6 +12,7 @@ import unicodedata
 import urllib.parse
 
 import aiohttp.client_exceptions
+from aiohttp_socks import ProxyConnectionError
 
 from electrum import segwit_addr, util
 from electrum.segwit_addr import bech32_decode, Encoding, convertbits, bech32_encode
@@ -32,6 +33,20 @@ LNURL_AUTH_SCHEME = 'keyauth'
 
 
 class LNURLError(Exception): pass
+
+class LNURLCallbackNotSecure(LNURLError):
+    """Platurum (BR-720): the address the service gave for the next request is neither https nor .onion; `host` is its host
+    ('' without one)"""
+    def __init__(self, message: str, *, host: str):
+        self.host = host
+        super().__init__(message)
+
+
+def is_proxy_refusal(e: BaseException) -> bool:
+    """Platurum (BR-720): `e`, an LNURLError of a request, says that nothing listens at the proxy of the network settings
+    (Tor is not running). Not: a proxy that answered and could not reach the host, or that hangs."""
+    return e.__cause__ is not None and isinstance(e.__cause__.__cause__, ProxyConnectionError)  # see make_aiohttp_session
+
 
 class UntrustedLNURLError(LNURLError):
     def __init__(self, message=""):
@@ -72,7 +87,8 @@ def _raise_on_error_status(response) -> None:
     An answer that is not a JSON object (a list, a string, null, a number) is refused as an invalid response, as a
     text that is not JSON is, instead of Python's «'list' object has no attribute 'get'» further on"""
     if not isinstance(response, dict):
-        raise LNURLError("Invalid response from LNURL server")
+        # (the cause: payment_identifier._lnurl_failure tells by it that there was an answer)
+        raise LNURLError("Invalid response from LNURL server") from TypeError(f"not an object: {type(response).__name__}")
     status = response.get("status")
     if isinstance(status, str) and status.strip().upper() == "ERROR":
         raise LNURLServerError(response.get('reason'))
@@ -137,8 +153,9 @@ def _parse_lnurl_response_callback_url(lnurl_response: dict) -> str:
     except KeyError as e:
         raise LNURLError(f"Missing 'callback' field in lnurl response.") from e
     if not _is_url_safe_enough_for_lnurl(callback_url):
-        raise LNURLError(
-            f"This lnurl callback_url looks unsafe. It must use 'https://' or '.onion' (found: {callback_url[:10]}...)")
+        raise LNURLCallbackNotSecure(
+            f"This lnurl callback_url looks unsafe. It must use 'https://' or '.onion' (found: {callback_url[:10]}...)",
+            host=ascii_host(host_of_url(callback_url)))
     return callback_url
 
 
@@ -319,14 +336,15 @@ async def request_lnurl(url: str) -> LNURLData:
 async def try_resolve_lnurlpay(lnurl: Optional[str], *, server_errors: bool = False) -> Optional[LNURL6Data]:
     """None when the lnurl gives no LNURL-pay answer. `server_errors` (Platurum, BR-249 F2): a server that answers with
     an error — the error status of LUD-06 in any letter case, or an HTTP error status (aiohttp raises for 400 and
-    above; the reason is then «HTTP <code>») — raises LNURLServerError instead, for a caller that shows its reason"""
+    above; the reason is then «HTTP <code>») — raises LNURLServerError instead, for a caller that shows its reason;
+    BR-720: a proxy that refuses the connection raises the LNURLError of the request (is_proxy_refusal)"""
     if lnurl:
         try:
             result = await request_lnurl(lnurl)
             assert isinstance(result, LNURL6Data), f"lnurl result is not LNURL-pay response: {result=}"
             return result
         except Exception as request_error:
-            if server_errors and isinstance(request_error, LNURLServerError):
+            if server_errors and (isinstance(request_error, LNURLServerError) or is_proxy_refusal(request_error)):
                 raise
             http_error = request_error.__cause__  # _request_lnurl: the LNURLError of a client error is raised from it
             if server_errors and isinstance(http_error, aiohttp.client_exceptions.ClientResponseError):

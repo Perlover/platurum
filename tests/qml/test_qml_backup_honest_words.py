@@ -440,3 +440,18 @@ class TestWhatWasReadBeforeAWrite(H._Heals):
         self._write(current)
         await self.press(b)
         self.assertEqual([(CHANGED, 'Could not write', True), (UNCHECKED, 'Not checked: no answer', False)], [before, self._says(b)])
+
+    async def test_something_else_is_read_back(self):
+        """our current copy is read, the write goes through, then somebody else (a sync) empties the file: that was read last"""
+        _lw, b, _older = await self._ready()
+        self.phone.how['backup.txt'] = [H.SILENT]     # a failed look: the next job is a write
+        await self.press(b)
+        self.phone.how.clear()
+        real = self.docs.write_truncate
+
+        def write_truncate(uri, data):
+            real(uri, data)
+            self._write(b'')
+        self.docs.write_truncate = write_truncate
+        self.assertEqual('io', await self.press(b))
+        self.assertEqual((b'', (CHANGED, 'Could not write', True)), (self._read(), self._says(b)))

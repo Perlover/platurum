@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import dataclasses
 import json
+import threading
 from unittest import mock
 
 from electrum import util
@@ -13,7 +14,7 @@ from electrum.lnonion import OnionFailureCode, OnionRoutingFailure
 from electrum.lnpeer import Peer
 from electrum.lnsweep import SweepInfo
 from electrum.lnutil import (
-    LnFeatures, LOCAL, REMOTE, Direction, ReceivedMPPHtlc, ReceivedMPPStatus, RecvMPPResolution)
+    LnFeatures, LOCAL, REMOTE, Direction, MIN_FINAL_CLTV_DELTA_ACCEPTED, ReceivedMPPHtlc, ReceivedMPPStatus, RecvMPPResolution)
 from electrum.util import OldTaskGroup, TxMinedInfo
 from electrum.wallet_db import WalletDB
 
@@ -99,7 +100,7 @@ class _Leftover(test_lnpeer.TestPeer):
             htlcs=htlcs, resolution=status.resolution if resolution is None else resolution)
 
     def make_old(self, bob, payment_hash: bytes) -> None:
-        (timestamp,) = {p.htlc.timestamp for p in self.set_of(bob, payment_hash).htlcs}
+        timestamp = min(p.htlc.timestamp for p in self.set_of(bob, payment_hash).htlcs)  # (two peers: maybe not the same second)
         self.change(bob, payment_hash, timestamp=timestamp - LONG_AGO)
 
     # --- the end of a channel
@@ -312,6 +313,37 @@ class TestPartsGoWithTheirChannel(_Leftover):
                     self.assertEqual(len(stay.split()), sum(htlc in old[1] for htlc in new[1]))
             self.assertEqual(before['seed_version'], after['seed_version'])
 
+    async def test_every_state_before_the_end(self):
+        """a channel that is being closed, in whatever way, keeps its parts: also when the app is opened again meanwhile"""
+        for state in (ChannelState.SHUTDOWN, ChannelState.CLOSING, ChannelState.FORCE_CLOSING, ChannelState.REQUESTED_FCLOSE,
+                      ChannelState.WE_ARE_TOXIC, ChannelState.CLOSED):
+            for way in ('opening', 'end', 'removal'):  # (of another channel)
+                with self.subTest(state=state.name, way=way):
+                    gr, bob = self.graph()
+                    (payment,) = await self.sets_of(gr, {'alice': 4_000_000})
+                    (part,) = bob.received_mpp_htlcs.pop(self.key(bob, payment)).htlcs
+                    ended, closing = (gr.channels[('bob', name)][0] for name in ('alice', 'dave'))
+                    closing._state = state
+                    closing.storage['state'] = state.name
+                    keys = {}
+                    for i, resolution in enumerate((WAITING, EXPIRED, COMPLETE, FAILED, SETTLING)):
+                        preimage = bytes([i + 1]) * 32
+                        bob.save_preimage(sha256(preimage), preimage)
+                        keys[resolution] = f'{i:0128x}'
+                        bob.received_mpp_htlcs[keys[resolution]] = ReceivedMPPStatus(resolution, frozenset([part._replace(
+                            channel_id=closing.channel_id, htlc=dataclasses.replace(part.htlc, payment_hash=sha256(preimage)))]))
+                    if way == 'end':
+                        self.assertIsNone(await self.ends(bob, ended))
+                    else:
+                        self.was_ended_by_an_older_app(ended)
+                    if way == 'opening':
+                        bob = self.opened(bob, self.file_of(bob))
+                    elif way == 'removal':
+                        self.file_of(bob)
+                        bob.remove_channel(ended.channel_id)
+                    self.assertEqual({key: (resolution, 1) for resolution, key in keys.items()},
+                                     {key: (s.resolution, len(s.htlcs)) for key, s in bob.received_mpp_htlcs.items()})
+
     async def test_a_channel_that_is_removed_before_its_end(self):
         """nobody has ever seen its funding tx: it does not get REDEEMED"""
         gr, bob = self.graph()
@@ -474,6 +506,37 @@ class TestOneSetDoesNotStopTheOthers(_Leftover):
     async def test_a_failure_that_is_not_sent_ends_the_connection(self):
         await self._error_after_the_channel_has_changed('update_fail_htlc', EXPIRED)
 
+    async def test_an_error_after_an_answer_is_seen_next_to_an_older_answer(self):
+        """a part that was answered before is still in the set, e.g. after a crash. The error of the other part must end the
+        connection all the same: the peer does not know its answer"""
+        for message, resolution in (('update_fulfill_htlc', SETTLING), ('update_fail_htlc', EXPIRED)):
+            with self.subTest(message):
+                gr, bob = self.graph()
+                peer, chan = gr.peers[('bob', 'alice')], gr.channels[('bob', 'alice')][0]
+                lnaddr, _ = self.prepare_invoice(bob, amount_msat=10_000_000)
+
+                async def arrive():
+                    for n in (1, 2):
+                        await self.send(gr, 'alice', lnaddr, 5_000_000)
+                        await self.wait_until(lambda: sum(len(s.htlcs) for s in bob.received_mpp_htlcs.values()) == n)
+                with mock.patch.object(Peer, '_check_unfulfilled_htlc_set', lambda *args: (None, None, None)):
+                    self.assertIsNone(await self.run_peers(gr, ['alice'], arrive()))
+                self.change(bob, lnaddr.paymenthash, resolution=resolution)
+                if resolution == SETTLING:
+                    chan.settle_htlc(bob.get_preimage(lnaddr.paymenthash), 0)
+                else:
+                    chan.fail_htlc(0)
+                send_message, lost = peer.send_message, []
+
+                def send(name, **kwargs):
+                    if name == message:
+                        lost.append(name)
+                        raise RuntimeError('not sent')
+                    send_message(name, **kwargs)
+                with self.as_in_the_product(), mock.patch.object(peer, 'send_message', send):
+                    self.assertEqual(["RuntimeError('not sent')"], self.iterations(gr, 'alice'))
+                self.assertEqual([message], lost)
+
     async def test_an_error_is_reported_when_the_switch_ends_by_it(self):
         """also if its type cannot be made of a text"""
         gr, bob = self.graph()
@@ -542,7 +605,7 @@ class TestNoMoneyIsLost(_Leftover):
         self.assertEqual({}, dict(self.opened(bob, self.file_of(bob)).received_mpp_htlcs))
 
     async def test_a_complete_set_of_an_ended_channel_disturbs_nobody(self):
-        """two payments that are held, without a preimage: their sets stay until the channel is deleted"""
+        """two payments that are held for as long as it takes, without a preimage: their sets stay until the channel is deleted"""
         gr, bob = self.graph()
         chan = gr.channels[('bob', 'alice')][0]
         held = await self.sets_of(gr, {'alice': 10_000_000}, {'alice': 10_000_000})
@@ -572,6 +635,55 @@ class TestNoMoneyIsLost(_Leftover):
         bob.remove_channel(chan.channel_id)
         self.assertEqual([False, False], [bob.is_complete_mpp(payment) for payment in held])
         self.assertEqual({}, dict(bob.received_mpp_htlcs))
+
+    async def test_a_payment_that_is_held_to_its_term(self):
+        """the same with the term that the app gives to a held payment. It is over when such a channel has ended: the next
+        iteration, of any peer, fails the COMPLETE set, and the next cleanup takes it. The SETTLING one stays"""
+        gr, bob = self.graph()
+        held = await self.sets_of(gr, {'alice': 10_000_000}, {'alice': 10_000_000})
+        for payment, resolution in zip(held, (COMPLETE, SETTLING)):
+            bob._preimages.pop(payment.hex())
+            self.change(bob, payment, resolution=resolution)
+            bob.dont_expire_htlcs[payment.hex()] = MIN_FINAL_CLTV_DELTA_ACCEPTED
+        after_the_term = max(self.set_of(bob, payment).get_closest_cltv_abs() for payment in held) + 10
+        self.assertIsNone(await self.ends(bob, gr.channels[('bob', 'alice')][0]))
+        self.assertEqual([COMPLETE, SETTLING], [self.set_of(bob, payment).resolution for payment in held])
+        with self.as_in_the_product() as reports, \
+                mock.patch.object(type(bob.network.blockchain()), 'height', lambda *args: after_the_term):
+            self.assertEqual([None], self.iterations(gr, 'carol'))
+            self.assertEqual([FAILED, SETTLING], [self.set_of(bob, payment).resolution for payment in held])
+            num_changes = len(bob.db.pending_changes)
+            self.assertEqual([None] * 15, self.iterations(gr, *['carol', 'alice', 'dave'] * 5))
+            self.assertEqual(num_changes, len(bob.db.pending_changes))
+        self.assertEqual([], reports)
+        self.assertEqual(['none', 'none'], [self.answer(gr, 'alice', payment) for payment in held])
+        left = self.opened(bob, self.file_of(bob)).received_mpp_htlcs
+        self.assertEqual({self.key(bob, held[1]): SETTLING}, {key: status.resolution for key, status in left.items()})
+
+    async def test_a_channel_deleted_by_the_window_does_not_undo_a_decision(self):
+        """the asyncio thread fails the set while the thread of the window removes the channel"""
+        gr, bob = self.graph()
+        chan = gr.channels[('bob', 'alice')][0]
+        (payment,) = await self.sets_of(gr, {'alice': 4_000_000, 'carol': 3_000_000})
+        self.was_ended_by_an_older_app(chan)
+        self.file_of(bob)
+        ours, reading, go_on = threading.current_thread(), threading.Event(), threading.Event()
+        still_needed = bob._is_mpp_htlc_still_needed
+
+        def needed(status, part):
+            if threading.current_thread() is not ours:
+                reading.set()
+                go_on.wait(5)
+            return still_needed(status, part)
+        with mock.patch.object(bob, '_is_mpp_htlc_still_needed', needed):
+            window = threading.Thread(target=bob.remove_channel, args=(chan.channel_id,))
+            window.start()
+            reading.wait(1)
+            bob.set_mpp_resolution(self.key(bob, payment), EXPIRED)
+            go_on.set()
+            window.join(5)
+            await self.wait_until(lambda: len(self.set_of(bob, payment).htlcs) == 1, timeout=5)
+        self.assertEqual(EXPIRED, self.set_of(bob, payment).resolution)
 
 
 class TestAPaymentThatIsHeld(test_dust_close._Dust):

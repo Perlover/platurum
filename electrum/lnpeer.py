@@ -3492,7 +3492,7 @@ class Peer(Logger, EventListener):
             except Exception as e:
                 if self._count_answered_htlcs(mpp_htlcs) != num_answered:
                     # A channel has changed, and we might not have told the peer: its next commitment could be another one
-                    # than ours. The connection has to end. (the next iteration only drops this htlc from the set)
+                    # than ours. The connection has to end. (the next iteration drops the answered htlcs from the set)
                     raise
                 self._on_htlc_set_error(payment_key, e)
 
@@ -3507,7 +3507,7 @@ class Peer(Logger, EventListener):
         return count
 
     def _on_htlc_set_error(self, payment_key: str, e: Exception) -> None:
-        """The set stays as it is, and the same error can come in each iteration, of each peer: it is told once."""
+        """Nothing more is done with the set here, and the same error can come in each iteration, of each peer: it is told once."""
         tb = e.__traceback__
         while tb.tb_next:
             tb = tb.tb_next

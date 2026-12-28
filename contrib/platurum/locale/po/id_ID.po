@@ -493,6 +493,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Versi aplikasi ini tidak memiliki Google Drive. Simpan cadangan ke file."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Cadangan tidak dapat diperiksa saat ini. Dompet akan mencoba lagi sendiri."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Layanan Google Play saat ini tidak tersedia di ponsel ini. Cadangan di Google Drive akan diperbarui setelah layanan itu berfungsi lagi."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -510,8 +518,8 @@ msgstr "{}: akses ke akun telah dicabut. Perubahan baru hanya ada di ponsel ini.
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: file hilang atau tidak diizinkan lagi. Perubahan baru hanya ada di ponsel ini."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: file tidak ditemukan atau tidak diizinkan lagi. Perubahan baru hanya ada di ponsel ini."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -565,6 +573,10 @@ msgid "View"
 msgstr "Lihat"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Perubahan menunggu disimpan"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Dompet belum dibuka kuncinya: cadangan akan ditulis setelah kuncinya dibuka."
 
@@ -576,6 +588,10 @@ msgstr "Tempat cadangan berisi saluran yang tidak dimiliki dompet ini. Penulisan
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Perangkat lain dengan dompet ini menulis ke {}. Tidak ada yang ditimpa. Salurannya dapat ditambahkan lewat “Dapatkan kembali dana Lightning Anda”."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -606,10 +622,6 @@ msgstr "Menunggu ditulis"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Simpan sekarang"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Perubahan menunggu disimpan"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -686,8 +698,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Tidak ada akses: akses ke Google Drive telah dicabut"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Tidak ada akses: file hilang atau tidak diizinkan lagi"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Tidak ada akses: file tidak ditemukan atau tidak diizinkan lagi"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -723,6 +735,10 @@ msgstr "Tidak dapat menulis"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Belum diperiksa: tidak ada jawaban"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Terakhir ditulis"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1085,10 +1101,6 @@ msgstr "Transaksi pembukaan tidak lolos pemeriksaan tanda tangan dan tidak dikir
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transaksi pembukaan tidak dikirim: saluran ini tidak bisa dibuka lagi. Batalkan pembukaan: dana Anda tidak berpindah."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5545,6 +5557,12 @@ msgstr "Penerima tidak menerima seluruh jumlah tepat waktu dan mengembalikan bag
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Node di sepanjang jalur tidak dapat meneruskan pembayaran (kegagalan sementara). Coba lagi nanti."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Koneksi tadi lemah, jadi pembayaran tidak berhasil dilakukan tepat waktu. Coba lagi saat koneksi lebih baik."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Penerima menolak pembayaran: tagihan ini mungkin sudah dibayar, dibatalkan, atau kedaluwarsa. Dana kembali ke dompet Anda."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Penyebabnya tidak diketahui: aplikasi ditutup saat pembayaran masih dalam perjalanan."
 
@@ -5672,6 +5690,12 @@ msgstr "Penawaran ini rusak dan tidak dapat dibaca."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplikasi tidak dapat membayar penawaran ini: harganya dalam mata uang, bukan jumlah bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Alamat di dalam tautan ini rusak."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Proxy dari pengaturan jaringan tidak merespons, jadi dompet tidak dapat terhubung. Jika Anda menggunakan Tor, periksa apakah Tor sedang berjalan."
+
 msgid "Error parsing URI"
 msgstr "Kesalahan saat membaca URI"
 
@@ -5696,6 +5720,10 @@ msgstr "Server penerima menjawab dengan kesalahan:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Server penerima menjawab dengan kesalahan."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Koneksi ke {} tidak akan aman (tanpa https), jadi dompet tidak membuat koneksi."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Pembayaran penawaran BOLT12 belum didukung di versi komputer."
@@ -8022,10 +8050,6 @@ msgstr "Android hanya memberi dompet akses ke satu file ini, jadi dompet tidak d
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Terakhir ditulis"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

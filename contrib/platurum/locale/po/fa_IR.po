@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "این نسخه از برنامه Google Drive ندارد. پشتیبان را در یک فایل ذخیره کنید."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "اکنون بررسی پشتیبان ممکن نشد. کیف پول خودش دوباره تلاش می‌کند."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "خدمات Google Play اکنون روی این گوشی در دسترس نیست. وقتی این خدمات دوباره کار کند، پشتیبان در Google Drive به‌روز می‌شود."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: دسترسی به حساب لغو شد. تغییرات جدید فق
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: فایل از بین رفته یا دیگر اجازهٔ دسترسی به آن نیست. تغییرات جدید فقط روی این گوشی است."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: فایل پیدا نشد یا دیگر اجازهٔ دسترسی به آن نیست. تغییرات جدید فقط روی این گوشی است."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "مشاهده"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "تغییرات در انتظار ذخیره"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "قفل کیف پول هنوز باز نشده است: پشتیبان پس از باز شدن قفل نوشته می‌شود."
 
@@ -586,6 +598,10 @@ msgstr "در مکان پشتیبان کانال‌هایی هست که این ک
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "دستگاه دیگری با این کیف پول در {} می‌نویسد. چیزی بازنویسی نشده است. کانال‌های آن را می‌توان با «بازگرداندن وجوه Lightning» اضافه کرد."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "در انتظار نوشتن"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "ذخیرهٔ فوری"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "تغییرات در انتظار ذخیره"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "بدون دسترسی: دسترسی به Google Drive لغو شد"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "بدون دسترسی: فایل از بین رفته یا دیگر اجازهٔ دسترسی به آن نیست"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "بدون دسترسی: فایل پیدا نشد یا دیگر اجازهٔ دسترسی به آن نیست"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "نوشتن ممکن نشد"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "بررسی نشد: پاسخی نیامد"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "آخرین نوشتن"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "تراکنش باز کردن کانال در راستی‌آزمایی �
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "تراکنش باز کردن کانال ارسال نشد: این کانال دیگر قابل باز کردن نیست. باز کردن را لغو کنید: وجوه شما جابه‌جا نشده است."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "گیرنده کل مقدار را به‌موقع دریافت نکرد 
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "گره‌های سر راه نتوانستند پرداخت را به جلو منتقل کنند (خطای موقت). بعداً دوباره تلاش کنید."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "اتصال ضعیف بود، برای همین پرداخت به‌موقع انجام نشد. وقتی اتصال بهتر شد، دوباره تلاش کنید."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "گیرنده این پرداخت را نپذیرفت: ممکن است این صورت‌حساب قبلاً پرداخت شده، لغو شده یا منقضی شده باشد. پول به کیف پول شما برمی‌گردد."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "علت نامشخص است: هنگامی که پرداخت در راه بود، برنامه بسته شد."
 
@@ -5702,6 +5720,12 @@ msgstr "این پیشنهاد آسیب دیده است و خوانده نمی‌
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "برنامه نمی‌تواند این پیشنهاد را پرداخت کند: قیمت آن به یک ارز تعیین شده، نه به مقداری بیت‌کوین."
 
+msgid "The address inside this link is damaged."
+msgstr "آدرس داخل این لینک آسیب دیده است."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "پراکسی تنظیمات شبکه پاسخ نمی‌دهد، برای همین کیف پول نتوانست وصل شود. اگر از Tor استفاده می‌کنید، بررسی کنید که در حال اجرا باشد."
+
 msgid "Error parsing URI"
 msgstr "خطا در تجزیهٔ URI"
 
@@ -5726,6 +5750,10 @@ msgstr "سرور گیرنده با خطا پاسخ داد:"
 
 msgid "The recipient's server answered with an error."
 msgstr "سرور گیرنده با خطا پاسخ داد."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "اتصال به {} امن نمی‌بود (بدون https)، برای همین کیف پول به آن وصل نشد."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "پرداخت پیشنهادهای BOLT12 در نسخهٔ رایانه هنوز پشتیبانی نمی‌شود."
@@ -8068,10 +8096,6 @@ msgstr "Android فقط به همین یک فایل به کیف پول دسترس
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "آخرین نوشتن"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

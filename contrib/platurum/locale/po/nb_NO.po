@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Denne versjonen av appen har ikke Google Disk. Lagre sikkerhetskopien i en fil."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Sikkerhetskopien kunne ikke sjekkes akkurat nå. Lommeboken prøver igjen selv."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Google Play-tjenester er ikke tilgjengelige på denne telefonen nå. Sikkerhetskopien i Google Disk oppdateres når de fungerer igjen."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: tilgangen til kontoen ble trukket tilbake. Nye endringer finnes bare
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: filen er borte, eller tilgangen er fjernet. Nye endringer finnes bare på denne telefonen."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: filen ble ikke funnet, eller tilgangen er fjernet. Nye endringer finnes bare på denne telefonen."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "Vis"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Endringer venter på lagring"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Lommeboken er ikke låst opp ennå: sikkerhetskopien skrives når den er det."
 
@@ -586,6 +598,10 @@ msgstr "Sikkerhetskopistedet inneholder kanaler som denne lommeboken ikke har. S
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "En annen enhet med denne lommeboken skriver til {}. Ingenting blir overskrevet. Kanalene dens kan legges til med «Få tilbake Lightning-midlene»."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Venter på å bli skrevet"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Lagre nå"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Endringer venter på lagring"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Ingen tilgang: tilgangen til Google Disk ble trukket tilbake"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Ingen tilgang: filen er borte, eller tilgangen er fjernet"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Ingen tilgang: filen ble ikke funnet, eller tilgangen er fjernet"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Kunne ikke skrive"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Ikke sjekket: ikke noe svar"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Sist skrevet"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "Åpningstransaksjonen besto ikke signaturkontrollen og ble ikke sendt. M
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Åpningstransaksjonen ble ikke sendt: denne kanalen kan ikke lenger åpnes. Avbryt åpningen: midlene dine er ikke flyttet."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "Mottakeren mottok ikke hele beløpet i tide og returnerte delene."
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Noder underveis kunne ikke sende betalingen videre (en midlertidig feil). Prøv igjen senere."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Tilkoblingen var svak, så betalingen gikk ikke gjennom i tide. Prøv igjen når tilkoblingen er bedre."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Mottakeren godtok ikke betalingen: denne fakturaen kan allerede være betalt, kansellert eller utløpt. Pengene kommer tilbake til lommeboken din."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Årsaken er ukjent: appen ble lukket mens betalingen var underveis."
 
@@ -5702,6 +5720,12 @@ msgstr "Dette tilbudet er skadet og kan ikke leses."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Appen kan ikke betale dette tilbudet: prisen er oppgitt i en valuta, ikke som et beløp i bitcoin."
 
+msgid "The address inside this link is damaged."
+msgstr "Adressen i denne lenken er skadet."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Proxyen fra nettverksinnstillingene svarer ikke, så lommeboken kunne ikke koble til. Hvis du bruker Tor, sjekk at det kjører."
+
 msgid "Error parsing URI"
 msgstr "Feil ved tolking av URI"
 
@@ -5726,6 +5750,10 @@ msgstr "Mottakerens server svarte med en feil:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Mottakerens server svarte med en feil."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Tilkoblingen til {} ville ikke være sikker (ingen https), så lommeboken koblet ikke til."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Betaling av BOLT12-tilbud støttes ennå ikke i PC-versjonen."
@@ -8068,10 +8096,6 @@ msgstr "Android ga lommeboken tilgang bare til denne ene filen, så lommeboken k
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Sist skrevet"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

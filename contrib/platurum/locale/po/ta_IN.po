@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "செயலியின் இந்தப் பதிப்பில் Google இயக்ககம் இல்லை. காப்புப்பிரதியைக் கோப்பில் சேமிக்கவும்."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "காப்புப்பிரதியை இப்போது சரிபார்க்க முடியவில்லை. வாலட் தானாக மீண்டும் முயலும்."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "இந்த ஃபோனில் Google Play சேவைகள் இப்போது கிடைக்கவில்லை. அவை மீண்டும் செயல்படத் தொடங்கியதும் Google இயக்ககத்தில் உள்ள காப்புப்பிரதி புதுப்பிக்கப்படும்."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: கணக்கிற்கான அணுகல் ரத்து
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: கோப்பு இல்லை அல்லது இனி அனுமதி இல்லை. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: கோப்பு கிடைக்கவில்லை அல்லது இனி அனுமதி இல்லை. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "பார்"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "மாற்றங்கள் சேமிக்கக் காத்திருக்கின்றன"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "வாலட்டின் பூட்டு இன்னும் திறக்கப்படவில்லை: பூட்டு திறந்ததும் காப்புப்பிரதி எழுதப்படும்."
 
@@ -586,6 +598,10 @@ msgstr "காப்புப்பிரதி இடத்தில் இந�
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "இந்த வாலட் உள்ள வேறொரு சாதனம் இங்கே எழுதுகிறது: {}. எதுவும் மேலெழுதப்படவில்லை. அதன் சேனல்களை “உங்கள் Lightning நிதியைத் திரும்பப் பெறுங்கள்” மூலம் சேர்க்கலாம்."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "எழுதக் காத்திருக்கிறது"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "இப்போது சேமி"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "மாற்றங்கள் சேமிக்கக் காத்திருக்கின்றன"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "அணுகல் இல்லை: Google இயக்ககத்திற்கான அணுகல் ரத்துசெய்யப்பட்டது"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "அணுகல் இல்லை: கோப்பு இல்லை அல்லது இனி அனுமதி இல்லை"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "அணுகல் இல்லை: கோப்பு கிடைக்கவில்லை அல்லது இனி அனுமதி இல்லை"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "எழுத முடியவில்லை"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "சரிபார்க்கவில்லை: பதில் இல்லை"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "கடைசியாக எழுதியது"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "திறப்புப் பரிவர்த்தனை கைய�
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "திறப்புப் பரிவர்த்தனை அனுப்பப்படவில்லை: இந்தச் சேனலை இனி திறக்க முடியாது. திறப்பை ரத்து செய்யவும்: உங்கள் நிதி நகரவில்லை."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "பெறுநர் முழுத் தொகையையும் 
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "வழியிலுள்ள நோட்களால் பணப்பரிமாற்றத்தை முன்னனுப்ப முடியவில்லை (தற்காலிகத் தோல்வி). பின்னர் மீண்டும் முயலவும்."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "இணைப்பு பலவீனமாக இருந்ததால், பணப்பரிமாற்றம் உரிய நேரத்தில் நிறைவடையவில்லை. இணைப்பு மேம்பட்டதும் மீண்டும் முயலவும்."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "பெறுநர் பணப்பரிமாற்றத்தை ஏற்கவில்லை: இந்த விலைப்பட்டியல் ஏற்கெனவே செலுத்தப்பட்டிருக்கலாம், ரத்து செய்யப்பட்டிருக்கலாம் அல்லது காலாவதியாகியிருக்கலாம். பணம் உங்கள் வாலட்டுக்குத் திரும்புகிறது."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "காரணம் தெரியவில்லை: பணப்பரிமாற்றம் வழியில் இருந்தபோது செயலி மூடப்பட்டது."
 
@@ -5702,6 +5720,12 @@ msgstr "இந்த ஆஃபர் சேதமடைந்துள்ளத�
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "செயலியால் இந்த ஆஃபரைச் செலுத்த முடியாது: அதன் விலை பிட்காயின் தொகையாக அல்ல, செலாவணியில் உள்ளது."
 
+msgid "The address inside this link is damaged."
+msgstr "இந்த இணைப்பில் உள்ள முகவரி சேதமடைந்துள்ளது."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "நெட்வொர்க் அமைப்புகளில் உள்ள ப்ராக்ஸி பதிலளிக்கவில்லை, எனவே வாலட்டால் இணைக்க முடியவில்லை. நீங்கள் Tor பயன்படுத்தினால், அது இயங்குகிறதா எனச் சரிபார்க்கவும்."
+
 msgid "Error parsing URI"
 msgstr "URI-ஐப் பாகுபடுத்துவதில் பிழை"
 
@@ -5726,6 +5750,10 @@ msgstr "பெறுநரின் சர்வர் பிழையுடன�
 
 msgid "The recipient's server answered with an error."
 msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "{} தளத்துடனான இணைப்பு பாதுகாப்பாக இருந்திருக்காது (https இல்லை), எனவே வாலட் அதனுடன் இணையவில்லை."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "கணினிப் பதிப்பில் BOLT12 ஆஃபர்களைச் செலுத்துவது இன்னும் ஆதரிக்கப்படவில்லை."
@@ -8068,10 +8096,6 @@ msgstr "Android இந்த ஒரு கோப்புக்கு மட்�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "கோப்பு"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "கடைசியாக எழுதியது"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

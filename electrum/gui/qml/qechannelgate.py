@@ -26,7 +26,8 @@ import dataclasses
 import threading
 import time
 import weakref
-from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Any, Tuple
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Collection, Mapping, Any, Tuple
 
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty
 
@@ -146,14 +147,20 @@ def _names(places: List[dict]) -> str:
                     context='ChannelBackup').format(first, others)
 
 
+def _is_missing(p: dict, notes: Mapping[str, Collection[str]]) -> bool:
+    """BR-726: the provider answered that the file is not there, not long enough to name it `gone`"""
+    return p.get('error') == 'io' and 'missing' in notes.get(p.get('id'), ())
+
+
 def all_written(store: dict, cid: bytes) -> bool:
     """П (plan v2 Р3), read from the store: every file place holds a package with the channel, without an error"""
     h = cid.hex()
     return all(h in (p.get('written_ids') or []) and not p.get('error') for p in _places(store))
 
 
-def badge_view(store: dict, *, nokeys: bool) -> Dict[str, Any]:
-    """the badge of the opening window (design v2 §2.1)"""
+def badge_view(store: dict, *, nokeys: bool,
+               notes: Mapping[str, Collection[str]] = MappingProxyType({})) -> Dict[str, Any]:
+    """the badge of the opening window (design v2 §2.1); BR-726: `notes` — see QEChannelBackup.place_notes"""
     places = [] if nokeys else _places(store)
     manual = bool(store.get('manual'))
     title = _('Channel backup', context='ChannelBackup')
@@ -161,7 +168,7 @@ def badge_view(store: dict, *, nokeys: bool) -> Dict[str, Any]:
         return {'chosen': False, 'tone': 'none', 'title': title,
                 'line': _('First choose where to keep it. Until then you cannot connect or open a channel.',
                           context='ChannelBackup'), 'sub': ''}
-    failing = [p for p in places if p.get('error') in FAILED]
+    failing = [p for p in places if p.get('error') in FAILED or _is_missing(p, notes)]
     if failing:
         return {'chosen': True, 'tone': 'noaccess', 'title': title,
                 'line': (nocloud_line() if is_cloud_place(failing[0]) and no_cloud_in_build()  # BR-346
@@ -201,7 +208,7 @@ class _Gate:
     timed_out: bool = False
     share_ids: frozenset = frozenset()
     shown: bool = False                     # its row was shown in this process (the dot is raised once)
-    told: Optional[list] = None             # BR-727: the failing places the window was last redrawn for
+    told: Optional[tuple] = None            # BR-727, BR-726: what the window was last redrawn for (_window_facts)
 
 
 class QEChannelGate(QObject):
@@ -525,7 +532,7 @@ class QEChannelGate(QObject):
             if g.phase == 'saving' and (failed or g.timed_out or nowhere):
                 with self._lock:
                     g.phase = 'backup_failed'
-                g.told = self._failing(g, store)
+                g.told = self._window_facts(g, store)
                 self._changed()
             return
         if g.phase in ('saving', 'restart') and (failed or g.timed_out or g.rounds_done >= 1):
@@ -546,9 +553,9 @@ class QEChannelGate(QObject):
         for g in waiting:
             self._evaluate(g)
             if g.live and g.phase == 'backup_failed' and g.resolution is None:
-                failing = self._failing(g, self._store())
-                if failing != g.told:  # only a new reason redraws the window: its buttons are made anew then
-                    g.told = failing
+                facts = self._window_facts(g, self._store())
+                if facts != g.told:  # only a new reason redraws the window: its buttons are made anew then
+                    g.told = facts
                     self._liveSignal.emit()
 
     def _failing(self, g: _Gate, store) -> List[Tuple[str, str]]:
@@ -568,6 +575,15 @@ class QEChannelGate(QObject):
         def rank(item):
             return next((i for i, kinds in enumerate((FAILED, STOPPED, ('locked',))) if item[1] in kinds), 3)
         return sorted(out, key=rank)
+
+    def _window_facts(self, g: _Gate, store) -> tuple:
+        failing, notes = self._failing(g, store), self.backup.place_notes()
+        return failing, [notes.get(pid) for pid, _error in failing], self._is_only_too_old(g, store)
+
+    def _is_only_too_old(self, g: _Gate, store) -> bool:
+        """BR-726: every place holds the opening, so its backup is saved; it is not sent only because it is older than
+        AUTO_SEND_AGE: the person decides. (all_written of no place is True: «Share manually» alone saved nothing)"""
+        return bool(_places(store)) and all_written(store, g.cid) and not self._fresh(store, g.cid)
 
     def _fresh(self, store, cid: bytes) -> bool:
         mark = store['gate'].get(cid.hex()) or {}
@@ -807,6 +823,8 @@ class QEChannelGate(QObject):
         if error in ('no_access', 'gone'):
             return (_('No access to Google Drive.', context='ChannelBackup') if cloud
                     else _('No access to the file.', context='ChannelBackup'))
+        if _is_missing(dict(p, error=error), self.backup.place_notes()):
+            return _('No access to the file.', context='ChannelBackup')
         if error == 'io':  # BR-260 (plan v2 E8): a place in the cloud is «Google Drive» whatever its provider field holds
             return _('{} does not answer.', context='ChannelBackup').format(
                 place_label(p) if cloud else (p.get('provider') or p.get('name')))
@@ -839,6 +857,15 @@ class QEChannelGate(QObject):
                 {'action': 'manual', 'text': _('Save manually', context='ChannelBackup')},
                 {'action': 'cancel', 'text': _('Cancel opening', context='ChannelBackup')}]
 
+    def _buttons_too_old(self) -> List[Dict[str, str]]:
+        # «retry»: every place is asked again; when the opening is sent then: _act_on_loop
+        return [{'action': 'retry', 'text': _('Yes, open the channel', context='ChannelBackup')},
+                {'action': 'cancel', 'text': _('Cancel opening', context='ChannelBackup')}]
+
+    def _too_old_lines(self) -> List[str]:
+        return [_('The opening transaction has not been sent yet: your funds have not moved.',
+                  context='ChannelBackup')] + self._ask_lines()
+
     def _buttons_ask(self) -> List[Dict[str, str]]:
         return [{'action': 'yes', 'text': _('Yes, open the channel', context='ChannelBackup')},
                 {'action': 'no', 'text': _('No', context='ChannelBackup')}]
@@ -861,6 +888,10 @@ class QEChannelGate(QObject):
                     'lines': [_('The opening transaction goes to the network once the backup is written to {}.',
                                 context='ChannelBackup').format(_names(_places(store)))] if _places(store) else [],
                     'buttons': []}
+        if phase == 'backup_failed' and self._is_only_too_old(g, store):
+            return {'state': 'backup_failed', 'cid': cid.hex(),
+                    'title': _('Channel backup written', context='ChannelBackup'),
+                    'lines': self._too_old_lines(), 'buttons': self._buttons_too_old()}
         if phase == 'backup_failed':
             return {'state': 'backup_failed', 'cid': cid.hex(),
                     'title': _('Backup not saved', context='ChannelBackup'),
@@ -890,6 +921,10 @@ class QEChannelGate(QObject):
         if g.phase == 'cancel_only':
             return [StateView(1, 'error', title, [_notsent_text()],
                               tag([{'action': 'cancel', 'text': _('Cancel opening', context='ChannelBackup')}]))]
+        if self._is_only_too_old(g, store):
+            title = _('{} · {}', context='ChannelBackup').format(
+                _('Channel backup written', context='ChannelBackup'), self._alias(g.cid))
+            return [StateView(1, 'warn', title, self._too_old_lines(), tag(self._buttons_too_old()))]
         return [StateView(1, 'error', title, self._fail_lines(g, store), tag(self._buttons_decide()))]
 
     @pyqtProperty('QVariantMap', notify=liveChanged)
@@ -898,7 +933,7 @@ class QEChannelGate(QObject):
 
     @pyqtProperty('QVariantMap', notify=badgeChanged)
     def badge(self):
-        return badge_view(self._store(), nokeys=self.backup.nokeys())
+        return badge_view(self._store(), nokeys=self.backup.nokeys(), notes=self.backup.place_notes())
 
     @pyqtProperty(str, notify=badgeChanged)
     def noteChoose(self):

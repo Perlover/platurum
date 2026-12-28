@@ -123,11 +123,11 @@ ChannelBackup	Wallet “{wallet}”: the channel with {node} was not closed from
 	Withdrawal from {site} failed: {error}	1	regex		MONEY_RE: Withdrawal
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	1	regex		MONEY_RE: withdrawal
 	Could not collect the log	0	agent		log export
+	Platurum log	0	agent		log export
 	Collecting the log...	0	agent		log export
 	The log is empty	0	agent		log export
-	Platurum log	0	agent		log export
-	Saved to Downloads	0	agent		log export
 	Could not save the log	0	agent		log export
+	Saved to Downloads	0	agent		log export
 Preferences	Share full log file	0	implementer		the name of the Settings row, of its consent window and of the button that shares the full log file: no amount, unit, fee or direction of money
 	Sending crash reports is turned off in Platurum.	1	regex		MONEY_RE: Sending
 	Confirm your identity	0	agent		biometric prompt
@@ -145,10 +145,12 @@ ChannelBackup	The sync app returned an older copy of “{}” ({}). If this keep
 ChannelBackup	{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it.	1	agent	the channel state in the channel backup (BR-267 state-write)	card.state_ahead: tells the person not to force-close from an older state (a revoked state loses the channel)
 ChannelBackup	{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.	0	agent	the channel state in the channel backup (BR-267 state-write)	card.state_conflict: a fact about the file (two devices); no action on funds
 ChannelBackup	This version of the app has no Google Drive. Save the backup to a file.	0	agent		BR-346: the line of a Google Drive place in the build without a cloud; names no amount
+ChannelBackup	The backup could not be checked just now. The wallet will retry by itself.	0	implementer	the channel backup (BR-726)	a state without a promise about funds
+ChannelBackup	Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again.	0	implementer	the Google Drive place of the channel backup (BR-726)	a state without a promise about funds
 ChannelBackup	{}: the backup file was deleted from it. New changes are only on this phone.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone (as card.noaccess.file)
 ChannelBackup	{} does not answer. New changes are only on this phone for now.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone for now (as card.noaccess.file)
 ChannelBackup	{}: access to the account was withdrawn. New changes are only on this phone.	1	regex		MONEY_RE: withdrawn
-ChannelBackup	{}: the file is gone or no longer allowed. New changes are only on this phone.	1	agent	the channel backup (BR-259)	card.noaccess.file: changes only on this phone
+ChannelBackup	{}: the file was not found or is no longer allowed. New changes are only on this phone.	1	implementer	the channel backup (BR-726)	card.noaccess.file: changes only on this phone
 ChannelBackup	Checking Google Drive…	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	Checking the file…	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	This wallet does not back up its channels by itself	1	agent	the channel backup (BR-259)	card.nokeys: no automatic backup
@@ -161,9 +163,11 @@ ChannelBackup	{}: this wallet cannot open the file, so it does not overwrite it 
 ChannelBackup	The backup is written to {}. {}: no access.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	One of the places is not reachable	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	View	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Changes waiting to be saved	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The wallet is not unlocked yet: the backup is written once it is.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them.	1	agent	the channel backup (BR-259)	card.pending.diverged: writing stopped
 ChannelBackup	Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”.	1	regex		MONEY_RE: funds
+ChannelBackup	Channel backup	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row: a label
 ChannelBackup	A new channel is not in the backup yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The latest channel state is not written yet. The wallet will retry by itself.	1	implementer	the backup card of the channel backup (BR-340)	the channel state that keeps its funds is not in the backup yet (the old text: MONEY_RE payment)
 ChannelBackup	The backup has changed and is not written yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -171,7 +175,6 @@ ChannelBackup	{} · last written {}	0	agent	the channel backup (BR-259)	a label,
 ChannelBackup	{} · {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Waiting to be written	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Save now	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	Changes waiting to be saved	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	If the phone is lost, the funds in your channels can be lost.	1	regex		MONEY_RE: funds
 ChannelBackup	Sent manually: {}	1	regex		MONEY_RE: Sent
 ChannelBackup	The new channel has not been sent yet.	1	regex		MONEY_RE: sent
@@ -189,7 +192,7 @@ ChannelBackup	The backup file is damaged or not this wallet’s	1	agent	the chan
 ChannelBackup	No access to the backup place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	No access: the file in Google Drive was deleted	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	No access: access to Google Drive was withdrawn	1	regex		MONEY_RE: withdrawn
-ChannelBackup	No access: the file is gone or no longer allowed	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	No access: the file was not found or is no longer allowed	0	implementer	the channel backup (BR-726)	a label, a place or a state without a promise about funds
 ChannelBackup	Could not write to this file: {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	This file holds the backup of another wallet. Choose another file.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	This file belongs to another device with the same seed. Choose another file.	1	agent	the channel backup (BR-259)	opt.file.othernode: another device
@@ -198,6 +201,7 @@ ChannelBackup	written {}	0	agent	the channel backup (BR-259)	a label, a place or
 ChannelBackup	Written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Could not write	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	Not checked: no answer	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
+ChannelBackup|	Last written	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	Not used · tick to use it again	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup	In the backup: {} channel	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Phone memory · copied by Syncthing or another app	1	agent	the channel backup (BR-259)	opt.local.synced: counts as outside the phone
@@ -280,7 +284,6 @@ ChannelBackup	Close the channel from the saved copy?	1	implementer	closing a cha
 ChannelBackup	Opening cancelled. Your funds have not moved.	1	regex		MONEY_RE: funds
 ChannelBackup	The opening transaction did not pass its signature check and was not sent. Your funds have not moved.	1	regex		MONEY_RE: sent
 ChannelBackup	The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved.	1	regex		MONEY_RE: sent
-ChannelBackup	Channel backup	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row: a label
 ChannelBackup	First choose where to keep it. Until then you cannot connect or open a channel.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.none: nothing opens until a place is chosen
 ChannelBackup	No access to {}	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.noaccess: a place that does not work (no promise about funds)
 ChannelBackup	Opening will wait until the backup is written. Check the place or choose another.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.noaccess.sub: the opening waits until the backup is written
@@ -394,9 +397,11 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Unknown invoice	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found.	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but there are no open channels	1	regex		MONEY_RE: invoice
-	Lightning is not available for this wallet.	0	coordinator		the LNURL-pay page: the wallet has no Lightning; nothing is paid or sent (BR-676)
 	This is a Lightning offer, but Lightning is not enabled in this wallet.	0	implementer		refusal before any request: the wallet has no Lightning; nothing is paid or sent
 	This is a Lightning offer, but this wallet has no open Lightning channel.	0	implementer		refusal before any request: no open channel; nothing is paid or sent
+	The recipient's invoice did not pass the checks, so nothing was paid.	1	regex		MONEY_RE: invoice
+	Lightning is not available for this wallet.	0	coordinator		the LNURL-pay page: the wallet has no Lightning; nothing is paid or sent (BR-676)
+	Pay lightning invoice?	1	regex		MONEY_RE: Pay
 	The map of the Lightning Network is loading.	0	agent		network map loading
 	The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	1	regex		MONEY_RE: payments
 	The map of the Lightning Network is still downloading. Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	1	regex		MONEY_RE: payments
@@ -462,7 +467,6 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Sign on-chain transaction?	1	agent	action	sign spending transaction
 	Transaction could not be saved.	0	agent		save error
 	It conflicts with current history.	0	agent		save error reason
-	Pay lightning invoice?	1	regex		MONEY_RE: Pay
 	No address available.	0	agent		address availability
 	All your addresses are used in pending requests.	1	agent	status	pending payment requests
 	To see the list, press and hold the Receive button.	1	regex		MONEY_RE: Receive
@@ -606,6 +610,8 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	No route was found for part of the amount.	1	regex		MONEY_RE: amount
 	The recipient did not receive the whole amount in time and returned the parts.	1	regex		MONEY_RE: receive
 	Nodes on the way could not pass the payment on (a temporary failure). Try again later.	1	regex		MONEY_RE: payment
+	The connection was weak, so the payment did not go through in time. Try again when the connection is better.	1	implementer	the outcome of a payment (BR-734)	nothing was paid
+	The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet.	1	implementer	the outcome of a payment (BR-786)	nothing was paid, the money returns
 	The reason is unknown: the app was closed while the payment was on the way.	1	regex		MONEY_RE: payment
 	Outdated channel backups	0	agent		channel backup notice
 	This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum.	1	regex		MONEY_RE: funds
@@ -639,7 +645,6 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	None of your channel partners or connected nodes could pass the request on to the recipient.	1	implementer	the outcome of one press of Pay (BR-616)	outcome of a payment press: why nothing was paid
 	The request for an invoice could not be sent to the recipient.	1	regex		MONEY_RE: invoice
 	The recipient did not answer the request for an invoice. Try again later.	1	regex		MONEY_RE: invoice
-	The recipient's invoice did not pass the checks, so nothing was paid.	1	regex		MONEY_RE: invoice
 	The recipient refused to issue an invoice.	1	regex		MONEY_RE: invoice
 	This offer has expired.	1	implementer	the outcome of one press of Pay (BR-616)	refusal and outcome of a payment press (offer expired): nothing was paid
 	The payment could not be made.	1	regex		MONEY_RE: payment
@@ -648,6 +653,7 @@ main|	Payment succeeded	1	regex		MONEY_RE: Payment
 	This offer is for another Bitcoin network than this wallet.	1	regex		MONEY_RE: Bitcoin
 	This offer is damaged and cannot be read.	0	implementer		refusal before any request: the offer cannot be read
 	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	1	regex		MONEY_RE: pay
+	The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running.	0	implementer		BR-720: connection error
 	Error parsing URI	0	agent		parse error
 	Error parsing LNURL	0	agent		parse error
 	This is a login link (LNURL-auth) for {}. Logging in to sites is not supported on the desktop yet.	0	implementer		BR-567: the desktop has no login window; no amount, no direction of money
@@ -656,6 +662,8 @@ main|	Payment succeeded	1	regex		MONEY_RE: Payment
 	The service answered with a different kind of request than this link names, so it was not opened.	0	implementer		BR-566: an LUD-17 link whose service answered with another kind of request was not opened; no amount
 	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
 	The recipient's server answered with an error.	0	agent	the first request of a Lightning address (BR-249 F2)	the recipient's server answered the first request with an error and gave no reason; no amount, no direction of money
+	The address inside this link is damaged.	0	implementer		BR-720: the link cannot be used; no amount, no direction of money
+	The connection to {} would not be secure (no https), so the wallet did not connect.	0	implementer		BR-720: nobody was asked; no amount, no direction of money
 	Paying BOLT12 offers is not supported on the desktop yet.	0	implementer		desktop refusal: the feature is absent there
 SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
 SuccessAction	The app does not know this kind of reply.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
@@ -1055,7 +1063,6 @@ ChannelBackup|	Where	0	implementer		BR-375: the backup place card / the sheet «
 ChannelBackup|	Folder	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup|	Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup|	File	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
-ChannelBackup|	Last written	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup|	Not yet	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup|	Show in the system file window	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
 ChannelBackup|	Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing.	0	implementer		BR-375: the backup place card / the sheet «Where the backup is kept»: a label, a place, a folder, a status or a hint; no amount
@@ -1502,6 +1509,8 @@ LightningPaymentDetails|	Label	0	agent		text label field
 LightningPaymentPage|	Edit	0	agent		generic button
 LightningPaymentPage|	Save	0	agent		generic button
 LightningPaymentPage|	Cancel	0	agent		generic button
+SendDialog|	Recipient	1	agent	direction	payee field on send screen
+LnurlPayRequestDialog|	Provider	0	agent		service name
 LightningPaymentPage|	Recipient's description	0	coordinator		text label field: the words the recipient gave the payment
 LightningPaymentDetails|	Technical properties	0	agent		section header
 LightningPaymentDetails|	Payment hash	1	regex		MONEY_RE: Payment
@@ -1528,14 +1537,16 @@ LnurlAuthWordsDialog|	The words and the passphrase are checked against this wall
 Wizard|	Back	0	agent		navigation
 Wizard|	Next	0	agent		navigation
 LnurlAuthWordsDialog|	Enable login	0	implementer		BR-599: logging in to sites from BIP39 words (LNURL-auth); no amount, no direction of money
-LnurlPayRequestDialog|	LNURL Payment request	1	regex		MONEY_RE: Payment
-LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	1	regex		MONEY_RE: Amount
-LnurlPayRequestDialog|	Provider	0	agent		service name
 LnurlPayRequestDialog|	Description	0	agent		description label
+LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	1	regex		MONEY_RE: Amount
 LnurlPayRequestDialog|	Message	0	agent		message label
-LnurlPayRequestDialog|	Enter an (optional) message for the receiver	1	agent	direction	message to payment receiver
 LnurlPayRequestDialog|	%1 character remaining	0	agent		character counter
-LnurlPayRequestDialog|	Pay...	1	regex		MONEY_RE: Pay
+OfferPayPage|	A payment to this recipient is still in progress.	1	regex		MONEY_RE: payment
+OfferPayPage|	This is more than you can send over Lightning right now.	1	regex		MONEY_RE: more
+OfferPayPage|	Paying…	1	implementer	the payment in progress (BR-616)	status: the payment is being made now (money is leaving)
+OfferPayPage|	Requesting an invoice from the recipient…	1	regex		MONEY_RE: invoice
+OfferPayPage|	Done	0	implementer		button that closes the page after the payment; the outcome text says what happened
+OfferPayPage|	Hide	1	implementer	the payment in progress (BR-616)	button while the payment runs: it only hides the page, the payment goes on (never Cancel)
 LnurlWithdrawRequestDialog|	Receive from %1	1	regex		MONEY_RE: Receive
 LnurlWithdrawRequestDialog|	%1 sends the money to this wallet. Nothing is paid from your balance.	1	regex		MONEY_RE: paid
 LnurlWithdrawRequestDialog|	Too little incoming liquidity to satisfy this withdrawal request.	1	regex		MONEY_RE: incoming
@@ -1619,12 +1630,6 @@ OfferPayPage|	Total	1	regex		MONEY_RE: Total
 OfferPayPage|	Note to the recipient (optional)	0	implementer		label of the free text sent to the recipient
 OfferPayPage|	%1 of %2 characters	0	implementer		character counter of the note
 OfferPayPage|	At most %1 characters, without control characters.	0	implementer		limit of the note text
-OfferPayPage|	A payment to this recipient is still in progress.	1	regex		MONEY_RE: payment
-OfferPayPage|	This is more than you can send over Lightning right now.	1	regex		MONEY_RE: more
-OfferPayPage|	Paying…	1	implementer	the payment in progress (BR-616)	status: the payment is being made now (money is leaving)
-OfferPayPage|	Requesting an invoice from the recipient…	1	regex		MONEY_RE: invoice
-OfferPayPage|	Done	0	implementer		button that closes the page after the payment; the outcome text says what happened
-OfferPayPage|	Hide	1	implementer	the payment in progress (BR-616)	button while the payment runs: it only hides the page, the payment goes on (never Cancel)
 OpenChannelDialog|	Open Lightning Channel	1	agent	action	opening channel commits funds
 OpenChannelDialog|	%1 channel	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
 OpenChannelDialog|	channel open	0	agent		node mark
@@ -1663,6 +1668,7 @@ OpenWalletDialog|	Please enter password	0	agent		password prompt
 OpenWalletDialog|	Wallet <b>%1</b> requires password to unlock	0	agent		password prompt
 OpenWalletDialog|	Password	0	agent		password field
 OpenWalletDialog|	Invalid Password	0	agent		password error
+Preferences|	Biometric authentication	0	agent		biometric setting
 OpenWalletDialog|	Unlock	0	agent		unlock button
 OtpDialog|	Trustedcoin	0	agent		service name
 OtpDialog|	Enter Authenticator code	0	agent		2FA prompt
@@ -1736,7 +1742,6 @@ ReceiveRequests|	To access this list from the main screen, press and hold the Re
 ChannelBackup|	Wait one day	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup|	Wait 7 days	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ScanDialog|	Scan a QR code.	0	agent		QR scan prompt
-SendDialog|	Recipient	1	agent	direction	payee field on send screen
 SendDialog|	Paste	0	agent		generic paste button
 SendDialog|	Clipboard is empty	0	agent		clipboard error
 SendPage|	Scan	0	agent		scan button
@@ -1766,7 +1771,6 @@ Preferences|	Historic rates	1	agent	rate	historic exchange rates toggle
 Preferences|	Exchange rate provider	1	regex		MONEY_RE: rate
 Preferences|	Security	0	agent		security section
 Preferences|	Request authentication for payments	1	regex		MONEY_RE: payments
-Preferences|	Biometric authentication	0	agent		biometric setting
 Preferences|	Unavailable	0	agent		biometric unavailable
 Preferences|	Cannot activate biometric authentication because you have wallets with different passwords.	0	agent		biometric password message
 Preferences|	To use biometric authentication you first need to change all wallet passwords to the same password.	1	regex		MONEY_RE: change

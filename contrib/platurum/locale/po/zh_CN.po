@@ -493,6 +493,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "此版本的应用没有 Google 云端硬盘。请将备份保存到文件。"
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "刚才无法检查备份。钱包将自动重试。"
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "这部手机上的 Google Play 服务目前不可用。待其恢复正常后，Google 云端硬盘中的备份将会更新。"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -510,8 +518,8 @@ msgstr "{}：对账号的访问权限已被撤销。新的更改仅在这部手�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}：文件已不存在或不再允许访问。新的更改仅在这部手机上。"
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}：找不到文件或不再允许访问。新的更改仅在这部手机上。"
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -565,6 +573,10 @@ msgid "View"
 msgstr ""
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "有更改等待保存"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "钱包尚未解锁：解锁后将写入备份。"
 
@@ -576,6 +588,10 @@ msgstr "备份位置中有此钱包没有的通道。已停止写入，以免将
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "另一台装有此钱包的设备正在写入 {}。没有覆盖任何内容。可以通过“找回您的闪电网络资金”添加它的通道。"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -606,10 +622,6 @@ msgstr "等待写入"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "立即保存"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "有更改等待保存"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -686,8 +698,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "无法访问：对 Google 云端硬盘的访问权限已被撤销"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "无法访问：文件已不存在或不再允许访问"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "无法访问：找不到文件或不再允许访问"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -723,6 +735,10 @@ msgstr "无法写入"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "未检查：无响应"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "上次写入"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1085,10 +1101,6 @@ msgstr "打开通道的交易未通过签名检查，未发送。您的资金未
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "打开通道的交易未发送：此通道已无法再打开。请取消打开：您的资金未被转出。"
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5542,6 +5554,12 @@ msgstr "收款方未及时收到全部金额，并退回了各部分。"
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "途中的节点无法继续转发付款（临时故障）。请稍后重试。"
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "网络连接较弱，因此付款未能及时完成。请在连接好转后重试。"
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "收款方未接受付款：此发票可能已支付、已取消或已过期。资金正在返回您的钱包。"
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "原因未知：付款在途时应用已被关闭。"
 
@@ -5669,6 +5687,12 @@ msgstr "此报价已损坏，无法读取。"
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "本应用无法支付此报价：其价格以货币标示，而非比特币金额。"
 
+msgid "The address inside this link is damaged."
+msgstr "此链接中的地址已损坏。"
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "网络设置中的代理没有响应，因此钱包无法连接。如果您使用 Tor，请检查它是否正在运行。"
+
 msgid "Error parsing URI"
 msgstr ""
 
@@ -5693,6 +5717,10 @@ msgstr "收款方的服务器返回了错误："
 
 msgid "The recipient's server answered with an error."
 msgstr "收款方的服务器返回了错误。"
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "连接到 {} 不安全（没有 https），因此钱包没有连接。"
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "电脑版暂不支持支付 BOLT12 报价。"
@@ -7978,10 +8006,6 @@ msgstr "Android 只授予钱包访问这一个文件的权限，因此钱包无�
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr ""
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "上次写入"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

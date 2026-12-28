@@ -507,6 +507,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Ta različica aplikacije nima Google Drive. Varnostno kopijo shranite v datoteko."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Varnostne kopije trenutno ni bilo mogoče preveriti. Denarnica bo sama poskusila znova."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Storitve Google Play na tem telefonu trenutno niso na voljo. Varnostna kopija v Google Drive se bo posodobila, ko bodo spet delovale."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -524,8 +532,8 @@ msgstr "{}: dostop do računa je bil preklican. Nove spremembe so samo na tem te
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: datoteke ni več ali dostop do nje ni več dovoljen. Nove spremembe so samo na tem telefonu."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: datoteka ni bila najdena ali dostop do nje ni več dovoljen. Nove spremembe so samo na tem telefonu."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -579,6 +587,10 @@ msgid "View"
 msgstr "Prikaži"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Spremembe čakajo na shranjevanje"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "Denarnica še ni odklenjena: varnostna kopija bo zapisana, ko bo odklenjena."
 
@@ -590,6 +602,10 @@ msgstr "Na mestu varnostne kopije so kanali, ki jih ta denarnica nima. Zapisovan
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Druga naprava s to denarnico zapisuje v {}. Nič ni prepisano. Njene kanale lahko dodate s „Povrnite si sredstva Lightning“."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -620,10 +636,6 @@ msgstr "Čaka na zapis"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Shrani zdaj"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Spremembe čakajo na shranjevanje"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -703,8 +715,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Ni dostopa: dostop do Google Drive je bil preklican"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Ni dostopa: datoteke ni več ali dostop ni več dovoljen"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Ni dostopa: datoteka ni bila najdena ali dostop ni več dovoljen"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -740,6 +752,10 @@ msgstr "Zapis ni uspel"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Ni preverjeno: ni odgovora"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Zadnji zapis"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1120,10 +1136,6 @@ msgstr "Transakcija odprtja ni prestala preverjanja podpisov in ni bila poslana.
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "Transakcija odprtja ni bila poslana: tega kanala ni več mogoče odpreti. Prekličite odpiranje: vaša sredstva se niso premaknila."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5616,6 +5628,12 @@ msgstr "Prejemnik celotnega zneska ni prejel pravočasno in je vrnil dele."
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Vozlišča na poti plačila niso mogla posredovati naprej (začasna napaka). Poskusite znova pozneje."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "Povezava je bila šibka, zato plačila ni bilo mogoče pravočasno izvesti. Poskusite znova, ko bo povezava boljša."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "Prejemnik ni sprejel plačila: ta račun je morda že plačan, preklican ali potekel. Denar se vrača v vašo denarnico."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "Razlog ni znan: aplikacija je bila zaprta, medtem ko je bilo plačilo na poti."
 
@@ -5746,6 +5764,12 @@ msgstr "Ta ponudba je poškodovana in je ni mogoče prebrati."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "Aplikacija te ponudbe ne more plačati: njena cena je podana v valuti, ne kot znesek v bitcoinih."
 
+msgid "The address inside this link is damaged."
+msgstr "Naslov v tej povezavi je poškodovan."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "Posredniški strežnik iz omrežnih nastavitev se ne odziva, zato se denarnica ni mogla povezati. Če uporabljate Tor, preverite, ali je zagnan."
+
 msgid "Error parsing URI"
 msgstr "Napaka pri razčlenjevanju URI"
 
@@ -5770,6 +5794,10 @@ msgstr "Strežnik prejemnika je odgovoril z napako:"
 
 msgid "The recipient's server answered with an error."
 msgstr "Strežnik prejemnika je odgovoril z napako."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "Povezava s stranjo {} ne bi bila varna (brez https), zato se denarnica ni povezala."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Plačevanje ponudb BOLT12 v različici za računalnik še ni podprto."
@@ -8144,10 +8172,6 @@ msgstr "Android je denarnici dal dostop samo do te ene datoteke, zato denarnica 
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "Datoteka"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Zadnji zapis"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

@@ -1119,8 +1119,8 @@ class TestOwnRefusalIsAFailedPart(test_lnpeer.TestPeer):
             self.assertIs(False, result)
             self.assertIs(False, in_flight_at_return)
             self.assertIs(False, session_at_return)
-            self.assertEqual(['payment destination reported error: INCORRECT_OR_UNKNOWN_PAYMENT_DETAILS'],
-                             told_at_return)
+            self.assertEqual(['The recipient did not accept the payment: this invoice may already be paid, cancelled or '
+                              'expired. The money returns to your wallet.'], told_at_return)
             raise Done()
         await self._run(scenario)
 

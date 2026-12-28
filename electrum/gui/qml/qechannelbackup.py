@@ -28,7 +28,8 @@ import weakref
 import dataclasses
 import concurrent.futures
 import asyncio
-from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Sequence, Set, Tuple, Any, FrozenSet
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Collection, Mapping, Sequence, Set, Tuple, Any, FrozenSet
 from urllib.parse import urlparse, unquote
 
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QTimer, QThread
@@ -761,12 +762,14 @@ def shown_written(place: dict, package: Package, verified: Set[str], anchors, no
     return place_written(place, package, verified) or in_state_grace(place, package, anchors, now)
 
 
-def place_trouble(place: dict, package: Package, verified: Set[str], anchors, now: float) -> bool:
+def place_trouble(place: dict, package: Package, verified: Set[str], anchors, now: float,
+                  note: Collection[str] = ()) -> bool:
     """BR-375 (design v2 §4.1, plan v2 D6): the place's tile is framed — something is really not in this place now, or
     it cannot be written: a refusal (FAILED) or a stop (STOPPED) always; `io` / `timeout` only while the place is behind
     the package and out of its state grace. Never: no error, `locked` (waits for the unlock), `package` (the wallet's own
     trouble, the card says it), `io` / `timeout` of a place that holds the current package (a failed check of a copy that
-    is up to date — offline), a file being read. The caller passes ticked places only (an unticked row is never framed)."""
+    is up to date — offline; BR-726: unless `note` has 'unwritten', see place_notes: it was read, and holds something
+    else), a file being read. The caller passes ticked places only (an unticked row is never framed)."""
     if place.get('checking'):
         return False
     err = place.get('error')
@@ -775,8 +778,9 @@ def place_trouble(place: dict, package: Package, verified: Set[str], anchors, no
     if err in ('io', 'timeout'):
         if not package.hash:
             return False
-        behind = not place_written(dict(place, error=None), package, verified)
-        return behind and not in_state_grace(place, package, anchors, now)
+        if place_written(dict(place, error=None), package, verified):
+            return 'unwritten' in note
+        return not in_state_grace(place, package, anchors, now)
     return False
 
 
@@ -846,7 +850,18 @@ def nocloud_line() -> str:
     return _('This version of the app has no Google Drive. Save the backup to a file.', context='ChannelBackup')
 
 
-def _noaccess_line(p: dict) -> str:
+def unchecked_text() -> str:
+    """BR-726: the place holds the current backup as far as the wallet knows, and gave nothing at the last look"""
+    return _('The backup could not be checked just now. The wallet will retry by itself.', context='ChannelBackup')
+
+
+def _no_services_text() -> str:
+    """BR-726: Play services are missing, disabled or outdated: nobody took the access away (the note 'unavailable')"""
+    return _('Google Play services are not available on this phone now. The backup in Google Drive will be updated once they '
+             'work again.', context='ChannelBackup')
+
+
+def _noaccess_line(p: dict, note: Collection[str] = ()) -> str:
     """BR-260 (track cloud-place, plan v2 D2): the line of a place without access — a place in the cloud says what
     happened to the account or to its file (design v1 card.noaccess.*), a file place as before; BR-346: in a build
     without a cloud, whatever its stored error, the line that says so"""
@@ -859,9 +874,11 @@ def _noaccess_line(p: dict) -> str:
         if p.get('error') in TEMPORARY:
             return _('{} does not answer. New changes are only on this phone for now.',
                      context='ChannelBackup').format(place_label(p))
+        if 'unavailable' in note:
+            return _no_services_text()
         return _('{}: access to the account was withdrawn. New changes are only on this phone.',
                  context='ChannelBackup').format(place_label(p))
-    return _('{}: the file is gone or no longer allowed. New changes are only on this phone.',
+    return _('{}: the file was not found or is no longer allowed. New changes are only on this phone.',
              context='ChannelBackup').format(place_label(p))
 
 
@@ -872,15 +889,27 @@ def _checking_text(p: Optional[dict]) -> str:
     return _('Checking the file…', context='ChannelBackup')
 
 
+def _is_unchecked(p: dict, package: Package, verified: Set[str], note: Collection[str] = ()) -> bool:
+    """BR-726: the place gave no answer, but what it got from us last is the current package. Not 'unwritten' in `note`
+    (QEChannelBackup.place_notes): it was read since, and holds something else"""
+    return (p.get('error') in ('io', 'timeout') and 'unwritten' not in note
+            and place_written(dict(p, error=None), package, verified))
+
+
 def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[str], locked: bool,
                  node_alias: Callable[[bytes], str], now: Optional[float] = None,
                  gated: Sequence[StateView] = (), anchors: Optional[Dict[str, float]] = None,
-                 node_name: Optional[Callable[[bytes], str]] = None) -> StateView:
+                 node_name: Optional[Callable[[bytes], str]] = None,
+                 notes: Mapping[str, Collection[str]] = MappingProxyType({})) -> StateView:
     """plan v2 §3.2 (+ edit E2: nothing says "written" before the place's first verification in this process);
     `gated`: the rows of state 1 an own opening waiting for its backup shows (track open-gate, plan v2 Р13 — made by
     qechannelgate.QEChannelGate.gated_rows), first of all. BR-267 (plan v2 D6): `anchors` — {place id: when it fell
-    behind in the channel states}; such a place counts as written for STATE_GRACE"""
+    behind in the channel states}; such a place counts as written for STATE_GRACE. BR-726: `notes` — see
+    QEChannelBackup.place_notes"""
     now = time.time() if now is None else now
+
+    def note(p):
+        return notes.get(p.get('id'), ())
     if package.hash is None:
         return StateView(0, 'calm', '', [], [])
     if gated:
@@ -901,7 +930,8 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     if places and unprotected and not locked and all(p.get('error') and p.get('error') != 'locked' for p in places):
         cid = sorted(unprotected)[0]
         failing = places[0]
-        line, action = _failing_place_line(failing, node_name)  # fix round 1 (B N2 = A N1): the node's alias
+        # fix round 1 (B N2 = A N1): the node's alias
+        line, action = _failing_place_line(failing, node_name, note(failing))
         return StateView(2, 'warn', _('The channel from {} is not protected yet', context='ChannelBackup').format(node_alias(cid)),
                          [_('Until it is saved outside this phone, the funds in this channel can be lost with the phone; '
                             'recovery from the words alone is not guaranteed.', context='ChannelBackup'), line],
@@ -912,7 +942,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     only_phone_written = bool(failed) and bool(written) and not written_outside \
         and len(failed) + len(written) == len(places)  # Д11: what was written is only in the phone's memory
     if (places and len(failed) == len(places)) or only_phone_written:
-        return _failed_state(3, failed[0], node_name)
+        return _failed_state(3, failed[0], node_name, note(failed[0]))
     if failed and written_outside:
         p = failed[0]
         if p.get('error') == 'unreadable':
@@ -926,7 +956,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
                 sub = _('The backup is written to {}. {}: no access.', context='ChannelBackup').format(
                     place_label(verified_outside[0]), place_label(p))
             else:  # edit E2: not "written" before the place's first verification in this process
-                sub = _noaccess_line(p)
+                sub = _noaccess_line(p, note(p))
         return StateView(4, 'warn', _('One of the places is not reachable', context='ChannelBackup'),
                          [sub] + rollback_lines, [{'action': 'look', 'text': _('View', context='ChannelBackup')}])
     pending = [p for p in places if not shown_written(p, package, verified, anchors, now)]
@@ -934,10 +964,14 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         # BR-398 (audit A-10): the place the card speaks of — the first stop or place waiting for the unlock (its
         # warning: do not force-close; «locked» stays first), else the first place without a refusal (a refused place has
         # its own states 3 and 4, also while a cloud place is retried, BR-722); a refused place only when nothing else is pending (states 3 and 4 take that case)
+        # BR-726: of the places without a refusal, first one that is behind, then one that only could not be checked
         p = next((q for q in pending if q.get('error') in STOPPED or q.get('error') == 'locked'), None) \
+            or next((q for q in pending
+                     if q.get('error') not in FAILED and not _is_unchecked(q, package, verified, note(q))), None) \
             or next((q for q in pending if q.get('error') not in FAILED), None) or pending[0]
         err = p.get('error')
         new_ids = package.ids - in_written
+        title = _('Changes waiting to be saved', context='ChannelBackup')
         if locked or err == 'locked':
             sub = _('The wallet is not unlocked yet: the backup is written once it is.', context='ChannelBackup')
         elif err == 'diverged':
@@ -952,6 +986,8 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             sub = _state_ahead_text(p, node_name)
         elif err == 'state_conflict':
             sub = _state_conflict_text(p, node_name)
+        elif _is_unchecked(p, package, verified, note(p)):  # BR-726: nothing has changed
+            title, sub = _('Channel backup', context='ChannelBackup'), unchecked_text()
         elif new_ids:
             sub = _('A new channel is not in the backup yet. The wallet will retry by itself.', context='ChannelBackup')
         elif state_only_behind(p, package):  # BR-267 [card.pending.state]
@@ -975,8 +1011,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             buttons = []
         else:
             buttons = [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}]
-        return StateView(5, 'progress', _('Changes waiting to be saved', context='ChannelBackup'),
-                         [sub, where] + rollback_lines, buttons)
+        return StateView(5, 'progress', title, [sub, where] + rollback_lines, buttons)
     if not written_outside:
         lines = [_('If the phone is lost, the funds in your channels can be lost.', context='ChannelBackup')]
         if store.get('shared_ts'):
@@ -1001,12 +1036,13 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     return StateView(8, 'calm', _('Channel backup written', context='ChannelBackup'), [when] + rollback_lines, [])
 
 
-def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> Tuple[str, Optional[dict]]:
+def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = None,
+                        note: Collection[str] = ()) -> Tuple[str, Optional[dict]]:
     """state 2 (review B F8): the line of the failing place and its button, by the kind of its error — "the wallet will
     retry" only for an error the wallet retries by itself; `node_name`: the {node} of a stop of rule (г), as state 5"""
     err, name = p.get('error'), place_label(p)
     if err in ('no_access', 'gone'):
-        return (_noaccess_line(p),
+        return (_noaccess_line(p, note),
                 {'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')})
     if err == 'unreadable':
         return (_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
@@ -1039,7 +1075,8 @@ def _othernode_text(p: dict) -> str:
              'it: choose another file.', context='ChannelBackup').format(place_label(p))
 
 
-def _failed_state(number: int, p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> StateView:
+def _failed_state(number: int, p: dict, node_name: Optional[Callable[[bytes], str]] = None,
+                  note: Collection[str] = ()) -> StateView:
     err = p.get('error')
     if err == 'unreadable':
         return StateView(number, 'error', _('The backup file is damaged or not this wallet’s', context='ChannelBackup'),
@@ -1051,16 +1088,17 @@ def _failed_state(number: int, p: dict, node_name: Optional[Callable[[bytes], st
         return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'), [line],
                          [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
     return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'),
-                     [_noaccess_line(p)],
+                     [_noaccess_line(p, note)],
                      [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
 
 
 def place_status_text(place: dict, package: Package, verified: Set[str], *, in_sheet: bool,
                       anchors: Optional[Dict[str, float]] = None, now: Optional[float] = None,
-                      node_name: Optional[Callable[[bytes], str]] = None) -> str:
+                      node_name: Optional[Callable[[bytes], str]] = None, note: Collection[str] = ()) -> str:
     """the line of a file under its name: in the sheet (opt.file.*) or in Settings (settings.file.*); BR-267: a place
     in its state grace (plan v2 D6) reads as written; BR-346: a place in the cloud in a build without a cloud — one line,
-    whatever its stored state (it can be neither checked nor written here)"""
+    whatever its stored state (it can be neither checked nor written here); BR-726: `note` — see
+    QEChannelBackup.place_notes"""
     now = time.time() if now is None else now
     cloud = is_cloud_place(place)
     if cloud and no_cloud_in_build():
@@ -1068,12 +1106,14 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
     if place.get('checking'):
         return _checking_text(place)
     err = place.get('error')
+    if err == 'no_access' and cloud and 'unavailable' in note:
+        return _above_last_written(_no_services_text(), place)
     if err in ('no_access', 'gone') and cloud:  # BR-260 (plan v2 D2): the same line in the sheet and in Settings
         text = (_('No access: the file in Google Drive was deleted', context='ChannelBackup') if err == 'gone'
                 else _('No access: access to Google Drive was withdrawn', context='ChannelBackup'))
         return _with_last_written(text, place)
     if err in ('no_access', 'gone'):
-        text = _('No access: the file is gone or no longer allowed', context='ChannelBackup')
+        text = _('No access: the file was not found or is no longer allowed', context='ChannelBackup')
         text = _('Could not write to this file: {}', context='ChannelBackup').format(text) if in_sheet else text
         return _with_last_written(text, place)
     if err == 'unreadable':  # a place in the cloud: no other file to choose there (plan v2 N7) — the untick is the exit
@@ -1106,8 +1146,10 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
         return (_('written {}', context='ChannelBackup') if in_sheet
                 else _('Written {}', context='ChannelBackup')).format(ts)
     if err in ('io', 'timeout'):  # BR-375 (design v2 §4.1, §7.2 (б)): behind → could not write; up to date → not checked
-        if not place_written(dict(place, error=None), package, verified):
+        if not _is_unchecked(place, package, verified, note):
             return _with_last_written(_('Could not write', context='ChannelBackup'), place)
+        if 'missing' in note:  # BR-726: there was an answer
+            return _above_last_written(unchecked_text(), place)
         return _with_last_written(_('Not checked: no answer', context='ChannelBackup'), place)
     return _('Waiting to be written', context='ChannelBackup')
 
@@ -1117,6 +1159,15 @@ def _with_last_written(text: str, place: dict) -> str:
     if not place.get('written_ts'):
         return text
     return _('{} · last written {}', context='ChannelBackup').format(text, _fmt_time(place.get('written_ts')))
+
+
+def _above_last_written(sentence: str, place: dict) -> str:
+    """BR-726: `sentence` ends with a full stop, so when the place was last written goes on a line of its own"""
+    if not place.get('written_ts'):
+        return sentence
+    # (the label of the sheet «Where the backup is kept», under the key it has in the catalogue)
+    return sentence + '\n' + _('{} · {}', context='ChannelBackup').format(
+        _('Last written', context='ChannelBackup|'), _fmt_time(place.get('written_ts')))
 
 
 def unticked_text() -> str:
@@ -1511,6 +1562,8 @@ class _PlaceWriter:
         if self._stop or owner._place(self.place_id) is None:
             return PlaceResult(False, 'gone')
         payload = (job.text + '\n').encode('ascii')
+        # (a retry writes also where our copy was found, see the early exit above)
+        owner._note_content(self.place_id, reading is not None and reading.kind == 'records' and reading.hash == job.hash)
         try:
             self._io(lambda: docs.write_truncate(uri, payload))
         except (qesaf.DocumentGone, qesaf.DocumentNoAccess, qesaf.DocumentIOError) as e:
@@ -1522,6 +1575,7 @@ class _PlaceWriter:
         if back != payload:
             _logger.info(f'channel backup: place {self.place_id}: io at mismatch (read back {len(back)} bytes, '
                          f'wrote {len(payload)})')
+            owner._note_content(self.place_id, False)
             owner._set_place_error(self.place_id, 'io')
             return PlaceResult(False, 'io')
         ts = owner._place_written(self.place_id, job)
@@ -1585,6 +1639,9 @@ class QEChannelBackup(QObject):
         self._untold = set()         # type: Set[str]
         # BR-725 (track copy-heals, plan v2 D2), under self._lock: file place id -> the monotonic time its document was first not found
         self._missing = {}           # type: Dict[str, float]
+        # BR-726, changed under self._lock, never stored: what the last look at a place told beyond its error (place_notes)
+        self._notes = {}             # type: Dict[str, str]
+        self._unwritten = set()      # type: Set[str]  # the places read since they last held our copy, which is not back yet
         # BR-727 (plan v2 D4): called after a place's write or error is in the store, on the writer's thread, maybe under self._lock: a
         # listener only posts its work elsewhere (QEChannelGate; not the Qt signal — its queue stands while Android has the app away)
         self.recorded_listeners = []  # type: List[Callable[[], None]]
@@ -2257,6 +2314,26 @@ class QEChannelBackup(QObject):
     def _document_there(self, place_id: str) -> None:
         with self._lock:
             self._missing.pop(place_id, None)
+            self._notes.pop(place_id, None)
+
+    def _note_content(self, place_id: str, current: bool) -> None:
+        """BR-726: the place was read before a write, or after it: does it hold the copy it should? If not, that stays known,
+        whatever becomes of the write and of the tries after it, until our copy is read there or is written (_place_verified)"""
+        with self._lock:
+            if current:
+                self._unwritten.discard(place_id)
+            elif self._place(place_id) is not None:
+                self._unwritten.add(place_id)
+
+    def place_notes(self) -> Dict[str, FrozenSet[str]]:
+        """BR-726: place id -> what the texts need besides the place's stored error, of this process only: 'missing' (`io`: the
+        provider answered that the document is not there, not long enough to name it `gone`), 'unavailable' (`no_access`: Play
+        services are missing, disabled or outdated), 'unwritten' (_note_content; with one of the others or alone). Takes no lock:
+        the gate asks while it holds its own"""
+        out = {pid: frozenset((note,)) for pid, note in dict(self._notes).items()}
+        for pid in self._unwritten.copy():
+            out[pid] = out.get(pid, frozenset()) | {'unwritten'}
+        return out
 
     def _tell_recorded(self) -> None:
         for listener in list(self.recorded_listeners):
@@ -2360,6 +2437,10 @@ class QEChannelBackup(QObject):
                         and not (named and stored == 'gone'))
             else:
                 kept = (stored in ('no_access', 'gone') and waits) or (stored == 'gone' and (unanswered or error == 'timeout'))
+            if waits or heals:  # BR-726
+                self._notes[place_id] = 'missing' if waits else 'unavailable'
+            elif not kept or named:  # (`kept`, not named: the wallet was offline, nothing new is known of the place)
+                self._notes.pop(place_id, None)
             if kept:
                 error = stored
             if not passing and not kept and not heals and error not in ('timeout', 'package', 'locked'):
@@ -2474,6 +2555,8 @@ class QEChannelBackup(QObject):
             self._verified_at[place_id] = time.monotonic()
             self._refused.pop(place_id, None)  # BR-722: the access is there
             self._missing.pop(place_id, None)
+            self._notes.pop(place_id, None)
+            self._unwritten.discard(place_id)
             self._note_account(place)
         self._signal()
 
@@ -2520,6 +2603,8 @@ class QEChannelBackup(QObject):
         self._retry.pop(place_id, None)
         self._refused.pop(place_id, None)
         self._missing.pop(place_id, None)
+        self._notes.pop(place_id, None)
+        self._unwritten.discard(place_id)
         self._untold.discard(place_id)
         self._put_place_out(place_id)
         self._stalled.discard(place_id)
@@ -2782,7 +2867,8 @@ class QEChannelBackup(QObject):
         return backup_state(store, self.package(), nokeys=self.nokeys(), verified=set(self._verified),
                             locked=self._locked, node_alias=self._node_alias,
                             gated=getattr(self, 'gated_rows', lambda: [])(),  # track open-gate (plan v2 Р13)
-                            anchors=self.anchors(), node_name=self._node_name)  # BR-267 (plan v2 D6, D5)
+                            anchors=self.anchors(), node_name=self._node_name,  # BR-267 (plan v2 D6, D5)
+                            notes=self.place_notes())
 
     def _node_name(self, node: bytes) -> str:
         """the alias of a node by its id (the {node} of [card.state_ahead] / [card.state_conflict]; never under the db's
@@ -2862,8 +2948,9 @@ class QEChannelBackup(QObject):
         if not lit:
             return []
         package, verified, anchors, now = self.package(), set(self._verified), self.anchors(), time.time()
+        notes = self.place_notes()
         return [p['id'] for p in self._store()['places']
-                if p['id'] in lit and place_trouble(p, package, verified, anchors, now)]
+                if p['id'] in lit and place_trouble(p, package, verified, anchors, now, notes.get(p['id'], ()))]
 
     @pyqtProperty(bool, notify=changed)
     def hasPackage(self):
@@ -2887,15 +2974,16 @@ class QEChannelBackup(QObject):
         package = self.package()
         verified = set(self._verified)
         out = []
-        anchors = self.anchors()
+        anchors, notes = self.anchors(), self.place_notes()
         for p in self._store()['places']:
-            out.append(self._row_of(p, package, verified, in_sheet=False, anchors=anchors, node_name=self._node_name))
+            out.append(self._row_of(p, package, verified, in_sheet=False, anchors=anchors, node_name=self._node_name,
+                                    note=notes.get(p.get('id'), ())))
         return out
 
     def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool, anchors=None, node_name=None,
-                ticked: bool = True, can_show: bool = False) -> dict:
+                ticked: bool = True, can_show: bool = False, note: Collection[str] = ()) -> dict:
         """a row of the places; BR-375 (plan v2 D9): reads nothing of `self` (the cells call it unbound, with None) —
-        `ticked` (False: unticked in this visit) and `can_show` come from the caller"""
+        `ticked` (False: unticked in this visit), `can_show` and `note` (place_notes) come from the caller"""
         provider = p.get('provider') or ''
         cloud = is_cloud_place(p)
         if cloud:  # BR-260 (plan v2 D2): the headline is the stored name (no quotes), the second line says where it is — BR-368
@@ -2912,7 +3000,7 @@ class QEChannelBackup(QObject):
         now = time.time()
         if ticked:
             status = p.get('status_text') or place_status_text(p, package, verified, in_sheet=in_sheet,
-                                                               anchors=anchors, node_name=node_name)
+                                                               anchors=anchors, node_name=node_name, note=note)
         else:
             status = unticked_text()
         where, folder = place_where(p, second)
@@ -2926,7 +3014,7 @@ class QEChannelBackup(QObject):
                 'cloud': cloud,
                 # BR-375 (design v2 §7.2): at the END (BR-368 edits `second` above)
                 'ticked': bool(ticked),
-                'trouble': bool(ticked) and place_trouble(p, package, verified, anchors, now),
+                'trouble': bool(ticked) and place_trouble(p, package, verified, anchors, now, note),
                 'lastWritten': _fmt_time(p.get('written_ts')),
                 'where': where, 'folder': folder, 'canShow': bool(ticked and can_show),
                 # BR-470 (track backup-honest, plan v2 D4): the line of a repeated rollback ('' when none), at the END
@@ -3231,14 +3319,15 @@ class QEChannelBackup(QObject):
             return []
         package = self.package()
         verified = set(self._verified)
-        anchors = self.anchors()
+        anchors, notes = self.anchors(), self.place_notes()
         # BR-375 (plan v2 D1′): the draft's rows and the rows unticked in this visit, in the visit's order (one model, one
         # Repeater: an unticked row stays where it was); an id the order does not know comes last
         order = {pid: i for i, pid in enumerate(self._visit)}
         rows = [(p, True) for p in self._draft['places']] + [(p, False) for p in self._unticked.values()]
         rows.sort(key=lambda r: order.get(r[0].get('id'), len(order)))
         return [self._row_of(p, package, verified, in_sheet=True, anchors=anchors, node_name=self._node_name,
-                             ticked=ticked, can_show=ticked and self._can_show(p.get('uri')))
+                             ticked=ticked, can_show=ticked and self._can_show(p.get('uri')),
+                             note=notes.get(p.get('id'), ()))
                 for p, ticked in rows]
 
     def _can_show(self, uri) -> bool:
@@ -3702,10 +3791,14 @@ class QEChannelBackup(QObject):
         package = self.package()
         store = self._store()
         places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
-        first = self._details_first(cid, places)
+        verified, notes = set(self._verified), self.place_notes()
+        # BR-726: the places that hold the current package and only could not be checked: nothing is missing there
+        unchecked = {p['id'] for p in places if _is_unchecked(p, package, verified, notes.get(p['id'], ()))}
+        first = self._details_first(cid, places, unchecked)
         if self.nokeys():
             return first
-        second = channel_state_line(cid, package, places, set(self._verified), self.anchors(), time.time(),
+        places = [dict(p, error=None) if p['id'] in unchecked else p for p in places]
+        second = channel_state_line(cid, package, places, verified, self.anchors(), time.time(),
                                     behind=self._live_behind(cid))
         return first + '\n' + second if second else first
 
@@ -3721,7 +3814,7 @@ class QEChannelBackup(QObject):
         except Exception:
             return True
 
-    def _details_first(self, cid: bytes, places: List[dict]) -> str:
+    def _details_first(self, cid: bytes, places: List[dict], unchecked: Collection[str] = ()) -> str:
         holding = [p for p in places if cid.hex() in (p.get('written_ids') or []) and outside(p)]
         verified = [p for p in holding if p.get('id') in self._verified]
         if verified:
@@ -3730,6 +3823,8 @@ class QEChannelBackup(QObject):
         unverified = [p for p in holding if not p.get('error')]
         if unverified:  # edit E2 (review B F7): not verified in this process yet
             return _checking_text(unverified[0])
+        if any(p.get('id') in unchecked for p in holding):
+            return unchecked_text()
         if not any(outside(p) for p in places):
             return _('Only on this phone', context='ChannelBackup')
         return _('Not in the backup yet', context='ChannelBackup')

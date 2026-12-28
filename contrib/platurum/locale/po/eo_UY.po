@@ -503,6 +503,14 @@ msgctxt "ChannelBackup"
 msgid "This version of the app has no Google Drive. Save the backup to a file."
 msgstr "Ĉi tiu versio de la aplikaĵo ne havas Google Drive. Konservu la savkopion en dosiero."
 
+msgctxt "ChannelBackup"
+msgid "The backup could not be checked just now. The wallet will retry by itself."
+msgstr "Ne eblis kontroli la savkopion ĝuste nun. La monujo reprovos mem."
+
+msgctxt "ChannelBackup"
+msgid "Google Play services are not available on this phone now. The backup in Google Drive will be updated once they work again."
+msgstr "Google Play-servoj nun ne estas disponeblaj en ĉi tiu telefono. La savkopio en Google Drive ĝisdatiĝos, kiam ili denove funkcios."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -520,8 +528,8 @@ msgstr "{}: la aliro al la konto estis nuligita. Novaj ŝanĝoj estas nur en ĉi
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: la dosiero malaperis aŭ ne plu estas permesita. Novaj ŝanĝoj estas nur en ĉi tiu telefono."
+msgid "{}: the file was not found or is no longer allowed. New changes are only on this phone."
+msgstr "{}: la dosiero ne estis trovita aŭ ne plu estas permesita. Novaj ŝanĝoj estas nur en ĉi tiu telefono."
 
 msgctxt "ChannelBackup"
 msgid "Checking Google Drive…"
@@ -575,6 +583,10 @@ msgid "View"
 msgstr "Vidi"
 
 msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Ŝanĝoj atendas konservadon"
+
+msgctxt "ChannelBackup"
 msgid "The wallet is not unlocked yet: the backup is written once it is."
 msgstr "La monujo ankoraŭ ne estas malŝlosita: la savkopio skribiĝos, kiam ĝi estos."
 
@@ -586,6 +598,10 @@ msgstr "La savkopia loko enhavas kanalojn, kiujn ĉi tiu monujo ne havas. La skr
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
 msgstr "Alia aparato kun ĉi tiu monujo skribas al {}. Nenio estas anstataŭigita. Ĝiaj kanaloj aldoneblas per “Rehavi viajn Lightning-monrimedojn”."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -616,10 +632,6 @@ msgstr "Atendas skribadon"
 msgctxt "ChannelBackup"
 msgid "Save now"
 msgstr "Konservi nun"
-
-msgctxt "ChannelBackup"
-msgid "Changes waiting to be saved"
-msgstr "Ŝanĝoj atendas konservadon"
 
 msgctxt "ChannelBackup"
 msgid "If the phone is lost, the funds in your channels can be lost."
@@ -697,8 +709,8 @@ msgid "No access: access to Google Drive was withdrawn"
 msgstr "Neniu aliro: la aliro al Google Drive estis nuligita"
 
 msgctxt "ChannelBackup"
-msgid "No access: the file is gone or no longer allowed"
-msgstr "Neniu aliro: la dosiero malaperis aŭ ne plu estas permesita"
+msgid "No access: the file was not found or is no longer allowed"
+msgstr "Neniu aliro: la dosiero ne estis trovita aŭ ne plu estas permesita"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -734,6 +746,10 @@ msgstr "Ne eblis skribi"
 msgctxt "ChannelBackup"
 msgid "Not checked: no answer"
 msgstr "Ne kontrolita: neniu respondo"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Laste skribita"
 
 msgctxt "ChannelBackup"
 msgid "Not used · tick to use it again"
@@ -1102,10 +1118,6 @@ msgstr "La malferma transakcio ne trapasis la kontrolon de subskriboj kaj ne est
 msgctxt "ChannelBackup"
 msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
 msgstr "La malferma transakcio ne estis sendita: ĉi tiu kanalo ne plu malfermeblas. Nuligu la malfermon: viaj monrimedoj ne moviĝis."
-
-msgctxt "ChannelBackup"
-msgid "Channel backup"
-msgstr ""
 
 msgctxt "ChannelBackup"
 msgid "First choose where to keep it. Until then you cannot connect or open a channel."
@@ -5574,6 +5586,12 @@ msgstr "La ricevonto ne ricevis la tutan sumon ĝustatempe kaj redonis la partoj
 msgid "Nodes on the way could not pass the payment on (a temporary failure). Try again later."
 msgstr "Nodoj survoje ne povis plusendi la pagon (provizora eraro). Reprovu poste."
 
+msgid "The connection was weak, so the payment did not go through in time. Try again when the connection is better."
+msgstr "La konekto estis malforta, do la pago ne sukcesis ĝustatempe. Reprovu, kiam la konekto estos pli bona."
+
+msgid "The recipient did not accept the payment: this invoice may already be paid, cancelled or expired. The money returns to your wallet."
+msgstr "La ricevonto ne akceptis la pagon: ĉi tiu fakturo eble jam estas pagita, nuligita aŭ eksvalidiĝinta. La mono revenas al via monujo."
+
 msgid "The reason is unknown: the app was closed while the payment was on the way."
 msgstr "La kialo estas nekonata: la aplikaĵo estis fermita, dum la pago estis survoje."
 
@@ -5702,6 +5720,12 @@ msgstr "Ĉi tiu oferto estas difektita kaj ne legeblas."
 msgid "The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin."
 msgstr "La aplikaĵo ne povas pagi ĉi tiun oferton: ĝia prezo estas en valuto, ne kiel sumo da bitmono."
 
+msgid "The address inside this link is damaged."
+msgstr "La adreso en ĉi tiu ligilo estas difektita."
+
+msgid "The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running."
+msgstr "La prokurilo el la retaj agordoj ne respondas, do la monujo ne povis konektiĝi. Se vi uzas Tor, kontrolu, ĉu ĝi funkcias."
+
 msgid "Error parsing URI"
 msgstr "Eraro dum analizo de URI"
 
@@ -5726,6 +5750,10 @@ msgstr "La servilo de la ricevonto respondis per eraro:"
 
 msgid "The recipient's server answered with an error."
 msgstr "La servilo de la ricevonto respondis per eraro."
+
+#, python-brace-format
+msgid "The connection to {} would not be secure (no https), so the wallet did not connect."
+msgstr "La konekto al {} ne estus sekura (sen https), do la monujo ne konektiĝis."
 
 msgid "Paying BOLT12 offers is not supported on the desktop yet."
 msgstr "Pagi BOLT12-ofertojn ankoraŭ ne eblas en la komputila versio."
@@ -8068,10 +8096,6 @@ msgstr "Android donis al la monujo aliron nur al ĉi tiu dosiero, do la monujo n
 msgctxt "ChannelBackup|"
 msgid "File"
 msgstr "Dosiero"
-
-msgctxt "ChannelBackup|"
-msgid "Last written"
-msgstr "Laste skribita"
 
 msgctxt "ChannelBackup|"
 msgid "Not yet"

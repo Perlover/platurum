@@ -49,6 +49,9 @@ class SplitConfigRating(NamedTuple):
 def split_amount_normal(total_amount: int, num_parts: int) -> List[int]:
     """Splits an amount into about `num_parts` parts, where the parts are split
     randomly (normally distributed around amount/num_parts with certain spread)."""
+    if total_amount < num_parts:
+        # Platurum (BR-790): not enough for a part of at least 1 msat each: one part
+        return [total_amount]
     parts = []
     avg_amount = total_amount / num_parts
     # roughly reach total_amount

@@ -1851,10 +1851,14 @@ class PaySession(Logger):
         hold less than the part, he refuses it over one channel after another, until the recipient gives the other parts
         back. So when the configuration to be tried first has such a refused piece (_is_piece_refused, and no other channel
         of the round could send it), the ones without any go before those with one, in every other such round. In the rounds
-        between, the order stays: a channel may hold the whole piece after all. The pieces of a split piece may be refused
-        in turn, and are split then: as far as the split goes (up to 4 parts at a time, none below MIN_PART_SIZE_MSAT).
-        Configurations are only put in another order: none is added, changed or removed. Counts the round: to be called
-        once per round (see _create_routes_returned_parts_first)."""
+        between, the order stays: a channel may hold the whole piece after all. With one channel of ours, every payment is
+        such a piece, however small: the rule is for any payment in parts then, after those refusals.
+        The pieces of a split piece may be refused in turn, and are split then, as far as the split goes (it aims at up to 4
+        parts of what a round sends, now and then makes some more, and none below MIN_PART_SIZE_MSAT). A piece whose
+        splitting is given up does not count as refused here: a configuration with one may be among those that go first.
+        Configurations are only put in another order: none is added, changed or removed (whether our channels can carry one
+        that goes first now is for the caller to see). Counts the round: to be called once per round (see
+        _create_routes_returned_parts_first)."""
         def refused_piece(sc: 'SplitConfigRating', *, given_up: bool = False) -> Optional[Tuple[bytes, int]]:
             for (chan_id, partner), amounts_msat in sc.config.items():
                 for amount_msat in amounts_msat:
@@ -5132,21 +5136,50 @@ class LNWallet(Logger):
                             if paysession.routing_info is not None else frozenset()),
             **({'taken': taken} if taken else {}),
         )
+        sendable_msat = {}  # type: Dict[bytes, int]
+        num_raised = 0  # how many configurations have been put first by the refusals of our partner
         if own_mpp and full_path is None:
             # Platurum (BR-700, track big-rest): a piece our partner keeps refusing is split, in every other round
-            sendable_msat = {}
             for chan in my_active_channels:
                 taken_msat, taken_slots = (taken or {}).get(chan.channel_id, (0, 0))
                 has_slot = chan.htlc_slots_left(HTLCOwner.LOCAL) > taken_slots
                 sendable_msat[chan.channel_id] = (
                     int(chan.available_to_spend(HTLCOwner.LOCAL)) - taken_msat if has_slot else 0)
+            first = split_configurations[0] if split_configurations else None
             split_configurations = paysession.refused_pieces_last(split_configurations, sendable_msat=sendable_msat)
+            num_raised = next((i for i, sc in enumerate(split_configurations) if sc is first), 0)
         # Platurum (BR-615, A4 (a), plan check E7): after a failure inside a blinded part, no path of the invoice left
         # (whatever the amount: the limits of each htlc are judged per part below)
         if (paysession.routing_info is not None and paysession.blinded_errors
                 and not paysession.get_blinded_paths_to_try()):
             raise BlindedPathsExhausted()
-        for sc in split_configurations:
+
+        # Platurum (BR-700, track big-rest, round 1): each further part costs our channel a commitment fee, and its route's
+        # fees: near all it can send, it carries the whole piece, but not the parts of it. The split puts what a channel can
+        # carry first (BR-441); a configuration that went before that by the refusals is only taken if our channels can carry
+        # it with the fees of the routes found. Else it is put off, to be tried after all others, as it would have been.
+        put_off = []  # type: List[SplitConfigRating]
+        too_much = []  # type: List[Tuple[bytes, int, int]]  # (channel id, number of parts, their sum) it cannot carry
+
+        def channel_that_cannot_carry(parts: Iterable[Tuple[bytes, int]]) -> Optional[bytes]:
+            """parts: (channel id, what the part takes from our balance there, in msat)"""
+            needed_msat = {}  # type: Dict[bytes, int]
+            for chan_id, msat in parts:
+                if chan_id in needed_msat:
+                    msat += needed_msat[chan_id] + self._extra_htlc_cost_msat(self._channels[chan_id])
+                needed_msat[chan_id] = msat
+            return next((chan_id for chan_id, msat in needed_msat.items() if msat > sendable_msat[chan_id]), None)
+
+        # (what is put off meanwhile comes at the end, where nothing is put off any more)
+        for position, sc in enumerate(itertools.chain(split_configurations, put_off)):
+            is_raised = position < num_raised
+            if is_raised and (
+                    channel_that_cannot_carry((c, msat) for (c, _n), amounts in sc.config.items() for msat in amounts)
+                    # no fewer parts and no less than what the channel could not carry with the fees: no search for that
+                    or any(len(amounts) >= n and sum(amounts) >= msat
+                           for (c, _n), amounts in sc.config.items() for chan_id, n, msat in too_much if chan_id == c)):
+                put_off.append(sc)
+                continue
             is_mpp = sc.config.number_parts() > 1
             if is_mpp and not paysession.invoice_features.supports(LnFeatures.BASIC_MPP_OPT):
                 continue
@@ -5358,6 +5391,15 @@ class LNWallet(Logger):
                 continue
             except FeeBudgetExceeded as e:
                 fee_related_error = e
+                continue
+            if is_raised and (chan_id := channel_that_cannot_carry(
+                    (c, shi.amount_msat + _htlc_fee_msat(shi.route, shi.amount_msat, shi.blinded_path))
+                    for (c, _part_msat), (shi, _cltv, _onion) in zip(parts, routes))):
+                amounts = [msat for c, msat in parts if c == chan_id]
+                too_much.append((chan_id, len(amounts), sum(amounts)))
+                put_off.append(sc)
+                self.logger.info(f"split configuration put off: our channel {self._channels[chan_id].get_id_for_log()} "
+                                 f"cannot carry its {len(amounts)} parts with their fees")
                 continue
             for route in routes:
                 yield route

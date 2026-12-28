@@ -4,24 +4,29 @@ still on one large part.
 Its largest part fits one channel of ours only. When that partner refuses it over one of his channels after another (temporary channel
 failure), it is split: from the fifth refusal on, in every other round, the split configurations without the refused piece are tried
 first; after six refused halves, none passed on, no longer; nor while the other nodes together had no liquidity more often than
-that partner (PaySession.refused_pieces_last). Configurations are only put in another order.
+that partner (PaySession.refused_pieces_last). Configurations are only put in another order; one that went before the others
+that way is only taken if our channels can carry it with the fees of its routes (create_routes_for_payment; fix round 1).
 
 Amounts in msat; the expected values are worked out by hand in the docstrings. A piece of 40 000 000 is refused by refusals of up to
 40 000 000 / 0.75 = 53 333 333; its halves are those of 12 000 000 to 26 800 000. A channel to dave costs 1000 msat + 1 ppm."""
+import asyncio
 import contextlib
 import copy
 import logging
 import random
+from functools import partial
 from unittest import mock
 
 from electrum import lnworker
 from electrum.crypto import sha256
 from electrum.lnonion import OnionFailureCode, OnionRoutingFailure
 from electrum.lnutil import HtlcLog, LnFeatures, LOCAL, NoPathFound, PaymentFailure, PaymentFeeBudget
-from electrum.lnworker import PaySession
+from electrum.lnworker import LNWallet, PaySession
 from electrum.mpp_split import SplitConfig, SplitConfigRating, suggest_splits
 from electrum_ecc import ECPrivkey
 
+from . import lnhelpers
+from . import test_bolt12_pay as bolt12
 from . import test_lnpeer
 from . import test_pay_ceiling as ceiling  # (the modules, not their classes: pytest would collect those here again)
 from . import test_pay_price_climb as climb
@@ -184,6 +189,14 @@ class TestTheOrder(test_lnpeer.TestPeer):
         self._after(refused=[WHOLE] * 2, session=session)
         self.assertEqual([[WHOLE], [HALF, HALF]], self._rounds(session, 2))
 
+    def test_b13_the_piece_beside_the_parts_of_other_channels(self):
+        """B13 (plan P2; review B, 2): a split of 60 000 000 over two channels: carol's part of 20 000 000 stands first in it, bob's
+        piece of 40 000 000 second. Bob refused five: the split with his halves goes first."""
+        configs = [_split(HALF, chan=CHAN_C, partner=CAROL, rest=[(CHAN_B, BOB, [WHOLE])]),
+                   _split(HALF, chan=CHAN_C, partner=CAROL, rest=[(CHAN_B, BOB, [HALF, HALF])])]
+        self.assertEqual([[HALF] * 3], self._rounds(self._after(refused=[WHOLE] * 5), 1, configs,
+                                                    sendable_msat={CHAN_B: 50_000_000, CHAN_C: 30_000_000}))
+
 
 class _BobRefuses(test_lnpeer.TestPeer):
     """alice pays dave WHOLE. Her one channel (or the one that can send it) goes to bob, who has eight channels to dave"""
@@ -232,10 +245,10 @@ class _BobRefuses(test_lnpeer.TestPeer):
             return await orig(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
         self.bob._maybe_forward_htlc = fwd
 
-    async def _pay(self, **kwargs) -> bool:
+    async def _pay(self, *, amount_msat: int = WHOLE, **kwargs) -> bool:
         self.alice.network.path_finder.reset_liquidity_hints()
         self.sent.clear()
-        _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=WHOLE, include_routing_hints=False)
+        _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount_msat, include_routing_hints=False)
         paid, self.log = await self.alice.pay_invoice(invoice, **kwargs)
         return paid
 
@@ -285,8 +298,9 @@ class TestAPieceTooLargeForEveryChannel(_BobRefuses):
         await self._run(scenario)
 
     async def test_c3_a_half_our_own_channel_refuses(self):
-        """C3 (plan I3, the invariant): the first half is added, our own channel refuses the second. Expected: the rest, one half,
-        is split again and goes: 40 000 000 in all, never more."""
+        """C3 (plan I3, the invariant): the first half is added, our own channel refuses the second, but only for the moment (a
+        channel that has no room for it: TestNearCanSend). Expected: the rest, one half, is split again and goes: 40 000 000 in
+        all, never more."""
         self._setup()
         self._refuse(lambda amount: amount > HALF)
         orig, tried = self.alice.pay_to_route, []
@@ -323,6 +337,111 @@ class TestAPieceTooLargeForEveryChannel(_BobRefuses):
             self.assertEqual([WHOLE] * 5 + [HALF, HALF, WHOLE] * 2 + [HALF, HALF] + [WHOLE] * 5, self.sent)
             raise Done()
         await self._run(scenario)
+
+    async def test_c5_beside_a_part_the_recipient_holds(self):
+        """C5 (the order of the owner; review B, 1): alice pays 60 000 000: 40 000 000 fits her channel to bob only, 20 000 000
+        goes over carol, whose channel can send that but not 40 000 000. Dave holds carol's part from the first round on.
+        Expected: the 40 000 000 is refused five times, then goes in two halves beside the part held: paid, 60 000 000 on its
+        way at most."""
+        self._setup(alice_channels={'carol': [{**low_fee_channel, 'local_balance_msat': 40_000_000}]})
+        self._refuse(lambda amount: amount > HALF)
+        total, chan_ac = WHOLE + HALF, self.graph.channels[('alice', 'carol')][0]
+        at, one_piece = dict(chan=self.chan_ab.channel_id, partner=self.chan_ab.node_id), self._splits
+        self._splits = lambda amount: (
+            [_split(WHOLE, **at, rest=[(chan_ac.channel_id, chan_ac.node_id, [HALF])])] if amount == total else one_piece(amount))
+        self.assertTrue(HALF < chan_ac.available_to_spend(LOCAL) < WHOLE)  # (premise)
+        patcher = mock.patch.object(PaySession, 'TIMEOUT_WAIT_FOR_NEXT_RESOLVED_HTLC', 0.2)  # (carol's part does not come back)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        async def scenario():
+            self.assertIs(True, await self._pay(amount_msat=total))
+            self.assertEqual([HALF, WHOLE], sorted(self.sent[:2]))
+            self.assertEqual([WHOLE] * 4 + [HALF] * 2, self.sent[2:])
+            self.assertEqual(total, self.most_in_flight)
+            raise Done()
+        await self._run(scenario)
+
+
+class TestNearCanSend(test_lnpeer.TestPeer):
+    """Fix round 1 (review A, F1): one channel, the split the wallet makes itself, an amount near «Can send». Each further htlc costs
+    alice's channel 2 * 172 * feerate; bob's eight channels to dave cost 1000 msat + 1000 ppm"""
+    _run = ceiling.TestDryDirection._run
+
+    async def _pay(self, *, can_send_sat: int, feerate: int, share: float, dry: int, holds: float,
+                   whole_first: bool = False) -> tuple:
+        """(paid, the parts tried, in sat, those our own channel refused): the first `dry` channels bob is asked to use hold `holds`
+        of the amount, the others all of it. whole_first: the wallet's wish to split what is over a fifth of the payment is off (it
+        is lifted by chance in most rounds, and makes halves of the piece in the others)"""
+        # what the funder of a channel with two anchors cannot send, by hand (as in test_pay_splits_441): the fee at twice the
+        # feerate with two htlcs, the anchors, one more htlc; low_fee_channel has no reserve here
+        overhead_sat = ((1124 + 2 * 172) * 2 * feerate + 660_000 + 172 * feerate) // 1000
+        way = {**low_fee_channel, 'local_fee_rate_millionths': 1000}
+        ours = {**low_fee_channel, 'local_balance_msat': (can_send_sat + overhead_sat) * 1000, 'remote_balance_msat': 10 ** 9}
+        with mock.patch.dict(lnhelpers.create_test_channels.__kwdefaults__, feerate=feerate):
+            ceiling.TestDryDirection._setup(self, {
+                'alice': {'channels': {'bob': [ours]}}, 'dave': {},
+                'bob': {'channels': {'dave': [way.copy() for _ in range(8)]}, 'config': FORWARDS}}, mpp=True)
+        alice, bob = self.alice, self.graph.workers['bob']
+        self.assertEqual(can_send_sat * 1000, self.graph.channels[('alice', 'bob')][0].available_to_spend(LOCAL))  # (premise)
+        alice.MPP_SPLIT_PART_FRACTION = 1 if whole_first else LNWallet.MPP_SPLIT_PART_FRACTION
+        self.dave.MPP_EXPIRY = 4
+        amount_msat = int(int(alice.num_sats_can_send()) * share) * 1000
+        first, tried, refused = [], [], []
+        orig_forward, orig_pay = bob._maybe_forward_htlc, alice.pay_to_route
+
+        async def forward(*, incoming_chan, htlc, processed_onion):
+            scid = processed_onion.next_chan_scid
+            if scid not in first and len(first) < dry:
+                first.append(scid)
+            if scid in first and processed_onion.amt_to_forward > holds * amount_msat:
+                raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
+            return await orig_forward(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+
+        async def pay_to_route(*, sent_htlc_info, **kwargs):
+            tried.append(sent_htlc_info.amount_receiver_msat // 1000)
+            try:
+                await orig_pay(sent_htlc_info=sent_htlc_info, **kwargs)
+            except PaymentFailure:
+                refused.append(tried[-1])
+                raise
+        bob._maybe_forward_htlc, alice.pay_to_route = forward, pay_to_route
+        random.seed(0)
+        result = []
+
+        async def scenario():
+            _lnaddr, invoice = self.prepare_invoice(self.dave, amount_msat=amount_msat, include_routing_hints=False)
+            result.append((await alice.pay_invoice(invoice))[0])
+            raise Done()
+        await self._run(scenario)
+        return result[0], tried, refused
+
+    async def test_g1_all_of_can_send(self):
+        """G1. 60 000 sat at 2500 sat/kw: «Can send» shows 60 000 / 1.01 = 59 405. Two halves cost the channel 2 * 172 * 2500 = 860 sat
+        more than the whole: 60 265 before any fee, more than it can send. Bob's first six channels hold 0.7 of the amount.
+        Expected: paid, in one part, the seventh; our channel is not asked to add what it cannot. Before: halves in the sixth
+        round, the second one refused by our channel."""
+        paid, tried, refused = await self._pay(can_send_sat=60_000, feerate=2500, share=1, dry=6, holds=.7)
+        self.assertEqual([], refused)
+        self.assertIs(True, paid)
+        self.assertEqual([59_405] * 7, tried)
+
+    async def test_g2_the_fees_of_the_routes_decide(self):
+        """G2. 30 000 sat at 1250 sat/kw, 0.995 of «Can send» (29 702): 29 553 sat. One further part costs 430 sat: 29 983, less than
+        30 000. With the fees, 2 * 1 + 29.5 = 31.5 sat, it is 30 014.5: too much. Expected: as G1."""
+        paid, tried, refused = await self._pay(can_send_sat=30_000, feerate=1250, share=.995, dry=6, holds=.7)
+        self.assertEqual([], refused)
+        self.assertIs(True, paid)
+        self.assertEqual([29_553] * 7, tried)
+
+    async def test_g3_what_fits_is_still_split(self):
+        """G3. 288 154 sat at 6000 sat/kw: «Can send» shows 285 300. A further part costs 2064 sat, the fees of two are 287: 287 651
+        fits. Every channel of bob holds 0.6 of it. Expected: paid, after five times the whole, in smaller parts."""
+        paid, tried, refused = await self._pay(can_send_sat=288_154, feerate=6000, share=1, dry=8, holds=.6, whole_first=True)
+        self.assertEqual([], refused)
+        self.assertIs(True, paid)
+        self.assertEqual([285_300] * 5, tried[:5])
+        self.assertLess(max(tried[5:]), 285_300)
 
 
 class TestTheRound(_BobRefuses):
@@ -392,6 +511,70 @@ class TestTheRound(_BobRefuses):
                 shis = await self._routed(self._preset(), fee_msat=limit)
                 self.assertEqual(amounts, self._parts(shis))
                 self.assertEqual(fee, sum(lnworker._route_fee_msat(shi.route, shi.amount_msat) for shi in shis))
+
+    # two halves over bob: 2 * (20 000 000 + 1000 + 20), and 2 * 172 * 6000 for the second htlc
+    HALVES_NEED = 40_002_040 + 2_064_000
+
+    def _asked(self, *, no_route_for=()) -> list:
+        """the amounts of the route searches from now on; `no_route_for`: amounts that get none"""
+        orig, asked = self.alice.create_route_for_single_htlc, []
+
+        def create_route_for_single_htlc(*, amount_msat, **kwargs):
+            asked.append(amount_msat)
+            if amount_msat in no_route_for:
+                raise NoPathFound()
+            return orig(amount_msat=amount_msat, **kwargs)
+        self.alice.create_route_for_single_htlc = create_route_for_single_htlc
+        return asked
+
+    def _leaving(self, msat: int) -> dict:
+        """bob's channel can send `msat` beside what is taken of it"""
+        return dict(taken={self.chan_ab.channel_id: (int(self.chan_ab.available_to_spend(LOCAL)) - msat, 1)})
+
+    async def test_d6_what_our_channel_can_carry(self):
+        """D6 (fix round 1). The channel can send exactly what the halves need with their fees: they go. One msat less: the whole
+        goes, as without the rule. And if the whole has no route then, the halves are tried after all, as they would have been."""
+        self._setup()
+        for msat, expected in ((self.HALVES_NEED, [HALF, HALF]), (self.HALVES_NEED - 1, [WHOLE])):
+            with self.subTest(msat=msat):
+                self.assertEqual(expected, self._parts(await self._routed(self._preset(), **self._leaving(msat))))
+        asked = self._asked(no_route_for=[WHOLE])
+        self.assertEqual([HALF, HALF], self._parts(await self._routed(self._preset(), **self._leaving(self.HALVES_NEED - 1))))
+        self.assertEqual([HALF, HALF, WHOLE, HALF, HALF], asked)
+
+    async def test_d7_no_search_for_what_costs_no_less(self):
+        """D7 (fix round 1). The channel cannot carry the halves by 1 msat, which shows once their routes are found. Four quarters
+        and 25 + 15 are no fewer parts and no less in sum: no route is searched for them. Where the halves do not fit even
+        without fees (40 000 000 + 2 064 000 less 1 msat) none is searched for them either."""
+        self._setup()
+        at = dict(chan=self.chan_ab.channel_id, partner=self.chan_ab.node_id)
+        self._splits = lambda amount: [
+            _split(WHOLE, **at), _split(HALF, HALF, **at), _split(*[QUARTER] * 4, **at), _split(25_000_000, 15_000_000, **at)]
+        for msat, expected in ((self.HALVES_NEED - 1, [HALF, HALF, WHOLE]), (42_063_999, [WHOLE])):
+            with self.subTest(msat=msat):
+                asked = self._asked()
+                self.assertEqual([WHOLE], self._parts(await self._routed(self._preset(), **self._leaving(msat))))
+                self.assertEqual(expected, asked)
+
+    async def test_d8_the_next_one_that_fits(self):
+        """D8 (fix round 1). As D7, and there is a configuration with one half over carol, whose channel cannot send the whole. It
+        takes less of bob's channel than the halves that did not fit: it goes, before the whole."""
+        self._setup(alice_channels={'carol': [{**low_fee_channel, 'local_balance_msat': 40_000_000}]})
+        chan_ac = self.graph.channels[('alice', 'carol')][0]
+        at = dict(chan=self.chan_ab.channel_id, partner=self.chan_ab.node_id)
+        self._splits = lambda amount: [
+            _split(WHOLE, **at), _split(HALF, HALF, **at), _split(HALF, **at, rest=[(chan_ac.channel_id, chan_ac.node_id, [HALF])])]
+        shis = await self._routed(self._preset(), **self._leaving(self.HALVES_NEED - 1))
+        self.assertEqual([(HALF, self.chan_ab.short_channel_id), (HALF, chan_ac.short_channel_id)],
+                         [(shi.amount_receiver_msat, shi.route[0].short_channel_id) for shi in shis])
+
+    async def test_d9_only_what_the_rule_put_first_is_looked_at(self):
+        """D9 (fix round 1). Bob refused nothing: the halves the wallet's split puts first are tried first, whether or not the
+        channel can carry them (that was so before, BR-441)."""
+        self._setup()
+        at = dict(chan=self.chan_ab.channel_id, partner=self.chan_ab.node_id)
+        self._splits = lambda amount: [_split(HALF, HALF, **at), _split(WHOLE, **at)]
+        self.assertEqual([HALF, HALF], self._parts(await self._routed(self._preset(refused=()), **self._leaving(self.HALVES_NEED - 1))))
 
     async def test_d5_whose_payments(self):
         """D5 (plan P4, I12): the payment of an invoice without MPP, one along a path the caller gave, and one we forward are not
@@ -482,3 +665,70 @@ class TestWhatIsRemembered(_BobRefuses):
     async def test_f4_a_payment_we_forward(self):
         """F4 (plan P1, I12): nothing."""
         self.assertEqual(([], []), await self._remembered(OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, is_forwarding=True))
+
+    async def test_f5_along_a_blinded_path(self):
+        """F5 (fix round 1, review A F3): a part of 5 000 000 along a blinded path of 1000 msat + 1000 ppm: 5 000 000 is remembered,
+        what the recipient gets, as the split counts it; not 5 006 000."""
+        self._setup()
+        bob, session = self.bob.node_keypair.pubkey, _session()
+        carol = ECPrivkey(sha256('carol')).get_public_key_bytes()
+        route = [ceiling._edge(self.alice.node_keypair.pubkey, bob, 1), ceiling._edge(bob, carol, 2)]
+        await self.alice._process_htlc_log(
+            paysession=session, is_forwarding_trampoline=False,
+            htlc_log=HtlcLog(success=False, amount_msat=5_000_000, route=route, sender_idx=0, blinded_path_idx=0,
+                             blinded_path=bolt12.blinded_path(carol, bolt12.payinfo(base=1000, ppm=1000)),
+                             failure_msg=OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))))
+        self.assertEqual({bob: [5_000_000]}, dict(session._refused_by_partner))
+
+
+class TestAlongBlindedPaths(test_lnpeer.TestPeer):
+    """a BOLT12 payment"""
+    _setup = bolt12.TestBolt12Payment._setup
+    _script_ip = bolt12.TestBolt12Payment._script_ip
+    _fake_requests = bolt12.TestBolt12Payment._fake_requests
+    _pay = bolt12.TestBolt12Payment._pay
+    _run = bolt12.TestBolt12Payment._run
+    invoice = bolt12.TestBolt12Payment.invoice
+    offer_pay = bolt12.TestBolt12Payment.offer_pay
+    fulfill = bolt12.TestBolt12Payment.fulfill
+
+    async def test_h1_a_piece_along_blinded_paths(self):
+        """H1 (fix round 1, review A F3): alice -- x == ip (eight channels), her one channel to x. An invoice of 40 000 000 msat (MPP)
+        with two blinded paths from ip, one for 1000 msat + 1000 ppm, one for 2000 msat + 2000 ppm. x passes on parts of up to
+        20 000 000 (and their fee) only. Expected: the whole five times, then two halves: paid; what is remembered of x are five
+        times 40 000 000, the amount the recipient gets."""
+        chan = low_fee_channel
+        self._setup({'alice': {'channels': {'x': [chan.copy()]}},
+                     'x': {'channels': {'ip': [chan.copy() for _ in range(8)]}, 'config': FORWARDS}, 'ip': {}})
+        self._fake_requests()
+        [chan_ax] = self.alice.channels.values()
+        at = dict(chan=chan_ax.channel_id, partner=chan_ax.node_id)
+        self.alice.suggest_payment_splits = lambda *, amount_msat, **kwargs: (
+            [_split(amount_msat, **at)] + ([_split(HALF, HALF, **at)] if amount_msat == WHOLE else []))
+        x = self.graph.workers['x']
+        orig_forward, orig_last, sessions = x._maybe_forward_htlc, PaySession.refused_pieces_last, []
+
+        async def forward(*, incoming_chan, htlc, processed_onion):
+            if processed_onion.amt_to_forward > 21_000_000:
+                raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
+            return await orig_forward(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+        x._maybe_forward_htlc = forward
+        self.invoices = [self.invoice([bolt12.blinded_path(self.ip, bolt12.payinfo(base=1000, ppm=1000)),
+                                       bolt12.blinded_path(self.ip, bolt12.payinfo(base=2000, ppm=2000))], amount_msat=WHOLE, mpp=True)]
+
+        def last(session, configs, **kwargs):
+            sessions.append(session)
+            return orig_last(session, configs, **kwargs)
+
+        def script(entry):  # ip answers once it has both halves
+            if len(self.at_ip) == 2:
+                for e in self.at_ip:
+                    asyncio.get_running_loop().call_soon(self.fulfill, e)
+            return ('hold',)
+        self.ip_script = script
+        with mock.patch.object(PaySession, 'refused_pieces_last', last), \
+                mock.patch.object(PaySession, 'TIMEOUT_WAIT_FOR_NEXT_RESOLVED_HTLC', 3):
+            result = await self._pay(partial(self.offer_pay, amount_msat=WHOLE))
+        self.assertEqual((True, 1), (result if isinstance(result, Exception) else result[0], self.requests))
+        self.assertEqual([WHOLE] * 5 + [HALF] * 2, [amount for _hash, _id, amount, _route in self.sent])
+        self.assertEqual({chan_ax.node_id: [WHOLE] * 5}, dict(sessions[-1]._refused_by_partner))

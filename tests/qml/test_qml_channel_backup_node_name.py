@@ -4,8 +4,8 @@ the row shows the name — and the opening gate is NOT evaluated again for it.
 
 Behaviour (real objects): the scene of track open-gate's restart cells (tests/qml/test_qml_channel_backup_writer.py,
 TestTheOpenGate.restart — reused, not copied): the real QEChannelBackup and the real QEChannelGate over the suite's
-wallet, an own opening that waited (its mark saved more than a day ago), so the row of state 1 «The channel with
-<node> is waiting for its backup» stands and its gate is pending (not live, unresolved) — exactly the gate
+wallet, an own opening that waited (its mark saved more than a day ago), so the row of state 1 «Channel backup written ·
+<node>» stands and its gate is pending (not live, unresolved) — exactly the gate
 QEChannelGate._on_backup_changed evaluates again on `changed`. The map is the alias source of the lnworker
 (`lnpeermgr.get_node_alias`, a dict the cell fills, as test_home_pending.py does for BR-559); the events go through the
 core's own util.trigger_callback. The row's text is read through a real QML binding (`backup.state.title` in a QtObject
@@ -39,7 +39,7 @@ from electrum.gui.qml.qechannelbackup import update_store
 
 from . import test_qml_channel_backup_writer as W
 
-ROW = 'The channel with {} is waiting for its backup'
+ROW = 'Channel backup written · {}'
 QML = b"""
 import QtQml
 QtObject {

@@ -1180,7 +1180,7 @@ class TestTheReviewsRound1(_Case):
             v = backup_state(store, pkg, nokeys=False, verified=set(), locked=False, node_alias=lambda c: 'N')
             got[err] = (v.number, v.lines[1], [x['action'] for x in v.buttons])
         retry = 'a.txt: no access · the wallet will retry'
-        gone = 'a.txt: the file is gone or no longer allowed. New changes are only on this phone.'
+        gone = 'a.txt: the file was not found or is no longer allowed. New changes are only on this phone.'
         self.assertEqual({
             'io': (2, retry, ['retry', 'share']),
             'timeout': (2, retry, ['retry', 'share']),
@@ -1754,7 +1754,7 @@ class TestTheOpenGate(_Case):
         H = 3600
         cases = [  # name, the state saved, the sends, the row, its buttons, held afterwards
             ('1 marked 1 h, written', dict(since_ago=H), ['broadcast'], 0, None, False),
-            ('2 marked 25 h, written', dict(since_ago=25 * H), [], 1, ['gate_retry', 'gate_manual', 'gate_cancel'], True),
+            ('2 marked 25 h, written', dict(since_ago=25 * H), [], 1, ['gate_retry', 'gate_cancel'], True),
             ('3 older than 1000 blocks', dict(since_ago=H, blocks=1001), [], 1, ['gate_cancel'], True),
             ('4 no complete tx', dict(since_ago=H, complete=False), [], 1, ['gate_cancel'], True),
             ('5 an input spent elsewhere', dict(since_ago=H, unspent=False), [], 1, ['gate_cancel'], True),
@@ -1972,8 +1972,9 @@ class TestTheOpenGate(_Case):
             await self.until(lambda: b.state_view().number == 1)
             v = b.state_view()
             alias = b._node_alias(chan.channel_id)
-            self.assertEqual((f'The channel with {alias} is waiting for its backup', 'error'), (v.title, v.tone))
-            self.assertEqual([chan.channel_id.hex()] * 3, [x['place'] for x in v.buttons])
+            # (written, but older than a day: BR-726)
+            self.assertEqual((f'Channel backup written · {alias}', 'warn'), (v.title, v.tone))
+            self.assertEqual([chan.channel_id.hex()] * 2, [x['place'] for x in v.buttons])
             g.act('gate_manual', chan.channel_id.hex())
             await self.until(lambda: [x['action'] for x in b.state_view().buttons] == ['gate_yes', 'gate_no'])
             self.assertEqual(['Did you send the backup?',

@@ -82,6 +82,11 @@ CLEAN_WRITES = 3
 MAX_READ = 1024 * 1024              # bytes: a bigger file is not a backup of this wallet
 QR_MAX_CHARS = 1200                 # characters of the package string a QR code is shown for
 STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all wallets at the app's quit (edit E4)
+# BR-794 (track calm-copy, fix round 1): how long the quit waits, inside STOP_DEADLINE, for what the wallets still have to hand out
+# (stop_all): enough for a file and a document provider, and for a cloud place on a good day; and the end of it in which no file is opened
+# for writing any more: a file emptied and not written is worse than the `stale` one it was
+QUIT_WAIT = 3.0                     # s
+QUIT_NO_OPEN = 1.0                  # s
 # BR-794 (track calm-copy, plan v1 D2 + edits E1, E2): what follows a `stale` waits until every channel has been calm for QUIET,
 # at most HOLD_MAX (QEChannelBackup._said). QUIET: above the pause between two attempts of a payment, below the ~10 s after which
 # Android freezes an app that was left; HOLD_MAX: a whole payment (lnworker.PAYMENT_TIMEOUT) and its settling
@@ -1369,6 +1374,10 @@ class _PlaceWriter:
             self._running = job
             return job
 
+    def busy(self) -> bool:
+        with self._cond:
+            return self._job is not None or (self._running is not None and not self._running.answered)
+
     def _newer_waiting(self) -> bool:
         with self._cond:
             return self._job is not None
@@ -1508,6 +1517,7 @@ class _PlaceWriter:
         (BR-470, plan v2 D7, recheck n5) — never the URI"""
         if getattr(e, 'opened', False):  # BR-801: the file was open for writing, so it is empty
             self.owner._note_seen(self.place_id, frozenset())
+            self.owner._note_content(self.place_id, False)  # whatever was read there before the write
         error = 'gone' if isinstance(e, qesaf.DocumentGone) else (
             'no_access' if isinstance(e, qesaf.DocumentNoAccess) else 'io')
         if error == 'io':
@@ -1577,8 +1587,10 @@ class _PlaceWriter:
             owner._rollback_read(self.place_id, reading, place, lag)
         job.clean = bool(reading is not None and reading.kind == 'records' and verdict.ours_readable and (
             lag or (place.get('written_hash') and reading.hash.hex() == place['written_hash'])))
-        if job.purpose == 'verify' and reading is not None and reading.kind == 'records' and verdict.ours_readable \
-                and place.get('written_hash') == reading.hash.hex() and place.get('written_seq') == reading.seq:
+        # (a check answers for a place without an error only: another job's write may have failed since this one was made)
+        if job.purpose == 'verify' and not place.get('error') and reading is not None and reading.kind == 'records' \
+                and verdict.ours_readable and place.get('written_hash') == reading.hash.hex() \
+                and place.get('written_seq') == reading.seq:
             if place.get('rollback_open'):
                 # review B N1 (plan v2 D2): the place holds our latest copy again — the write after the mark landed but
                 # was not recorded (the wallet stopped in its read-back, the place left and came back): the case is over
@@ -1607,6 +1619,8 @@ class _PlaceWriter:
                 and owner._finished_here(self.place_id, uri, job.hash):
             # BR-801 (track calm-copy, plan v1 D6 + edit E3): the file is not emptied to write what it holds. This read is the read-back
             return PlaceResult(True, None, owner._place_written(self.place_id, job, found=reading.seq))
+        if owner.open_until is not None and (place.get('error') or time.monotonic() > owner.open_until):
+            return PlaceResult(False, 'timeout')  # the app quits: a write that nobody waits for, or no longer for sure, is not begun
         payload = (job.text + '\n').encode('ascii')
         owner._note_finished(self.place_id, uri, None)
         owner._note_content(self.place_id, reading is not None and reading.kind == 'records' and reading.hash == job.hash)
@@ -1661,6 +1675,7 @@ class QEChannelBackup(QObject):
     quiet = QUIET
     quiet_away = QUIET_AWAY
     hold_max = HOLD_MAX
+    quit_wait = QUIT_WAIT
     io_stall = IO_STALL
     retry_delays = RETRY_TEMPORARY
     locked_poll = LOCKED_POLL
@@ -1748,8 +1763,13 @@ class QEChannelBackup(QObject):
         self._live_rev = 0
         self._again_at = None        # type: Optional[float]  # monotonic: the next round by itself (the end of the hold)
         self._raised = 0             # the rounds that raised in a row
-        self._left = threading.Event()  # the app left the screen since the last round (_on_app_state)
+        # the leaves of the app (_note_away): counted by the GUI thread; the last one a round read, and the last one whose round handed
+        # its jobs out (the coordinator). Nothing is cleared, so a leave that comes meanwhile, or whose round raises, is not lost
+        self._leaves = 0
+        self._leaves_read = 0
+        self._leaves_out = 0
         self._away = False
+        self.open_until = None       # type: Optional[float]  # monotonic: the app quits; no write begins after it (_quit)
         self._stamps = {}            # channel id -> (ctn, kind, saved_at) of the last round (rebound, never mutated; D4)
         self._stamp_seed = self._seed_stamps()  # (channel id, ctn, kind) -> the earliest saved_at the places hold (R5)
         self._anchors = {}           # place id -> when it fell behind in the channel states (D6; leaf lock, R6)
@@ -1827,17 +1847,45 @@ class QEChannelBackup(QObject):
 
     @classmethod
     def stop_all(cls, deadline: float = STOP_DEADLINE) -> None:
-        """the app's quit: every object stopped, ONE deadline for all the joins (edit E4)"""
+        """the app's quit: every object stopped, ONE deadline for all the joins (edit E4). BR-794 (fix round 1): the quit is a leave of
+        the app: a wallet in which a record waits makes one round first, and its places without an error are waited for, `quit_wait` at
+        most for all wallets together, inside `deadline`. Nothing waits: not a round, not a moment.
+        Not covered: a quit in the pause after the last event (DEBOUNCE: no round has seen the calm state yet), and one wallet that is
+        unloaded while the app goes on (stop())"""
         objects = list(cls._instances)
+        start = time.monotonic()
+        end, until = start + deadline, start + min(cls.quit_wait, deadline)
+        waiting = [o for o in objects if o._coordinator is not None and o._again_at is not None and not o._stopping.is_set()]
         for o in objects:
+            if o in waiting:
+                o.open_until = until - QUIT_NO_OPEN
+                o._leave()
+            else:
+                o.stop()
+        while time.monotonic() < until and any(o._is_handing_out() for o in waiting):
+            time.sleep(0.02)
+        if waiting:
+            _logger.info(f'channel backup: the quit: {len(waiting)} wallets had something to hand out, '
+                         f'{sum(o._is_handing_out() for o in waiting)} not done, {time.monotonic() - start:.1f} s')
+        for o in waiting:
             o.stop()
-        end = time.monotonic() + deadline
         for o in objects:
             with o._lock:
                 writers = list(o._writers.values())
             for t in [o._coordinator] + [w.thread for w in writers]:
                 if t is not None and t is not threading.current_thread():
                     t.join(max(0.0, end - time.monotonic()))
+
+    def _is_handing_out(self) -> bool:
+        """the round of the last leave is not out yet, or a place without an error still has a job (one that fails gets its error)"""
+        if not self._coordinator.is_alive():
+            return False
+        if self._leaves_out != self._leaves:
+            return True
+        good = {p['id'] for p in self._store()['places'] if not p.get('error')}
+        with self._lock:
+            writers = [w for pid, w in self._writers.items() if pid in good]
+        return any(w.busy() for w in writers)
 
     def threads(self) -> List[threading.Thread]:
         with self._lock:
@@ -2183,6 +2231,7 @@ class QEChannelBackup(QObject):
         if self.nokeys():
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(False, 'nokeys'))
+            self._again_at = None
             self._signal()
             return
         try:
@@ -2261,14 +2310,14 @@ class QEChannelBackup(QObject):
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(False, 'restore_pending'))
             self._first_round_done = True
-            self._again_at = again_at
+            self._handed_out(again_at)
             self._signal()
             return
         if package.hash is None:
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(True))
             self._first_round_done = True
-            self._again_at = again_at
+            self._handed_out(again_at)
             self._reschedule_overdue()
             self._settle_dot(store, _nothing_waits)  # BR-722 (plan v2 D6): no channel, nothing to protect
             self._signal()
@@ -2276,7 +2325,7 @@ class QEChannelBackup(QObject):
         text, seq = self._text_for(package, records, store)
         if text is None:  # locked: nothing is written, never the legacy format (R11)
             self._locked = True
-            self._again_at = again_at
+            self._handed_out(again_at)
             for p in places:
                 if p.get('written_hash') != package.hash.hex():
                     self._set_place_error(p['id'], 'locked')
@@ -2319,7 +2368,7 @@ class QEChannelBackup(QObject):
                     self._retry[pid] = (self._retry[pid][0], time.monotonic() + max(self.retry_delays))
             self._writer(pid).submit(job)
         self._first_round_done = True
-        self._again_at = again_at  # (edit E4) only now: a round that raised before its jobs were out comes again
+        self._handed_out(again_at)
         finishing.armed()
         self._signal()
 
@@ -2338,8 +2387,8 @@ class QEChannelBackup(QObject):
         keys = {cid: _state_key(r) for cid, r in states}
         if keys != self._live_keys:
             self._live_keys, self._live_rev = keys, self._live_rev + 1
-        left = self._left.is_set()
-        self._left.clear()
+        self._leaves_read = self._leaves
+        left = self._leaves_read != self._leaves_out
         quiet = min(self.quiet, self.quiet_away) if self._away else self.quiet
 
         def settled(cid) -> bool:
@@ -2366,6 +2415,11 @@ class QEChannelBackup(QObject):
             waiting = {cid for cid in waiting if _state_key(said[cid]) != keys[cid]}
             self._hold_since = None
         return [(cid, said[cid]) for cid, _r in states], waiting
+
+    def _handed_out(self, again_at: Optional[float]) -> None:
+        """(edit E4) the end of a round, not before: one that raised comes again, and knows the leave it was started by"""
+        self._again_at = again_at
+        self._leaves_out = self._leaves_read
 
     def _changed_at(self, cid: bytes) -> float:
         return self._changed.get(cid, (None, float('-inf')))[1]
@@ -3467,9 +3521,12 @@ class QEChannelBackup(QObject):
             self._away = False
         elif state in qeapp.WalletFilesOnLeave.LEFT and not self._stopping.is_set():
             self._away = True
-            self._left.set()
-            self._urgent.set()
-            self._dirty.set()
+            self._leave()
+
+    def _leave(self) -> None:
+        self._leaves += 1
+        self._urgent.set()
+        self._dirty.set()
 
     def _on_app_state(self, state):
         self._note_away(state)
@@ -4075,11 +4132,11 @@ class QEChannelBackup(QObject):
         if holding:  # the first place whose trouble may pass, else the first one
             p = next((q for q in holding if q.get('error') in TEMPORARY), holding[0])
             note = notes.get(p.get('id'), ())
+            if p.get('error') not in TEMPORARY:  # a refusal or a stop: no unlock writes it
+                return _failing_place_line(p, node_name, note)[0]
             if locked or p.get('error') == 'locked':
                 return locked_text()
-            if p.get('error') in TEMPORARY:
-                return changed_text() if 'unwritten' in note else unchecked_text()
-            return _failing_place_line(p, node_name, note)[0]
+            return changed_text() if 'unwritten' in note else unchecked_text()
         if not any(outside(p) for p in places):
             return _('Only on this phone', context='ChannelBackup')
         return _('Not in the backup yet', context='ChannelBackup')

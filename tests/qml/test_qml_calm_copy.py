@@ -87,6 +87,7 @@ class _Payments(_StateCase):
         b = self.make(lw, self.docs, start=False)
         b.quiet = b.quiet_away = quiet
         b.hold_max, b.retry_delays = hold_max, delays
+        b.io_stall = 60.0           # a loaded machine is no provider that hangs
         b.start()
         self.assertTrue(await self.until(lambda: len(b._verified) == len(places)))
         self.revoked = []     # (monotonic time, channel id, our ctn that is the only valid one from now on)
@@ -97,6 +98,15 @@ class _Payments(_StateCase):
 
     def event(self, mine):
         util.trigger_callback('channel', self.lw.wallet, mine)
+
+    async def at_rest(self, b):
+        """the rounds of the events so far, and their jobs, are over"""
+        since = None
+        while since is None or time.monotonic() - since[1] < 0.3:
+            now = b.rounds_run, b._dirty.is_set() or any(w.busy() for w in b._writers.values())
+            if since is None or now[1] or now[0] != since[0]:
+                since = now[0], time.monotonic()
+            await asyncio.sleep(0.02)
 
     async def a_round(self, b, act):
         n = b.rounds_run
@@ -172,7 +182,8 @@ class _Payments(_StateCase):
         self.event(self.pairs[0][0])
         want = self.live()
         self.assertTrue(await self.until(lambda: all(self.last(name) == want for name in places)), (want, self.last()))
-        self.assertTrue(await self.until(lambda: len(b._verified) == len(places)))
+        self.assertTrue(await self.until(lambda: len(b._verified) == len(places) and all(
+            p['written_hash'] == b.package().hash.hex() and not p['error'] for p in self.store(self.lw)['places'])))
         b.quiet = HOUR
 
     def exposure(self, places=PLACES):
@@ -258,7 +269,7 @@ class TestTheRule(_Payments):
     async def asyncSetUp(self):
         await super().asyncSetUp()
         self.b = self.make(self.alice(), start=False)
-        self.b.quiet, self.b.quiet_away, self.b.hold_max = 5.0, 2.0, 150.0
+        del self.b.quiet, self.b.quiet_away     # the product's own waits: the times typed below are 5, 2 and 150 s
 
     def round(self, now, live, closed=frozenset()):
         """one round of the coordinator without its places: channel -> (kind, ctn, secrets) of the package; when the next is due"""
@@ -270,6 +281,7 @@ class TestTheRule(_Payments):
         said, waiting = b._said(sorted(live.items()), closed, now)
         b._given = dict(said)
         due = b._hold_ends(sorted(live.items()), waiting, now)
+        b._handed_out(due)
         return {cid: (r.kind, r.ctn, 1000 - r.revocation_index) for cid, r in said}, due
 
     def test_a_row_each(self):
@@ -422,7 +434,7 @@ class TestTheAppIsLeft(_Payments):  # edit E2, K4
         await self.adds(hangs, hangs_peer, hangs, 1)
         await self.attempt(calm, calm_peer, 2, paid=True)
         self.assertTrue(await self.until(lambda: {k for k, _n in (self.last('c.txt') or {}).values()} == {'stale'}))
-        await asyncio.sleep(0.4)            # the rounds of the events above
+        await self.at_rest(b)
         real, go, threads = b._compute_on_loop, threading.Event(), []
 
         def compute():
@@ -442,6 +454,37 @@ class TestTheAppIsLeft(_Payments):  # edit E2, K4
         self.assertTrue(await self.until(lambda: all(self.last(n) == want for n in PLACES)), self.last())
         self.assertEqual((0, stands, True), (inactive, returned, threads[0] is b._coordinator))
 
+    async def test_a_leave_with_nothing_waiting(self):
+        """a leave is a round, not a look at the places: no read, no write"""
+        b = await self.ready(channels=1)
+        reads, real = [], self.docs.read
+        self.docs.read = lambda uri, n: (reads.append(uri), real(uri, n))[1]
+        for state in (Qt.ApplicationState.ApplicationSuspended, Qt.ApplicationState.ApplicationHidden):
+            await self.a_round(b, lambda: _App.the.sets(state))
+            _App.the.sets(Qt.ApplicationState.ApplicationActive)
+        self.assertEqual(([], []), (reads, self.docs.tries))
+
+    async def test_its_round_raises(self):
+        """before its package is made: the repeat still knows that the app was left"""
+        b = await self.ready(channels=2, delays=(0.3, HOUR))
+        (calm, calm_peer), (hangs, hangs_peer) = self.pairs
+        await self.adds(hangs, hangs_peer, hangs, 1)
+        await self.attempt(calm, calm_peer, 2, paid=True)
+        self.assertTrue(await self.until(lambda: {k for k, _n in (self.last('c.txt') or {}).values()} == {'stale'}))
+        await self.at_rest(b)
+        real, raised = b._package_of, []
+
+        def package_of(*a, **k):
+            if not raised:
+                raised.append(1)
+                raise RuntimeError('the package')
+            return real(*a, **k)
+        b._package_of = package_of
+        _App.the.sets(Qt.ApplicationState.ApplicationSuspended)
+        want = {calm.channel_id: ('clean', 2), hangs.channel_id: ('stale', 1)}
+        self.assertTrue(await self.until(lambda: all(self.last(n) == want for n in PLACES), timeout=5.0), self.last())
+        self.assertEqual([1], raised)
+
     async def test_an_object_that_is_gone_follows_nothing(self):
         b = self.make(self.alice(), start=False)
         b._follow_app_state()
@@ -449,7 +492,7 @@ class TestTheAppIsLeft(_Payments):  # edit E2, K4
         self.assertEqual((True, 1), (b._follows_state, len(source._followers)))
         b.stop()
         _App.the.sets(Qt.ApplicationState.ApplicationSuspended)
-        self.assertEqual((False, False), (b._left.is_set(), b._away))       # stopped: nothing is asked of it
+        self.assertEqual((0, False), (b._leaves, b._away))       # stopped: nothing is asked of it
         self.objects.remove(b)
         gone = weakref.ref(b)
         H.W.delete_qobject(b)
@@ -463,6 +506,95 @@ class TestTheAppIsLeft(_Payments):  # edit E2, K4
         b = self.make(self.alice(), start=False)
         b._follow_app_state()
         self.assertEqual(True, b._away)
+
+
+class TestTheQuit(_Payments):  # fix round 1, B-N1
+    """stop_all on a thread of its own: in the app it stands on the GUI thread, and the asyncio loop runs on another one"""
+
+    async def quits(self, deadline=cbm.STOP_DEADLINE):
+        task = asyncio.ensure_future(asyncio.to_thread(cbm.QEChannelBackup.stop_all, deadline))
+        self.assertTrue(await self.until(task.done), 'the quit does not end')
+        await task
+
+    async def a_payment_waits(self, places=PLACES, channels=2):
+        b = await self.ready(channels=channels, places=places)
+        if channels > 1:
+            hangs, peer = self.pairs[1]
+            await self.adds(hangs, peer, hangs, 1)
+        await self.attempt(*self.pairs[0], 2, paid=True)
+        self.assertTrue(await self.until(lambda: all('stale' in {k for k, _n in (self.last(n) or {}).values()} for n in places)))
+        await self.at_rest(b)
+        self.assertIsNotNone(b._again_at)
+        self.docs.tries.clear()
+        return b
+
+    def hold_reads(self, *names):
+        """the reads of these places hang until the event is set"""
+        real, go = self.docs.read, threading.Event()
+
+        def read(uri, n):
+            if uri.rsplit('/', 1)[-1] in names:
+                go.wait(60)
+            return real(uri, n)
+        self.docs.read = read
+        self.addCleanup(go.set)
+        return go
+
+    async def test_what_waits_is_written(self):
+        b = await self.a_payment_waits()
+        threads = b.threads()
+        await self.quits()
+        want = {self.pairs[0][0].channel_id: ('clean', 2), self.pairs[1][0].channel_id: ('stale', 1)}
+        self.assertEqual([want] * 3, [self.last(n) for n in PLACES])
+        self.assertEqual((sorted(PLACES), []), (sorted(self.docs.tries), [t.name for t in threads if t.is_alive()]))
+
+    async def test_nothing_waits(self):
+        b = await self.ready(channels=1)
+        reads, real, rounds = [], self.docs.read, b.rounds_run
+        self.docs.read = lambda uri, n: (reads.append(uri), real(uri, n))[1]
+        with mock.patch.object(cbm.QEChannelBackup, '_leave', side_effect=AssertionError('a round')):
+            await self.quits()
+        self.assertEqual((0, [], []), (b.rounds_run - rounds, reads, self.docs.tries))
+
+    async def test_a_place_too_slow_is_not_emptied(self):
+        """its read ends in the last second of the wait, or not at all: the file keeps what it has, and the quit ends"""
+        got = {}
+        for name in ('slow', 'hangs'):
+            b = await self.a_payment_waits(places=('a.txt',), channels=1)
+            b.io_stall = 60.0
+            before = self.last()
+            if name == 'slow':
+                self.docs.slow = cbm.QUIT_WAIT - cbm.QUIT_NO_OPEN / 2
+            go = self.hold_reads('a.txt') if name == 'hangs' else threading.Event()
+            await self.quits()
+            held = go.is_set()
+            go.set()
+            await asyncio.sleep(1.0)
+            got[name] = held, self.docs.tries, self.states_in(self.lw, os.path.join(self.dir, 'a.txt')).keys() == before.keys(), self.last() == before
+        self.assertEqual(dict.fromkeys(('slow', 'hangs'), (False, [], True, True)), got)
+
+    async def test_a_place_with_an_error_is_not_waited_for(self):
+        """one good place, one that does not answer: the quit would wait for an hour, and ends when the good one is written"""
+        b = await self.a_payment_waits(places=('a.txt', 'b.txt'), channels=1)
+        b.io_stall = HOUR
+        update_store(self.lw.wallet.db, lambda st: st['places'][1].update(error='io'))
+        go = self.hold_reads('b.txt')
+        with mock.patch.object(cbm.QEChannelBackup, 'quit_wait', HOUR):
+            try:
+                await self.quits(deadline=HOUR)
+            finally:
+                held = go.is_set()
+                go.set()
+        await asyncio.sleep(0.3)
+        self.assertEqual((False, ['a.txt'], 'clean'), (held, self.docs.tries, self.last('a.txt')[self.pairs[0][0].channel_id][0]))
+
+    async def test_a_place_with_an_error_is_not_opened(self):
+        """it answers again just now, while another one is still waited for: nobody waits for its write, so it is not begun"""
+        b = await self.a_payment_waits(places=('a.txt', 'b.txt'), channels=1)
+        update_store(self.lw.wallet.db, lambda st: st['places'][1].update(error='io'))
+        self.docs.slow = 0.2
+        await self.quits()
+        self.assertEqual(['a.txt'], self.docs.tries)
 
 
 class TestAPlaceInTrouble(_Payments):
@@ -479,6 +611,8 @@ class TestAPlaceInTrouble(_Payments):
         self.docs.refused.clear()
         await self.adds(mine, theirs, mine, 2)
         self.assertTrue(await self.until(lambda: (self.last('b.txt') or {}).get(mine.channel_id, ('',))[0] == 'stale'))
+        self.assertTrue(await self.until(lambda: self.writes()['a.txt'] == 1))
+        await self.at_rest(b)
         self.assertEqual((package, 1), (b.package().hash, self.writes()['a.txt']))
         self.assertGreaterEqual(tries, 1)
 
@@ -582,6 +716,36 @@ class TestAPlaceInTrouble(_Payments):
         self.assertEqual({'a.txt': 1}, self.writes(('a.txt',)))
 
 
+    async def test_a_channel_leaves_calm_while_its_clean_state_is_on_the_way(self):
+        """the other side of K1: a job of ANOTHER package that waits does stop the one that runs"""
+        b = await self.ready(channels=1, places=('a.txt',))
+        b.io_stall = 60.0
+        mine, theirs = self.pairs[0]
+        await self.attempt(mine, theirs, 1, paid=True)
+        self.assertTrue(await self.until(lambda: self.writes(('a.txt',)) == {'a.txt': 1} and self.place(self.lw)['written_hash'] == b.package().hash.hex()))
+        await self.at_rest(b)
+        real, reading, go = self.docs.read, threading.Event(), threading.Event()
+
+        def read(uri, n):
+            reading.set()
+            go.wait(30)
+            return real(uri, n)
+        self.docs.read = read
+        self.addCleanup(go.set)
+        b.quiet = 0
+        self.event(mine)
+        self.assertTrue(await self.until(reading.is_set))       # the clean state's job reads
+        running = b.package().states[mine.channel_id].kind
+        b.quiet = HOUR
+        await self.adds(mine, theirs, mine, 2)
+        self.assertTrue(await self.until(lambda: b._writers['f1']._newer_waiting()))
+        go.set()
+        self.assertTrue(await self.until(lambda: len(self.docs.log) >= 2))
+        await asyncio.sleep(0.3)
+        kinds = [self.states_of_bytes(d)[mine.channel_id].kind for _t, _n, d in self.docs.log]
+        self.assertEqual(('clean', ['stale', 'stale']), (running, kinds))
+
+
 class TestARequest(_Payments):  # acceptance 3; plan v1 D3
 
     async def test_in_the_middle_of_a_payment(self):
@@ -681,6 +845,39 @@ class TestWhatIsReadIsNotWrittenAgain(_Payments):  # BR-801; plan v1 D6, edit E3
         self.assertEqual((2, ('clean', 2)), (len(self.docs.tries), self.last()[mine.channel_id]))
         self.assertNotEqual(older, self.docs.cloud['a.txt'])
 
+    async def test_two_looks_a_moment_apart(self):
+        """a sync app brought an older copy back; the first look writes ours over it and is refused at the close, the second one then reads our
+        bytes in the local file: they are no copy, and its answer is not «ok»"""
+        b, mine = await self.one(delays=(1.0,) * 3)
+        path = os.path.join(self.dir, 'a.txt')
+        with open(path, 'rb') as f:
+            older = f.read()
+        await self.attempt(mine, self.pairs[0][1], 1, paid=True)
+        await self.calm_now(b, ('a.txt',))
+        await asyncio.sleep(0.3)
+        with open(path, 'wb') as f:
+            f.write(older)
+        self.docs.cloud['a.txt'] = older
+        self.docs.refuse_close['a.txt'], self.docs.tries[:] = 1, []
+        real, reading, go = self.docs.read, threading.Event(), threading.Event()
+
+        def read(uri, n):
+            reading.set()
+            go.wait(30)
+            return real(uri, n)
+        self.docs.read = read
+        self.addCleanup(go.set)
+        b.io_stall = 60.0
+        looks = [b.request_write(['f1'])]
+        self.assertTrue(await self.until(reading.is_set))
+        looks.append(b.request_write(['f1']))
+        self.assertTrue(await self.until(b._writers['f1']._newer_waiting))
+        go.set()
+        answers = [(await asyncio.wait_for(asyncio.wrap_future(r.done), 15))['f1'] for r in looks]
+        self.assertTrue(await self.until(lambda: self.place(self.lw)['error'] is None))
+        r = self.states_of_bytes(self.docs.cloud['a.txt'])[mine.channel_id]
+        self.assertEqual((('clean', 2), 'io', 2), ((r.kind, r.ctn), answers[0].error, len(self.docs.tries)))
+
     async def test_no_answer_to_the_read_back(self):
         """the write returned; the next look finds it there"""
         b, mine = await self.one(delays=(0.3,))
@@ -772,6 +969,7 @@ class TestTheWords(_Payments):  # acceptance 4
         b = await self.ready(channels=1)
         await self.attempt(*self.pairs[0], 1, paid=True)
         self.assertTrue(await self.until(lambda: self.writes() == dict.fromkeys(PLACES, 1) and len(b._verified) == 3))
+        await self.at_rest(b)
         self.docs.refused.update(PLACES)
         with mock.patch.object(cbm.time, 'time', lambda real=time.time: real() + 100):
             b.quiet = 0
@@ -827,6 +1025,36 @@ class TestAnEmptiedFile(_Files):  # BR-801; plan v1 D7, edit E6
         got.append(self.says(b, mine))
         self.assertEqual((0, [(CHANGED, 'Could not write', True, NOT_YET)] * 2),
                          (os.path.getsize(os.path.join(self.dir, 'backup.txt')), got))
+
+    async def started_again(self, lw, b):
+        """a look without an answer, then a new process: it reads our current copy, does not know that its write was finished, and writes"""
+        self.phone.how['backup.txt'] = [H.SILENT]
+        self.assertEqual('io', await self.press(b))
+        b.stop(join=3)
+        self.phone.how.clear()
+        b = self.backup(lw, (H.LATER, 60.0))
+        self.assertTrue(await self.until(lambda: os.path.getsize(self.path) == 0 and self.trail))
+        await asyncio.sleep(0.2)
+        return b
+
+    async def test_emptied_after_our_current_copy_was_read(self):
+        lw, b, chan = await self.two_channels()
+        self.no_room()
+        b = await self.started_again(lw, b)
+        self.assertEqual((CHANGED, 'Could not write', True, NOT_YET), self.says(b, chan))
+        self.assertNotIn('State written', b.detailsFor(chan.channel_id.hex()))
+
+    async def test_something_else_is_read_back_after_our_current_copy(self):
+        """the write goes through, then somebody else (a sync) empties the file"""
+        lw, b, chan = await self.two_channels()
+        real = self.docs.write_truncate
+
+        def write_truncate(uri, data):
+            real(uri, data)
+            os.truncate(self.phone.path(uri), 0)
+        self.docs.write_truncate = write_truncate
+        b = await self.started_again(lw, b)
+        self.assertEqual((CHANGED, 'Could not write', True, NOT_YET), self.says(b, chan))
 
     async def test_which_failure_says_that_it_was_emptied(self):
         def failed(call):
@@ -897,6 +1125,7 @@ class TestTheCardAndThePage(_Files):  # BR-798; plan v1 D8 (3)
         cid = self.mine.channel_id
         got = {}
         b._verified.clear()
+        refused = {error: b._details_first(cid, [dict(self.place(lw), error=error)], locked=True) for error in ('gone', 'diverged', 'io')}
         for error in ('io', 'timeout', 'package', 'locked', 'gone', 'diverged', None):
             place = dict(self.place(lw), error=error, written_hash='00' * 32)
             got[error] = b._details_first(cid, [place]) if error else None
@@ -906,6 +1135,17 @@ class TestTheCardAndThePage(_Files):  # BR-798; plan v1 D8 (3)
             'gone': 'backup.txt: the file was not found or is no longer allowed. New changes are only on this phone.',
             'diverged': 'The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them.',
             None: 'Checking the file…'}, got)
+        self.assertEqual({'gone': got['gone'], 'diverged': got['diverged'], 'io': LOCKED}, refused)    # no unlock writes a refused place
+
+    async def test_locked_and_refused(self):
+        """the card and the page side by side: the wallet is locked, the file is gone"""
+        lw, b = await self.written_wallet((H.LATER, 60.0))
+        self.change(lw, error='gone')
+        b._locked = True
+        b._verified.clear()
+        card = b.state_view()
+        gone = 'backup.txt: the file was not found or is no longer allowed. New changes are only on this phone.'
+        self.assertEqual((3, [gone], gone), (card.number, card.lines, b.detailsFor(self.mine.channel_id.hex()).split('\n')[0]))
 
     async def test_the_wallet_cannot_put_its_package_together(self):  # BR-798, 2
         lw, b = await self.written_wallet((H.LATER, 60.0))

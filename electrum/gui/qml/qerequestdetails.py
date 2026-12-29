@@ -1,5 +1,6 @@
 import asyncio
 from enum import IntEnum
+from functools import partial
 from typing import Optional, Tuple
 from urllib.parse import urlparse
 
@@ -11,8 +12,8 @@ from electrum.invoices import (
     PR_UNPAID, PR_EXPIRED, PR_UNKNOWN, PR_PAID, PR_INFLIGHT, PR_FAILED, PR_ROUTING, PR_UNCONFIRMED, LN_EXPIRY_NEVER
 )
 from electrum.lnutil import MIN_JIT_CHANNEL_REQUEST_SAT, RECEIVED  # Platurum (BR-488, plan v2 D4)
-from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError, ascii_host, host_of_url
-from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType
+from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError, service_name
+from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType, withdrawal_request_error
 from electrum.i18n import _
 from electrum.network import Network
 from electrum.util import get_asyncio_loop
@@ -86,6 +87,7 @@ class QERequestDetails(QObject, QtEventListener):
         self._amount = None
 
         self._lnurlData = None  # type: Optional[LNURL3Data]
+        self._lnurl_link = None  # type: Optional[str]  # the URL of the link that gave _lnurlData
         self._busy = False
         # Platurum (BR-595, plan withdraw-wait v2 D5′): the window attached by the last tap (None: none, or the classic
         # dialog, which names no window) and its attempt — one shared object for every window of PaymentFlow, so the
@@ -275,9 +277,10 @@ class QERequestDetails(QObject, QtEventListener):
         return {
             'domain': urlparse(self._lnurlData.callback_url).netloc,
             # Platurum (BR-566, plan pay-parse v1 D6 + N1): the host the withdrawal window's title names — of the
-            # callback (the service that pays), without userinfo or port, in ASCII. Upstream #11384: neither the
+            # callback (the service that pays), without userinfo or port, in ASCII (BR-797: when it is no host name, the
+            # link's own). Upstream #11384: neither the
             # callback URL nor k1 is in this map (QML never needed them; the callback below reads the object)
-            'service_host': ascii_host(host_of_url(self._lnurlData.callback_url)),
+            'service_host': service_name(self._lnurlData.callback_url, self._lnurl_link),
             'min_withdrawable_sat': self._lnurlData.min_withdrawable_sat,
             'max_withdrawable_sat': self._lnurlData.max_withdrawable_sat,
             'default_description': self._lnurlData.default_description,
@@ -351,6 +354,7 @@ class QERequestDetails(QObject, QtEventListener):
             lnurldata = resolved_pi.lnurl_data
             assert isinstance(lnurldata, LNURL3Data), "Expected LNURL3Data type"
             self._lnurlData = lnurldata
+            self._lnurl_link = resolved_pi.lnurl
             self.needsLNURLUserInput.emit()
         else:
             raise NotImplementedError("Cannot request withdrawal for this payment identifier type")
@@ -392,7 +396,9 @@ class QERequestDetails(QObject, QtEventListener):
 
         from .qeapp import LnurlWithdrawals  # (qeapp imports this module)
         record = LnurlWithdrawals.instance()
-        record.start(self._wallet.wallet, key, ascii_host(host_of_url(self._lnurlData.callback_url)), amount_sat, self)
+        service = service_name(self._lnurlData.callback_url, self._lnurl_link)
+        error_text = partial(withdrawal_request_error, callback_url=self._lnurlData.callback_url, service=service)
+        record.start(self._wallet.wallet, key, service, amount_sat, self)
         if window is not None:
             self._withdraw_attach(window, self._wallet.wallet, key)
             self._withdraw_set('waiting', '', busy=True)
@@ -408,9 +414,9 @@ class QERequestDetails(QObject, QtEventListener):
             self._logger.warning(f'lnurlw: the request could not be scheduled: {type(e).__name__}: {e}')
             if asyncio.iscoroutine(coro):
                 coro.close()
-            record.fail_now(key, str(e) or type(e).__name__)
+            record.fail_now(key, error_text(e))
             return
-        record.watch(key, future)
+        record.watch(key, future, error_text)
 
     def withdrawOutcome(self, wallet, key: str, kind: str, text: str, late: bool, message: str = '') -> bool:
         """Platurum (BR-595, plan v2 D4): an outcome of the record (qeapp.LnurlWithdrawals) for an attempt this object

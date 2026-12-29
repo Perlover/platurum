@@ -33,7 +33,7 @@ from electrum.network import Network
 from electrum.plugin import run_hook
 from electrum.gui.common_qt.util import get_font_id, break_qt_network
 from electrum.util import profiler, register_callback, get_asyncio_loop
-from electrum.lnurl import SUPPORTED_LNURL_SCHEMES, LNURL_AUTH_SCHEME
+from electrum.lnurl import SUPPORTED_LNURL_SCHEMES, LNURL_AUTH_SCHEME, LNURLError, LNURLServerError
 
 from .qeconfig import QEConfig
 from .qenews import QENews
@@ -1493,9 +1493,10 @@ class LnurlWithdrawals(QObject):
         entry.timer = timer
         self._arm(entry, self._expiry_wait_s(entry))
 
-    def watch(self, key: str, future) -> None:
-        """the service's answer to the request `key` (a concurrent future on the asyncio loop)"""
-        future.add_done_callback(partial(self._on_done, key))
+    def watch(self, key: str, future, error_text: Callable[[BaseException], str]) -> None:
+        """the service's answer to the request `key` (a concurrent future on the asyncio loop); `error_text`: what the person
+        reads for an exception of it"""
+        future.add_done_callback(partial(self._on_done, key, error_text))
 
     def fail_now(self, key: str, text: str) -> None:
         """the request to the service could not be scheduled (no loop): the attempt ends with this error at once, in the
@@ -1505,13 +1506,17 @@ class LnurlWithdrawals(QObject):
             self._end(entry)
             self._deliver_error(entry, text, late=False)
 
-    def _on_done(self, key: str, future) -> None:
+    def _on_done(self, key: str, error_text: Callable[[BaseException], str], future) -> None:
         # the asyncio thread; anything unexpected (a cancellation at shutdown included) is an error of the attempt
         failed, text = False, ''
         try:
             future.result()
         except BaseException as e:
-            failed, text = True, str(e) or type(e).__name__
+            failed, text = True, error_text(e)
+            # (the service's own words, or an exception that may carry the URL with its k1: the type only)
+            told = isinstance(e, LNURLError) and not isinstance(e, LNURLServerError)
+            self.logger.info(f'a withdrawal request failed: {e!r}' if told
+                             else f'a withdrawal request failed: {type(e).__name__}')
         try:
             self._answered.emit(key, text, failed)
         except RuntimeError:

@@ -1578,6 +1578,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "Část částky je stále na cestě."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Část částky je stále na cestě; tuto fakturu půjde znovu zaplatit, jakmile se tato část uvolní."
 

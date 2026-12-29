@@ -1540,6 +1540,9 @@ msgstr ""
 msgid "Paid!"
 msgstr "已支付！"
 
+msgid "Part of the amount is still on the way."
+msgstr "部分金额仍在途中。"
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "部分金额仍在途中；待其释放后，此发票可再次支付。"
 

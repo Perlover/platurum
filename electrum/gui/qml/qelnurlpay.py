@@ -26,7 +26,7 @@ from electrum import util
 from electrum.bitcoin import COIN, TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
 from electrum.i18n import _
 from electrum.invoices import PR_PAID, PR_UNPAID, PR_FAILED, PR_EXPIRED
-from electrum.lnurl import make_lnurl_pay_record, success_action_view, ascii_host, host_of_url, _no_lone_surrogates
+from electrum.lnurl import make_lnurl_pay_record, success_action_view, service_name, _no_lone_surrogates
 from electrum.lnutil import PaymentFailure, SENT
 from electrum.logging import get_logger
 from electrum.offer_pay import paid_text, general_failure_text
@@ -592,8 +592,9 @@ class QELnurlPay(AuthMixin, QObject, UndoneWhenGone):
 
     @pyqtProperty(str, notify=piChanged)
     def provider(self):
-        """the callback's host in ASCII, without userinfo or port (BR-585, as QEInvoiceParser's 'service_host')"""
-        return ascii_host(host_of_url(self._data.callback_url)) if self._data is not None else ''
+        """the callback's host in ASCII, without userinfo or port (BR-585, as QEInvoiceParser's 'service_host'); BR-797: when
+        it is no host name, the link's own"""
+        return service_name(self._data.callback_url, self._pi.lnurl) if self._data is not None else ''
 
     @pyqtProperty(str, notify=piChanged)
     def description(self):

@@ -1559,6 +1559,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "Az összeg egy része még úton van."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Az összeg egy része még úton van; ez a fizetési kérelem újra kifizethető, amint ez a rész felszabadul."
 

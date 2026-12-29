@@ -912,7 +912,7 @@ class TestTheEntryPoints(unittest.TestCase):
         from electrum.lnurl import LNURL3Data  # upstream-490 D3: the object itself (upstream #11384)
         obj = SimpleNamespace(_lnurlData=LNURL3Data(callback_url='http://x', k1='k', default_description='d',
                                                     min_withdrawable_sat=0, max_withdrawable_sat=0),
-                              _wallet=SimpleNamespace(wallet=wallet), _logger=mock.Mock(), _busy=False,
+                              _lnurl_link=None, _wallet=SimpleNamespace(wallet=wallet), _logger=mock.Mock(), _busy=False,
                               busyChanged=SimpleNamespace(emit=lambda: None),
                               lnurlError=SimpleNamespace(emit=lambda *a: record.append(('lnurl error',) + a)))
         orig = wallet.create_request

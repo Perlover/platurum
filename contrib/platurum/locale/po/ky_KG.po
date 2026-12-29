@@ -1567,6 +1567,9 @@ msgstr "Баланс жетишсиз"
 msgid "Paid!"
 msgstr "Төлөндү!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Сумманын бир бөлүгү дагы эле жолдо."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Сумманын бир бөлүгү дагы эле жолдо; ал бошотулгандан кийин бул эсепти кайра төлөөгө болот."
 

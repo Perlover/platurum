@@ -1561,6 +1561,9 @@ msgstr "Solde insuffisant"
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "Une partie du montant est encore en route."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Une partie du montant est encore en route ; cette facture pourra être payée à nouveau une fois cette partie libérée."
 

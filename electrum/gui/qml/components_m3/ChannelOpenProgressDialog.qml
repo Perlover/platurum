@@ -288,6 +288,7 @@ M3Dialog {
         M3Button {
             objectName: 'channelBackupShareButton'
             variant: 'text'
+            width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)  // (BR-795) a long label wraps in the button
             visible: dialog.allowClose && s.state === 'success' && dialog.shareBackup
             text: qsTranslate('ChannelBackup', 'Share the backup')
             onClicked: {

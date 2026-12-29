@@ -1567,6 +1567,9 @@ msgstr "Անբավարար հաշվեկշիռ"
 msgid "Paid!"
 msgstr "Վճարված է!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Գումարի մի մասը դեռ ճանապարհին է։"
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Գումարի մի մասը դեռ ճանապարհին է, այս հաշիվ-ֆակտուրան կրկին կարելի կլինի վճարել, երբ այդ մասն ազատվի։"
 

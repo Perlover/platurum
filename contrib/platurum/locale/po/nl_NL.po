@@ -1559,6 +1559,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "Een deel van het bedrag is nog onderweg."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Een deel van het bedrag is nog onderweg; deze factuur kan opnieuw worden betaald zodra dat deel is vrijgegeven."
 

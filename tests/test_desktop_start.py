@@ -2,8 +2,10 @@
 
 Behaviour: the real `run_electrum` in processes of its own (program_run.py), regtest, no network, the offscreen platform of
 Qt. A probe inside of every process (GUI_PROBE, in a sitecustomize module) answers two signals: SIGUSR1 writes down what
-the window shows, SIGUSR2 does what the file `do` says (the close button, the minimize button, a Quit event as the X11
-session manager sends it, a slow stop of the wallet). Else it only reads the program's objects.
+the window shows, SIGUSR2 does what the file `do` says (the close button, the minimize button, another wallet, the terms of
+use accepted, a Quit event as the X11 session manager sends it, a slow stop of the wallet). Else it only reads the program's
+objects. With LIKE_MAINNET in the environment the process counts regtest among the real networks (net.TESTNET is False), as
+run_electrum reads it to choose how much the RPC server of the window takes; it stays on regtest.
 
 Not measured here: the class of an X11 window, the app-id on Wayland and whether a compositor lets the window come to the
 front (no such server where the tests run; the names Qt makes them from are), a real session manager, macOS and Windows.
@@ -12,25 +14,42 @@ Expected values are literals; the invoice of a Lightning link is made by another
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import time
+import types
 from unittest import mock
+
+from electrum.simple_config import SimpleConfig
 
 from . import ElectrumTestCase
 from . import test_android_start_gossip as android
-from .program_run import PROBE, ROOT, ProgramRun
+from .program_run import PROBE, ROOT, RUN_ELECTRUM, ProgramRun
 
 RUN_ELECTRUM_MODULE = android.RUN_ELECTRUM
 ADDRESS = 'bcrt1qg84kmezl3xxndhf6ge5kl8qfa7w4rqtr0qcmw0'
+# the command line says it by itself, before it asks the daemon
+PRIVATE_KEYS_WARNING = """WARNING: ALL your private keys are secret.
+Exposing a single private key can compromise your entire wallet!
+In particular, DO NOT use 'redeem private key' services proposed by third parties.
+"""
 MAIN_QML = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3', 'main.qml')
 
 GUI_PROBE = r'''
 import json, os, signal, sys
 
 _GUI = os.environ['GUI_PROBE_DIR']
+if 'LIKE_MAINNET' in os.environ:   # (the directory of the program)
+    sys._ELECTRUM_RUNNING_VIA_RUNELECTRUM = True   # as run_electrum does before it imports the package
+    sys.path.insert(0, os.environ['LIKE_MAINNET'])
+    from electrum import constants
+    _net = constants.BitcoinRegtest
+    _net.CHECKPOINTS, _net.FALLBACK_LN_NODES   # read once and kept: a real network must have these files, regtest has none
+    _net.TESTNET = False
+    del sys.path[0]
 _JS = """JSON.stringify({
     dialogs: activeDialogs.map(function(d) { return [String(d.title || ''), String(d.text || '')] }),
     pending: pendingIntent,
@@ -68,6 +87,7 @@ def _state(*_args):
         seen['config'] = {'gui': config.GUI_NAME, 'map': config.LIGHTNING_USE_GOSSIP}
         wallet = QEDaemon.instance.currentWallet if QEDaemon.instance else None
         seen['wallet'] = wallet and wallet.wallet.storage.get_path()
+        seen['rpc'] = sorted(QEDaemon.instance.daemon.commands_server._methods) if QEDaemon.instance else None
     path = os.path.join(_GUI, 'state')
     with open(path + '.tmp', 'w') as f:
         json.dump(seen, f)
@@ -82,6 +102,11 @@ def _do(*_args):
         app.engine.rootObjects()[-1].close()
     elif what == 'minimize':
         app.engine.rootObjects()[-1].showMinimized()
+    elif what.startswith('open '):
+        from electrum.gui.qml.qedaemon import QEDaemon
+        QEDaemon.instance.loadWallet(what[len('open '):])
+    elif what == 'accept the terms':
+        app.config.termsOfUseAccepted = True   # as main.qml does when the page of the terms is accepted
     elif what == 'quit event':
         QCoreApplication.postEvent(app, QEvent(QEvent.Type.Quit))
     elif what == 'a wallet that takes its time to stop':
@@ -176,7 +201,7 @@ class _Desktop(ProgramRun):
 
     def assert_ends_cleanly(self, process, said):
         try:
-            process.wait(timeout=20)
+            process.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self.fail(f'still running, the window: {self.state(process)}')
         with open(said, errors='replace') as f:
@@ -272,6 +297,55 @@ class TestDamagedSettings(_Desktop):
             self.assertEqual(b'{"config_version": 3, "auto_c', f.read())
         self.assertTrue(os.path.isfile(self.wallet))
 
+    def test_a_daemon_after_the_window_set_the_file_aside(self):
+        """it has no window to say that the person's proxy is gone, and goes online: it says so where it was started"""
+        self.make_wallet()
+        self.addCleanup(self.stop_daemon_if_any, '--regtest')
+
+        def start_and_stop(*args) -> str:
+            """what a daemon wrote to stderr, in the background or in the foreground"""
+            if args:
+                said = self.run_to_the_end('--regtest', 'daemon', *args).stderr
+            else:
+                path = os.path.join(self.top, 'daemon.err')
+                with open(path, 'wb') as f:
+                    process = subprocess.Popen(
+                        [sys.executable, RUN_ELECTRUM, '--regtest', 'daemon'], cwd=ROOT, env=self.env(),
+                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=f)
+                self.addCleanup(process.wait)
+                self.addCleanup(process.kill)
+                self.wait_for('lockfile', lambda: os.path.exists(self.lockfile) and os.path.getsize(self.lockfile))
+            self.assertEqual('Daemon stopped\n', self.run_electrum('--regtest', 'stop'))
+            if not args:
+                self.assertEqual(0, process.wait(timeout=30))
+                with open(path, encoding='utf-8') as f:
+                    said = f.read()
+            return re.sub(r'\(PID [0-9]+\)', '(PID)', said)
+
+        self.assertEqual('starting daemon (PID)\n', start_and_stop('-d'))   # nothing was damaged yet
+        self.assertEqual('', start_and_stop())
+        with open(self.config_path, 'wb') as f:
+            f.write(b'{"proxy": "socks5:127.0.0.1:9050", "enable_proxy": true, "auto_c')
+        # before the window: the error, the file stays (test_config_damaged.py has the rest of it)
+        self.assertIn('Invalid config file at', self.run_to_the_end('--regtest', 'daemon', '-d', code=1).stderr)
+        for accept in (False, True):
+            with self.subTest(accept=accept):
+                process, said = self.open('-v', '--regtest')
+                self.wait_for_state(process, 'warning', lambda s: s.get('dialogs'))
+                if accept:
+                    self.do(process, 'accept the terms')
+                process.send_signal(signal.SIGTERM)
+                self.assert_ends_cleanly(process, said)
+                warning = '' if accept else (
+                    'Warning: the settings file was damaged, so all settings are back to their defaults. '
+                    'A proxy you had set is not used until you set it again.\n'
+                    f'The damaged file is kept in {self.regtest}. This warning stays until you open the window of Platurum '
+                    'and accept the terms of use.\n')
+                self.assertEqual(warning + 'starting daemon (PID)\n', start_and_stop('-d'))
+                self.assertEqual(warning, start_and_stop())
+        self.assertEqual(['config', 'config.damaged.1'],
+                         sorted(n for n in os.listdir(self.regtest) if n.startswith('config')))
+
     def test_a_file_that_cannot_be_read(self):
         """not damaged, perhaps: nothing is touched, and a window says why nothing starts"""
         if os.geteuid() == 0:
@@ -304,6 +378,27 @@ class TestTheEnd(_Desktop):
                 self.assertTrue(os.path.exists(self.lockfile))
                 end(process)
                 self.assert_ends_cleanly(process, said)
+
+    def test_stop_with_the_commands_of_mainnet(self):
+        """on mainnet the RPC server of a window is a limited one: of the command line it takes "stop" only"""
+        self.make_wallet()
+        self.environment = {'LIKE_MAINNET': ROOT}
+        process, said = self.open_wallet()
+        self.assertEqual(['gui', 'ping', 'run_cmdline'], self.state(process)['rpc'])
+        for args in (('list_wallets',), ('getprivatekeys', ADDRESS), ('setconfig', 'use_gossip', 'false')):
+            with self.subTest(args):
+                done = self.run_to_the_end('--regtest', *args, code=1)
+                self.assertEqual('', done.stdout)
+                self.assertEqual('error: Platurum is open in its window. The command line can only stop it.\n',
+                                 done.stderr.replace(PRIVATE_KEYS_WARNING, ''))
+        # what a person is told to run when the window is in the way of a daemon
+        advice = self.run_to_the_end('--regtest', 'daemon', '-d', code=1).stderr
+        advised = re.search(r"(?m)^Run '(.*)' to stop the daemon\.$", advice).group(1)
+        done = subprocess.run([sys.executable, *shlex.split(advised)], cwd=ROOT, env=self.env(),
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        # word for word what a daemon without a window answers (test_a_daemon_after_the_window_set_the_file_aside)
+        self.assertEqual((0, 'Daemon stopped\n', ''), (done.returncode, done.stdout, done.stderr))
+        self.assert_ends_cleanly(process, said)
 
     def test_stop_waits_for_the_wallet(self):
         """the daemon stops first and closes the window at once; the process must not go before the wallet is saved"""
@@ -406,6 +501,54 @@ class TestSecondStart(_Desktop):
         self.assertEqual((self.wallet, None, '', 'WindowMinimized'),
                          (seen['wallet'], seen['invoice'], seen['pending'], seen['windows'][0]['state']))
 
+    def test_the_wallet_that_is_open_now(self):
+        """started with -w, and another wallet was opened in the window since"""
+        self.make_wallet('second')
+        other = os.path.join(os.path.dirname(self.wallet), 'second')
+        process, said = self.open_wallet('-w', self.wallet)
+        self.assertEqual(self.wallet, self.state(process)['wallet'])
+        self.do(process, f'open {other}')
+        self.wait_for_state(process, 'second wallet', lambda s: s['wallet'] == other and not s['dialogs'])
+        self.do(process, 'minimize')
+        done = self.second('-w', other, f'bitcoin:{ADDRESS}?amount=0.00123')
+        self.assertEqual('', done.stderr)
+        seen = self.wait_for_state(process, 'invoice page', lambda s: s['invoice'])
+        self.assertEqual((other, [ADDRESS, 123000, ''], 'WindowNoState'),
+                         (seen['wallet'], seen['invoice'], seen['windows'][0]['state']))
+        process.send_signal(signal.SIGTERM)
+        self.assert_ends_cleanly(process, said)
+
+
+class TestRpcOfTheWindow(ElectrumTestCase):
+    """how much the RPC server of the app takes, by platform and network: the real handle_cmd() up to its end with a daemon
+    that is a stand-in (the real one, on a computer: TestTheEnd.test_stop_with_the_commands_of_mainnet)"""
+
+    def registered(self, *, on_android: bool, testnet: bool, gui: str = 'qml') -> tuple:
+        """(whether the server is a limited one, the names added to it)"""
+        config = SimpleConfig({'electrum_path': self.electrum_path, 'cmd': 'gui', 'gui': gui})
+        with mock.patch.object(RUN_ELECTRUM_MODULE, 'is_android', on_android), \
+                mock.patch('electrum.constants.net', types.SimpleNamespace(TESTNET=testnet)), \
+                mock.patch.object(RUN_ELECTRUM_MODULE, 'configure_logging'), \
+                mock.patch.object(RUN_ELECTRUM_MODULE, 'gossip_catch_up'), \
+                mock.patch.object(RUN_ELECTRUM_MODULE, 'channel_watch'), \
+                mock.patch('electrum.gui.qml.leave_android_screen') as leave, \
+                mock.patch('electrum.daemon.get_file_descriptor', return_value=7), \
+                mock.patch('electrum.daemon.Daemon') as daemon, self.assertRaises(SystemExit) as cm:
+            RUN_ELECTRUM_MODULE.handle_cmd(cmdname='gui', config=config, config_options={'cmd': 'gui'})
+        self.assertEqual((0, 1, int(on_android)),
+                         (cm.exception.code, daemon.return_value.run_gui.call_count, leave.call_count))
+        return (daemon.call_args.kwargs['only_minimal_jsonrpc'],
+                [call.args[0] for call in daemon.return_value.commands_server.register_method.call_args_list])
+
+    def test_the_phone_gets_nothing_new(self):
+        self.assertEqual((True, []), self.registered(on_android=True, testnet=False))
+        self.assertEqual((False, []), self.registered(on_android=True, testnet=True))
+
+    def test_the_computer(self):
+        self.assertEqual((True, ['run_cmdline']), self.registered(on_android=False, testnet=False))
+        self.assertEqual((False, []), self.registered(on_android=False, testnet=True))   # it takes everything already
+        self.assertEqual((True, []), self.registered(on_android=False, testnet=False, gui='text'))
+
 
 class TestOwnCommand(ElectrumTestCase):
     """what the advice of the command line calls this program, with an Electrum beside it"""
@@ -454,12 +597,35 @@ class TestAdvice(_Desktop):
 
     def test_the_command_line_names_this_program(self):
         script = os.path.join(ROOT, 'run_electrum')
-        self.assertIn(f"Daemon not running; try '{script} daemon -d'\n",
+        self.assertIn(f"Daemon not running; try '{script} --regtest daemon -d'\n",
                       self.run_electrum('--regtest', 'list_wallets', code=1))
-        self.assertIn(f"Type '{script} create' to create a new wallet",
+        self.assertIn(f"Type '{script} --regtest create' to create a new wallet",
                       self.run_electrum('--regtest', '--offline', 'listaddresses', code=1))
         self.start_daemon('--regtest', '--offline')
         for args in (('daemon', '-d'), ('--offline', 'listaddresses')):
             with self.subTest(args):
-                self.assertIn(f"Run '{script} stop' to stop the daemon.\n",
+                self.assertIn(f"Run '{script} --regtest stop' to stop the daemon.\n",
                               self.run_to_the_end('--regtest', *args, code=1).stderr)
+
+    def test_the_command_line_names_the_directory(self):
+        """two daemons, each with a directory of its own: what is advised about one stops that one"""
+        script = os.path.join(ROOT, 'run_electrum')
+        other = os.path.join(self.top, "a person's other wallets")
+        self.start_daemon('--regtest', '--offline')
+        self.start_daemon('--regtest', '--offline', '-D', other)
+        advice = self.run_to_the_end('-D', other, '--regtest', 'daemon', '-d', code=1).stderr
+        advised = re.search(r"(?m)^Run '(.*)' to stop the daemon\.$", advice).group(1)
+        self.assertEqual([script, '-D', other, '--regtest', 'stop'], shlex.split(advised))
+        self.assertEqual('Daemon stopped\n', self.run_electrum(*shlex.split(advised)[1:]))
+        self.assertFalse(os.path.exists(os.path.join(other, 'regtest', 'daemon')))
+        self.assertTrue(os.path.exists(self.lockfile))
+        self.assertEqual('[]\n', self.run_electrum('--regtest', 'list_wallets'))   # the first one still answers
+
+    def test_every_option_that_chooses_the_directory(self):
+        for argv, words in (([], ''), (['-D', 'here'], ' -D here'), (['-P'], ' -P'), (['-P', '-D', 'here'], ' -P'),
+                            (['--testnet'], ' --testnet'), (['-D', '/a b', '--testnet4'], " -D '/a b' --testnet4"),
+                            (['-w', 'x', '--offline'], '')):
+            with self.subTest(argv), mock.patch.object(sys, 'argv', ['./run_electrum', *argv, 'stop']):
+                options = RUN_ELECTRUM_MODULE.parse_command_line()
+                self.assertEqual(f'./run_electrum{words}', RUN_ELECTRUM_MODULE.own_command_line(
+                    types.SimpleNamespace(cmdline_options=options)))

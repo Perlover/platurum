@@ -156,6 +156,19 @@ def own_command() -> str:
     return shlex.quote(path if os.path.dirname(path) else os.path.join(os.curdir, path))
 
 
+def own_command_line(config: 'SimpleConfig') -> str:
+    """Platurum: own_command() with the options that choose the data directory, as they were given to this process: without
+    them the advice would lead to the daemon and the wallets of another directory."""
+    options = config.cmdline_options
+    words = [own_command()]
+    if options.get('portable'):
+        words.append('-P')  # (it wins over -D)
+    elif options.get('electrum_path'):
+        words += ['-D', shlex.quote(options['electrum_path'])]
+    words += [f'--{chain.cli_flag()}' for chain in constants.NETS_LIST if options.get(chain.config_key())]
+    return ' '.join(words)
+
+
 # get password routine
 def prompt_password(prompt: str, *, confirm: bool = True) -> Optional[str]:
     import getpass
@@ -188,7 +201,8 @@ def init_cmdline(config_options, wallet_path, *, rpcserver: bool, config: 'Simpl
 
     if cmd.requires_wallet and not storage.file_exists():
         print_msg("Error: Wallet file not found.")
-        print_msg(f"Type '{own_command()} create' to create a new wallet, or provide a path to a wallet with the -w option")
+        print_msg(f"Type '{own_command_line(config)} create' to create a new wallet, "
+                  "or provide a path to a wallet with the -w option")
         sys_exit(1)
 
     # important warning
@@ -445,6 +459,28 @@ def why_gui_cannot_start(gui_name: str, config: SimpleConfig) -> Optional[str]:
     return None
 
 
+def warn_of_reset_settings(config: SimpleConfig) -> None:
+    """Platurum: the window sets a damaged config file aside and says so (config_instead_of_damaged). A daemon started
+    after that has no window to say it in, and goes online with the default settings: without the person's proxy."""
+    if config.were_settings_reset():
+        print_stderr("Warning: the settings file was damaged, so all settings are back to their defaults. "
+                     "A proxy you had set is not used until you set it again.")
+        print_stderr(f"The damaged file is kept in {config.path}. This warning stays until you open the window of Platurum "
+                     "and accept the terms of use.")
+
+
+def let_stop_reach_window(d: 'daemon.Daemon') -> None:
+    """Platurum: the limited RPC server of a window takes one command of the command line, "stop", as the server of a
+    daemon without a window does. Every other command stays closed."""
+    server = d.commands_server
+
+    async def run_stop(config_options):
+        if config_options.get('cmd') != 'stop':
+            raise UserFacingException("error: Platurum is open in its window. The command line can only stop it.")
+        return await server.run_cmdline(config_options)
+    server.register_method('run_cmdline', run_stop)
+
+
 def is_link_for_window(uri: str) -> bool:
     """Platurum: a payment link by its scheme. Whether it can be paid says the Material 3 window: a person who clicked it
     in a browser sees no other answer."""
@@ -577,13 +613,16 @@ def main():
         import electrum.harden_memory_linux
         electrum.harden_memory_linux.set_dumpable_safe(False)
 
+    if cmdname == 'daemon':
+        warn_of_reset_settings(config)
+
     if cmdname == 'daemon' and config.get("detach"):
         # detect lockfile.
         # This is not as good as get_file_descriptor, but that would require the asyncio loop
         lockfile = daemon.get_lockfile(config)
         if os.path.exists(lockfile):
             print_stderr("Daemon already running (lockfile detected).")
-            print_stderr(f"Run '{own_command()} stop' to stop the daemon.")
+            print_stderr(f"Run '{own_command_line(config)} stop' to stop the daemon.")
             sys.exit(1)
         # Initialise rpc credentials to random if not set yet. This would normally be done
         # later anyway, but we need to avoid the two sides of the fork setting conflicting random creds.
@@ -664,6 +703,8 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             # When running in GUI mode, only start a limited minimal RPC server, to limit attack surface.
             only_minimal_jsonrpc = not constants.net.TESTNET
             d = daemon.Daemon(config, fd, start_network=False, only_minimal_jsonrpc=only_minimal_jsonrpc)
+            if only_minimal_jsonrpc and not is_android and config.GUI_NAME == 'qml':
+                let_stop_reach_window(d)
             if is_android:
                 _logger.info(f'default executor: {android_default_executor}')
             try:
@@ -733,7 +774,7 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             try:
                 result = daemon.request(config, 'run_cmdline', (config_options,), timeout)
             except daemon.DaemonNotRunning:
-                print_msg(f"Daemon not running; try '{own_command()} daemon -d'")
+                print_msg(f"Daemon not running; try '{own_command_line(config)} daemon -d'")
                 if not cmd.requires_network:
                     print_msg("To run this command without a daemon, use --offline")
                 if cmd.name == "stop":  # remove lockfile if it exists, as daemon looks dead
@@ -761,7 +802,7 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             lockfile = daemon.get_lockfile(config)
             if os.path.exists(lockfile):
                 print_stderr("Daemon already running (lockfile detected)")
-                print_stderr(f"Run '{own_command()} stop' to stop the daemon.")
+                print_stderr(f"Run '{own_command_line(config)} stop' to stop the daemon.")
                 print_stderr("Run this command without --offline to interact with the daemon")
                 sys_exit(1)
             init_cmdline(config_options, wallet_path, rpcserver=False, config=config)

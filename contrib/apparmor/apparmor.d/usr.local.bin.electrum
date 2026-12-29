@@ -10,6 +10,7 @@ profile electrum @{electrum_exec_path} {
 
   @{electrum_exec_path} mr,
   owner @{HOME}/.electrum/{**,} rw,
+  owner @{HOME}/.platurum/{**,} rw,
   owner @{HOME}/.local/{**,} mrw,
 
 }

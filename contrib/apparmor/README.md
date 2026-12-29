@@ -21,6 +21,10 @@ Look for the entry corresponding to `electrum`
 ## Usage 
 After installing the AppArmor profile, electrum will be restricted to the permissions specified in the profile.
 
+The profile is attached to the command `electrum`, whichever program is installed under that name: Platurum keeps its data
+in `~/.platurum`, Electrum in `~/.electrum`. The profile allows both directories, so it does not keep one program out of the
+other's directory.
+
 ## Compatibility
 The help tab may not function as expected as browser permissions can be tricky (Tarball Binaries)
 

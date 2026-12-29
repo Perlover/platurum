@@ -779,16 +779,18 @@ def xor_bytes(a: bytes, b: bytes) -> bytes:
 
 
 def user_dir():
+    # Platurum: on a computer a directory of its own, never the one of an Electrum installed beside it (~/.electrum):
+    # the settings, the wallets and the daemon are found by this path. Electrum's directory is not looked for either.
     if "ELECTRUMDIR" in os.environ:
         return os.environ["ELECTRUMDIR"]
     elif platform.is_android():
         return android_data_dir()
     elif os.name == 'posix':
-        return os.path.join(os.environ["HOME"], ".electrum")
+        return os.path.join(os.environ["HOME"], ".platurum")
     elif "APPDATA" in os.environ:
-        return os.path.join(os.environ["APPDATA"], "Electrum")
+        return os.path.join(os.environ["APPDATA"], "Platurum")
     elif "LOCALAPPDATA" in os.environ:
-        return os.path.join(os.environ["LOCALAPPDATA"], "Electrum")
+        return os.path.join(os.environ["LOCALAPPDATA"], "Platurum")
     else:
         #raise Exception("No home directory found in environment variables.")
         return

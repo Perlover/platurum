@@ -4,8 +4,9 @@ import QtQuick.Controls
 
 // Notice block of the Material 3 GUI:
 // a tonal container (radius 12, padding 16, compact 12) with a 20 dp icon and bodyMedium text.
-// API: `text`, `tone` ('info' | 'warn' | 'error' | 'success' | 'progress'), `textFormat` (AutoText by default,
-// as the Label of the classic InfoTextArea: markup in the text is rendered), `compact`; plus the properties of
+// API: `text`, `tone` ('info' | 'warn' | 'error' | 'success' | 'progress'), `textFormat` (PlainText by default,
+// as M3Text: the text may be a server's answer or another person's words; a caller whose own text is markup sets
+// RichText or StyledText and escapes what it puts into it), `compact`; plus the properties of
 // the classic InfoTextArea that classic screens use, so a screen moves over verbatim: `iconStyle`
 // (M3InfoText.IconStyle, same values as InfoTextArea.IconStyle; it sets `tone` unless `tone` is set explicitly:
 // Info -> info, Warn -> warn, Error -> error, Done -> success, Progress / Pending / Spinner -> progress; None hides
@@ -115,7 +116,7 @@ Pane {
             lineHeightMode: Text.ProportionalHeight
             lineHeight: 1.0
             verticalAlignment: Text.AlignTop
-            textFormat: Text.AutoText  // as the classic InfoTextArea (its Label), not the PlainText of M3Text
+            textFormat: Text.PlainText
         }
     }
 }

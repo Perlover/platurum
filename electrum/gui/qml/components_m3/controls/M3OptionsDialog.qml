@@ -37,6 +37,20 @@ M3Dialog {
             text: dialog._text(modelData)
             checked: dialog._value(modelData) === dialog.currentValue
             font.pixelSize: m3.textStyle('bodyLarge').size
+            // the label of the Material RadioDelegate (its paddings, colours, alignment), drawn by M3IconLabel: plain text
+            contentItem: M3IconLabel {
+                readonly property real indicatorPadding: option.indicator.width + option.spacing
+                leftPadding: option.mirrored ? indicatorPadding : 0
+                rightPadding: option.mirrored ? 0 : indicatorPadding
+
+                spacing: option.spacing
+                mirrored: option.mirrored
+                display: option.display
+                alignLeft: true
+                text: option.text
+                font: option.font
+                color: option.enabled ? option.Material.foreground : option.Material.hintTextColor
+            }
             // Platurum (BR-72): a swipe up or down that starts on a row scrolls the list, it never chooses the row nor
             // closes the dialog (M3SwipeGuard: not checkable, so the row does not show itself chosen; Qt still emits
             // clicked after such a swipe, so onClicked checks it too)

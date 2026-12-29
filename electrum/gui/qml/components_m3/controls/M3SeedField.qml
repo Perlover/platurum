@@ -46,6 +46,7 @@ ColumnLayout {
         Material.accent: m3.primary
         color: m3.surfaceOn
         wrapMode: TextInput.WordWrap
+        textFormat: TextEdit.PlainText
         font.bold: true
         font.pixelSize: m3.textStyle('bodyLarge').size
         font.family: FixedFont

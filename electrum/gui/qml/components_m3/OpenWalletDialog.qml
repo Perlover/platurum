@@ -76,7 +76,8 @@ M3Dialog {
                 wrapMode: Text.Wrap
                 text: (Daemon.singlePasswordEnabled || isStartup) && !openwalletdialog.storedRefused
                     ? qsTranslate('OpenWalletDialog', 'Please enter password')
-                    : qsTranslate('OpenWalletDialog', 'Wallet <b>%1</b> requires password to unlock').arg(name)
+                    // the name is a file's name, anyone's words: escaped, only the sentence's own <b> is markup
+                    : qsTranslate('OpenWalletDialog', 'Wallet <b>%1</b> requires password to unlock').arg(m3.styledText(name))
                 textFormat: Text.RichText
             }
 

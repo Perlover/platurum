@@ -52,7 +52,7 @@ WizardComponent {
                     rightPadding: m3.space12
                     role: 'bodyMedium'
                     wrapMode: Text.Wrap
-                    textFormat: Text.AutoText  // as the classic Label
+                    textFormat: Text.PlainText  // the server's text, or an error with its words: never markup
                 }
                 ScrollIndicator.vertical: ScrollIndicator { }
             }

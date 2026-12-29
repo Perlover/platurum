@@ -5,7 +5,8 @@ store nobody stopped (the background check's) ends after it: it must end without
 - the loop closed while the thread waits for a request: the last call of run_sql meets a closed loop;
 - the loop closed while a request runs: its outcome meets a closed loop, before the last commit;
 - a request that fails there: the same, by the other branch;
-- the loop runs: a stopped store still says so (channel_db and the background check wait for it).
+- the loop runs: a stopped store still says so (channel_db and the background check wait for it), and not before the last
+  commit: who waited finds everything in the file.
 The order is produced by gates, never by a pause.
 """
 import asyncio
@@ -55,6 +56,24 @@ class GatedQueue(queue.Queue):
         raise queue.Empty()
 
 
+class HeldCommit:
+    """the store's connection, its commit held until somebody was told of the end (then too early), 1 s at most"""
+
+    def __init__(self, conn, told):
+        self.conn, self.told, self.closed = conn, told, False
+
+    def __getattr__(self, name):
+        return getattr(self.conn, name)
+
+    def commit(self):
+        self.told.wait(1)
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+        self.closed = True
+
+
 class TestTheEndOfTheThread(unittest.TestCase):
 
     def setUp(self):
@@ -98,15 +117,18 @@ class TestTheEndOfTheThread(unittest.TestCase):
             self.store.sql_thread.join(BOUND_S)
             self.assertFalse(self.store.sql_thread.is_alive())
 
-    def outcome(self):
-        """the thread waited to its end: (it is over, what it raised, the words another connection reads)"""
-        self.store.sql_thread.join(BOUND_S)
+    def words(self):
+        """what another connection reads in the file"""
         conn = sqlite3.connect(self.path)
         try:
-            words = [w for (w,) in conn.execute('SELECT word FROM words ORDER BY rowid')]
+            return [w for (w,) in conn.execute('SELECT word FROM words ORDER BY rowid')]
         finally:
             conn.close()
-        return not self.store.sql_thread.is_alive(), self.errors, words
+
+    def outcome(self):
+        """the thread waited to its end: (it is over, what it raised, the words in the file)"""
+        self.store.sql_thread.join(BOUND_S)
+        return not self.store.sql_thread.is_alive(), self.errors, self.words()
 
     def test_a_loop_closed_before_the_thread_ends(self):
         self.in_loop(self.awaited(self.store.add, 'kept'))
@@ -140,6 +162,20 @@ class TestTheEndOfTheThread(unittest.TestCase):
             return before, self.store.stopped_event.is_set()
         self.assertEqual((False, True), self.in_loop(stop()))
         self.assertEqual((True, [], ['kept']), self.outcome())
+
+    def test_the_end_is_said_after_the_last_commit(self):
+        told = threading.Event()
+
+        async def stop():
+            await self.store.add('kept')
+            self.store.conn = HeldCommit(self.store.conn, told)
+            self.store.stop()
+            await asyncio.wait_for(self.store.stopped_event.wait(), BOUND_S)
+            try:
+                return self.words(), self.store.conn.closed
+            finally:
+                told.set()
+        self.assertEqual((['kept'], True), self.in_loop(stop()))
 
     def test_another_error_of_the_call_is_not_hidden(self):
         """only a CLOSED loop is passed over: a RuntimeError of an open one goes on"""

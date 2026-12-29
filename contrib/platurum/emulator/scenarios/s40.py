@@ -11,7 +11,7 @@ Named checks:
                   process that comes back runs it — critic §2j): both balances and every channel's row as before, B's channel OPEN
                   with the same sides;
   s40.paid      — B's payment passes, its side −700 (no fault of its own: the judge's cells).
-Premises, else a harness error: the process ended while in the background; the app came back in front by a tap on Recents, under
+Premises, else a harness error: all six channels «Open» before the death; the process ended while in the background; the app came back in front by a tap on Recents, under
 another pid. Not seen here: a page or a typed text open at the death, a payment on its way, a phone that ends the app for its battery.
 """
 import time
@@ -49,6 +49,23 @@ def b_side(ctx) -> tuple:
 def read(ctx) -> dict:
     return {'onchain': daily.still(ctx, daily.onchain), 'lightning': daily.still(ctx, daily.lightning),
             'channels': daily.channel_rows(ctx), 'b': b_side(ctx)}
+
+
+def all_open(rows: list, count: int) -> bool:
+    """every channel of the stand in the list, each «Open» (a row says its peer's state instead when that is not good)"""
+    return len(rows) == count and all('Open' in r.split(' | ') for r in rows)
+
+
+def wait_all_open(ctx, bound=BACK_S):
+    """the premise of «as before»: B's channel and one of each Ci, all «Open»"""
+    count, t0 = 1 + len(ctx.stand.f6), time.time()
+    while True:
+        rows = daily.channel_rows(ctx, count)
+        if all_open(rows, count):
+            return
+        if time.time() - t0 > bound:
+            raise HarnessError(f'{ID}: before the death not all {count} channels are «Open» in {bound:.0f} s: {rows}')
+        time.sleep(3)
 
 
 def read_until(ctx, want: dict, bound=BACK_S) -> dict:
@@ -119,6 +136,7 @@ def run(ctx):
     b = ctx.stand.b
     ctx.ensure_home()
     ctx.ln_gate()
+    wait_all_open(ctx)
     before = read(ctx)
     py = [ctx.faults[f]['target'] for f in ctx.options.get('overlaid', []) if ctx.faults[f]['layer'] == 'py']
     died = die_in_background(ctx)

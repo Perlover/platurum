@@ -3,10 +3,12 @@
 Each judge gets the good reads and every bad one it must tell; the expected values are literals. The reads of the app's window
 are the probe's items, typed here. The scenarios' steps are measured on the emulator alone (README, S36–S40).
 """
+import datetime
 import os
 import sys
 import types
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EMU = os.path.join(ROOT, 'contrib', 'platurum', 'emulator')
@@ -76,6 +78,148 @@ class TestQuitAfterPayment(unittest.TestCase):
         self.assertEqual((['late', 'never'], ['at the bound', 'gone']), (sorted(red), green))
 
 
+class Phone:
+    """an app that quits, on a clock of its own: the channel's last change at CHANGE, a round of the calm QUIET s after it, a quit
+    that hands out what waits. `slow`: the seconds a read of the place file takes; `quits`: whether the quit hands out"""
+    CHANGE, QUIET = 1000.4, 5.0
+
+    def __init__(self, slow=0.3, quits=True):
+        self.now, self.slow, self.quits = 1000.0, slow, quits
+        self.file, self.lines, self.taps, self.stopped_pids, self.evidence = (1, 'clean'), [], [], set(), '/nowhere'
+        self.dev, self.stand = self, types.SimpleNamespace(b=self)
+        self.alive = True
+
+    # the clock
+    def time(self):
+        return self.now
+
+    def sleep(self, s):
+        self.now += s
+        if self.alive and self.now >= self.CHANGE + self.QUIET and self.file != (3, 'clean'):
+            self.write(self.CHANGE + self.QUIET + 0.15)
+
+    def say(self, at, text):
+        t = datetime.datetime.fromtimestamp(at, datetime.timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
+        self.lines.append(f'{t} |     INFO | x | {text}')
+
+    def write(self, at):
+        self.file = (3, 'clean')
+        self.say(at, 'channel backup: place f1 written and read back: number 3, 6 records')
+
+    # the device
+    def pid(self):
+        return 4909 if self.alive else None
+
+    def app_log_sizes(self):
+        return {}
+
+    def app_log_name(self, pid):
+        return 'log'
+
+    def app_log_since(self, sizes):
+        return self.lines
+
+    def runas(self, cmd):
+        self.sleep(0.1)
+        seen = [x for x in self.lines if 'revoke_and_ack' in x]
+        return '\n'.join(seen[-1:] + [str(int(self.now * 1000))]).encode()
+
+    def tap_item(self, it):
+        self.taps.append(round(self.now - self.CHANGE, 2))
+        self.sleep(0.1)
+        begun, waited = self.now, self.file != (3, 'clean')
+        if waited and self.quits:
+            self.write(begun + 0.1)
+            self.say(begun + 0.2, 'channel backup: the quit: 1 wallets had something to hand out, 0 not done, 0.2 s')
+        self.say(begun + 0.21, 'stop() entered. initiating shutdown')
+        self.alive = False
+
+    # B, and the steps before the payment
+    def ensure_home(self):
+        pass
+
+    def ln_gate(self):
+        pass
+
+    def settled(self):
+        self.sleep(4.0)
+        return {'remote_ctn': 3 if any('ctn=3' in x for x in self.lines) else 1}
+
+    def lnpay(self, bolt11, timeout):
+        self.now = self.CHANGE - 0.2
+        self.say(self.CHANGE - 0.5, 'sending revoke_and_ack: chan.short_channel_id=<ShortID: 108x1x2>, ctn=2')
+        self.file = (2, 'stale')
+        self.say(self.CHANGE, 'sending revoke_and_ack: chan.short_channel_id=<ShortID: 108x1x2>, ctn=3')
+        return {'success': True}
+
+    def read(self, ctx, name):
+        got = self.file
+        self.sleep(self.slow)
+        return got
+
+
+class TestTheMomentOfTheQuit(unittest.TestCase):
+    """the Yes of S36 comes while the calm record surely waits, or the run measures nothing"""
+
+    def setUp(self):
+        self.s = runner.load_scenario('S36')
+
+    def one(self, phone, waits=True):
+        with mock.patch.multiple(self.s, time=phone, record=phone.read, wait_clean=lambda *a: None,
+                                 yes_of_the_question=lambda ctx: item('Yes')), \
+                mock.patch.object(self.s.away, 'create_ln_request', lambda ctx, sat: 'lnbcrt'), \
+                mock.patch.object(self.s.away, 'back_home', lambda ctx: None):
+            return self.s.one(phone, 'f', 'a', waits)
+
+    def test_the_yes_comes_between_the_debounce_and_the_quiet(self):
+        good, dead = Phone(), Phone(quits=False)
+        c0, c1, after, found, _gone, _note = self.one(good)
+        self.assertEqual((1, 3, (3, 'clean'), 1), (c0, c1, after, len(found)))
+        self.assertEqual((1, 3, (2, 'stale'), []), self.one(dead)[:4])
+        for phone in (good, dead):
+            self.assertEqual(1, len(phone.taps))
+            self.assertTrue(2.3 < phone.taps[0] < 4.2, phone.taps)
+
+    def test_a_late_yes_is_never_pressed(self):
+        slow = Phone(slow=1.6)
+        with self.assertRaisesRegex(HarnessError, "nothing surely waits any more .* the file holds \\(2, 'stale'\\)"):
+            self.one(slow)
+        self.assertEqual([], slow.taps)
+
+    def test_the_second_pass_quits_when_nothing_waits(self):
+        phone = Phone()
+        self.assertEqual((1, 3, (3, 'clean'), []), self.one(phone, waits=False)[:4])
+        self.assertTrue(phone.taps[0] > 5.2, phone.taps)
+
+    def told(self, *events):
+        """the story of a log: the last change at 0, then (seconds, text)"""
+        phone = Phone()
+        phone.say(1000, 'sending revoke_and_ack: chan.short_channel_id=<ShortID: 108x1x2>, ctn=3')
+        for at, text in events:
+            phone.say(1000 + at, text)
+        return self.s.story(phone.lines)
+
+    def test_the_log_says_whether_the_quit_found_it_waiting(self):
+        wrote, held = 'channel backup: place f1 written and read back: number 3', 'channel backup: place f1 holds it already: number 3'
+        quit_, stop = 'channel backup: the quit: 1 wallets had something to hand out, 0 not done, 0.2 s', 'stop() entered.'
+        rows = {'one round': self.told((0.3, wrote), (3.2, wrote), (3.3, quit_), (3.31, stop)),
+                'dead quit': self.told((0.3, wrote), (3.1, stop)),
+                # the prove of 29.12.2026 on b74123058, its green baseline: the calm wrote, the quit found the record there
+                'as it was': self.told((0.298, wrote), (5.285, wrote), (5.348, held), (5.373, quit_), (5.376, stop)),
+                'too early': self.told((0.3, wrote), (1.9, quit_)), 'no quit': self.told((0.3, wrote)),
+                'own round inside': self.told((3.0, wrote), (3.6, quit_)), 'found there': self.told((3.2, held), (3.3, quit_))}
+        self.assertEqual({'ctn': 3, 'quit': 3.1, 'written': [0.3, 3.2], 'held': []}, rows['one round'])
+        why = {k: self.s.not_waiting(v, 3) for k, v in rows.items()}
+        self.assertEqual({
+            'one round': None, 'dead quit': None,
+            'as it was': 'the quit began 5.17 s after the channel\'s last change, expected 2.3 to 4.5',
+            'too early': 'the quit began 1.7 s after the channel\'s last change, expected 2.3 to 4.5',
+            'no quit': 'the quit began None s after the channel\'s last change, expected 2.3 to 4.5',
+            'own round inside': 'the calm had its own round before the quit: written at [3.0], found there at []',
+            'found there': 'the calm had its own round before the quit: written at [], found there at [3.2]'}, why)
+        self.assertEqual('the last change in the app\'s log is ctn 3, B has 5', self.s.not_waiting(rows['one round'], 5))
+
+
 class TestRequestCreatePaid(unittest.TestCase):
 
     def setUp(self):
@@ -119,8 +263,11 @@ class TestPayNoAmountTyped(unittest.TestCase):
                            'a part of a sat more': j(3, [30_000_001], 500_000, 530_000),
                            'twice': j(3, [30_000_000, 30_000_000], 500_000, 560_000), 'unpaid': j(0, [], 500_000, 500_000),
                            'side alone': j(3, [30_000_000], 500_000, 500_000),
+                           # B's history sums the parts under one hash: a double payment looks so
+                           'twice in one': j(3, [60_000_000], 500_000, 560_000),
                            'two entries': j(3, [30_000_000, 30_000_000], 500_000, 530_000)})
-        self.assertEqual((['a part of a sat more', 'one sat more', 'side alone', 'twice', 'two entries', 'unpaid'], ['once']),
+        self.assertEqual((['a part of a sat more', 'one sat more', 'side alone', 'twice', 'twice in one', 'two entries', 'unpaid'],
+                          ['once']),
                          (sorted(red), green))
 
 
@@ -177,6 +324,35 @@ class TestProcessDeathRestore(unittest.TestCase):
         dev = types.SimpleNamespace(shell=lambda cmd, check=True: front, keyevent=lambda code: None, pid=lambda: 4909)
         with self.assertRaisesRegex(HarnessError, 'back before its card was tapped'):
             self.s.through_recents(types.SimpleNamespace(dev=dev), 4909)
+
+    def test_the_same_process_is_no_return_from_death(self):
+        """the card tapped, the app in front again: under another pid it is back, under the old one it never died"""
+        def come_back_as(pid):
+            state = {'pid': None}
+            front = 'topResumedActivity=ActivityRecord{1 u0 app.platurum.test.electrum/org.kivy.android.PythonActivity t9}'
+            dev = types.SimpleNamespace(shell=lambda cmd, check=True: front if state['pid'] else '', keyevent=lambda code: None,
+                                        pid=lambda: state['pid'], tap=lambda x, y: state.update(pid=pid))
+            with mock.patch.object(self.s, 'time', Phone()):
+                return self.s.through_recents(types.SimpleNamespace(dev=dev), 4909)
+        self.assertEqual(5111, come_back_as(5111))
+        with self.assertRaisesRegex(HarnessError, 'the process 4909 is the one of before'):
+            come_back_as(4909)
+
+    def test_the_death_waits_for_six_open_channels(self):
+        rows = [f'node{n} | Open | {n}x1x1 | 300 000 | sat' for n in range(6)]
+        away_ = rows[:5] + ['node5 | Offline | 5x1x1 | 300 000 | sat']
+        self.assertEqual([True, False, False, False],
+                         [self.s.all_open(r, 6) for r in (rows, rows[:5], away_, rows[:5] + ['Opening | 5x1x1'])])
+
+        def waited(reads):
+            left, ctx = list(reads), types.SimpleNamespace(stand=types.SimpleNamespace(f6=[0] * 5))
+            with mock.patch.object(self.s, 'time', Phone()), \
+                    mock.patch.object(self.s.daily, 'channel_rows', lambda ctx, count: left.pop(0) if len(left) > 1 else left[0]):
+                self.s.wait_all_open(ctx)
+            return len(left)
+        self.assertEqual(1, waited([rows[:5], away_, rows]))
+        with self.assertRaisesRegex(HarnessError, 'not all 6 channels are «Open» in 90 s'):
+            waited([away_])
 
 
 if __name__ == '__main__':

@@ -9,6 +9,8 @@ Enter key and the frame of the focus on buttons and cards, «No» in focus of a 
   stand-in). The controls stand on a page pushed on the app's own stack, the keys are Qt's own events; a held key is a
   press, its repeats marked as such, and a release, as X11 and Wayland send it. The colours of a frame are read from the
   picture of the window.
+- TestTheEndOnAPhone: the same app, isAndroid() true, through the real main() to its end; TestTheNameOnAPhone: a real
+  QGuiApplication made with name_the_program(). What a computer has besides in either is not done on a phone.
 Not measured here: a real keyboard on X11 and Wayland, a platform theme that presses buttons with Enter by itself.
 Expected values: written by hand.
 """
@@ -27,14 +29,15 @@ from tests import test_desktop_start as program
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 _DRIVER = r'''
-import importlib.machinery, importlib.util, json, os, sys, time, traceback
+import importlib.machinery, importlib.util, json, os, signal, sys, time, traceback
 root, folder, args = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
 sys.path.insert(0, root)
 sys.argv = ['run_electrum']
 loader = importlib.machinery.SourceFileLoader('platurum_run_electrum_under_test', os.path.join(root, 'run_electrum'))
 run_electrum = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
 loader.exec_module(run_electrum)
-from PyQt6.QtCore import QCoreApplication, QEvent, QEventLoop, QPoint, QRectF, Qt
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, QEventLoop, QPoint, QRectF, Qt, QTimer
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtQml import QQmlExpression
 from PyQt6.QtTest import QTest
@@ -440,6 +443,31 @@ def back(how):
     return out
 
 
+def end_on_a_phone():
+    """main() to its end: the app is asked to quit from outside, then the person says «Yes». The last part of a run"""
+    out = {}
+    signals = [signal.SIGTERM, signal.SIGHUP]
+    for signum in signals:   # (nohup hands an ignored SIGHUP down)
+        signal.signal(signum, signal.SIG_DFL)
+
+    def in_the_main_loop():
+        out['signals'] = {s.name: 'default' if signal.getsignal(s) == signal.SIG_DFL else 'replaced' for s in signals}
+        QCoreApplication.quit()
+        pump(5, lambda: js('app.activeDialogs.length > 0 && app.activeDialogs[0].opened'))
+        out['asked to quit'] = {'questions': js('app.activeDialogs.map(function(d) { return String(d.title) })'),
+                                'wantClose': app.appController.wantClose, 'visible': window.isVisible()}
+        js('app.activeDialogs.length > 0 && app.activeDialogs[0].doAccept()')
+    QTimer.singleShot(0, in_the_main_loop)
+    guard = QTimer()
+    guard.setSingleShot(True)
+    guard.timeout.connect(lambda: app.exit(3))
+    guard.start(60000)
+    gui.main()
+    assert guard.isActive(), 'the main loop did not end by itself'
+    out['window after the main loop'] = 'deleted' if sip.isdeleted(window) else 'there'
+    return out
+
+
 def run():
     pump(60, lambda: page() is not None and js('app.stack.get(0).m3WalletRoot === true') and not js('app.stack.busy'))
     pump(1)
@@ -454,12 +482,13 @@ def run():
     for what in args['what']:
         part = {'widths': widths, 'keys': keys, 'question': question,
                      'question_on_a_phone': question_on_a_phone, 'log_questions': log_questions, 'contract': contract,
-                     'back': lambda: back('goBack'), 'close': lambda: back('close')}[what]
+                     'back': lambda: back('goBack'), 'close': lambda: back('close'),
+                     'end_on_a_phone': end_on_a_phone}[what]
         try:
             out[what] = part()
         except Exception:   # the other parts still say what they see
             stopped += what + ': ' + traceback.format_exc()
-        if what not in ('back', 'close'):
+        if what not in ('back', 'close', 'end_on_a_phone'):
             close_dialogs()
             js('app.stack.pop(null, 0)')
             still()
@@ -634,6 +663,49 @@ class TestTheWindow(unittest.TestCase):
                  [1, 0, ['Close Platurum?']]]
         self.assertEqual([[None, *s] for s in steps] + [[True, False]], self.computer['back'])
         self.assertEqual([[False, *s] for s in steps] + [[True, False]], self.phone['close'])
+
+
+class TestTheEndOnAPhone(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        seen = play('end_on_a_phone', desktop=False, android=True)
+        assert seen['android'] is True, seen
+        cls.seen = seen['end_on_a_phone']
+
+    def test_the_signals_are_left_alone(self):
+        self.assertEqual({'SIGTERM': 'default', 'SIGHUP': 'default'}, self.seen['signals'])
+
+    def test_a_request_to_quit_asks_the_person(self):
+        """as the back button does; on a computer it ends the program without a question"""
+        self.assertEqual({'questions': ['Close Platurum?'], 'wantClose': False, 'visible': True},
+                         self.seen['asked to quit'])
+
+    def test_the_window_outlives_the_main_loop(self):
+        """it is on the screen until the daemon has saved the wallets (leave_android_screen, BR-106)"""
+        self.assertEqual('there', self.seen['window after the main loop'])
+
+
+_NAMES = r'''
+import json, sys
+sys.path.insert(0, sys.argv[1])
+sys.argv = ['main.py', 'more']
+from electrum import platform
+from electrum.gui import qml
+platform.is_android = lambda: True
+app = qml.QGuiApplication(qml.name_the_program())
+print('JSON ' + json.dumps([app.applicationName(), app.applicationDisplayName(), app.arguments()]))
+'''
+
+
+class TestTheNameOnAPhone(unittest.TestCase):
+
+    def test_qt_names_the_app_as_ever(self):
+        """by its script: nobody tells Qt another name"""
+        proc = subprocess.run([sys.executable, '-c', _NAMES, ROOT], cwd=ROOT, capture_output=True, text=True, timeout=120,
+                              env=dict(os.environ, QT_QPA_PLATFORM='offscreen'))
+        self.assertEqual(['JSON ["main.py", "main.py", ["main.py", "more"]]'],
+                         [x for x in proc.stdout.splitlines() if x.startswith('JSON ')], proc.stderr[-4000:])
 
 
 if __name__ == '__main__':

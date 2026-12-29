@@ -4,7 +4,8 @@ Behaviour: the real `run_electrum` (loaded as a module as in test_android_start_
 this uses) with its real main() and read_config() over a real data folder.
 - TestTheApp (C4): the app on Android starts with the defaults over an empty, a cut, a zeroed, a non-text and a non-dict
   config; the damaged file is kept byte for byte; a second damage does not overwrite the first copy; the wallets are
-  listed; a start with a whole config renames nothing; the leftovers of killed saves go.
+  listed; a start with a whole config renames nothing; the leftovers of killed saves go, also beside the lockfile that a
+  killed app leaves.
 - TestUnreadable (C5): a file that cannot be read, or cannot be set aside: today's error, nothing renamed or written.
 - TestTheComputer: the same app on a computer starts with the defaults, too; a killed save's leftover goes unless the app
   may be open already.
@@ -20,7 +21,7 @@ from unittest import mock
 
 from electrum import channel_watch, gossip_catch_up, util
 from electrum.channel_watch import ChannelWatchStore, store_path
-from electrum.daemon import Daemon
+from electrum.daemon import Daemon, get_lockfile
 from electrum.simple_config import SimpleConfig, ConfigFileDamaged
 
 from . import test_android_start_gossip as android
@@ -93,6 +94,20 @@ class TestTheApp(_Damaged):
                     f.write(b'{')
                 self.start(argument)
                 self.assertEqual(before if removed else dict(before, **{'config.tmp.7': b'{'}), self.files())
+
+    def test_the_lockfile_of_a_killed_app_keeps_no_leftover(self):
+        """Android runs the app once, so the lockfile says only that the last one was killed, as after every kill (on a
+        computer it may belong to an app that is saving right now: TestTheComputer)"""
+        before = self.files()
+        lockfile = os.path.join(self.electrum_path, 'daemon')
+        for path, content in ((lockfile, "('tcp', ('127.0.0.1', 45678), 1798500000.5)"),
+                              (os.path.join(self.electrum_path, 'config.tmp.7'), '{')):
+            with open(path, 'w') as f:
+                f.write(content)
+        _options, config, _stopped = self.start(None)
+        self.assertEqual(before, self.files())
+        self.assertEqual(lockfile, get_lockfile(config))   # the file above is the one the app would look at
+        self.assertTrue(os.path.exists(lockfile))
 
     def test_were_settings_reset(self):
         def reset() -> bool:

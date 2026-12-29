@@ -5,8 +5,8 @@
 #   make -C contrib/platurum/tests test-full [REF=<commit>] [OUT=/abs/dir] [SHARDS=<fewer than the cap>]
 #                                   the whole tests/ in containers (the cap: SHARD_CAP in run-tests.sh), under the queue
 #                                   and then the machine's heavy-work lock (APK builds, the emulator)
-#   make -C contrib/platurum/tests test-files FILES="tests/test_x.py tests/qml/test_y.py" [REF=…] [OUT=…]
-#                                   the given test files in up to four containers, under the queue only
+#   make -C contrib/platurum/tests test-files FILES="tests/test_x.py tests/qml/test_y.py" [REF=…] [OUT=…] [SHARDS=1]
+#                                   the given test files in up to four containers (SHARDS=1: all in one), under the queue only
 #   make -C contrib/platurum/tests test-lock-cell
 #                                   the proving cell of the queue (host: systemd, flock, docker; temporary lock files)
 #   make -C contrib/platurum/tests regtest [CASES="TestLightningAB test_watchtower"] [OUT=/abs/dir] [NOT_FOR_FORK=run]
@@ -65,7 +65,7 @@ test-full:
 
 test-files:
 	@[ -n '$(FILES)' ] || { echo 'test-files: give FILES="tests/test_x.py ..."' >&2; exit 2; }
-	bash run-tests.sh files $(if $(REF),--ref '$(REF)') $(if $(OUT),--out '$(OUT)') -- $(FILES)
+	bash run-tests.sh files $(if $(REF),--ref '$(REF)') $(if $(OUT),--out '$(OUT)') $(if $(SHARDS),--shards '$(SHARDS)') -- $(FILES)
 
 test-lock-cell:
 	bash heavy-lock.sh check

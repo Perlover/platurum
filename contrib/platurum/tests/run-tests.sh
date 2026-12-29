@@ -3,14 +3,15 @@
 # project's test queue (scripts/test-lock, the project's own copy of the wrapper) — called by make -C contrib/platurum/tests.
 #
 #   run-tests.sh full  [--ref REF] [--out DIR] [--shards N]     the whole `tests/` in N containers (at most SHARD_CAP)
-#   run-tests.sh files [--ref REF] [--out DIR] <path>…          the given test files, dirs or node ids, ONE container
+#   run-tests.sh files [--ref REF] [--out DIR] [--shards N] <path>…   the given test files, dirs or node ids, in up to
+#                                                               FILES_SHARD_CAP containers (one path never splits)
 #
 #   --ref REF   test a commit (git archive REF); default: the checkout holding this script as it is now — HEAD + the
 #               working diff + untracked files under electrum, tests, contrib (a snapshot taken at the call: a run that
 #               waits in the queue tests what its caller had)
 #   --out DIR   where the run's directory goes (logs, shard lists, run.events); default: a new mktemp -d under $TMPDIR.
 #               A DIR a live run is using is refused.
-#   --shards N  fewer containers: min(N, SHARD_CAP) — it can only lower the cap
+#   --shards N  fewer containers: min(N, the mode's cap) — it can only lower the cap
 #   PLATURUM_TEST_MEMORY=<size>  (environment, e.g. 3g) ADDS a memory limit to every container — it only tightens;
 #               it stays in a session's environment and binds every later run of that session
 #   PLATURUM_LOCK, PLATURUM_LOCK_WAIT  the heavy-work lock and its wait (heavy-lock.sh)
@@ -31,12 +32,16 @@ set -u
 # 125 GB, no swap. No memory budget for one test run is decided yet (the owner's), so the cap stays where it was and
 # no per-container limit is set; PLATURUM_TEST_MEMORY can add one.
 SHARD_CAP=12
+# The cap of a `files` run. It takes the project's queue but not the heavy-work lock, so it stays small: a third of the
+# full run's. Requests of several tracks waited over an hour behind single-container runs of fifteen minutes each on a
+# host with 48 cores and a load of 4 (29.12.2026).
+FILES_SHARD_CAP=4
 
 here=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel) || { echo "run-tests: $here is not inside a git work tree" >&2; exit 2; }
 
 usage() {
-  sed -n '4,5p' "$here/run-tests.sh" >&2
+  sed -n '4,6p' "$here/run-tests.sh" >&2
   echo "run-tests: $1" >&2
   exit 2
 }
@@ -47,7 +52,8 @@ refuse() {
 
 mode=${1:-}
 case "$mode" in full | files) shift ;; *) usage "give full or files" ;; esac
-ref='' out='' shards=$SHARD_CAP paths=()
+[ "$mode" = full ] && cap=$SHARD_CAP || cap=$FILES_SHARD_CAP
+ref='' out='' shards=$cap paths=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --ref) [ "$#" -ge 2 ] || usage "--ref needs a value"; ref=$2; shift ;;
@@ -60,7 +66,7 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 [[ $shards =~ ^[0-9]+$ ]] && [ "$shards" -ge 1 ] || usage "--shards must be a whole number >= 1, got '$shards'"
-[ "$shards" -gt "$SHARD_CAP" ] && shards=$SHARD_CAP
+[ "$shards" -gt "$cap" ] && shards=$cap
 if [ "$mode" = full ]; then
   [ "${#paths[@]}" -eq 0 ] || usage "full takes no paths (files does)"
 else
@@ -156,18 +162,30 @@ snapshot() {
 }
 step snapshot || refuse "the snapshot of the tree failed (the line above) — no test started"
 
-# The shard plan: test files of the snapshot, biggest first, each to the lightest shard; empty shards are dropped
-# (the runner with no file argument would run everything).
-if [ "$mode" = full ]; then
-  python3 -I - "$snap" "$shards" "$rundir" <<'PY' || refuse "no shard plan (no test file under tests/ of the snapshot) — no test started"
+# The shard plan: test files of the snapshot (`files`: the given paths, each once), biggest first, each to the lightest
+# shard; empty shards are dropped (the runner with no file argument would run everything).
+if [ "$mode" = files ]; then
+  for p in "${paths[@]}"; do
+    [ -e "$snap/${p%%::*}" ] || { echo "run-tests: ${p%%::*} is not in the snapshot — no test started" >&2; exit 2; }
+  done
+fi
+python3 -I - "$snap" "$shards" "$rundir" "${paths[@]}" <<'PY' || refuse "no shard plan (no test file under tests/ of the snapshot) — no test started"
 import os, sys
-root, n, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-files = []
-for base, _dirs, names in os.walk(os.path.join(root, 'tests')):
-    for f in names:
-        if f.startswith('test_') and f.endswith('.py'):
-            p = os.path.join(base, f)
-            files.append((os.path.getsize(p), os.path.relpath(p, root)))
+root, n, out, given = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4:]
+
+
+def tests_under(top):
+    if os.path.isfile(top):
+        return [top]
+    return [os.path.join(base, f) for base, _dirs, names in os.walk(top) for f in names
+            if f.startswith('test_') and f.endswith('.py')]
+
+
+if given:
+    files = [(sum(map(os.path.getsize, tests_under(os.path.join(root, rel.split('::')[0])))), rel)
+             for rel in dict.fromkeys(given)]
+else:
+    files = [(os.path.getsize(p), os.path.relpath(p, root)) for p in tests_under(os.path.join(root, 'tests'))]
 shards = [[0, []] for _ in range(n)]
 for size, rel in sorted(files, reverse=True):
     s = min(shards, key=lambda x: x[0])
@@ -181,12 +199,6 @@ print(f'run-tests: {len(files)} test files in {len(used)} shards', file=sys.stde
 if not used:
     sys.exit(1)
 PY
-else
-  for p in "${paths[@]}"; do
-    [ -e "$snap/${p%%::*}" ] || { echo "run-tests: ${p%%::*} is not in the snapshot — no test started" >&2; exit 2; }
-  done
-  printf '%s\n' "${paths[@]}" > "$rundir/shard-0.files"
-fi
 
 if [ "$mode" = full ]; then
   step bash "$here/heavy-lock.sh" prewait || exit $?

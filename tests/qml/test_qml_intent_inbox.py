@@ -9,7 +9,8 @@ the intent a restored activity still carries), and ElectrumQmlApplication.object
 is the Material 3 one (driven by the engine's real sequence: Material 3 fails, the startup error screen loads), with a
 failing lookup of the Java class too (review A3). TestTheWakeUpOnTheRealController builds the REAL QEAppController in a
 subprocess with a Qt core application (its own __init__ makes the wake-up's queued connection, review B1): a wake-up
-from a thread that is not Qt's takes nothing there, and the event loop then takes the link on Qt's main thread. The
+from a thread that is not Qt's takes nothing there, and the event loop then takes the link on Qt's main thread; the same
+where isAndroid() is true and the controller has to look the Java class up by itself. The
 expected values are literals of the plan (the links, the order, the counts of calls), never read from the code.
 
 TestIntentInboxLinters is a linter: it reads IntentInbox.java, CloseExit.java, LaunchMotion.java and main.qml as
@@ -167,6 +168,17 @@ class TestTheTakeGate(unittest.TestCase):
         self.assertEqual([()], c._linksWaiting.emitted)
         self.assertEqual([LINK_B], _emitted(c))
 
+    def test_a_text_without_a_scheme_is_no_link_on_android(self):
+        # only a computer passes everything on: its texts come from the command line, and run_electrum looked at them
+        address, invoice = 'bcrt1qg84kmezl3xxndhf6ge5kl8qfa7w4rqtr0qcmw0', 'lnbcrt10u1pexample'
+        for android, passed_on in ((True, [LINK_A]), (False, [address, LINK_A, invoice])):
+            with self.subTest(android=android):
+                inbox = _Inbox([address, LINK_A, invoice])
+                c = _Controller(inbox, android=android, m3_root=True)
+                c.on_new_intent(object())
+                self.assertEqual(passed_on, _emitted(c))
+                self.assertEqual([], inbox.links)
+
     def test_nothing_taken_while_the_app_closes(self):
         # C3 (check v1 E5): wantClose is set before every Material 3 quit; a wake-up then takes nothing, the link
         # stays for the saved state
@@ -323,8 +335,24 @@ class Marker(QObject):  # posted after a wake-up: once it has run, the wake-up's
     ping = pyqtSignal()
 
 
+inbox = Inbox()
+looked_up = []
+
+
+def autoclass(name):  # jnius: the Java class of that name
+    looked_up.append(name)
+    return {'org.electrum.launch.IntentInbox': inbox}[name]
+
+
+android = sys.argv[6:] == ['android']
+if android:
+    qeapp.platform.is_android = lambda: True
+    qeapp.autoclass = autoclass
+    qeapp.activity = types.SimpleNamespace(bind=lambda **listeners: None)
+    qeapp.systemSdkVersion = 28  # (no shared files to look after)
 controller = qeapp.QEAppController(types.SimpleNamespace(), types.SimpleNamespace(plugins={}))  # the REAL __init__
-controller._link_inbox = inbox = Inbox()  # the lookup's answer (off Android there is no Java class to look up)
+if not android:
+    controller._link_inbox = inbox  # the lookup's answer (off Android there is no Java class to look up)
 emitted = []
 controller.uriReceived.connect(emitted.append)
 marker, seen = Marker(), []
@@ -366,6 +394,8 @@ wake_up()
 out['after_the_wake_up'] = len(inbox.takes)
 run_the_loop()
 out.update(after_the_events=len(inbox.takes), on_the_main_thread=inbox.takes, emitted=emitted, marker=len(seen))
+if android:
+    out['looked_up'] = looked_up
 print('JSON ' + json.dumps(out), flush=True)
 '''
 
@@ -377,21 +407,29 @@ class TestTheWakeUpOnTheRealController(unittest.TestCase):
     thread that is not Qt's (as p4a calls it from Android's UI thread) and the event loop run, all before the root
     exists; the root created through the real objectCreated; a second link, a wake-up, the event loop."""
 
-    def test_a_link_before_the_root_and_a_link_while_the_app_is_open(self):
+    def play(self, *how):
         path = tempfile.mkdtemp(prefix='intent-inbox-data-')
         self.addCleanup(shutil.rmtree, path)
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
-        proc = subprocess.run([sys.executable, '-c', _WAKE_DRIVER, ROOT, path, MATERIAL3, LINK_A, LINK_B],
+        proc = subprocess.run([sys.executable, '-c', _WAKE_DRIVER, ROOT, path, MATERIAL3, LINK_A, LINK_B, *how],
                               capture_output=True, text=True, env=env, timeout=240)
         lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
         if not lines:
             raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-4000:]}')
+        return json.loads(lines[-1][5:])
+
+    def test_a_link_before_the_root_and_a_link_while_the_app_is_open(self):
         # nothing taken before the root, though the loop ran; at the root the first link and the empty answer; none on
         # the waking thread; then, from the event loop, the second link and the empty answer; every take on Qt's main
         # thread; the marker ran once after each run of the loop
         self.assertEqual({'before_the_root': 0, 'at_startup': 2, 'after_the_wake_up': 2, 'after_the_events': 4,
                           'on_the_main_thread': [True, True, True, True], 'emitted': [LINK_A, LINK_B], 'marker': 1},
-                         json.loads(lines[-1][5:]))
+                         self.play())
+
+    def test_on_android_the_controller_finds_the_java_inbox(self):
+        # the same steps; nobody gives the controller an inbox: its own __init__ must leave the place to the Java class
+        seen = self.play('android')
+        self.assertEqual((['org.electrum.launch.IntentInbox'], [LINK_A, LINK_B]), (seen['looked_up'], seen['emitted']))
 
 
 def _read(*parts):

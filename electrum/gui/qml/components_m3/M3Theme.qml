@@ -8,6 +8,22 @@ import org.electrum 1.0
 QtObject {
     id: theme
 
+    // Platurum on a computer. Two plain values, false on a phone; the theme knows no window, so the window that makes it
+    // writes them (main.qml, the only place), everybody else only reads.
+    // desktop: the program was started on a computer (AppController.desktop) — keys, mouse, words, questions
+    property bool desktop: false
+    // wide: and its window has room for a list and a page side by side — the layout, and nothing else
+    property bool wide: false
+
+    // Whether this press of Enter activates the control in focus (M3Button, M3IconButton; M3Card: the Space key, too, which
+    // Qt gives to buttons only). On a computer, the key alone, and only the press itself: a key held down repeats, and must
+    // not go on to press what comes into focus next (that may be a button that pays). There the event ends here either
+    // way, or the platform's own handling of a button's keys could take a repeat; on a phone it goes on as before.
+    function keyActivates(event) {
+        event.accepted = desktop
+        return desktop && !event.isAutoRepeat && (event.modifiers & ~Qt.KeypadModifier) === 0
+    }
+
     // 'system', 'light' or 'dark'; changes apply immediately
     readonly property string mode: Config.m3Theme
 

@@ -2529,6 +2529,10 @@ def add_network_options(parser):
         help="Tolerate invalid merkle proofs from Electrum server")
 
 
+DATADIR_HELP = ("directory of the settings and wallets (default: ~/.platurum, on Windows \"Platurum\" in the application data; "
+                "the directory of Electrum opens with -D ~/.electrum)")
+
+
 def add_global_options(parser, suppress=False):
     group = parser.add_argument_group('global options')
     group.add_argument(
@@ -2536,13 +2540,13 @@ def add_global_options(parser, suppress=False):
         help=argparse.SUPPRESS if suppress else "Set verbosity (log levels)")
     group.add_argument(
         "-D", "--dir", dest="electrum_path",
-        help=argparse.SUPPRESS if suppress else "electrum directory")
+        help=argparse.SUPPRESS if suppress else DATADIR_HELP)
     group.add_argument(
         "-w", "--wallet", dest="wallet_path",
         help=argparse.SUPPRESS if suppress else "wallet path")
     group.add_argument(
         "-P", "--portable", action="store_true", dest="portable", default=False,
-        help=argparse.SUPPRESS if suppress else "Use local 'electrum_data' directory")
+        help=argparse.SUPPRESS if suppress else "Use local 'platurum_data' directory")
     for chain in constants.NETS_LIST:
         group.add_argument(
             f"--{chain.cli_flag()}", action="store_true", dest=chain.config_key(), default=False,
@@ -2579,8 +2583,8 @@ def get_simple_parser():
                     largs.append(e.opt_str)
 
     parser = PassThroughOptionParser()
-    parser.add_option("-D", "--dir", dest="electrum_path", help="electrum directory")
-    parser.add_option("-P", "--portable", action="store_true", dest="portable", default=False, help="Use local 'electrum_data' directory")
+    parser.add_option("-D", "--dir", dest="electrum_path", help=DATADIR_HELP)
+    parser.add_option("-P", "--portable", action="store_true", dest="portable", default=False, help="Use local 'platurum_data' directory")
     for chain in constants.NETS_LIST:
         parser.add_option(f"--{chain.cli_flag()}", action="store_true", dest=chain.config_key(), default=False, help=f"Use {chain.NET_NAME} chain")
     return parser

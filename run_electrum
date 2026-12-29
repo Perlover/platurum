@@ -24,6 +24,8 @@
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import os
+import shlex
+import shutil
 import sys
 
 
@@ -111,6 +113,8 @@ sys._ELECTRUM_RUNNING_VIA_RUNELECTRUM = True  # used by logging.py
 
 from electrum.logging import get_logger, configure_logging  # import logging submodule first
 from electrum import util
+from electrum.bip21 import BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME
+from electrum.lnurl import SUPPORTED_LNURL_SCHEMES
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType
 from electrum import SimpleConfig
 from electrum.simple_config import ConfigFileDamaged, set_aside_damaged_config
@@ -132,6 +136,37 @@ if TYPE_CHECKING:
     import threading
 
 _logger = get_logger(__name__)
+
+
+def own_command() -> str:
+    """Platurum: what to type in a shell to run this very program: an Electrum may be installed beside it, and a command
+    called "electrum" would reach the daemon of that one."""
+    path = sys.argv[0]
+    if is_pyinstaller:
+        path = sys.executable
+    elif is_appimage:
+        # (the variables are inherited: a program started from inside of another AppImage has them, too)
+        appdir = os.environ.get('APPDIR')
+        if not appdir or os.path.commonpath([os.path.realpath(appdir), script_dir]) == os.path.realpath(appdir):
+            return shlex.quote(os.environ['APPIMAGE'])
+    name = os.path.basename(path)
+    found = shutil.which(name)
+    if found and os.path.exists(path) and os.path.samefile(found, path):
+        return shlex.quote(name)
+    return shlex.quote(path if os.path.dirname(path) else os.path.join(os.curdir, path))
+
+
+def own_command_line(config: 'SimpleConfig') -> str:
+    """Platurum: own_command() with the options that choose the data directory, as they were given to this process: without
+    them the advice would lead to the daemon and the wallets of another directory."""
+    options = config.cmdline_options
+    words = [own_command()]
+    if options.get('portable'):
+        words.append('-P')  # (it wins over -D)
+    elif options.get('electrum_path'):
+        words += ['-D', shlex.quote(options['electrum_path'])]
+    words += [f'--{chain.cli_flag()}' for chain in constants.NETS_LIST if options.get(chain.config_key())]
+    return ' '.join(words)
 
 
 # get password routine
@@ -166,7 +201,8 @@ def init_cmdline(config_options, wallet_path, *, rpcserver: bool, config: 'Simpl
 
     if cmd.requires_wallet and not storage.file_exists():
         print_msg("Error: Wallet file not found.")
-        print_msg("Type 'electrum create' to create a new wallet, or provide a path to a wallet with the -w option")
+        print_msg(f"Type '{own_command_line(config)} create' to create a new wallet, "
+                  "or provide a path to a wallet with the -w option")
         sys_exit(1)
 
     # important warning
@@ -285,6 +321,7 @@ async def run_offline_command(config: 'SimpleConfig', config_options: dict, wall
 loop = None  # type: Optional[asyncio.AbstractEventLoop]
 stop_loop = None  # type: Optional[asyncio.Future]
 loop_thread = None  # type: Optional[threading.Thread]
+DAEMON_STOP_WAIT_S = 15  # as the app on Android (gui/qml/__init__.py, STOP_WAIT_S)
 android_default_executor = None  # type: Optional[str]  # BR-110: what main() installed, or why not
 
 
@@ -296,18 +333,32 @@ def sys_exit(i):
     sys.exit(i)
 
 
-def is_phone_app(config_options: dict) -> bool:
-    """Whether these are the options of the app on Android (not of its background services): only main() sets both, a
-    desktop start knows no gui name yet when it first reads the config."""
-    return config_options.get('cmd') == 'gui' and config_options.get(SimpleConfig.GUI_NAME.key()) == 'qml'
+# Platurum: an option of the first of the two looks a computer's start takes at the config: only the plugins' commands
+# are loaded with it, and what is started is not known yet
+FIRST_LOOK = 'first_look'
+
+
+def is_material3_app(config_options: dict, config: Optional[SimpleConfig] = None) -> bool:
+    """Whether these are the options of the app with the Material 3 window: on Android (not its background services) or
+    on a computer. `config` is what was read with them, None for a config file that cannot be read: the gui is then the
+    one of the command line, or the default one."""
+    if config_options.get('cmd') != 'gui' or config_options.get(FIRST_LOOK):
+        return False
+    if config is not None:
+        return config.GUI_NAME == 'qml'
+    return config_options.get(SimpleConfig.GUI_NAME.key(), SimpleConfig.GUI_NAME.get_default_value()) == 'qml'
 
 
 def config_instead_of_damaged(config_options: dict, error: ConfigFileDamaged) -> Optional[SimpleConfig]:
-    """Platurum (BR-694): what the phone goes on with when the config file is damaged, or None: the error stands.
+    """Platurum (BR-694): what the app goes on with when the config file is damaged, or None: the error stands.
     The app keeps the damaged file under another name and starts as on its first start: the person has no shell to
-    repair it, and the wallets are in the same data. The check of the channels changes no file, and without a chosen
-    server makes no network, but can remind the person to open the app."""
-    if is_phone_app(config_options):
+    repair it (or did not start the app from one), and the wallets are in the same data. The check of the channels
+    changes no file, and without a chosen server makes no network, but can remind the person to open the app."""
+    if config_options.get(FIRST_LOOK):
+        # the second look decides, knowing what is started; nothing is written meanwhile
+        return SimpleConfig({**config_options, SimpleConfig.CONFIG_FORGET_CHANGES.key(): True},
+                            read_user_config_function=lambda _path: {})
+    if is_material3_app(config_options):
         try:
             copy_path = set_aside_damaged_config(error.folder)
         except OSError as e:
@@ -333,14 +384,19 @@ def read_config(config_options: dict) -> SimpleConfig:
             config = config_instead_of_damaged(config_options, e)
             if config is None:
                 raise
-        if is_phone_app(config_options):
-            config.remove_leftovers_of_killed_saves()
+        if is_material3_app(config_options, config):
+            # On a computer the app may be open already, and saving right now. A lockfile left by a killed one only
+            # puts this off to the next start.
+            if platform.is_android() or not os.path.exists(daemon.get_lockfile(config)):
+                config.remove_leftovers_of_killed_saves()
         return config
     except Exception as config_error:
         # parse full cmd to find out which UI is being used
         full_config_options = parse_command_line(simple_parser=False)
         if full_config_options.get("cmd") == 'gui':
-            gui_name = full_config_options.get(SimpleConfig.GUI_NAME.key(), 'qt')
+            # (on Android there is no such dialog)
+            default_gui = 'qt' if platform.is_android() else SimpleConfig.GUI_NAME.get_default_value()
+            gui_name = full_config_options.get(SimpleConfig.GUI_NAME.key(), default_gui)
             try:
                 gui = __import__(f'electrum.gui.{gui_name}', fromlist=['electrum'])
                 gui.standalone_exception_dialog(config_error)  # type: ignore
@@ -356,6 +412,7 @@ def parse_command_line(simple_parser=False) -> Dict:
         options, args = parser.parse_args()
         config_options = options.__dict__
         config_options['cmd'] = 'gui'
+        config_options[FIRST_LOOK] = True
     else:
         parser = get_parser()
         args = parser.parse_args()
@@ -376,7 +433,7 @@ def parse_command_line(simple_parser=False) -> Dict:
     if config_options.get('portable'):
         if is_local:
             # running from git clone or local source: put datadir next to main script
-            datadir = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'electrum_data')
+            datadir = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'platurum_data')
         else:
             # Running a binary or installed source. The most generic but still reasonable thing
             # is to use the current working directory. (see #7732)
@@ -384,12 +441,51 @@ def parse_command_line(simple_parser=False) -> Dict:
             #       and we don't want to put the datadir inside a temp dir.
             # note: Re the portable .exe on Windows, when the user double-clicks it, CWD gets set
             #       to the parent dir, i.e. we will put the datadir next to the exe.
-            datadir = os.path.join(os.path.realpath(cwd), 'electrum_data')
+            datadir = os.path.join(os.path.realpath(cwd), 'platurum_data')
         config_options['electrum_path'] = datadir
 
     if not config_options.get('verbosity'):
         warnings.simplefilter('ignore', DeprecationWarning)
     return config_options
+
+
+def why_gui_cannot_start(gui_name: str, config: SimpleConfig) -> Optional[str]:
+    """Platurum: what a computer lacks for this gui, in one line, or None"""
+    import importlib.util
+    if gui_name in ('qt', 'lite', 'classic') and importlib.util.find_spec('electrum.gui.qt') is None:
+        return "Error: the classic interface (qt) is not part of this program. Add '-g qml' to open the Material 3 one."
+    if gui_name == 'qml' and config.NETWORK_OFFLINE:
+        return "Error: the Material 3 interface cannot start with --offline yet."
+    return None
+
+
+def warn_of_reset_settings(config: SimpleConfig) -> None:
+    """Platurum: the window sets a damaged config file aside and says so (config_instead_of_damaged). A daemon started
+    after that has no window to say it in, and goes online with the default settings: without the person's proxy."""
+    if config.were_settings_reset():
+        print_stderr("Warning: the settings file was damaged, so all settings are back to their defaults. "
+                     "A proxy you had set is not used until you set it again.")
+        print_stderr(f"The damaged file is kept in {config.path}. This warning stays until you open the window of Platurum "
+                     "and accept the terms of use.")
+
+
+def let_stop_reach_window(d: 'daemon.Daemon') -> None:
+    """Platurum: the limited RPC server of a window takes one command of the command line, "stop", as the server of a
+    daemon without a window does. Every other command stays closed."""
+    server = d.commands_server
+
+    async def run_stop(config_options):
+        if config_options.get('cmd') != 'stop':
+            raise UserFacingException("error: Platurum is open in its window. The command line can only stop it.")
+        return await server.run_cmdline(config_options)
+    server.register_method('run_cmdline', run_stop)
+
+
+def is_link_for_window(uri: str) -> bool:
+    """Platurum: a payment link by its scheme. Whether it can be paid says the Material 3 window: a person who clicked it
+    in a browser sees no other answer."""
+    schemes = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME, *SUPPORTED_LNURL_SCHEMES)
+    return ':' in uri and uri.split(':', 1)[0].strip().lower() in schemes
 
 
 def main():
@@ -445,7 +541,7 @@ def main():
         channel_watch.set_config_options_for_android_service(config_options)
         # Platurum (BR-192): the app always finds payment routes itself, with the map of the network (the app and both
         # services). An option of the command line: it wins over the config file, which keeps the user's old value
-        # and is not rewritten, and the setting cannot be changed while the app runs. The desktop reads the file.
+        # and is not rewritten, and the setting cannot be changed while the app runs. This app on a computer: below.
         config_options[SimpleConfig.LIGHTNING_USE_GOSSIP.key()] = True
     else:
         # save sys args for next parser
@@ -462,6 +558,11 @@ def main():
         # re-parse command line
         sys.argv = saved_sys_argv[:]
         config_options = parse_command_line()
+        if is_material3_app({SimpleConfig.GUI_NAME.key(): tmp_config.GUI_NAME, **config_options}):
+            # as on Android, above; the other guis, the daemon and the command line read the file
+            config_options[SimpleConfig.LIGHTNING_USE_GOSSIP.key()] = True
+            # and what tells the window that it is the program on a computer (QEAppController.desktop)
+            config_options['desktop'] = True
 
     config = read_config(config_options)
     cmdname = config.get('cmd')
@@ -474,6 +575,7 @@ def main():
     #       to not-yet-evaluated strings.
     # Note: the CLI is intentionally always non-localized.
     # Note: Some unit tests might rely on the default non-localized strings.
+    gui_name = None
     if cmdname == 'gui':
         gui_name = config.GUI_NAME
         lang = config.LOCALIZATION_LANGUAGE
@@ -500,12 +602,21 @@ def main():
     uri = config_options.get('url')
     if uri and not (pi := PaymentIdentifier(None, uri)).is_valid():
         # Platurum (BR-567, plan v2 D6): a login link (LNURL-auth) gets its honest sentence, not «unknown command»
-        print_stderr(pi.get_error() if pi.type == PaymentIdentifierType.LNURLAUTH else f'unknown command: {uri}')
+        is_login = pi.type == PaymentIdentifierType.LNURLAUTH
+        if is_login or gui_name != 'qml' or not is_link_for_window(uri):
+            print_stderr(pi.get_error() if is_login else f'unknown command: {uri}')
+            sys.exit(1)
+
+    if gui_name and not platform.is_android() and (problem := why_gui_cannot_start(gui_name, config)):
+        print_stderr(problem)
         sys.exit(1)
 
     if sys.platform == "linux" and not config.DISABLE_MEMORY_HARDENING_LINUX:
         import electrum.harden_memory_linux
         electrum.harden_memory_linux.set_dumpable_safe(False)
+
+    if cmdname == 'daemon':
+        warn_of_reset_settings(config)
 
     if cmdname == 'daemon' and config.get("detach"):
         # detect lockfile.
@@ -513,7 +624,7 @@ def main():
         lockfile = daemon.get_lockfile(config)
         if os.path.exists(lockfile):
             print_stderr("Daemon already running (lockfile detected).")
-            print_stderr("Run 'electrum stop' to stop the daemon.")
+            print_stderr(f"Run '{own_command_line(config)} stop' to stop the daemon.")
             sys.exit(1)
         # Initialise rpc credentials to random if not set yet. This would normally be done
         # later anyway, but we need to avoid the two sides of the fork setting conflicting random creds.
@@ -594,6 +705,8 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             # When running in GUI mode, only start a limited minimal RPC server, to limit attack surface.
             only_minimal_jsonrpc = not constants.net.TESTNET
             d = daemon.Daemon(config, fd, start_network=False, only_minimal_jsonrpc=only_minimal_jsonrpc)
+            if only_minimal_jsonrpc and not is_android and config.GUI_NAME == 'qml':
+                let_stop_reach_window(d)
             if is_android:
                 _logger.info(f'default executor: {android_default_executor}')
             try:
@@ -616,8 +729,15 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
                         leave_android_screen(d)
                     except Exception:
                         _logger.exception('closing: the window could not leave the screen')
+                elif not d._stopped_event.wait(DAEMON_STOP_WAIT_S):
+                    # Platurum: when the daemon stops first and takes the window along (the command "stop"), it is still
+                    # saving the wallets and has its lockfile to remove
+                    _logger.warning(f'the daemon did not stop within {DAEMON_STOP_WAIT_S} s')
                 sys_exit(0)
         else:
+            if config_options.get('wallet_path'):
+                # the running program has another working directory
+                config_options = {**config_options, 'wallet_path': os.path.abspath(config.get_wallet_path())}
             try:
                 result = daemon.request(config, 'gui', (config_options,))
             except JsonRPCError as e:
@@ -656,7 +776,7 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             try:
                 result = daemon.request(config, 'run_cmdline', (config_options,), timeout)
             except daemon.DaemonNotRunning:
-                print_msg("Daemon not running; try 'electrum daemon -d'")
+                print_msg(f"Daemon not running; try '{own_command_line(config)} daemon -d'")
                 if not cmd.requires_network:
                     print_msg("To run this command without a daemon, use --offline")
                 if cmd.name == "stop":  # remove lockfile if it exists, as daemon looks dead
@@ -684,7 +804,7 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             lockfile = daemon.get_lockfile(config)
             if os.path.exists(lockfile):
                 print_stderr("Daemon already running (lockfile detected)")
-                print_stderr("Run 'electrum stop' to stop the daemon.")
+                print_stderr(f"Run '{own_command_line(config)} stop' to stop the daemon.")
                 print_stderr("Run this command without --offline to interact with the daemon")
                 sys_exit(1)
             init_cmdline(config_options, wallet_path, rpcserver=False, config=config)

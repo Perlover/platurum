@@ -24,6 +24,7 @@ MessageDialog {
     id: dialog
 
     yesno: true
+    safeButton: noButton   // (this file's own: the «No» of MessageDialog is not in the window)
 
     property bool collecting: false  // written by the backend
     property string collectingText   // written by the backend: its own string, "Collecting the log..."

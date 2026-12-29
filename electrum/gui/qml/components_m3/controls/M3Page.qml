@@ -22,7 +22,22 @@ Page {
     // keeps off it as long as there is another place (NotificationPopup._place)
     property Item mainButton: null
 
-    // return true when the page consumed the Android back button (see main.qml onClosing)
+    // Platurum on a computer: what a page tells the window around it (its list and its right pane). The page sets the first
+    // three for itself, the window reads them; the defaults say «nothing special», and a phone reads none of them.
+    // The body of a page that is a list: in a wide window it stands in the pane of lists, taken there by its `parent` and
+    // brought back when the window gets narrow. null: the page has none and stays whole
+    property Item listBody: null
+    // Something was typed or chosen here that is kept nowhere else: the page is not closed without a question. A page with
+    // fields binds its own comparison with what they held at first (a pasted text and a moved slider count)
+    property bool holdsInput: false
+    // Nobody else's action takes the page away — a click in the list, a link from outside: an unfinished or running
+    // payment, money still to be claimed. The person can always close it
+    property bool stays: false
+    // Set by the window, not by the page: the page stands in the right pane because nothing is open there, outside of the
+    // stack (so it has no way back), and leaves out its buttons at the bottom
+    property bool atRest: false
+
+    // return true when the page consumed the Android back button (see main.qml goBack)
     function handleBack() {
         return false
     }

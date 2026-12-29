@@ -4,9 +4,12 @@ Behaviour: the real `run_electrum` (loaded as a module as in test_android_start_
 this uses) with its real main() and read_config() over a real data folder.
 - TestTheApp (C4): the app on Android starts with the defaults over an empty, a cut, a zeroed, a non-text and a non-dict
   config; the damaged file is kept byte for byte; a second damage does not overwrite the first copy; the wallets are
-  listed; a start with a whole config renames nothing; the leftovers of killed saves go.
+  listed; a start with a whole config renames nothing; the leftovers of killed saves go, also beside the lockfile that a
+  killed app leaves.
 - TestUnreadable (C5): a file that cannot be read, or cannot be set aside: today's error, nothing renamed or written.
-- TestTheOthers (C6): the background catch-up on gossip, the command line, the daemon and the desktop's gui keep today's
+- TestTheComputer: the same app on a computer starts with the defaults, too; a killed save's leftover goes unless the app
+  may be open already.
+- TestTheOthers (C6): the background catch-up on gossip, the command line, the daemon and the classic gui keep today's
   error and rename nothing; the background check of the channels goes on without the file, changes nothing, makes no
   network and still reminds.
 Expected values: written by hand.
@@ -18,7 +21,7 @@ from unittest import mock
 
 from electrum import channel_watch, gossip_catch_up, util
 from electrum.channel_watch import ChannelWatchStore, store_path
-from electrum.daemon import Daemon
+from electrum.daemon import Daemon, get_lockfile
 from electrum.simple_config import SimpleConfig, ConfigFileDamaged
 
 from . import test_android_start_gossip as android
@@ -92,6 +95,20 @@ class TestTheApp(_Damaged):
                 self.start(argument)
                 self.assertEqual(before if removed else dict(before, **{'config.tmp.7': b'{'}), self.files())
 
+    def test_the_lockfile_of_a_killed_app_keeps_no_leftover(self):
+        """Android runs the app once, so the lockfile says only that the last one was killed, as after every kill (on a
+        computer it may belong to an app that is saving right now: TestTheComputer)"""
+        before = self.files()
+        lockfile = os.path.join(self.electrum_path, 'daemon')
+        for path, content in ((lockfile, "('tcp', ('127.0.0.1', 45678), 1798500000.5)"),
+                              (os.path.join(self.electrum_path, 'config.tmp.7'), '{')):
+            with open(path, 'w') as f:
+                f.write(content)
+        _options, config, _stopped = self.start(None)
+        self.assertEqual(before, self.files())
+        self.assertEqual(lockfile, get_lockfile(config))   # the file above is the one the app would look at
+        self.assertTrue(os.path.exists(lockfile))
+
     def test_were_settings_reset(self):
         def reset() -> bool:
             return SimpleConfig({'electrum_path': self.electrum_path}).were_settings_reset()
@@ -132,6 +149,61 @@ class TestUnreadable(_Damaged):
         self.assertEqual({'config': b''}, self.files())
 
 
+class TestTheComputer(_Damaged):
+
+    def start_here(self, *argv) -> SimpleConfig:
+        """main() on a computer up to its language; the config it went on with"""
+        read, configs = RUN_ELECTRUM.read_config, []
+
+        def read_config(options):
+            configs.append(read(options))
+            return configs[-1]
+        with self.common(['run_electrum', *argv, '-D', self.electrum_path]), \
+                mock.patch('electrum.platform.is_android', return_value=False), \
+                mock.patch.object(RUN_ELECTRUM, 'read_config', side_effect=read_config), \
+                mock.patch.object(RUN_ELECTRUM, 'set_language', side_effect=android._Stopped('language')):
+            with self.assertRaises(android._Stopped):
+                RUN_ELECTRUM.main()
+        self.assertEqual(2, len(configs))
+        return configs[-1]
+
+    def test_every_damage_is_set_aside_and_the_app_starts_with_the_defaults(self):
+        expected = {}
+        for i, (name, data) in enumerate(DAMAGED.items(), 1):
+            with self.subTest(name):
+                self.damage(data)
+                config = self.start_here(*([] if i % 2 else ['gui', '-g', 'qml']))
+                self.assertEqual({'config_version': 3}, config.user_config)
+                expected[f'config.damaged.{i}'] = data
+                self.assertEqual(expected, self.files())
+                self.assertTrue(config.were_settings_reset())
+        self.assertEqual(5, len(expected))
+
+    def test_help_changes_no_file(self):
+        self.damage(DAMAGED['cut'])
+        with self.common(['run_electrum', '--help', '-D', self.electrum_path]), mock.patch('sys.stdout'), \
+                mock.patch('electrum.platform.is_android', return_value=False), self.assertRaises(SystemExit) as cm:
+            RUN_ELECTRUM.main()
+        self.assertEqual(0, cm.exception.code)
+        self.assertEqual({'config': DAMAGED['cut']}, self.files())
+
+    def test_leftovers_of_killed_saves(self):
+        """another process of the app may be in the middle of a save: its lockfile keeps every leftover"""
+        whole = self.files()
+        lockfile = os.path.join(self.electrum_path, 'daemon')
+        for argv, locked, removed in (([], True, False), (['gui', '-g', 'text'], False, False), ([], False, True)):
+            with self.subTest(argv=argv, locked=locked):
+                with open(os.path.join(self.electrum_path, 'config.tmp.7'), 'wb') as f:
+                    f.write(b'{')
+                if locked:
+                    with open(lockfile, 'w'):
+                        pass
+                self.start_here(*argv)
+                self.assertEqual(whole if removed else dict(whole, **{'config.tmp.7': b'{'}), self.files())
+                if locked:
+                    os.unlink(lockfile)
+
+
 class TestTheOthers(_Damaged):
 
     async def asyncTearDown(self):
@@ -149,7 +221,7 @@ class TestTheOthers(_Damaged):
 
     def test_the_desktop_keeps_the_error(self):  # C6
         self.damage(DAMAGED['cut'])
-        for argv in (['getconfig', 'use_gossip'], ['daemon'], ['gui'], ['gui', '-g', 'qml']):
+        for argv in (['getconfig', 'use_gossip'], ['daemon'], ['gui', '-g', 'qt'], ['gui', '-g', 'text']):
             with self.subTest(argv=argv):
                 argv = ['run_electrum', *argv, '-D', self.electrum_path]
                 shown = mock.Mock()

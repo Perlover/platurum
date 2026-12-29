@@ -8,6 +8,8 @@ import QtQuick.Controls
 // its start with `alignLeft`; sizes capped by the item; the icon placed on whole pixels, the text where the
 // arithmetic puts it), so a button looks as it did with IconLabel. `leftPadding` and `rightPadding` are IconLabel's:
 // room kept free beside the pair (a menu item keeps it for its check mark and for the arrow of a sub-menu).
+// `wrapLabel` (BR-795; M3Button): a text wider than its room goes on in a second line, then elides; the implicit width stays
+// the one of the text in one line. A text that fits, or has a word wider than the room, is laid out as without it.
 // Not implemented, and used by no place: `display: AbstractButton.TextUnderIcon` (the text stays beside the icon)
 // and the underline of a mnemonic (`&x`: the '&' is taken out of the text, the letter is not underlined).
 Item {
@@ -24,6 +26,7 @@ Item {
     property bool mirrored: false
     property int display: AbstractButton.TextBesideIcon
     property bool alignLeft: false
+    property bool wrapLabel: false
     property real leftPadding: 0
     property real rightPadding: 0
 
@@ -37,6 +40,8 @@ Item {
     readonly property real _iconHeight: _hasIcon ? Math.min(icon.implicitHeight, height) : 0
     readonly property real _gap: _hasIcon && _hasText ? spacing : 0
     readonly property real _textWidth: _hasText ? Math.min(_labelWidth, _room - _iconWidth - _gap) : 0
+    readonly property bool _tooWide: wrapLabel && _textWidth > 0 && _textWidth < _labelWidth
+    readonly property bool _wraps: _tooWide && words.item !== null && words.item.contentWidth <= _textWidth
     readonly property real _textHeight: _hasText ? Math.min(label.implicitHeight, height) : 0
     readonly property real _pairWidth: _iconWidth + _gap + _textWidth
     readonly property real _pairHeight: Math.max(_iconHeight, _textHeight)
@@ -60,18 +65,34 @@ Item {
         mono: root.mono
     }
 
+    // the same text broken between its words only: wider than its room when one word is
+    Loader {
+        id: words
+        active: root._tooWide
+        visible: false
+        sourceComponent: Text {
+            width: root._textWidth
+            text: label.text
+            font: root.font
+            wrapMode: Text.WordWrap
+        }
+    }
+
     Text {
         id: label
         visible: root._hasText
         x: root._pairX + (root.mirrored ? 0 : root._pairWidth - root._textWidth)
         y: root._pairY + root._pairHeight / 2 - root._textHeight / 2
         width: root._textWidth
-        height: root._textHeight
+        // (while it wraps: its own height — the height of an eliding text decides how many lines it has: a binding loop)
+        height: root._wraps ? undefined : root._textHeight
         // as IconLabel: a single '&' marks a mnemonic and is not shown, '&&' is an ampersand
         text: root.text.replace(/&(&?)/g, '$1')
         font: root.font
         color: root.color
         elide: Text.ElideRight
+        wrapMode: root._wraps ? Text.WordWrap : Text.NoWrap
+        maximumLineCount: root._wraps ? 2 : undefined
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: root.alignLeft ? Text.AlignLeft : Text.AlignHCenter
     }

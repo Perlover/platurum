@@ -5,6 +5,8 @@ import QtQuick.Controls.Material
 // Material 3 button. variant: 'filled' | 'tonal' | 'outlined' | 'text'; size: 40 or 56; shape: 'full' | 'large'.
 // Own background with a state layer (Material.background on a Button is not drawn reliably in
 // Qt 6.10, and the Material ripple lives in the private Material.impl module).
+// A label wider than the button goes on in a second line and the button grows with it (BR-795);
+// not with `wrapLabel: false`, where the place has no room for that.
 // The icon is asked by name (`iconName`, 18 dp, before the text) and drawn by M3Icon in the colour of the text.
 Button {
     id: root
@@ -13,6 +15,7 @@ Button {
     property int size: 40
     property string shape: 'full'
     property string iconName
+    property bool wrapLabel: true
     // the mode of the icon (M3Icon.mono): one colour on the coloured container of a filled or tonal button; an
     // outlined or text button stands on neutral ground. A disabled button always shows it in one colour
     property bool iconMono: variant === 'filled' || variant === 'tonal'
@@ -65,6 +68,7 @@ Button {
         iconSize: 18
         mono: root.iconMono
         text: root.text
+        wrapLabel: root.wrapLabel
         font: root.font
         color: root._fg
     }

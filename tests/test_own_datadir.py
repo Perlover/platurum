@@ -164,11 +164,17 @@ class TestUserDir(unittest.TestCase):
                     name, {'ELECTRUMDIR': '/somewhere/else', 'HOME': '/home/user', 'APPDATA': r'C:\R'}, join))
 
     def test_android_keeps_the_directory_of_its_package(self):
+        # the app, and its two services in processes of their own (electrum/gossip_catch_up.py, electrum/channel_watch.py):
+        # one that looked elsewhere would find no wallet and check nothing, without a word
         files_dir = types.SimpleNamespace(getPath=lambda: '/data/user/0/app.example/files')
         context = types.SimpleNamespace(getFilesDir=lambda: files_dir)
-        with mock.patch.dict(os.environ, {'ANDROID_DATA': '/data', 'HOME': '/data/user/0/app.example'}, clear=True), \
-                mock.patch('electrum.util.get_android_context', return_value=context):
-            self.assertEqual('/data/user/0/app.example/files/data', util.user_dir())
+        for service in (None, 'gossip_catch_up', 'channel_watch'):
+            environ = {'ANDROID_DATA': '/data', 'HOME': '/data/user/0/app.example'}
+            if service:
+                environ['PYTHON_SERVICE_ARGUMENT'] = service
+            with self.subTest(service), mock.patch.dict(os.environ, environ, clear=True), \
+                    mock.patch('electrum.util.get_android_context', return_value=context):
+                self.assertEqual('/data/user/0/app.example/files/data', util.user_dir())
 
 
 class _Run(ElectrumTestCase):

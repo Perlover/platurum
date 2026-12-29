@@ -183,7 +183,12 @@ Component {
         Column {
             x: 20; y: 20
             spacing: 20
-            M3Button { objectName: 'filled'; text: 'Filled'; onClicked: scene.note(objectName) }
+            Item {   // what the button in it leaves of the Enter key
+                width: 200; height: 48
+                Keys.onReturnPressed: scene.note('Return went on')
+                Keys.onEnterPressed: scene.note('Enter went on')
+                M3Button { objectName: 'filled'; text: 'Filled'; onClicked: scene.note(objectName) }
+            }
             M3Button { objectName: 'big'; text: 'Big'; variant: 'tonal'; size: 56; onClicked: scene.note(objectName) }
             M3IconButton { objectName: 'icon'; iconName: 'close'; onClicked: scene.note(objectName) }
             M3Card {
@@ -296,6 +301,26 @@ def keys():
         focus('inner')   # (a control that has the focus already keeps the reason of it)
         focus(name)
         out['pixels'][name] = column(by_name(name), rows)
+    return out
+
+
+def log_questions():
+    """the two questions about the log have buttons of their own"""
+    out = {}
+    for name in ('ShareLogDialog', 'FullLogConsentDialog'):
+        dialog = js('Qt.createComponent(Qt.resolvedUrl("%s.qml")).createObject(app)' % name)
+        answers = []
+        dialog.accepted.connect(lambda: answers.append('accepted'))
+        dialog.rejected.connect(lambda: answers.append('rejected'))
+        dialog.open()
+        assert pump(5, lambda: dialog.property('opened'))
+        pump(1.2)   # (the consent of the second is armed a second after it opened)
+        out[name] = [in_focus()]
+        press(RETURN)
+        pump(1, lambda: not dialog.property('visible'))
+        out[name].append(answers)
+        dialog.close()
+        pump(1, lambda: not dialog.property('visible'))
     return out
 
 
@@ -428,7 +453,7 @@ def run():
     stopped = ''
     for what in args['what']:
         part = {'widths': widths, 'keys': keys, 'question': question,
-                     'question_on_a_phone': question_on_a_phone, 'contract': contract,
+                     'question_on_a_phone': question_on_a_phone, 'log_questions': log_questions, 'contract': contract,
                      'back': lambda: back('goBack'), 'close': lambda: back('close')}[what]
         try:
             out[what] = part()
@@ -510,7 +535,7 @@ class TestTheWindow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.computer = play('widths', 'contract', 'keys', 'question', 'back', desktop=True)
+        cls.computer = play('widths', 'contract', 'keys', 'question', 'log_questions', 'back', desktop=True)
         cls.phone = play('widths', 'contract', 'keys', 'question_on_a_phone', 'close', desktop=False)
 
     def test_the_two_words(self):
@@ -575,10 +600,11 @@ class TestTheWindow(unittest.TestCase):
     def test_keys_and_frame_on_a_phone(self):
         seen = self.phone['keys']
         never = {'filled': [], 'big': [], 'icon': []}
-        self.assertEqual(never, seen['enter'])
-        self.assertEqual(never, seen['keypad'])
+        # Enter is nothing to a button, and goes on to what is around it
+        self.assertEqual(dict(never, filled=['Return went on']), seen['enter'])
+        self.assertEqual(dict(never, filled=['Enter went on']), seen['keypad'])
         self.assertEqual({'filled': ['filled'], 'big': ['big'], 'icon': ['icon']}, seen['space'])
-        self.assertEqual(never, seen['held'])
+        self.assertEqual(dict(never, filled=6 * ['Return went on']), seen['held'])
         self.assertEqual(never, seen['framed'])
         self.assertEqual(['filled', 'big', 'icon', 'inner', 'asks', 'the arrow of the top bar', 'filled'],
                          seen['tab'])
@@ -592,6 +618,11 @@ class TestTheWindow(unittest.TestCase):
         self.assertEqual('Yes', seen['tab'])
         self.assertEqual([['accepted'], 0], seen['yes'])
         self.assertEqual([[], 1], seen['message'])
+
+    def test_the_questions_about_the_log_on_a_computer(self):
+        self.assertEqual({'ShareLogDialog': ['shareLogNo', ['rejected']],
+                          'FullLogConsentDialog': ['fullLogConsentCancel', ['rejected']]},
+                         self.computer['log_questions'])
 
     def test_a_question_on_a_phone(self):
         # as before: the dialog itself has the focus, none of its buttons, and Enter answers nothing

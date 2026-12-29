@@ -7,7 +7,7 @@ import QtQuick.Controls.Material
 // result by a signal (accepted, finalizer, ...), so the callers keep the classic API (createObject, open,
 // accepted.connect, doAccept/doReject/doClose). Built on M3DialogBase: it is in app.activeDialogs (the Android
 // back button closes it, unless allowClose is false) and shrinks with the keyboard (keyboardFreeZone).
-// Top bar (64, surface): close button (X) on the left -> doReject(), the title (titleLarge), the optional
+// Top bar (64, surface): close button (X) on the left -> askClose(), the title (titleLarge), the optional
 // `headerActions` (icon buttons) and the main action as a text button (`actionText`, `actionEnabled`) on the
 // right -> actionTriggered(), then doAccept() unless `acceptOnAction` is false. Without `actionText` the main
 // action, if any, is a button inside the content (as the classic screens with a bottom button).

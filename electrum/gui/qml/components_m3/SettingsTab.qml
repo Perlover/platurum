@@ -717,7 +717,7 @@ Item {
                 var closeApp = dialog._closeApp
                 destroy()
                 if (closeApp) {
-                    // same path as the confirmation of "Close Platurum?" in onClosing (main.qml)
+                    // same path as the confirmation of "Close Platurum?" in goBack() (main.qml)
                     AppController.wantClose = true
                     app.close()
                 }

@@ -975,10 +975,13 @@ class TestTheApi(_Case):
         self.add_place(lw, self.file())
         b = self.make(lw, Hanging(self.dir))
         await self.until(lambda: 'f1' in b._writers)
+        b.io_stall = 60.0
         await asyncio.sleep(0.2)
         threads = b.threads()
         t0 = time.monotonic()
-        QEChannelBackup.stop_all(deadline=3.0)
+        # its read hangs: 3 s of waiting for what is under way (BR-794), the rest of the 5 s for the joins; as in the app, not on the
+        # thread of the asyncio loop, which the round of the quit needs
+        await asyncio.to_thread(QEChannelBackup.stop_all)
         self.assertEqual([], [t.name for t in threads if t.is_alive()])
         self.assertLess(time.monotonic() - t0, 10)  # a hang guard
 

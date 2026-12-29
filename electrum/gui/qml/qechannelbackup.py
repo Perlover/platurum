@@ -1378,6 +1378,11 @@ class _PlaceWriter:
         with self._cond:
             return self._job is not None or (self._running is not None and not self._running.answered)
 
+    def hands_out(self) -> bool:
+        """a job that writes is waiting or under way; a check does not count: it finds the place as it should be, as a rule"""
+        with self._cond:
+            return any(j is not None and not j.answered and j.purpose != 'verify' for j in (self._job, self._running))
+
     def _newer_waiting(self) -> bool:
         with self._cond:
             return self._job is not None
@@ -1542,7 +1547,7 @@ class _PlaceWriter:
         if job.text is not None and job.states is None:  # BR-267 plan v2 D10 (E6, R4): fail closed, and say so
             owner._set_place_error(self.place_id, 'package')
             return PlaceResult(False, 'package')
-        uri = place['uri']
+        uri, failed_before = place['uri'], place.get('error')
         docs = owner.documents
         owner._bind_cloud(place)  # BR-368 (plan v2 D3′): the provider knows the place's account before the first call of this job
         try:
@@ -1587,8 +1592,9 @@ class _PlaceWriter:
             owner._rollback_read(self.place_id, reading, place, lag)
         job.clean = bool(reading is not None and reading.kind == 'records' and verdict.ours_readable and (
             lag or (place.get('written_hash') and reading.hash.hex() == place['written_hash'])))
-        # (a check answers for a place without an error only: another job's write may have failed since this one was made)
-        if job.purpose == 'verify' and not place.get('error') and reading is not None and reading.kind == 'records' \
+        # (a check answers for a place without an error only: another job's write may have failed since this one was made. The error it
+        # had when this job began: a read that takes longer than IO_STALL leaves one itself)
+        if job.purpose == 'verify' and not failed_before and reading is not None and reading.kind == 'records' \
                 and verdict.ours_readable and place.get('written_hash') == reading.hash.hex() \
                 and place.get('written_seq') == reading.seq:
             if place.get('rollback_open'):
@@ -1596,8 +1602,10 @@ class _PlaceWriter:
                 # was not recorded (the wallet stopped in its read-back, the place left and came back): the case is over
                 owner._close_rollback(self.place_id)
             owner._note_finished(self.place_id, uri, reading.hash)
-            owner._place_verified(self.place_id)
-            return PlaceResult(True, None, place.get('written_ts'))
+            if place.get('error') != 'timeout':
+                owner._place_verified(self.place_id)
+                return PlaceResult(True, None, place.get('written_ts'))
+            # (this very read left it, _place_stalled: it goes away below, where the place «holds it already», without a write)
         force = job.purpose == 'rewrite' and verdict.error == 'unreadable'
         if not verdict.write and not force:
             # BR-267 (plan v2 D5, E5): the channel and its node of a stop of rule (г), taken from the reading here,
@@ -1848,14 +1856,15 @@ class QEChannelBackup(QObject):
     @classmethod
     def stop_all(cls, deadline: float = STOP_DEADLINE) -> None:
         """the app's quit: every object stopped, ONE deadline for all the joins (edit E4). BR-794 (fix round 1): the quit is a leave of
-        the app: a wallet in which a record waits makes one round first, and its places without an error are waited for, `quit_wait` at
-        most for all wallets together, inside `deadline`. Nothing waits: not a round, not a moment.
+        the app: a wallet in which a record waits, or is on its way to a place, makes one round first, and its places without an error are
+        waited for, `quit_wait` at most for all wallets together, inside `deadline`. Neither: not a round, not a moment.
         Not covered: a quit in the pause after the last event (DEBOUNCE: no round has seen the calm state yet), and one wallet that is
         unloaded while the app goes on (stop())"""
         objects = list(cls._instances)
         start = time.monotonic()
         end, until = start + deadline, start + min(cls.quit_wait, deadline)
-        waiting = [o for o in objects if o._coordinator is not None and o._again_at is not None and not o._stopping.is_set()]
+        waiting = [o for o in objects if o._coordinator is not None and not o._stopping.is_set()
+                   and (o._again_at is not None or o._has_jobs())]
         for o in objects:
             if o in waiting:
                 o.open_until = until - QUIT_NO_OPEN
@@ -1880,12 +1889,13 @@ class QEChannelBackup(QObject):
         """the round of the last leave is not out yet, or a place without an error still has a job (one that fails gets its error)"""
         if not self._coordinator.is_alive():
             return False
-        if self._leaves_out != self._leaves:
-            return True
+        return self._leaves_out != self._leaves or self._has_jobs()
+
+    def _has_jobs(self) -> bool:
         good = {p['id'] for p in self._store()['places'] if not p.get('error')}
         with self._lock:
             writers = [w for pid, w in self._writers.items() if pid in good]
-        return any(w.busy() for w in writers)
+        return any(w.hands_out() for w in writers)
 
     def threads(self) -> List[threading.Thread]:
         with self._lock:

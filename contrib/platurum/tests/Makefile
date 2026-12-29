@@ -6,7 +6,7 @@
 #                                   the whole tests/ in containers (the cap: SHARD_CAP in run-tests.sh), under the queue
 #                                   and then the machine's heavy-work lock (APK builds, the emulator)
 #   make -C contrib/platurum/tests test-files FILES="tests/test_x.py tests/qml/test_y.py" [REF=…] [OUT=…]
-#                                   the given test files in one container, under the queue only
+#                                   the given test files in up to four containers, under the queue only
 #   make -C contrib/platurum/tests test-lock-cell
 #                                   the proving cell of the queue (host: systemd, flock, docker; temporary lock files)
 #   make -C contrib/platurum/tests regtest [CASES="TestLightningAB test_watchtower"] [OUT=/abs/dir] [NOT_FOR_FORK=run]

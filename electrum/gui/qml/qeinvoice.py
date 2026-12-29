@@ -2,7 +2,7 @@ import copy
 import threading
 from decimal import Decimal
 from enum import IntEnum
-from typing import Optional, Dict, Any, Tuple
+from typing import Optional, Dict, Any, Tuple, List
 from urllib.parse import urlparse
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, QTimer, QVariant
@@ -20,9 +20,9 @@ from electrum.lnchannel import PeerState, ChannelState
 from electrum.lnworker import _payment_failure_text, _FAILED_REFUSED
 from electrum.bitcoin import COIN, address_to_script
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
-from electrum.util import now, InvoiceError
+from electrum.util import now, InvoiceError, parse_max_spend
 
-from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed, qt_event_listener
+from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
@@ -77,9 +77,6 @@ class QEInvoice(QObject, QtEventListener):
     invoiceSaved = pyqtSignal([str], arguments=['key'])
     amountOverrideChanged = pyqtSignal()
     maxAmountMessage = pyqtSignal([str], arguments=['message'])
-    # Platurum (BR-416): the end of a Max estimate, sent from its thread to this object's (Qt) thread — the invoice it
-    # was made for and its result: (sat or None, message), or None when the estimate raised
-    _maxEstimated = pyqtSignal(object, object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -108,7 +105,9 @@ class QEInvoice(QObject, QtEventListener):
 
         # Platurum (BR-416): the invoice the running Max estimate is made for (None: none runs)
         self._max_for = None  # type: Optional[Invoice]
-        self._maxEstimated.connect(self._on_max_estimated)
+
+        # Platurum (BR-822, track second-link plan v2 D4): the wallet's stored invoices that pay the same as this one
+        self._same_payments = []  # type: List[Invoice]
 
         self.register_callbacks()
         self.undo_when_gone()
@@ -140,7 +139,7 @@ class QEInvoice(QObject, QtEventListener):
 
     @qt_event_listener
     def on_event_invoice_status(self, wallet, key, status):
-        if self._wallet and wallet == self._wallet.wallet and key == self.key:
+        if self._wallet and wallet == self._wallet.wallet and (key == self.key or self._note_same_payment(key)):
             self.update_status()
             self.statusChanged.emit()
 
@@ -300,6 +299,61 @@ class QEInvoice(QObject, QtEventListener):
             return False
         return amount.msatsInt > self._lightning_can_send_msat()
 
+    # --- Platurum (BR-822, track second-link plan v2 D4): one link tapped twice makes two on-chain invoices with two ids
+    # (get_id hashes the outputs and the time the link was read): a page follows the PAYMENT, any stored invoice with the
+    # same outputs, not only its own key — so no page offers to pay again what is being paid from another one ---
+    def _pays_the_same(self, other: Optional[Invoice]) -> bool:
+        """on-chain, the same scripts and amounts in the same order (Lightning: the payment hash is the key)"""
+        mine = self._effectiveInvoice
+        if mine is None or other is None or mine.is_lightning() or other.is_lightning():
+            return False
+        return ([(o.scriptpubkey, o.value) for o in mine.get_outputs()]
+                == [(o.scriptpubkey, o.value) for o in other.get_outputs()])
+
+    def _note_same_payment(self, key: str) -> bool:
+        """is the stored invoice `key` the same payment? remembered then: _wallet_status asks it too"""
+        other = self._wallet.wallet.get_invoice(key)
+        if not self._pays_the_same(other):
+            return False
+        if not any(known is other for known in self._same_payments):
+            self._same_payments.append(other)
+        return True
+
+    def _wallet_status(self) -> int:
+        """the wallet's status of this invoice, or, while it is unpaid, that of a stored invoice that pays the same and is
+        being broadcast. The mark of a broadcast is kept with the stored invoice only (wallet.set_broadcasting), on every
+        stored invoice of the address, whatever its amount; it can stay after the broadcast (an invoice mined before
+        the server answered), so it counts only while the wallet itself calls the stored invoice so."""
+        wallet = self._wallet.wallet
+        status = wallet.get_invoice_status(self._effectiveInvoice)
+        if status != PR_UNPAID:
+            return status
+        for other in self._same_payments:
+            broadcasting = other.get_broadcasting_status()
+            if (broadcasting and self._pays_the_same(other) and wallet.get_invoice(other.get_id()) is other
+                    and wallet.get_invoice_status(other) == broadcasting):
+                return broadcasting
+        return status
+
+    @pyqtSlot(str, result=bool)
+    def paidBy(self, txid: str) -> bool:
+        """Platurum (BR-822, plan v2 D5, edit E1): does the wallet's transaction `txid` pay this invoice — each of its
+        scripts exactly what it asks («!»: anything)? False for an invoice without an amount or without an address."""
+        if not self._wallet or not self._effectiveInvoice or not txid:
+            return False
+        tx = self._wallet.wallet.db.get_transaction(txid)
+        if tx is None:
+            return False
+        asked = {}  # type: Dict[bytes, Optional[int]]  # None: whatever is left («!»)
+        for o in self._effectiveInvoice.get_outputs():
+            before = asked.get(o.scriptpubkey, 0)
+            asked[o.scriptpubkey] = None if before is None or parse_max_spend(o.value) else before + o.value
+        paid = {}  # type: Dict[bytes, int]
+        for o in tx.outputs():
+            paid[o.scriptpubkey] = paid.get(o.scriptpubkey, 0) + o.value
+        return bool(asked) and all(
+            paid.get(spk, 0) > 0 if value is None else 0 < value == paid.get(spk, 0) for spk, value in asked.items())
+
     statusChanged = pyqtSignal()
     @pyqtProperty(int, notify=statusChanged)
     def status(self):
@@ -308,14 +362,13 @@ class QEInvoice(QObject, QtEventListener):
         if self.invoiceType == QEInvoice.Type.OnchainInvoice and self._effectiveInvoice.get_amount_sat() == 0:
             # no amount set, not a final invoice, get_invoice_status would be wrong
             return PR_UNPAID
-        return self._wallet.wallet.get_invoice_status(self._effectiveInvoice)
+        return self._wallet_status()
 
     @pyqtProperty(str, notify=statusChanged)
     def statusString(self):
         if not self._effectiveInvoice:
             return ''
-        status = self._wallet.wallet.get_invoice_status(self._effectiveInvoice)
-        return self._effectiveInvoice.get_status_str(status)
+        return self._effectiveInvoice.get_status_str(self._wallet_status())
 
     # Platurum (BR-425): past its expiry time, whatever the status — the core turns only an unpaid invoice into
     # PR_EXPIRED (wallet.check_expired_status), a failed one stays PR_FAILED past its expiry. Re-read with the status
@@ -448,6 +501,8 @@ class QEInvoice(QObject, QtEventListener):
     def set_effective_invoice(self, invoice: Invoice):
         self._paid_in_this_session = False
         self._effectiveInvoice = invoice
+        self._same_payments = [i for i in self._wallet.wallet.get_invoices() if self._pays_the_same(i)] \
+            if invoice is not None else []  # BR-822 (plan v2 D4)
 
         if invoice is None:
             self.setInvoiceType(QEInvoice.Type.Invalid)
@@ -807,23 +862,29 @@ class QEInvoice(QObject, QtEventListener):
 
         self._max_for = invoice
 
-        @ignore_if_destroyed(self)
+        # Platurum (BR-822, plan v2 D11): this object goes with its page, also while its estimate runs: the thread holds
+        # the wallet and not this object, and its end goes through the relay of the events (BR-760), which drops it when
+        # the object is gone — a signal of the object itself, emitted while Qt deletes it, would crash
+        qewallet, delivery = self._wallet, self._delivery
+
         def calc_max(address):
             result = None
             try:
                 spk = address_to_script(address)
                 outputs = [PartialTxOutput(scriptpubkey=spk, value='!')]
-                make_tx = lambda fee_policy, *, confirmed_only=False: self._wallet.wallet.make_unsigned_transaction(
-                    coins=self._wallet.wallet.get_spendable_coins(None),
+                make_tx = lambda fee_policy, *, confirmed_only=False: qewallet.wallet.make_unsigned_transaction(
+                    coins=qewallet.wallet.get_spendable_coins(None),
                     outputs=outputs,
                     fee_policy=fee_policy,
                     is_sweep=False)
                 # Platurum (BR-129): the field shows the recipient's output, not every output (the LN_UTXO_RESERVE
                 # change and the 2FA billing output stay out of it)
-                result = self._wallet.determine_max(mktx=make_tx, amount_of=lambda tx: recipient_sat(tx, spk))
+                result = qewallet.determine_max(mktx=make_tx, amount_of=lambda tx: recipient_sat(tx, spk))
             finally:
-                # Platurum (BR-416): nothing of this object is written on this thread — the end goes to the Qt thread
-                self._maxEstimated.emit(invoice, result)
+                # Platurum (BR-416): nothing of this object is written on this thread — the end goes to the Qt thread: the
+                # invoice it was made for and its result: (sat or None, message), or None when the estimate raised
+                if delivery is not None:
+                    delivery.relay.deliver.emit(delivery, QEInvoice._on_max_estimated, (invoice, result))
 
         threading.Thread(target=calc_max, args=(invoice_address,), daemon=True).start()
 
@@ -884,6 +945,22 @@ class QEInvoiceParser(QEInvoice):
         self._lnurlFinished.connect(self._on_lnurl_finished)
 
         self.clear()
+
+    @pyqtSlot(QObject)
+    def takeFrom(self, parser: 'QEInvoiceParser') -> None:
+        """Platurum (BR-822, track second-link plan v2 D1, D2): this object, made for one invoice page, takes the invoice the
+        flow's shared parser has just validated; the parser keeps neither the invoice nor its key, so the next link changes
+        nothing of this page. The key goes along for Lightning only (the payment hash): an on-chain invoice gets its key
+        when it is saved — the one the parser may still hold is of an earlier Lightning invoice."""
+        invoice = parser._effectiveInvoice
+        self._key = parser._key if invoice is not None and invoice.is_lightning() else None
+        self._uri_label = parser._uri_label
+        parser._timer.stop()
+        parser._effectiveInvoice = None
+        parser._key = None
+        parser._same_payments = []
+        parser.clear()
+        self.set_effective_invoice(invoice)
 
     @pyqtSlot(object)
     def fromResolvedPaymentIdentifier(self, resolved_pi: PaymentIdentifier) -> None:

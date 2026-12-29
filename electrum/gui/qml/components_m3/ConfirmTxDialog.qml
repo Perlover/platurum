@@ -59,7 +59,9 @@ M3FullScreenDialog {
 
     // copy these to finalizer
     onAddressChanged: finalizer.address = address
-    onSatoshisChanged: finalizer.amount = satoshis
+    // (BR-822, plan v2 D12: the finalizer keeps a copy; the payment's Amount goes with the invoice page, which leaves when
+    // the tx was sent, while this window stays: no amount then, never a 0)
+    onSatoshisChanged: if (satoshis) finalizer.amount = satoshis
 
     // Platurum (BR-387, plan amount-fiat-quote v2 D3): a MAX send before its transaction is valid has no amount to show
     // (an estimate the page carried may be built with a zero fee and is not what will be sent): both money lines empty,

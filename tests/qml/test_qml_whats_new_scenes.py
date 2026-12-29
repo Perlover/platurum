@@ -230,6 +230,10 @@ class InvoiceParser(Invoice):
     def isLnurlPay(self):
         return self._type == 2
 
+    @pyqtSlot(QObject)
+    def takeFrom(self, parser):  # BR-822: the page's own object takes the invoice (none here) from the flow's parser
+        pass
+
     @pyqtSlot(object)
     def fromResolvedPaymentIdentifier(self, pi):
         if args.get('sync'):  # an on-chain invoice validates at once (qeinvoice.py, validateRecipient)

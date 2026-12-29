@@ -27,7 +27,7 @@ M3Page {
     readonly property bool m3InvoicePage: true
 
     property QtObject flow  // PaymentFlow, set on creation
-    property var invoice  // type Invoice
+    property var invoice  // type Invoice; this page's own (BR-822, PaymentFlow._showInvoice): it never holds another one
     property bool payImmediately: false
     property string broadcastTxid
 
@@ -52,10 +52,20 @@ M3Page {
     // the payment itself is PaymentFlow.doPay(), shared with the classic InvoiceDialog
     onDoPay: flow.doPay(root, invoice)
 
+    // Platurum (BR-822, track second-link plan v2 D6): the payment window of this page — «Pay on-chain instead?», then
+    // «Confirm Payment» —, set by PaymentFlow before it opens; null once it is destroyed. While it is visible the page is
+    // not replaced (paymentUnderway): the window pays, shows and stores this page's invoice
+    property var paymentWindow: null
+
+    // a wallet that does not send by itself (a co-signer, watch-only): the page leaves when its transaction was saved.
+    // Platurum (BR-822, plan v2 D5, edit E1): only the page of THAT transaction — the one its own window made, or one that
+    // pays exactly what the page's invoice asks (a second page of the same invoice); a later link's page stays
     Connections {
         target: Daemon.currentWallet
         function onSaveTxSuccess(txid) {
-            root.close()
+            var made = root.paymentWindow && root.paymentWindow.finalizer ? root.paymentWindow.finalizer.finalizedTxid : ''
+            if ((made && made === txid) || root.invoice.paidBy(txid))
+                root.close()
         }
     }
 
@@ -91,17 +101,18 @@ M3Page {
     readonly property bool _limitTappable: _limitSat > 0 && !_inProgress && !_paid && !_amountTaken
     // Platurum (BR-389, plan invoice-retry-amount v2 D1-D3): a Lightning invoice opened here without an amount holds
     // one now — the core saved the amount of an attempt (QEWallet.pay_lightning_invoice), or Save / the on-chain
-    // fallback saved it, or the shared invoice object holds another invoice that has one. A retry pays THAT amount
-    // (payLightningInvoice passes none once the invoice has one), so the page takes no other amount from then on and
-    // the field shows it. `_invoice_amount` is refreshed in place by the invoice's amount getter (update_status on every
-    // status, payment or channel event and every change of the entered amount)
+    // fallback saved it. A retry pays THAT amount (payLightningInvoice passes none once the invoice has one), so the
+    // page takes no other amount from then on and the field shows it. `_invoice_amount` is refreshed in place by the
+    // invoice's amount getter (update_status on every status, payment or channel event and every change of the entered
+    // amount)
     readonly property bool _amountTaken: _editmode && _isLightning && !_invoice_amount.isEmpty
     // Platurum (BR-392, plan lnurl-amount v2 D1): the invoice this page was opened for — its type, and for a Lightning
     // invoice its key (the payment hash: the same after a save) — taken once, at the page's completion or its field's
     // first amount, whichever comes first. The shared parser can hold another identifier later (an LNURL-pay request,
     // the invoice its service returned): the field's amount is not this page's to give then. An on-chain page is judged
     // by the type only (an on-chain key is not set by the parser and changes when the invoice is saved), so two on-chain
-    // identifiers in a row on one object are not told apart (as before this check)
+    // identifiers in a row on one object are not told apart (as before this check). BR-822: PaymentFlow gives every page an
+    // object of its own now, so this holds by itself; the check stays for whoever gives a page a shared one
     property bool _ownTaken: false
     property int _ownType: -1
     property string _ownKey: ''
@@ -170,20 +181,26 @@ M3Page {
     }
 
     // A payment started from this page may still report to it: a dialog is open over the page (confirmation,
-    // "Pay on-chain instead?", authentication), its transaction is being broadcast, or a Lightning payment is
-    // in flight. PaymentFlow then does not replace this page by a link to another invoice (it pushes the new
-    // page and sets `superseded`).
+    // "Pay on-chain instead?", authentication; `paymentWindow`: also while it is still opening), its transaction is
+    // being broadcast, or a Lightning payment is in flight. PaymentFlow then does not replace this page by a link to
+    // another invoice (it pushes the new page and sets `superseded`).
     function paymentUnderway() {
-        return app.activeDialogs.length > 0 || broadcastTxid !== '' || _inProgress
+        return (paymentWindow !== null && paymentWindow.visible)
+            || app.activeDialogs.length > 0 || broadcastTxid !== '' || _inProgress
     }
 
-    // set by PaymentFlow when a page for another invoice of the same invoice object was pushed over this one:
-    // the object no longer holds what this page was opened for, so the page shows nothing and leaves the stack
-    // when the user comes back to it
+    // set by PaymentFlow when the page of a later link was pushed over this one, whose payment is under way: that page
+    // took its place, so this one shows nothing and leaves the stack when the user comes back to it
     property bool superseded: false
     StackView.onActivated: {
         if (superseded)
             Qt.callLater(root.close)
+    }
+    // Platurum (BR-822, plan v2 D10): the sheet «Why?» of this page's invoice does not stay over the page that covers or
+    // replaces this one (it tells to close it and tap «Pay...»)
+    StackView.onDeactivating: {
+        if (app._explainSheet && app._explainSheet.invoice === root.invoice)
+            app._explainSheet.closeNow()
     }
 
     // Platurum (BR-193, design lnurl-success v2 §4, plan D8): when the invoice becomes paid while this page is shown, the

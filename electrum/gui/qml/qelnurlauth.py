@@ -193,6 +193,8 @@ class QELnurlAuth(AuthMixin, QObject):
             self._set_state(self.FAILED, text)
         elif kind == LoginAnswer.UNREADABLE:
             self._set_state(self.FAILED, unreadable_text(self._domain))
+        elif kind == LoginAnswer.NOT_SENT:
+            self._set_state(self.FAILED, nothing_sent_text(self._domain))
         else:
             self._set_state(self.FAILED, no_answer_text(self._domain))
 

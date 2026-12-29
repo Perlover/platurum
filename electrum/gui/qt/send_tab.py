@@ -22,12 +22,12 @@ from electrum.lnutil import RECEIVED
 from electrum.invoices import PR_PAID, Invoice, PR_BROADCASTING, PR_BROADCAST
 from electrum.transaction import Transaction, PartialTxInput, PartialTxOutput
 from electrum.network import TxBroadcastError, BestEffortRequestFailed
-from electrum.payment_identifier import (PaymentIdentifierType, PaymentIdentifier,
+from electrum.payment_identifier import (PaymentIdentifierType, PaymentIdentifier, withdrawal_request_error,
                                          invoice_from_payment_identifier,
                                          PaymentIdentifierState, outputs_to_multiline_csv)
 from electrum.submarine_swaps import SwapServerError
 from electrum.fee_policy import FeePolicy, FixedFeePolicy
-from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError, ascii_host, host_of_url
+from electrum.lnurl import LNURL3Data, request_lnurl_withdraw_callback, LNURLError, LNURLServerError, service_name
 
 from .amountedit import AmountEdit, BTCAmountEdit, SizedFreezableLineEdit
 from .paytoedit import InvalidPaymentIdentifier
@@ -520,7 +520,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
             assert pi.state == PaymentIdentifierState.LNURLW_FINALIZE, \
                 f"Detected LNURLW but not ready to finalize? {pi=}"
             self.do_clear()
-            self.request_lnurl_withdraw_dialog(pi.lnurl_data)
+            self.request_lnurl_withdraw_dialog(pi.lnurl_data, pi.lnurl)
             return
 
         # if openalias add openalias to contacts
@@ -893,7 +893,7 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
                 total += output.value
         self.amount_e.setAmount(total if outputs else None)
 
-    def request_lnurl_withdraw_dialog(self, lnurl_data: LNURL3Data):
+    def request_lnurl_withdraw_dialog(self, lnurl_data: LNURL3Data, lnurl_url: Optional[str] = None):
         if not self.wallet.has_lightning():
             self.show_error(
                 _("Cannot request lightning withdrawal, wallet has no lightning channels.")
@@ -914,7 +914,9 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         # provider url
         domain_label = QLabel(_("Provider") + ":")
         # Platurum (BR-585, plan lnurl-safety v2 D4 + check N3): the callback's host in ASCII, without userinfo or port
-        domain_text = WWLabel(ascii_host(host_of_url(lnurl_data.callback_url)))
+        # (BR-797: when it is no host name, the link's own)
+        service = service_name(lnurl_data.callback_url, lnurl_url)
+        domain_text = WWLabel(service)
         grid.addWidget(domain_label, row, 0)
         grid.addWidget(domain_text, row, 1, 1, 3)
         row += 1
@@ -1033,6 +1035,8 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         try:
             self.window.run_coroutine_dialog(coro, _("Requesting lightning withdrawal..."))
         except LNURLError as e:
-            self.show_error(f"{_('Failed to request withdrawal')}:\n{str(e)}")
+            self.logger.info(f"a withdrawal request failed: {type(e).__name__ if isinstance(e, LNURLServerError) else repr(e)}")
+            self.show_error(f"{_('Failed to request withdrawal')}:\n"
+                            + withdrawal_request_error(e, callback_url=lnurl_data.callback_url, service=service))
         except UserCancelled:
             pass

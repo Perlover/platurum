@@ -429,7 +429,7 @@ class TestTheRecord(unittest.TestCase):
         self.expire(a)
         self.assertEqual(1, len(self.msgs))
         self.details.fromResolvedPaymentIdentifier(SimpleNamespace(
-            type=PaymentIdentifierType.LNURLW,
+            type=PaymentIdentifierType.LNURLW, lnurl='https://withdraw.example/w',
             lnurl_data=LNURL3Data('https://withdraw.example/cb2', '6b' * 32, 'voucher', 1, 500_000)))
         self.assertEqual(('', '', False, None), self.window_state() + (self.details.withdrawWindow,))
 
@@ -473,7 +473,7 @@ class TestTheRecord(unittest.TestCase):
         win1 = Win()
         a, fut_a = self.tap(win1)
         self.details.fromResolvedPaymentIdentifier(SimpleNamespace(
-            type=PaymentIdentifierType.LNURLW,
+            type=PaymentIdentifierType.LNURLW, lnurl='https://withdraw.example/w',
             lnurl_data=LNURL3Data('https://other.example/cb', '6b' * 32, 'voucher', 1, 500_000)))
         self.assertEqual([win1], self.details.detached)
         self.assertEqual(('', '', False), self.window_state())
@@ -1003,7 +1003,8 @@ def _steps():
                 record._hear_paid(WALLET, k, PR_PAID)
                 details.on_event_request_status(WALLET, k, PR_PAID)
             else:
-                details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl_data=LNURL3Data(
+                details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl='https://withdraw.example/w',
+                                                                      lnurl_data=LNURL3Data(
                     'https://other.example/cb', '6b' * 32, 'voucher', P['min'], P['max'])))
             same_frame = call('read', 0)
             pump(40)
@@ -1027,7 +1028,8 @@ def _steps():
                 record._hear_paid(WALLET, k, PR_PAID)
                 details.on_event_request_status(WALLET, k, PR_PAID)
             elif arg == 'link':
-                details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl_data=LNURL3Data(
+                details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl='https://withdraw.example/w',
+                                                                      lnurl_data=LNURL3Data(
                     'https://other.example/cb', '6b' * 32, 'voucher', P['min'], P['max'])))
             pump(40)
             fading = call('read', 0)
@@ -1051,7 +1053,8 @@ def _steps():
             pump(200)
             out.append(None)
         elif op == 'resolve':   # a new withdraw link (another service), then the scene's server again for its tap
-            details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl_data=LNURL3Data(
+            details.fromResolvedPaymentIdentifier(SimpleNamespace(type=PaymentIdentifierType.LNURLW, lnurl='https://withdraw.example/w',
+                                                                      lnurl_data=LNURL3Data(
                 'https://other.example/cb', '6b' * 32, 'voucher', P['min'], P['max'])))
             pump(600)
             details._lnurlData = lnurl_data(callback=CALLBACK)._replace(min_withdrawable_sat=P['min'],

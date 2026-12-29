@@ -1722,6 +1722,9 @@ REVIEWED_WHOLE_OBJECTS = {
     "electrum/gui/qml/qeapp.py :: self.logger.info(f'not notified in the background, kept for the app in front: "
     "{_plain_for_log(message)!r}')":
         'the text of a notification (its amounts plain, BR-101)',
+    "electrum/gui/qml/qeapp.py :: self.logger.info(f'a withdrawal request failed: {e!r}' if told else f'a withdrawal request "
+    "failed: {type(e).__name__}')":
+        'an LNURLError of our own words: lnurl.py leaves the URL (with k1 and the invoice) out of them (BR-797)',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'requesting {permissionFqcn=}')": 'a permission',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'on_request_permissions_result, len={len(permissions)}, "
     "p={repr(permissions)}, g={repr(grant_results)}')": 'permissions',

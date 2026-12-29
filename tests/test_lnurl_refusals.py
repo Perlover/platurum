@@ -12,7 +12,8 @@ Network.async_send_http_on_proxy, as aiohttp and util.make_aiohttp_session raise
 - TestTheFirstRequest: the same of the first request of a bare LNURL (_do_resolve); a redirect to a host that is not there
   names that host; a `callback` that is no address.
   BR-720: a link or a `callback` without https, a damaged link, an answer that is too long.
-- TestTheProxy (BR-720): the real refusal of a proxy, for a link, an invoice and a lightning address.
+- TestTheProxy (BR-720): the real refusal of a proxy, for a link, an invoice and a lightning address; TestTheLogin (BR-797): the
+  same for a login to a site, where «nothing was sent» must be known, not guessed.
 - In both: a proxy that hangs up in the middle of its greeting (a real one here), a host name that is too long.
 Expected values: literals by hand (the sentences and their translations as the catalog had them before the track; those of
 BR-720 as the coordinator approved them).
@@ -28,6 +29,7 @@ from aiohttp_socks import ProxyConnectionError
 
 from electrum import i18n
 from electrum.lnurl import LNURL6Data
+from electrum.lnurl_auth import request_login
 from electrum.network import Network, ProxySettings
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 
@@ -313,6 +315,11 @@ class TestTheFirstRequest(_Refusals):
         await self.said(lambda: PaymentIdentifier(None, lnurl_of('https://pay.example/x')), DAMAGED,
                         cause='Invalid LNURL url', raises=aiohttp.InvalidURL('x'))
 
+    async def test_an_onion_link_that_is_no_web_address(self):
+        """BR-797: the gate lets any scheme of a .onion host pass; the real aiohttp refuses it, nobody is asked"""
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of('ftp://' + 'a' * 56 + '.onion/x')), DAMAGED,
+                        cause='Invalid LNURL url')
+
     async def test_free_text_for_a_host_in_the_link(self):
         """the words come from the QR code. Whatever became of the request, they are not in our sentence"""
         words = 'your wallet is out of date. write to help.example now'
@@ -400,3 +407,67 @@ class TestTheProxy(_Refusals):
             server.close()
         self.assertEqual((PaymentIdentifierState.ERROR, 'Could not connect: coffee.example'), (link.state, link.error))
         self.assertEqual((PaymentIdentifierState.NOT_FOUND, None), (address.state, address.server_error))
+
+
+class TestTheLogin(TestTheProxy):
+    """BR-797: «nothing was sent» only when that is known. The sentence is what the login window shows"""
+    test_nothing_listens = test_a_proxy_that_answers = None   # (cells of the base class)
+    URL = 'https://site.example/login?tag=login&k1=' + K1 + '&sig=00&key=02'
+    NOTHING_SENT = ('The wallet could not log in. Nothing was sent to site.example.',
+                    'Кошелёк не смог войти. На сайт site.example ничего не отправлено.')
+    NO_ANSWER = ('No answer from site.example. The wallet cannot tell whether the login went through.',
+                 'Сайт site.example не ответил. Кошелёк не может узнать, выполнен ли вход.')
+
+    async def window(self, port, url=URL):
+        """the text of the window after the real request through the proxy at `port`"""
+        from electrum.gui.qml.qelnurlauth import QELnurlAuth
+        answer = []
+        window = SimpleNamespace(DONE='done', FAILED='failed', _domain='site.example', _set_state=lambda *a: answer.append(a))
+
+        async def ask():
+            kind, text = await request_login(url)
+            QELnurlAuth._on_answered(window, kind, text or '')
+        await self.through(port, ask())
+        return answer
+
+    async def test_nothing_was_sent(self):
+        for column, lang in enumerate((None, 'ru_RU')):
+            if lang:
+                self.install_shipped_fork(lang)
+            with self.subTest(lang=lang):
+                self.assertEqual([('failed', self.NOTHING_SENT[column])], await self.window(self.closed_port))
+
+    async def proxy(self, reply):
+        """a proxy at a port of its own; `reply(reader, writer)` after its greeting"""
+        async def handle(reader, writer):
+            try:
+                await reader.readexactly(3)
+                writer.write(b'\x05\x00')
+                await reply(reader, writer)
+            finally:
+                writer.close()
+        server = await asyncio.start_server(handle, '127.0.0.1', 0)
+        self.addCleanup(server.close)
+        return server, server.sockets[0].getsockname()[1]
+
+    async def test_a_proxy_that_cannot_reach_the_site(self):
+        async def reply(reader, writer):
+            await reader.read(100)
+            writer.write(b'\x05\x04\x00\x01\x00\x00\x00\x00\x00\x00')
+            await writer.drain()
+        _server, port = await self.proxy(reply)
+        self.assertEqual([('failed', self.NO_ANSWER[0])], await self.window(port))
+
+    async def test_tor_goes_away_after_the_request(self):
+        """the login reached the site, the connection is dropped, and nothing listens any more when aiohttp asks again"""
+        got = []
+
+        async def reply(reader, writer):
+            await reader.read(100)
+            writer.write(b'\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00')
+            got.append(await reader.readuntil(b'\r\n\r\n'))
+            server.close()
+        server, port = await self.proxy(reply)
+        said = await self.window(port, url=self.URL.replace('https://', 'http://'))
+        self.assertEqual([1, True], [len(got), b'sig=00' in got[0]])
+        self.assertEqual([('failed', self.NO_ANSWER[0])], said)

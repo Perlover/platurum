@@ -552,6 +552,12 @@ def host_for_text(host: str) -> str:
         return ''
 
 
+def service_name(callback_url: str, lnurl_url: Optional[str]) -> str:
+    """Platurum (BR-797): the service as a sentence or a window of ours names it: the callback's host; the link's own when that
+    is no host name (host_for_text); else «Unknown». Never ''"""
+    return host_for_text(host_of_url(callback_url)) or host_for_text(host_of_url(lnurl_url or '')) or _('Unknown')
+
+
 def lnurl_pay_domain(*, address: Optional[str], lnurl_url: Optional[str]) -> str:
     """the domain the user knows the service by: of the typed Lightning address, else of the LNURL's URL (ASCII)"""
     address = (address or '').strip().lower()

@@ -19,6 +19,7 @@ import urllib.parse
 from typing import NamedTuple, Optional, Tuple
 
 import aiohttp.client_exceptions
+from aiohttp_socks import ProxyConnectionError
 import electrum_ecc as ecc
 
 from .bip32 import BIP32Node
@@ -257,6 +258,7 @@ class LoginAnswer:
     ERROR = 'error'            # the server's ERROR: the second value is LNURLServerError's sentence
     UNREADABLE = 'unreadable'  # E3
     NO_ANSWER = 'no answer'    # E2
+    NOT_SENT = 'not sent'      # BR-797: nothing listens at the proxy of the network settings (Tor is not running)
 
 
 async def _read_answer(content) -> bytes:
@@ -280,13 +282,23 @@ async def request_login(url: str) -> Tuple[str, Optional[str]]:
     leaves this coroutine and none of its texts is logged (they carry the URL)"""
     async def on_finish(resp):
         return await _read_answer(resp.content)
+    attempts = 0
+
+    async def count_attempts(req, handler):
+        # aiohttp itself sends a GET once more when its connection was dropped: the first one may have reached the site
+        nonlocal attempts
+        attempts += 1
+        return await handler(req)
     try:
         body = await Network.async_send_http_on_proxy('get', url, timeout=LOGIN_TIMEOUT, on_finish=on_finish,
-                                                      allow_redirects=False)
+                                                      allow_redirects=False, middlewares=(count_attempts,))
     except HttpRedirectNotFollowed:
         _logger.info('login: answer unreadable (redirect)')
         return LoginAnswer.UNREADABLE, None
     except (asyncio.TimeoutError, aiohttp.client_exceptions.ClientError) as e:
+        if isinstance(e.__cause__, ProxyConnectionError) and attempts <= 1:  # (the cause: util.make_aiohttp_session)
+            _logger.info('login: not sent (the proxy refuses the connection)')
+            return LoginAnswer.NOT_SENT, None
         _logger.info(f'login: no answer ({type(e).__name__})')
         return LoginAnswer.NO_ANSWER, None
     except Exception as e:  # check-2 E7: anything else is an answer the wallet cannot read

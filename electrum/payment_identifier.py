@@ -87,9 +87,49 @@ def _lnurl_failure(e: LNURLError) -> Tuple[Optional[str], Optional[int]]:
         return 'unreachable', None
     if isinstance(cause, (asyncio.TimeoutError, aiohttp.ClientError)):
         return 'no_answer', None
-    if cause is not None or isinstance(e, UntrustedLNURLError) or isinstance(e.__context__, ValueError):
-        return 'bad_answer', None   # (ValueError: of json, or of the bytes that are no text)
+    if (cause is not None or isinstance(e, UntrustedLNURLError)
+            or isinstance(e.__context__, (ValueError, aiohttp.NonHttpUrlClientError))):
+        # (ValueError: of json, of the bytes that are no text, or of a callback that is no address)
+        return 'bad_answer', None
     return None, None
+
+
+def _lnurl_request_error(e: LNURLError, host: str) -> Optional[str]:
+    """Platurum (BR-716, BR-797): a request to the LNURL service `host` came to nothing, in our words; None: `e` does not say"""
+    kind, status = _lnurl_failure(e)
+    if kind == 'proxy':
+        return _proxy_refusal_text()
+    if kind == 'status':
+        return _('The LNURL server answered with an error:') + f'\nHTTP {status}'
+    if kind == 'unreachable':
+        # after a redirect it is another host than the link's: aiohttp names the one that is not there
+        return _('Could not connect: {}').format(host_for_text(getattr(e.__cause__, 'host', None)) or host)
+    if kind == 'no_answer':
+        return _('{} did not answer. Try again later.', context='ChannelBackup').format(host)
+    if kind == 'bad_answer':
+        return _bad_answer_text(host)
+    return None
+
+
+def withdrawal_request_error(e: BaseException, *, callback_url: str, service: str) -> str:
+    """Platurum (BR-797): the second request of a withdrawal (lnurl.request_lnurl_withdraw_callback) came to nothing: what the
+    person reads, as of the first request. `service`: lnurl.service_name. The caller logs the cause"""
+    if isinstance(e, LNURLServerError):
+        return str(e)
+    if not host_for_text(host_of_url(callback_url)) and not is_proxy_refusal(e):
+        return _bad_answer_text(service)  # `service` is another host then: it did answer, with an address that is none
+    if isinstance(e, LNURLError):
+        return _lnurl_request_error(e, service) or str(e)
+    # what lnurl.py lets through as it came, as in PaymentIdentifier._do_resolve
+    if isinstance(e, (EOFError, UnicodeError)):
+        return _('Could not connect: {}').format(service)
+    if isinstance(e, (TypeError, AttributeError, ValueError, RecursionError)):
+        return _bad_answer_text(service)
+    return str(e) or _('Unknown error')
+
+
+def _bad_answer_text(host: str) -> str:
+    return _('{} gave an answer the wallet does not understand.').format(host)
 
 
 def _damaged_link_text() -> str:
@@ -668,7 +708,7 @@ class PaymentIdentifier(Logger):
                     host = host_for_text(host_of_url(self.lnurl))
                     self.error = (_damaged_link_text() if not host
                                   else _('Could not connect: {}').format(host) if isinstance(e, (EOFError, UnicodeError))
-                                  else _('{} gave an answer the wallet does not understand.').format(host))
+                                  else _bad_answer_text(host))
                     self.logger.error(f"_do_resolve() got error: {e!r}")
                     self.set_state(PaymentIdentifierState.ERROR)
                     return
@@ -735,26 +775,17 @@ class PaymentIdentifier(Logger):
         """Platurum (BR-716): the first request of a bare LNURL (its kind is not known yet, so no «recipient») gave nothing
         to act on: in our words, the cause is in the log"""
         host = host_for_text(host_of_url(self.lnurl))
-        if not host or isinstance(e.__context__, aiohttp.InvalidURL):  # BR-720: the link's own URL, nobody was asked
+        if not host or isinstance(e.__context__, (aiohttp.InvalidURL, aiohttp.NonHttpUrlClientError)):
+            # BR-720, BR-797 (ftp://….onion): the link's own URL, nobody was asked
             return _damaged_link_text()
         not_secure = _('The connection to {} would not be secure (no https), so the wallet did not connect.')
         if not lnurl_module._is_url_safe_enough_for_lnurl(self.lnurl):
             return not_secure.format(host)
         if isinstance(e, LNURLCallbackNotSecure) and e.host:
             return not_secure.format(e.host)
-        kind, status = _lnurl_failure(e)
-        if kind == 'proxy':
-            return _proxy_refusal_text()
-        if kind == 'status':
-            return _('The LNURL server answered with an error:') + f'\nHTTP {status}'
-        if kind == 'unreachable':
-            # after a redirect it is another host than the link's: aiohttp names the one that is not there
-            return _('Could not connect: {}').format(host_for_text(getattr(e.__cause__, 'host', None)) or host)
-        if kind == 'no_answer':
-            return _('{} did not answer. Try again later.', context='ChannelBackup').format(host)
-        if kind == 'bad_answer' or isinstance(e, LNURLCallbackNotSecure):
-            return _('{} gave an answer the wallet does not understand.').format(host)
-        return str(e)
+        if isinstance(e, LNURLCallbackNotSecure):
+            return _bad_answer_text(host)
+        return _lnurl_request_error(e, host) or str(e)
 
     def finalize(
         self,

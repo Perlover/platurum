@@ -143,7 +143,8 @@ class ElectrumGui(BaseElectrumGui, Logger):
     def _load_main_qml(self):
         # The style setting (GUI_QML_UI_STYLE, 'qml_ui_style') is neither read nor written here: whatever an old
         # config says ('classic', 'material3-failed', ...), the app starts in Material 3, and the stored value is
-        # left as it is (a desktop run can be pointed with -D at an upstream Electrum's directory, which still reads it).
+        # left as it is (a desktop run can be pointed with -D at the directory of an upstream Electrum, and that program
+        # still reads it).
         self.app.engine.load(self.M3_MAIN_QML)
         if self.app.engine.rootObjects():
             return

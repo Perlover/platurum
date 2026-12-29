@@ -7,19 +7,22 @@ process of its own, with a temporary HOME and an environment made from nothing, 
 What sees an access to ~/.electrum:
 - a hook of the interpreter (sys.addaudithook, put into every process started here by a sitecustomize module) writes down
   each audit event that names a path in it: files opened, listed, made, renamed or removed, databases (sqlite3.connect),
-  sockets (socket.connect, socket.bind). It does not see os.stat and os.path.exists, what Qt opens by itself, nor what
-  sqlite opens by itself after the connect;
+  sockets (socket.connect, socket.bind). os.stat and os.lstat raise no audit event, so they are wrapped to write the same
+  line: os.path.exists of a path in it is seen too. What Qt does by itself is not seen, nor what sqlite does after the
+  connect;
 - inotify, on every directory of it: whatever process or library opens, reads, lists or changes a file there. It does not
-  see stat either;
+  see stat;
 - the names, the bytes, the modes and the times of its files, before and after.
 Both instruments are shown to see an access (TestInstruments, and the neighbour in TestTwoDaemons).
 
 The Electrum beside it is a directory with settings and wallets, and in TestTwoDaemons a daemon of this same code pointed
 at ~/.electrum with -D: the genuine program is not in the image the tests run in.
-Not measured here: Windows and macOS themselves (only the branches of user_dir), and the AppArmor profile.
+Not measured here: Windows and macOS themselves (only the branches of user_dir), the AppArmor profile, and the files that
+appear only with a live server (its certificate, recent_servers): there is no network where the tests run.
 """
 import contextlib
 import ctypes
+import errno
 import json
 import ntpath
 import os
@@ -71,6 +74,11 @@ def _hook(event, args):
         _busy.on = False
 
 sys.addaudithook(_hook)
+for _name in ('stat', 'lstat'):
+    def _wrapped(path, *args, _call=getattr(os, _name), _event='os.' + _name, **kwargs):
+        _hook(_event, (path,))
+        return _call(path, *args, **kwargs)
+    setattr(os, _name, _wrapped)
 with open(os.path.join(_out, 'hooked'), 'a') as f:
     f.write(f'{os.getpid()}\n')
 '''
@@ -83,8 +91,13 @@ class Inotify:
 
     def __init__(self, top: str):
         self._libc = ctypes.CDLL(None, use_errno=True)
-        self._fd = self._libc.inotify_init1(os.O_NONBLOCK)
-        assert self._fd >= 0, os.strerror(ctypes.get_errno())
+        # the number of instances is limited per user of the machine, the containers of other test runs included
+        for _ in range(120):
+            self._fd = self._libc.inotify_init1(os.O_NONBLOCK)
+            if self._fd >= 0 or ctypes.get_errno() != errno.EMFILE:
+                break
+            time.sleep(1)
+        assert self._fd >= 0, f'inotify_init1: {os.strerror(ctypes.get_errno())} (fs.inotify.max_user_instances?)'
         directories = [d for d, _dirs, _files in os.walk(top)]
         for directory in directories:
             wd = self._libc.inotify_add_watch(self._fd, os.fsencode(directory), self.ALL_EVENTS)
@@ -261,6 +274,7 @@ class TestInstruments(_Run):
 
         self.run_electrum('--regtest', '--offline', '-D', self.theirs, 'getconfig', 'rpcuser')
         self.assertIn(f"open {config!r}", self.accesses_seen())
+        self.assertIn(f"os.stat {self.theirs!r}", self.accesses_seen())
         self.assertIn('config', [name for _mask, name in watch.events()])
 
         daemon = self.new_accesses('daemon')
@@ -308,6 +322,7 @@ class TestOwnDirectory(_Run):
         self.run_electrum('--regtest', '--offline', 'setconfig', 'log_to_file', 'true')
         self.run_electrum('--regtest', '--offline', 'create')
         self.start_daemon('--regtest', '--offline')
+        self.assertEqual(['.platurum'], os.listdir(self.home))
         modes = {name: mode for name, (mode, _time, _content) in picture(self.own).items()}
         directories = {name for name, mode in modes.items() if stat.S_ISDIR(mode)}
         self.assertEqual({'.', 'regtest', 'regtest/wallets', 'regtest/logs', 'regtest/cache', 'regtest/plugins'},

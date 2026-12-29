@@ -117,6 +117,9 @@ M3Dialog {
         }
     }
 
+    // Platurum, on a computer: Enter answers a question with «No» until the person goes to «Yes» by Tab
+    safeButton: yesno ? noButton : null
+
     buttons: [
         M3Button {
             variant: 'text'
@@ -131,6 +134,7 @@ M3Dialog {
             onClicked: dialog.doAccept()
         },
         M3Button {
+            id: noButton
             variant: 'text'
             text: dialog.noText
             visible: dialog.yesno

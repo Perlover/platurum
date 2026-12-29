@@ -2664,6 +2664,13 @@ class QEAppController(BaseCrashReporter, QObject):
     def isAndroid(self):
         return platform.is_android()
 
+    @pyqtProperty(bool, constant=True)
+    def desktop(self):
+        """Platurum: this is the program as a person starts it on a computer: the keys, the mouse and the layout of a
+        computer (M3Theme.desktop). Only run_electrum says so, by an option of the start (never the config file): a window
+        made without it stays the phone's, also where isAndroid() is false."""
+        return self.config.cmdline_options.get('desktop') is True
+
     @pyqtSlot(result='QVariantMap')
     def crashData(self):
         return {

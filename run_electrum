@@ -561,6 +561,8 @@ def main():
         if is_material3_app({SimpleConfig.GUI_NAME.key(): tmp_config.GUI_NAME, **config_options}):
             # as on Android, above; the other guis, the daemon and the command line read the file
             config_options[SimpleConfig.LIGHTNING_USE_GOSSIP.key()] = True
+            # and what tells the window that it is the program on a computer (QEAppController.desktop)
+            config_options['desktop'] = True
 
     config = read_config(config_options)
     cmdname = config.get('cmd')

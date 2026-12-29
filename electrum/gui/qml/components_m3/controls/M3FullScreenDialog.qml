@@ -21,6 +21,11 @@ M3DialogBase {
     property bool acceptOnAction: true
     property list<Item> headerActions
 
+    // Platurum: where the dialog stands in a wide window of a computer (m3.wide): 'pane' - over the right pane (app.pane),
+    // 'center' - a card in the middle, 'window' - the whole window. '': no wish, the whole window as on a phone. The dialog
+    // names it; nothing reads it in a window that is not wide
+    property string place: ''
+
     signal actionTriggered()
 
     function triggerAction() {
@@ -70,7 +75,7 @@ M3DialogBase {
                 tooltip: qsTr('Close')
                 iconName: 'close'
                 icon.color: m3.surfaceOn
-                onClicked: dialog.doReject()
+                onClicked: dialog.askClose()
             }
 
             M3Text {

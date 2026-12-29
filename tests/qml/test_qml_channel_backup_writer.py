@@ -96,6 +96,7 @@ class _Case(ElectrumTestCase):
         docs = docs or qesaf.PlainDocuments(self.dir)
         b = QEChannelBackup(lw.wallet, documents=docs, daemon_lookup=daemon_lookup or (lambda: None), start=False)
         b.debounce = 0.05
+        b.quiet = b.quiet_away = 0  # BR-794: the wait for calm is measured in test_qml_calm_copy
         b.io_stall = 0.5
         b.retry_delays = (0.2, 0.2, 0.2)
         b.locked_poll = 0.1

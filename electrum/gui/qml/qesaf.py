@@ -194,7 +194,7 @@ class PlainDocuments(Documents):
             with os.fdopen(fd, 'wb') as f:
                 f.write(data)
         except OSError as e:
-            raise DocumentIOError(str(e)) from e
+            raise _opened(DocumentIOError(str(e))) from e
 
 
 class _ResultBridge(QObject):
@@ -460,6 +460,12 @@ def read_descriptor(pfd, max_bytes: int) -> bytes:
             _logger.info('the close of a read document reported an error')
 
 
+def _opened(e: DocumentIOError) -> DocumentIOError:
+    """BR-801: the write failed after the open for writing had emptied the document"""
+    e.opened = True
+    return e
+
+
 def write_descriptor(pfd, data: bytes) -> None:
     """write `data` through an open ParcelFileDescriptor, then close it cleanly; any failure → DocumentIOError (and the
     provider is told the write failed, so it keeps nothing half written)"""
@@ -477,11 +483,11 @@ def write_descriptor(pfd, data: bytes) -> None:
             pfd.closeWithError(str(e))
         except Exception:
             pass
-        raise DocumentIOError(str(e)) from e
+        raise _opened(DocumentIOError(str(e))) from e
     try:
         pfd.close()
     except Exception as e:  # the provider refused the file at its close (java.io.IOException)
-        raise DocumentIOError(f'the provider refused the file at its close: {e}') from e
+        raise _opened(DocumentIOError(f'the provider refused the file at its close: {e}')) from e
 
 
 # Platurum (BR-260 slice 1, track cloud-seam, plan v1 D2 + edits E2, N3-N5 of its check): the router. A place's URI decides who

@@ -179,14 +179,14 @@ class TestPlayServices(H.D._Offline):
         for name, mode, online in (('unavailable', H.UNAVAILABLE, True), ('offline', H.D.NO_TOKEN, False),
                                    ('denied', H.DENIED, True), ('unavailable again', H.UNAVAILABLE, True)):
             self.glue.mode, self.online = mode, online
-            self.assertEqual('no_access', (await self.press(b)).error)
+            self.assertEqual('io' if name == 'offline' else 'no_access', (await self.press(b)).error)  # BR-798: it only does not answer
             got[name] = self.says(b)
         self.glue.mode = None
         await self.press(b)
         self.assertTrue(await self.until(lambda: 'd1' in b._verified))
         self.assertEqual(({}, 8), (b.place_notes(), b.state_view().number))
         no_services = (NO_SERVICES, NO_SERVICES)
-        self.assertEqual({'unavailable': no_services, 'offline': no_services, 'denied': (WITHDRAWN, ROW_WITHDRAWN),
+        self.assertEqual({'unavailable': no_services, 'offline': (UNCHECKED, 'Not checked: no answer'), 'denied': (WITHDRAWN, ROW_WITHDRAWN),
                           'unavailable again': no_services}, got)
 
     async def test_services_that_refuse_for_real_afterwards(self):
@@ -363,8 +363,8 @@ class TestAPlaceThatWasRead(H._Heals):
 
 
 class TestWhatWasReadBeforeAWrite(H._Heals):
-    """a retry writes also where our current copy was just read. What the card and the row say when that write fails depends on
-    what was read, not on the write"""
+    """what the card and the row say when a write fails depends on what was read before it, not on the write; our current copy is
+    not written again (BR-801)"""
 
     async def _ready(self):
         lw, b = await self.written_wallet((H.LATER, 60.0))
@@ -408,17 +408,28 @@ class TestWhatWasReadBeforeAWrite(H._Heals):
         return said
 
     async def test_our_current_copy(self):
+        """BR-801: it is not written again, so there is no write to refuse or to hang, and nothing to empty"""
         got = {}
         for how in ('refused', 'hangs'):
             lw, b, _older = await self._ready()
             current = self._read()
             self.phone.how['backup.txt'] = [H.SILENT]     # a failed look: the next job is a write
             await self.press(b)
+            silent = self._says(b)
             opens = len(self.phone.opens)
-            got[how] = await self._failed_write(lw, b, how)
-            self.assertEqual(['r', 'w'], [mode[0] for _name, mode, _t in self.phone.opens[opens:]][:2])   # (read, then the write)
-            self.assertEqual(current, self.in_the_file)
-        self.assertEqual(dict.fromkeys(got, (UNCHECKED, 'Not checked: no answer', False)), got)
+            self.phone.how.clear()
+            self.phone.writes['backup.txt'] = [H.NO_PFD]
+            if how == 'hangs':
+                self.phone.hang_write.clear()
+            error = await self.press(b)
+            self.assertTrue(await self.until(lambda: 'f1' in b._verified))
+            got[how] = (silent, error, b.state_view().title, [mode[0] for _name, mode, _t in self.phone.opens[opens:]],
+                        self._read() == current, self.error(lw))
+            self.phone.hang_write.set()
+            b.stop(join=3)
+            self.phone.writes.clear()
+        self.assertEqual(dict.fromkeys(got, ((UNCHECKED, 'Not checked: no answer', False), None, 'Channel backup written', ['r'], True, None)),
+                         got)
 
     async def test_an_older_copy(self):
         got = {}
@@ -442,11 +453,9 @@ class TestWhatWasReadBeforeAWrite(H._Heals):
         self.assertEqual([(CHANGED, 'Could not write', True), (UNCHECKED, 'Not checked: no answer', False)], [before, self._says(b)])
 
     async def test_something_else_is_read_back(self):
-        """our current copy is read, the write goes through, then somebody else (a sync) empties the file: that was read last"""
-        _lw, b, _older = await self._ready()
-        self.phone.how['backup.txt'] = [H.SILENT]     # a failed look: the next job is a write
-        await self.press(b)
-        self.phone.how.clear()
+        """an older copy is read, the write goes through, then somebody else (a sync) empties the file: that was read last"""
+        _lw, b, older = await self._ready()
+        self._write(older)
         real = self.docs.write_truncate
 
         def write_truncate(uri, data):

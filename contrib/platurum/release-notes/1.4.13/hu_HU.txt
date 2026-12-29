@@ -1,0 +1,4 @@
+• Ha egy fizetés sokáig tart, a csatornák biztonsági mentése már nem minden próbálkozásnál íródik ki újra.
+• Ha egy részekre osztott fizetésnél az egyik nagy rész rendre nem jut át, az alkalmazás ezt hamarabb osztja kisebbekre, mint eddig.
+• Az alkalmazás a tárca törlése előtt figyelmeztet, ha egy benne tárolt csatornamentés még védheti a pénzedet.
+• Ha egy fizetés, link vagy a csatornák biztonsági mentése hibába ütközik, az alkalmazás pontosabban megmondja, miért.

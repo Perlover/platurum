@@ -1,0 +1,4 @@
+• Når en betaling trækker ud, gemmes kanalbackuppen ikke længere på ny ved hvert betalingsforsøg.
+• Hvis én af delene i en opdelt betaling er stor og gang på gang ikke kommer igennem, deler appen den nu op i mindre dele tidligere end før.
+• Før du sletter en tegnebog, advarer appen dig, hvis en kanalbackup i den stadig kan beskytte dine penge.
+• Hvis en betaling, et link eller en kanalbackup ikke virker, fortæller appen mere præcist hvorfor.

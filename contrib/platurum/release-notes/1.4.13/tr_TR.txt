@@ -1,0 +1,4 @@
+• Uzun süren bir ödeme sırasında kanal yedeği artık her ödeme denemesinde yeniden kaydedilmiyor.
+• Bölünmüş bir ödemenin büyük parçalarından biri defalarca iletilemezse uygulama bu parçayı eskisinden daha erken, daha küçük parçalara böler.
+• Cüzdandaki bir kanal yedeği hâlâ paranızı koruyor olabilirse uygulama, cüzdan silinmeden önce sizi uyarır.
+• Bir ödeme gerçekleşmez, açtığınız bir bağlantı çalışmaz veya kanal yedeği kaydedilemezse uygulama nedenini daha net belirtir.

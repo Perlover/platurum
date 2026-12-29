@@ -1,0 +1,4 @@
+• Když platba trvá dlouho, záloha kanálů se už neukládá znovu při každém pokusu o platbu.
+• Pokud u rozdělené platby jedna velká část opakovaně neprojde, aplikace teď tuto část rozdělí na menší dříve než dosud.
+• Než smažete peněženku, aplikace vás upozorní, pokud záloha kanálu uložená v peněžence může ještě chránit vaše peníze.
+• Když selže platba nebo záloha kanálů nebo nefunguje odkaz, aplikace přesněji uvede důvod.

@@ -1,0 +1,4 @@
+• Als een betaling lang duurt, wordt de kanaalback-up niet meer bij elke betaalpoging opnieuw opgeslagen.
+• Als bij een gesplitste betaling één groot deel er steeds niet doorkomt, splitst de app dat deel nu eerder dan voorheen in kleinere delen.
+• Voordat je een portemonnee verwijdert, waarschuwt de app je als een kanaalback-up daarin mogelijk nog geld beschermt.
+• Als een betaling of de kanaalback-up mislukt of een link niet werkt, zegt de app preciezer waarom.

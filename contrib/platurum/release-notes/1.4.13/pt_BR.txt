@@ -1,0 +1,4 @@
+• Quando um pagamento demora, o backup dos canais não é mais salvo de novo a cada tentativa de pagamento.
+• Se uma das partes grandes de um pagamento dividido for recusada repetidas vezes, o app agora a divide em partes menores mais cedo do que antes.
+• Antes de você excluir uma carteira, o app avisa se um backup de canal guardado nela ainda puder proteger dinheiro.
+• Se um pagamento, um link ou o backup dos canais falhar, o app diz com mais precisão o motivo.

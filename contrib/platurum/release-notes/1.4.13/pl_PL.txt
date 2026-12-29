@@ -1,0 +1,4 @@
+• Gdy płatność się przeciąga, kopia zapasowa kanałów nie jest już zapisywana od nowa przy każdej próbie zapłaty.
+• Jeśli jedna duża część podzielonej płatności raz po raz nie przechodzi, aplikacja dzieli tę część na mniejsze wcześniej niż dotąd.
+• Przed usunięciem portfela aplikacja ostrzeże, jeśli zapisana w nim kopia zapasowa kanału może jeszcze chronić pieniądze.
+• Gdy płatność lub kopia zapasowa kanałów zawiedzie albo link nie zadziała, aplikacja dokładniej mówi dlaczego.

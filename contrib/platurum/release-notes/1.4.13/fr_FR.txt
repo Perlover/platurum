@@ -1,0 +1,4 @@
+• Si un paiement tarde à passer, la sauvegarde des canaux n'est plus refaite à chaque tentative.
+• Si une des grandes parties d'un paiement divisé est sans cesse refusée, l'application la divise plus tôt qu'avant en parties plus petites.
+• Avant la suppression d'un portefeuille, l'application avertit si une sauvegarde de canal qu'il contient peut encore protéger votre argent.
+• Si un paiement, un lien ou la sauvegarde des canaux échoue, l'application précise mieux pourquoi.

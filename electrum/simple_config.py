@@ -1113,7 +1113,7 @@ Warning: setting this to too low will result in lots of payment failures."""),
     WIZARD_DONT_CREATE_SEGWIT = ConfigVar('nosegwit', default=False, type_=bool)
     CONFIG_FORGET_CHANGES = ConfigVar('forget_config', default=False, type_=bool)
     # Platurum (BR-16): its own key, so that accepting Platurum's terms never reads or writes Electrum's
-    # 'terms_of_use_accepted' (the desktop shares its data dir with Electrum); an install that accepted Electrum's
+    # 'terms_of_use_accepted' (the desktop can be pointed at Electrum's data dir with -D); an install that accepted Electrum's
     # text has no such key yet and sees Platurum's text once
     TERMS_OF_USE_ACCEPTED = ConfigVar('platurum_terms_of_use_accepted', default=0, type_=int)
     # Platurum (BR-256): the red dots of "What's new" (electrum/gui/qml/qenews.py); keys of the app's config, never of a

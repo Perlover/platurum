@@ -32,6 +32,8 @@ M3Page {
     readonly property bool _wide: root.width >= 600
     readonly property bool _running: offerPay.state === 'auth' || offerPay.state === 'requesting'
         || offerPay.state === 'paying'
+    // Platurum: paid: nothing is left to do here (read by the wide window, desktop/DesktopShell.qml)
+    readonly property bool finished: offerPay.paid
 
     OfferPay {
         id: offerPay

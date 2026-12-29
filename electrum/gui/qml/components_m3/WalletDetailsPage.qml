@@ -31,6 +31,8 @@ M3Page {
 
     title: qsTranslate('WalletDetails', 'Wallet details')
 
+    holdsInput: walletNameContent.editmode && Daemon.currentWallet !== null && walletNameEdit.text !== Daemon.currentWallet.name
+
     property bool _is2fa: Daemon.currentWallet && Daemon.currentWallet.walletType == '2fa'
     // the seed is shown (WalletDetails.qml:205-231: seedText.visible)
     property bool _seedShown: false

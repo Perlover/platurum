@@ -123,6 +123,9 @@ Item {
     property QtObject _initializedModel: null
     readonly property bool modelReady: backingModel !== null && _initializedModel === backingModel
     readonly property int recentCount: 5
+    // Platurum: in a wide window the History itself rests beside this tab while no page is open there
+    readonly property bool _recentShown: modelReady && backingModel.count > 0
+        && !(m3.wide === true && app.shell && app.shell.resting)
 
     function initModel() {
         if (!backingModel)
@@ -133,7 +136,9 @@ Item {
 
     function showHistoryTab() {
         var walletRoot = app.stack.getRoot()
-        if (walletRoot && walletRoot.m3WalletRoot)
+        if (m3.wide === true)
+            app.shell.openSection(2)
+        else if (walletRoot && walletRoot.m3WalletRoot)
             walletRoot.currentTab = 2
     }
 
@@ -473,7 +478,14 @@ Item {
                     iconName: 'north_east'
                     text: qsTranslate('WalletMainView', 'Send')
                     enabled: root._sendReady
-                    onClicked: root.paymentFlow.openSendDialog()
+                    onClicked: {
+                        // Platurum: beside this tab, in a wide window, its page may be open already
+                        var open = m3.wide === true ? app.stack.currentItem : null
+                        if (open && open.m3SendPage === true)
+                            open.restart()
+                        else
+                            root.paymentFlow.openSendDialog()
+                    }
                     onPressAndHold: {
                         Config.userKnowsPressAndHold = true
                         app.pushPage(app.routes.invoices)
@@ -541,7 +553,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: m3.space8
-                visible: root.modelReady && root.backingModel.count > 0
+                visible: root._recentShown
                 M3Text {
                     Layout.fillWidth: true
                     role: 'titleMedium'
@@ -557,7 +569,7 @@ Item {
             M3ListGroup {
                 Layout.fillWidth: true
                 radius: m3.radiusLI
-                visible: root.modelReady && root.backingModel.count > 0
+                visible: root._recentShown
 
                 ListView {
                     id: recentList

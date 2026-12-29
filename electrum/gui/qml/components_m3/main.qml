@@ -99,7 +99,10 @@ ApplicationWindow
     //   Component.onCompleted of the page it is pushing), returns nothing and stays as it was. That is no broken
     //   screen: no message; the operation is asked once more after the current event (Qt.callLater), and `done`
     //   gets the page then.
+    // In a wide window (Platurum) the page of `target` may stay and another make room: DesktopShell.targetFor
     function stackPage(component, properties, target, done, failed, _retry) {
+        if (app.shell)
+            target = app.shell.targetFor(component, target ? target : null)
         var made = _madeEntry(component)
         var name = made ? String(component) : component.url
         var props = made ? {} : (properties ? properties : {})
@@ -115,9 +118,14 @@ ApplicationWindow
         for (var c = 0; c < mainStackView.children.length; c++)
             children.push(mainStackView.children[c])
 
-        var page = target
-            ? mainStackView.replace(target, component, props)
-            : mainStackView.push(component, props)
+        // (in the right pane of a wide window a page does not slide in)
+        var page = m3.wide
+            ? target
+                ? mainStackView.replace(target, component, props, StackView.Immediate)
+                : mainStackView.push(component, props, StackView.Immediate)
+            : target
+                ? mainStackView.replace(target, component, props)
+                : mainStackView.push(component, props)
 
         var depth = mainStackView.depth
         if (made || (depth > 0 && mainStackView.get(depth - 1) !== null)) {
@@ -221,14 +229,28 @@ ApplicationWindow
         var component = loadPage(url)
         if (!component)
             return null
+        if (m3.wide) {  // all its callers are beside the pages: the section, its menu
+            app.shell.source = 'list'
+            return stackPage(component, {})
+        }
         return stackPage(component, {}, mainStackView.depth > 1 ? mainStackView.get(1) : null)
+    }
+
+    // the page on top closes, asked by the person: the arrow of the top bar, «back»; on a computer also Esc
+    function closePage() {
+        if (app.shell)
+            app.shell.closePage()
+        else
+            mainStackView.pop()
     }
 
     property alias stack: mainStackView
     property alias keyboardFreeZone: _keyboardFreeZone
     // Platurum: where the right pane is, in the window's coordinates: for what stands over it or beside it (a dialog, a
     // sheet). While the window has one pane, all of the window
-    readonly property rect pane: Qt.rect(0, 0, app.width, app.height)
+    readonly property rect pane: m3.wide && app.shell ? app.shell.pane : Qt.rect(0, 0, app.width, app.height)
+    // Platurum: the panes of a wide window and what else only a computer has (desktop/DesktopShell.qml); null on a phone
+    readonly property var shell: _shellLoader.item
     property alias infobanner: _infobanner
     property color _navigationBarBackgroundColor: 'transparent'
 
@@ -259,8 +281,34 @@ ApplicationWindow
 
         // bindings: the menu sets its width from its items when it opens
         // (BR-138: at the left in the mirrored app, where the bar's end is)
-        x: m3.rtl ? m3.space8 : app.width - m3Menu.width - m3.space8
-        y: toolbar.height - m3.space8
+        // (in a wide window at the end of the section's bar, whose button opens it)
+        x: (m3.wide ? app.shell.listX : 0)
+            + (m3.rtl ? m3.space8 : (m3.wide ? app.shell.listWidth : app.width) - m3Menu.width - m3.space8)
+        y: (m3.wide ? app.shell.listBarHeight : toolbar.height) - m3.space8
+
+        // on a computer two more: the backup of the channels after the lists of the wallet, «Quit» at the end
+        Component.onCompleted: {
+            if (!m3.desktop)
+                return
+            m3Menu.insertItem(5, _backupItem.createObject(m3Menu.contentItem))
+            m3Menu.addItem(_menuLine.createObject(m3Menu.contentItem))
+            m3Menu.addItem(_quitItem.createObject(m3Menu.contentItem))
+            for (var i = 0; i < m3Menu.count; i++)
+                if (m3Menu.itemAt(i).text)
+                    m3Menu.itemAt(i).height = Qt.binding(function() { return m3Menu._entryHeight })
+        }
+        // there: a low window has them all under the button, lower than a finger needs, down to the line of their text
+        readonly property real _entryHeight: {
+            var entries = 0
+            var room = app.height - y - m3.space8 - topPadding - bottomPadding
+            for (var i = 0; i < count; i++) {
+                if (itemAt(i).text)
+                    entries++
+                else
+                    room -= itemAt(i).height
+            }
+            return Math.max(m3.textStyle('bodyLarge').line + m3.space4, Math.min(48, Math.floor(room / entries)))
+        }
 
         function openPage(url) {
             app.pushPageOnRoot(url)  // M3: a route (app.routes)
@@ -319,7 +367,9 @@ ApplicationWindow
             // M3: the Material 3 settings: the Settings tab on the root of a wallet, else the settings page
             text: qsTranslate('WalletMainView', 'Settings')
             onTriggered: {
-                if (app._m3WalletRoot)
+                if (app._m3WalletRoot && m3.wide)
+                    app.shell.openSection(3)
+                else if (app._m3WalletRoot)
                     mainStackView.get(0).currentTab = 3
                 else
                     m3Menu.openPage(app.routes.preferences)
@@ -328,6 +378,27 @@ ApplicationWindow
         MenuItem {
             text: qsTr('About')
             onTriggered: m3Menu.openPage(app.routes.about)
+        }
+    }
+    Component {
+        id: _backupItem
+        MenuItem {
+            objectName: 'menuChannelBackup'
+            text: qsTranslate('ChannelBackup', 'Channel backup')
+            enabled: app._m3WalletRoot && Daemon.currentWallet.isLightning
+            onTriggered: m3Menu.openPage(app.routes.channelBackup)
+        }
+    }
+    Component {
+        id: _menuLine
+        MenuSeparator {}
+    }
+    Component {
+        id: _quitItem
+        MenuItem {
+            objectName: 'menuQuit'
+            text: qsTr('Quit')
+            onTriggered: app.askToQuit()
         }
     }
 
@@ -341,23 +412,35 @@ ApplicationWindow
     header: M3TopAppBar {
         id: toolbar
 
-        readonly property var page: mainStackView.currentItem
+        // Platurum: in a wide window this is the bar of the right pane (the section has its own, with the overflow
+        // menu); while nothing is open there, it names what rests in the pane
+        readonly property bool _resting: m3.wide && app.shell !== null && app.shell.resting
+        readonly property var page: _resting ? null : mainStackView.currentItem
+        x: app.pane.x
+        width: app.pane.width
 
         showBack: mainStackView.depth > 1
-        title: page && page.title
+        title: _resting ? app.shell.restTitle : page && page.title
             ? page.title
             : Daemon.currentWallet ? Daemon.currentWallet.name : ''
         subtitle: page && 'subtitle' in page && page.subtitle ? page.subtitle : ''
         // M3: actions of the current page: icon buttons the page lists in its `m3Actions`
         actions: page && page.m3Actions ? page.m3Actions : []
-        showOverflow: mainStackView.depth <= 1 && !(page && page.hideOverflow === true)
+        showOverflow: !m3.wide && mainStackView.depth <= 1 && !(page && page.hideOverflow === true)
 
-        onBackClicked: mainStackView.pop()
+        onBackClicked: app.closePage()
         onOverflowClicked: app.openM3Menu()
     }
 
+    Loader {
+        id: _shellLoader
+        active: m3.desktop
+        source: 'desktop/DesktopShell.qml'
+    }
+
     ColumnLayout {
-        width: parent.width
+        x: app.pane.x
+        width: app.pane.width
         height: _keyboardFreeZone.height - header.height
         spacing: 0
 
@@ -371,6 +454,7 @@ ApplicationWindow
             id: mainStackView
             Layout.fillHeight: true
             Layout.fillWidth: true
+            clip: m3.wide  // a page that slides out of the pane is not seen over the section
 
             initialItem: Component {
                 Wallets {}
@@ -687,7 +771,8 @@ ApplicationWindow
 
     NotificationPopup {
         id: notificationPopup
-        width: parent.width
+        x: app.pane.x
+        width: app.pane.width
     }
 
     Component.onCompleted: {
@@ -794,20 +879,24 @@ ApplicationWindow
             return
         }
         if (stack.depth > 1) {
-            stack.pop()
+            app.closePage()
         } else if (stack.currentItem && stack.currentItem.handleBack && stack.currentItem.handleBack()) {
             // M3: the root page may take the back button (another tab -> Wallet tab)
         } else {
-            var dialog = app.messageDialog.createObject(app, {
-                title: qsTr('Close Platurum?'),
-                yesno: true
-            })
-            dialog.accepted.connect(function() {
-                AppController.wantClose = true
-                app.close()
-            })
-            dialog.open()
+            app.askToQuit()
         }
+    }
+
+    function askToQuit() {
+        var dialog = app.messageDialog.createObject(app, {
+            title: qsTr('Close Platurum?'),
+            yesno: true
+        })
+        dialog.accepted.connect(function() {
+            AppController.wantClose = true
+            app.close()
+        })
+        dialog.open()
     }
 
     function quitApp() {

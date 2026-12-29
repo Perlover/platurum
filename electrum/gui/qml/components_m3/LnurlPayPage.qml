@@ -32,6 +32,8 @@ M3Page {
 
     readonly property bool _running: lnurlPay.state === 'auth' || lnurlPay.state === 'requesting'
         || lnurlPay.state === 'paying'
+    // Platurum: paid: nothing is left to do here (read by the wide window, desktop/DesktopShell.qml)
+    readonly property bool finished: lnurlPay.paid
 
     LnurlPay {
         id: lnurlPay

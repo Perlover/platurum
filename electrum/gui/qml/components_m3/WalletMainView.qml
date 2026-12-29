@@ -16,7 +16,8 @@ import "controls"
 // deleted wallet lives in PaymentFlow (Daemon.onWalletLoaded).
 M3Page {
     id: root
-    noticeArea: tabArea  // BR-715: the notice stands above the bottom navigation
+    noticeArea: tabHome  // BR-715: the notice stands above the bottom navigation
+    listBody: tabArea    // Platurum: the tabs are the sections of a wide window; its navigation stands beside them
     objectName: 'M3WalletMainView'
 
     readonly property bool m3WalletRoot: true
@@ -36,8 +37,8 @@ M3Page {
         ? (Daemon.currentWallet.isLightning ? qsTr('Lightning') : qsTr('On-chain only'))
             + (Daemon.currentWallet.isWatchOnly ? ' \u00B7 ' + qsTr('watch-only') : '')
         : ''
-    // no overflow menu on the Settings tab
-    property bool hideOverflow: currentTab == 3
+    // no overflow menu on the Settings tab of a phone
+    property bool hideOverflow: currentTab == 3 && m3.desktop !== true
 
     property alias paymentFlow: _paymentFlow
 
@@ -118,36 +119,48 @@ M3Page {
         return false
     }
 
+    // Platurum: the entries of the navigation: the bar below, or the rail of a wide window (desktop/DesktopShell.qml)
+    readonly property var navModel: [
+        { iconName: 'account_balance_wallet', text: qsTr('Wallet') },
+        { iconName: 'hub', text: qsTr('Channels'), badge: root._channelsBadge },
+        { iconName: 'history', text: qsTr('History') },
+        { iconName: 'settings', text: qsTr('Settings'), badge: root._settingsBadge, atBottom: true }
+    ]
+    function openSection(index) {
+        currentTab = index
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        StackLayout {
-            id: tabArea
+        Item {
+            id: tabHome
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: root.currentTab
 
-            HomeTab {
-                paymentFlow: _paymentFlow
+            StackLayout {
+                id: tabArea
+                anchors.fill: parent  // (whatever its parent is at the time)
+                currentIndex: root.currentTab
+
+                HomeTab {
+                    paymentFlow: _paymentFlow
+                }
+                ChannelsTab {
+                    id: channelsTab
+                }
+                HistoryTab {}
+                SettingsTab {}
             }
-            ChannelsTab {
-                id: channelsTab
-            }
-            HistoryTab {}
-            SettingsTab {}
         }
 
         M3NavigationBar {
             Layout.fillWidth: true
+            visible: m3.wide !== true
             currentIndex: root.currentTab
-            onActivated: (index) => { root.currentTab = index }
-            model: [
-                { iconName: 'account_balance_wallet', text: qsTr('Wallet') },
-                { iconName: 'hub', text: qsTr('Channels'), badge: root._channelsBadge },
-                { iconName: 'history', text: qsTr('History') },
-                { iconName: 'settings', text: qsTr('Settings'), badge: root._settingsBadge }
-            ]
+            onActivated: (index) => root.openSection(index)
+            model: root.navModel
         }
     }
 

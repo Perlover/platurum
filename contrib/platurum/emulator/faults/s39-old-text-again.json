@@ -1,0 +1,12 @@
+{
+ "id": "s39-old-text-again",
+ "layer": "qml",
+ "scenario": "S39",
+ "check": "s39.opens",
+ "br": "BR-820",
+ "why": "the track's own: after a refusal the dialog sends the text of the first try again, whatever is typed now",
+ "target": "electrum/gui/qml/components_m3/OpenWalletDialog.qml",
+ "old": "    function unlock() {\n        unlockButton.enabled = false\n        _unlockClicked = true\n        _storedTried = false\n        Daemon.loadWallet(openwalletdialog.path, password.text)\n",
+ "new": "    /* PLATURUM-FAULT s39-old-text-again */ property string _firstText: ''\n    function unlock() {\n        unlockButton.enabled = false\n        _unlockClicked = true\n        _storedTried = false\n        if (_firstText === '')\n            _firstText = password.text\n        Daemon.loadWallet(openwalletdialog.path, _firstText)\n",
+ "expect": "the right password refused, no Home"
+}

@@ -8,7 +8,7 @@ import QtQuick.Controls.Material
 // where the classic file has `iconSource`, a path —, resizeWithKeyboard,
 // needsSystemBarPadding, doClose/doAccept/doReject, parent keyboardFreeZone, modal, closePolicy, the tap on
 // the background that hides the keyboard, app.activeDialogs). The dialog puts itself into the same
-// app.activeDialogs as the classic dialogs, so the Android back button (main.qml onClosing) closes the top
+// app.activeDialogs as the classic dialogs, so the Android back button (main.qml goBack) closes the top
 // dialog first, Material 3 or classic.
 // Differences: the theme is set on the popup itself (a popup takes its style from the window, which stays dark
 // for the classic screens), the scrim is m3.scrimColor, and the default header is a Material 3 headline with
@@ -30,7 +30,17 @@ Dialog {
     // Add bottom padding for Android navigation bar if needed
     bottomPadding: needsSystemBarPadding && app.keyboardFreeZone.state != 'visible' ? app.navigationBarHeight : 0
 
-    // called to finally close dialog after checks by onClosing handler in main.qml
+    // Platurum on a computer: something was typed or chosen here that is kept nowhere else (as M3Page.holdsInput; what was
+    // sent already does not count). The dialog with fields binds it; false: it closes without a question
+    property bool holdsInput: false
+
+    // Platurum: the person asks to close the window — the one way for its X and the Esc key, which are to call it. By
+    // default as the X ever did: the dialog is rejected at once, whatever it holds
+    function askClose() {
+        doReject()
+    }
+
+    // called to finally close dialog after checks by goBack() in main.qml
     function doClose() {
         doReject()
     }

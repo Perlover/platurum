@@ -257,6 +257,16 @@ PLATURUM_TEST_MEMORY=lots stubbed bash "$(rt ok)" files --out "$T/out/cx" tests/
 ok_eq C2 "PLATURUM_TEST_MEMORY only ADDS a container limit (none by default); a malformed value is refused before anything" \
   "$rm_ $rn $(sed -n 's/.* mem=\([^ ]*\) .*/\1/p' "$STUB_DOCKER_LOG" | tr '\n' ' ')$rx $(cnt "$T/io/cx.err" '^run-tests: PLATURUM_TEST_MEMORY must be') $(ls "$T/out/cx" 2>/dev/null | grep -c '^run-')" \
   "0 0 64m none 2 1 0"
+five='tests/test_c01.py tests/test_c02.py tests/test_c03.py tests/test_c04.py tests/test_c05.py'
+files_make() { stubbed make -C "$F/c13/contrib/platurum/tests" test-files FILES="$five" "$@" > /dev/null 2>&1; }
+# shellcheck disable=SC2086
+: > "$STUB_DOCKER_LOG"; stubbed bash "$(rt c13)" files --shards 99 --out "$T/out/f99" $five > /dev/null 2>&1; r99=$?; n99=$(runs_in "$STUB_DOCKER_LOG")
+: > "$STUB_DOCKER_LOG"; files_make OUT="$T/out/fdef"; rdef=$?; ndef=$(runs_in "$STUB_DOCKER_LOG")
+: > "$STUB_DOCKER_LOG"; files_make SHARDS=1 OUT="$T/out/f1"; r1=$?; n1=$(runs_in "$STUB_DOCKER_LOG")
+: > "$STUB_DOCKER_LOG"; SHARDS=1 files_make OUT="$T/out/fenv"; renv=$?; nenv=$(runs_in "$STUB_DOCKER_LOG")
+ok_eq C3 "the cap of a files run: five paths, --shards 99 starts 4 containers; make test-files starts 4, with SHARDS=1 one that has all five, with SHARDS=1 only in the environment 4" \
+  "$r99 $n99 $rdef $ndef $r1 $n1 $(cnt "$(rundir_of "$T/out/f1")/shard-0.files" '^tests/test_c0[1-5]\.py$') $renv $nenv" \
+  "0 4 0 4 0 1 5 0 4"
 
 # ================= H: the heavy-work RESOURCE lock its entry takes (law 9) =================
 flock "$PLATURUM_LOCK" env PATH="$STUBPATH" bash "$(rt ok)" full --out "$T/out/h0a" > /dev/null 2> "$T/io/h0a.err"; r1=$?

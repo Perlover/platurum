@@ -56,6 +56,14 @@ Button {
             AppController.haptic()
     }
 
+    // Platurum, on a computer: Enter presses the button in focus, as the Space key does everywhere (M3Theme.keyActivates)
+    Keys.onReturnPressed: (event) => { if (m3.keyActivates(event)) root.click() }
+    Keys.onEnterPressed: (event) => { if (m3.keyActivates(event)) root.click() }
+
+    // Platurum, on a computer: the button in focus has a frame instead of the state layer. Not only for visualFocus: a focus
+    // that comes back when a window closes has another reason than Tab, and Enter presses the button then, too
+    readonly property bool _framed: m3.desktop && activeFocus && focusReason !== Qt.MouseFocusReason
+
     readonly property color _fg: enabled
         ? contentColor
         : Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.disabledContentOpacity)
@@ -88,10 +96,22 @@ Button {
             ? (root.containerColor.a === 0
                 ? 'transparent'
                 : Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.disabledContainerOpacity))
-            : root._layered(root.down ? m3.statePressed : root.hovered || root.visualFocus ? m3.stateHover : 0)
+            : root._layered(root.down ? m3.statePressed : root.hovered || (root.visualFocus && !m3.desktop) ? m3.stateHover : 0)
         border.width: root.variant === 'outlined' ? 1 : 0
         border.color: root.enabled
             ? m3.outline
             : Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.disabledContainerOpacity)
+
+        // around the container, 2 away from it: a filled button has the colour of the frame itself
+        Rectangle {
+            objectName: 'focusFrame'
+            visible: root._framed
+            anchors.fill: parent
+            anchors.margins: -4
+            radius: parent.radius + 4
+            color: 'transparent'
+            border.width: 2
+            border.color: m3.primary
+        }
     }
 }

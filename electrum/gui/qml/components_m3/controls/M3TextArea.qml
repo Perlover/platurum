@@ -71,6 +71,7 @@ Flickable {
             horizontalAlignment: LayoutMirroring.enabled ? TextEdit.AlignLeft : undefined
             focus: true
             wrapMode: TextEdit.Wrap
+            textFormat: TextEdit.PlainText
             // the Material TextArea centers its first line in its own 56 px container; without that container
             // (background replaced) its top padding is negative, the first line starts above the box and
             // ensureVisible() scrolls it down as soon as the cursor appears: the text jumped on the first key

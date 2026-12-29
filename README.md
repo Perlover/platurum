@@ -35,6 +35,12 @@ not involved in it and do not endorse it.
 
 The full list, in plain words: <https://platurum.app/advanced/differences/>.
 
+## On a computer: where the data is
+
+Started on a computer, Platurum keeps its settings and wallets in `~/.platurum` (on Windows: `Platurum` in the
+application data), apart from those of an Electrum installed beside it. The directory used before, that of Electrum,
+opens with `-D`: `./run_electrum -D ~/.electrum`.
+
 ## Building
 
 The Android app is built with Electrum's Docker-based Android build (`contrib/android/`, see

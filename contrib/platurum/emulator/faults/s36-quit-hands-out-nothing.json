@@ -1,0 +1,12 @@
+{
+ "id": "s36-quit-hands-out-nothing",
+ "layer": "py",
+ "scenario": "S36",
+ "check": "s36.record",
+ "br": "BR-819",
+ "why": "BR-794 undone: the quit stops every backup object at once, a record that waits for the calm is never written",
+ "target": "electrum/gui/qml/qechannelbackup.py",
+ "old": "        waiting = [o for o in objects if o._coordinator is not None and not o._stopping.is_set()\n                   and (o._again_at is not None or o._has_jobs())]\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s36-quit-hands-out-nothing'\n        waiting = []\n",
+ "expect": "after the quit the file still holds the record of before the calm, no line of the quit in the log"
+}

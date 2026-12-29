@@ -1,0 +1,12 @@
+{
+ "id": "s37-page-stays",
+ "layer": "qml",
+ "scenario": "S37",
+ "check": "s37.page",
+ "br": "BR-820",
+ "why": "the request page does not tell the flow that its request was paid: the person looks at a QR code of a request already paid (the inventory's fault, one signal earlier: PaymentFlow.qml is another track's)",
+ "target": "electrum/gui/qml/components_m3/ReceivePage.qml",
+ "old": "            if (paid && !wasPaid) {\n                root.requestPaid()\n",
+ "new": "            if (paid && !wasPaid) {\n                /* PLATURUM-FAULT s37-page-stays */ // root.requestPaid()\n",
+ "expect": "the QR still there 30 s after B's success, no «Amount received»"
+}

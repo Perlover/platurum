@@ -7,7 +7,7 @@ import QtQuick.Controls.Material
 // result by a signal (accepted, finalizer, ...), so the callers keep the classic API (createObject, open,
 // accepted.connect, doAccept/doReject/doClose). Built on M3DialogBase: it is in app.activeDialogs (the Android
 // back button closes it, unless allowClose is false) and shrinks with the keyboard (keyboardFreeZone).
-// Top bar (64, surface): close button (X) on the left -> doReject(), the title (titleLarge), the optional
+// Top bar (64, surface): close button (X) on the left -> askClose(), the title (titleLarge), the optional
 // `headerActions` (icon buttons) and the main action as a text button (`actionText`, `actionEnabled`) on the
 // right -> actionTriggered(), then doAccept() unless `acceptOnAction` is false. Without `actionText` the main
 // action, if any, is a button inside the content (as the classic screens with a bottom button).
@@ -20,6 +20,11 @@ M3DialogBase {
     property bool actionEnabled: true
     property bool acceptOnAction: true
     property list<Item> headerActions
+
+    // Platurum: where the dialog stands in a wide window of a computer (m3.wide): 'pane' - over the right pane (app.pane),
+    // 'center' - a card in the middle, 'window' - the whole window. '': no wish, the whole window as on a phone. The dialog
+    // names it; nothing reads it in a window that is not wide
+    property string place: ''
 
     signal actionTriggered()
 
@@ -70,7 +75,7 @@ M3DialogBase {
                 tooltip: qsTr('Close')
                 iconName: 'close'
                 icon.color: m3.surfaceOn
-                onClicked: dialog.doReject()
+                onClicked: dialog.askClose()
             }
 
             M3Text {

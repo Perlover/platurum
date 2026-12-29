@@ -91,6 +91,7 @@ M3Page {
                         font.pixelSize: m3.textStyle('bodyLarge').size
                         color: m3.surfaceOn
                         wrapMode: TextEdit.WrapAnywhere
+                        textFormat: TextEdit.PlainText
                         enabled: !root.busy
                         inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                         // no automatic focus: the keyboard opens only when the user taps the field

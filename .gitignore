@@ -18,6 +18,7 @@ bin/
 .mypy_cache
 .vscode
 electrum_data
+platurum_data
 .DS_Store
 contrib/trigger_website
 contrib/trigger_binaries

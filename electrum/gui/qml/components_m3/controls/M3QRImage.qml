@@ -83,6 +83,7 @@ Item {
     Label {
         visible: isTextState
         text: qrdata
+        textFormat: Text.PlainText
         wrapMode: Text.WrapAnywhere
         elide: Text.ElideRight
         x: r.x

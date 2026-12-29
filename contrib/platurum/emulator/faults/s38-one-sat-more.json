@@ -1,0 +1,12 @@
+{
+ "id": "s38-one-sat-more",
+ "layer": "py",
+ "scenario": "S38",
+ "check": "s38.b.paid",
+ "br": "BR-820",
+ "why": "the track's own: the payment is of another amount than the person typed",
+ "target": "electrum/gui/qml/qewallet.py",
+ "old": "            assert type(amount_msat) is int\n            if invoice.get_amount_msat() is None:\n",
+ "new": "            assert type(amount_msat) is int\n            _platurum_fault = 'PLATURUM-FAULT s38-one-sat-more'\n            amount_msat += 1000\n            if invoice.get_amount_msat() is None:\n",
+ "expect": "B received 30 001 000 msat"
+}

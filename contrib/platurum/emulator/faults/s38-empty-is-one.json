@@ -1,0 +1,12 @@
+{
+ "id": "s38-empty-is-one",
+ "layer": "qml",
+ "scenario": "S38",
+ "check": "s38.pay_off",
+ "br": "BR-820",
+ "why": "the track's own: an empty amount field reads as 1 sat, so an invoice without an amount can be paid before the person said how much",
+ "target": "electrum/gui/qml/components_m3/controls/M3AmountField.qml",
+ "old": "        return root._btcText ? Config.unitsToSats(text, 'BTC') : Config.unitsToSats(text)\n",
+ "new": "        /* PLATURUM-FAULT s38-empty-is-one */ if (text === '') return Config.unitsToSats('1')\n        return root._btcText ? Config.unitsToSats(text, 'BTC') : Config.unitsToSats(text)\n",
+ "expect": "«Pay...» on with nothing typed"
+}

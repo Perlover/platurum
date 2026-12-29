@@ -1,0 +1,12 @@
+{
+ "id": "s37-home-stale",
+ "layer": "qml",
+ "scenario": "S37",
+ "check": "s37.home",
+ "br": "BR-820",
+ "why": "the track's own: Home keeps the first Lightning balance it read, the received money is not in it",
+ "target": "electrum/gui/qml/components_m3/HomeTab.qml",
+ "old": "        root.formattedLightningBalance = Config.formatSats(Daemon.currentWallet.lightningBalance)\n",
+ "new": "        /* PLATURUM-FAULT s37-home-stale */ if (!root.formattedLightningBalance || root.formattedLightningBalance == '0') root.formattedLightningBalance = Config.formatSats(Daemon.currentWallet.lightningBalance)\n",
+ "expect": "Home's Lightning balance the same as before the payment"
+}

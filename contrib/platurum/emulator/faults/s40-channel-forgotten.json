@@ -1,0 +1,12 @@
+{
+ "id": "s40-channel-forgotten",
+ "layer": "py",
+ "scenario": "S40",
+ "check": "s40.as_before",
+ "br": "BR-820",
+ "why": "the inventory's fault (critic §2j): the process that comes back leaves out a channel it stored (the last one, so that B's stays and nothing is random; its node never dials the app, so no peer hears of it)",
+ "target": "electrum/lnworker.py",
+ "old": "        for channel_id, c in random_shuffled_copy(channels.items()):\n",
+ "new": "        _platurum_fault = 'PLATURUM-FAULT s40-channel-forgotten'\n        for channel_id, c in list(channels.items())[:-1]:\n",
+ "expect": "five channels of six, the Lightning balance less by the sixth's"
+}

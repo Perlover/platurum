@@ -1,0 +1,12 @@
+{
+ "id": "s39-error-silent",
+ "layer": "qml",
+ "scenario": "S39",
+ "check": "s39.refused",
+ "br": "BR-820",
+ "why": "the inventory's fault: a wrong password is refused without a word",
+ "target": "electrum/gui/qml/components_m3/OpenWalletDialog.qml",
+ "old": "                errorText: _invalidPassword && _unlockClicked ? qsTranslate('OpenWalletDialog', 'Invalid Password') : ''\n",
+ "new": "                errorText: /* PLATURUM-FAULT s39-error-silent */ ''\n",
+ "expect": "the dialog without «Invalid Password»"
+}

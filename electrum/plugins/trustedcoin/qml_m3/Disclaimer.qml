@@ -41,7 +41,7 @@ WizardComponent {
                 Layout.fillWidth: true
                 role: 'bodyLarge'
                 wrapMode: Text.Wrap
-                textFormat: Text.AutoText  // as the classic Label
+                textFormat: Text.PlainText
                 text: plugin ? plugin.disclaimer : ''
             }
         }

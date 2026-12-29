@@ -5,11 +5,15 @@ regtest wallet, offscreen Qt, no network), here with a history of incoming trans
 the keys are Qt's own events. Stand-ins: the offer and the LNURL request reach the app by the signal of the parser that
 resolves them (no service is asked); isAndroid() is made true for the wide phone.
 
-- TestSizes, TestRest, TestCrossing, TestClosing, TestStarted, TestPlaces, TestMenu, TestWallets: a computer.
+- TestSizes, TestRest, TestCrossing, TestClosing, TestStarted, TestTwoInvoices, TestPlaces, TestMenu, TestWallets,
+  TestAPasswordBesideSettings: a computer.
 - TestAWideAndroid: the same window where isAndroid() is true: a phone.
 - TestWords: every language of the catalog in the navigation; the window in Arabic, dark, with the text at 150 %, and in the
-  languages with the widest words: nothing is cut.
+  languages with the widest words: the navigation and the two bars are not cut, no text of the sections and of what rests
+  beside them stands outside of its pane. A text shortened with «…» inside a section, as on a phone of that width, is not
+  looked for.
 - TestTheMapOfPlaces: a linter (it reads the product's files as text): every screen has a place in a wide window.
+Stand-ins besides: the core's answer about the state of a payment under way; «the wallet has an open channel», for an offer.
 Not measured here: a real mouse and keyboard on X11 and Wayland.
 Expected values: written by hand, from the design of the window.
 """
@@ -96,12 +100,17 @@ gui = ElectrumGui('''
 _PARTS = r'''
 import faulthandler
 import gc
+from PyQt6.QtCore import QPointF
 from types import SimpleNamespace
 from unittest import mock
 if os.environ.get('CELL_DUMP'):
     faulthandler.dump_traceback_later(int(os.environ['CELL_DUMP']))
 from electrum.bitcoin import address_to_script
+from electrum.invoices import PR_INFLIGHT, PR_ROUTING
+from electrum.segwit_addr import encode_segwit_address
+from electrum.util import TxMinedInfo
 from electrum.bolt12 import BOLT12Offer
+from electrum.gui.qml.qelnurlpay import QELnurlPay
 from electrum.gui.qml.qeofferpay import QEOfferPay
 from electrum.lnurl import LNURL6Data
 from electrum.lnworker import PaymentDirection
@@ -185,6 +194,8 @@ def key(k, modifiers=NONE):
     press(k, modifiers)
     pump(0.15)
     still()
+    if k in (ESC, LEFT):
+        pump(DOUBLE)   # (what has just come in view takes no click yet)
 
 
 def home():
@@ -211,7 +222,7 @@ def answer(yes):
     else:
         press(RETURN)   # the button in focus
     pump(3, lambda: titles() == [])
-    pump(0.3)
+    pump(DOUBLE + 0.05)   # as after a click: the next one is not the second of a double one
     still()
 
 
@@ -258,16 +269,22 @@ def wallet():
     return app.daemon.currentWallet.wallet
 
 
-def receive_coins(count):
-    """incoming transactions, 1000 sat and more each"""
+def receive(n, sat):
     w = wallet()
     w.adb.is_up_to_date = lambda: True
     w.is_up_to_date = lambda: True
+    script = address_to_script(w.get_receiving_addresses()[0])
+    tx = Transaction((bytes.fromhex('02000000' '01') + bytes([1, n]) * 16 + bytes(4) + b'\0' + b'\xff' * 4 + b'\x01'
+                      + sat.to_bytes(8, 'little') + bytes([len(script)]) + script + bytes(4)).hex())
+    assert w.adb.add_transaction(tx, allow_unrelated=False)
+    return tx
+
+
+def receive_coins(count):
+    """incoming transactions, 1000 sat and more each"""
+    w = wallet()
     for n in range(count):
-        script = address_to_script(w.get_receiving_addresses()[0])
-        tx = Transaction((bytes.fromhex('02000000' '01') + bytes([1, n]) * 16 + bytes(4) + b'\0' + b'\xff' * 4 + b'\x01'
-                          + (1000 + n).to_bytes(8, 'little') + bytes([len(script)]) + script + bytes(4)).hex())
-        assert w.adb.add_transaction(tx, allow_unrelated=False)
+        receive(n, 1000 + n)
     app.daemon.currentWallet.historyModel.initModel(True)
     util.trigger_callback('wallet_updated', w)
     pump(1)
@@ -277,7 +294,7 @@ def receive_coins(count):
 def open_view(route, props='{}', source='pane'):
     js("app.shell && (app.shell.source = '%s')" % source)
     js('app.pushPage(app.routes.%s, %s)' % (route, props))
-    pump(0.1)
+    pump(DOUBLE + 0.05)   # (a page that has just come takes no click yet)
     still()
 
 
@@ -302,13 +319,26 @@ def edit(text):
     write(text)
 
 
+def answers_with(status):
+    """the core's answer about every invoice, and its word that the one shown has changed"""
+    wallet().get_invoice_status = lambda invoice: status
+    util.trigger_callback('invoice_status', wallet(), page().property('invoice').property('key'), status)
+    pump(0.3)
+
+
 TYPED = {'send': 'bcrt1qab', 'lightning': '7000', 'offer': '7000', 'lnurl': '7000', 'name': 'other', 'label': 'coffee',
          'payment label': 'coffee'}
 
 
 def start(kind):
     """something the person has not ended, in the right pane; what they typed is TYPED[kind]"""
-    if kind == 'send':
+    if kind in ('in flight', 'routing'):
+        start('lightning')
+        answers_with(PR_INFLIGHT if kind == 'in flight' else PR_ROUTING)
+    elif kind == 'broadcast':
+        start('on-chain')
+        page().setProperty('broadcastTxid', 32 * 'ab')   # as PaymentFlow does when it sends
+    elif kind == 'send':
         js(FLOW + 'openSendDialog()')
     elif kind == 'on-chain':
         js(FLOW + "dispatch('bitcoin:%s?amount=0.0002')" % OTHERS_ADDRESS)
@@ -333,7 +363,7 @@ def start(kind):
         with mock.patch.object(wallet().lnworker, 'get_lightning_history', lambda: {payment.payment_hash: payment}):
             js("app.pushPage(app.routes.lightningPaymentDetails, {key: '%s'})" % payment.payment_hash)
     assert pump(10, lambda: js('app.stack.depth') > 1), kind
-    pump(0.3)
+    pump(DOUBLE + 0.05)
     still()
     if kind in ('name', 'label', 'payment label'):
         edit(TYPED[kind])
@@ -347,6 +377,7 @@ def start(kind):
 OFFER = BOLT12Offer(offer_issuer_id=ECPrivkey(bytes([5]) * 32).get_public_key_bytes(), offer_description='tips',
                     offer_chains=[constants.net.rev_genesis_bytes()]).encode(as_bech32=True)
 OTHERS_ADDRESS = 'bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080'
+ANOTHER_ADDRESS = encode_segwit_address('bcrt', 0, bytes(range(1, 21)))
 
 
 def text_of(kind):
@@ -397,6 +428,11 @@ def rest():
     out = {}
     size(1024)
     out['empty wallet'] = [*resting(), balance_buttons()]
+    tx = receive(200, 1000)
+    util.trigger_callback('wallet_updated', wallet())
+    util.trigger_callback('new_transaction', wallet(), tx)
+    pump(1)
+    out['the first operation'] = resting()
     receive_coins(40)
     for n, name in enumerate(('Wallet', 'Channels', 'History', 'Settings')):
         click(entries()[n])
@@ -559,6 +595,79 @@ def closing(width):
     return out
 
 
+def twice(first, second, delay):
+    """a click on `first`, and `delay` seconds after it one at the same place or on `second`: on what is there by then"""
+    at, clicked = first if isinstance(first, QPoint) else center(first), None
+    for spot in (at, second or at):
+        QTest.mousePress(window, LEFT_BUTTON, NONE, spot)
+        QTest.mouseRelease(window, LEFT_BUTTON, NONE, spot)
+        done = time.monotonic()
+        if spot is at and clicked is None:
+            clicked = done
+            pump(delay)
+    pump(DOUBLE + 0.3)
+    still()
+    return done - clicked
+
+
+def second_clicks():
+    """after a window or a menu has closed under the first click of a double one"""
+    out = {}
+    receive_coins(40)
+    size(1024)
+
+    def reply(text):
+        home()
+        start('send')
+        key(ESC)
+        asked()
+        pump(0.5)
+        return shown(lambda i: i.property('text') == text and i.property('down') is not None)[0]
+    yes = lambda: reply('Yes')
+
+    def entry(text, tab):
+        home()
+        click(entries()[tab])
+        open_menu()
+        return menu_item(text)
+
+    # a double click is two clicks within DOUBLE of each other; the slow machine that made it longer tries again
+    def double(make, second=None):
+        for _ in range(8):
+            took = twice(make(), second() if second else None, 0.75 * DOUBLE)
+            if took < DOUBLE - 0.02:
+                return stack()
+        raise Exception('no double click in time')
+    tab = lambda: js('app.stack.get(0).currentTab')
+    at_channels = lambda: center(entries()[1])
+    out['«Yes», the pane under it'] = double(yes)
+    out['«Yes», the section'] = [*double(yes, at_channels), tab()]
+    out['«No», the section'] = [*double(lambda: reply('No'), at_channels), tab()]
+    out['the menu, a row under it'] = double(lambda: entry('About', 2))
+    out['the menu, a button under it'] = double(lambda: entry('Network', 0))
+    out['the menu, the section'] = [*double(lambda: entry('Settings', 0), at_channels), tab()]
+    # what comes later than a double click works
+    for name, make in (('«Yes»', yes), ('the menu', lambda: entry('About', 2))):
+        at = center(make())
+        twice(at, at, DOUBLE + 0.15)
+        out[name + ', later'] = stack()
+    # and a double click where nothing changes: it takes the word
+    home()
+    js(FLOW + 'openSendDialog()')
+    still()
+    pump(DOUBLE + 0.1)
+    field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
+    write('coffee beans')
+    x, y, w, h = rect(field())
+    r = js_of(field(), 'Qt.rect(positionToRectangle(9).x, positionToRectangle(9).y, 1, positionToRectangle(9).height)')
+    r = r.toVariant() if hasattr(r, 'toVariant') else r
+    QTest.mouseDClick(window, LEFT_BUTTON, NONE, QPoint(round(x + r.x()), round(y + r.y() + r.height() / 2)))
+    pump(0.2)
+    out['the word'] = field().property('selectedText')
+    home()
+    return out
+
+
 def menu_items():
     """the entries of the menu that is open"""
     return sorted(shown(lambda i: i.inherits('QQuickMenuItem')), key=lambda i: i.y())
@@ -608,14 +717,17 @@ ACTIONS = {'row': by_row, 'menu': lambda: by_menu('Addresses/Coins'), 'menu, net
            'chip': by_chip, 'request': by_request}
 
 
-def started(kinds):
+def started(kinds, actions=None):
     out = {}
     receive_coins(5)
     size(1024)
     app.daemon.currentWallet.deleteExpiredRequests()
     for kind in kinds:
         for name, act in ACTIONS.items():
+            if name not in (actions or ACTIONS):
+                continue
             home()
+            vars(wallet()).pop('get_invoice_status', None)
             start(kind)
             act()
             seen = [stack()]
@@ -624,6 +736,7 @@ def started(kinds):
             seen += [stack(), page().objectName(), text_of(kind), titles()]
             out['%s: %s' % (kind, name)] = seen
         home()
+        vars(wallet()).pop('get_invoice_status', None)
         start(kind)
         open_view('about')
         click(entries()[1])
@@ -639,6 +752,119 @@ def started(kinds):
         key(RETURN)
         pump(10, lambda: cls(page()) == 'InvoicePage')
         out['the recipient goes on'] = stack()
+    home()
+    return out
+
+
+def words_of(item):
+    return list(dict.fromkeys(str(i.property('text')) for i in shown(lambda i: i.property('text'), item)))
+
+
+def offered():
+    """the page on top as the person has it: whom it pays, how much; and pressed, what «Pay...» asks to confirm"""
+    top = page()
+    if cls(top) not in ('InvoicePage', 'OfferPayPage', 'LnurlPayPage'):
+        return cls(top)
+    seen = words_of(top)
+    whom = [name for name, text in (('X', OTHERS_ADDRESS), ('Y', ANOTHER_ADDRESS), ('an invoice', 'explain-next'),
+                                    ('the service', 'pay@coffee.example'), ('the offer', 'tips')) if text in seen]
+    amounts = [t for t in seen if t.replace('\u00a0', '').isdigit()]
+    pay = top.property('mainButton')
+    if not pay.isVisible() or not pay.isEnabled():
+        return [whom, amounts, None]
+    pump(DOUBLE + 0.05)   # (a page that has just come takes no click yet)
+    click(pay)
+    assert pump(5, lambda: titles() == ['Confirm Payment']), titles()
+    asks = js('(function(d) { return [String(d.address), d.satoshis.satsInt] })(app.activeDialogs[0])')
+    close_dialogs()
+    return [whom, amounts, [{OTHERS_ADDRESS: 'X', ANOTHER_ADDRESS: 'Y'}[asks[0]], round(asks[1])]]
+
+
+def back_to_the_section():
+    """each page on the way, as it is offered"""
+    seen = [offered()]
+    while js('app.stack.depth') > 1:
+        assert len(seen) < 9, seen
+        key(ESC)
+        pump(0.5)
+        if titles():
+            answer(True)   # an amount was typed
+        seen.append(offered())
+    return seen
+
+
+def two_invoices(width):
+    """a payment to X is begun, the amount typed; then another one comes, by every way there is"""
+    out = {}
+    receive_coins(5)
+    coin = receive(100, 100_000)
+    wallet().adb.add_verified_tx(coin.txid(), TxMinedInfo(_height=100, timestamp=1, txpos=1, header_hash=32 * '00'))
+    size(width)
+    resolved = lambda pi: parser().fromResolvedPaymentIdentifier(pi)
+
+    def of_lightning():
+        js(FLOW + "dispatch('%s')" % bolt11(amount_msat=None))
+        assert asked() == ['Message']   # (the wallet has no channels)
+        close_dialogs()
+
+    def of_offer():
+        with mock.patch.object(type(parser()), '_has_open_channel', lambda self: True):
+            resolved(PaymentIdentifier(None, OFFER))
+    link = lambda: js("app.pendingIntent = 'bitcoin:%s'" % ANOTHER_ADDRESS)
+    ways = {'a link': link, 'a scan': lambda: js(FLOW + "dispatch('%s')" % ANOTHER_ADDRESS),
+            'a Lightning invoice': of_lightning, 'an LNURL': lambda: resolved(lnurl_request()), 'an offer': of_offer}
+
+    def first():
+        home()
+        js(FLOW + "dispatch('bitcoin:%s')" % OTHERS_ADDRESS)
+        assert pump(10, lambda: cls(page()) == 'InvoicePage')
+        pump(0.3)
+        field().forceActiveFocus(Qt.FocusReason.TabFocusReason)
+        write('700')
+
+    def comes(way):
+        depth = js('app.stack.depth')
+        way()
+        assert pump(10, lambda: js('app.stack.depth') == depth + 1), stack()
+        pump(0.3)
+        still()
+    first()
+    out['X'] = offered()
+    for name, way in ways.items():
+        first()
+        open_view('about')
+        comes(way)
+        out[name] = [stack(), back_to_the_section()]
+    # the pages of an offer and of an LNURL request keep their own
+    for kind in ('offer', 'lnurl'):
+        home()
+        start(kind)
+        open_view('about')
+        comes(link)
+        out['a link over the ' + kind] = back_to_the_section()
+    # two saved ones, from their list
+    keys_ = []
+    for address, amount in ((OTHERS_ADDRESS, '0.000005'), (ANOTHER_ADDRESS, '0.000009')):
+        home()
+        js(FLOW + "dispatch('bitcoin:%s?amount=%s')" % (address, amount))
+        assert pump(10, lambda: cls(page()) == 'InvoicePage')
+        assert parser().saveInvoice()
+        keys_ += [i.get_id() for i in wallet().get_invoices() if i.get_id() not in keys_]
+    home()
+    js('Daemon.currentWallet.invoiceModel.initModel()')
+    for k in keys_:
+        open_view('invoices', source='list')
+        js("app.stack.get(0).openInvoice('%s')" % k)
+        pump(0.3)
+        still()
+    out['two saved ones'] = [stack(), back_to_the_section()]
+    if js('m3.wide'):
+        first()
+        by_row()
+        click(entries()[0])   # (it closes the operation)
+        open_view('about')
+        click(named('homeSend'))
+        out['«Send»'] = [stack(), back_to_the_section()]
     home()
     return out
 
@@ -725,6 +951,34 @@ def places():
     click(named('homeSend'))
     click(named('homeSend'))
     out['«Send» twice'] = [stack(), window.activeFocusItem() is field()]
+    # and under a page that is looked at
+    open_view('about')
+    click(named('homeSend'))
+    out['«Send», nothing typed'] = [stack(), window.activeFocusItem() is field()]
+    write('bcrt1qab')
+    page().setProperty('objectName', 'the one')
+    open_view('about')
+    open_view('networkOverview')
+    click(named('homeSend'))
+    out['«Send», a recipient typed'] = [stack(), page().objectName(), text_of('send'), window.activeFocusItem() is field()]
+    start('name')
+    open_view('about')
+    click(named('homeSend'))
+    out['«Send», more started over it'] = [stack(), page().objectName(), text_of('name'), titles()]
+    # an invoice that was paid is no payment under way, nor is one that a refused link has emptied
+    home()
+    js(FLOW + "dispatch('bitcoin:%s?amount=0.00001')" % wallet().get_receiving_addresses()[0])
+    pump(10, lambda: cls(page()) == 'InvoicePage')
+    pump(DOUBLE + 0.05)
+    click(named('homeSend'))
+    out['«Send», an invoice paid'] = stack()
+    home()
+    start('on-chain')
+    parser().fromResolvedPaymentIdentifier(PaymentIdentifier(None, OFFER))
+    out['a link refused'] = asked()
+    close_dialogs()
+    click(named('homeSend'))
+    out['«Send» after it'] = stack()
     # a window over the panes is no pane: what is opened after it comes from where it was opened
     home()
     open_view('about')
@@ -811,15 +1065,106 @@ def menu():
     return out
 
 
+def typed():
+    """an amount or a note typed on the pages that pay an offer and an LNURL request, and their closing"""
+    out = {}
+    size(1024)
+    fixed_offer = BOLT12Offer(offer_issuer_id=ECPrivkey(bytes([5]) * 32).get_public_key_bytes(), offer_description='tips',
+                              offer_amount=5000, offer_chains=[constants.net.rev_genesis_bytes()]).encode(as_bech32=True)
+    fixed_request = lnurl_request()
+    fixed_request.lnurl_data = fixed_request.lnurl_data._replace(min_sendable_sat=100, max_sendable_sat=100)
+    objects = {'offer': QEOfferPay, 'lnurl': QELnurlPay}
+
+    def pays():
+        return [o for o in page().findChildren(objects[kind])][0]
+
+    def closes():
+        key(ESC)
+        pump(0.5)
+        seen = [titles(), stack()[1:]]
+        close_dialogs()
+        home()
+        return seen
+    for kind, page_, fixed in (('offer', 'OfferPayPage', fixed_offer), ('lnurl', 'LnurlPayPage', fixed_request)):
+        fresh = lambda pi=None: (parser().offerResolved if kind == 'offer' else parser().lnurlPayResolved).emit(
+            pi or (PaymentIdentifier(None, OFFER) if kind == 'offer' else lnurl_request()))
+        seen = {}
+        for name, prepare in {
+                'nothing': fresh,
+                'the amount': lambda: start(kind),
+                'its own amount': lambda: fresh(PaymentIdentifier(None, fixed) if kind == 'offer' else fixed),
+                'a note': lambda: (fresh(), pump(0.5), named(kind + ('Note' if kind == 'offer' else 'Comment')).setProperty(
+                    'text', 'thanks')),
+                'sent': lambda: (start(kind), pays()._set_state('requesting')),
+                'refused': lambda: (start(kind), pays()._show_outcome(False, 'no way')),
+                'paid': lambda: (start(kind), pays()._show_outcome(True, 'paid'))}.items():
+            home()
+            prepare()
+            assert pump(5, lambda: cls(page()) == page_)
+            pump(0.4)
+            seen[name] = closes()
+        # «No»: as it was
+        start(kind)
+        key(ESC)
+        asked()
+        answer(False)
+        seen['declined'] = [stack()[1:], page().objectName(), text_of(kind)]
+        out[kind] = seen
+        home()
+    return out
+
+
+def password():
+    """a password set beside «Settings»"""
+    size(1024)
+    click(entries()[3])
+    js('app.pushPage(app.routes.walletDetails)')
+    still()
+    pump(DOUBLE + 0.1)
+    row = [i for i in items(everything()) if i.property('noWalletPassword') is not None and i.isVisible()][0]
+    seen = lambda: [row.isEnabled(), row.property('checked'), stack()[1:]]
+    out = [seen()]
+    js('Daemon.startChangePassword()')
+    assert asked() == ['Enter new password']
+    js('app.activeDialogs[0]').passwordEntered.emit('secret')
+    assert pump(5, lambda: titles() == ['Success']), titles()
+    answer(True)
+    out.append(seen())
+    # taken away while no window tells of it: when the page closes
+    wallet().update_password('secret', None, encrypt_storage=False)
+    out.append(seen())
+    key(ESC)
+    out.append(seen())
+    return out
+
+
+def sides():
+    """the system keeps 48 at the left of the window and 24 at the right for itself"""
+    js('app.SafeArea.additionalMargins.left = 48')
+    js('app.SafeArea.additionalMargins.right = 24')
+    out = {}
+    for width in (800, 1024):
+        size(width)
+        notice = [i for i in items(everything()) if cls(i) == 'NotificationPopup'][0]
+        across = lambda item: [round(item.mapToScene(QPointF(0, 0)).x()), round(item.width())]
+        out[str(width)] = [[across(i) for i in shown(lambda i: cls(i) == 'M3NavigationBar')], across(js('app.stack')),
+                           across(notice)]
+        if js('m3.wide'):
+            out[str(width)] += [across(js('app.header')), *(across(named(n)) for n in ('shellRest', 'shellList',
+                                                                                       'shellNavigation'))]
+    return out
+
+
 def wallets():
     out = {}
     size(1024)
+    receive_coins(5)
     second = os.path.join(os.path.dirname(path), 'wallet_2')
     restore_wallet_from_text('bitter grass shiver impose acquire brush forget axis eager alone wine silver', path=second,
                              config=config, gap_limit=2)['wallet'].save_db()
     js('Daemon.availableWallets.reload()')
     pump(0.3)
-    name = lambda: js('Daemon.currentWallet.name')
+    name = lambda: js('Daemon.currentWallet ? Daemon.currentWallet.name : null')
     row = lambda text: [i for i in shown(lambda i: i.property('headline') == text) if side(i) == 'pane'][0]
     click(entries()[1])
     start('send')
@@ -857,6 +1202,29 @@ def wallets():
     pump(1)
     still()
     out['under other pages'] = [name(), stack()]
+    # another name closes the wallet, and what was typed on its other pages with it
+    start('send')
+    start('name')
+    confirm = lambda: click(button('check', 'pane'))
+    confirm()
+    out['a new name: asked'] = [asked(), in_focus(), name()]
+    answer(False)
+    out['a new name: declined'] = [titles(), name(), stack(), field().property('text')]
+    confirm()
+    asked()
+    answer(True)
+    pump(5, lambda: stack() == ['Wallets'])
+    here = lambda: sorted(f for f in os.listdir(os.path.dirname(path)) if not f.startswith('.'))
+    out['a new name'] = [titles(), stack(), [f in here() for f in ('wallet_2', 'other')]]
+    js("Daemon.loadWallet('%s')" % path)
+    pump(20, lambda: name() == 'wallet_1')
+    pump(1)
+    still()
+    start('name')
+    write('s')
+    confirm()
+    pump(5, lambda: stack() == ['Wallets'])
+    out['only the name typed'] = [titles(), stack(), 'others' in here()]
     return out
 
 
@@ -869,6 +1237,15 @@ def phone():
         out[str(width)] = [js('AppController.isAndroid()'), js('[m3.desktop, m3.wide, app.shell === null]'), rect(bar)[:3],
                            rect(js('app.stack'))[:3], len(shown(lambda i: cls(i) == 'M3NavigationBar')),
                            len(shown(lambda i: cls(i) == 'M3NavigationRail')), recent()]
+    # the bar below, pressed
+    bar = shown(lambda i: cls(i) == 'M3NavigationBar')[0]
+    x, y, w, h = rect(bar)
+    tabs = []
+    for n in (1, 2, 3, 0):
+        QTest.mouseClick(window, LEFT_BUTTON, NONE, QPoint(x + round((n + 0.5) * w / 4), y + h // 2))
+        pump(0.3)
+        tabs.append(js('app.stack.get(0).currentTab'))
+    out['the bar'] = tabs
     js('app.pushPage(app.routes.about)')
     js('app.pushPageOnRoot(app.routes.networkOverview)')
     still()
@@ -1058,6 +1435,23 @@ class TestSizes(_Cell):
         self.assertEqual([None, None, [0, 0, 839, 700], [0, 0, 839], [0, 64, 839]], seen['sizes']['839'])
         self.assertEqual([None, None, [0, 0, 1259, 700], [0, 0, 1259]], seen['sizes']['150 1259'][:4])
 
+    def test_what_the_system_keeps_at_the_sides(self):
+        """48 at the left, 24 at the right; [x, width]"""
+        words = dict(zip(NAMES, WORDS['ar_SA']))
+        wide, mirrored, phone = together((['sides'], {}), (['sides'], {'language': 'ar_SA', 'words': words}),
+                                         (['sides'], {'desktop': False, 'android': True}))
+        self.quiet(wide, mirrored, phone)
+        # one pane: the navigation below, the stack, the notice
+        for name, seen, window in (('computer', wide, 800), ('phone', phone, 800), ('phone', phone, 1024)):
+            with self.subTest(name, window=window):
+                between = [48, window - 48 - 24]
+                self.assertEqual([[between], between, between], seen['sides'][str(window)])
+        # wide: 1024 - 48 - 24 = 952, without the navigation 872; the pane 0.56 of that = 488
+        pane = [48 + 80 + 384, 488]
+        self.assertEqual([[], pane, pane, pane, pane, [48 + 80, 384], [48, 80]], wide['sides']['1024'])
+        pane = [48, 488]
+        self.assertEqual([[], pane, pane, pane, pane, [48 + 488, 384], [48 + 488 + 384, 80]], mirrored['sides']['1024'])
+
 
 class TestRest(_Cell):
 
@@ -1070,6 +1464,7 @@ class TestRest(_Cell):
         self.quiet(self.seen)
         history, balance = ['history', 'History', False, ['HistoryTab']], ['balance', 'Wallet balance', False, ['BalanceDetailsPage']]
         self.assertEqual([*balance, 0], seen['empty wallet'])   # no operations yet; no buttons under the balance
+        self.assertEqual(history, seen['the first operation'])
         # the tab, the title of its bar, the overflow button, what rests
         self.assertEqual([0, 'wallet_1', True, *history], seen['Wallet'])
         self.assertEqual([1, 'Channels', True, *history], seen['Channels'])
@@ -1146,6 +1541,34 @@ class TestClosing(_Cell):
                 self.assertEqual([[3, 0], [3, 1]], seen['closing']['double click'])
                 self.assertEqual([ROOT_PAGE, 'AboutPage'], seen['closing']['double click on the arrow'])
 
+    def test_the_second_click_after_a_window_or_a_menu(self):
+        out = play('second_clicks')
+        self.quiet(out)
+        about, network, operation = ([ROOT_PAGE, p] for p in ('AboutPage', 'NetworkPage', 'TxDetailsPage'))
+        self.assertEqual({
+            '«Yes», the pane under it': [ROOT_PAGE],           # an operation of the History is under it
+            '«Yes», the section': [ROOT_PAGE, 0],              # the navigation, pressed as fast: the tab stays
+            '«No», the section': [ROOT_PAGE, 'SendPage', 0],   # (no page changes)
+            'the menu, a row under it': about,                 # an operation, too
+            'the menu, a button under it': network,            # «Send»
+            'the menu, the section': [ROOT_PAGE, 3],           # the tab it opened; no page changes
+            '«Yes», later': operation, 'the menu, later': operation,
+            'the word': 'beans',
+        }, out['second_clicks'])
+
+    def test_what_was_typed_to_pay_an_offer_or_a_request(self):
+        """[the question, the page that is there]"""
+        out = play('typed')
+        self.quiet(out)
+        for kind, page in (('offer', 'OfferPayPage'), ('lnurl', 'LnurlPayPage')):
+            closed, asked = [[], []], [[QUESTION], [page]]
+            with self.subTest(kind):
+                self.assertEqual({
+                    'nothing': closed, 'the amount': asked, 'its own amount': closed, 'a note': asked,
+                    'sent': closed, 'refused': asked, 'paid': closed,
+                    'declined': [[page], 'started ' + kind, '7000'],   # the field has the focus again: no groups of digits
+                }, out['typed'][kind])
+
 
 class TestStarted(_Cell):
 
@@ -1171,6 +1594,51 @@ class TestStarted(_Cell):
                 self.assertEqual([1, [ROOT_PAGE, page], 'started ' + kind, text], seen[kind + ': navigation'])
         # the page of the recipient under another one is PaymentFlow's again: the invoice takes its place
         self.assertEqual([ROOT_PAGE, 'InvoicePage'], seen['the recipient goes on'])
+
+    def test_nor_a_payment_that_is_under_way(self):
+        kinds, actions = ['in flight', 'routing', 'broadcast'], {'row': 'TxDetailsPage', 'menu': 'AddressesPage'}
+        parts = together(*((['started'], {'started': [[kind], list(actions)]}) for kind in kinds))
+        self.quiet(*parts)
+        for kind, part in zip(kinds, parts):
+            for action, opened in actions.items():
+                with self.subTest(started=kind, action=action):
+                    self.assertEqual([[ROOT_PAGE, 'InvoicePage', opened], [ROOT_PAGE, 'InvoicePage'], 'started ' + kind, None,
+                                      []], part['started']['%s: %s' % (kind, action)])
+            with self.subTest(started=kind, action='navigation'):
+                self.assertEqual([1, [ROOT_PAGE, 'InvoicePage'], 'started ' + kind, None],
+                                 part['started'][kind + ': navigation'])
+
+
+class TestTwoInvoices(_Cell):
+
+    def test_never_the_recipient_of_one_with_the_amount_of_the_other(self):
+        """700 is typed for X, a page is looked at over it, then another payment comes. Of each page on the way back: [whom it
+        pays, the amounts on it, what the window of «Pay...» asks to confirm]"""
+        x, y = [['X'], ['700'], ['X', 700]], [['Y'], [], None]
+        # an offer and a request ask for an amount: nothing, and the smallest one
+        invoice, offer, service = [['an invoice'], [], None], [['the offer'], [], None], [['the service'], ['100'], None]
+        widths = (1024, 700)
+        for width, part in zip(widths, together(*((['two_invoices'], {'two_invoices': [w]}) for w in widths))):
+            self.quiet(part)
+            seen = part['two_invoices']
+            with self.subTest(width=width):
+                self.assertEqual(x, seen['X'])
+            for name, page, new in (('a link', 'InvoicePage', y), ('a scan', 'InvoicePage', y),
+                                    ('a Lightning invoice', 'InvoicePage', invoice), ('an LNURL', 'LnurlPayPage', service),
+                                    ('an offer', 'OfferPayPage', offer)):
+                with self.subTest(width=width, second=name):
+                    # the page of X closes by itself when it is reached
+                    self.assertEqual([[ROOT_PAGE, 'InvoicePage', 'AboutPage', page], [new, 'AboutPage', ROOT_PAGE]], seen[name])
+            for name, first in (('offer', [['the offer'], ['7000'], None]), ('lnurl', [['the service'], ['7000'], None])):
+                with self.subTest(width=width, first=name):
+                    self.assertEqual([y, 'AboutPage', first, ROOT_PAGE], seen['a link over the ' + name])
+            with self.subTest(width=width, second='from the list'):
+                listed = 'InvoicesPage'
+                self.assertEqual([[ROOT_PAGE, listed, 'InvoicePage', listed, 'InvoicePage'],
+                                  [[['Y'], ['900'], ['Y', 900]], listed, listed, ROOT_PAGE]], seen['two saved ones'])
+            if width == 1024:
+                with self.subTest(second='the button «Send»'):   # no second one: X is shown
+                    self.assertEqual([[ROOT_PAGE, 'InvoicePage'], [x, ROOT_PAGE]], seen['«Send»'])
 
 
 class TestPlaces(_Cell):
@@ -1206,7 +1674,19 @@ class TestPlaces(_Cell):
         self.assertEqual(False, self.seen['a paid invoice'])
         self.assertEqual([ROOT_PAGE, 'TxDetailsPage'], self.seen['a paid invoice, a row'])
         self.assertEqual([True, True, False], self.seen['a paid offer'])
-        self.assertEqual([[ROOT_PAGE, 'SendPage'], True], self.seen['«Send» twice'])
+
+    def test_the_button_that_sends(self):
+        """one payment at a time: the one that is there is shown"""
+        send = [ROOT_PAGE, 'SendPage']
+        self.assertEqual([send, True], self.seen['«Send» twice'])
+        self.assertEqual([send, True], self.seen['«Send», nothing typed'])
+        self.assertEqual([send, 'the one', 'bcrt1qab', True], self.seen['«Send», a recipient typed'])
+        # the name of the wallet typed over it is not thrown away either
+        self.assertEqual([[*send, 'WalletDetailsPage'], 'started name', 'other', []], self.seen['«Send», more started over it'])
+        # nothing is under way there: a new one
+        self.assertEqual([ROOT_PAGE, 'InvoicePage', 'SendPage'], self.seen['«Send», an invoice paid'])
+        self.assertEqual(['Error'], self.seen['a link refused'])
+        self.assertEqual([ROOT_PAGE, 'InvoicePage', 'SendPage'], self.seen['«Send» after it'])
 
     def test_where_the_person_acts(self):
         self.assertEqual({'the bar of the page': 'pane', 'the page': 'pane', 'the section': 'list',
@@ -1254,6 +1734,7 @@ class TestAWideAndroid(_Cell):
             with self.subTest(width=width):
                 # isAndroid(); neither a computer nor wide, no shell; the bar, the stack; one navigation, below; «Recent»
                 self.assertEqual([True, [False, False, True], [0, 0, width], [0, 64, width], 1, 0, 1], seen[str(width)])
+        self.assertEqual([1, 2, 3, 0], seen['the bar'])                     # each tab by its button
         self.assertEqual([ROOT_PAGE, 'NetworkPage'], seen['on the root'])   # in the place of the page above the root
         self.assertEqual([ROOT_PAGE, 'NetworkPage'], seen['esc'])           # nothing to a phone
         self.assertEqual(0, seen['settings'])                               # no overflow button there
@@ -1274,6 +1755,25 @@ class TestWallets(_Cell):
         self.assertEqual(['wallet_2', [ROOT_PAGE], 0, 'wallet_2'], seen['taken'])
         self.assertEqual([[], 'wallet_1', [ROOT_PAGE]], seen['nothing typed'])
         self.assertEqual(['wallet_2', [ROOT_PAGE]], seen['under other pages'])
+        # another name
+        details = [*send, 'WalletDetailsPage']
+        self.assertEqual([['Rename the wallet? What you typed on other pages will be lost.'], 'No', 'wallet_2'],
+                         seen['a new name: asked'])
+        self.assertEqual([[], 'wallet_2', details, 'other'], seen['a new name: declined'])
+        self.assertEqual([[], ['Wallets'], [False, True]], seen['a new name'])       # the file of the wallet, too
+        self.assertEqual([[], ['Wallets'], True], seen['only the name typed'])       # no question
+
+
+class TestAPasswordBesideSettings(_Cell):
+
+    def test_the_row_follows(self):
+        """«Request authentication for payments»: [may it be pressed, is it on, the pages]: only with a password"""
+        out = play('password')
+        self.quiet(out)
+        details = ['WalletDetailsPage']
+        # none; set; taken away, nothing told of it yet; the page closed
+        self.assertEqual([[False, False, details], [True, False, details], [True, False, details], [False, False, []]],
+                         out['password'])
 
 
 class TestWords(_Cell):
@@ -1306,8 +1806,9 @@ class TestWords(_Cell):
 
 
 # Where each screen stands in a wide window. 'section': at the left; 'pane': a page of the stack; 'form': over the whole right
-# pane; 'window': in the middle; 'side': a sheet beside the pane it explains; 'at its button': a menu; 'whole window';
-# '': no screen of its own (a part of others, or no picture at all); 'phone': never seen on a computer
+# pane; 'window': in the middle; 'in the wizard': a page of that window; 'side': a sheet beside the pane it explains; 'at its
+# button': a menu; 'whole window'; '': no screen of its own (a part of others, what windows are made of, no picture at all);
+# 'phone': never seen on a computer
 PLACES = {
     'section': 'HomeTab ChannelsTab HistoryTab SettingsTab WalletMainView Wallets',
     'pane': """AboutPage AddressDetailsPage AddressHistoryPage AddressesPage BalanceDetailsPage ChannelBackupPage
@@ -1318,21 +1819,28 @@ PLACES = {
         ProxyConfigDialog ScanDialog ServerConfigDialog ShareDialog SignVerifyMessageDialog SwapDialog SweepDialog""",
     'window': """BIP39RecoveryDialog ChannelBackupRestoreDialog ChannelOpenProgressDialog HelpDialog LnurlAuthDialog
         LnurlWithdrawDialog LoadingWalletDialog MessageDialog NewWalletWizard OpenWalletDialog OtpDialog PasswordDialog
-        ReceiveRequestDialog ServerConnectWizard TermsOfUseWizard""",
+        ReceiveRequestDialog ServerConnectWizard TermsOfUseWizard wizard/Wizard controls/M3IconThemeDialog
+        controls/M3OptionsDialog psbt_nostr/PsbtReceiveDialog""",
+    'in the wizard': """wizard/CosignerHeader wizard/WCConfirmExt wizard/WCConfirmSeed wizard/WCCosignerKeystore
+        wizard/WCCreateSeed wizard/WCEnterExt wizard/WCHaveMasterKey wizard/WCHaveSeed wizard/WCImport wizard/WCKeystoreType
+        wizard/WCMultisig wizard/WCProxyConfig wizard/WCScriptAndDerivation wizard/WCServerConfig wizard/WCTermsOfUseRequest
+        wizard/WCWalletName wizard/WCWalletPassword wizard/WCWalletType wizard/WCWelcome wizard/WizardComponent
+        trustedcoin/ChooseSeed trustedcoin/Disclaimer trustedcoin/KeepDisable trustedcoin/ShowConfirmOTP trustedcoin/Terms""",
     'side': 'BackupPlaceSheet ChannelBackupSheet CurrencySheet ExplainMoneySheet SavedStateChoiceSheet WhatsNewSheet',
     'whole window': 'ExceptionDialog StartupError main',
     'phone': 'FullLogConsentDialog ShareLogDialog UnusedAppCard',
-    '': """ChannelBackupRestoreResult M3IconCatalogue M3Routes M3Theme PaymentFlow TxAmountRow TxDialogButtonBar
-        TxIoSection""",
+    '': """ChannelBackupRestoreResult M3IconCatalogue M3Routes M3Theme PaymentFlow TxAmountRow TxDialogButtonBar TxIoSection
+        psbt_nostr/main controls/M3BottomSheet controls/M3Dialog controls/M3DialogBase controls/M3FullScreenDialog
+        controls/M3Menu""",
 }
-# the windows and menus written inside another file, in their order there
+# the windows and menus written inside another file with what windows are made of, in their order there
 INSIDE = {
     'AddressDetailsPage': ['at its button'], 'ChannelDetailsPage': ['at its button'], 'TxDetailsPage': ['at its button'],
     'WalletDetailsPage': ['at its button'], 'ChannelBackupPage': ['window'], 'ChannelBackupRestorePage': ['window', 'window'],
     'ExceptionDialog': ['whole window'], 'OfferPayPage': ['window'], 'SettingsTab': ['window', 'window', 'window'],
-    'main': ['at its button', 'window', 'window'], 'controls/M3SelectRow': ['window'],
+    'main': ['at its button'],
 }
-WINDOW_TYPES = r'M3Dialog|M3FullScreenDialog|M3BottomSheet|M3Menu|M3OptionsDialog|HelpDialog|MessageDialog|Dialog|Menu|Popup'
+WINDOWS_OF_QT = {'ApplicationWindow', 'Dialog', 'Drawer', 'FileDialog', 'FolderDialog', 'Menu', 'Popup', 'Window'}
 
 
 class TestTheMapOfPlaces(unittest.TestCase):
@@ -1340,22 +1848,34 @@ class TestTheMapOfPlaces(unittest.TestCase):
     maxDiff = None
 
     def test_every_screen_has_a_place(self):
-        """linter (reads the names of the product's files)"""
-        placed = [name for names in PLACES.values() for name in names.split()]
-        files = [os.path.basename(p)[:-4] for p in glob.glob(os.path.join(M3, '*.qml'))]
-        self.assertGreater(len(files), 0)
-        self.assertEqual(sorted(files), sorted(placed))
-
-    def test_every_window_inside_a_file_has_a_place(self):
-        """linter (reads the product's files as text): the windows that are not the root of their file"""
-        found = {}
-        for path in glob.glob(os.path.join(M3, '*.qml')) + glob.glob(os.path.join(M3, 'controls', '*.qml')) \
-                + glob.glob(os.path.join(M3, 'desktop', '*.qml')):
+        """linter (reads the product's files as text): every page, every file that is a window, every window inside a file"""
+        texts = {}
+        for path in glob.glob(os.path.join(M3, '**', '*.qml'), recursive=True):
+            texts[os.path.relpath(path, M3)[:-4]] = path
+        for path in glob.glob(os.path.join(ROOT, 'electrum', 'plugins', '*', 'qml_m3', '*.qml')):
+            texts[path.split(os.sep)[-3] + '/' + os.path.basename(path)[:-4]] = path
+        for name, path in texts.items():
             with open(path, encoding='utf-8') as f:
-                inside = re.findall(r'^[ \t]+(?:%s) \{' % WINDOW_TYPES, f.read(), re.M)
-            if inside:
-                found[os.path.relpath(path, M3)[:-4]] = len(inside)
-        self.assertEqual({name: len(places) for name, places in INSIDE.items()}, found)
+                texts[name] = re.sub(r'//.*', '', re.sub(r'/\*.*?\*/', '', f.read(), flags=re.S))
+        roots = {name: re.search(r'^(\w+)\s*\{', text, re.M)[1] for name, text in texts.items()}
+        last = lambda name: name.split('/')[-1]
+        # a file with a window for its root is a type of windows, and so on
+        windows, more = set(), set(WINDOWS_OF_QT)
+        while more != windows:
+            windows = set(more)
+            more |= {last(name) for name, root in roots.items() if root in windows}
+        placed = {name: place for place, names in PLACES.items() for name in names.split()}
+        # of the parts that pages are made of, only the windows
+        screens = [name for name in texts if not name.startswith(('controls/', 'desktop/')) or last(name) in windows
+                   or re.search('Dialog|Sheet', name)]
+        self.assertEqual(sorted(placed), sorted(screens))
+        bare = windows - {last(name) for name, place in placed.items() if place}
+        inside = {}
+        for name, text in texts.items():
+            count = len(re.findall(r'\b(?:%s)\s*\{' % '|'.join(sorted(bare)), text)) - (roots[name] in bare)
+            if count:
+                inside[name] = count
+        self.assertEqual({name: len(places) for name, places in INSIDE.items()}, inside)
 
 
 if __name__ == '__main__':

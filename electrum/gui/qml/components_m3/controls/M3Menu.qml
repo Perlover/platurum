@@ -38,6 +38,8 @@ Menu {
         _widest = w
     }
     onAboutToShow: _updateWidth()
+    // Platurum: as M3DialogBase
+    onAboutToHide: if (typeof app !== 'undefined' && app.shell) app.shell.viewChanged()
 
     FontMetrics {
         id: fontMetrics

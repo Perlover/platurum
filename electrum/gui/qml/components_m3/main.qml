@@ -439,8 +439,9 @@ ApplicationWindow
     }
 
     ColumnLayout {
-        x: app.pane.x
-        width: app.pane.width
+        // (app.pane is in the coordinates of the window; the parent leaves out what the system keeps at its sides)
+        x: m3.wide ? app.pane.x - parent.x : 0
+        width: m3.wide ? app.pane.width : parent.width
         height: _keyboardFreeZone.height - header.height
         spacing: 0
 
@@ -771,8 +772,8 @@ ApplicationWindow
 
     NotificationPopup {
         id: notificationPopup
-        x: app.pane.x
-        width: app.pane.width
+        x: m3.wide ? app.pane.x - parent.x : 0
+        width: m3.wide ? app.pane.width : parent.width
     }
 
     Component.onCompleted: {

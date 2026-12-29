@@ -479,10 +479,9 @@ Item {
                     text: qsTranslate('WalletMainView', 'Send')
                     enabled: root._sendReady
                     onClicked: {
-                        // Platurum: beside this tab, in a wide window, its page may be open already
-                        var open = m3.wide === true ? app.stack.currentItem : null
-                        if (open && open.m3SendPage === true)
-                            open.restart()
+                        // Platurum: beside this tab, in a wide window, a payment may be under way already
+                        if (m3.wide === true)
+                            app.shell.openSend(root.paymentFlow)
                         else
                             root.paymentFlow.openSendDialog()
                     }

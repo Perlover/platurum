@@ -34,6 +34,9 @@ M3Page {
         || offerPay.state === 'paying'
     // Platurum: paid: nothing is left to do here (read by the wide window, desktop/DesktopShell.qml)
     readonly property bool finished: offerPay.paid
+    // what the person typed, until it is sent: a note, a quantity, an amount other than the one that came with the offer
+    holdsInput: !_running && !offerPay.paid && (noteField.text !== '' || quantityField.text !== '1'
+        || (!offerPay.hasFixedAmount && amountBtc.text !== '' && offerPay.amount.msatsInt !== offerPay.uriAmountSat * 1000))
 
     OfferPay {
         id: offerPay

@@ -20,18 +20,24 @@ Item {
     readonly property var stack: app.stack
     // the whole window: its bar (app.header, whose z is 1) and what is under the bar are the children of this item
     readonly property Item _window: app.header.parent
+    // what is on the screen is no longer what it was: another page is on top, or a window or a menu closes (M3DialogBase,
+    // M3Menu tell)
+    signal viewChanged()
 
     // ---------------------------------------------------------------- sizes
     readonly property bool expanded: m3.wide && app.width >= 1440 * m3.textScale
     readonly property real navWidth: !m3.wide ? 0 : expanded ? 240 : 80
-    readonly property real _room: app.width - navWidth
+    // the part of the window that the system keeps nothing of at the sides (all of it, as a rule)
+    readonly property real _left: app.contentItem.x
+    readonly property real _width: app.contentItem.width
+    readonly property real _room: _width - navWidth
     readonly property real paneWidth: !m3.wide ? app.width : Math.round(Math.min(880, _room - 360,
         Math.max(0.56 * _room, Math.min(640, _room - 440))))
     readonly property real listWidth: m3.wide ? _room - paneWidth : 0
     // the right pane, in the coordinates of the window (app.pane): at the end, the left in the mirrored app
-    readonly property rect pane: Qt.rect(m3.wide && !m3.rtl ? app.width - paneWidth : 0, 0, paneWidth, app.height)
+    readonly property rect pane: Qt.rect(!m3.wide ? 0 : m3.rtl ? _left : _left + _width - paneWidth, 0, paneWidth, app.height)
     // the section with its bar, in the same coordinates
-    readonly property real listX: m3.rtl ? paneWidth : navWidth
+    readonly property real listX: _left + (m3.rtl ? paneWidth : navWidth)
     readonly property real listBarHeight: listBar.height
 
     // ---------------------------------------------------------------- the section
@@ -58,6 +64,7 @@ Item {
         // a field that was being typed into goes on (the panes are scopes of the focus)
         if (body && focused && app.activeFocusItem !== focused && _isIn(focused, body))
             focused.forceActiveFocus(Qt.OtherFocusReason)
+        _takeRest()
     }
     function _isIn(item, ancestor) {
         for (; item; item = item.parent)
@@ -74,10 +81,8 @@ Item {
         function onDepthChanged() { shell._place() }
         function onCurrentItemChanged() {
             shell._place()
-            if (shell._pressed) {
-                shell._pressed = false
-                freshPage.restart()
-            }
+            shell._supersede()
+            shell.viewChanged()
         }
     }
     Component.onCompleted: _place()
@@ -94,7 +99,7 @@ Item {
         parent: shell._window
         z: 1
         visible: m3.wide
-        x: m3.rtl ? app.width - width : 0
+        x: shell._left + (m3.rtl ? shell._width - width : 0)
         width: shell.navWidth
         height: app.height
         expanded: shell.expanded
@@ -134,7 +139,7 @@ Item {
         parent: shell._window
         z: 2
         visible: m3.wide
-        x: m3.rtl ? shell.paneWidth - width : shell.navWidth + shell.listWidth
+        x: shell.listX + (m3.rtl ? -width : shell.listWidth)
         width: 1
         height: app.height
         color: m3.outlineVariant
@@ -143,8 +148,15 @@ Item {
     // ---------------------------------------------------------------- what rests in the right pane
     readonly property bool resting: m3.wide && stack.depth <= 1
     readonly property bool _wallet: _walletRoot && Daemon.currentWallet !== null
-    readonly property string rest: !_wallet ? 'about'
+    readonly property string _rest: root === null ? '' : !_wallet ? 'about'
         : root.currentTab === 2 || Daemon.currentWallet.historyModel.count === 0 ? 'balance' : 'history'
+    // it follows after the event: the first operation of a wallet comes with the history half read, and the page that
+    // gets in view here reads it, too
+    property string rest: ''
+    on_RestChanged: Qt.callLater(_takeRest)
+    function _takeRest() {
+        rest = _rest
+    }
     readonly property string restTitle: rest === 'history' ? qsTranslate('WalletMainView', 'History')
         : rest === 'balance' ? qsTranslate('BalanceDetails', 'Wallet balance')
         : aboutLoader.item ? aboutLoader.item.title : ''
@@ -168,7 +180,7 @@ Item {
         parent: app.contentItem
         visible: shell.resting
         z: 1
-        x: shell.pane.x
+        x: shell.pane.x - shell._left
         y: shell.stack.y
         width: shell.paneWidth
         height: shell.stack.height
@@ -198,7 +210,6 @@ Item {
     // where the person acts: in 'list' (the section, the navigation) or in 'pane'. The last press or the last move of the
     // focus tells; a window over them changes nothing, nor does the focus that comes back when it closes
     property string source: 'list'
-    property bool _pressed: false       // a press since the page on top came
     property bool _overlaid: false      // the focus was in a window over the panes
     readonly property Item _focusItem: app.activeFocusItem
     on_FocusItemChanged: {
@@ -225,7 +236,6 @@ Item {
                     return
                 var x = point.scenePosition.x
                 shell.source = x >= shell.pane.x && x < shell.pane.x + shell.pane.width ? 'pane' : 'list'
-                shell._pressed = true
                 shell._overlaid = false
             }
         }
@@ -236,6 +246,8 @@ Item {
         if (page.m3InvoicePage === true) {
             var invoice = page.invoice
             if (page.superseded === true || !invoice || invoice.status == Invoice.Paid || invoice.status == Invoice.Unconfirmed)
+                return false
+            if (invoice.invoiceType == Invoice.Invalid)   // a link that was refused has emptied the shared object
                 return false
             return invoice.shownExpired !== true || page.paymentUnderway()
         }
@@ -258,10 +270,45 @@ Item {
                 return i
         return -1
     }
+    // the pages above the one at `index` go
+    function _uncover(index) {
+        if (index + 1 < stack.depth)
+            stack.pop(stack.get(index), StackView.Immediate)
+    }
     function _closeViews() {
-        var keep = _lastStarted()
-        if (keep + 1 < stack.depth)
-            stack.pop(stack.get(keep), StackView.Immediate)
+        _uncover(_lastStarted())
+    }
+
+    // «Send» of the section: one payment is made at a time, so the page of one that was started is shown instead of another
+    // one: what was only looked at over it goes. Something else that was started over it stays, and that is shown
+    function openSend(flow) {
+        var started = _lastStarted()
+        for (var i = stack.depth - 1; i > 0; i--) {
+            var page = stack.get(i)
+            if (_isUnfinishedPayment(page) || (page.m3SendPage === true && (page.holdsInput || i > started))) {
+                _uncover(Math.max(i, started))
+                if (stack.currentItem.m3SendPage === true)
+                    stack.currentItem.restart()   // the cursor in its field
+                return
+            }
+        }
+        flow.openSendDialog()
+    }
+
+    // PaymentFlow has one object for the invoice of a link, a text or a scan, and one for those of «Invoices»: the page on
+    // top has taken it, and a page of an invoice under it would show the recipient of the new one with the amount typed for
+    // the old one. That page shows nothing any more and closes when it is reached (InvoicePage.superseded). An offer and an
+    // LNURL request go through the first object, too; their pages keep their own.
+    // Needed as long as the pages share the object: once each page of an invoice has its own, this goes.
+    function _supersede() {
+        var top = stack.currentItem
+        var taken = !top ? null : top.m3InvoicePage === true ? top.invoice
+            : (top.m3OfferPayPage === true || top.m3LnurlPayPage === true) && top.flow ? top.flow.invoiceParser : null
+        for (var i = 1; taken && i < stack.depth - 1; i++) {
+            var page = stack.get(i)
+            if (page.m3InvoicePage === true && page.invoice === taken)
+                page.superseded = true
+        }
     }
 
     // The page whose place the page of `component` takes, with all above it (app.stackPage): null: it goes on top.
@@ -322,28 +369,31 @@ Item {
         }
     }
 
-    // The second click of a double one: what is under it may be another page already
+    // The second click of a double one: what is under it may be something else already, in the pane or in the section. For
+    // as long as it can come, a click on them does nothing
     Timer {
-        id: freshPage
+        id: freshView
         interval: Application.styleHints.mouseDoubleClickInterval
     }
+    onViewChanged: freshView.restart()
     MouseArea {
         objectName: 'shellGuard'
         parent: shell._window
         z: 3
-        x: shell.pane.x
-        width: shell.pane.width
-        height: shell.pane.height
-        visible: freshPage.running
+        anchors.fill: parent
+        visible: freshView.running
         acceptedButtons: Qt.AllButtons
     }
 
     // ---------------------------------------------------------------- another wallet
-    // `then` loads it; the pages of this one close when it is there
-    function leaveWallet(then) {
+    // `then` loads it; the pages of this one close when it is there. Or `then` gives this one another name, typed on the page
+    // `naming`: that closes it, too, and the name is not lost
+    function leaveWallet(then, naming) {
         for (var i = 1; i < stack.depth; i++) {
-            if (stack.get(i).holdsInput === true) {
-                _ask(qsTr('Open another wallet? What you typed will be lost.'), then)
+            var page = stack.get(i)
+            if (page.holdsInput === true && page !== naming) {
+                _ask(naming ? qsTr('Rename the wallet? What you typed on other pages will be lost.')
+                    : qsTr('Open another wallet? What you typed will be lost.'), then)
                 return
             }
         }

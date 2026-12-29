@@ -185,8 +185,15 @@ M3Page {
                                 icon.color: enabled ? m3.primary : m3.surfaceVariantOn
                                 enabled: Daemon.isValidWalletName(walletNameEdit.text)
                                 onClicked: {
-                                    walletNameContent.editmode = false
-                                    Daemon.renameWallet(walletNameEdit.text)
+                                    var rename = function() {
+                                        walletNameContent.editmode = false
+                                        Daemon.renameWallet(walletNameEdit.text)
+                                    }
+                                    // Platurum: this closes the wallet; on a computer other pages of it may hold what was typed
+                                    if (app.shell)
+                                        app.shell.leaveWallet(rename, rootItem)
+                                    else
+                                        rename()
                                 }
                             }
                             M3IconButton {

@@ -1,0 +1,4 @@
+• Under en betalning som tar lång tid sparas kanalsäkerhetskopian inte längre på nytt vid varje betalningsförsök.
+• Om en av delarna i en uppdelad betalning är stor och gång på gång inte kommer fram, delar appen nu upp just den delen i mindre delar tidigare än förut.
+• Appen varnar dig innan du tar bort en plånbok, om en kanalsäkerhetskopia i den fortfarande kan skydda pengar.
+• Om en betalning, en länk eller en kanalsäkerhetskopia inte fungerar, säger appen mer exakt varför.

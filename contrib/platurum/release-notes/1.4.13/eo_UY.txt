@@ -1,0 +1,4 @@
+• Dum longedaŭra pago la kanala savkopio ne plu estas skribata denove ĉe ĉiu provo pagi.
+• Se unu el la partoj de dividita pago estas granda kaj ree kaj ree ne sukcesas trairi, la aplikaĵo nun dividas ĝin en pli malgrandajn pli frue ol antaŭe.
+• Antaŭ ol vi forigas monujon, la aplikaĵo avertas vin, se kanala savkopio en la monujo eble ankoraŭ protektas vian monon.
+• Se pago aŭ kanala savkopio malsukcesas aŭ ligilo ne funkcias, la aplikaĵo diras pli precize, kial.

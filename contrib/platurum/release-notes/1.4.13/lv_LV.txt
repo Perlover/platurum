@@ -1,0 +1,4 @@
+• Ja maksājums ieilgst, kanālu rezerves kopija vairs netiek saglabāta no jauna pie katra mēģinājuma samaksāt.
+• Ja sadalītā maksājumā viena liela daļa atkal un atkal netiek cauri, lietotne to sadala mazākās daļās agrāk nekā līdz šim.
+• Pirms maciņa dzēšanas lietotne jūs brīdina, ja maciņā glabājas kanāla rezerves kopija, kas vēl var aizsargāt jūsu naudu.
+• Ja neizdodas maksājums vai kanālu rezerves kopijas saglabāšana vai nedarbojas saite, lietotne precīzāk pasaka, kāpēc.

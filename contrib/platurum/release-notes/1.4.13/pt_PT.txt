@@ -1,0 +1,4 @@
+• Num pagamento demorado, a cópia de segurança dos canais já não é guardada de novo a cada tentativa de pagar.
+• Se uma das partes grandes de um pagamento dividido for sempre recusada, a aplicação divide-a agora mais cedo em partes menores.
+• Antes de eliminar uma carteira, a aplicação avisa se uma cópia de segurança de canal nela ainda puder proteger dinheiro.
+• Se um pagamento ou a cópia de segurança dos canais falhar ou um link não abrir, a aplicação diz melhor porquê.

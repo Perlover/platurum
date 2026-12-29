@@ -1,0 +1,4 @@
+• Saat pembayaran berlangsung lama, cadangan saluran tidak lagi disimpan ulang pada setiap upaya.
+• Jika satu bagian besar dalam pembayaran yang dipecah terus ditolak, aplikasi kini lebih awal memecah bagian itu menjadi bagian yang lebih kecil.
+• Sebelum dompet dihapus, aplikasi memperingatkan Anda jika cadangan saluran di dalamnya mungkin masih melindungi dana Anda.
+• Jika pembayaran, tautan, atau cadangan saluran gagal, aplikasi menjelaskan penyebabnya dengan lebih tepat.

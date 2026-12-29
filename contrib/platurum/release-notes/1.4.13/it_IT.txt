@@ -1,0 +1,4 @@
+• Quando un pagamento dura a lungo, il backup dei canali non viene più salvato di nuovo a ogni tentativo.
+• Se una delle parti grandi di un pagamento diviso continua a essere rifiutata, ora l'app la divide più presto in parti più piccole.
+• Prima che tu elimini un portafoglio, l'app ti avverte se il backup di un canale al suo interno può ancora proteggere i tuoi soldi.
+• Se un pagamento, un link o il backup dei canali non funziona, l'app dice con più precisione perché.

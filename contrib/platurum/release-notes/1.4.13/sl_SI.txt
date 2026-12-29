@@ -1,0 +1,4 @@
+• Med dolgotrajnim plačilom se varnostna kopija kanalov ne shranjuje več znova ob vsakem poskusu plačila.
+• Če en velik del razdeljenega plačila vedno znova ne pride skozi, aplikacija ta del zdaj prej kot doslej razdeli na manjše dele.
+• Aplikacija vas pred izbrisom denarnice opozori, če varnostna kopija kanala v njej morda še ščiti denar.
+• Če ne uspe plačilo, odpiranje povezave ali varnostna kopija kanalov, aplikacija natančneje pove, zakaj.

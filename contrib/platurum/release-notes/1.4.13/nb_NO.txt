@@ -1,0 +1,4 @@
+• Når en betaling tar lang tid, blir kanalsikkerhetskopien ikke lenger lagret på nytt ved hvert betalingsforsøk.
+• Hvis én av de store delene i en oppdelt betaling gang på gang ikke kommer gjennom, splitter appen den nå opp i mindre deler tidligere enn før.
+• Før du sletter en lommebok, advarer appen deg hvis en kanalsikkerhetskopi i den fortsatt kan beskytte penger.
+• Hvis en betaling, en lenke eller kanalsikkerhetskopien ikke fungerer, sier appen mer presist hvorfor.

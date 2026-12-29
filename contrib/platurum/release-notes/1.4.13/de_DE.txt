@@ -1,0 +1,4 @@
+• Wenn eine Zahlung lange dauert, wird das Kanal-Backup nicht mehr bei jedem Zahlungsversuch neu gespeichert.
+• Kommt bei einer aufgeteilten Zahlung ein einzelner großer Teil immer wieder nicht durch, teilt die App ihn jetzt früher in kleinere Teile auf.
+• Bevor Sie eine Geldbörse löschen, warnt Sie die App, falls ein Kanal-Backup darin noch Geld schützen könnte.
+• Klappt es mit einer Zahlung, einem Link oder einem Kanal-Backup nicht, sagt die App genauer, warum.

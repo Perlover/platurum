@@ -1,0 +1,4 @@
+• Si un pago tarda, la copia de seguridad de los canales ya no se guarda de nuevo en cada intento.
+• Si en un pago dividido se rechaza una y otra vez una parte grande, la aplicación ahora la divide más pronto en otras más pequeñas.
+• Antes de que usted elimine una cartera, la aplicación le avisa si una copia de seguridad de un canal en ella aún puede proteger su dinero.
+• Si falla un pago, un enlace o la copia de seguridad de los canales, la aplicación explica mejor por qué.

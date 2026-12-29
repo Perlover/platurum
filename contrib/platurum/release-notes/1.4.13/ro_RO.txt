@@ -1,0 +1,4 @@
+• Când o plată durează mult, copia de rezervă a canalelor nu mai e resalvată la fiecare încercare de plată.
+• Dacă una dintre părțile mari ale unei plăți împărțite tot nu trece, aplicația o împarte mai devreme ca înainte în părți mai mici.
+• Înainte să ștergi un portofel, aplicația te avertizează dacă o copie de rezervă a unui canal aflată în el îți mai poate proteja banii.
+• Dacă o plată, un link sau copia de rezervă a canalelor nu merge, aplicația spune mai exact de ce.

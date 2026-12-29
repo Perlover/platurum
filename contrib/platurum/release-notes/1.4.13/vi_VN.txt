@@ -1,0 +1,4 @@
+• Khi một khoản thanh toán kéo dài, bản sao lưu kênh chỉ được lưu vài lần, không còn lưu lại ở mỗi lần thử thanh toán.
+• Nếu trong khoản thanh toán chia nhỏ, một phần có số tiền lớn cứ liên tục không chuyển qua được, nay ứng dụng chia phần đó thành các phần nhỏ hơn sớm hơn trước.
+• Ứng dụng cảnh báo bạn trước khi xoá ví nếu bản sao lưu kênh trong ví có thể vẫn đang bảo vệ tiền.
+• Nếu thanh toán, liên kết hoặc bản sao lưu kênh gặp lỗi, ứng dụng cho biết lý do chính xác hơn.

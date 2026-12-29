@@ -1,0 +1,4 @@
+• During a long payment, the channel backup is no longer saved again at every attempt.
+• If one large part of a split payment keeps being refused, the app now divides it into smaller ones sooner.
+• The app warns you before deleting a wallet if a channel backup in it may still protect money.
+• If a payment, a link or a channel backup fails, the app says more precisely why.

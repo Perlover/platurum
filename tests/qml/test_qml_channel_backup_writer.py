@@ -96,6 +96,7 @@ class _Case(ElectrumTestCase):
         docs = docs or qesaf.PlainDocuments(self.dir)
         b = QEChannelBackup(lw.wallet, documents=docs, daemon_lookup=daemon_lookup or (lambda: None), start=False)
         b.debounce = 0.05
+        b.quiet = b.quiet_away = 0  # BR-794: the wait for calm is measured in test_qml_calm_copy
         b.io_stall = 0.5
         b.retry_delays = (0.2, 0.2, 0.2)
         b.locked_poll = 0.1
@@ -974,10 +975,13 @@ class TestTheApi(_Case):
         self.add_place(lw, self.file())
         b = self.make(lw, Hanging(self.dir))
         await self.until(lambda: 'f1' in b._writers)
+        b.io_stall = 60.0
         await asyncio.sleep(0.2)
         threads = b.threads()
         t0 = time.monotonic()
-        QEChannelBackup.stop_all(deadline=3.0)
+        # its read hangs: 3 s of waiting for what is under way (BR-794), the rest of the 5 s for the joins; as in the app, not on the
+        # thread of the asyncio loop, which the round of the quit needs
+        await asyncio.to_thread(QEChannelBackup.stop_all)
         self.assertEqual([], [t.name for t in threads if t.is_alive()])
         self.assertLess(time.monotonic() - t0, 10)  # a hang guard
 

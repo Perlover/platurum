@@ -715,6 +715,7 @@ class TestTheGrace(_StateCase):
         path = self.file()
         self.add_place(lw, path)
         b = self.make(lw, Slow(self.dir))
+        b.hold_max = 0  # BR-794: newer bytes of the same pair go out at once, as at the end of a wait
         await self.written(lw, path)
         await self.until(lambda: 'f1' in b._verified)
         flags['block'] = True
@@ -757,6 +758,7 @@ class TestTheGrace(_StateCase):
         self.add_place(lw, path)
         docs = Flaky(self.dir)
         b = self.make(lw, docs)
+        b.hold_max = 0  # BR-794: newer bytes of the same pair go out at once, as at the end of a wait
         await self.written(lw, path)
         await self.until(lambda: 'f1' in b._verified)
         self.our_htlc_signed(mine, theirs, b'\x5a')

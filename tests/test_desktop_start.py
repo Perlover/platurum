@@ -96,6 +96,7 @@ def _do(*_args):
 
 signal.signal(signal.SIGUSR1, _state)
 signal.signal(signal.SIGUSR2, _do)
+open(os.path.join(_GUI, 'listening'), 'w').close()  # before this line either signal ends the process
 '''
 
 
@@ -280,7 +281,7 @@ class TestDamagedSettings(_Desktop):
         self.addCleanup(os.chmod, self.config_path, 0o600)
         process, said = self.start_gui('--regtest')
         # (the probe of a process that has no QGuiApplication yet answers without windows)
-        self.wait_for('hooked process', lambda: os.path.exists(os.path.join(self.accesses, 'hooked')))
+        self.wait_for('probe', lambda: os.path.exists(os.path.join(self.gui_probe, 'listening')))
         seen = self.wait_for_state(process, 'window', lambda s: s.get('windows'))
         self.assertEqual(['standaloneError'], [w['name'] for w in seen['windows']])
         self.assertEqual('Platurum', seen['windows'][0]['title'])

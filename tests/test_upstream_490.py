@@ -39,7 +39,7 @@ class TestC5TheWithdrawMap(ElectrumTestCase):
         from electrum.gui.qml.qerequestdetails import QERequestDetails
         data = LNURL3Data(callback_url='https://pay.example.org:8443/withdraw/cb?k1=SECRET', k1='SECRET',
                           default_description='a voucher', min_withdrawable_sat=1_000, max_withdrawable_sat=2_000)
-        fake = SimpleNamespace(_lnurlData=data)
+        fake = SimpleNamespace(_lnurlData=data, _lnurl_link=None)
         got = QERequestDetails.lnurlData.fget(fake)
         self.assertEqual({'domain': 'pay.example.org:8443', 'service_host': 'pay.example.org',
                           'min_withdrawable_sat': 1_000, 'max_withdrawable_sat': 2_000,

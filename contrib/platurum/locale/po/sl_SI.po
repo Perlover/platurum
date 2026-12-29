@@ -1605,6 +1605,9 @@ msgstr "Nezadostno stanje"
 msgid "Paid!"
 msgstr "Plačano!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Del zneska je še vedno na poti."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Del zneska je še vedno na poti; ko se sprosti, bo ta račun mogoče znova plačati."
 

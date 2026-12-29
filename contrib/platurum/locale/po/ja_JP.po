@@ -1540,6 +1540,9 @@ msgstr ""
 msgid "Paid!"
 msgstr "支払い済み！"
 
+msgid "Part of the amount is still on the way."
+msgstr "金額の一部がまだ送金途中です。"
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "金額の一部がまだ送金途中です。その部分が解放されると、この請求書をもう一度支払えます。"
 

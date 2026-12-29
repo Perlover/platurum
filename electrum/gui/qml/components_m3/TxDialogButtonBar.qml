@@ -26,6 +26,7 @@ Rectangle {
         width: Math.min(m3.maxContentWidth, root.width - 2 * margin)
         variant: 'filled'
         size: 56
+        wrapLabel: false  // (BR-795) at the largest text a higher bar takes the room of the content above it (OpenChannelDialog)
         enabled: root.enabled
         onClicked: root.clicked()
     }

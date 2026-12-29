@@ -4,7 +4,8 @@ every language of the catalogue.
 Behaviour, in a subprocess (offscreen Qt, the app's Material style, the real QEConfig for the text size, the shipped
 catalogue compiled by the shipped compiler): the REAL files
 - MessageDialog.qml with the errors of a link and of a payment, and with the question before a wallet is deleted;
-- ChannelOpenProgressDialog.qml with the real words of an opening that is only too old (QEChannelGate's own methods);
+- ChannelOpenProgressDialog.qml with the real words of an opening that is only too old (QEChannelGate's own methods), and with the
+  buttons of its other windows (BR-795): the question whether the backup was sent, the backup not saved, the channel is open;
 - controls/M3CheckOpenRow.qml, 328 dp wide, with the real status of a place (qechannelbackup.place_status_text);
 - ChannelsTab.qml's card of the backup, taken out of the file by its markers — the tab itself needs a whole wallet — with the
   real state (qechannelbackup.backup_state), for the title with a node's name of 32 characters too.
@@ -95,11 +96,12 @@ def texts():
     lines, buttons = gm.QEChannelGate._too_old_lines(g), gm.QEChannelGate._buttons_too_old(None)
     title = _('Channel backup written', context='ChannelBackup')
     cards.append(dict(number=1, tone='warn', title=title + ' · ' + NODE, lines=lines, buttons=buttons))
+    share = QCoreApplication.translate('ChannelBackup', 'Share the backup')
     # the states of the base whose buttons have the same labels (cards[1]: «Choose a place» of a place without access)
     known = [('ask_sent', gm.QEChannelGate._buttons_ask(None)), ('backup_failed', gm.QEChannelGate._buttons_decide(None))]
-    return dict(dialogs=dialogs, rows=rows, cards=cards,
+    return dict(dialogs=dialogs, rows=rows, cards=cards, share=share,
                 gate=dict(state='backup_failed', cid='01', title=title, lines=lines, buttons=buttons),
-                known_gates=[dict(state=s, cid='01', title='x', lines=[], buttons=b) for s, b in known],
+                gates=[dict(state=s, cid='01', title='x', lines=[], buttons=b) for s, b in known],
                 known_cards=[dict(number=1, tone='error', title='x', lines=[], buttons=b)
                              for b in [known[0][1], known[1][1], cards[1]['buttons']]])
 
@@ -151,11 +153,14 @@ for lang in args['langs']:
     w.gate(json.dumps(t['gate']))
     settle(0.12)
     got['gate'] = json.loads(w.measureDialog())
-    known = []
-    for gate in t['known_gates']:
+    for i, gate in enumerate(t['gates']):
         w.gate(json.dumps(gate))
         settle(0.12)
-        known += json.loads(w.measureDialog())['bad']
+        got['gate %d' % i] = json.loads(w.measureDialog())
+    w.opened()
+    settle(0.12)
+    got['opened'] = json.loads(w.measureDialog())
+    known = []
     w.showPage('[]', json.dumps(t['known_cards']))
     settle(0.12)
     known += json.loads(w.measurePage())['bad']
@@ -241,6 +246,12 @@ _SCENE = r'''ApplicationWindow {
         _dlg.resetDialog()
         _dlg.gate = gateStub
     }
+    function opened() {
+        _create('ChannelOpenProgressDialog.qml', {})
+        _dlg.resetDialog()
+        _dlg.shareBackup = true
+        _dlg.state = 'success'
+    }
     function _walk(root, scrolls) {
         var texts = [], bad = []
         function walk(item) {
@@ -324,17 +335,22 @@ class TestTheTextsFit(unittest.TestCase):
             asked = {'page': ['Nextcloud · ' + x for x in t['rows']] + [x for c in t['cards'] for x in [c['title'], *c['lines']]],
                      'gate': [t['gate']['title'], *t['gate']['lines']]}
             asked.update({f'dialog {i}': [x] for i, x in enumerate(t['dialogs'])})
-            self.assertEqual(9, len(asked))
+            asked.update({f'gate {i}': [b['text'] for b in g['buttons']] for i, g in enumerate(t['gates'])}, opened=[t['share']])
+            self.assertEqual([2, 3], [len(g['buttons']) for g in t['gates']])
+            self.assertEqual(12, len(asked))
             with self.subTest(lang=lang):
                 self.assertEqual({}, {k: [x for x in v if x not in got[k]['texts']] for k, v in asked.items()
                                       if not set(v) <= set(got[k]['texts'])})
 
     def test_every_text_is_whole(self):
-        """but for a button's label that the base cuts in the same place: «Yes, open the channel» in «Did you send the backup?» and
-        «Cancel opening» in «Backup not saved» (M3Button elides); in Tamil also «Choose a place» (the test image has no Tamil font)"""
+        """but for a button of the card in ChannelsTab.qml that is wider than the card on the base too (a Flow does not narrow it); in
+        Tamil also for the cut label of a button: the test image has no Tamil font, its boxes are wider than the letters"""
         for lang, r in self.r['langs'].items():
+            boxes = ['truncated: ' + b['text'] for g in [r['texts']['gate'], *r['texts']['gates']] for b in g['buttons']] + [
+                'truncated: ' + r['texts']['share']]
             with self.subTest(lang=lang):
-                bad = {k: [x for x in v['bad'] if x not in r['known']] for k, v in r['got'].items()}
+                bad = {k: [x for x in v['bad'] if not (k == 'page' and x in r['known'] or lang == 'ta_IN' and x in boxes)]
+                       for k, v in r['got'].items()}
                 self.assertEqual({}, {k: v for k, v in bad.items() if v})
 
     def test_every_language_has_its_own_words(self):

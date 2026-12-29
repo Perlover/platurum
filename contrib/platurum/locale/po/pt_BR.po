@@ -1559,6 +1559,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "Parte do valor ainda está a caminho."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Parte do valor ainda está a caminho; esta fatura poderá ser paga novamente assim que essa parte for liberada."
 

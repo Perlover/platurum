@@ -1548,6 +1548,9 @@ msgstr "Số dư không đủ"
 msgid "Paid!"
 msgstr "Đã thanh toán!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Một phần số tiền vẫn đang chuyển."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Một phần số tiền vẫn đang chuyển; hoá đơn này có thể được thanh toán lại khi phần đó được giải phóng."
 

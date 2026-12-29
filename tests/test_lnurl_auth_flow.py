@@ -93,7 +93,7 @@ class Lud04Server:
         self.allow_redirects = []   # BR-589 (plan lnurl-safety v2 D2a): what each request asked of the transport
 
     async def __call__(self, method, url, *, params=None, body=None, json=None, headers=None, on_finish=None,
-                       timeout=None, allow_redirects=True):
+                       timeout=None, allow_redirects=True, middlewares=()):
         self.allow_redirects.append(allow_redirects)
         u = urllib.parse.urlsplit(url)
         q = urllib.parse.parse_qsl(u.query, keep_blank_values=True)

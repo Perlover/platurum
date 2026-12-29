@@ -1586,6 +1586,9 @@ msgstr "Nedostatočný zostatok"
 msgid "Paid!"
 msgstr "Zaplatené!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Časť sumy je stále na ceste."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Časť sumy je stále na ceste; keď sa uvoľní, túto faktúru bude možné znova zaplatiť."
 

@@ -1567,6 +1567,9 @@ msgstr "Ανεπαρκές υπόλοιπο"
 msgid "Paid!"
 msgstr "Πληρώθηκε!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Μέρος του ποσού βρίσκεται ακόμη καθ' οδόν."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Μέρος του ποσού βρίσκεται ακόμη καθ' οδόν· αυτό το παραστατικό θα μπορεί να πληρωθεί ξανά μόλις αποδεσμευτεί αυτό το μέρος."
 

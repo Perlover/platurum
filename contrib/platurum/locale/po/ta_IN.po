@@ -1567,6 +1567,9 @@ msgstr "போதுமான இருப்பு இல்லை"
 msgid "Paid!"
 msgstr "செலுத்தப்பட்டது!"
 
+msgid "Part of the amount is still on the way."
+msgstr "தொகையின் ஒரு பகுதி இன்னும் வழியில் உள்ளது."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "தொகையின் ஒரு பகுதி இன்னும் வழியில் உள்ளது; அது விடுவிக்கப்பட்டதும் இந்த விலைப்பட்டியலை மீண்டும் செலுத்தலாம்."
 

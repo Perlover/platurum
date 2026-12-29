@@ -1586,6 +1586,9 @@ msgstr "Sold insuficient"
 msgid "Paid!"
 msgstr "Plătit!"
 
+msgid "Part of the amount is still on the way."
+msgstr "O parte din sumă este încă pe drum."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "O parte din sumă este încă pe drum; această factură poate fi plătită din nou după ce acea parte este eliberată."
 

@@ -29,6 +29,7 @@ Window {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
+            textFormat: Text.PlainText
             color: '#191C20'
             font.pixelSize: 18
             text: qsTr('Platurum could not start its interface.') + '\n\n'

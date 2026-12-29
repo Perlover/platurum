@@ -10,6 +10,7 @@ import QtQuick.Controls
 // room kept free beside the pair (a menu item keeps it for its check mark and for the arrow of a sub-menu).
 // `wrapLabel` (BR-795; M3Button): a text wider than its room goes on in a second line, then elides; the implicit width stays
 // the one of the text in one line. A text that fits, or has a word wider than the room, is laid out as without it.
+// The text is plain, never markup: Qt's label guesses (Text.AutoText), and one with an <img> crashes the app (Qt 6.10.2).
 // Not implemented, and used by no place: `display: AbstractButton.TextUnderIcon` (the text stays beside the icon)
 // and the underline of a mnemonic (`&x`: the '&' is taken out of the text, the letter is not underlined).
 Item {
@@ -75,6 +76,7 @@ Item {
             text: label.text
             font: root.font
             wrapMode: Text.WordWrap
+            textFormat: Text.PlainText  // as `label`, which it measures
         }
     }
 
@@ -88,6 +90,7 @@ Item {
         height: root._wraps ? undefined : root._textHeight
         // as IconLabel: a single '&' marks a mnemonic and is not shown, '&&' is an ampersand
         text: root.text.replace(/&(&?)/g, '$1')
+        textFormat: Text.PlainText
         font: root.font
         color: root.color
         elide: Text.ElideRight

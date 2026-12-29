@@ -1,5 +1,6 @@
 """Platurum, track trampoline-ui (BR-192, plan D1): on Android the app always finds payment routes itself (the map of
-the network), whatever the config file says; the desktop and the command line read the file as before.
+the network), whatever the config file says; so does the same app on a computer; its other guis and the command line read
+the file as before.
 
 Behaviour: the real `run_electrum` script is loaded as a module and its real main() runs. On Android it runs with its
 real read_config() over the cell's data directory (ELECTRUMDIR, as a phone's data directory) and is stopped at its
@@ -20,8 +21,9 @@ puts them back.
   (the QML setter's path and set_key both refuse) and the file keeps the user's false (a rollback to an older build
   finds it); a forced save of the app's config (another key) keeps use_gossip false in the file (E6); the daemon starts
   the map; the background catch-up gets scheduled; the network config of the channel watch has the map setting on.
-- TestDesktopUnchanged: `run_electrum gui` and `run_electrum getconfig use_gossip` on the desktop: no override among the
-  options, and over the same file the setting is off, as the user left it.
+- TestDesktop: over the same file, `run_electrum gui` has the override, too (Material 3 is the default there, and a gui
+  saved in the file wins over the default); `gui -g text` and `getconfig use_gossip` have none, and the setting is off, as
+  the user left it.
 Expected values are literals (True / False, the file's bytes as written by the cell, 1 call, the stops' names).
 """
 import contextlib
@@ -178,7 +180,7 @@ class TestAndroidStart(_Start):
                         self.assertIs(False, saved['use_gossip'])
 
 
-class TestDesktopUnchanged(_Start):
+class TestDesktop(_Start):
 
     def options_of(self, argv):
         calls = []
@@ -196,11 +198,24 @@ class TestDesktopUnchanged(_Start):
         self.assertEqual(2, len(calls))
         return dict(cm.exception.options)
 
-    def test_desktop_and_command_line_read_the_file(self):
-        for argv, cmd in ((['run_electrum', 'gui'], 'gui'), (['run_electrum', 'getconfig', 'use_gossip'], 'getconfig')):
-            with self.subTest(argv=argv):
-                options = self.options_of(argv)
+    def test_the_app_uses_the_map_and_the_others_read_the_file(self):
+        saved_text = OLD_CONFIG.replace('{', '{"gui": "text", ', 1)
+        for argv, cmd, content, forced in ((['gui'], 'gui', OLD_CONFIG, True),
+                                           ([], 'gui', OLD_CONFIG, True),
+                                           (['gui', '-g', 'qml'], 'gui', saved_text, True),
+                                           (['gui'], 'gui', saved_text, False),
+                                           (['gui', '-g', 'text'], 'gui', OLD_CONFIG, False),
+                                           (['getconfig', 'use_gossip'], 'getconfig', OLD_CONFIG, False),
+                                           (['daemon'], 'daemon', OLD_CONFIG, False)):
+            with self.subTest(argv=argv, content=content):
+                with open(self.config_path, 'w', encoding='utf-8') as f:
+                    f.write(content)
+                options = self.options_of(['run_electrum', *argv])
                 self.assertEqual(cmd, options['cmd'])
-                self.assertNotIn('use_gossip', options)
+                self.assertEqual({'use_gossip': True} if forced else {},
+                                 {k: v for k, v in options.items() if k == 'use_gossip'})
                 with mock.patch('electrum.platform.is_android', return_value=False):
-                    self.assertIs(False, self.config_from(options).LIGHTNING_USE_GOSSIP)
+                    config = self.config_from(options)
+                    self.assertIs(forced, config.LIGHTNING_USE_GOSSIP)
+                    self.assertIs(False, config.user_config['use_gossip'])
+                self.assertEqual(content.encode(), self.file_bytes())

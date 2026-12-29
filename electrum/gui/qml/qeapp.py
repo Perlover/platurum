@@ -15,8 +15,8 @@ from functools import partial
 from typing import TYPE_CHECKING, Set, List, Optional, Callable
 
 from PyQt6.QtCore import (pyqtSlot, pyqtSignal, pyqtProperty, QObject, QT_VERSION_STR, PYQT_VERSION_STR,
-                          qInstallMessageHandler, QTimer, QSortFilterProxyModel, Qt, QUrl)
-from PyQt6.QtGui import QGuiApplication, QColor
+                          qInstallMessageHandler, QEvent, QTimer, QSortFilterProxyModel, Qt, QUrl)
+from PyQt6.QtGui import QGuiApplication, QColor, QIcon
 from PyQt6.QtQml import qmlRegisterType, QQmlApplicationEngine, QQmlComponent, QQmlEngine
 from PyQt6.QtQuick import QQuickWindow
 
@@ -32,7 +32,7 @@ from electrum.base_crash_reporter import BaseCrashReporter, EarlyExceptionsQueue
 from electrum.network import Network
 from electrum.plugin import run_hook
 from electrum.gui.common_qt.util import get_font_id, break_qt_network
-from electrum.util import profiler, register_callback, get_asyncio_loop
+from electrum.util import profiler, register_callback, get_asyncio_loop, resource_path
 from electrum.lnurl import SUPPORTED_LNURL_SCHEMES, LNURL_AUTH_SCHEME, LNURLError, LNURLServerError
 
 from .qeconfig import QEConfig
@@ -1712,10 +1712,32 @@ class LnurlWithdrawals(QObject):
 LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES) + (LNURL_AUTH_SCHEME,)
 
 
-def take_links(inbox, emit: Callable[[str], None], log: Callable[[str], None]) -> int:
+class CommandLineInbox:
+    """Platurum: what org.electrum.launch.IntentInbox is on Android, for a computer: the payment links given on the command
+    line, of this start of the program and of every later one (the daemon hands them over on the asyncio thread). They were
+    looked at before (run_electrum), and may have no scheme: an address, an invoice."""
+
+    def __init__(self):
+        self._links = deque()
+
+    def add(self, link: str) -> None:
+        self._links.append(link)
+
+    def take(self) -> Optional[str]:
+        try:
+            return self._links.popleft()
+        except IndexError:
+            return None
+
+    def done(self) -> None:
+        """(nothing is kept for the next start)"""
+
+
+def take_links(inbox, emit: Callable[[str], None], log: Callable[[str], None], *, only_links: bool = True) -> int:
     """Platurum (track intent-replay): takes every link waiting in `inbox` (org.electrum.launch.IntentInbox: take()
-    gives the oldest waiting link, None when none waits), oldest first; each taken link goes to `log`, and each link
-    of LINK_SCHEMES (the scheme in any case) to `emit`. Returns how many were taken."""
+    gives the oldest waiting link, None when none waits), oldest first; each taken link goes to `log` (one
+    without a scheme as '': it is a whole invoice or LNURL), and each link of LINK_SCHEMES (the scheme in any case) to
+    `emit`; without `only_links`, everything. Returns how many were taken."""
     taken = 0
     while True:
         data = inbox.take()
@@ -1723,8 +1745,8 @@ def take_links(inbox, emit: Callable[[str], None], log: Callable[[str], None]) -
             return taken
         taken += 1
         data = str(data)
-        log(data)
-        if data.split(':', 1)[0].lower() in LINK_SCHEMES:
+        log(data if ':' in data else '')
+        if not only_links or data.split(':', 1)[0].lower() in LINK_SCHEMES:
             emit(data)
 
 
@@ -1732,6 +1754,7 @@ class QEAppController(BaseCrashReporter, QObject):
     _dummy = pyqtSignal()
     _fullLogReady = pyqtSignal()  # (carries nothing: a _LogRun whose thread has ended waits in _ended_log_runs)
     _linksWaiting = pyqtSignal()  # a new intent reached the activity: take the waiting payment links
+    _linkFromOutside = pyqtSignal()  # a computer: the program was started once more
     _txNotify = pyqtSignal(object, str)  # BR-108: a message of new transactions for the app in front (TxNotifier)
     MAX_SHARED_LOG_SIZE = 20_000_000  # bytes read from the end of the newest log files, before filtering
     LOG_RUN_WAITS_FOR_FRAME = 500  # ms, at most (_when_drawn)
@@ -1762,8 +1785,9 @@ class QEAppController(BaseCrashReporter, QObject):
         # payment links (track intent-replay): the Material 3 root was created (ElectrumQmlApplication.objectCreated);
         # IntentInbox, the Java class, once looked up; the take, woken from Android's UI thread, runs on this thread
         self._m3_root = False
-        self._link_inbox = None
+        self._link_inbox = None if self.isAndroid() else CommandLineInbox()
         self._linksWaiting.connect(self._take_links, Qt.ConnectionType.QueuedConnection)
+        self._linkFromOutside.connect(self._on_link_from_outside, Qt.ConnectionType.QueuedConnection)
         self._secureWindow = False
         self._system_bars_painted = False  # setSystemBarColors has changed the system bars
         self._system_bars_disabled = False  # set by resetSystemBarColors: no more setSystemBarColors
@@ -2219,9 +2243,26 @@ class QEAppController(BaseCrashReporter, QObject):
                 return
             # upstream #11384: a link may carry an LNURL-withdraw voucher (k1); only its scheme is logged
             take_links(inbox, self.uriReceived.emit,
-                       lambda data: self.logger.debug(f'received intent: scheme={str(data).split(":", 1)[0].lower()!r}'))
+                       lambda data: self.logger.debug(f'received intent: scheme={str(data).split(":", 1)[0].lower()!r}'),
+                       only_links=self.isAndroid())
         except Exception as e:
             self.logger.error(f'payment links not taken: {type(e).__name__}: {e}')
+
+    def take_link_from_outside(self, link: Optional[str]) -> None:
+        """a computer, any thread: the program was started with this link, or once more, with a link or without"""
+        if link:
+            self._link_inbox.add(link)
+        self._linkFromOutside.emit()
+
+    @pyqtSlot()
+    def _on_link_from_outside(self):
+        roots = self._app.engine.rootObjects()
+        window = roots[-1] if roots else None
+        if isinstance(window, QQuickWindow) and window.isVisible():  # (a window still hidden shows itself)
+            window.setWindowStates(window.windowStates() & ~Qt.WindowState.WindowMinimized)
+            window.raise_()
+            window.requestActivate()  # (Wayland: the compositor may only mark the window as asking for attention)
+        self._take_links()
 
     def _intent_inbox(self):
         if self._link_inbox is None and self.isAndroid():
@@ -2890,14 +2931,24 @@ class LaunchSplash(QObject):
                     self.logger.exception('launch splash: hide failed (0 ms)')
 
 
+def set_window_icon() -> None:
+    """Platurum: the icon of the windows, for the systems that do not take it from the launcher entry"""
+    QGuiApplication.setWindowIcon(QIcon(resource_path('gui', 'icons', 'platurum_notification_large.png')))
+
+
 class ElectrumQmlApplication(QGuiApplication):
 
     _valid = True
+
+    stopRequested = pyqtSignal()  # Platurum: ElectrumGui.stop, from any thread
 
     def __init__(self, args, *, config: 'SimpleConfig', daemon: 'Daemon', plugins: 'Plugins'):
         super().__init__(args)
 
         self.logger = get_logger(__name__)
+        self.stopRequested.connect(self.quit, Qt.ConnectionType.QueuedConnection)
+        if not platform.is_android():
+            set_window_icon()
 
         # TODO QT6 order of declaration is important now?
         qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')
@@ -3009,6 +3060,16 @@ class ElectrumQmlApplication(QGuiApplication):
 
         # get notified whether root QML document loads or not
         self.engine.objectCreated.connect(self.objectCreated)
+
+    def event(self, event):
+        # Platurum: on a computer a request to end the program - ElectrumGui.stop, the end of the session (X11), the
+        # menu of macOS - is not the close button of the window: nobody may be there to answer its question (main.qml,
+        # onClosing), and the system does not wait for long.
+        if event.type() == QEvent.Type.Quit and not platform.is_android():
+            controller = getattr(self, 'appController', None)
+            if controller is not None:
+                controller.wantClose = True
+        return super().event(event)
 
     # slot is called after loading root QML. If object is None, it has failed.
     @pyqtSlot('QObject*', 'QUrl')

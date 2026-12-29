@@ -55,10 +55,10 @@ class SqlDB(Logger):
             try:
                 result = func(self, *args, **kwargs)
             except BaseException as e:
-                self.asyncio_loop.call_soon_threadsafe(future.set_exception, e)
+                self._tell_loop(future.set_exception, e)
                 continue
             if not future.cancelled():
-                self.asyncio_loop.call_soon_threadsafe(future.set_result, result)
+                self._tell_loop(future.set_result, result)
             # note: in sweepstore session.commit() is called inside
             # the sql-decorated methods, so committing to disk is awaited
             if self.commit_interval:
@@ -70,7 +70,17 @@ class SqlDB(Logger):
         self.conn.close()
 
         self.logger.info("SQL thread terminated")
-        self.asyncio_loop.call_soon_threadsafe(self.stopped_event.set)
+        self._tell_loop(self.stopped_event.set)
+
+    def _tell_loop(self, callback, *args):
+        """Platurum (BR-821): hands an outcome to the asyncio loop. A loop that is closed already (the app quits: nobody
+        stops the store of the background check, its thread ends by itself after the loop) has nobody waiting for it:
+        no error then. Raised from the requests' loop of run_sql, it would also skip the last commit."""
+        try:
+            self.asyncio_loop.call_soon_threadsafe(callback, *args)
+        except RuntimeError:
+            if not self.asyncio_loop.is_closed():
+                raise
 
     def create_database(self):
         raise NotImplementedError()

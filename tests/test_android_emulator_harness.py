@@ -1376,6 +1376,10 @@ class TestFaultFilesLinter(unittest.TestCase):
                           's34-window-slot': 1,     # BR-747 (track emu-sharelog)
                           's34-shares-downloads': 1, 's34-copy-gone-early': 1, 's34-piece-in-view': 1,   # BR-767, BR-743
                           's35-no-hold': 1,         # BR-738 (track emu-away)
+                          's36-quit-hands-out-nothing': 1,   # BR-819 (track emu-daily)
+                          's37-page-stays': 1, 's37-home-stale': 1, 's38-empty-is-one': 1, 's38-amount-kept': 1,
+                          's38-one-sat-more': 1, 's39-error-silent': 1, 's39-press-lost': 1, 's39-old-text-again': 1,
+                          's40-channel-forgotten': 1,   # BR-820
                           }, got)
 
 

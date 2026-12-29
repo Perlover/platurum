@@ -1,0 +1,12 @@
+{
+ "id": "s39-press-lost",
+ "layer": "qml",
+ "scenario": "S39",
+ "check": "s39.refused",
+ "br": "BR-820",
+ "why": "BR-427 undone: a press that begins with the keyboard up does not hold the zone; the keyboard closes under the finger, the dialog moves and the button is no longer there when the finger is lifted",
+ "target": "electrum/gui/qml/components_m3/controls/M3KeyboardZone.qml",
+ "old": "        if (active && !_held && parent && height < parent.height - 0.5) {\n",
+ "new": "        /* PLATURUM-FAULT s39-press-lost */ if (false && active && !_held && parent && height < parent.height - 0.5) {\n",
+ "expect": "nothing refused after the one press"
+}

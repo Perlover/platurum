@@ -1,0 +1,12 @@
+{
+ "id": "s38-amount-kept",
+ "layer": "qml",
+ "scenario": "S38",
+ "check": "s38.pay_on",
+ "br": "BR-820",
+ "why": "the inventory's fault one step earlier (InvoicePage.qml is another track's): the amount field keeps the typed amount to itself",
+ "target": "electrum/gui/qml/components_m3/controls/M3AmountField.qml",
+ "old": "        root._lastMsat = sats.msatsInt\n        amount.textAsSats = sats\n",
+ "new": "        root._lastMsat = sats.msatsInt\n        /* PLATURUM-FAULT s38-amount-kept */ if (!root._edited()) amount.textAsSats = sats\n",
+ "expect": "«Pay...» off after 30000 typed"
+}

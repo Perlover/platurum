@@ -576,6 +576,17 @@ class TestTheRound(_BobRefuses):
         self._splits = lambda amount: [_split(HALF, HALF, **at), _split(WHOLE, **at)]
         self.assertEqual([HALF, HALF], self._parts(await self._routed(self._preset(refused=()), **self._leaving(self.HALVES_NEED - 1))))
 
+    async def test_d10_each_further_part_costs_our_channel(self):
+        """D10 (fix round 1). Three parts, 15 + 15 + 10 million: their fees are 3 * 1000 + 40, and the second AND the third htlc cost
+        2 * 172 * 6000 = 2 064 000 each: 44 131 040. The channel can send exactly that: they go. One msat less: the whole."""
+        self._setup()
+        at = dict(chan=self.chan_ab.channel_id, partner=self.chan_ab.node_id)
+        three = [15_000_000, 15_000_000, 10_000_000]
+        self._splits = lambda amount: [_split(WHOLE, **at), _split(*three, **at)]
+        for msat, expected in ((44_131_040, three), (44_131_039, [WHOLE])):
+            with self.subTest(msat=msat):
+                self.assertEqual(expected, self._parts(await self._routed(self._preset(), **self._leaving(msat))))
+
     async def test_d5_whose_payments(self):
         """D5 (plan P4, I12): the payment of an invoice without MPP, one along a path the caller gave, and one we forward are not
         looked at: the round is not counted, the whole goes. (Premise, the last line: this session is, otherwise.)"""
@@ -732,3 +743,42 @@ class TestAlongBlindedPaths(test_lnpeer.TestPeer):
         self.assertEqual((True, 1), (result if isinstance(result, Exception) else result[0], self.requests))
         self.assertEqual([WHOLE] * 5 + [HALF] * 2, [amount for _hash, _id, amount, _route in self.sent])
         self.assertEqual({chan_ax.node_id: [WHOLE] * 5}, dict(sessions[-1]._refused_by_partner))
+
+    async def test_h2_the_fee_of_the_blinded_path_counts(self):
+        """H2 (fix round 1). As H1, one blinded path of 1000 msat + 1000 ppm. Two halves need of alice's channel 2 * (20 000 000 + 21 000
+        for the path + 1000 + 20 for x) = 40 044 040, and 2 * 172 * 6000 = 2 064 000 for the second htlc: 42 108 040. The channel can send
+        one msat less. x refuses five parts, then passes everything on. Expected: the whole six times, paid; our channel refuses
+        nothing."""
+        chan, can_send = low_fee_channel, 42_108_039
+        # (what the funder of a channel with two anchors cannot send at 6000 sat/kw: see TestNearCanSend)
+        overhead = (1124 + 2 * 172) * 2 * 6000 + 660_000 + 172 * 6000
+        # (961: the two sides of a channel are whole satoshis together)
+        self._setup({'alice': {'channels': {'x': [{**chan, 'local_balance_msat': can_send + overhead, 'remote_balance_msat': 10 ** 9 + 961}]}},
+                     'x': {'channels': {'ip': [chan.copy() for _ in range(8)]}, 'config': FORWARDS}, 'ip': {}})
+        self._fake_requests()
+        [chan_ax] = self.alice.channels.values()
+        self.assertEqual(can_send, chan_ax.available_to_spend(LOCAL))  # (premise)
+        at = dict(chan=chan_ax.channel_id, partner=chan_ax.node_id)
+        self.alice.suggest_payment_splits = lambda *, amount_msat, **kwargs: (
+            [_split(amount_msat, **at)] + ([_split(HALF, HALF, **at)] if amount_msat == WHOLE else []))
+        x = self.graph.workers['x']
+        orig_forward, refused = x._maybe_forward_htlc, []
+
+        async def forward(*, incoming_chan, htlc, processed_onion):
+            if len(refused) < 5:
+                refused.append(processed_onion.amt_to_forward)
+                raise OnionRoutingFailure(code=OnionFailureCode.TEMPORARY_CHANNEL_FAILURE, data=bytes(2))
+            return await orig_forward(incoming_chan=incoming_chan, htlc=htlc, processed_onion=processed_onion)
+        x._maybe_forward_htlc = forward
+        self.invoices = [self.invoice([bolt12.blinded_path(self.ip, bolt12.payinfo(base=1000, ppm=1000))], amount_msat=WHOLE, mpp=True)]
+
+        def script(entry):  # ip answers once it has it all: one part here, or both halves
+            if sum(sent[2] for sent in self.sent[5:]) >= WHOLE:
+                for e in self.at_ip:
+                    asyncio.get_running_loop().call_soon(self.fulfill, e)
+            return ('hold',)
+        self.ip_script = script
+        with mock.patch.object(PaySession, 'TIMEOUT_WAIT_FOR_NEXT_RESOLVED_HTLC', 3):
+            result = await self._pay(partial(self.offer_pay, amount_msat=WHOLE))
+        self.assertEqual([WHOLE] * 6, [amount for _hash, _id, amount, _route in self.sent])
+        self.assertIs(True, result if isinstance(result, Exception) else result[0])

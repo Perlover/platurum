@@ -5218,8 +5218,9 @@ class LNWallet(Logger):
         # Platurum (BR-700, track big-rest, round 1): each further part costs our channel a commitment fee, and its route's
         # fees: near all it can send, it carries the whole piece, but not the parts of it. The split puts what a channel can
         # carry first (BR-441); a configuration that went before that by the refusals is only taken if our channels can carry
-        # it with the fees of the routes found. Else it is put off, to be tried after all others, as it would have been.
+        # it with the fees of the routes found. Else it is put off, to be tried after all others.
         put_off = []  # type: List[SplitConfigRating]
+        num_unsearched = 0  # how many of them were put off without a search for routes
         too_much = []  # type: List[Tuple[bytes, int, int]]  # (channel id, number of parts, their sum) it cannot carry
 
         def channel_that_cannot_carry(parts: Iterable[Tuple[bytes, int]]) -> Optional[bytes]:
@@ -5236,10 +5237,11 @@ class LNWallet(Logger):
             is_raised = position < num_raised
             if is_raised and (
                     channel_that_cannot_carry((c, msat) for (c, _n), amounts in sc.config.items() for msat in amounts)
-                    # no fewer parts and no less than what the channel could not carry with the fees: no search for that
+                    # no fewer parts and no less than what the channel could not carry with the fees: hardly worth a search
                     or any(len(amounts) >= n and sum(amounts) >= msat
                            for (c, _n), amounts in sc.config.items() for chan_id, n, msat in too_much if chan_id == c)):
                 put_off.append(sc)
+                num_unsearched += 1
                 continue
             is_mpp = sc.config.number_parts() > 1
             if is_mpp and not paysession.invoice_features.supports(LnFeatures.BASIC_MPP_OPT):
@@ -5462,6 +5464,8 @@ class LNWallet(Logger):
                 self.logger.info(f"split configuration put off: our channel {self._channels[chan_id].get_id_for_log()} "
                                  f"cannot carry its {len(amounts)} parts with their fees")
                 continue
+            if num_unsearched:
+                self.logger.info(f"{num_unsearched} split configurations put off: our channels cannot carry their parts")
             for route in routes:
                 yield route
             return

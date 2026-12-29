@@ -46,7 +46,12 @@ ApplicationWindow
 
     // M3: Material 3 theme (color roles, type scale, shapes)
     property QtObject m3: m3theme
-    M3Theme { id: m3theme }
+    // Platurum: the only place that writes these two (M3Theme says what they mean); without AppController.desktop, false both
+    M3Theme {
+        id: m3theme
+        desktop: AppController ? AppController.desktop === true : false
+        wide: desktop && app.width >= 840 * textScale
+    }
 
     // M3: routes, one URL per page that Material 3 code opens (M3Routes.qml); open them with pushPage/loadPage
     property QtObject routes: m3routes
@@ -221,6 +226,9 @@ ApplicationWindow
 
     property alias stack: mainStackView
     property alias keyboardFreeZone: _keyboardFreeZone
+    // Platurum: where the right pane is, in the window's coordinates: for what stands over it or beside it (a dialog, a
+    // sheet). While the window has one pane, all of the window
+    readonly property rect pane: Qt.rect(0, 0, app.width, app.height)
     property alias infobanner: _infobanner
     property color _navigationBarBackgroundColor: 'transparent'
 
@@ -762,9 +770,16 @@ ApplicationWindow
             mainStackView.clear()
             return
         }
+        close.accepted = false
+        app.goBack()
+    }
+
+    // One step back, as Android's back button takes it (on a phone it comes as the close request of the window, onClosing):
+    // the password dialog after a closed biometric prompt; the window on top, if it lets itself be closed; the page on
+    // top; what the root page does with it (another tab -> the Wallet tab); at last the question about closing the app.
+    function goBack() {
         if (app._biometricLooking && app._pendingBiometricAuth && !app._pendingBiometricAuth.left) {
             // Platurum (BR-778): the person who closed the prompt is here: the password dialog at once
-            close.accepted = false
             app._biometricClosedByPerson()
             return
         }
@@ -776,15 +791,12 @@ ApplicationWindow
             } else {
                 console.log('dialog disallowed close')
             }
-            close.accepted = false
             return
         }
         if (stack.depth > 1) {
-            close.accepted = false
             stack.pop()
         } else if (stack.currentItem && stack.currentItem.handleBack && stack.currentItem.handleBack()) {
             // M3: the root page may take the back button (another tab -> Wallet tab)
-            close.accepted = false
         } else {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTr('Close Platurum?'),
@@ -795,7 +807,6 @@ ApplicationWindow
                 app.close()
             })
             dialog.open()
-            close.accepted = false
         }
     }
 

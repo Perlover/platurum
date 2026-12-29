@@ -12,6 +12,15 @@ M3DialogBase {
 
     property string text
     property list<Item> buttons
+    // Platurum: the button that has the focus when the dialog opens on a computer (m3.desktop): the one a stray Enter may
+    // press - «No» of a question, never the one that spends or deletes. One of `buttons`; null: no button has it
+    property Item safeButton: null
+    // (once the dialog is there to take the focus, not when its transition ends: a key can come in between; a dialog
+    // that puts the focus into its first field does so later, in onOpened)
+    onVisibleChanged: {
+        if (visible && m3.desktop && safeButton)
+            safeButton.forceActiveFocus(Qt.TabFocusReason)
+    }
 
     needsSystemBarPadding: false
     anchors.centerIn: parent

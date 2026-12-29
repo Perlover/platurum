@@ -32,6 +32,11 @@ ToolButton {
             AppController.haptic()
     }
 
+    // Platurum, on a computer: Enter and the frame of the focus, as M3Button (the reasons there)
+    Keys.onReturnPressed: (event) => { if (m3.keyActivates(event)) root.click() }
+    Keys.onEnterPressed: (event) => { if (m3.keyActivates(event)) root.click() }
+    readonly property bool _framed: m3.desktop && activeFocus && focusReason !== Qt.MouseFocusReason
+
     contentItem: Item {
         M3Icon {
             x: (parent.width - width) / 2
@@ -51,8 +56,19 @@ ToolButton {
             height: 40
             radius: 20
             readonly property real _alpha: !root.enabled ? 0
-                : root.down ? m3.statePressed : root.visualFocus ? m3.stateFocus : root.hovered ? m3.stateHover : 0
+                : root.down ? m3.statePressed : root.visualFocus && !m3.desktop ? m3.stateFocus : root.hovered ? m3.stateHover : 0
             color: Qt.rgba(root.icon.color.r, root.icon.color.g, root.icon.color.b, _alpha)
+        }
+        Rectangle {
+            objectName: 'focusFrame'
+            visible: root._framed
+            anchors.centerIn: parent
+            width: 44
+            height: 44
+            radius: 22
+            color: 'transparent'
+            border.width: 2
+            border.color: m3.primary
         }
     }
 

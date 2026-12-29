@@ -26,6 +26,7 @@ ShareLogDialog {
     id: dialog
 
     objectName: 'fullLogConsent'
+    safeButton: cancelButton
 
     readonly property int armingDelay: 1000  // ms, counted from `opened` (the end of the opening transition)
     property bool _armed: false

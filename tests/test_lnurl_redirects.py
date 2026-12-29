@@ -473,6 +473,7 @@ class TestRedirectTarget(ElectrumTestCase):
             'http://h.example/p': None,
             'http://h.onion/p': 'http://h.onion/p',
             'ftp://h.example/p': None,
+            'ftp://h.onion/p': None,   # (BR-797)
             None: None,
             '': None,
             'https://[x': None,

@@ -43,6 +43,11 @@ class LNURLCallbackNotSecure(LNURLError):
         super().__init__(message)
 
 
+class LNURLRequestMayHaveArrived(LNURLError):
+    """Platurum (BR-797): a request came to nothing at a second attempt: the first one was sent before its connection was lost, so the
+    service may have it, whatever the cause of this exception says"""
+
+
 def is_proxy_refusal(e: BaseException) -> bool:
     """Platurum (BR-720): `e`, an LNURLError of a request, says that nothing listens at the proxy of the network settings
     (Tor is not running). Not: a proxy that answered and could not reach the host, or that hangs."""
@@ -209,9 +214,9 @@ MAX_LNURL_REDIRECTS = 3
 def _redirect_target(url: str, status: int, location: Optional[str]) -> Optional[str]:
     """Platurum (BR-589, plan v2 D2b + check-2 N9): the URL a redirect of the first request leads to, or None when it is
     not followed: a status aiohttp would not follow; no Location; a Location with whitespace, control or non-ASCII
-    characters (a URI reference has none); a target without a host or with a port that does not parse; a target the
-    LNURL gate refuses (https, or a .onion host). A relative or scheme-less Location is resolved against `url`, the
-    URL of the request that got the redirect"""
+    characters (a URI reference has none); a target without a host or with a port that does not parse, or that is no web
+    address; a target the LNURL gate refuses (https, or a .onion host). A relative or scheme-less Location is resolved
+    against `url`, the URL of the request that got the redirect"""
     if status not in _FOLLOWED_REDIRECTS or not isinstance(location, str) or not location:
         return None
     if any(not ('!' <= c <= '~') for c in location):
@@ -220,7 +225,8 @@ def _redirect_target(url: str, status: int, location: Optional[str]) -> Optional
         target = urllib.parse.urljoin(url, location)
         u = urllib.parse.urlsplit(target)
         u.port  # raises ValueError on a bad port
-        if not u.hostname or not _is_url_safe_enough_for_lnurl(target):
+        # (BR-797: the gate lets any scheme of a .onion host pass)
+        if not u.hostname or u.scheme not in ('http', 'https') or not _is_url_safe_enough_for_lnurl(target):
             return None
     except ValueError:
         return None
@@ -371,10 +377,18 @@ async def callback_lnurl(url: str, params: dict) -> dict:
     """Requests an invoice from a lnurl supporting server."""
     if not _is_url_safe_enough_for_lnurl(url):
         raise LNURLError(f"This lnurl looks unsafe. It must use 'https://' or '.onion' (found: {url[:10]}...)")
+    attempts = 0
+
+    async def count_attempts(req, handler):
+        # Platurum (BR-797): aiohttp itself sends a GET once more when its connection was dropped
+        nonlocal attempts
+        attempts += 1
+        return await handler(req)
     try:
         # Platurum (BR-589, plan v2 D2a): the callback carries the amount or the invoice and k1 — it goes to its URL only,
         # a redirect is not followed and is not an answer
-        response_raw = await Network.async_send_http_on_proxy("get", url, params=params, allow_redirects=False)
+        response_raw = await Network.async_send_http_on_proxy("get", url, params=params, allow_redirects=False,
+                                                              middlewares=(count_attempts,))
     except HttpRedirectNotFollowed as e:
         raise LNURLError("Invalid response from LNURL server") from e
     except asyncio.TimeoutError as e:
@@ -384,7 +398,11 @@ async def callback_lnurl(url: str, params: dict) -> dict:
     except (aiohttp.client_exceptions.InvalidURL, aiohttp.client_exceptions.NonHttpUrlClientError):  # str(e) is the url
         raise LNURLError("Invalid LNURL url")
     except aiohttp.client_exceptions.ClientError as e:
-        raise LNURLError(f"Client error: {e}") from e
+        raise (LNURLRequestMayHaveArrived if attempts > 1 else LNURLError)(f"Client error: {e}") from e
+    except EOFError as e:  # a proxy that hangs up while it is greeted
+        if attempts > 1:
+            raise LNURLRequestMayHaveArrived(f"Client error: {type(e).__name__}") from e
+        raise
     try:
         response = json.loads(response_raw)
         # Platurum (BR-193, plan lnurl-success D1): the reply without the content of `successAction` (its kind and the

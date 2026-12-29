@@ -23,7 +23,7 @@ from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
                     parse_success_action, LNURLSuccessActionError, lnurl_pay_domain,
                     LNURLServerError, UntrustedLNURLError, safe_server_reason, LNURL_AUTH_SCHEME, host_for_text, host_of_url,
-                    LNURLCallbackNotSecure, is_proxy_refusal)
+                    LNURLCallbackNotSecure, is_proxy_refusal, LNURLRequestMayHaveArrived)
 from .network import HttpRedirectNotFollowed
 from .bitcoin import opcodes, construct_script
 from .bolt11 import BOLT11InvoiceException
@@ -73,15 +73,18 @@ def _lnurl_failure(e: LNURLError) -> Tuple[Optional[str], Optional[int]]:
     network settings refuses the connection; ('unreachable', None) no
     connection — any other failure of the proxy included (util.make_aiohttp_session raises it as a bare ClientError), and a
     certificate that is refused (through a proxy it comes as a ClientOSError from the ssl error); ('no_answer',
-    None) a timeout or a connection lost on the way; ('bad_answer', None) an answer that is not a JSON object, that is too
-    long, without a field LNURL asks for, or with an unknown tag; (None, None): `e` does not say"""
+    None) a timeout or a connection lost on the way, also when a second attempt then failed otherwise; ('bad_answer', None)
+    an answer that is not a JSON object, that is too long, without a field LNURL asks for, or with an unknown tag;
+    (None, None): `e` does not say"""
     cause = e.__cause__
     if isinstance(cause, (aiohttp.ClientResponseError, HttpRedirectNotFollowed)):
         return 'status', cause.status
-    if is_proxy_refusal(e):
-        return 'proxy', None
     if isinstance(cause, HttpBodyTooLarge):
         return 'bad_answer', None
+    if isinstance(e, LNURLRequestMayHaveArrived):  # (BR-797) before the cause: «could not connect» would be untrue
+        return 'no_answer', None
+    if is_proxy_refusal(e):
+        return 'proxy', None
     if (isinstance(cause, aiohttp.ClientConnectorError) or type(cause) is aiohttp.ClientError
             or cause is not None and isinstance(cause.__cause__, ssl.SSLError)):
         return 'unreachable', None

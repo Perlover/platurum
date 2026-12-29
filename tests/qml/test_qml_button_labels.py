@@ -34,7 +34,7 @@ qInstallMessageHandler(lambda _t, _c, text: said.append(text))
 
 class AppController(QObject):
     @pyqtSlot(result=float)
-    def systemFontScale(self): return 1.0
+    def systemFontScale(self): return args['system']
     @pyqtSlot(result=bool)
     def isAndroid(self): return False
 
@@ -140,13 +140,13 @@ ApplicationWindow {
 '''
 
 
-def measure(buttons, *, scale=150, langs=('en_UK',), dirs=None):
+def measure(buttons, *, scale=150, system=1.0, langs=('en_UK',), dirs=None):
     """{language: [(the button, the same with its label in one line) of each of `buttons`]}; buttons: {'text', 'context'?, 'variant'?,
     'size'?, 'icon'?, 'padding'?, 'first'? (the text it has before this one), 'room' (its width) or 'width' (what is added to the width it asks for)}"""
     with tempfile.TemporaryDirectory(prefix='button-labels-') as d:
         argf = os.path.join(d, 'args.json')
         with open(argf, 'w', encoding='utf-8') as f:
-            json.dump(dict(controls=CONTROLS, scene=_SCENE, buttons=buttons, scale=scale, langs=list(langs), dirs=dirs), f)
+            json.dump(dict(controls=CONTROLS, scene=_SCENE, buttons=buttons, scale=scale, system=system, langs=list(langs), dirs=dirs), f)
         proc = subprocess.run([sys.executable, '-c', _SCRIPT, argf], capture_output=True, text=True, cwd=ROOT,
                               env=dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material'),
                               timeout=300)
@@ -172,11 +172,11 @@ class TestTheLabel(unittest.TestCase):
     def test_a_label_that_fits(self):
         """the height and every place, at the width the button asks for and wider"""
         buttons = [dict(look, text='Open the channel', width=more) for look in LOOKS for more in (0, 0.4, 37)]
-        for scale in (100, 150, 200):
-            got = measure(buttons, scale=scale)['en_UK']
+        for scale, system in ((100, 1.0), (150, 1.0), (150, 2.0)):   # (the app's text size and the phone's)
+            got = measure(buttons, scale=scale, system=system)['en_UK']
             self.assertEqual(48, len(got))
             for button, (new, old) in zip(buttons, got):
-                with self.subTest(scale=scale, button=button):
+                with self.subTest(scale=scale, system=system, button=button):
                     self.assertEqual(old, new)
                     self.assertEqual((1, False), (new['lines'], new['cut']))
                     if scale == 100:

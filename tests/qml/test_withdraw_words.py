@@ -19,8 +19,8 @@ from electrum.gui.qml.qeinvoice import QEInvoiceParser
 from electrum.gui.qml.qelnurlpay import QELnurlPay
 from electrum.gui.qml.qerequestdetails import QERequestDetails
 from electrum.lnurl import LNURL3Data, LNURLError
-from electrum.network import Network
-from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierType
+from electrum.network import Network, ProxySettings
+from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 
 from ..pay_parse_inputs import lnurl_of
 from ..test_lnurl_refusals import (COULD_NOT_CONNECT, LNURL_500, NOT_CONNECTED, NOT_UNDERSTOOD, PROXY, SILENT, _Refusals,
@@ -123,6 +123,40 @@ class TestTheSecondRequest(_Withdraw):
     async def test_the_service_answers_with_its_own_words(self):
         self.a.routes['/no'] = (200, {}, {'status': 'ERROR', 'reason': 'no funds here'})
         await self.said(self.a.url('/no'), SERVER_SAYS, cause='a withdrawal request failed: LNURLServerError')
+
+    async def test_the_request_was_delivered(self):
+        """the service has the invoice, the connection is dropped, and when aiohttp asks again nobody is there any more, or the proxy hangs
+        up: it may still pay, so never «could not connect», nor that the proxy does not answer"""
+        onion = 'a' * 56 + '.onion'
+        for column, lang in enumerate(('en_UK', 'ru_RU')):
+            self.install_shipped_fork(lang) if column else i18n.set_language(lang)
+            for proxied, hangs_up in ((False, False), (True, False), (True, True)):
+                with self.subTest(lang=lang, proxied=proxied, hangs_up=hangs_up):
+                    got = []
+
+                    async def handle(reader, writer):
+                        if proxied:
+                            await reader.readexactly(3)
+                            writer.write(b'\x05\x00')
+                            if got:
+                                writer.close()
+                                return
+                            await reader.read(100)
+                            writer.write(b'\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00')
+                        got.append(await reader.readuntil(b'\r\n\r\n'))
+                        if not hangs_up:
+                            server.close()
+                        writer.close()
+                    server = await asyncio.start_server(handle, '127.0.0.1', 0)
+                    port = server.sockets[0].getsockname()[1]
+                    self.link(f'http://{onion}/cb' if proxied else f'http://127.0.0.1:{port}/cb')
+                    settings = ProxySettings()
+                    settings.enabled, settings.mode, settings.host, settings.port = proxied, 'socks5', '127.0.0.1', str(port)
+                    with mock.patch.object(Network, 'get_instance', return_value=SimpleNamespace(proxy=settings)):
+                        await self.tap(Win())
+                    server.close()
+                    self.assertEqual([True], [b'lnbcrt1standin' in request for request in got])
+                    self.assertEqual(SILENT[column].replace('127.0.0.1', onion if proxied else '127.0.0.1'), self.details.withdrawText)
 
     async def test_an_address_that_cannot_be_asked(self):
         """a callback that is no web address; the real aiohttp refuses it, nobody is asked"""
@@ -237,3 +271,15 @@ class TestTheDesktop(_Withdraw):
                          self.ask(f'https://{WORDS}/cb', 'https://voucher.example/w', silent))
         self.assertEqual(('pay.example', ['Failed to request withdrawal:\npay.example did not answer. Try again later.']),
                          self.ask('https://pay.example/cb', None, silent))
+
+    async def test_the_link_reaches_the_dialog(self):
+        """the send tab, once the link is resolved: the dialog has the link itself, by which the service is named here"""
+        from electrum.gui.qt import send_tab
+        asked = []
+        tab = mock.MagicMock()
+        pi = SimpleNamespace(type=PaymentIdentifierType.LNURLW, state=PaymentIdentifierState.LNURLW_FINALIZE, error=None,
+                             lnurl='https://voucher.example/w', lnurl_data=withdraw_data(f'https://{WORDS}/cb'))
+        tab.payto_e.payment_identifier = pi
+        tab.request_lnurl_withdraw_dialog = lambda *args: asked.append(args)
+        send_tab.SendTab.on_resolve_done(tab, pi)
+        self.assertEqual([(pi.lnurl_data, 'https://voucher.example/w')], asked)

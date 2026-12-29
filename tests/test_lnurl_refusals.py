@@ -264,6 +264,12 @@ class TestTheFirstRequest(_Refusals):
         self.assertEqual((PaymentIdentifierState.ERROR, 'Could not connect: localhost', 1),
                          (pi.state, pi.error, self.a.count('/r')))
 
+    async def test_a_redirect_to_what_is_no_web_address(self):
+        """BR-797: the link is whole and its site answered; what it sent us on to is not: as any redirect that is not followed"""
+        self.a.routes['/ftp'] = (302, {'Location': 'ftp://' + 'a' * 56 + '.onion/x'}, b'{}')
+        await self.said(lambda: PaymentIdentifier(None, lnurl_of(self.a.url('/ftp'))), tuple(s.replace('500', '302') for s in LNURL_500),
+                        cause='Invalid response from LNURL server')
+
     async def said(self, make_pi, expected, *, cause: str, raises=None):
         """the sentence in English and in Russian; the log keeps the cause, in one line"""
         for column, lang in enumerate(('en_UK', 'ru_RU')):

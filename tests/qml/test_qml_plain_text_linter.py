@@ -6,12 +6,21 @@ The rule. The Qt of PyPI reads a text as markup when it looks like markup (Text.
 So a text element says how it reads its text:
 - a bare Text, Label, TextArea or TextEdit has its own `textFormat`; everything else goes through M3Text, which has one;
 - Text.AutoText is used nowhere, nor Markdown, nor a format given as a number;
-- Text.RichText, which fetches pictures and is not made of m3's escaping helpers, stands only where RICH says, with its reason;
+- Text.RichText and Text.StyledText read markup, and both fetch the pictures named in it: they stand only where RICH and
+  STYLED say, as many times as said there, each with its reason — whose words are drawn, and what escapes them;
 - a control of Qt that draws its own label (Button, MenuItem, RadioDelegate ...: Text.AutoText inside, out of reach of
   `textFormat`) has a content of its own, or a label made of the app's own strings;
-- the hint of a field (placeholderText, and `label` of the shared fields, which is that hint), the title of Qt's menus, and the
-  attached ToolTip, drawn by Qt the same way, are the app's own strings too.
-A new place that breaks the rule turns a cell red; the answer is M3Text or the shared control, not a line in the lists below.
+- the same for the title of Qt's Menu and Dialog, and for IconLabel and MnemonicLabel (QtQuick.Controls.impl), the labels
+  inside those controls;
+- the hint of a field (placeholderText, and `label` of the shared fields, which is that hint) and the attached ToolTip, drawn
+  by Qt the same way, are the app's own strings too.
+A new place that breaks the rule turns a cell red; the answer is M3Text or the shared control, not a line in the lists below
+(a new amount in Text.StyledText is counted in STYLED, after a look at what escapes it).
+
+Its limits. It reads what is bound where the control is written, and does not follow a value: it cannot tell a number put into
+a string of the app by .arg() from somebody's name, so such a label is red. It does not see a label given by code
+(Component.onCompleted, a Binding object, ToolTip.show(text)), QML made from a string (Qt.createQmlObject), nor a type of our
+own over such a control (a `component`, a file) that gets its text where it is used.
 
 TestTheReader gives the reader broken snippets written here by hand: a linter that finds nothing must be able to find.
 """
@@ -28,7 +37,11 @@ BARE = ('Text', 'Label', 'TextArea', 'TextEdit')
 # Qt's controls whose own content is a label; a control used nowhere today is here for the day it is
 LABELLED = ('Button', 'RoundButton', 'ToolButton', 'DelayButton', 'TabButton', 'MenuItem', 'MenuBarItem', 'Action',
             'CheckBox', 'RadioButton', 'Switch', 'ItemDelegate', 'CheckDelegate', 'RadioDelegate', 'SwitchDelegate',
-            'SwipeDelegate', 'ToolTip', 'GroupBox', 'ComboBox', 'Tumbler')
+            'SwipeDelegate', 'ToolTip', 'GroupBox', 'ComboBox', 'Tumbler', 'Menu', 'M3Menu', 'Dialog', 'IconLabel',
+            'MnemonicLabel')
+# what of our own stands in the place of Qt's label, where that is not `contentItem` (None: nothing does; the title of a menu
+# is drawn by an item of the menu it opens from)
+INSTEAD = {'Dialog': 'header', 'GroupBox': 'label', 'Menu': None, 'M3Menu': None, 'IconLabel': None, 'MnemonicLabel': None}
 HINTED = ('TextField', 'TextArea', 'M3TextField', 'M3PasswordField', 'M3SeedField', 'M3TextArea')
 
 # bare on purpose: main.qml asks this Qt which format it gives a Label that names none
@@ -41,13 +54,52 @@ RICH = {
     'OpenWalletDialog.qml': "the sentence's own <b>, the wallet's name escaped",
     'wizard/WCCreateSeed.qml': 'the warning of the app itself',
 }
+# Text.StyledText: how many times a file names it, and what is drawn there. Before a number is changed: every text put into the
+# new one goes through m3.styledText, m3.satsMarkup or m3.satsMarkupLine
+STYLED = {
+    'ConfirmTxDialog.qml': (1, 'an amount (m3.satsMarkup)'),
+    'ExplainMoneySheet.qml': (13, 'sentences of the app; amounts and the names of nodes by m3.styledText'),
+    'HomeTab.qml': (10, 'amounts (m3.satsMarkup)'),
+    'InvoicePage.qml': (2, 'amounts (m3.satsMarkup, m3.satsMarkupLine)'),
+    'LnurlPayPage.qml': (1, 'an amount (m3.satsMarkupLine)'),
+    'NostrSwapServersDialog.qml': (3, "amounts, a server's fee before one of them (m3.satsMarkupLine)"),
+    'OfferPayPage.qml': (2, 'amounts (m3.satsMarkupLine)'),
+    'ReceivePage.qml': (2, 'an amount (m3.satsMarkupLine); a sentence of the app with an amount (m3.styledText)'),
+    'WalletDetailsPage.qml': (1, 'a price (m3.satsMarkupLine)'),
+    'controls/M3AmountLimit.qml': (1, 'a sentence of the app; its amounts by m3.styledText, in the pages that use it'),
+    'controls/M3AmountText.qml': (1, 'an amount (m3.satsMarkup)'),
+    'controls/M3HistoryDelegate.qml': (1, 'an amount (m3.satsMarkup)'),
+    'controls/M3ListItem.qml': (2, 'only for a page that sets supportingTextFormat: it is counted there'),
+}
 # the attached ToolTip: numbers and units, no words from outside
 TOOLTIPS = {'NetworkPage.qml': 1}
 
+# what a red cell about Qt's labels says
+ANSWER = ("Qt draws this text itself and may read it as markup. Make it of the app's own strings alone (qsTr; no .arg: this "
+          "file cannot tell a number from somebody's words), or draw it with M3MenuItem, M3Button, M3IconLabel or M3Text")
+
+
+def value_next(before):
+    """Whether a value may start after this code: there a '/' opens a regular expression, elsewhere it divides"""
+    before = before.rstrip()
+    if not before.endswith(')'):
+        return re.search(r'(^|[(,=:\[!&|?{};>]|\breturn)$', before) is not None
+    depth = 0
+    for k in range(len(before) - 1, -1, -1):   # a value follows the bracket of a condition, not that of a call or a sum
+        depth += (before[k] == ')') - (before[k] == '(')
+        if depth == 0:
+            break
+    return re.search(r'\b(?:if|while|for)\s*$', before[:k]) is not None
+
 
 def masked(source):
-    """The QML source with its comments blanked and the inside of its strings and regular expressions replaced by '_'"""
+    """The QML source with its comments blanked and the inside of its strings and regular expressions replaced by '_'
+    (ValueError with the line, if one of them has no end; only a `...` may go on over a line's end)"""
     out, i, n = list(source), 0, len(source)
+
+    def unfinished():
+        line = source.count('\n', 0, i) + 1
+        return ValueError('%d: no end of what starts with %s' % (line, source[i:i + 20].split('\n')[0]))
 
     def blank(a, b, char):
         for k in range(a, min(b, n)):
@@ -60,11 +112,15 @@ def masked(source):
             end = n if end < 0 else end
             blank(i, end, ' ')
         elif source.startswith('/*', i):
-            end = source.index('*/', i) + 2
+            end = source.find('*/', i) + 2
+            if end < 2:
+                raise unfinished()
             blank(i, end, ' ')
-        elif c in '"\'`' or c == '/' and re.search(r'(^|[(,=:\[!&|?{};\n]|return)\s*$', ''.join(out[max(0, i - 40):i])):
+        elif c in '"\'`' or c == '/' and value_next(''.join(out[:i])):
             end, in_class = i + 1, False
-            while in_class or source[end] != c:
+            while in_class or source[end:end + 1] != c:
+                if end >= n or c != '`' and source[end] == '\n':
+                    raise unfinished()
                 if source[end] == '\\':
                     end += 1
                 elif c == '/' and source[end] in '[]':
@@ -113,9 +169,15 @@ def elements(source, types):
     return [Element(source, mask, m) for m in re.finditer(pattern, mask)]
 
 
+# a string of the app, as masked: a literal, or a translation of literals; its last argument may be the number Qt puts for %n
+LITERAL = r"\s*(?:'_*'|\"_*\")\s*"
+OWN = r"(?:{0}|\s*(?:qsTr\(|qsTranslate\({0},){0}(?:,{0}(?:,\s*[\w.]+\s*)?)?\)\s*)".format(LITERAL)
+
+
 def own_string(expression):
-    """Whether every value the expression may take is a string of the app: qsTr / qsTranslate, or a literal, or nothing"""
-    mask = masked(expression)
+    """Whether every value the expression may take is made of the app's strings alone (OWN, some of them joined by '+'), or is
+    nothing"""
+    mask = re.sub(r'\?\?|\?\.(?!\d)', '..', masked(expression))   # ('??' and '?.' are not the '?' of a condition)
     depth = 0
     question = None
     for i, c in enumerate(mask):
@@ -124,9 +186,7 @@ def own_string(expression):
             question = i
             break
     if question is None:
-        value = mask.strip()
-        call = r"(?:qsTr|qsTranslate)\((?:\s*(?:'_*'|\"_*\")\s*,?)+\)"
-        return re.fullmatch(r"(?:%s|'_*'|\"_*\"|undefined)" % call, value) is not None
+        return re.fullmatch(r"\s*undefined\s*|{0}(?:\+{0})*".format(OWN), mask) is not None
     level = 0
     for i in range(question + 1, len(mask)):
         c = mask[i]
@@ -138,7 +198,7 @@ def own_string(expression):
                 if level == 0:
                     return own_string(expression[question + 1:i]) and own_string(expression[i + 1:])
                 level -= 1
-    raise ValueError('a condition without its other half: ' + expression)
+    return False   # (a condition without its other half)
 
 
 def bare(source, sanity=None):
@@ -156,9 +216,10 @@ def labels_drawn_by_qt(source):
     """The lines of Qt's controls, without a content of their own, that are given a label not the app's own"""
     out = []
     for e in elements(source, LABELLED):
-        if 'contentItem' in e.bindings:
+        if INSTEAD.get(e.type, 'contentItem') in e.bindings:
             continue
-        given = [e.bindings[k] for k in ('text', 'title', 'model', 'displayText', 'action') if k in e.bindings]
+        # (not `action`: the text of an Action is looked at where the Action is written)
+        given = [e.bindings[k] for k in ('text', 'title', 'model', 'displayText') if k in e.bindings]
         out += [e.line for value in given if not own_string(value)]
     return out
 
@@ -168,13 +229,22 @@ def hints_drawn_by_qt(source):
             if key in e.bindings and not own_string(e.bindings[key])]
 
 
+def readable(name, source):
+    """The source, if it can be read to its end; else the error says in which file and line it cannot"""
+    try:
+        masked(source)
+    except ValueError as e:
+        raise ValueError('%s:%s' % (name, e)) from None
+    return source
+
+
 def files():
     found = sorted(glob.glob(os.path.join(M3, '**', '*.qml'), recursive=True)
                    + glob.glob(os.path.join(ROOT, 'electrum', 'plugins', '*', 'qml_m3', '**', '*.qml'), recursive=True))
     for path in found:
         name = os.path.relpath(path, M3) if path.startswith(M3 + os.sep) else os.path.relpath(path, ROOT)
         with open(path, encoding='utf-8') as f:
-            yield name, f.read()
+            yield name, readable(name, f.read())
 
 
 class TestTheTree(unittest.TestCase):
@@ -185,6 +255,9 @@ class TestTheTree(unittest.TestCase):
 
     def _places(self, rule):
         return ['%s:%d' % (name, line) for name, source in self.files.items() for line in rule(source)]
+
+    def _count(self, pattern):
+        return dict(+Counter({name: len(re.findall(pattern, masked(source))) for name, source in self.files.items()}))
 
     def test_the_reader_sees_the_tree(self):
         # (the plugins' directory too, and the elements themselves: an empty list below must not mean an unread file)
@@ -202,21 +275,16 @@ class TestTheTree(unittest.TestCase):
     def test_no_guessing_format(self):
         self.assertEqual([], self._places(forbidden_formats))
 
-    def test_rich_text_only_where_its_words_are_ours(self):
-        used = Counter()
-        for name, source in self.files.items():
-            used[name] += len(re.findall(r'\bRichText\b', masked(source)))
-        self.assertEqual({name: 1 for name in RICH}, dict(+used))
+    def test_markup_only_where_its_words_are_known(self):
+        self.assertEqual({name: 1 for name in RICH}, self._count(r'\bRichText\b'))
+        self.assertEqual({name: times for name, (times, _reason) in STYLED.items()}, self._count(r'\bStyledText\b'))
 
     def test_labels_qt_draws_are_our_strings(self):
-        self.assertEqual([], self._places(labels_drawn_by_qt))
+        self.assertEqual([], self._places(labels_drawn_by_qt), ANSWER)
 
     def test_hints_qt_draws_are_our_strings(self):
-        self.assertEqual([], self._places(hints_drawn_by_qt))
-        used = Counter()
-        for name, source in self.files.items():
-            used[name] += len(re.findall(r'\bToolTip\.text\s*:', masked(source)))
-        self.assertEqual(TOOLTIPS, dict(+used))
+        self.assertEqual([], self._places(hints_drawn_by_qt), ANSWER)
+        self.assertEqual(TOOLTIPS, self._count(r'\bToolTip\.text\s*:'))
 
 
 class TestTheReader(unittest.TestCase):
@@ -258,6 +326,43 @@ class TestTheReader(unittest.TestCase):
         self.assertEqual([1], labels_drawn_by_qt("ComboBox { model: servers }"))
         self.assertEqual([], labels_drawn_by_qt("MenuItem { text: a ? qsTr('A') : b ? qsTranslate('C', 'B') : '' }"))
         self.assertEqual([], labels_drawn_by_qt("Button { text: name; contentItem: M3Text { text: name } }"))
+        # an Action is looked at where it is written, not where it is used
+        self.assertEqual([1], labels_drawn_by_qt("Action { id: copyAction; text: name }"))
+        self.assertEqual([], labels_drawn_by_qt("MenuItem { action: copyAction }"))
+        # the labels inside Qt's controls, taken by themselves
+        self.assertEqual([1], labels_drawn_by_qt("IconLabel { text: name }"))
+        self.assertEqual([1], labels_drawn_by_qt("Impl.MnemonicLabel { text: name }"))
+        self.assertEqual([], labels_drawn_by_qt("M3IconLabel { text: name }"))
+
+    def test_titles(self):
+        self.assertEqual([1], labels_drawn_by_qt("Menu { title: wallet.name }"))
+        self.assertEqual([2], labels_drawn_by_qt("M3Menu {\n  M3Menu { title: name }\n}"))
+        self.assertEqual([], labels_drawn_by_qt("Menu { title: qsTr('Sort'); MenuItem { text: qsTr('Date') } }"))
+        self.assertEqual([1], labels_drawn_by_qt("Dialog { title: name; contentItem: Item { } }"))
+        self.assertEqual([], labels_drawn_by_qt("Dialog { title: name; header: M3Text { text: name } }"))
+        self.assertEqual([1], labels_drawn_by_qt("GroupBox { title: name; contentItem: Item { } }"))
+
+    def test_own_strings(self):
+        for own in ("qsTr('%n item', '', count)", "qsTranslate('C', '%n item', '%n items', root.m.count)", "qsTr('A') + '…'",
+                    "wallet?.ready ? qsTr('A') : qsTr('B')", "a ?? b ? 'A' : ''", "undefined"):
+            with self.subTest(own=own):
+                self.assertIs(True, own_string(own))
+        for foreign in ("qsTr('%1 of %2').arg(count)", "qsTr('A') + name", "wallet?.name", "wallet?.name ?? qsTr('A')",
+                        "qsTr(name)", "ready ? qsTr('A') : wallet?.name", "ready ? qsTr('A')"):
+            with self.subTest(foreign=foreign):
+                self.assertIs(False, own_string(foreign))
+
+    def test_regular_expressions_and_divisions(self):
+        self.assertEqual("(a) => /_/.test(a); b: '_'", masked("(a) => /'/.test(a); b: 'c'"))
+        self.assertEqual("if (f(a)) /_/.exec(b); c: '_'", masked("if (f(a)) /'/.exec(b); c: 'd'"))
+        self.assertEqual("(a + b) / 2 + '_' / 3", masked("(a + b) / 2 + 'c' / 3"))
+        self.assertEqual("f(a)\n  / 2; b: '_'", masked("f(a)\n  / 2; b: '/'"))
+
+    def test_what_cannot_be_read_is_named(self):
+        for source in ("Item {\n  text: 'a }\n  b: 'c'\n}\n", "Item {\n  /* a\n}\n", "Item {\n  x: /a\n  y: 1/2 }\n"):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ValueError, r'^Page\.qml:2: '):
+                    readable('Page.qml', source)
 
     def test_hints(self):
         self.assertEqual([1], hints_drawn_by_qt("TextField { placeholderText: wallet.name }"))

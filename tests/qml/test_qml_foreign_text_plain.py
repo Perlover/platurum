@@ -9,11 +9,15 @@ the app puts foreign words — a wallet's name in the list (Wallets.qml) and in 
 label (history, address), an invoice's description, a node's alias, the texts of the 2FA server through the REAL
 TrustedcoinPluginQObject (only its `server` is a stand-in: the terms, an error of `create`), an error in MessageDialog and
 M3InfoText — and to every shared control that shows a text it is given. Per place:
-- a drawn item holds the hostile text as it was typed, and is as wide and as high as a reference Text beside it that is told
+- a drawn item reads as the hostile text typed here, and is as wide and as high as a reference Text beside it that is told
   to be plain, not as one that is told to read markup (the two references differ, or the place proves nothing);
 - no picture was asked of the image provider named in the text.
+A node's alias comes from anyone (the gossip of Lightning) and stands inside the app's own markup, Text.StyledText, in the
+REAL ExplainMoneySheet.qml: a channel's row, the next step under the total, the two next steps of an invoice too large. There
+the format is StyledText and the words are escaped; a stand-in for the wallet and the invoice gives the sheet its maps.
 The password dialog keeps its own markup: the name is bold, the rest is not, and the name reads as typed.
-Positive control: the same text in a bare Text of this Qt IS drawn as markup and DOES ask for its picture.
+Positive controls: the same text in a bare Text of this Qt IS drawn as markup and DOES ask for its picture, and so does a
+Text told to be Text.StyledText.
 
 Expected values: the hostile texts are typed here by hand, the bold name too.
 Limits: a wallet's file name cannot hold a '/', so the real list never gets the whole text; its row is given it all the same.
@@ -56,6 +60,7 @@ ApplicationWindow {
     Text { id: styledRef; visible: false; textFormat: Text.StyledText }
 
     Component { id: control; Text { text: app.h('control') } }
+    Component { id: styledControl; Text { textFormat: Text.StyledText; text: app.h('styledControl') } }
     Component { id: wallets; Wallets { width: 600; height: 500 } }
     Component { id: walletDialog; OpenWalletDialog { name: app.h('dialogname'); path: '/w'; isStartup: false } }
     Component { id: history; ListView { height: 200; model: Histories; delegate: M3HistoryDelegate { width: 600 } } }
@@ -64,6 +69,8 @@ ApplicationWindow {
     Component { id: channel; ListView { height: 200; model: Channels; delegate: M3ChannelDelegate { width: 600 } } }
     Component { id: terms; Loader { height: 500; source: PLUGIN + '/Terms.qml' } }
     Component { id: otp; Loader { height: 900; source: PLUGIN + '/ShowConfirmOTP.qml' } }
+    Component { id: money; ExplainMoneySheet { topic: 'canSend'; wallet: Purse } }
+    Component { id: payment; ExplainMoneySheet { topic: 'pay'; wallet: Purse; invoice: Purse } }
     Component { id: message; MessageDialog { text: app.h('message') } }
     Component { id: infoText; M3InfoText { text: app.h('infoText') } }
     Component { id: detailRow; M3DetailRow { label: 'Description'; text: app.h('detailRow') } }
@@ -85,7 +92,9 @@ ApplicationWindow {
         var c = { control: control, wallets: wallets, dialogname: walletDialog, history: history, address: address,
                   invoice: invoice, channel: channel, terms: terms, otp: otp, message: message, infoText: infoText,
                   detailRow: detailRow, button: button, wrappedButton: wrappedButton, menu: menu, options: options,
-                  tooltip: tooltip, toaster: toaster, qr: qr, textArea: textArea, seedField: seedField }[place]
+                  tooltip: tooltip, toaster: toaster, qr: qr, textArea: textArea, seedField: seedField,
+                  styledControl: styledControl, explainRow: money, explainNext: money, explainPay: payment,
+                  explainPayLow: payment }[place]
         _made = c.createObject(app.contentItem)
         if (_made.width === 0 && _made.open === undefined)
             _made.width = 600
@@ -122,11 +131,18 @@ ApplicationWindow {
     }
     // all that is drawn: the window's content and the popups over it
     function _texts() { return _walk(app.Overlay.overlay, _walk(app.contentItem, [])) }
-    // every text drawn now: what it holds, how it is read, its drawn size and those of the two references
+    // what a person reads in it: of a Text.StyledText its tags are dropped and its entities are signs
+    function _reads(t) {
+        return t.textFormat !== Text.StyledText ? t.text
+            : t.text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+                    .replace(/&amp;/g, '&')
+    }
+    // every text drawn now: what it reads as, its format, its drawn size and those of the two references
     function drawn() {
         return JSON.stringify(_texts().map(function(t) {
-            return { text: t.text, format: t.textFormat, size: [Math.round(t.contentWidth), t.lineCount],
-                     plain: _size(plainRef, t, t.text), styled: _size(styledRef, t, t.text) }
+            var reads = _reads(t)
+            return { reads: reads, format: t.textFormat, size: [Math.round(t.contentWidth), t.lineCount],
+                     plain: _size(plainRef, t, reads), styled: _size(styledRef, t, reads) }
         }))
     }
     // the drawn notice of the password dialog against a sentence written here by hand
@@ -252,6 +268,26 @@ class Daemon(QObject):
     @pyqtProperty(bool, constant=True)
     def loading(self): return False
 
+class Purse(QObject):   # the wallet and the invoice of the money windows
+    maps = None
+    def __init__(self):
+        super().__init__()
+        self._amount = QEAmount(parent=self)
+    @pyqtSlot(str, 'QVariantList', result='QVariantMap')
+    def explainMoney(self, topic, order): return self.maps['wallet']
+    @pyqtSlot('qint64', result=QEAmount)
+    def explainAmount(self, msat):
+        self._amount.satsInt, self._amount.msatsInt = msat // 1000, msat
+        return self._amount
+    @pyqtSlot()
+    def recheck(self): pass
+    @pyqtSlot(result='QVariantMap')
+    def explainPay(self): return self.maps['invoice']
+    @pyqtProperty(bool, constant=True)
+    def insufficient(self): return True
+    @pyqtProperty(bool, constant=True)
+    def canPay(self): return False
+
 said = []
 qInstallMessageHandler(lambda _type, _context, text: said.append(text))
 qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
@@ -262,7 +298,7 @@ class Bitcoin(QObject):
 qmlRegisterType(Bitcoin, 'org.electrum', 1, 0, 'Bitcoin')
 engine = QQmlEngine()
 keep = {'Config': QEConfig(SimpleConfig({'electrum_path': tempfile.mkdtemp()})), 'AppController': AppController(),
-        'Daemon': Daemon(), 'Biometrics': Biometrics(), 'QRIP': QEQRImageProviderHelper(320)}
+        'Daemon': Daemon(), 'Biometrics': Biometrics(), 'QRIP': QEQRImageProviderHelper(320), 'Purse': Purse()}
 for name in ('Histories', 'Addresses', 'Invoices', 'Channels'):
     keep[name] = Rows(args['models'][name])
 for name, o in keep.items():
@@ -296,6 +332,7 @@ def ask(name):   # a QML function's answer; with its error, if it has none
 settle(0.3)
 for place in args['places']:
     del asked[:], said[:]
+    keep['Purse'].maps = args['money'].get(place)
     w.make(place)
     settle(0.4)
     w.act(place)
@@ -318,7 +355,7 @@ for place in args['places']:
 os._exit(0)
 '''
 
-PLAIN, RICH, AUTO = 0, 1, 2   # Text.PlainText, Text.RichText, Text.AutoText
+PLAIN, RICH, AUTO, STYLED = 0, 1, 2, 4   # Text.PlainText, Text.RichText, Text.AutoText, Text.StyledText
 
 # the place -> how the text is drawn there around the hostile part ({} = that part); by hand
 PLACES = {
@@ -327,16 +364,35 @@ PLACES = {
     'menu': '{}', 'options': '{}', 'tooltip': '{}', 'toaster': '{}', 'qr': '{}', 'textArea': '{}', 'seedField': '{}',
     # the plugin's own words around the server's (TrustedCoinException quotes them)
     'otp': "Service error: Received error from 2FA server\n[DO NOT TRUST THIS MESSAGE]:\n\nstatus_code=500\n\n'{}'",
+    # a node's alias in the app's own markup
+    'explainRow': '{}', 'explainNext': 'Once {} is back online: up to 5\u00a0sat.',
+    'explainPay': 'Once {} is back online: up to 5\u00a0sat, at least the invoice.',
+    'explainPayLow': 'Once {} is back online: up to 5\u00a0sat, still less than the invoice.',
 }
+_STYLED = ('explainRow', 'explainNext', 'explainPay', 'explainPayLow')
 # drawn by a TextEdit, not by a Text: the references (of Text) wrap it their own way
 _EDITS = ('textArea', 'seedField')
+
+
+def _money(place):
+    """What the wallet and the invoice say of a channel whose node has the hostile name, in its row or in the next step
+    (the keys of explain_can_send in qewallet.py and of _explain_pay in qeinvoice.py that the window reads)"""
+    row = {'id': 'c', 'name': hostile(place) if place == 'explainRow' else 'node', 'amount': 5, 'right': '', 'reason': 'ok',
+           'hold': '', 'closingNote': False, 'frozenMark': '', 'L': 5, 'P': 0, 'R': 0, 'F': 0, 'N': 5}
+    step = None if place == 'explainRow' else {
+        'key': 'offline.low' if place == 'explainPayLow' else 'offline', 'name': hostile(place), 'n': 1,
+        'N': 5 if place == 'explainNext' else 5000}   # (sat in the wallet's window, msat in the invoice's)
+    return {'wallet': {'kind': 'canSend', 'total': 5, 'lightning': 10, 'less': 5, 'fee': 0, 'rows': [row], 'backups': 0,
+                       'channels': 1, 'counted': 1, 'anyOpen': True, 'next': step},
+            'invoice': {'kind': 'ln', 'code': 'short.ln', 'lead': 'ln', 'A': 10000, 'D': 5000, 'C': 5, 'L': 10, 'S': 0,
+                        'H': 0, 'chainRow': '', 'lnMore': '', 'next': [step], 'one': False}}
 
 
 def _run(places):
     history = {'lightning': False, 'label': hostile('history'), 'value': {'satsInt': 150000}, 'date': '2026-11-20 12:34',
                'timestamp': 1795000000, 'confirmations': 3, 'section': 'older', 'complete': True, 'key': 'k'}
     args = {'root': ROOT, 'm3': M3, 'plugin': PLUGIN, 'scene': _SCENE,
-            'terms': hostile('terms'), 'otp': hostile('otp'),
+            'terms': hostile('terms'), 'otp': hostile('otp'), 'money': {place: _money(place) for place in _STYLED},
             'models': {'Wallets': {'name': hostile('wallets'), 'path': '/w', 'active': False},
                        'Histories': history,
                        'Addresses': dict(_address(1), label=hostile('address')),
@@ -359,16 +415,21 @@ class TestForeignTextIsPlain(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.out = _run(['control', 'dialogname'] + list(PLACES))
+        cls.out = _run(['control', 'styledControl', 'dialogname'] + list(PLACES))
 
     def test_the_control_is_markup_on_this_qt(self):
         got = self.out['control']
         self.assertIsNone(got.get('ended'))
-        item, = [t for t in got['drawn'] if t['text'] == hostile('control')]
+        item, = [t for t in got['drawn'] if t['reads'] == hostile('control')]
         self.assertEqual(AUTO, item['format'])
         self.assertEqual(item['styled'], item['size'])
         self.assertNotEqual(item['plain'], item['size'])
         self.assertEqual(['control'], got['asked'])
+        # and Text.StyledText, the format of the app's own markup, is no safer
+        got = self.out['styledControl']
+        self.assertIsNone(got.get('ended'))
+        self.assertEqual(['x'], [t['reads'] for t in got['drawn'] if t['format'] == STYLED])
+        self.assertEqual(['styledControl'], got['asked'])
 
     def test_every_place_draws_the_text_as_typed(self):
         for place, around in PLACES.items():
@@ -376,10 +437,10 @@ class TestForeignTextIsPlain(unittest.TestCase):
                 got = self.out[place]
                 self.assertIsNone(got.get('ended'))
                 text = around.format(hostile(place))
-                items = [t for t in got['drawn'] if hostile(place) in t['text']]
-                self.assertEqual([text], [t['text'] for t in items], got['said'])
-                self.assertEqual(PLAIN, items[0]['format'])
-                self.assertEqual([], got['asked'])
+                items = [t for t in got['drawn'] if hostile(place) in t['reads']]
+                self.assertEqual({'reads': [text], 'asked': []},
+                                 {'reads': [t['reads'] for t in items], 'asked': got['asked']}, got['said'])
+                self.assertEqual(STYLED if place in _STYLED else PLAIN, items[0]['format'])
                 if place not in _EDITS:
                     self.assertNotEqual(items[0]['styled'], items[0]['plain'])
                     self.assertEqual(items[0]['plain'], items[0]['size'])

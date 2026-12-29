@@ -1586,6 +1586,9 @@ msgstr ""
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "Daļa summas vēl ir ceļā."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Daļa summas vēl ir ceļā; šo rēķinu varēs apmaksāt vēlreiz, kad šī daļa tiks atbrīvota."
 

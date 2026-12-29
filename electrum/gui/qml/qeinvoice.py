@@ -17,6 +17,7 @@ from electrum.transaction import PartialTxOutput, TxOutput
 from electrum.lnutil import format_short_channel_id, LnFeatures
 from electrum.lnurl import LNURL6Data, make_lnurl_pay_record, success_action_view, service_name
 from electrum.lnchannel import PeerState, ChannelState
+from electrum.lnworker import _payment_failure_text, _FAILED_REFUSED
 from electrum.bitcoin import COIN, address_to_script
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 from electrum.util import now, InvoiceError
@@ -567,8 +568,11 @@ class QEInvoice(QObject, QtEventListener):
         if reason:
             # (review A F4) the sentence about the part on the way on a line of its own: a reason need not end with a
             # full stop (the core's 'Fee budget exceeded', a recipient's error), and no stop is guessed per language
-            return (_('Payment failed: ') + explain_payment_failure(wallet.network, reason) + '\n'
-                    + _('Part of the amount is still on the way; this invoice can be paid again once it is released.'))
+            if reason == _payment_failure_text(_FAILED_REFUSED):  # (BR-802) this invoice takes no payment any more
+                part = _('Part of the amount is still on the way.')
+            else:
+                part = _('Part of the amount is still on the way; this invoice can be paid again once it is released.')
+            return _('Payment failed: ') + explain_payment_failure(wallet.network, reason) + '\n' + part
         return lnworker.payment_wait_note(payment_hash)
 
     def check_can_pay_amount(self, amount: QEAmount) -> Tuple[Optional[bool], Optional[str]]:

@@ -1567,6 +1567,9 @@ msgstr "Utilstrekkelig saldo"
 msgid "Paid!"
 msgstr "Betalt!"
 
+msgid "Part of the amount is still on the way."
+msgstr "En del av beløpet er fortsatt underveis."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "En del av beløpet er fortsatt underveis; denne fakturaen kan betales på nytt når den delen er frigitt."
 

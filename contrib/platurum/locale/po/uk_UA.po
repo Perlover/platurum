@@ -1586,6 +1586,9 @@ msgstr "Недостатній баланс"
 msgid "Paid!"
 msgstr "Сплачено!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Частина суми ще в дорозі."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Частина суми ще в дорозі; цей рахунок можна буде сплатити знову, коли вона звільниться."
 

@@ -1567,6 +1567,9 @@ msgstr "Yetersiz bakiye"
 msgid "Paid!"
 msgstr "Ödendi!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Miktarın bir kısmı hâlâ yolda."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Miktarın bir kısmı hâlâ yolda; serbest bırakıldığında bu fatura yeniden ödenebilir."
 

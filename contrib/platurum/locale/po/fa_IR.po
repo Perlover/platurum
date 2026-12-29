@@ -1567,6 +1567,9 @@ msgstr "موجودی کافی نیست"
 msgid "Paid!"
 msgstr ""
 
+msgid "Part of the amount is still on the way."
+msgstr "بخشی از مقدار هنوز در راه است."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "بخشی از مقدار هنوز در راه است؛ پس از آزاد شدن آن بخش، این صورت‌حساب دوباره قابل پرداخت است."
 

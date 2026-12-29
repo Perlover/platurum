@@ -1567,6 +1567,9 @@ msgstr "Nesufiĉa bilanco"
 msgid "Paid!"
 msgstr "Pagita!"
 
+msgid "Part of the amount is still on the way."
+msgstr "Parto de la sumo ankoraŭ estas survoje."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "Parto de la sumo ankoraŭ estas survoje; ĉi tiu fakturo povos esti pagita denove, kiam tiu parto estos liberigita."
 

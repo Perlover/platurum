@@ -1641,6 +1641,9 @@ msgstr "الرصيد غير كافٍ"
 msgid "Paid!"
 msgstr "تم الدفع!"
 
+msgid "Part of the amount is still on the way."
+msgstr "جزء من المبلغ لا يزال في الطريق."
+
 msgid "Part of the amount is still on the way; this invoice can be paid again once it is released."
 msgstr "جزء من المبلغ لا يزال في الطريق؛ يمكن دفع هذه الفاتورة مرة أخرى بعد تحرير هذا الجزء."
 

@@ -120,6 +120,7 @@ ChannelBackup	Another node opened a channel to your wallet “{}”. Its backup 
 ChannelBackup	Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
 ChannelBackup	Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
 ChannelBackup	Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
+	Unknown	1	agent	status	invoice status
 	Withdrawal from {site} failed: {error}	1	regex		MONEY_RE: Withdrawal
 	The withdrawal of {amount} from {site} has not arrived, and its invoice has expired.	1	regex		MONEY_RE: withdrawal
 	Could not collect the log	0	agent		log export
@@ -390,6 +391,7 @@ ChannelBackup	Let the wallet close the channel by itself at the deadline?	1	impl
 	Enter the amount you want to send	1	regex		MONEY_RE: amount
 	Insufficient balance	1	regex		MONEY_RE: Insufficient
 	Paid!	1	regex		MONEY_RE: Paid
+	Part of the amount is still on the way.	1	implementer	the outcome of a payment (BR-802)	part of the money is still in flight
 	Part of the amount is still on the way; this invoice can be paid again once it is released.	1	regex		MONEY_RE: amount
 	Cannot pay less than the amount specified in the invoice	1	regex		MONEY_RE: pay
 	Connecting to Lightning peers...	0	agent		peer connection progress
@@ -484,7 +486,6 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Pay to	1	regex		MONEY_RE: Pay
 	Date	0	agent		date column
 	Description	0	agent		description column
-	Unknown	1	agent	status	invoice status
 	History	0	agent		tab name
 	Send	1	regex		MONEY_RE: Send
 	Receive	1	regex		MONEY_RE: Receive
@@ -653,6 +654,7 @@ main|	Payment succeeded	1	regex		MONEY_RE: Payment
 	This offer is for another Bitcoin network than this wallet.	1	regex		MONEY_RE: Bitcoin
 	This offer is damaged and cannot be read.	0	implementer		refusal before any request: the offer cannot be read
 	The app cannot pay this offer: its price is set in a currency, not as an amount of bitcoin.	1	regex		MONEY_RE: pay
+	The address inside this link is damaged.	0	implementer		BR-720: the link cannot be used; no amount, no direction of money
 	The proxy from the network settings does not answer, so the wallet could not connect. If you use Tor, check that it is running.	0	implementer		BR-720: connection error
 	Error parsing URI	0	agent		parse error
 	Error parsing LNURL	0	agent		parse error
@@ -662,7 +664,6 @@ main|	Payment succeeded	1	regex		MONEY_RE: Payment
 	The service answered with a different kind of request than this link names, so it was not opened.	0	implementer		BR-566: an LUD-17 link whose service answered with another kind of request was not opened; no amount
 	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
 	The recipient's server answered with an error.	0	agent	the first request of a Lightning address (BR-249 F2)	the recipient's server answered the first request with an error and gave no reason; no amount, no direction of money
-	The address inside this link is damaged.	0	implementer		BR-720: the link cannot be used; no amount, no direction of money
 	The connection to {} would not be secure (no https), so the wallet did not connect.	0	implementer		BR-720: nobody was asked; no amount, no direction of money
 	Paying BOLT12 offers is not supported on the desktop yet.	0	implementer		desktop refusal: the feature is absent there
 SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
